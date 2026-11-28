@@ -1,0 +1,83 @@
+using Hanul.Shared.Protocol;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+
+namespace Hanul.Client.Session;
+
+/// <summary>Single-player battle: the simulation runs inside the client at 20 Hz against a scripted opponent.</summary>
+public sealed class LocalBattleSession : IBattleSession
+{
+    private const double TickSeconds = 1.0 / SimClock.BattleTicksPerSecond;
+    private const int PlayerId = 0;
+
+    private readonly Simulation<BattleWorld> _simulation;
+    private readonly BattleAi _opponent;
+    private readonly BattleAi? _autoPilot;
+    private double _accumulator;
+    private int _sequence;
+
+    public LocalBattleSession(ContentDatabase content, BattleSetup setup, bool autoplay)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+        _simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
+        _autoPilot = autoplay ? new BattleAi(0, playerId: PlayerId, setup.Seed ^ 0xA1) : null;
+    }
+
+    public bool Ready => true;
+
+    public BattleWorld World => _simulation.World;
+
+    public BattleSetup Setup { get; }
+
+    public int LocalSide => 0;
+
+    public int LocalGeneralId => 0;
+
+    public ulong LastHash => _simulation.LastHash;
+
+    public string Status => _autoPilot is null ? "local" : "local autoplay";
+
+    public bool AcceptsInput => _autoPilot is null;
+
+    public void Update(double delta, Func<GeneralInputCommand> sampleInput)
+    {
+        ArgumentNullException.ThrowIfNull(sampleInput);
+        _accumulator += System.Math.Min(delta, 0.25);
+        while (_accumulator >= TickSeconds)
+        {
+            if (_autoPilot is null)
+            {
+                Submit(sampleInput());
+            }
+            else
+            {
+                foreach (SimCommand command in _autoPilot.Think(World))
+                {
+                    _simulation.Submit(command);
+                }
+            }
+
+            foreach (SimCommand command in _opponent.Think(World))
+            {
+                _simulation.Submit(command);
+            }
+
+            _simulation.Step();
+            _accumulator -= TickSeconds;
+        }
+    }
+
+    public void Submit(SimCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        _simulation.Submit(CommandCodec.Restamp(command, World.Tick, PlayerId, _sequence++));
+    }
+
+    public void Dispose()
+    {
+    }
+}

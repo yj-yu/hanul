@@ -1,7 +1,7 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.Session;
 using Hanul.Sim.Battle;
-using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
@@ -9,16 +9,13 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Client;
 
 /// <summary>
-/// Local single-player battle: runs the deterministic simulation at 20 Hz inside the client, feeds the
-/// player's input to general 0, lets a scripted opponent advance, and draws everything as pixel blocks.
-/// Placeholder art on purpose; the sprite pipeline replaces the rectangles without touching the sim.
+/// The battlefield: draws the session's world with generated sprites, samples the player's general input
+/// once per tick, and turns hotkeys into squad commands. Works the same over a local simulation and an
+/// online lockstep session; see <see cref="IBattleSession"/>.
 /// </summary>
 public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
-    private const double TickSeconds = 1.0 / SimClock.BattleTicksPerSecond;
-    private const int LocalSide = 0;
-    private const int LocalGeneralId = 0;
 
     private static readonly Color FieldColor = new("#4f5d3a");
     private static readonly Color FieldLine = new("#3d4a2d");
@@ -38,30 +35,47 @@ public partial class BattleScene : Node2D
     private UnitSprites? _sprites;
 
     private ContentDatabase? _content;
-    private Simulation<BattleWorld>? _simulation;
-    private BattleAi? _opponent;
-    private BattleAi? _autoPilot;
+    private IBattleSession? _session;
+    private bool _sidesKnown;
     private string? _screenshotPath;
     private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
     private Label? _help;
-    private double _accumulator;
-    private int _sequence;
     private string _lastOrder = string.Empty;
 
-    private BattleWorld World => _simulation!.World;
+    private BattleWorld World => _session!.World;
+
+    private int LocalSide => _session!.LocalSide;
+
+    private int LocalGeneralId => _session!.LocalGeneralId;
 
     public override void _Ready()
     {
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
+        string? connect = null;
+        string playerName = "player";
+        int preferredSide = -1;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
-            // Debug switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
+            // Switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
+            // or godot --path client -- --connect=127.0.0.1:27015 --name=dana --side=0
             if (arg == "--autoplay")
             {
                 autoplay = true;
+            }
+            else if (arg.StartsWith("--connect=", StringComparison.Ordinal))
+            {
+                connect = arg["--connect=".Length..];
+            }
+            else if (arg.StartsWith("--name=", StringComparison.Ordinal))
+            {
+                playerName = arg["--name=".Length..];
+            }
+            else if (arg.StartsWith("--side=", StringComparison.Ordinal))
+            {
+                preferredSide = int.Parse(arg["--side=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--seed=", StringComparison.Ordinal))
             {
@@ -78,27 +92,22 @@ public partial class BattleScene : Node2D
         }
 
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
-        BattleSetup setup = BattleSetup.Skirmish(
-            _content,
-            seed,
-            ContentId.Parse("core:culture/hanmoe"),
-            ContentId.Parse("core:culture/cheonwon"));
-        _simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
-
-        foreach (ArmySetup army in setup.Armies)
-        {
-            Culture culture = _content.GetCulture(army.Culture);
-            _sideBase[army.Side] = new Color(culture.Palette.Base);
-            _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
-            _sideCulture[army.Side] = army.Culture;
-        }
-
         _sprites = UnitSprites.Load();
 
-        _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
-        if (autoplay)
+        if (connect is not null)
         {
-            _autoPilot = new BattleAi(LocalSide, playerId: LocalSide, setup.Seed ^ 0xA1);
+            string[] parts = connect.Split(':');
+            int port = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 27015;
+            _session = new NetBattleSession(_content, parts[0], port, playerName, preferredSide);
+        }
+        else
+        {
+            BattleSetup setup = BattleSetup.Skirmish(
+                _content,
+                seed,
+                ContentId.Parse("core:culture/hanmoe"),
+                ContentId.Parse("core:culture/cheonwon"));
+            _session = new LocalBattleSession(_content, setup, autoplay);
         }
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1), PositionSmoothingEnabled = true, PositionSmoothingSpeed = 8 };
@@ -119,39 +128,38 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_help);
     }
 
+    public override void _ExitTree() => _session?.Dispose();
+
     public override void _Process(double delta)
     {
-        if (_simulation is null)
+        if (_session is null)
         {
             return;
         }
 
-        _accumulator += System.Math.Min(delta, 0.25);
-        while (_accumulator >= TickSeconds)
+        _session.Update(delta, SampleGeneralInput);
+        if (!_session.Ready)
         {
-            if (_autoPilot is null)
-            {
-                SubmitGeneralInput();
-            }
-            else
-            {
-                foreach (SimCommand command in _autoPilot.Think(World))
-                {
-                    Submit(command);
-                }
-            }
-
-            foreach (SimCommand command in _opponent!.Think(World))
-            {
-                Submit(command);
-            }
-
-            _simulation.Step();
-            _accumulator -= TickSeconds;
+            _hud!.Text = _session.Status;
+            return;
         }
 
-        General general = World.Generals[LocalGeneralId];
-        _camera!.Position = ToPixels(general.Position);
+        if (!_sidesKnown)
+        {
+            foreach (ArmySetup army in _session.Setup.Armies)
+            {
+                Culture culture = _content!.GetCulture(army.Culture);
+                _sideBase[army.Side] = new Color(culture.Palette.Base);
+                _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
+                _sideCulture[army.Side] = army.Culture;
+            }
+
+            _sidesKnown = true;
+        }
+
+        _camera!.Position = LocalGeneralId >= 0
+            ? ToPixels(World.Generals[LocalGeneralId].Position)
+            : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f);
         UpdateHud();
         QueueRedraw();
 
@@ -159,14 +167,14 @@ public partial class BattleScene : Node2D
         {
             // The viewport texture holds the previous frame, which is what we want to inspect.
             Error saved = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
-            GD.Print($"screenshot {_screenshotPath} {saved} tick={World.Tick} hash={_simulation.LastHash:x16}");
+            GD.Print($"screenshot {_screenshotPath} {saved} tick={World.Tick} hash={_session.LastHash:x16}");
             GetTree().Quit();
         }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_simulation is null || _autoPilot is not null || @event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }
@@ -226,7 +234,7 @@ public partial class BattleScene : Node2D
 
     public override void _Draw()
     {
-        if (_simulation is null)
+        if (_session is null || !_session.Ready || !_sidesKnown)
         {
             return;
         }
@@ -406,7 +414,7 @@ public partial class BattleScene : Node2D
         return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
-    private void SubmitGeneralInput()
+    private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
@@ -447,16 +455,16 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Dash;
         }
 
-        Submit(new GeneralInputCommand
+        return new GeneralInputCommand
         {
-            Tick = World.Tick,
-            PlayerId = LocalSide,
-            Sequence = _sequence++,
+            Tick = 0,
+            PlayerId = 0,
+            Sequence = 0,
             GeneralId = LocalGeneralId,
             Move = move,
             Aim = aim,
             Buttons = buttons,
-        });
+        };
     }
 
     private void SelectOwnSquad(int index)
@@ -490,9 +498,9 @@ public partial class BattleScene : Node2D
         {
             Submit(new SquadOrderCommand
             {
-                Tick = World.Tick,
-                PlayerId = LocalSide,
-                Sequence = _sequence++,
+                Tick = 0,
+                PlayerId = 0,
+                Sequence = 0,
                 SquadId = squadId,
                 Order = order,
                 TargetPosition = target,
@@ -508,9 +516,9 @@ public partial class BattleScene : Node2D
         {
             Submit(new SquadFormationCommand
             {
-                Tick = World.Tick,
-                PlayerId = LocalSide,
-                Sequence = _sequence++,
+                Tick = 0,
+                PlayerId = 0,
+                Sequence = 0,
                 SquadId = squadId,
                 Formation = formation,
             });
@@ -519,17 +527,22 @@ public partial class BattleScene : Node2D
         _lastOrder = $"{formation} → {_selectedSquads.Count} squad(s)";
     }
 
-    private void Submit(SimCommand command) => _simulation!.Submit(command);
+    private void Submit(SimCommand command) => _session!.Submit(command);
 
     private void UpdateHud()
     {
-        General general = World.Generals[LocalGeneralId];
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
+        int us = LocalSide >= 0 ? LocalSide : 0;
         var lines = new List<string>
         {
-            $"t={World.Tick / SimClock.BattleTicksPerSecond}s  us {World.AliveCount(0)}  them {World.AliveCount(1)}  hash {_simulation!.LastHash:x8}  {outcome}",
-            $"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {(general.Blocking ? "BLOCK" : string.Empty)}",
+            $"t={World.Tick / SimClock.BattleTicksPerSecond}s  us {World.AliveCount(us)}  them {World.AliveCount(1 - us)}  hash {_session!.LastHash:x8}  {outcome}",
+            _session.Status,
         };
+        if (LocalGeneralId >= 0)
+        {
+            General general = World.Generals[LocalGeneralId];
+            lines.Add($"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {(general.Blocking ? "BLOCK" : string.Empty)}");
+        }
 
         int index = 1;
         foreach (Squad squad in World.Squads)
