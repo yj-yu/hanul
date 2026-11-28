@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
@@ -33,6 +34,7 @@ public partial class BattleScene : Node2D
 
     private ContentDatabase? _content;
     private Simulation<BattleWorld>? _simulation;
+    private BattleAi? _opponent;
     private Camera2D? _camera;
     private Label? _hud;
     private Label? _help;
@@ -59,14 +61,7 @@ public partial class BattleScene : Node2D
             _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
         }
 
-        // The opponent advances with everything; its general stays behind the line for now.
-        foreach (Squad squad in World.Squads)
-        {
-            if (squad.Side != LocalSide)
-            {
-                Submit(new SquadOrderCommand { Tick = 0, PlayerId = 1, Sequence = _sequence++, SquadId = squad.Id, Order = SquadOrderKind.Attack });
-            }
-        }
+        _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1), PositionSmoothingEnabled = true, PositionSmoothingSpeed = 8 };
         AddChild(_camera);
@@ -95,6 +90,11 @@ public partial class BattleScene : Node2D
         while (_accumulator >= TickSeconds)
         {
             SubmitGeneralInput();
+            foreach (SimCommand command in _opponent!.Think(World))
+            {
+                Submit(command);
+            }
+
             _simulation.Step();
             _accumulator -= TickSeconds;
         }

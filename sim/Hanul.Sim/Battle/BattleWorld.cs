@@ -54,6 +54,8 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 DashCost = Fix64.FromInt(20);
     private static readonly Fix64 SwingCost = Fix64.FromInt(5);
 
+    private const long CasualtyMoraleScale = 160;
+
     public const int SwingCooldownTicks = 12;
     public const int DashDurationTicks = 6;
     public const int DashCooldownTicks = 40;
@@ -1049,7 +1051,8 @@ public sealed class BattleWorld : SimWorld
             squad.AliveAtLastCheck = squad.Alive;
             if (lost > 0)
             {
-                squad.Morale -= Fix64.FromFraction(60L * lost, squad.SoldierCount);
+                // Losing a quarter of the squad costs roughly 40 morale: units break long before they are wiped out.
+                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, squad.SoldierCount);
             }
             else
             {

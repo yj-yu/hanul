@@ -1,12 +1,14 @@
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
 namespace Hanul.Server.Headless;
 
 /// <summary>
-/// Runs a battle with no network and no renderer. Used by CI to prove that two runs with the same
-/// seed produce the same state hash, and by developers to profile the simulation alone.
+/// Runs a battle with no network and no renderer, both sides commanded by <see cref="BattleAi"/>.
+/// Used by CI to prove that two runs with the same seed produce the same state hash, and by developers
+/// to profile the simulation alone.
 /// </summary>
 public static class HeadlessBattle
 {
@@ -18,33 +20,19 @@ public static class HeadlessBattle
         ArgumentNullException.ThrowIfNull(content);
         BattleSetup setup = BattleSetup.Skirmish(content, seed, LeftCulture, RightCulture, scale);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
 
-        // Both commanders order a general advance at the first tick.
-        int sequence = 0;
-        foreach (Squad squad in simulation.World.Squads)
+        for (int ran = 0; ran < ticks; ran++)
         {
-            simulation.Submit(new SquadOrderCommand
+            foreach (BattleAi ai in commanders)
             {
-                Tick = 0,
-                PlayerId = squad.Side,
-                Sequence = sequence++,
-                SquadId = squad.Id,
-                Order = SquadOrderKind.Attack,
-            });
-        }
+                foreach (SimCommand command in ai.Think(simulation.World))
+                {
+                    simulation.Submit(command);
+                }
+            }
 
-        int ran = 0;
-        while (ran < ticks && !simulation.World.IsOver)
-        {
             simulation.Step();
-            ran++;
-        }
-
-        // Keep stepping to the requested tick so the hash always covers the same number of ticks.
-        while (ran < ticks)
-        {
-            simulation.Step();
-            ran++;
         }
 
         return new HeadlessResult(
