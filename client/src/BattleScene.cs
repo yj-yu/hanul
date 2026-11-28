@@ -41,6 +41,13 @@ public partial class BattleScene : Node2D
     private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
+    private BattleResultPanel? _result;
+    private bool _resultShown;
+    private int _resultFrames;
+    private ulong _seed;
+    private bool _autoplay;
+    private string _leftCulture = "core:culture/hanmoe";
+    private string _rightCulture = "core:culture/cheonwon";
     private Label? _help;
     private string _lastOrder = string.Empty;
 
@@ -102,6 +109,10 @@ public partial class BattleScene : Node2D
             }
         }
 
+        _seed = seed;
+        _autoplay = autoplay;
+        _leftCulture = leftCulture;
+        _rightCulture = rightCulture;
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         _sprites = UnitSprites.Load();
 
@@ -113,12 +124,7 @@ public partial class BattleScene : Node2D
         }
         else
         {
-            BattleSetup setup = BattleSetup.Skirmish(
-                _content,
-                seed,
-                ContentId.Parse(leftCulture),
-                ContentId.Parse(rightCulture));
-            _session = new LocalBattleSession(_content, setup, autoplay);
+            _session = NewLocalSession();
         }
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1), PositionSmoothingEnabled = true, PositionSmoothingSpeed = 8 };
@@ -137,6 +143,9 @@ public partial class BattleScene : Node2D
         PixelFont.Apply(_help, small: true);
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
+
+        _result = new BattleResultPanel();
+        AddChild(_result);
     }
 
     public override void _ExitTree() => _session?.Dispose();
@@ -172,9 +181,14 @@ public partial class BattleScene : Node2D
             ? ToPixels(World.Generals[LocalGeneralId].Position)
             : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f);
         UpdateHud();
+        if (World.IsOver && !_resultShown)
+        {
+            ShowResult();
+        }
+
         QueueRedraw();
 
-        if (_screenshotPath is not null && World.Tick >= _screenshotTick)
+        if (_screenshotPath is not null && (World.Tick >= _screenshotTick || (_resultShown && _resultFrames++ > 5)))
         {
             // The viewport texture holds the previous frame, which is what we want to inspect.
             Error saved = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
@@ -185,6 +199,20 @@ public partial class BattleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_resultShown && @event is InputEventKey { Pressed: true, Echo: false } resultKey)
+        {
+            if (resultKey.Keycode == Key.Escape)
+            {
+                GetTree().Quit();
+            }
+            else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
+            {
+                RestartLocalBattle();
+            }
+
+            return;
+        }
+
         if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
@@ -551,6 +579,37 @@ public partial class BattleScene : Node2D
 
     private void Submit(SimCommand command) => _session!.Submit(command);
 
+    private LocalBattleSession NewLocalSession()
+    {
+        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture));
+        return new LocalBattleSession(_content!, setup, _autoplay);
+    }
+
+    /// <summary>Same cultures, next seed: the quickest way to play again after the result card.</summary>
+    private void RestartLocalBattle()
+    {
+        _session?.Dispose();
+        _seed += 1;
+        _session = NewLocalSession();
+        _selectedSquads.Clear();
+        _generalLastDrawn.Clear();
+        _lastOrder = string.Empty;
+        _resultShown = false;
+        _resultFrames = 0;
+        _result!.Visible = false;
+        _help!.Visible = true;
+    }
+
+    private void ShowResult()
+    {
+        _resultShown = true;
+        string footer = _session is LocalBattleSession
+            ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
+            : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
+        _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
+        _help!.Visible = false;
+    }
+
     private void UpdateHud()
     {
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
@@ -577,7 +636,7 @@ public partial class BattleScene : Node2D
 
             string marker = _selectedSquads.Contains(squad.Id) ? ">" : " ";
             UnitType unit = World.UnitTypeOf(squad);
-            lines.Add($"{marker}{index} {unit.Names.En,-26} {squad.Alive,3}/{squad.SoldierCount,-3} morale {squad.Morale.FloorToInt(),3} {squad.State} {squad.Order} {squad.Formation}");
+            lines.Add($"{marker}{index} {unit.Names.Ko} {squad.Alive}/{squad.SoldierCount} · 사기 {squad.Morale.FloorToInt()} · {squad.State} {squad.Order} {squad.Formation}");
             index++;
         }
 
