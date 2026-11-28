@@ -58,10 +58,10 @@ public sealed class CampaignAi
             }
 
             bool home = world.Regions[army.Node].Owner == Faction;
-            bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance);
+            bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
             if (home == hungry)
             {
-                // At home and hungry: the next day's rations come from the granary. Abroad and fed: hold the ground.
+                // At home and hungry (or a remnant): rations and recruits come from the granary. Abroad and fed: hold the ground.
                 continue;
             }
 
