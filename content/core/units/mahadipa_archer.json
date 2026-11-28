@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/mahadipa_archer",
+  "culture": "core:culture/mahadipa",
+  "role": "archer",
+  "names": {
+    "ko": "계절풍 장궁병",
+    "en": "Monsoon Longbows"
+  },
+  "description": {
+    "ko": "대나무 긴 활을 쏘는 궁수. 화살이 많고 비 오듯 쏟아지지만, 갑옷을 뚫는 힘은 북쪽 활만 못하다.",
+    "en": "Archers with tall bamboo bows: arrows by the quiverful, falling like the rains, though without the armour-breaking weight of northern bows."
+  },
+  "stats": {
+    "hp": 115,
+    "attack": 13,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "8",
+    "morale": 50,
+    "cost": 50,
+    "upkeep": 2,
+    "ammo": 30
+  },
+  "sprite": {
+    "body": "mahadipa_cloth",
+    "helmet": "pagri",
+    "weapon": "longbow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

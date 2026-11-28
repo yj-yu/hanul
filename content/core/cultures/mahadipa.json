@@ -1,0 +1,127 @@
+{
+  "id": "core:culture/mahadipa",
+  "names": {
+    "ko": "마하디파 연합왕국",
+    "en": "Kingdoms of Mahadipa"
+  },
+  "adjective": {
+    "ko": "마하디파",
+    "en": "Mahadipan"
+  },
+  "tagline": {
+    "ko": "바퀴는 돌고, 코끼리는 멈추지 않는다.",
+    "en": "The wheel turns, and the elephants do not stop."
+  },
+  "palette": {
+    "base": "#E8912A",
+    "accent1": "#1F7A8C",
+    "accent2": "#9B1B30",
+    "dark": "#3A2612",
+    "light": "#F1E7D0"
+  },
+  "banner": "lotus",
+  "generalSprite": {
+    "body": "mahadipa_kavach",
+    "helmet": "kirita_general",
+    "weapon": "khanda",
+    "cape": "general_cape"
+  },
+  "nameRules": {
+    "given": {
+      "parts": [
+        "수르야",
+        "찬드라",
+        "타라",
+        "라비",
+        "아난타",
+        "데바",
+        "쿠마라",
+        "비마",
+        "샤마",
+        "일라"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "세나",
+        "바르마",
+        "데비",
+        "팔라",
+        "키르티",
+        "스와미",
+        "가나",
+        "마신"
+      ],
+      "examples": [
+        "수르야세나",
+        "타라데비",
+        "라비팔라",
+        "찬드라바르마",
+        "비마가나"
+      ]
+    },
+    "place": {
+      "parts": [
+        "타라",
+        "수르야",
+        "찬드라",
+        "나가",
+        "칼라",
+        "바지라",
+        "샤카"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "푸라",
+        "나가라",
+        "가르",
+        "티르타",
+        "드비파"
+      ],
+      "examples": [
+        "타라푸라",
+        "수르야나가라",
+        "나가가르",
+        "칼라티르타",
+        "샤카드비파"
+      ]
+    }
+  },
+  "units": [
+    "core:unit/mahadipa_infantry",
+    "core:unit/mahadipa_spear",
+    "core:unit/mahadipa_archer",
+    "core:unit/mahadipa_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "long-necked lute",
+      "two-headed drum",
+      "bells and cymbals"
+    ],
+    "meter": "fast, dense rhythm full of ornaments",
+    "mood": {
+      "ko": "비와 새소리 위의 빠른 북",
+      "en": "Quick drums over rain and birdsong"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "붉은 벽돌, 넓은 문",
+      "en": "Red brick and wide gates"
+    },
+    "roofs": {
+      "ko": "계단식 탑, 금빛 꼭대기",
+      "en": "Stepped towers with gilded tops"
+    },
+    "landmark": {
+      "ko": "사원 탑, 연꽃 연못, 코끼리 우리",
+      "en": "The temple tower, the lotus pond and the elephant stables"
+    },
+    "layout": {
+      "ko": "사원을 중심으로 사각 구획",
+      "en": "Square wards laid out around the temple"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/mahadipa_spear",
+  "culture": "core:culture/mahadipa",
+  "role": "spear",
+  "names": {
+    "ko": "강가 징집 창병",
+    "en": "River Levies"
+  },
+  "description": {
+    "ko": "큰 강 마을에서 징집된 창병. 숫자가 많고 값이 싸며, 코끼리 뒤에 서면 용감하고 앞에 서면 흩어진다.",
+    "en": "Spearmen levied from the river villages: many and cheap, brave behind the elephants and quick to scatter in front of them."
+  },
+  "stats": {
+    "hp": 135,
+    "attack": 9,
+    "defense": 2,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 45,
+    "cost": 28,
+    "upkeep": 1
+  },
+  "sprite": {
+    "body": "mahadipa_cloth",
+    "helmet": "pagri",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "levy"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/mahadipa_infantry",
+  "culture": "core:culture/mahadipa",
+  "role": "infantry",
+  "names": {
+    "ko": "왕의 친위대",
+    "en": "King's Guard"
+  },
+  "description": {
+    "ko": "큰 왕의 곁을 지키는 누비 갑옷의 검사들. 칸다를 들고 코끼리가 연 틈으로 들어간다.",
+    "en": "Quilted-armour swordsmen who stand beside the great king, and go in with the khanda through the gap the elephants open."
+  },
+  "stats": {
+    "hp": 170,
+    "attack": 12,
+    "defense": 6,
+    "speed": "1.4",
+    "range": "1.2",
+    "morale": 70,
+    "cost": 75,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "mahadipa_kavach",
+    "helmet": "pagri",
+    "weapon": "khanda",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee",
+    "elite"
+  ]
+}

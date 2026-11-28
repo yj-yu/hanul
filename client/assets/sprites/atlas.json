@@ -17,6 +17,7 @@
     "core:culture/hanmoe#general": "units/general_hanmoe.png",
     "core:culture/jargai#general": "units/general_jargai.png",
     "core:culture/karamsar#general": "units/general_karamsar.png",
+    "core:culture/mahadipa#general": "units/general_mahadipa.png",
     "core:unit/amanagi_archer": "units/amanagi_archer.png",
     "core:unit/amanagi_cavalry": "units/amanagi_cavalry.png",
     "core:unit/amanagi_infantry": "units/amanagi_infantry.png",
@@ -40,6 +41,10 @@
     "core:unit/karamsar_archer": "units/karamsar_archer.png",
     "core:unit/karamsar_cavalry": "units/karamsar_cavalry.png",
     "core:unit/karamsar_infantry": "units/karamsar_infantry.png",
-    "core:unit/karamsar_spear": "units/karamsar_spear.png"
+    "core:unit/karamsar_spear": "units/karamsar_spear.png",
+    "core:unit/mahadipa_archer": "units/mahadipa_archer.png",
+    "core:unit/mahadipa_cavalry": "units/mahadipa_cavalry.png",
+    "core:unit/mahadipa_infantry": "units/mahadipa_infantry.png",
+    "core:unit/mahadipa_spear": "units/mahadipa_spear.png"
   }
 }

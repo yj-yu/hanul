@@ -47,6 +47,9 @@ public sealed record UnitStats
     /// <summary>Shots per soldier; zero for melee units.</summary>
     public int Ammo { get; init; }
 
+    /// <summary>Damage a routing soldier deals to whoever it runs through, friend or foe (war beasts); zero for everyone else.</summary>
+    public int Trample { get; init; }
+
     [JsonIgnore]
     public bool IsRanged => Ammo > 0;
 

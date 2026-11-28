@@ -41,7 +41,8 @@
         "cost": { "type": "integer", "minimum": 0 },
         "upkeep": { "type": "integer", "minimum": 0 },
         "charge": { "type": "integer", "minimum": 0, "description": "Bonus damage on the first strike after moving (cavalry)." },
-        "ammo": { "type": "integer", "minimum": 0 }
+        "ammo": { "type": "integer", "minimum": 0 },
+        "trample": { "type": "integer", "minimum": 0, "description": "Damage a routing soldier deals to anyone it runs through, friend or foe (war beasts)." }
       }
     },
     "sprite": {

@@ -1,0 +1,37 @@
+{
+  "id": "core:unit/mahadipa_cavalry",
+  "culture": "core:culture/mahadipa",
+  "role": "cavalry",
+  "names": {
+    "ko": "전투 코끼리",
+    "en": "War Elephants"
+  },
+  "description": {
+    "ko": "마하디파의 자랑이자 공포. 느리지만 멈추지 않고, 부딪히는 것은 무너진다. 놀라면 아군도 가리지 않는다.",
+    "en": "The pride and terror of Mahadipa: slow but unstoppable, and whatever they strike breaks. Frightened, they spare no one, friend or foe."
+  },
+  "stats": {
+    "hp": 270,
+    "attack": 13,
+    "defense": 6,
+    "speed": "2.0",
+    "range": "1.6",
+    "morale": 55,
+    "cost": 240,
+    "upkeep": 10,
+    "charge": 11,
+    "trample": 10
+  },
+  "sprite": {
+    "body": "mahadipa_cloth",
+    "helmet": "pagri",
+    "weapon": "spear",
+    "mount": "war_elephant"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "elite",
+    "elephant"
+  ]
+}

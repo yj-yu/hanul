@@ -41,6 +41,7 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 WaverMorale = Fix64.FromInt(40);
     private static readonly Fix64 RoutSpeedMultiplier = Fix64.FromFraction(3, 2);
     private static readonly Fix64 FleeSearchRadius = Fix64.FromInt(12);
+    private static readonly Fix64 TrampleRadius = Fix64.FromFraction(4, 5);
     private static readonly Fix64 PanicRadius = Fix64.FromInt(12);
     private static readonly Fix64 PanicRadiusSquared = PanicRadius * PanicRadius;
     private static readonly Fix64 PanicPenalty = Fix64.FromInt(6);
@@ -1164,7 +1165,31 @@ public sealed class BattleWorld : SimWorld
             {
                 squad.State = SquadState.Destroyed;
             }
+
+            return;
         }
+
+        if (unit.Stats.Trample > 0 && s.Cooldown == 0)
+        {
+            Trample(ref s, unit);
+        }
+    }
+
+    /// <summary>
+    /// A rampaging war beast hurts whoever it runs through, friend or foe, once per melee cooldown.
+    /// Its own herd is spared, or a routing squad would grind itself down while it runs together.
+    /// </summary>
+    private void Trample(ref Soldier s, UnitType unit)
+    {
+        int victim = NearestSoldierOutsideSquad(s.Position, s.SquadId, TrampleRadius);
+        if (victim < 0)
+        {
+            return;
+        }
+
+        int damage = System.Math.Max(1, unit.Stats.Trample - _unitTypes[_soldiers[victim].UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 4));
+        _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1));
+        s.Cooldown = MeleeCooldownTicks;
     }
 
     private void Kill(ref Soldier target)
@@ -1467,6 +1492,33 @@ public sealed class BattleWorld : SimWorld
             }
 
             Fix64 d = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
+            if (d <= bestDistance && (best < 0 || d < bestDistance))
+            {
+                bestDistance = d;
+                best = j;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Nearest living soldier of any side within <paramref name="radius"/> that is not in <paramref name="squadId"/>, by tick-start positions.</summary>
+    private int NearestSoldierOutsideSquad(FixVec2 position, int squadId, Fix64 radius)
+    {
+        _queryBuffer.Clear();
+        _grid.Query(position, radius, _queryBuffer);
+        int best = -1;
+        Fix64 bestDistance = radius * radius;
+        for (int k = 0; k < _queryBuffer.Count; k++)
+        {
+            int j = _queryBuffer[k];
+            ref readonly Soldier other = ref _soldiers[j];
+            if (other.SquadId == squadId || !other.IsAlive)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(position, _tickStartPositions[j]);
             if (d <= bestDistance && (best < 0 || d < bestDistance))
             {
                 bestDistance = d;
