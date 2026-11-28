@@ -19,9 +19,13 @@ public sealed class BattleAi
     private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
     private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
 
+    /// <summary>Longest wait before a squad's first attack order, so the flanks do not all clash in the same second.</summary>
+    public const int StaggerTicks = SimClock.BattleTicksPerSecond * 6;
+
     private readonly int _side;
     private readonly int _playerId;
     private readonly DeterministicRandom _random;
+    private readonly Dictionary<int, int> _firstOrderTick = new();
     private int _sequence;
 
     public BattleAi(int side, int playerId, ulong seed)
@@ -53,7 +57,13 @@ public sealed class BattleAi
                     continue;
                 }
 
-                if (squad.Order != SquadOrderKind.Attack)
+                if (!_firstOrderTick.TryGetValue(squad.Id, out int firstOrderTick))
+                {
+                    firstOrderTick = tick + _random.NextInt(StaggerTicks + 1);
+                    _firstOrderTick[squad.Id] = firstOrderTick;
+                }
+
+                if (squad.Order != SquadOrderKind.Attack && tick >= firstOrderTick)
                 {
                     commands.Add(new SquadOrderCommand
                     {

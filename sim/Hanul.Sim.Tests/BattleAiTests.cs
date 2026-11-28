@@ -29,7 +29,8 @@ public class BattleAiTests
         General general = sim.World.Generals[1];
         var start = general.Position;
 
-        for (int tick = 0; tick < 100; tick++)
+        // Every squad has been ordered forward once the staggered start is over.
+        for (int tick = 0; tick < BattleAi.StaggerTicks + 2 * SimClock.BattleTicksPerSecond; tick++)
         {
             foreach (SimCommand command in ai.Think(sim.World))
             {

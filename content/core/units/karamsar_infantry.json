@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/karamsar_infantry",
+  "culture": "core:culture/karamsar",
+  "role": "infantry",
+  "names": {
+    "ko": "카람사르 맹서검병",
+    "en": "Karamsar Oath-Sworn Blades"
+  },
+  "description": {
+    "ko": "어릴 적 맹서로 샤에게 묶인 직업 군인. 사슬갑옷 위에 성문을 수놓은 겉옷을 입고 굽은 칼과 둥근 방패로 싸운다.",
+    "en": "Professional soldiers bound to the Shah by a childhood oath; mail under a star-script tabard, curved blade and round shield."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 12,
+    "defense": 6,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 65,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "karamsar_mail",
+    "helmet": "spired_helm",
+    "weapon": "scimitar",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

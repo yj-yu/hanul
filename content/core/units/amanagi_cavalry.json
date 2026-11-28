@@ -11,12 +11,12 @@
     "en": "Mounted retainers with glaives on small island horses: a light charge, but a long reach from the saddle."
   },
   "stats": {
-    "hp": 180,
+    "hp": 190,
     "attack": 12,
     "defense": 5,
     "speed": "2.8",
     "range": "1.5",
-    "morale": 65,
+    "morale": 75,
     "cost": 120,
     "upkeep": 5,
     "charge": 6

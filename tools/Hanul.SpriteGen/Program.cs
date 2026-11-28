@@ -37,7 +37,7 @@ int written = 0;
 
 void Write(string key, string fileName, SpriteKit kit, Culture culture)
 {
-    SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(kit.Mount));
+    SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(kit.Mount, parts));
     Rgba[,] sheet = SpriteComposer.Sheet(kit, parts, palette);
     string relative = Path.Combine("units", fileName).Replace('\\', '/');
     string path = Path.Combine(outDir, relative);

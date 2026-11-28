@@ -14,6 +14,7 @@
     "core:culture/amanagi#general": "units/general_amanagi.png",
     "core:culture/cheonwon#general": "units/general_cheonwon.png",
     "core:culture/hanmoe#general": "units/general_hanmoe.png",
+    "core:culture/karamsar#general": "units/general_karamsar.png",
     "core:unit/amanagi_archer": "units/amanagi_archer.png",
     "core:unit/amanagi_cavalry": "units/amanagi_cavalry.png",
     "core:unit/amanagi_infantry": "units/amanagi_infantry.png",
@@ -25,6 +26,10 @@
     "core:unit/hanmoe_archer": "units/hanmoe_archer.png",
     "core:unit/hanmoe_cavalry": "units/hanmoe_cavalry.png",
     "core:unit/hanmoe_infantry": "units/hanmoe_infantry.png",
-    "core:unit/hanmoe_spear": "units/hanmoe_spear.png"
+    "core:unit/hanmoe_spear": "units/hanmoe_spear.png",
+    "core:unit/karamsar_archer": "units/karamsar_archer.png",
+    "core:unit/karamsar_cavalry": "units/karamsar_cavalry.png",
+    "core:unit/karamsar_infantry": "units/karamsar_infantry.png",
+    "core:unit/karamsar_spear": "units/karamsar_spear.png"
   }
 }

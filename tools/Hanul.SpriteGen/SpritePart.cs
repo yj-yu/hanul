@@ -5,7 +5,7 @@ public sealed class SpritePart
 {
     public const int Canvas = 24;
 
-    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs)
+    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs, Rgba? coat)
     {
         Name = name;
         Cells = cells;
@@ -14,7 +14,11 @@ public sealed class SpritePart
         RiderDx = riderDx;
         RiderDy = riderDy;
         HideLegs = hideLegs;
+        Coat = coat;
     }
+
+    /// <summary>Mounts: the coat colour behind the 'o' role, from an <c>@coat #rrggbb</c> line; null falls back to the name table.</summary>
+    public Rgba? Coat { get; }
 
     public string Name { get; }
 
@@ -46,6 +50,7 @@ public sealed class SpritePart
         int riderDx = 0;
         int riderDy = 0;
         bool hideLegs = false;
+        Rgba? coat = null;
 
         foreach (string rawLine in File.ReadLines(path))
         {
@@ -68,6 +73,14 @@ public sealed class SpritePart
                         break;
                     case "@hide-legs":
                         hideLegs = true;
+                        break;
+                    case "@coat":
+                        if (words.Length < 2 || words[1].Length != 7 || words[1][0] != '#')
+                        {
+                            throw new FormatException($"{path}: '@coat' needs '#rrggbb'.");
+                        }
+
+                        coat = Rgba.FromHex(words[1]);
                         break;
                     default:
                         throw new FormatException($"{path}: unknown directive '{words[0]}'.");
@@ -105,7 +118,7 @@ public sealed class SpritePart
             throw new FormatException($"{path}: part does not fit the {Canvas}x{Canvas} canvas.");
         }
 
-        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs);
+        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs, coat);
     }
 
     private static (int, int) ParsePair(string[] words, string path)

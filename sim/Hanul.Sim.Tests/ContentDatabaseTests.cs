@@ -13,13 +13,13 @@ public class ContentDatabaseTests
         ContentDatabase db = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
 
         Assert.Equal("core@1", db.Version);
-        Assert.Equal(3, db.Cultures.Count());
-        Assert.Equal(12, db.Units.Count());
+        Assert.Equal(4, db.Cultures.Count());
+        Assert.Equal(16, db.Units.Count());
 
         UnitType archer = db.GetUnit(ContentId.Parse("core:unit/hanmoe_archer"));
         Assert.Equal(UnitRole.Archer, archer.Role);
         Assert.Equal(Fix64.FromInt(9), archer.Stats.Range);
-        Assert.Equal(30, archer.Stats.Ammo);
+        Assert.Equal(26, archer.Stats.Ammo);
         Assert.True(archer.Stats.IsRanged);
         Assert.Equal("한뫼 각궁수", archer.Names.Ko);
         Assert.Equal("horn_bow", archer.Sprite.Weapon);

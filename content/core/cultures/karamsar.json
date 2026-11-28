@@ -1,0 +1,134 @@
+{
+  "id": "core:culture/karamsar",
+  "names": {
+    "ko": "카람사르 오아시스 연합",
+    "en": "Karamsar Oasis League"
+  },
+  "adjective": {
+    "ko": "카람사르",
+    "en": "Karamsar"
+  },
+  "tagline": {
+    "ko": "바람은 길을 알고, 별은 값을 안다.",
+    "en": "The wind knows the road; the stars know the price."
+  },
+  "palette": {
+    "base": "#C9A24A",
+    "accent1": "#2FB5B0",
+    "accent2": "#2E4E9E",
+    "dark": "#3A2A1A",
+    "light": "#F7F1E1"
+  },
+  "banner": "star",
+  "generalSprite": {
+    "body": "karamsar_mail",
+    "helmet": "spired_helm_general",
+    "weapon": "scimitar",
+    "cape": "general_cape"
+  },
+  "nameRules": {
+    "given": {
+      "parts": [
+        "미르",
+        "자드",
+        "누르",
+        "달",
+        "샤",
+        "루",
+        "딜",
+        "바",
+        "흐람",
+        "야",
+        "스",
+        "민",
+        "파",
+        "르",
+        "자",
+        "한",
+        "타",
+        "리",
+        "사",
+        "카",
+        "림",
+        "굴"
+      ],
+      "minParts": 2,
+      "maxParts": 3,
+      "examples": [
+        "미르자드",
+        "누르달",
+        "샤루",
+        "딜바흐람",
+        "야스민"
+      ]
+    },
+    "place": {
+      "parts": [
+        "미르",
+        "카람",
+        "누르",
+        "샤",
+        "바드",
+        "자",
+        "하",
+        "사",
+        "굴",
+        "타브"
+      ],
+      "minParts": 1,
+      "maxParts": 2,
+      "suffixes": [
+        "자반",
+        "아바드",
+        "쿠르",
+        "사르",
+        "잔",
+        "반"
+      ],
+      "examples": [
+        "미르자반",
+        "누르아바드",
+        "샤쿠르",
+        "바드잔",
+        "굴사르"
+      ]
+    }
+  },
+  "units": [
+    "core:unit/karamsar_infantry",
+    "core:unit/karamsar_spear",
+    "core:unit/karamsar_archer",
+    "core:unit/karamsar_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "long-necked lute",
+      "frame drum",
+      "reed flute",
+      "spike fiddle"
+    ],
+    "meter": "7-beat, then a galloping 2-beat",
+    "mood": {
+      "ko": "바람 위의 떨림, 별 아래의 장사",
+      "en": "A tremor on the wind, trade beneath the stars"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "햇볕에 구운 벽돌과 회칠, 둥근 망루",
+      "en": "Sun-baked brick under plaster, with round watchtowers"
+    },
+    "roofs": {
+      "ko": "흰 돔과 기하학 타일, 바람탑",
+      "en": "White domes, geometric tile and wind-catcher towers"
+    },
+    "landmark": {
+      "ko": "별우물, 대상 숙소, 아치 시장",
+      "en": "The star-well, caravanserais and arched bazaars"
+    },
+    "layout": {
+      "ko": "오아시스를 둘러싼 동심원, 지하 수로",
+      "en": "Concentric rings around the oasis, fed by underground channels"
+    }
+  }
+}

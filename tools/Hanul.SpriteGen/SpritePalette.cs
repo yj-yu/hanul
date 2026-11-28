@@ -54,13 +54,21 @@ public sealed class SpritePalette
     public Rgba this[char role] => _colors[role];
 }
 
-/// <summary>Coat colour of a mount part, chosen by mount name so cultures can share horses but not colours.</summary>
+/// <summary>Coat colour of a mount part: the part's own <c>@coat</c> line when it has one, else a name table.</summary>
 public readonly record struct MountCoat(Rgba Body)
 {
-    public static MountCoat ForMount(string? mount) => mount switch
+    public static MountCoat ForMount(string? mount, PartLibrary? parts = null)
     {
-        "war_horse" => new MountCoat(new Rgba(74, 58, 50, 255)),
-        "small_horse" => new MountCoat(new Rgba(139, 107, 74, 255)),
-        _ => new MountCoat(new Rgba(120, 95, 70, 255)),
-    };
+        if (mount is not null && parts is not null && parts.Has(mount) && parts.Get(mount).Coat is Rgba coat)
+        {
+            return new MountCoat(coat);
+        }
+
+        return mount switch
+        {
+            "war_horse" => new MountCoat(new Rgba(74, 58, 50, 255)),
+            "small_horse" => new MountCoat(new Rgba(139, 107, 74, 255)),
+            _ => new MountCoat(new Rgba(120, 95, 70, 255)),
+        };
+    }
 }

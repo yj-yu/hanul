@@ -39,6 +39,12 @@ public sealed class ServerOptions
 
     public int MaxPlayers { get; private set; } = 2;
 
+    /// <summary>When positive, a headless run prints every squad and general this many game seconds apart.</summary>
+    public int TraceSeconds { get; private set; }
+
+    /// <summary>With <see cref="TraceSeconds"/>: also list every soldier of units whose name contains this text.</summary>
+    public string? TraceSoldiers { get; private set; }
+
     public bool ShowHelp { get; private set; }
 
     public static ServerOptions Parse(string[] args)
@@ -84,6 +90,12 @@ public sealed class ServerOptions
                 case "--max-players":
                     options.MaxPlayers = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--trace-seconds":
+                    options.TraceSeconds = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    break;
+                case "--trace-soldiers":
+                    options.TraceSoldiers = Next(args, ref i, arg);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown argument '{arg}'. Use --help.");
             }
@@ -96,7 +108,7 @@ public sealed class ServerOptions
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
                      [--headless-ticks N] [--seed N] [--scale N] [--left ID] [--right ID]
-                     [--input-delay N] [--max-players N]
+                     [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
@@ -107,6 +119,8 @@ public sealed class ServerOptions
           --left, --right   Culture ids of the two armies (default: hanmoe vs cheonwon).
           --input-delay     Ticks between receiving a player's command and running it (default: 2).
           --max-players     Players a battle accepts; sides without a player are AI-driven (default: 2).
+          --trace-seconds   In a headless run, print every squad and general every N game seconds.
+          --trace-soldiers  With --trace-seconds, also list every soldier of units whose name contains NAME.
         """;
 
     private static string Next(string[] args, ref int index, string flag)

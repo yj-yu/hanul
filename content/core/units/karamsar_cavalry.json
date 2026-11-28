@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/karamsar_cavalry",
+  "culture": "core:culture/karamsar",
+  "role": "cavalry",
+  "names": {
+    "ko": "카람사르 낙타 기병",
+    "en": "Karamsar Camel Riders"
+  },
+  "description": {
+    "ko": "낙타를 탄 긴 길의 호위병. 느리지만 높고 무거워, 창을 내리꽂는 돌격이 묵직하다.",
+    "en": "Escorts of the long road on camels: slower than horse, but tall and heavy, with a weighty downward lance charge."
+  },
+  "stats": {
+    "hp": 180,
+    "attack": 12,
+    "defense": 5,
+    "speed": "2.6",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 115,
+    "upkeep": 5,
+    "charge": 7
+  },
+  "sprite": {
+    "body": "karamsar_mail",
+    "helmet": "turban",
+    "weapon": "lance",
+    "mount": "camel",
+    "cape": "banner_cape"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

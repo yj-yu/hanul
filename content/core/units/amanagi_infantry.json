@@ -11,7 +11,7 @@
     "en": "Sworn retainers with long swords who carry the vein-flow into the blade; they are slow to learn retreat."
   },
   "stats": {
-    "hp": 150,
+    "hp": 160,
     "attack": 13,
     "defense": 5,
     "speed": "1.7",

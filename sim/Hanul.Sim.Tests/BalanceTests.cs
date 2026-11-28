@@ -12,28 +12,35 @@ public class BalanceTests
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
-    [Theory]
-    [InlineData("core:culture/hanmoe")]
-    [InlineData("core:culture/cheonwon")]
-    [InlineData("core:culture/amanagi")]
-    public void MirrorMatchWinsAreSplitBetweenSides(string cultureId)
+    /// <summary>
+    /// Every culture fights itself from both start sides. Pooled over the cultures the split must stay
+    /// near even; a lopsided result means the simulation favours one side for structural reasons, as it
+    /// did before squad anchors were snapshotted at tick start (48:80 over 128 battles).
+    /// </summary>
+    [Fact]
+    public void MirrorMatchWinsAreSplitBetweenSides()
     {
-        ContentId culture = ContentId.Parse(cultureId);
-        const int seeds = 12;
+        const int seedsPerCulture = 12;
         int[] wins = new int[3];
+        int battles = 0;
         int decided = 0;
-        for (ulong seed = 1; seed <= seeds; seed++)
+        foreach (Culture culture in Content.Value.Cultures.OrderBy(c => c.Id.ToString(), StringComparer.Ordinal))
         {
-            BattleWorld world = RunAi(seed, culture, culture, SimClock.BattleTicks(240));
-            if (world.IsOver)
+            for (ulong seed = 1; seed <= seedsPerCulture; seed++)
             {
-                decided++;
-                wins[world.Winner]++;
+                BattleWorld world = RunAi(seed, culture.Id, culture.Id, SimClock.BattleTicks(240));
+                battles++;
+                if (world.IsOver)
+                {
+                    decided++;
+                    wins[world.Winner]++;
+                }
             }
         }
 
-        Assert.True(decided >= seeds - 2, $"only {decided} of {seeds} mirror battles finished in four minutes");
-        Assert.True(wins[0] >= 3 && wins[1] >= 3, $"side bias: left {wins[0]}, right {wins[1]}, draws {wins[2]}");
+        Assert.True(decided >= battles - battles / 12, $"only {decided} of {battles} mirror battles finished in four minutes");
+        int floor = battles / 3;
+        Assert.True(wins[0] >= floor && wins[1] >= floor, $"side bias: left {wins[0]}, right {wins[1]}, draws {wins[2]} of {battles}");
     }
 
     [Fact]

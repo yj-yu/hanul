@@ -52,7 +52,9 @@ if (options.HeadlessTicks > 0)
         options.HeadlessTicks,
         ContentId.Parse(options.LeftCulture),
         ContentId.Parse(options.RightCulture),
-        options.Scale);
+        options.Scale,
+        options.TraceSeconds,
+        traceSoldiers: options.TraceSoldiers);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,

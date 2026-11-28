@@ -19,7 +19,7 @@
     "morale": 55,
     "cost": 60,
     "upkeep": 3,
-    "ammo": 30
+    "ammo": 26
   },
   "sprite": {
     "body": "cloth",

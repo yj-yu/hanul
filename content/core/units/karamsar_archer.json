@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/karamsar_archer",
+  "culture": "core:culture/karamsar",
+  "role": "archer",
+  "names": {
+    "ko": "카람사르 기마궁수",
+    "en": "Karamsar Horse Archers"
+  },
+  "description": {
+    "ko": "사막 말 위에서 짧은 활을 쏘는 궁수. 사거리는 짧지만 가장 빨리 자리를 잡고, 화살이 떨어지면 칼로 달려든다.",
+    "en": "Archers who shoot short bows from desert horses: short range, first into position, and they charge in once the quivers empty."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 13,
+    "defense": 3,
+    "speed": "3.0",
+    "range": "7",
+    "morale": 55,
+    "cost": 90,
+    "upkeep": 4,
+    "ammo": 24,
+    "charge": 3
+  },
+  "sprite": {
+    "body": "karamsar_robe",
+    "helmet": "turban",
+    "weapon": "recurve_bow",
+    "mount": "desert_horse"
+  },
+  "tags": [
+    "ranged",
+    "mounted"
+  ]
+}

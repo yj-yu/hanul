@@ -44,8 +44,8 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 PanicRadius = Fix64.FromInt(12);
     private static readonly Fix64 PanicRadiusSquared = PanicRadius * PanicRadius;
     private static readonly Fix64 PanicPenalty = Fix64.FromInt(6);
-    private static readonly Fix64 PressurePenalty = Fix64.FromInt(2);
-    private static readonly Fix64 StrainPenalty = Fix64.One;
+    private static readonly Fix64 PressurePenalty = Fix64.FromInt(4);
+    private static readonly Fix64 StrainPenalty = Fix64.FromInt(2);
     private static readonly Fix64 RallyRecovery = Fix64.FromInt(3);
     private static readonly Fix64 GeneralRallyBonus = Fix64.FromInt(2);
     private static readonly Fix64 GeneralAuraRadiusSquared = Fix64.FromInt(64);
@@ -57,6 +57,9 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 RallyShoutMorale = Fix64.FromInt(15);
     private static readonly Fix64 RallyShoutRalliedMorale = Fix64.FromInt(60);
     private static readonly Fix64 GeneralDeathRadiusSquared = Fix64.FromInt(400);
+
+    /// <summary>A ranged squad backs away once a fighting enemy squad is closer than this share of its range.</summary>
+    private static readonly Fix64 SkirmishRangeFraction = Fix64.FromFraction(1, 2);
     private static readonly Fix64 GeneralDeathPenalty = Fix64.FromInt(25);
     private static readonly Fix64 GeneralReachSlack = Fix64.FromFraction(1, 5);
     private static readonly Fix64 SwingCone = Fix64.FromFraction(7, 10);
@@ -66,7 +69,7 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 DashCost = Fix64.FromInt(20);
     private static readonly Fix64 SwingCost = Fix64.FromInt(5);
 
-    private const long CasualtyMoraleScale = 100;
+    private const long CasualtyMoraleScale = 130;
 
     public const int SwingCooldownTicks = 12;
     public const int DashDurationTicks = 6;
@@ -81,6 +84,9 @@ public sealed class BattleWorld : SimWorld
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<PendingHit> _pendingHits = new(1024);
     private FixVec2[] _tickStartPositions = Array.Empty<FixVec2>();
+    private FixVec2[] _tickStartAnchors = Array.Empty<FixVec2>();
+    private readonly List<Squad> _routBuffer = new();
+    private int[] _slotOwners = Array.Empty<int>();
     private Soldier[] _soldiers;
     private Squad[] _squads;
     private General[] _generals;
@@ -305,6 +311,7 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.Alive);
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
+            hasher.Add(q.Skirmishing ? 1 : 0);
             hasher.Add((byte)q.Order);
             hasher.Add(q.TargetPosition);
             hasher.Add(q.TargetSquadId);
@@ -405,6 +412,7 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.Alive);
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
+            writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
             writer.WriteByte((byte)q.Order);
             writer.WriteFixVec2(q.TargetPosition);
             writer.WriteInt32(q.TargetSquadId);
@@ -527,6 +535,7 @@ public sealed class BattleWorld : SimWorld
             q.Alive = reader.ReadInt32();
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
+            q.Skirmishing = reader.ReadByte() != 0;
             q.Order = (SquadOrderKind)reader.ReadByte();
             q.TargetPosition = reader.ReadFixVec2();
             q.TargetSquadId = reader.ReadInt32();
@@ -711,7 +720,20 @@ public sealed class BattleWorld : SimWorld
         {
             _tickStartPositions[i] = _soldiers[i].Position;
         }
+
+        if (_tickStartAnchors.Length != _squads.Length)
+        {
+            _tickStartAnchors = new FixVec2[_squads.Length];
+        }
+
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            _tickStartAnchors[i] = _squads[i].Anchor;
+        }
     }
+
+    /// <summary>Where another squad stood when the tick began, so squad update order favours neither side.</summary>
+    private FixVec2 TickStartAnchor(Squad other) => _tickStartAnchors[other.Id];
 
     private Squad RequireSquad(int squadId)
     {
@@ -735,6 +757,7 @@ public sealed class BattleWorld : SimWorld
 
     private void UpdateSquad(Squad squad)
     {
+        squad.Skirmishing = false;
         if (!squad.IsFighting)
         {
             return;
@@ -773,7 +796,12 @@ public sealed class BattleWorld : SimWorld
                     break;
                 }
 
-                FixVec2 delta = target.Anchor - squad.Anchor;
+                if (unit.Stats.IsRanged && TrySkirmish(squad, unit, speed))
+                {
+                    break;
+                }
+
+                FixVec2 delta = TickStartAnchor(target) - squad.Anchor;
                 Fix64 distance = delta.Length;
                 Fix64 standOff = unit.Stats.IsRanged ? unit.Stats.Range * Fix64.FromFraction(4, 5) : MeleeReach;
                 if (distance > standOff)
@@ -795,7 +823,7 @@ public sealed class BattleWorld : SimWorld
                 Squad? threat = NearestEnemySquad(squad);
                 if (threat is not null)
                 {
-                    FixVec2 away = squad.Anchor - threat.Anchor;
+                    FixVec2 away = squad.Anchor - TickStartAnchor(threat);
                     if (away.IsZero)
                     {
                         away = squad.Side == 0 ? -FixVec2.UnitX : FixVec2.UnitX;
@@ -813,6 +841,58 @@ public sealed class BattleWorld : SimWorld
         }
 
         squad.RefreshFacing();
+    }
+
+    /// <summary>
+    /// Shoot-and-fall-back: a ranged squad with arrows left backs away from the nearest enemy soldier
+    /// that has come within half its range, provided that soldier's unit is clearly slower (the squad
+    /// moves at five quarters of its speed or more). It keeps facing the enemy so the men shoot while
+    /// giving ground. Horse archers kite foot soldiers this way; foot archers cannot outrun infantry
+    /// and stand their ground as before. Returns true when the squad backed away this tick.
+    /// </summary>
+    private bool TrySkirmish(Squad squad, UnitType unit, Fix64 speed)
+    {
+        int nearest = NearestEnemySoldier(squad.Anchor, squad.Side, unit.Stats.Range * SkirmishRangeFraction);
+        if (nearest < 0)
+        {
+            return false;
+        }
+
+        ref readonly Soldier enemy = ref _soldiers[nearest];
+        if (enemy.State == SoldierState.Routing)
+        {
+            return false;
+        }
+
+        UnitType enemyUnit = _unitTypes[enemy.UnitIndex];
+        if (unit.Stats.Speed * 4 < enemyUnit.Stats.Speed * 5)
+        {
+            return false;
+        }
+
+        bool hasAmmo = false;
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end && !hasAmmo; i++)
+        {
+            hasAmmo = _soldiers[i].IsAlive && _soldiers[i].Ammo > 0;
+        }
+
+        if (!hasAmmo)
+        {
+            return false;
+        }
+
+        FixVec2 away = squad.Anchor - _tickStartPositions[nearest];
+        Fix64 distance = away.Length;
+        if (distance.Raw == 0)
+        {
+            return false;
+        }
+
+        squad.Anchor = ClampToField(squad.Anchor + away * (speed / distance));
+        squad.Facing = (-away).Angle();
+        squad.Skirmishing = true;
+        return true;
     }
 
     private Squad? ResolveAttackTarget(Squad squad)
@@ -851,7 +931,7 @@ public sealed class BattleWorld : SimWorld
                 continue;
             }
 
-            Fix64 d = FixVec2.DistanceSquared(squad.Anchor, other.Anchor);
+            Fix64 d = FixVec2.DistanceSquared(squad.Anchor, TickStartAnchor(other));
             if (d < bestDistance || (fighting && !bestFighting))
             {
                 bestDistance = d;
@@ -933,7 +1013,7 @@ public sealed class BattleWorld : SimWorld
 
                 acted = true;
             }
-            else if (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared)
+            else if (!squad.Skirmishing && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, unit.Stats.SpeedPerTick);
                 acted = true;
@@ -1121,8 +1201,12 @@ public sealed class BattleWorld : SimWorld
             squad.AliveAtLastCheck = squad.Alive;
             if (lost > 0)
             {
-                // Losses weigh against the men still standing, so a shrinking squad breaks sooner.
-                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, System.Math.Max(1, squad.Alive));
+                CloseRanks(squad);
+
+                // The shock of a loss is measured against the squad's full strength; the strain and pressure
+                // penalties below are what make a shrinking squad break sooner. Weighing losses against the
+                // survivors instead made whichever front rank fell first dissolve the whole squad at once.
+                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, squad.SoldierCount);
             }
 
             // Steady recovery; faster when nobody fell and when the general is close.
@@ -1149,13 +1233,22 @@ public sealed class BattleWorld : SimWorld
             squad.Morale = Fix64.Clamp(squad.Morale, Fix64.Zero, maxMorale);
             if (squad.Morale < RoutMorale)
             {
-                Rout(squad);
+                _routBuffer.Add(squad);
             }
             else
             {
                 squad.State = squad.Morale < WaverMorale ? SquadState.Wavering : SquadState.Steady;
             }
         }
+
+        // Routs and the panic they spread land after every squad has been judged, so a side whose squads
+        // come first in the list does not see its collapse cascade within a single check.
+        foreach (Squad squad in _routBuffer)
+        {
+            Rout(squad);
+        }
+
+        _routBuffer.Clear();
     }
 
     /// <summary>A routing squad that gets clear of the enemy recovers and, once it is calm enough, rallies.</summary>
@@ -1182,6 +1275,53 @@ public sealed class BattleWorld : SimWorld
 
     private static bool CanRally(Squad squad) =>
         squad.State == SquadState.Routing && squad.Rallies < Squad.MaxRallies && squad.Alive * 4 >= squad.SoldierCount;
+
+    /// <summary>
+    /// Survivors from the back rows step into empty front slots. Without this a thinned squad kept its
+    /// men scattered through a formation sized for its full strength, and two remnants could stand with
+    /// touching anchors yet never reach each other, which stalled battles for good.
+    /// </summary>
+    private void CloseRanks(Squad squad)
+    {
+        if (_slotOwners.Length < squad.SoldierCount)
+        {
+            _slotOwners = new int[squad.SoldierCount];
+        }
+
+        Array.Fill(_slotOwners, -1, 0, squad.SoldierCount);
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            if (_soldiers[i].IsAlive)
+            {
+                _slotOwners[_soldiers[i].SlotIndex] = i;
+            }
+        }
+
+        int back = squad.SoldierCount - 1;
+        for (int front = 0; front < squad.Alive; front++)
+        {
+            if (_slotOwners[front] >= 0)
+            {
+                continue;
+            }
+
+            while (back > front && _slotOwners[back] < 0)
+            {
+                back--;
+            }
+
+            if (back <= front)
+            {
+                break;
+            }
+
+            int soldier = _slotOwners[back];
+            _slotOwners[back] = -1;
+            _slotOwners[front] = soldier;
+            _soldiers[soldier].SlotIndex = front;
+        }
+    }
 
     private FixVec2 Centroid(Squad squad)
     {
@@ -1244,6 +1384,7 @@ public sealed class BattleWorld : SimWorld
     private void Rally(Squad squad)
     {
         squad.Rallies++;
+        CloseRanks(squad);
         squad.State = SquadState.Wavering;
         squad.Order = SquadOrderKind.Hold;
         squad.TargetSquadId = -1;

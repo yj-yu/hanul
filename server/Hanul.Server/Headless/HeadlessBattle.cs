@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
@@ -18,15 +19,23 @@ public static class HeadlessBattle
     public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, int scale = 1) =>
         Run(content, seed, ticks, LeftCulture, RightCulture, scale);
 
-    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1)
+    /// <param name="traceSeconds">When above zero, prints every squad and general to <paramref name="trace"/> that often (game seconds).</param>
+    /// <param name="traceSoldiers">When set, the trace also lists every soldier of the units whose name contains this text.</param>
+    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         BattleSetup setup = BattleSetup.Skirmish(content, seed, left, right, scale);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
+        int traceEvery = traceSeconds > 0 ? traceSeconds * SimClock.BattleTicksPerSecond : 0;
 
         for (int ran = 0; ran < ticks; ran++)
         {
+            if (traceEvery > 0 && simulation.World.Tick % traceEvery == 0 && !simulation.World.IsOver)
+            {
+                Trace(simulation.World, trace ?? Console.Out, traceSoldiers);
+            }
+
             foreach (BattleAi ai in commanders)
             {
                 foreach (SimCommand command in ai.Think(simulation.World))
@@ -36,6 +45,11 @@ public static class HeadlessBattle
             }
 
             simulation.Step();
+        }
+
+        if (traceEvery > 0)
+        {
+            Trace(simulation.World, trace ?? Console.Out, traceSoldiers);
         }
 
         int rallies = 0;
@@ -53,6 +67,58 @@ public static class HeadlessBattle
             simulation.World.AliveCount(1),
             simulation.World.Soldiers.Length,
             rallies);
+    }
+
+    /// <summary>One line per squad and general: enough to see why a side collapses without a renderer.</summary>
+    private static void Trace(BattleWorld world, TextWriter output, string? soldierFilter)
+    {
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"t={world.Tick / SimClock.BattleTicksPerSecond}s alive={world.AliveCount(0)}/{world.AliveCount(1)}"));
+        foreach (Squad squad in world.Squads)
+        {
+            UnitType unit = world.UnitTypeOf(squad);
+            int ammo = 0;
+            int end = squad.FirstSoldier + squad.SoldierCount;
+            for (int i = squad.FirstSoldier; i < end; i++)
+            {
+                if (world.Soldiers[i].IsAlive)
+                {
+                    ammo += world.Soldiers[i].Ammo;
+                }
+            }
+
+            string ammoText = unit.Stats.IsRanged && squad.Alive > 0 ? string.Create(CultureInfo.InvariantCulture, $" ammo={ammo / squad.Alive}") : string.Empty;
+            output.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  S{squad.Side} {unit.Id.Name,-18} {squad.Alive,3}/{squad.SoldierCount,-3} m={squad.Morale.FloorToInt(),3} {squad.State,-9} {squad.Order,-7} r={squad.Rallies} @({squad.Anchor.X.FloorToInt()},{squad.Anchor.Y.FloorToInt()}){ammoText}"));
+        }
+
+        if (!string.IsNullOrEmpty(soldierFilter))
+        {
+            foreach (Squad squad in world.Squads)
+            {
+                UnitType unit = world.UnitTypeOf(squad);
+                if (!unit.Id.Name.Contains(soldierFilter, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int end = squad.FirstSoldier + squad.SoldierCount;
+                for (int i = squad.FirstSoldier; i < end; i++)
+                {
+                    Soldier s = world.Soldiers[i];
+                    output.WriteLine(string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"    #{s.Id} S{s.Side} slot={s.SlotIndex} hp={s.Hp} {s.State} tgt={s.TargetId} cd={s.Cooldown} mv={s.MovingTicks} @({s.Position.X.ToDouble():F2},{s.Position.Y.ToDouble():F2})"));
+                }
+            }
+        }
+
+        foreach (General general in world.Generals)
+        {
+            output.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  G{general.Side} hp={general.Hp,3} st={general.Stamina.FloorToInt(),3} kills={general.Kills} shouts={general.RallyShouts} {general.State} @({general.Position.X.FloorToInt()},{general.Position.Y.FloorToInt()})"));
+        }
     }
 }
 

@@ -47,6 +47,9 @@ public sealed class Squad
 
     public const int MaxRallies = 1;
 
+    /// <summary>Set each tick while a ranged squad is backing away from a slower enemy squad (shoot-and-fall-back).</summary>
+    public bool Skirmishing { get; set; }
+
     public SquadOrderKind Order { get; set; }
 
     public FixVec2 TargetPosition { get; set; }

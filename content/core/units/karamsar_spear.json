@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/karamsar_spear",
+  "culture": "core:culture/karamsar",
+  "role": "spear",
+  "names": {
+    "ko": "카람사르 오아시스 창병",
+    "en": "Karamsar Oasis Spearmen"
+  },
+  "description": {
+    "ko": "오아시스 도시의 시민 창병. 창병 줄은 카람사르의 약점이라 수는 되지만 잘 버티지 못한다.",
+    "en": "Citizen spearmen of the oasis towns. The spear line is Karamsar's weak point: numerous, but not steady."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 5,
+    "speed": "1.5",
+    "range": "1.5",
+    "morale": 55,
+    "cost": 35,
+    "upkeep": 1
+  },
+  "sprite": {
+    "body": "karamsar_robe",
+    "helmet": "turban",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}
