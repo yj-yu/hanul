@@ -10,6 +10,9 @@ public enum GeneralButtons : byte
     Attack = 1,
     Block = 2,
     Dash = 4,
+
+    /// <summary>The 「집결」 shout: nearby routing squads rally at once and fighting squads take heart.</summary>
+    Rally = 8,
 }
 
 public enum GeneralState : byte
@@ -91,6 +94,12 @@ public sealed class General
     public GeneralState State { get; set; }
 
     public int Kills { get; set; }
+
+    /// <summary>Ticks until the next 「집결」 shout is allowed.</summary>
+    public int RallyCooldown { get; set; }
+
+    /// <summary>How many times this general has shouted 「집결」; shown in the battle result.</summary>
+    public int RallyShouts { get; set; }
 
     public FixVec2 PendingMove { get; set; }
 

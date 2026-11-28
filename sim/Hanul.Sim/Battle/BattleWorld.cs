@@ -49,6 +49,13 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 RallyRecovery = Fix64.FromInt(3);
     private static readonly Fix64 GeneralRallyBonus = Fix64.FromInt(2);
     private static readonly Fix64 GeneralAuraRadiusSquared = Fix64.FromInt(64);
+
+    /// <summary>Thirty seconds between 「집결」 shouts.</summary>
+    public const int RallyCooldownTicks = SimClock.BattleTicksPerSecond * 30;
+    private static readonly Fix64 RallyCost = Fix64.FromInt(30);
+    private static readonly Fix64 RallyShoutRadiusSquared = Fix64.FromInt(64);
+    private static readonly Fix64 RallyShoutMorale = Fix64.FromInt(15);
+    private static readonly Fix64 RallyShoutRalliedMorale = Fix64.FromInt(60);
     private static readonly Fix64 GeneralDeathRadiusSquared = Fix64.FromInt(400);
     private static readonly Fix64 GeneralDeathPenalty = Fix64.FromInt(25);
     private static readonly Fix64 GeneralReachSlack = Fix64.FromFraction(1, 5);
@@ -332,6 +339,8 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(g.Blocking);
             hasher.Add((byte)g.State);
             hasher.Add(g.Kills);
+            hasher.Add(g.RallyCooldown);
+            hasher.Add(g.RallyShouts);
             hasher.Add(g.PendingMove);
             hasher.Add(g.PendingAim);
             hasher.Add((byte)g.PendingButtons);
@@ -430,6 +439,8 @@ public sealed class BattleWorld : SimWorld
             writer.WriteBool(g.Blocking);
             writer.WriteByte((byte)g.State);
             writer.WriteInt32(g.Kills);
+            writer.WriteInt32(g.RallyCooldown);
+            writer.WriteInt32(g.RallyShouts);
             writer.WriteFixVec2(g.PendingMove);
             writer.WriteFixVec2(g.PendingAim);
             writer.WriteByte((byte)g.PendingButtons);
@@ -556,6 +567,8 @@ public sealed class BattleWorld : SimWorld
             g.Blocking = reader.ReadBool();
             g.State = (GeneralState)reader.ReadByte();
             g.Kills = reader.ReadInt32();
+            g.RallyCooldown = reader.ReadInt32();
+            g.RallyShouts = reader.ReadInt32();
             g.PendingMove = reader.ReadFixVec2();
             g.PendingAim = reader.ReadFixVec2();
             g.PendingButtons = (GeneralButtons)reader.ReadByte();
@@ -1187,6 +1200,47 @@ public sealed class BattleWorld : SimWorld
         return count == 0 ? squad.Anchor : sum / count;
     }
 
+    /// <summary>
+    /// The general's 「집결」 shout: routing squads within earshot that can still rally do so at once, and
+    /// squads still fighting take heart. One shout per cooldown; it costs stamina like a dash.
+    /// </summary>
+    private void RallyShout(General g)
+    {
+        g.RallyShouts++;
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            Squad squad = _squads[i];
+            if (squad.Side != g.Side)
+            {
+                continue;
+            }
+
+            if (squad.State == SquadState.Routing)
+            {
+                squad.Anchor = Centroid(squad);
+                if (CanRally(squad) && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+                {
+                    // Well above the wavering line, or the squad would break again at the first loss.
+                    squad.Morale = Fix64.Max(squad.Morale, RallyShoutRalliedMorale);
+                    Rally(squad);
+                    squad.State = SquadState.Steady;
+                }
+
+                continue;
+            }
+
+            if (squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+            {
+                Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                squad.Morale = Fix64.Min(maxMorale, squad.Morale + RallyShoutMorale);
+                if (squad.Morale >= WaverMorale)
+                {
+                    squad.State = SquadState.Steady;
+                }
+            }
+        }
+    }
+
     private void Rally(Squad squad)
     {
         squad.Rallies++;
@@ -1299,6 +1353,11 @@ public sealed class BattleWorld : SimWorld
             g.DashCooldown--;
         }
 
+        if (g.RallyCooldown > 0)
+        {
+            g.RallyCooldown--;
+        }
+
         GeneralButtons buttons = g.PendingButtons;
         FixVec2 move = g.PendingMove;
         FixVec2 aim = g.PendingAim;
@@ -1322,6 +1381,13 @@ public sealed class BattleWorld : SimWorld
             g.DashTicks = DashDurationTicks;
             g.DashCooldown = DashCooldownTicks;
             g.Stamina -= DashCost;
+        }
+
+        if ((buttons & GeneralButtons.Rally) != 0 && g.RallyCooldown == 0 && g.Stamina >= RallyCost)
+        {
+            RallyShout(g);
+            g.RallyCooldown = RallyCooldownTicks;
+            g.Stamina -= RallyCost;
         }
 
         Fix64 speed = g.SpeedPerTick;

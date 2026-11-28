@@ -131,7 +131,7 @@ public partial class BattleScene : Node2D
         _help = new Label
         {
             Position = new Vector2(4, 334),
-            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · R 후퇴 · Z/X/C/V 진형",
+            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진 · Q 집결\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · R 후퇴 · Z/X/C/V 진형",
         };
         PixelFont.Apply(_hud);
         PixelFont.Apply(_help, small: true);
@@ -346,6 +346,12 @@ public partial class BattleScene : Node2D
                     DrawRect(new Rect2(p.X - 8, p.Y - 27, 16, 2), Outline);
                     DrawRect(new Rect2(p.X - 8, p.Y - 27, 16 * stamina, 2), StaminaColor);
                     DrawRect(new Rect2(p.X - 2, p.Y - 36, 4, 5), color);
+                    if (general.RallyCooldown > BattleWorld.RallyCooldownTicks - 12)
+                    {
+                        // The 「집결」 shout: a ring that races out to the eight-tile earshot and fades.
+                        float t = (BattleWorld.RallyCooldownTicks - general.RallyCooldown) / 12f;
+                        DrawArc(p + new Vector2(0, -12), 6 + 8 * 16 * t, 0, Mathf.Tau, 32, new Color(color, 1 - t), 1);
+                    }
                 }
             }
         }
@@ -466,6 +472,11 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Dash;
         }
 
+        if (Input.IsKeyPressed(Key.Q))
+        {
+            buttons |= GeneralButtons.Rally;
+        }
+
         return new GeneralInputCommand
         {
             Tick = 0,
@@ -552,7 +563,8 @@ public partial class BattleScene : Node2D
         if (LocalGeneralId >= 0)
         {
             General general = World.Generals[LocalGeneralId];
-            lines.Add($"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {(general.Blocking ? "BLOCK" : string.Empty)}");
+            string rally = general.RallyCooldown == 0 ? "집결 준비" : $"집결 {(general.RallyCooldown + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond}s";
+            lines.Add($"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {rally}  {(general.Blocking ? "BLOCK" : string.Empty)}");
         }
 
         int index = 1;

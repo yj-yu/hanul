@@ -15,6 +15,9 @@ public sealed class BattleAi
     private static readonly Fix64 ThreatRadius = Fix64.FromInt(4);
     private static readonly Fix64 ThreatRadiusSquared = ThreatRadius * ThreatRadius;
     private static readonly Fix64 BlockHpFraction = Fix64.FromFraction(3, 10);
+    private static readonly Fix64 RescueRadiusSquared = Fix64.FromInt(12 * 12);
+    private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
+    private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
 
     private readonly int _side;
     private readonly int _playerId;
@@ -118,8 +121,45 @@ public sealed class BattleAi
             }
         }
 
-        var buttons = GeneralButtons.None;
         bool threatened = !aim.IsZero;
+        var buttons = GeneralButtons.None;
+        if (!threatened)
+        {
+            // A routing squad that can still rally pulls the general over, as long as nothing is chasing it;
+            // within earshot the shout brings it back with room to breathe.
+            Squad? rescue = null;
+            Fix64 rescueDistance = RescueRadiusSquared;
+            foreach (Squad squad in world.Squads)
+            {
+                if (squad.Side != _side || squad.State != SquadState.Routing || squad.Rallies >= Squad.MaxRallies || squad.Alive * 4 < squad.SoldierCount)
+                {
+                    continue;
+                }
+
+                Fix64 d = FixVec2.DistanceSquared(squad.Anchor, general.Position);
+                if (d < rescueDistance)
+                {
+                    rescueDistance = d;
+                    rescue = squad;
+                }
+            }
+
+            if (rescue is not null && !EnemyWithin(world, rescue.Anchor, ShoutRadiusSquared))
+            {
+                if (rescueDistance <= ShoutRadiusSquared)
+                {
+                    if (general.RallyCooldown == 0 && general.Stamina >= ShoutStamina)
+                    {
+                        buttons |= GeneralButtons.Rally;
+                    }
+                }
+                else
+                {
+                    move = (rescue.Anchor - general.Position).Normalized();
+                }
+            }
+        }
+
         if (threatened)
         {
             bool hurt = Fix64.FromInt(general.Hp) < Fix64.FromInt(general.Stats.Hp) * BlockHpFraction;
@@ -143,5 +183,18 @@ public sealed class BattleAi
             Aim = aim,
             Buttons = buttons,
         };
+    }
+
+    private bool EnemyWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)
+    {
+        foreach (Soldier soldier in world.Soldiers)
+        {
+            if (soldier.Side != _side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, position) <= radiusSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

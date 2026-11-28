@@ -116,7 +116,8 @@ public class GeneralTests
         Simulation<BattleWorld> b = Skirmish();
         for (int tick = 0; tick < 300; tick++)
         {
-            GeneralInputCommand input = Input(tick, move: FixVec2.UnitX, aim: FixVec2.UnitX, buttons: tick % 3 == 0 ? GeneralButtons.Attack : GeneralButtons.None);
+            GeneralButtons buttons = tick % 50 == 1 ? GeneralButtons.Rally : tick % 3 == 0 ? GeneralButtons.Attack : GeneralButtons.None;
+            GeneralInputCommand input = Input(tick, move: FixVec2.UnitX, aim: FixVec2.UnitX, buttons: buttons);
             a.Submit(input);
             b.Submit(input);
         }
@@ -144,6 +145,51 @@ public class GeneralTests
         Simulation<BattleWorld> sim = Skirmish();
         sim.Submit(new GeneralInputCommand { Tick = 0, PlayerId = 0, Sequence = 0, GeneralId = 9 });
         Assert.Throws<InvalidOperationException>(() => sim.Step());
+    }
+
+    [Fact]
+    public void RallyShoutBringsBackARoutingSquadAtOnce()
+    {
+        Simulation<BattleWorld> sim = Arena(
+            generalPosition: FixVec2.FromInts(96, 100),
+            enemyPosition: FixVec2.FromInts(150, 100),
+            friendPosition: FixVec2.FromInts(95, 100));
+        Squad friends = sim.World.Squads[0];
+        friends.Morale = Fix64.Zero;
+        sim.Run(11);
+        Assert.Equal(SquadState.Routing, friends.State);
+
+        General general = sim.World.Generals[0];
+        Fix64 staminaBefore = general.Stamina;
+        sim.Submit(Input(11, buttons: GeneralButtons.Rally));
+        sim.Submit(Input(12, buttons: GeneralButtons.Rally));
+        sim.Run(2);
+
+        Assert.Equal(SquadState.Steady, friends.State);
+        Assert.True(friends.Morale >= Fix64.FromInt(60), $"rallied at morale {friends.Morale}");
+        Assert.Equal(1, friends.Rallies);
+        Assert.Equal(1, general.RallyShouts);
+        Assert.Equal(BattleWorld.RallyCooldownTicks - 1, general.RallyCooldown);
+        Assert.True(general.Stamina < staminaBefore, "the shout was free");
+        Assert.All(sim.World.Soldiers.ToArray().Where(s => s.Side == 0), s => Assert.Equal(SoldierState.Fighting, s.State));
+    }
+
+    [Fact]
+    public void RallyShoutLiftsNearbyFightingSquads()
+    {
+        Simulation<BattleWorld> sim = Arena(
+            generalPosition: FixVec2.FromInts(96, 100),
+            enemyPosition: FixVec2.FromInts(150, 100),
+            friendPosition: FixVec2.FromInts(95, 100));
+        Squad friends = sim.World.Squads[0];
+        friends.Morale = Fix64.FromInt(30);
+        friends.State = SquadState.Wavering;
+
+        sim.Submit(Input(0, buttons: GeneralButtons.Rally));
+        sim.Step();
+
+        Assert.True(friends.Morale >= Fix64.FromInt(45), $"morale only {friends.Morale}");
+        Assert.Equal(SquadState.Steady, friends.State);
     }
 
     private static int HpAfterStandingInEnemyLine(bool block)
