@@ -21,6 +21,8 @@ public sealed class BattleWorld : SimWorld
     private const int GridCellSize = 4;
     private const int DrawWinner = 2;
 
+    /// <summary>Upper bound on how far a soldier can move in one tick, including separation pushes.</summary>
+    private static readonly Fix64 MaxMovePerTick = Fix64.One;
     private static readonly Fix64 EngageRadius = Fix64.FromInt(3);
     private static readonly Fix64 EngageRadiusSquared = EngageRadius * EngageRadius;
     private static readonly Fix64 MeleeReach = Fix64.FromFraction(6, 5);
@@ -71,6 +73,7 @@ public sealed class BattleWorld : SimWorld
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<PendingHit> _pendingHits = new(1024);
+    private FixVec2[] _tickStartPositions = Array.Empty<FixVec2>();
     private Soldier[] _soldiers;
     private Squad[] _squads;
     private General[] _generals;
@@ -654,36 +657,23 @@ public sealed class BattleWorld : SimWorld
         }
 
         _grid.Rebuild(_soldiers);
+        SnapshotPositions();
 
         for (int i = 0; i < _squads.Length; i++)
         {
             UpdateSquad(_squads[i]);
         }
 
-        // Whoever acts first in a tick lands the first blow, so the sides take turns going first.
-        int firstSide = Tick & 1;
-        for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < _generals.Length; i++)
         {
-            int side = pass == 0 ? firstSide : 1 - firstSide;
-            for (int i = 0; i < _generals.Length; i++)
-            {
-                if (_generals[i].Side == side)
-                {
-                    UpdateGeneral(_generals[i]);
-                }
-            }
+            UpdateGeneral(_generals[i]);
         }
 
-        for (int pass = 0; pass < 2; pass++)
+        // Every soldier decides from where everyone stood when the tick began and all blows land at the
+        // end, so update order cannot favour either side.
+        for (int i = 0; i < _soldiers.Length; i++)
         {
-            int side = pass == 0 ? firstSide : 1 - firstSide;
-            for (int i = 0; i < _soldiers.Length; i++)
-            {
-                if (_soldiers[i].Side == side)
-                {
-                    UpdateSoldier(i);
-                }
-            }
+            UpdateSoldier(i);
         }
 
         UpdateProjectiles();
@@ -695,6 +685,19 @@ public sealed class BattleWorld : SimWorld
         }
 
         CheckWinner();
+    }
+
+    private void SnapshotPositions()
+    {
+        if (_tickStartPositions.Length != _soldiers.Length)
+        {
+            _tickStartPositions = new FixVec2[_soldiers.Length];
+        }
+
+        for (int i = 0; i < _soldiers.Length; i++)
+        {
+            _tickStartPositions[i] = _soldiers[i].Position;
+        }
     }
 
     private Squad RequireSquad(int squadId)
@@ -892,8 +895,9 @@ public sealed class BattleWorld : SimWorld
         }
         else if (s.TargetId >= 0)
         {
-            ref Soldier target = ref _soldiers[s.TargetId];
-            FixVec2 delta = target.Position - s.Position;
+            ref readonly Soldier target = ref _soldiers[s.TargetId];
+            FixVec2 targetPosition = _tickStartPositions[s.TargetId];
+            FixVec2 delta = targetPosition - s.Position;
             Fix64 distanceSquared = delta.LengthSquared;
             Fix64 reachSquared = reach * reach;
 
@@ -901,7 +905,7 @@ public sealed class BattleWorld : SimWorld
             {
                 if (s.Cooldown == 0)
                 {
-                    Fire(ref s, in target, unit);
+                    Fire(ref s, targetPosition, unit);
                 }
 
                 acted = true;
@@ -918,7 +922,7 @@ public sealed class BattleWorld : SimWorld
             }
             else if (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared)
             {
-                MoveTowards(ref s, target.Position, unit.Stats.SpeedPerTick);
+                MoveTowards(ref s, targetPosition, unit.Stats.SpeedPerTick);
                 acted = true;
             }
         }
@@ -962,13 +966,12 @@ public sealed class BattleWorld : SimWorld
                 continue;
             }
 
-            ref readonly Soldier other = ref _soldiers[j];
-            if (!other.IsAlive)
+            if (!_soldiers[j].IsAlive)
             {
                 continue;
             }
 
-            FixVec2 diff = s.Position - other.Position;
+            FixVec2 diff = s.Position - _tickStartPositions[j];
             Fix64 d2 = diff.LengthSquared;
             if (d2.Raw == 0)
             {
@@ -1001,16 +1004,16 @@ public sealed class BattleWorld : SimWorld
         attacker.MovingTicks = 0;
     }
 
-    private void Fire(ref Soldier shooter, in Soldier target, UnitType unit)
+    private void Fire(ref Soldier shooter, FixVec2 targetPosition, UnitType unit)
     {
-        Fix64 distance = FixVec2.Distance(shooter.Position, target.Position);
+        Fix64 distance = FixVec2.Distance(shooter.Position, targetPosition);
         int ticks = System.Math.Max(1, Fix64.Ceiling(distance / ProjectileSpeedPerTick).FloorToInt());
         _projectiles.Add(new Projectile
         {
             ShooterId = shooter.Id,
             Side = shooter.Side,
             Origin = shooter.Position,
-            Target = target.Position,
+            Target = targetPosition,
             TotalTicks = ticks,
             TicksLeft = ticks,
             Attack = unit.Stats.Attack,
@@ -1036,7 +1039,7 @@ public sealed class BattleWorld : SimWorld
                 continue;
             }
 
-            int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius);
+            int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius, current: true);
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared && Random.Chance(HitChance))
             {
                 int damage = System.Math.Max(1, p.Attack - _unitTypes[_soldiers[victim].UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 4));
@@ -1050,7 +1053,7 @@ public sealed class BattleWorld : SimWorld
     private void Flee(ref Soldier s, Squad squad, UnitType unit)
     {
         int enemy = NearestEnemySoldier(s.Position, s.Side, FleeSearchRadius);
-        FixVec2 away = enemy < 0 ? FixVec2.Zero : s.Position - _soldiers[enemy].Position;
+        FixVec2 away = enemy < 0 ? FixVec2.Zero : s.Position - _tickStartPositions[enemy];
         if (away.IsZero)
         {
             away = s.Side == 0 ? -FixVec2.UnitX : FixVec2.UnitX;
@@ -1147,7 +1150,7 @@ public sealed class BattleWorld : SimWorld
     {
         // Pursuers chase where the men actually are, not where the squad broke.
         squad.Anchor = Centroid(squad);
-        if (!CanRally(squad) || NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius) >= 0)
+        if (!CanRally(squad) || NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius, current: true) >= 0)
         {
             return;
         }
@@ -1248,10 +1251,15 @@ public sealed class BattleWorld : SimWorld
         }
     }
 
-    private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius)
+    /// <summary>
+    /// Nearest living enemy soldier within <paramref name="radius"/>. During soldier updates the search uses
+    /// positions from the start of the tick; after the moves (<paramref name="current"/>) it uses live ones.
+    /// The grid is built from tick-start positions, so a live search widens the query by one tick of movement.
+    /// </summary>
+    private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false)
     {
         _queryBuffer.Clear();
-        _grid.Query(position, radius, _queryBuffer);
+        _grid.Query(position, current ? radius + MaxMovePerTick : radius, _queryBuffer);
         int best = -1;
         Fix64 bestDistance = radius * radius;
         for (int k = 0; k < _queryBuffer.Count; k++)
@@ -1263,7 +1271,7 @@ public sealed class BattleWorld : SimWorld
                 continue;
             }
 
-            Fix64 d = FixVec2.DistanceSquared(position, other.Position);
+            Fix64 d = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
             if (d <= bestDistance && (best < 0 || d < bestDistance))
             {
                 bestDistance = d;

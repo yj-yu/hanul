@@ -33,6 +33,8 @@ public sealed class SpatialGrid
 
     public int CellsPerSide => _cellsPerSide;
 
+    public int CellSize => _cellSize;
+
     public void Rebuild(ReadOnlySpan<Soldier> soldiers)
     {
         if (_items.Length < soldiers.Length)
