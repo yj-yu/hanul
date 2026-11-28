@@ -12,15 +12,19 @@ public class BalanceTests
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
-    [Fact]
-    public void MirrorMatchWinsAreSplitBetweenSides()
+    [Theory]
+    [InlineData("core:culture/hanmoe")]
+    [InlineData("core:culture/cheonwon")]
+    [InlineData("core:culture/amanagi")]
+    public void MirrorMatchWinsAreSplitBetweenSides(string cultureId)
     {
+        ContentId culture = ContentId.Parse(cultureId);
         const int seeds = 12;
         int[] wins = new int[3];
         int decided = 0;
         for (ulong seed = 1; seed <= seeds; seed++)
         {
-            BattleWorld world = RunAi(seed, Hanmoe, Hanmoe, SimClock.BattleTicks(240));
+            BattleWorld world = RunAi(seed, culture, culture, SimClock.BattleTicks(240));
             if (world.IsOver)
             {
                 decided++;

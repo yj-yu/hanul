@@ -11,8 +11,13 @@
     "dead"
   ],
   "sheets": {
+    "core:culture/amanagi#general": "units/general_amanagi.png",
     "core:culture/cheonwon#general": "units/general_cheonwon.png",
     "core:culture/hanmoe#general": "units/general_hanmoe.png",
+    "core:unit/amanagi_archer": "units/amanagi_archer.png",
+    "core:unit/amanagi_cavalry": "units/amanagi_cavalry.png",
+    "core:unit/amanagi_infantry": "units/amanagi_infantry.png",
+    "core:unit/amanagi_spear": "units/amanagi_spear.png",
     "core:unit/cheonwon_archer": "units/cheonwon_archer.png",
     "core:unit/cheonwon_cavalry": "units/cheonwon_cavalry.png",
     "core:unit/cheonwon_infantry": "units/cheonwon_infantry.png",

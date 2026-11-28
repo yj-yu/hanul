@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/amanagi_infantry",
+  "culture": "core:culture/amanagi",
+  "role": "infantry",
+  "names": {
+    "ko": "아마나기 가신검사",
+    "en": "Amanagi Retainer Swordsmen"
+  },
+  "description": {
+    "ko": "섬주에게 결의를 맹세한 가신단의 검사. 장도에 검무로 맥을 실어 베고, 물러서는 법을 늦게 배운다.",
+    "en": "Sworn retainers with long swords who carry the vein-flow into the blade; they are slow to learn retreat."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 13,
+    "defense": 5,
+    "speed": "1.7",
+    "range": "1.2",
+    "morale": 65,
+    "cost": 70,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "amanagi_do",
+    "helmet": "kabuto",
+    "weapon": "tachi",
+    "cape": "sashimono"
+  },
+  "tags": [
+    "melee",
+    "elite"
+  ]
+}

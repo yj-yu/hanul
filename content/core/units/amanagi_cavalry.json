@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/amanagi_cavalry",
+  "culture": "core:culture/amanagi",
+  "role": "cavalry",
+  "names": {
+    "ko": "아마나기 기마무사",
+    "en": "Amanagi Mounted Retainers"
+  },
+  "description": {
+    "ko": "월도를 든 섬주의 기마 가신. 섬 말은 작아 돌격은 가볍지만, 말 위에서 길게 벤다.",
+    "en": "Mounted retainers with glaives on small island horses: a light charge, but a long reach from the saddle."
+  },
+  "stats": {
+    "hp": 180,
+    "attack": 12,
+    "defense": 5,
+    "speed": "2.8",
+    "range": "1.5",
+    "morale": 65,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "amanagi_do",
+    "helmet": "kabuto",
+    "weapon": "naginata",
+    "mount": "small_horse",
+    "cape": "sashimono"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

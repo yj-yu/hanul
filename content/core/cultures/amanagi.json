@@ -1,0 +1,136 @@
+{
+  "id": "core:culture/amanagi",
+  "names": {
+    "ko": "아마나기 열도",
+    "en": "Amanagi Isles"
+  },
+  "adjective": {
+    "ko": "아마나기",
+    "en": "Amanagi"
+  },
+  "tagline": {
+    "ko": "칼은 뽑기 전에 이미 이겨 있어야 한다.",
+    "en": "The sword must have won before it leaves the sheath."
+  },
+  "palette": {
+    "base": "#3B4C8C",
+    "accent1": "#E0762B",
+    "accent2": "#EFA7B6",
+    "dark": "#1C2030",
+    "light": "#F5EFE3"
+  },
+  "banner": "wave",
+  "generalSprite": {
+    "body": "amanagi_do",
+    "helmet": "kabuto_general",
+    "weapon": "tachi",
+    "cape": "general_cape"
+  },
+  "nameRules": {
+    "given": {
+      "parts": [
+        "아마",
+        "네",
+        "렌",
+        "지",
+        "카즈",
+        "미",
+        "하루",
+        "토",
+        "시라",
+        "누이",
+        "사쿠",
+        "라",
+        "유",
+        "나",
+        "코",
+        "토리",
+        "츠",
+        "모",
+        "리",
+        "케이",
+        "쇼",
+        "키"
+      ],
+      "minParts": 2,
+      "maxParts": 3,
+      "examples": [
+        "아마네",
+        "렌지",
+        "카즈미",
+        "하루토",
+        "시라누이"
+      ]
+    },
+    "place": {
+      "parts": [
+        "카스",
+        "쿠로",
+        "아오",
+        "시로",
+        "타카",
+        "이즈",
+        "하나",
+        "미나",
+        "쿠모",
+        "오"
+      ],
+      "minParts": 1,
+      "maxParts": 2,
+      "suffixes": [
+        "미노",
+        "시마",
+        "미나토",
+        "야마",
+        "하마",
+        "사키",
+        "가와",
+        "노모리"
+      ],
+      "examples": [
+        "카스미노",
+        "쿠로시마",
+        "아오하마",
+        "타카야마",
+        "이즈사키"
+      ]
+    }
+  },
+  "units": [
+    "core:unit/amanagi_infantry",
+    "core:unit/amanagi_spear",
+    "core:unit/amanagi_archer",
+    "core:unit/amanagi_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "three-string lute",
+      "end-blown bamboo flute",
+      "barrel drum",
+      "wooden clappers"
+    ],
+    "meter": "free pulse, then a driving 2-beat",
+    "mood": {
+      "ko": "안개 속의 고요, 그리고 단 한 번의 일격",
+      "en": "Stillness in the mist, then a single stroke"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "경사진 돌 기단 위의 흰 회벽, 좁은 총안",
+      "en": "White plaster on sloped stone bases, pierced by narrow loopholes"
+    },
+    "roofs": {
+      "ko": "잿빛 기와와 날아오르는 처마, 붉은 문",
+      "en": "Grey tiles with soaring eaves and red gates"
+    },
+    "landmark": {
+      "ko": "층층 천수각, 붉은 신문(神門), 등불 길과 천 개의 사당",
+      "en": "Tiered keep towers, red spirit gates, lantern lanes and the thousand shrines"
+    },
+    "layout": {
+      "ko": "해자와 굽은 길이 감싼 성 아래 마을",
+      "en": "Castle towns wrapped in moats and bent approaches"
+    }
+  }
+}

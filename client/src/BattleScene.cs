@@ -57,13 +57,24 @@ public partial class BattleScene : Node2D
         string? connect = null;
         string playerName = "player";
         int preferredSide = -1;
+        string leftCulture = "core:culture/hanmoe";
+        string rightCulture = "core:culture/cheonwon";
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // Switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
             // or godot --path client -- --connect=127.0.0.1:27015 --name=dana --side=0
+            // or godot --path client -- --left=core:culture/amanagi --right=core:culture/hanmoe
             if (arg == "--autoplay")
             {
                 autoplay = true;
+            }
+            else if (arg.StartsWith("--left=", StringComparison.Ordinal))
+            {
+                leftCulture = arg["--left=".Length..];
+            }
+            else if (arg.StartsWith("--right=", StringComparison.Ordinal))
+            {
+                rightCulture = arg["--right=".Length..];
             }
             else if (arg.StartsWith("--connect=", StringComparison.Ordinal))
             {
@@ -105,8 +116,8 @@ public partial class BattleScene : Node2D
             BattleSetup setup = BattleSetup.Skirmish(
                 _content,
                 seed,
-                ContentId.Parse("core:culture/hanmoe"),
-                ContentId.Parse("core:culture/cheonwon"));
+                ContentId.Parse(leftCulture),
+                ContentId.Parse(rightCulture));
             _session = new LocalBattleSession(_content, setup, autoplay);
         }
 

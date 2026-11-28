@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/amanagi_archer",
+  "culture": "core:culture/amanagi",
+  "role": "archer",
+  "names": {
+    "ko": "아마나기 장궁수",
+    "en": "Amanagi Longbow Archers"
+  },
+  "description": {
+    "ko": "키보다 큰 비대칭 장궁을 쓰는 보병 궁수. 화살이 무겁고 빠르지만 사거리는 각궁에 못 미친다.",
+    "en": "Foot archers with man-tall asymmetric bows; heavy, fast arrows, but shorter range than the horn bow."
+  },
+  "stats": {
+    "hp": 125,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "8",
+    "morale": 55,
+    "cost": 55,
+    "upkeep": 3,
+    "ammo": 26
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "jingasa",
+    "weapon": "yumi"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

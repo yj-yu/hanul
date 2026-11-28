@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/amanagi_spear",
+  "culture": "core:culture/amanagi",
+  "role": "spear",
+  "names": {
+    "ko": "아마나기 섬 민병",
+    "en": "Amanagi Isle Militia"
+  },
+  "description": {
+    "ko": "긴 창을 든 섬의 민병. 값싸고 묵묵히 줄을 지키지만 찌르는 힘은 약하다.",
+    "en": "Island levies with long spears: cheap and steady in the line, but their thrust is weak."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 9,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 55,
+    "cost": 35,
+    "upkeep": 1
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "jingasa",
+    "weapon": "long_spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}
