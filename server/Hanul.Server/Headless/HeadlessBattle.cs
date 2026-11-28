@@ -21,10 +21,11 @@ public static class HeadlessBattle
 
     /// <param name="traceSeconds">When above zero, prints every squad and general to <paramref name="trace"/> that often (game seconds).</param>
     /// <param name="traceSoldiers">When set, the trace also lists every soldier of the units whose name contains this text.</param>
-    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null)
+    /// <param name="terrain">Region terrain to draw the battlefield from; null fights on the flat benchmark field.</param>
+    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        BattleSetup setup = BattleSetup.Skirmish(content, seed, left, right, scale);
+        BattleSetup setup = BattleSetup.Skirmish(content, seed, left, right, scale, terrain);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
         int traceEvery = traceSeconds > 0 ? traceSeconds * SimClock.BattleTicksPerSecond : 0;

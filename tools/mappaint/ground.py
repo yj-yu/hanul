@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Paints the battlefield ground in the game's pixel style: one seamless 128x128 texture per terrain and a sheet of
-ground decorations (trees, rocks, bushes, reeds, cacti) with a JSON atlas, both deterministic.
+"""Paints the battlefield ground in the game's pixel style: one seamless 128x128 texture per terrain, the feature tiles
+the field shader lays over it (water, shallows, road, marsh), and a sheet of ground decorations (trees, rocks, bushes,
+reeds, lilies, cacti) with a JSON atlas that also says what grows on woods, marsh, shores and hills. All deterministic.
 
 Usage:  python3 tools/mappaint/ground.py --out client/assets/ground
 """
@@ -26,6 +27,30 @@ TERRAINS = {
     "jungle": {"base": [(50, 94, 54), (60, 106, 62)], "speck": (40, 78, 44), "tuft": (84, 136, 80), "flower": (226, 120, 110)},
     "hills": {"base": [(118, 126, 74), (132, 138, 84)], "speck": (100, 108, 62), "tuft": (150, 156, 100), "flower": (220, 214, 150)},
     "mountain": {"base": [(126, 122, 108), (140, 136, 122)], "speck": (104, 100, 88), "tuft": (150, 146, 128), "flower": None},
+    # battlefield features drawn over the terrain by the field shader
+    "water": {"kind": "water", "base": [(44, 92, 140), (52, 104, 156)], "speck": (36, 80, 124), "tuft": (124, 174, 206), "flower": None},
+    "shallow": {"kind": "shallow", "base": [(96, 150, 168), (108, 162, 180)], "speck": (82, 134, 152), "tuft": (160, 204, 214), "flower": (214, 200, 150)},
+    "road": {"kind": "road", "base": [(152, 128, 90), (166, 142, 102)], "speck": (128, 106, 74), "tuft": (184, 164, 124), "flower": None},
+    "marsh": {"kind": "marsh", "base": [(72, 98, 70), (82, 110, 78)], "speck": (58, 94, 112), "tuft": (108, 140, 92), "flower": (150, 160, 96)},
+}
+
+# features of the battlefield grid: which pieces grow on them, per hundred cells; "woods" picks the list by region terrain
+FEATURE_DECOR = {
+    "woods": {
+        "perHundred": 34,
+        "pieces": {
+            "default": ["oak", "pine", "oak", "bush", "oak", "stump"],
+            "jungle": ["palm", "thicket", "palm", "oak", "thicket", "palm"],
+            "mountain": ["pine", "pine", "oak", "pine", "rock"],
+            "hills": ["pine", "oak", "oak", "pine", "bush"],
+            "desert": ["palm", "palm", "bush", "palm"],
+            "coast": ["pine", "oak", "bush", "pine"],
+            "steppe": ["oak", "bush", "oak", "stump"],
+        },
+    },
+    "marsh": {"perHundred": 16, "pieces": {"default": ["reeds", "lily", "reeds", "reeds", "lily"]}},
+    "shore": {"perHundred": 22, "pieces": {"default": ["reeds", "rock", "reeds", "reeds"], "desert": ["palm", "rock", "reeds"]}},
+    "hill": {"perHundred": 3, "pieces": {"default": ["rock", "bush", "rock", "scree"]}},
 }
 
 INK = {
@@ -151,6 +176,20 @@ oo..o.oo
 orr.oooo
 .oo.orro
 """,
+    "lily": """
+.ppp..pp.
+pPpp.pPpp
+.ppp..pp.
+""",
+    "thicket": """
+...oooo...
+..oDDdDoo.
+.oDdDDDdDo
+oDDDdDDDDo
+oDdDDDDdDo
+.oDDDdDDo.
+..oooooo..
+""",
 }
 
 TERRAIN_DECOR = {
@@ -206,7 +245,54 @@ def fbm(size: int, cell: int, rng: np.random.Generator, octaves: int = 3) -> np.
     return out / total
 
 
+def paint_feature(name: str, spec: dict, rng: np.random.Generator) -> Image.Image:
+    """Water, shallows, road and marsh: the tiles the field shader lays over the terrain."""
+    img = np.zeros((SIZE, SIZE, 3), dtype=np.uint8)
+    n = fbm(SIZE, 32, rng)
+    checker = ((np.indices((SIZE, SIZE)).sum(axis=0)) % 2).astype(bool)
+    shade = (n + np.where(checker, 0.05, -0.05)) > 0.5
+    img[~shade] = spec["base"][0]
+    img[shade] = spec["base"][1]
+    kind = spec["kind"]
+    ys = np.arange(SIZE)[:, None]
+    xs = np.arange(SIZE)[None, :]
+    if kind in ("water", "shallow"):
+        # wave crests: short light dashes on wandering rows, darker troughs beneath them
+        ripple = fbm(SIZE, 16, rng, octaves=2)
+        rows = (np.abs(((ys + ripple * 12) % 13) - 6.5) < 0.6)
+        dash = ((xs + (ys // 13) * 5) % 11) < (5 if kind == "water" else 3)
+        img[rows & dash] = spec["tuft"]
+        trough = (np.abs(((ys + 2 + ripple * 12) % 13) - 6.5) < 0.6) & dash
+        img[trough] = spec["speck"]
+        if kind == "shallow":
+            sand = rng.random((SIZE, SIZE)) < 0.03
+            img[sand] = spec["flower"]
+    elif kind == "road":
+        pebbles = rng.random((SIZE, SIZE)) < 0.04
+        img[pebbles] = spec["tuft"]
+        dark = rng.random((SIZE, SIZE)) < 0.03
+        img[dark] = spec["speck"]
+        for _ in range(14):
+            x, y = int(rng.integers(0, SIZE)), int(rng.integers(0, SIZE))
+            for dx in range(3):
+                img[y % SIZE, (x + dx) % SIZE] = spec["speck"]
+    elif kind == "marsh":
+        puddle = fbm(SIZE, 24, rng, octaves=2) + np.where(checker, 0.04, -0.04)
+        img[puddle > 0.62] = spec["speck"]
+        rim = (puddle > 0.56) & (puddle <= 0.62)
+        img[rim] = (96, 128, 128)
+        for _ in range(70):
+            x, y = int(rng.integers(0, SIZE)), int(rng.integers(0, SIZE))
+            for dx, dy in ((0, 0), (-1, -1), (1, -1), (0, -1)):
+                img[(y + dy) % SIZE, (x + dx) % SIZE] = spec["tuft"]
+        flowers = rng.random((SIZE, SIZE)) < 0.004
+        img[flowers] = spec["flower"]
+    return Image.fromarray(img, "RGB")
+
+
 def paint_terrain(name: str, spec: dict, rng: np.random.Generator) -> Image.Image:
+    if "kind" in spec:
+        return paint_feature(name, spec, rng)
     img = np.zeros((SIZE, SIZE, 3), dtype=np.uint8)
     n = fbm(SIZE, 32, rng)
     checker = ((np.indices((SIZE, SIZE)).sum(axis=0)) % 2).astype(bool)
@@ -274,11 +360,12 @@ def main() -> None:
     sheet, atlas = paint_decor(np.random.default_rng(7))
     sheet.save(out / "decor.png", optimize=True)
     manifest = {
-        "version": 1,
+        "version": 2,
         "tile": SIZE,
         "terrains": sorted(TERRAINS),
         "decor": atlas,
         "scatter": {name: {"pieces": pieces, "perThousandTiles": count} for name, (pieces, count) in TERRAIN_DECOR.items()},
+        "features": FEATURE_DECOR,
     }
     (out / "ground.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"ground: {len(TERRAINS)} terrains, {len(atlas)} decorations -> {out}")

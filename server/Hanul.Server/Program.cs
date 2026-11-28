@@ -71,7 +71,8 @@ if (options.HeadlessTicks > 0)
         ContentId.Parse(options.RightCulture),
         options.Scale,
         options.TraceSeconds,
-        traceSoldiers: options.TraceSoldiers);
+        traceSoldiers: options.TraceSoldiers,
+        terrain: options.Terrain);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
@@ -82,7 +83,7 @@ if (options.HeadlessTicks > 0)
 
 if (options.Role is ServerRole.Battle or ServerRole.All)
 {
-    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale);
+    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale, options.Terrain);
     using var server = new BattleServer(content, descriptor, new BattleServerOptions(options.Port, options.InputDelayTicks, options.MaxPlayers));
     server.Log += line => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{DateTime.UtcNow:HH:mm:ss}] {line}"));
     using var cancellation = new CancellationTokenSource();

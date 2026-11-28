@@ -87,6 +87,7 @@ public sealed class BattleWorld : SimWorld
     private readonly UnitType[] _unitTypes;
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
+    private readonly Battlefield _field;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<PendingHit> _pendingHits = new(1024);
@@ -109,6 +110,7 @@ public sealed class BattleWorld : SimWorld
         _unitTypes = unitTypes;
         _fieldSize = setup.FieldSize;
         _fieldMax = Fix64.FromInt(setup.FieldSize);
+        _field = setup.Field;
         _soldiers = soldiers;
         _squads = squads;
         _generals = generals;
@@ -118,6 +120,9 @@ public sealed class BattleWorld : SimWorld
     public ContentDatabase Content => _content;
 
     public int FieldSize => _fieldSize;
+
+    /// <summary>The ground under the battle: woods, hills, water and road per tile.</summary>
+    public Battlefield Field => _field;
 
     public ReadOnlySpan<Soldier> Soldiers => _soldiers;
 
@@ -301,6 +306,7 @@ public sealed class BattleWorld : SimWorld
         ArgumentNullException.ThrowIfNull(hasher);
         hasher.Add(_content.Fingerprint);
         hasher.Add(_fieldSize);
+        hasher.Add(_field.Checksum);
         hasher.Add(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -468,6 +474,7 @@ public sealed class BattleWorld : SimWorld
         SaveHeader(writer);
         writer.WriteUInt64(_content.Fingerprint);
         writer.WriteInt32(_fieldSize);
+        _field.Write(writer);
         writer.WriteInt32(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -588,6 +595,12 @@ public sealed class BattleWorld : SimWorld
         if (fieldSize != _fieldSize)
         {
             throw new InvalidDataException($"Snapshot field size {fieldSize} does not match {_fieldSize}.");
+        }
+
+        Battlefield field = Battlefield.Read(reader);
+        if (field.Checksum != _field.Checksum)
+        {
+            throw new InvalidDataException("Snapshot was recorded on a different battlefield.");
         }
 
         int unitCount = reader.ReadInt32();
@@ -870,7 +883,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         UnitType unit = _unitTypes[squad.UnitIndex];
-        Fix64 speed = unit.Stats.SpeedPerTick;
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), IsMounted(unit));
 
         switch (squad.Order)
         {
@@ -1064,13 +1077,16 @@ public sealed class BattleWorld : SimWorld
             s.Cooldown--;
         }
 
+        Ground footing = _field.At(s.Position);
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, IsMounted(unit));
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
-            Flee(ref s, squad, unit);
+            Flee(ref s, squad, unit, pace);
             return;
         }
 
-        Fix64 searchRadius = Fix64.Max(EngageRadius, unit.Stats.Range + Fix64.One);
+        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing);
+        Fix64 searchRadius = Fix64.Max(EngageRadius, range + Fix64.One);
         bool targetInvalid = s.TargetId < 0 || !_soldiers[s.TargetId].IsAlive;
         if (targetInvalid || (Tick + s.Id) % RetargetInterval == 0)
         {
@@ -1100,7 +1116,7 @@ public sealed class BattleWorld : SimWorld
             Fix64 distanceSquared = delta.LengthSquared;
             Fix64 reachSquared = reach * reach;
 
-            if (unit.Stats.IsRanged && s.Ammo > 0 && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= unit.Stats.Range * unit.Stats.Range)
+            if (unit.Stats.IsRanged && s.Ammo > 0 && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= range * range)
             {
                 if (s.Cooldown == 0)
                 {
@@ -1108,7 +1124,7 @@ public sealed class BattleWorld : SimWorld
                 }
 
                 acted = true;
-                MoveTowards(ref s, slot, unit.Stats.SpeedPerTick);
+                MoveTowards(ref s, slot, pace);
             }
             else if (distanceSquared <= reachSquared)
             {
@@ -1121,21 +1137,21 @@ public sealed class BattleWorld : SimWorld
             }
             else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
-                MoveTowards(ref s, targetPosition, unit.Stats.SpeedPerTick);
+                MoveTowards(ref s, targetPosition, pace);
                 acted = true;
             }
         }
 
         if (!acted)
         {
-            MoveTowards(ref s, slot, unit.Stats.SpeedPerTick);
+            MoveTowards(ref s, slot, pace);
         }
 
         Separate(ref s);
         s.Position = ClampToField(s.Position);
 
         Fix64 moved = FixVec2.DistanceSquared(before, s.Position);
-        Fix64 half = unit.Stats.SpeedPerTick / 2;
+        Fix64 half = pace / 2;
         s.MovingTicks = moved >= half * half ? s.MovingTicks + 1 : 0;
     }
 
@@ -1192,8 +1208,9 @@ public sealed class BattleWorld : SimWorld
     private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
-        bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks;
-        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4));
+        Ground footing = _field.At(attacker.Position);
+        bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
+        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), Battlefield.MeleeBonus(footing, _field.At(target.Position)));
         _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
@@ -1201,11 +1218,12 @@ public sealed class BattleWorld : SimWorld
 
     /// <summary>
     /// Damage of one melee blow between soldiers: attack less half the defence plus the roll, the charge bonus when the
-    /// attacker is charging (halved into a pike wall), and the pike bonus when an anti-cavalry soldier hits a mount.
+    /// attacker is charging (halved into a pike wall), the pike bonus when an anti-cavalry soldier hits a mount, and the
+    /// <paramref name="footing"/> bonus of the ground (downhill, uphill, wading).
     /// </summary>
-    internal static int MeleeDamage(UnitType attacker, UnitType target, bool charging, int roll)
+    internal static int MeleeDamage(UnitType attacker, UnitType target, bool charging, int roll, int footing = 0)
     {
-        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll;
+        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll + footing;
         if (charging)
         {
             int charge = attacker.Stats.Charge;
@@ -1268,7 +1286,8 @@ public sealed class BattleWorld : SimWorld
             }
 
             int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius, current: true);
-            if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared && Random.Chance(HitChance))
+            if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared
+                && Random.Chance(HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target))))
             {
                 int damage = ShotDamage(_unitTypes[_soldiers[p.ShooterId].UnitIndex], _unitTypes[_soldiers[victim].UnitIndex], Random.NextInt(0, 4));
                 _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1));
@@ -1278,7 +1297,7 @@ public sealed class BattleWorld : SimWorld
         _projectiles.RemoveAll(static p => p.TicksLeft <= 0);
     }
 
-    private void Flee(ref Soldier s, Squad squad, UnitType unit)
+    private void Flee(ref Soldier s, Squad squad, UnitType unit, Fix64 pace)
     {
         int enemy = NearestEnemySoldier(s.Position, s.Side, FleeSearchRadius);
         FixVec2 away = enemy < 0 ? FixVec2.Zero : s.Position - _tickStartPositions[enemy];
@@ -1288,7 +1307,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         // Sprint while the enemy is close; jog towards friendly ground once clear, so a rally can catch up.
-        Fix64 speed = enemy < 0 ? unit.Stats.SpeedPerTick : unit.Stats.SpeedPerTick * RoutSpeedMultiplier;
+        Fix64 speed = enemy < 0 ? pace : pace * RoutSpeedMultiplier;
         s.Position += away.Normalized() * speed;
         if (s.Position.X <= Fix64.Zero || s.Position.X >= _fieldMax || s.Position.Y <= Fix64.Zero || s.Position.Y >= _fieldMax)
         {
@@ -1859,7 +1878,7 @@ public sealed class BattleWorld : SimWorld
             }
         }
 
-        Fix64 speed = g.SpeedPerTick;
+        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(_field.At(g.Position), mounted: false);
         if (g.DashTicks > 0)
         {
             speed *= 3;
@@ -2048,6 +2067,8 @@ public sealed class BattleWorld : SimWorld
 
         return false;
     }
+
+    private static bool IsMounted(UnitType unit) => (unit.Traits & UnitTraits.Mounted) != 0;
 
     private FixVec2 ClampToField(FixVec2 position) =>
         new(Fix64.Clamp(position.X, Fix64.Zero, _fieldMax), Fix64.Clamp(position.Y, Fix64.Zero, _fieldMax));

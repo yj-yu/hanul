@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "tile": 128,
   "terrains": [
     "coast",
@@ -7,10 +7,14 @@
     "forest",
     "hills",
     "jungle",
+    "marsh",
     "mountain",
     "plain",
     "river",
-    "steppe"
+    "road",
+    "shallow",
+    "steppe",
+    "water"
   ],
   "decor": {
     "oak": {
@@ -89,6 +93,20 @@
       "w": 16,
       "h": 12,
       "feet": 10
+    },
+    "lily": {
+      "x": 223,
+      "y": 1,
+      "w": 18,
+      "h": 6,
+      "feet": 4
+    },
+    "thicket": {
+      "x": 243,
+      "y": 1,
+      "w": 20,
+      "h": 14,
+      "feet": 12
     }
   },
   "scatter": {
@@ -188,6 +206,100 @@
         "rock"
       ],
       "perThousandTiles": 16
+    }
+  },
+  "features": {
+    "woods": {
+      "perHundred": 34,
+      "pieces": {
+        "default": [
+          "oak",
+          "pine",
+          "oak",
+          "bush",
+          "oak",
+          "stump"
+        ],
+        "jungle": [
+          "palm",
+          "thicket",
+          "palm",
+          "oak",
+          "thicket",
+          "palm"
+        ],
+        "mountain": [
+          "pine",
+          "pine",
+          "oak",
+          "pine",
+          "rock"
+        ],
+        "hills": [
+          "pine",
+          "oak",
+          "oak",
+          "pine",
+          "bush"
+        ],
+        "desert": [
+          "palm",
+          "palm",
+          "bush",
+          "palm"
+        ],
+        "coast": [
+          "pine",
+          "oak",
+          "bush",
+          "pine"
+        ],
+        "steppe": [
+          "oak",
+          "bush",
+          "oak",
+          "stump"
+        ]
+      }
+    },
+    "marsh": {
+      "perHundred": 16,
+      "pieces": {
+        "default": [
+          "reeds",
+          "lily",
+          "reeds",
+          "reeds",
+          "lily"
+        ]
+      }
+    },
+    "shore": {
+      "perHundred": 22,
+      "pieces": {
+        "default": [
+          "reeds",
+          "rock",
+          "reeds",
+          "reeds"
+        ],
+        "desert": [
+          "palm",
+          "rock",
+          "reeds"
+        ]
+      }
+    },
+    "hill": {
+      "perHundred": 3,
+      "pieces": {
+        "default": [
+          "rock",
+          "bush",
+          "rock",
+          "scree"
+        ]
+      }
     }
   }
 }

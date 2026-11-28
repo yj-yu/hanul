@@ -30,7 +30,8 @@ public static class CampaignBattles
         Army a = world.ArmyById(battle.ArmyA) ?? throw new ArgumentException($"Army {battle.ArmyA} does not exist.", nameof(battle));
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
-        return BattleSetup.FromArmies(world.Content, seed, left.Culture, Blocks(left), right.Culture, Blocks(right));
+        Terrain terrain = world.RegionData(battle.Region).Terrain;
+        return BattleSetup.FromArmies(world.Content, seed, left.Culture, Blocks(left), right.Culture, Blocks(right), terrain);
     }
 
     /// <summary>

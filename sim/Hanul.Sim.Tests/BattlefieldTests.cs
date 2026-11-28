@@ -1,0 +1,243 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public class BattlefieldTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Karamsar = ContentId.Parse("core:culture/karamsar");
+
+    [Fact]
+    public void TheSameSeedDrawsTheSameField()
+    {
+        Battlefield a = Battlefield.Generate(123, Terrain.River);
+        Battlefield b = Battlefield.Generate(123, Terrain.River);
+        Assert.True(a.Cells.SequenceEqual(b.Cells));
+        Assert.Equal(a.Checksum, b.Checksum);
+        Assert.NotEqual(a.Checksum, Battlefield.Generate(124, Terrain.River).Checksum);
+        Assert.NotEqual(a.Checksum, Battlefield.Generate(123, Terrain.Forest).Checksum);
+    }
+
+    [Fact]
+    public void EveryTerrainDrawsAFieldWithFeaturesAndTheFlatFieldHasNone()
+    {
+        foreach (Terrain terrain in Enum.GetValues<Terrain>())
+        {
+            Battlefield field = Battlefield.Generate(7, terrain);
+            Assert.False(field.IsFlat);
+            Assert.Equal(terrain, field.Terrain);
+            Assert.True(field.Count(Ground.Road) > 200, $"{terrain} has no road across the field.");
+            Battlefield small = Battlefield.Generate(7, terrain, 40);
+            Assert.Equal(40, small.Size);
+        }
+
+        Assert.True(Battlefield.Flat(200).IsFlat);
+    }
+
+    [Fact]
+    public void RiverFieldsHaveWaterDownTheMiddleAndFordsAcrossIt()
+    {
+        Battlefield field = Battlefield.Generate(99, Terrain.River);
+        Assert.True(field.Count(Ground.Water) > 600);
+        Assert.True(field.Count(Ground.Ford) > 40);
+        for (int y = 0; y < field.Size; y++)
+        {
+            bool wet = false;
+            for (int x = field.Size * 40 / 100; x < field.Size * 60 / 100; x++)
+            {
+                wet |= field.At(x, y) is Ground.Water or Ground.Ford;
+            }
+
+            Assert.True(wet, $"Row {y} has no river.");
+        }
+
+        Battlefield coast = Battlefield.Generate(99, Terrain.Coast);
+        Assert.True(coast.Count(Ground.Water) > 800);
+    }
+
+    [Fact]
+    public void DeploymentZonesStayClearOfWaterAndTrees()
+    {
+        foreach (Terrain terrain in Enum.GetValues<Terrain>())
+        {
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                Battlefield field = Battlefield.Generate(seed, terrain);
+                foreach ((int x0, int x1) in new[] { (58, 82), (118, 142) })
+                {
+                    for (int y = 62; y <= 138; y++)
+                    {
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            Ground ground = field.At(x, y);
+                            Assert.True(ground is Ground.Open or Ground.Road or Ground.Hill, $"{terrain} seed {seed}: {ground} at {x},{y} in a deployment zone.");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void WoodsAndMudSlowMountsMoreThanMen()
+    {
+        Assert.Equal(Fix64.One, Battlefield.SpeedFactor(Ground.Open, mounted: true));
+        Assert.True(Battlefield.SpeedFactor(Ground.Forest, mounted: true) < Battlefield.SpeedFactor(Ground.Forest, mounted: false));
+        Assert.True(Battlefield.SpeedFactor(Ground.Marsh, mounted: true) < Battlefield.SpeedFactor(Ground.Marsh, mounted: false));
+        Assert.True(Battlefield.SpeedFactor(Ground.Water, mounted: false) < Battlefield.SpeedFactor(Ground.Ford, mounted: false));
+        Assert.True(Battlefield.SpeedFactor(Ground.Road, mounted: false) > Fix64.One);
+        Assert.True(Battlefield.AllowsCharge(Ground.Open));
+        Assert.True(Battlefield.AllowsCharge(Ground.Road));
+        Assert.False(Battlefield.AllowsCharge(Ground.Forest));
+        Assert.False(Battlefield.AllowsCharge(Ground.Water));
+    }
+
+    [Fact]
+    public void HeightAndCoverChangeBlowsAndArrows()
+    {
+        Assert.Equal(1, Battlefield.MeleeBonus(Ground.Hill, Ground.Open));
+        Assert.Equal(-1, Battlefield.MeleeBonus(Ground.Open, Ground.Hill));
+        Assert.Equal(0, Battlefield.MeleeBonus(Ground.Hill, Ground.Hill));
+        Assert.Equal(-2, Battlefield.MeleeBonus(Ground.Water, Ground.Open));
+        Assert.Equal(-3, Battlefield.MeleeBonus(Ground.Water, Ground.Hill));
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.Open, Ground.Open));
+        Assert.True(Battlefield.CoverFactor(Ground.Open, Ground.Forest) < Fix64.One);
+        Assert.True(Battlefield.CoverFactor(Ground.Open, Ground.Hill) < Fix64.One);
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.Hill, Ground.Hill));
+        Assert.True(Battlefield.RangeFactor(Ground.Hill) > Fix64.One);
+
+        UnitType infantry = Content.Value.UnitsOf(Hanmoe).First(u => u.Role == UnitRole.Infantry);
+        int level = BattleWorld.MeleeDamage(infantry, infantry, charging: false, roll: 2);
+        Assert.Equal(level + 1, BattleWorld.MeleeDamage(infantry, infantry, charging: false, roll: 2, footing: 1));
+    }
+
+    [Fact]
+    public void TheFlatFieldLeavesTheBenchmarkUnchanged()
+    {
+        BattleSetup plain = BattleSetup.Skirmish(Content.Value, 42, Hanmoe, Karamsar);
+        BattleSetup explicitFlat = BattleSetup.Skirmish(Content.Value, 42, Hanmoe, Karamsar, terrain: null);
+        Assert.True(plain.Field.IsFlat);
+        Assert.Equal(Run(plain, 300), Run(explicitFlat, 300));
+    }
+
+    [Fact]
+    public void BattlesOnADrawnFieldAreDeterministic()
+    {
+        BattleSetup a = BattleSetup.Skirmish(Content.Value, 42, Hanmoe, Karamsar, terrain: Terrain.River);
+        BattleSetup b = BattleSetup.Skirmish(Content.Value, 42, Hanmoe, Karamsar, terrain: Terrain.River);
+        Assert.False(a.Field.IsFlat);
+        Assert.Equal(Run(a, 600), Run(b, 600));
+        Assert.NotEqual(Run(a, 600), Run(BattleSetup.Skirmish(Content.Value, 42, Hanmoe, Karamsar), 600));
+    }
+
+    [Fact]
+    public void ASnapshotOfADrawnFieldRestoresAndRefusesAnotherField()
+    {
+        BattleSetup setup = BattleSetup.Skirmish(Content.Value, 5, Hanmoe, Karamsar, terrain: Terrain.Jungle);
+        var reference = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var ai = new[] { new BattleAi(0, playerId: 0, 1), new BattleAi(1, playerId: 1, 2) };
+        for (int tick = 0; tick < 400; tick++)
+        {
+            Drive(reference, ai);
+        }
+
+        var writer = new SimWriter();
+        reference.World.Save(writer);
+
+        var resumed = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        resumed.World.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(reference.World.Tick, resumed.World.Tick);
+        for (int tick = 0; tick < 200; tick++)
+        {
+            foreach (BattleAi commander in ai)
+            {
+                foreach (SimCommand command in commander.Think(reference.World))
+                {
+                    reference.Submit(command);
+                    resumed.Submit(command);
+                }
+            }
+
+            Assert.Equal(reference.Step(), resumed.Step());
+        }
+
+        BattleSetup elsewhere = BattleSetup.Skirmish(Content.Value, 5, Hanmoe, Karamsar, terrain: Terrain.Desert);
+        BattleWorld other = BattleWorld.Create(elsewhere);
+        Assert.Throws<InvalidDataException>(() => other.Load(new SimReader(writer.WrittenMemory)));
+    }
+
+    [Fact]
+    public void WadingSoldiersCrossSlowerThanMarchingOnes()
+    {
+        Battlefield wet = Battlefield.Generate(3, Terrain.River);
+        BattleSetup setup = BattleSetup.Skirmish(Content.Value, 3, Hanmoe, Karamsar, terrain: Terrain.River);
+        BattleWorld world = BattleWorld.Create(setup);
+        Squad infantry = world.Squads.First(q => q.Side == 0 && world.UnitTypeOf(q).Role == UnitRole.Infantry);
+        FixVec2 start = infantry.Anchor;
+        world.Advance(new SimCommand[]
+        {
+            new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = infantry.Id, Order = SquadOrderKind.MoveTo, TargetPosition = new FixVec2(Fix64.FromInt(wet.Size - 10), start.Y) },
+        });
+        Fix64 onLand = Fix64.Zero;
+        Fix64 inWater = Fix64.Zero;
+        int landTicks = 0;
+        int waterTicks = 0;
+        FixVec2 previous = world.Squads[infantry.Id].Anchor;
+        for (int tick = 1; tick < 2400 && world.Squads[infantry.Id].Order == SquadOrderKind.MoveTo; tick++)
+        {
+            Ground footing = wet.At(previous);
+            world.Advance(Array.Empty<SimCommand>());
+            FixVec2 now = world.Squads[infantry.Id].Anchor;
+            Fix64 step = FixVec2.Distance(previous, now);
+            if (footing == Ground.Water)
+            {
+                inWater += step;
+                waterTicks++;
+            }
+            else if (footing == Ground.Open)
+            {
+                onLand += step;
+                landTicks++;
+            }
+
+            previous = now;
+        }
+
+        Assert.True(waterTicks > 0, "The squad never waded.");
+        Assert.True(landTicks > 0);
+        Assert.True(inWater / waterTicks < onLand / landTicks / 2, $"Wading {inWater / waterTicks} vs marching {onLand / landTicks}.");
+    }
+
+    private static ulong Run(BattleSetup setup, int ticks)
+    {
+        var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var ai = new[] { new BattleAi(0, playerId: 0, 1), new BattleAi(1, playerId: 1, 2) };
+        ulong hash = 0;
+        for (int tick = 0; tick < ticks; tick++)
+        {
+            hash = Drive(simulation, ai);
+        }
+
+        return hash;
+    }
+
+    private static ulong Drive(Simulation<BattleWorld> simulation, BattleAi[] ai)
+    {
+        foreach (BattleAi commander in ai)
+        {
+            foreach (SimCommand command in commander.Think(simulation.World))
+            {
+                simulation.Submit(command);
+            }
+        }
+
+        return simulation.Step();
+    }
+}

@@ -1,19 +1,88 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
 
 /// <summary>
-/// The battlefield ground made by tools/mappaint/ground.py: a seamless texture per terrain and a sheet of
-/// decorations (trees, rocks, reeds) that the scene scatters over the field by seed, purely for the eye.
+/// The battlefield ground made by tools/mappaint/ground.py: a seamless texture per terrain, the feature tiles the field
+/// shader lays over it (water, shallows, road, marsh) and a sheet of decorations (trees, rocks, reeds) that the scene
+/// scatters by seed along the woods, marshes, shores and hills of the simulation's <see cref="Battlefield"/>. Purely for the eye.
 /// </summary>
 public sealed class GroundArt
 {
     private const string Root = "res://assets/ground/";
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
+    private const string FieldShaderCode = """
+        shader_type canvas_item;
+
+        uniform sampler2D cells : filter_linear, repeat_disable;
+        uniform sampler2D cells2 : filter_linear, repeat_disable;
+        uniform sampler2D base_tex : filter_nearest, repeat_enable;
+        uniform sampler2D forest_tex : filter_nearest, repeat_enable;
+        uniform sampler2D water_tex : filter_nearest, repeat_enable;
+        uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
+        uniform sampler2D road_tex : filter_nearest, repeat_enable;
+        uniform sampler2D marsh_tex : filter_nearest, repeat_enable;
+        uniform float field_px = 3200.0;
+        uniform float tile_px = 128.0;
+
+        varying vec2 px;
+
+        const int BAYER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+
+        void vertex() {
+            px = VERTEX;
+        }
+
+        float dither(vec2 p) {
+            ivec2 i = ivec2(mod(floor(p / 2.0), 4.0));
+            return (float(BAYER[i.y * 4 + i.x]) + 0.5) / 16.0 - 0.5;
+        }
+
+        void fragment() {
+            vec2 cuv = px / field_px;
+            vec4 m = texture(cells, cuv);
+            vec4 m2 = texture(cells2, cuv);
+            vec2 tuv = floor(px) / tile_px;
+            float d = dither(px);
+            vec3 col = texture(base_tex, tuv).rgb;
+            if (m.b + d * 0.3 > 0.5) {
+                col = col * 1.10 + vec3(0.03);
+            }
+            if (m.b > 0.5 && m.b + d * 0.1 < 0.6) {
+                col = col * 1.12 + vec3(0.05);
+            }
+            if (m.b + d * 0.1 > 0.3 && m.b <= 0.5) {
+                col *= 0.74;
+            }
+            if (m.r + d * 0.35 > 0.5) {
+                col = texture(forest_tex, tuv).rgb;
+            }
+            if (m2.r + d * 0.35 > 0.5) {
+                col = texture(marsh_tex, tuv).rgb;
+            }
+            if (m2.g + d * 0.3 > 0.5) {
+                col = texture(road_tex, tuv).rgb;
+            }
+            float w = m.g + d * 0.16;
+            if (w > 0.2 && w <= 0.28) {
+                col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
+            } else if (w > 0.28) {
+                vec2 drift = vec2(floor(TIME * 3.0), 0.0);
+                col = texture(shallow_tex, (floor(px) + drift) / tile_px).rgb;
+                if (w > 0.62) {
+                    col = texture(water_tex, (floor(px) + drift * 2.0) / tile_px).rgb;
+                }
+            }
+            COLOR = vec4(col, 1.0);
+        }
+        """;
+
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
+    private Shader? _fieldShader;
 
     private GroundArt(Manifest manifest, ImageTexture decor)
     {
@@ -60,15 +129,34 @@ public sealed class GroundArt
         return texture;
     }
 
-    /// <summary>Scatters the terrain's decorations over a square field, the same way for the same seed, sorted by foot.</summary>
-    public List<Decoration> Scatter(string terrain, ulong seed, int fieldTiles, int pixelsPerTile)
+    /// <summary>A material that shades the field's woods, hills, water, road and marsh over the terrain's ground.</summary>
+    public ShaderMaterial FieldMaterial(Battlefield field, string terrain)
     {
-        var list = new List<Decoration>();
-        if (!_manifest.Scatter.TryGetValue(terrain, out ScatterSpec? spec) && !_manifest.Scatter.TryGetValue("plain", out spec))
-        {
-            return list;
-        }
+        ArgumentNullException.ThrowIfNull(field);
+        _fieldShader ??= new Shader { Code = FieldShaderCode };
+        var material = new ShaderMaterial { Shader = _fieldShader };
+        SetTexture(material, "base_tex", Tile(terrain));
+        SetTexture(material, "forest_tex", Tile(terrain == "jungle" ? "jungle" : "forest"));
+        SetTexture(material, "water_tex", Tile("water"));
+        SetTexture(material, "shallow_tex", Tile("shallow"));
+        SetTexture(material, "road_tex", Tile("road"));
+        SetTexture(material, "marsh_tex", Tile("marsh"));
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field);
+        material.SetShaderParameter("cells", cells);
+        material.SetShaderParameter("cells2", cells2);
+        material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
+        material.SetShaderParameter("tile_px", (float)_manifest.Tile);
+        return material;
+    }
 
+    /// <summary>
+    /// Scatters decorations over the field the same way for the same seed: trees on woods, reeds and lilies on marsh,
+    /// reeds and rocks along water, a few rocks on hills, and the terrain's own sparse pieces on open ground. Sorted by foot.
+    /// </summary>
+    public List<Decoration> Scatter(string terrain, ulong seed, Battlefield field, int pixelsPerTile)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var list = new List<Decoration>();
         int salt = 0;
         foreach (char c in terrain)
         {
@@ -76,22 +164,108 @@ public sealed class GroundArt
         }
 
         var rng = new Random(unchecked((int)(seed % int.MaxValue) ^ salt));
-        int count = spec.PerThousandTiles * fieldTiles * fieldTiles / 1000;
-        float field = fieldTiles * pixelsPerTile;
-        for (int i = 0; i < count; i++)
+        ScatterSpec? open = _manifest.Scatter.TryGetValue(terrain, out ScatterSpec? spec) ? spec : _manifest.Scatter.GetValueOrDefault("plain");
+        string[]? woods = Pieces("woods", terrain, out int woodsChance);
+        string[]? marsh = Pieces("marsh", terrain, out int marshChance);
+        string[]? shore = Pieces("shore", terrain, out int shoreChance);
+        string[]? hill = Pieces("hill", terrain, out int hillChance);
+        int size = field.Size;
+        for (int y = 0; y < size; y++)
         {
-            string piece = spec.Pieces[rng.Next(spec.Pieces.Length)];
-            if (!_manifest.Decor.TryGetValue(piece, out DecorCell? cell))
+            for (int x = 0; x < size; x++)
             {
-                continue;
-            }
+                string[]? pieces;
+                int perThousand;
+                switch (field.At(x, y))
+                {
+                    case Ground.Forest:
+                        (pieces, perThousand) = (woods, woodsChance * 10);
+                        break;
+                    case Ground.Marsh:
+                        (pieces, perThousand) = (marsh, marshChance * 10);
+                        break;
+                    case Ground.Hill:
+                        (pieces, perThousand) = (hill, hillChance * 10);
+                        break;
+                    case Ground.Open when BesideWater(field, x, y):
+                        (pieces, perThousand) = (shore, shoreChance * 10);
+                        break;
+                    case Ground.Open:
+                        (pieces, perThousand) = (open?.Pieces, open?.PerThousandTiles ?? 0);
+                        break;
+                    default:
+                        continue;
+                }
 
-            var feet = new Vector2((float)Math.Round(rng.NextDouble() * field), (float)Math.Round(rng.NextDouble() * field));
-            list.Add(new Decoration(feet, new Rect2(cell.X, cell.Y, cell.W, cell.H), cell.Feet));
+                if (pieces is null || pieces.Length == 0 || rng.Next(1000) >= perThousand)
+                {
+                    continue;
+                }
+
+                string piece = pieces[rng.Next(pieces.Length)];
+                if (!_manifest.Decor.TryGetValue(piece, out DecorCell? cell))
+                {
+                    continue;
+                }
+
+                var feet = new Vector2(
+                    (float)Math.Round((x + rng.NextDouble()) * pixelsPerTile),
+                    (float)Math.Round((y + rng.NextDouble()) * pixelsPerTile));
+                list.Add(new Decoration(feet, new Rect2(cell.X, cell.Y, cell.W, cell.H), cell.Feet));
+            }
         }
 
         list.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
         return list;
+    }
+
+    private static bool BesideWater(Battlefield field, int x, int y) =>
+        field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
+
+    private string[]? Pieces(string feature, string terrain, out int perHundred)
+    {
+        perHundred = 0;
+        if (_manifest.Features is null || !_manifest.Features.TryGetValue(feature, out FeatureSpec? spec))
+        {
+            return null;
+        }
+
+        perHundred = spec.PerHundred;
+        return spec.Pieces.TryGetValue(terrain, out string[]? pieces) ? pieces : spec.Pieces.GetValueOrDefault("default");
+    }
+
+    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field)
+    {
+        int size = field.Size;
+        var cells = new byte[size * size * 4];
+        var cells2 = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Ground ground = field.At(x, y);
+                int i = (y * size + x) * 4;
+                cells[i] = ground == Ground.Forest ? (byte)255 : (byte)0;
+                cells[i + 1] = ground == Ground.Water ? (byte)255 : ground == Ground.Ford ? (byte)128 : (byte)0;
+                cells[i + 2] = ground == Ground.Hill ? (byte)255 : (byte)0;
+                cells[i + 3] = 255;
+                cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
+                cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
+                cells2[i + 3] = 255;
+            }
+        }
+
+        return (
+            ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells)),
+            ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2)));
+    }
+
+    private static void SetTexture(ShaderMaterial material, string name, ImageTexture? texture)
+    {
+        if (texture is not null)
+        {
+            material.SetShaderParameter(name, texture);
+        }
     }
 
     private static ImageTexture? LoadPng(string path)
@@ -119,9 +293,11 @@ public sealed class GroundArt
         public Rect2 Destination => new(Feet.X - Source.Size.X / 2, Feet.Y - FeetOffset, Source.Size.X, Source.Size.Y);
     }
 
-    private sealed record Manifest(int Version, int Tile, string[] Terrains, Dictionary<string, DecorCell> Decor, Dictionary<string, ScatterSpec> Scatter);
+    private sealed record Manifest(int Version, int Tile, string[] Terrains, Dictionary<string, DecorCell> Decor, Dictionary<string, ScatterSpec> Scatter, Dictionary<string, FeatureSpec>? Features);
 
     private sealed record DecorCell(int X, int Y, int W, int H, int Feet);
 
     private sealed record ScatterSpec(string[] Pieces, int PerThousandTiles);
+
+    private sealed record FeatureSpec(int PerHundred, Dictionary<string, string[]> Pieces);
 }

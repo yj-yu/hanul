@@ -11,6 +11,7 @@ dotnet build Hanul.sln -c Release            # build sim, shared, server, bot
 dotnet test Hanul.sln -c Release             # run all tests (must stay green)
 dotnet test sim/Hanul.Sim.Tests --filter "FullyQualifiedName~Determinism"
 dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 --seed 42
+dotnet run --project server/Hanul.Server -- --headless-ticks 2000 --seed 42 --terrain river   # battle on a drawn battlefield (default: the flat benchmark field)
 node tools/content-check/check.mjs content   # validate content packs against content/schema
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)

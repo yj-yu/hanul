@@ -35,9 +35,10 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
     private UnitSprites? _sprites;
     private GroundArt? _ground;
+    private BattleGround? _groundLayer;
     private List<GroundArt.Decoration>? _decor;
     private string _terrain = "plain";
-    private bool _terrainChosen;
+    private Vector2? _lookAt;
 
     private ContentDatabase? _content;
     private IBattleSession? _session;
@@ -119,8 +120,15 @@ public partial class BattleScene : Node2D
             }
             else if (arg.StartsWith("--terrain=", StringComparison.Ordinal))
             {
+                // A region terrain (plain, river, coast, forest, hills, mountain, steppe, desert, jungle) draws the
+                // battlefield for a local skirmish; any other word, such as "flat", gives the featureless benchmark field.
                 _terrain = arg["--terrain=".Length..];
-                _terrainChosen = true;
+            }
+            else if (arg.StartsWith("--look=", StringComparison.Ordinal))
+            {
+                // Pins the camera on a field position in tiles for screenshots, e.g. --look=100,100 for the middle.
+                string[] parts = arg["--look=".Length..].Split(',');
+                _lookAt = new Vector2(float.Parse(parts[0], CultureInfo.InvariantCulture), float.Parse(parts[1], CultureInfo.InvariantCulture)) * PixelsPerTile;
             }
         }
 
@@ -132,10 +140,8 @@ public partial class BattleScene : Node2D
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
         TextureRepeat = TextureRepeatEnum.Enabled;
-        if (!_terrainChosen && CampaignHandoff.Active && CampaignHandoff.Terrain is { } terrain)
-        {
-            _terrain = terrain;
-        }
+        _groundLayer = new BattleGround { ShowBehindParent = true };
+        AddChild(_groundLayer);
 
         if (CampaignHandoff.Active)
         {
@@ -203,9 +209,21 @@ public partial class BattleScene : Node2D
             _sidesKnown = true;
         }
 
-        _camera!.Position = LocalGeneralId >= 0
+        if (_ground is not null && !ReferenceEquals(_groundLayer!.Field, World.Field))
+        {
+            // A new battle (or the first frame of this one): shade its field and scatter its trees the same way for everyone.
+            if (!World.Field.IsFlat)
+            {
+                _terrain = World.Field.Terrain.ToString().ToLowerInvariant();
+            }
+
+            _groundLayer.Present(_ground, _terrain, World.Field);
+            _decor = _ground.Scatter(_terrain, World.Seed, World.Field, PixelsPerTile);
+        }
+
+        _camera!.Position = _lookAt ?? (LocalGeneralId >= 0
             ? ToPixels(World.Generals[LocalGeneralId].Position)
-            : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f);
+            : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
         UpdateHud();
         if (World.IsOver && !_resultShown)
         {
@@ -318,14 +336,9 @@ public partial class BattleScene : Node2D
         }
 
         float field = World.FieldSize * PixelsPerTile;
-        ImageTexture? ground = _ground?.Tile(_terrain);
-        if (ground is not null)
+        if (_ground is null)
         {
-            _decor ??= _ground!.Scatter(_terrain, _seed, World.FieldSize, PixelsPerTile);
-            DrawTextureRect(ground, new Rect2(0, 0, field, field), tile: true);
-        }
-        else
-        {
+            // No ground art shipped: the old flat field and its grid.
             DrawRect(new Rect2(0, 0, field, field), FieldColor);
             for (int i = 0; i <= World.FieldSize; i += 10)
             {
@@ -677,7 +690,8 @@ public partial class BattleScene : Node2D
 
     private LocalBattleSession NewLocalSession()
     {
-        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture));
+        Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
+        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
 

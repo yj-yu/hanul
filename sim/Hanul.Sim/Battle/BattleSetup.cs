@@ -21,7 +21,8 @@ public sealed class BattleSetup
         ArmySetup left,
         ArmySetup right,
         IReadOnlyList<GeneralSetup>? generals = null,
-        int fieldSize = 200)
+        int fieldSize = 200,
+        Battlefield? field = null)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(left);
@@ -31,9 +32,14 @@ public sealed class BattleSetup
             throw new ArgumentException("Armies must be side 0 (left) and side 1 (right).");
         }
 
-        if (fieldSize < 20)
+        if (fieldSize < Battlefield.MinSize)
         {
-            throw new ArgumentOutOfRangeException(nameof(fieldSize), "Field must be at least 20 tiles.");
+            throw new ArgumentOutOfRangeException(nameof(fieldSize), $"Field must be at least {Battlefield.MinSize} tiles.");
+        }
+
+        if (field is not null && field.Size != fieldSize)
+        {
+            throw new ArgumentException($"The battlefield is {field.Size} tiles a side but the field is {fieldSize}.", nameof(field));
         }
 
         Generals = generals ?? Array.Empty<GeneralSetup>();
@@ -48,6 +54,7 @@ public sealed class BattleSetup
         Seed = seed;
         Armies = new[] { left, right };
         FieldSize = fieldSize;
+        Field = field ?? Battlefield.Flat(fieldSize);
     }
 
     public ContentDatabase Content { get; }
@@ -60,11 +67,15 @@ public sealed class BattleSetup
 
     public int FieldSize { get; }
 
+    /// <summary>The ground under the battle; flat unless the setup was given a terrain to draw it from.</summary>
+    public Battlefield Field { get; }
+
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
+    /// With a <paramref name="terrain"/> the field gets that terrain's woods, hills and water; without one it is flat.
     /// </summary>
-    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1)
+    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (scale <= 0)
@@ -83,7 +94,8 @@ public sealed class BattleSetup
             seed,
             new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale)),
             new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale)),
-            generals);
+            generals,
+            field: FieldFor(seed, terrain));
     }
 
     /// <summary>
@@ -96,7 +108,8 @@ public sealed class BattleSetup
         ContentId leftCulture,
         IReadOnlyList<(ContentId Unit, int Count)> left,
         ContentId rightCulture,
-        IReadOnlyList<(ContentId Unit, int Count)> right)
+        IReadOnlyList<(ContentId Unit, int Count)> right,
+        Terrain? terrain = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
@@ -112,8 +125,13 @@ public sealed class BattleSetup
             seed,
             new ArmySetup(0, leftCulture, LayOut(content, left, side: 0)),
             new ArmySetup(1, rightCulture, LayOut(content, right, side: 1)),
-            generals);
+            generals,
+            field: FieldFor(seed, terrain));
     }
+
+    /// <summary>The 200-tile field a terrain draws for this seed, or null for the flat benchmark field.</summary>
+    public static Battlefield? FieldFor(ulong seed, Terrain? terrain) =>
+        terrain is null ? null : Battlefield.Generate(seed, terrain.Value, 200);
 
     /// <summary>The culture's general as battle stats; a culture without an archetype gets the shared defaults and no skills.</summary>
     public static GeneralStats GeneralStatsOf(ContentDatabase content, ContentId culture)

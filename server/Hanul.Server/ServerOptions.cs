@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hanul.Sim.Content;
 
 namespace Hanul.Server;
 
@@ -39,6 +40,9 @@ public sealed class ServerOptions
 
     /// <summary>Culture id of the right army in a headless run.</summary>
     public string RightCulture { get; private set; } = "core:culture/cheonwon";
+
+    /// <summary>Region terrain the battlefield is drawn from (plain, river, coast, forest, hills, mountain, steppe, desert, jungle); null is the flat benchmark field.</summary>
+    public Terrain? Terrain { get; private set; }
 
     /// <summary>Ticks between a client's command arriving and it executing (lockstep input delay).</summary>
     public int InputDelayTicks { get; private set; } = 2;
@@ -96,6 +100,9 @@ public sealed class ServerOptions
                 case "--right":
                     options.RightCulture = Next(args, ref i, arg);
                     break;
+                case "--terrain":
+                    options.Terrain = Enum.Parse<Terrain>(Next(args, ref i, arg), ignoreCase: true);
+                    break;
                 case "--input-delay":
                     options.InputDelayTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
@@ -119,7 +126,7 @@ public sealed class ServerOptions
     public static string Usage =>
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
-                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--scenario border|world]
+                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--terrain NAME] [--scenario border|world]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
@@ -131,6 +138,7 @@ public sealed class ServerOptions
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
           --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).
+          --terrain         Draw the battlefield for a region terrain (plain, river, coast, forest, hills, mountain, steppe, desert, jungle); default: flat.
           --input-delay     Ticks between receiving a player's command and running it (default: 2).
           --max-players     Players a battle accepts; sides without a player are AI-driven (default: 2).
           --trace-seconds   In a headless run, print every squad and general every N game seconds.
