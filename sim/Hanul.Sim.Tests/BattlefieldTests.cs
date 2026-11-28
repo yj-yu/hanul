@@ -181,9 +181,22 @@ public class BattlefieldTests
         BattleWorld world = BattleWorld.Create(setup);
         Squad infantry = world.Squads.First(q => q.Side == 0 && world.UnitTypeOf(q).Role == UnitRole.Infantry);
         FixVec2 start = infantry.Anchor;
+        int row = start.Y.FloorToInt();
+        int riverX = -1;
+        for (int x = wet.Size * 40 / 100; x < wet.Size * 60 / 100 && riverX < 0; x++)
+        {
+            if (wet.At(x, row) == Ground.Water && wet.At(x + 1, row) == Ground.Water && wet.At(x + 2, row) == Ground.Water)
+            {
+                riverX = x + 1;
+            }
+        }
+
+        Assert.True(riverX > 0, "No river on the squad's row.");
+
+        // Ordered into the middle of the river, the squad walks the bank and then wades the last leg.
         world.Advance(new SimCommand[]
         {
-            new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = infantry.Id, Order = SquadOrderKind.MoveTo, TargetPosition = new FixVec2(Fix64.FromInt(wet.Size - 10), start.Y) },
+            new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = infantry.Id, Order = SquadOrderKind.MoveTo, TargetPosition = new FixVec2(Fix64.FromInt(riverX) + Fix64.Half, start.Y) },
         });
         Fix64 onLand = Fix64.Zero;
         Fix64 inWater = Fix64.Zero;

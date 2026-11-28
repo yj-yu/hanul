@@ -83,6 +83,25 @@ public sealed class Squad
 
     public SquadState State { get; set; }
 
+    /// <summary>Waypoints of the route the squad marches around water and marsh; empty when it goes straight.</summary>
+    public List<FixVec2> Path { get; } = new();
+
+    /// <summary>Index of the next waypoint in <see cref="Path"/>.</summary>
+    public int PathIndex { get; set; }
+
+    /// <summary>Where the route was planned to; the squad replans when its goal drifts from this.</summary>
+    public FixVec2 PathGoal { get; set; }
+
+    /// <summary>Tick the route was planned, or -1 when none is planned.</summary>
+    public int PathPlannedTick { get; set; } = -1;
+
+    public void ClearPath()
+    {
+        Path.Clear();
+        PathIndex = 0;
+        PathPlannedTick = -1;
+    }
+
     /// <summary>Cached per tick from <see cref="Facing"/>; never saved or hashed.</summary>
     public Fix64 FacingCos { get; set; } = Fix64.One;
 

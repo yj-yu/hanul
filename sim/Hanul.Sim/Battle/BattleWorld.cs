@@ -24,6 +24,11 @@ public sealed class BattleWorld : SimWorld
     /// <summary>With both sides still standing but no blow struck for this long, the field is left undecided.</summary>
     public const int StalemateTicks = SimClock.BattleTicksPerSecond * 60;
 
+    /// <summary>How often a marching squad re-plans its route; a stale route is also dropped when its goal moves.</summary>
+    public const int ReplanTicks = 60;
+    private static readonly Fix64 WaypointReachSquared = Fix64.FromFraction(1, 16);
+    private static readonly Fix64 ReplanDriftSquared = Fix64.FromInt(36);
+
     /// <summary>Upper bound on how far a soldier can move in one tick, including separation pushes.</summary>
     private static readonly Fix64 MaxMovePerTick = Fix64.One;
     private static readonly Fix64 EngageRadius = Fix64.FromInt(3);
@@ -88,6 +93,7 @@ public sealed class BattleWorld : SimWorld
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
+    private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<PendingHit> _pendingHits = new(1024);
@@ -111,6 +117,7 @@ public sealed class BattleWorld : SimWorld
         _fieldSize = setup.FieldSize;
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
+        _paths = new FieldPaths(_field);
         _soldiers = soldiers;
         _squads = squads;
         _generals = generals;
@@ -338,6 +345,15 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.Facing);
             hasher.Add(q.Morale);
             hasher.Add((byte)q.State);
+            hasher.Add(q.Path.Count);
+            for (int w = 0; w < q.Path.Count; w++)
+            {
+                hasher.Add(q.Path[w]);
+            }
+
+            hasher.Add(q.PathIndex);
+            hasher.Add(q.PathGoal);
+            hasher.Add(q.PathPlannedTick);
         }
 
         hasher.Add(_generals.Length);
@@ -506,6 +522,15 @@ public sealed class BattleWorld : SimWorld
             writer.WriteFix64(q.Facing);
             writer.WriteFix64(q.Morale);
             writer.WriteByte((byte)q.State);
+            writer.WriteInt32(q.Path.Count);
+            for (int w = 0; w < q.Path.Count; w++)
+            {
+                writer.WriteFixVec2(q.Path[w]);
+            }
+
+            writer.WriteInt32(q.PathIndex);
+            writer.WriteFixVec2(q.PathGoal);
+            writer.WriteInt32(q.PathPlannedTick);
         }
 
         writer.WriteInt32(_generals.Length);
@@ -646,6 +671,20 @@ public sealed class BattleWorld : SimWorld
             q.Facing = reader.ReadFix64();
             q.Morale = reader.ReadFix64();
             q.State = (SquadState)reader.ReadByte();
+            int waypoints = reader.ReadInt32();
+            if (waypoints < 0 || waypoints > _fieldSize * _fieldSize)
+            {
+                throw new InvalidDataException($"Squad {q.Id} has {waypoints} waypoints in the snapshot.");
+            }
+
+            for (int w = 0; w < waypoints; w++)
+            {
+                q.Path.Add(reader.ReadFixVec2());
+            }
+
+            q.PathIndex = reader.ReadInt32();
+            q.PathGoal = reader.ReadFixVec2();
+            q.PathPlannedTick = reader.ReadInt32();
             q.RefreshFacing();
             squads[i] = q;
         }
@@ -748,6 +787,7 @@ public sealed class BattleWorld : SimWorld
                 squad.Order = order.Order;
                 squad.TargetPosition = ClampToField(order.TargetPosition);
                 squad.TargetSquadId = order.TargetSquadId >= 0 && order.TargetSquadId < _squads.Length ? order.TargetSquadId : -1;
+                squad.ClearPath();
                 break;
             }
 
@@ -883,7 +923,8 @@ public sealed class BattleWorld : SimWorld
         }
 
         UnitType unit = _unitTypes[squad.UnitIndex];
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), IsMounted(unit));
+        bool mounted = IsMounted(unit);
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), mounted);
 
         switch (squad.Order)
         {
@@ -895,12 +936,18 @@ public sealed class BattleWorld : SimWorld
                 {
                     squad.Anchor = squad.TargetPosition;
                     squad.Order = SquadOrderKind.Hold;
+                    squad.ClearPath();
                 }
                 else
                 {
-                    Fix64 step = Fix64.Min(speed, distance);
-                    squad.Anchor = ClampToField(squad.Anchor + delta * (step / distance));
-                    squad.Facing = delta.Angle();
+                    FixVec2 heading = Steer(squad, squad.TargetPosition, mounted) - squad.Anchor;
+                    Fix64 leg = heading.Length;
+                    if (leg.Raw > 0)
+                    {
+                        Fix64 step = Fix64.Min(speed, leg);
+                        squad.Anchor = ClampToField(squad.Anchor + heading * (step / leg));
+                        squad.Facing = heading.Angle();
+                    }
                 }
 
                 break;
@@ -925,8 +972,15 @@ public sealed class BattleWorld : SimWorld
                 Fix64 standOff = unit.Stats.IsRanged ? unit.Stats.Range * Fix64.FromFraction(4, 5) : MeleeReach;
                 if (distance > standOff)
                 {
-                    Fix64 step = Fix64.Min(speed, distance - standOff);
-                    squad.Anchor = ClampToField(squad.Anchor + delta * (step / distance));
+                    // Straight at the enemy when the way is clear; otherwise along the route to the ford or around the bog.
+                    FixVec2 heading = Steer(squad, TickStartAnchor(target), mounted) - squad.Anchor;
+                    Fix64 leg = heading.Length;
+                    bool direct = squad.PathIndex >= squad.Path.Count;
+                    Fix64 step = Fix64.Min(speed, direct ? distance - standOff : leg);
+                    if (leg.Raw > 0)
+                    {
+                        squad.Anchor = ClampToField(squad.Anchor + heading * (step / leg));
+                    }
                 }
 
                 if (distance.Raw > 0)
@@ -960,6 +1014,37 @@ public sealed class BattleWorld : SimWorld
         }
 
         squad.RefreshFacing();
+    }
+
+    /// <summary>
+    /// Where the squad steers this tick to reach <paramref name="goal"/>: the next waypoint of its route around water
+    /// and marsh, or the goal itself when the straight line is clear. Plans on first use, every <see cref="ReplanTicks"/>,
+    /// and whenever the goal drifts from the planned one. The anchor lands exactly on each waypoint before turning, so
+    /// the legs it walks are the legs that were checked against the water.
+    /// </summary>
+    private FixVec2 Steer(Squad squad, FixVec2 goal, bool mounted)
+    {
+        bool stale = squad.PathPlannedTick < 0
+            || Tick - squad.PathPlannedTick >= ReplanTicks
+            || FixVec2.DistanceSquared(goal, squad.PathGoal) > ReplanDriftSquared;
+        if (stale)
+        {
+            squad.Path.Clear();
+            squad.PathIndex = 0;
+            squad.PathGoal = goal;
+            squad.PathPlannedTick = Tick;
+            if (!_paths.LineIsClear(squad.Anchor, goal, mounted))
+            {
+                _paths.Find(squad.Anchor, goal, mounted, squad.Path);
+            }
+        }
+
+        while (squad.PathIndex < squad.Path.Count && FixVec2.DistanceSquared(squad.Anchor, squad.Path[squad.PathIndex]) <= WaypointReachSquared)
+        {
+            squad.PathIndex++;
+        }
+
+        return squad.PathIndex < squad.Path.Count ? squad.Path[squad.PathIndex] : goal;
     }
 
     /// <summary>

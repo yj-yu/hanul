@@ -124,6 +124,14 @@ public partial class BattleScene : Node2D
                 // battlefield for a local skirmish; any other word, such as "flat", gives the featureless benchmark field.
                 _terrain = arg["--terrain=".Length..];
             }
+            else if (arg.StartsWith("--select=", StringComparison.Ordinal))
+            {
+                // Pre-selects squads by id for screenshots, e.g. --select=0,1 shows their routes.
+                foreach (string id in arg["--select=".Length..].Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    _selectedSquads.Add(int.Parse(id, CultureInfo.InvariantCulture));
+                }
+            }
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 // Pins the camera on a field position in tiles for screenshots, e.g. --look=100,100 for the middle.
@@ -362,10 +370,30 @@ public partial class BattleScene : Node2D
             if (_selectedSquads.Contains(squad.Id))
             {
                 DrawArc(anchor, 10, 0, Mathf.Tau, 16, SelectionColor, 1);
+                DrawRoute(squad, anchor, color);
             }
         }
 
         DrawUnits();
+    }
+
+    /// <summary>The remaining waypoints of a selected squad's route, so the player sees it heading for the ford.</summary>
+    private void DrawRoute(Squad squad, Vector2 anchor, Color color)
+    {
+        if (squad.PathIndex >= squad.Path.Count)
+        {
+            return;
+        }
+
+        Color faint = new(color, 0.55f);
+        Vector2 previous = anchor;
+        for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+        {
+            Vector2 next = ToPixels(squad.Path[i]);
+            DrawDashedLine(previous, next, faint, 1, 6);
+            DrawCircle(next, 2, faint);
+            previous = next;
+        }
     }
 
     /// <summary>Draws soldiers and generals as sprites, back to front, with arrows on top.</summary>
