@@ -1,0 +1,39 @@
+{
+  "id": "core:region/changgangjin",
+  "names": {
+    "ko": "창강진",
+    "en": "Changgangjin"
+  },
+  "description": {
+    "ko": "창강 어귀의 수군 진영. 새벽바다와 향료바다가 만나는 물목을 쇠사슬과 노 전함으로 막는다.",
+    "en": "Naval garrison at the mouth of the Changgang, barring the strait where the Dawn Sea meets the Spice Sea with chains and oared warships."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "coast",
+  "position": {
+    "x": 335,
+    "y": 235
+  },
+  "city": {
+    "names": {
+      "ko": "창강진",
+      "en": "Changgangjin"
+    },
+    "walls": 2
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/chandrapura"
+    },
+    {
+      "region": "core:region/gamaseom"
+    },
+    {
+      "region": "core:region/hwayangseong"
+    },
+    {
+      "region": "core:region/suryanagara"
+    }
+  ]
+}

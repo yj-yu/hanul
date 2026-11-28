@@ -22,14 +22,15 @@ public sealed class CampaignWorldTests
     private static readonly ContentId Baeksugwan = ContentId.Parse("core:region/baeksugwan");
     private static readonly ContentId Bukgwan = ContentId.Parse("core:region/bukgwan");
     private static readonly ContentId Solbeol = ContentId.Parse("core:region/solbeol");
+    private static readonly ContentId Dolgol = ContentId.Parse("core:region/dolgol");
     private static readonly ContentId Huinmoe = ContentId.Parse("core:region/huinmoe");
     private static readonly ContentId Baramjae = ContentId.Parse("core:region/baramjae");
 
     [Fact]
-    public void TheBorderMapLoadsTenRegionsWithSymmetricLinks()
+    public void TheContinentLoadsSixtyRegionsWithSymmetricLinksAndOneCapitalPerCulture()
     {
         ContentDatabase content = Content.Value;
-        Assert.Equal(10, content.Regions.Count());
+        Assert.Equal(60, content.Regions.Count());
         foreach (Region region in content.Regions)
         {
             Assert.NotEmpty(region.Neighbours);
@@ -41,7 +42,231 @@ public sealed class CampaignWorldTests
             }
         }
 
-        Assert.Equal(2, content.Regions.Count(r => r.Capital));
+        foreach (Culture culture in content.Cultures)
+        {
+            Assert.Single(content.Regions, r => r.Capital && r.Culture == culture.Id);
+        }
+
+        Assert.Equal(14, content.Regions.Count(r => r.Culture == Cheonwon));
+        Assert.Equal(8, content.Regions.Count(r => r.Culture == Hanmoe));
+    }
+
+    [Fact]
+    public void TheBorderWarPlaysOnTheTenBorderRegionsAlone()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 1, Hanmoe, Cheonwon));
+        Assert.Equal(10, world.RegionCount);
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            Region region = world.RegionData(r);
+            Assert.True(region.Culture == Hanmoe || region.Culture == Cheonwon);
+            Assert.True(world.Regions[r].Owner is 0 or 1);
+        }
+
+        // Taegyeong links to five regions on the continent but only two of them lie on the border board.
+        int taegyeong = world.RegionIndexOf(Taegyeong);
+        Assert.Equal(5, world.RegionData(taegyeong).Neighbours.Count);
+        Assert.True(world.IsRoad(taegyeong, world.RegionIndexOf(Nakunseong)));
+        Assert.Null(world.TryGetRegionIndex(ContentId.Parse("core:region/pyeongyangjin"), out int outside) ? outside : null);
+        Assert.Equal(4, world.Armies.Count);
+    }
+
+    [Fact]
+    public void TheWorldWarSeatsSevenFactionsWithThreeArmiesEach()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = CampaignSetup.WorldWar(content, 1);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Assert.Equal(60, world.RegionCount);
+        Assert.Equal(7, world.Factions.Count);
+        Assert.Equal(21, world.Armies.Count);
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Assert.Equal(3, world.Armies.Count(a => a.Faction == f));
+            Assert.Equal(world.Armies.Where(a => a.Faction == f).Max(a => a.Strength), world.Armies.First(a => a.Faction == f).Strength);
+        }
+
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            Assert.Equal(world.RegionData(r).Culture, world.Factions[world.Regions[r].Owner].Culture);
+        }
+
+        Assert.Equal(3, CampaignSetup.FactionOf(setup, Hanmoe));
+        Assert.Equal(-1, CampaignSetup.FactionOf(setup, ContentId.Parse("core:culture/nobody")));
+    }
+
+    [Fact]
+    public void TheLongRoadLinksLoengardAndKasuminoByRoadsAloneThroughTheCapitals()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(content, 1));
+        int loengard = world.RegionIndexOf(ContentId.Parse("core:region/loengard"));
+        int kasumino = world.RegionIndexOf(ContentId.Parse("core:region/kasumino"));
+
+        // Walk the roads only, as a caravan would, and note what the long road reaches.
+        var reached = new HashSet<int> { loengard };
+        var queue = new Queue<int>();
+        queue.Enqueue(loengard);
+        while (queue.Count > 0)
+        {
+            int at = queue.Dequeue();
+            foreach (RegionLink link in world.RegionData(at).Neighbours)
+            {
+                int next = world.RegionIndexOf(link.Region);
+                if (link.Road && reached.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        Assert.Contains(kasumino, reached);
+        foreach (string name in new[] { "mirzavan", "taegyeong", "baramjae", "tarapura", "white_barrow", "maenaru" })
+        {
+            Assert.Contains(world.RegionIndexOf(ContentId.Parse("core:region/" + name)), reached);
+        }
+
+        Assert.DoesNotContain(world.RegionIndexOf(ContentId.Parse("core:region/sky_lake")), reached);
+
+        // The quickest march across the continent takes an army about a week and a half.
+        Army army = world.Armies[0];
+        Fix64 days = world.MarchCost(army, loengard, kasumino)!.Value / Fix64.FromInt(CampaignWorld.TicksPerDay);
+        Assert.InRange(days.ToDouble(), 7, 14);
+    }
+
+    [Fact]
+    public void ScenariosComeFromContentAndNameTheirRegionsAndFactions()
+    {
+        ContentDatabase content = Content.Value;
+        Scenario border = content.GetScenario(CampaignSetup.BorderWarScenario);
+        Assert.Equal(10, border.Regions!.Count);
+        Assert.Equal(new[] { Hanmoe, Cheonwon }, border.Factions);
+        Assert.Equal(1, border.FrontierArmies);
+        Scenario worldWar = content.GetScenario(CampaignSetup.WorldWarScenario);
+        Assert.Null(worldWar.Regions);
+        Assert.Null(worldWar.Factions);
+        Assert.Equal(2, worldWar.FrontierArmies);
+        Assert.Equal(CampaignSetup.WorldWarScenario, CampaignSetup.ScenarioId("world"));
+        Assert.Equal(CampaignSetup.BorderWarScenario, CampaignSetup.ScenarioId("border"));
+        Assert.Equal(CampaignSetup.BorderWarScenario, CampaignSetup.ScenarioId("core:scenario/border_war"));
+
+        // The border war can be fought by any two cultures with a capital on the board, and refuses one without.
+        CampaignSetup swapped = CampaignSetup.BorderWar(content, 1, Cheonwon, Hanmoe);
+        Assert.Equal(Cheonwon, swapped.Factions[0].Culture);
+        Assert.Throws<ArgumentException>(() => CampaignSetup.BorderWar(content, 1, Hanmoe, ContentId.Parse("core:culture/jargai")));
+    }
+
+    [Fact]
+    public void AnUndefendedRegionRaisesItsMilitiaAgainstAnIntruder()
+    {
+        ContentDatabase content = Content.Value;
+        var setup = new CampaignSetup(
+            content,
+            seed: 12,
+            TwoFactions(content),
+            new[] { new ArmyPlacement(0, Nakunseong, CampaignSetup.StandardArmy(content, Hanmoe, 1)) },
+            BorderRegions(content),
+            levyPercent: 50);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        int nakunseong = world.RegionIndexOf(Nakunseong);
+        Assert.Equal(20, world.Regions[nakunseong].Recruits);
+
+        simulation.Step();
+        Army militia = Assert.Single(world.Armies, a => a.Militia);
+        Assert.Equal(1, militia.Faction);
+        Assert.Equal(Cheonwon, militia.Culture);
+        Assert.Equal(20, militia.Strength);
+        Assert.Equal(nakunseong, militia.Node);
+        Assert.Equal(0, world.Regions[nakunseong].Recruits);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MilitiaRaised && e.ArmyA == militia.Id && e.Region == nakunseong);
+        PendingBattle battle = Assert.Single(world.PendingBattles);
+        Assert.Equal(militia.Id, battle.ArmyB);
+        Assert.Equal(0, world.Regions[nakunseong].CaptureTicks);
+
+        // Militia takes no orders, and when beaten its survivors go back to the fields instead of retreating.
+        simulation.Submit(Move(militia.Id, 1, Taegyeong, tick: world.Tick));
+        simulation.Submit(new BattleResultCommand
+        {
+            Tick = world.Tick,
+            PlayerId = -1,
+            Sequence = 1,
+            BattleId = battle.Id,
+            Winner = 0,
+            SurvivorsA = world.Armies[0].Squads.Select(s => s.Count - 2).ToArray(),
+            SurvivorsB = militia.Squads.Select(s => s.Count / 4).ToArray(),
+        });
+        simulation.Step();
+        Assert.False(militia.IsAlive);
+        Assert.Equal(5, world.Regions[nakunseong].Recruits);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArmyDisbanded && e.ArmyA == militia.Id);
+        Assert.Equal(ArmyState.Idle, world.Armies[0].State);
+
+        // Too few recruits remain to rise again, so the capture now runs its course.
+        simulation.Run(world.CaptureTicksRequired(nakunseong) + 1);
+        Assert.Equal(0, world.Regions[nakunseong].Owner);
+        Assert.Single(world.Armies, a => a.Militia);
+    }
+
+    [Fact]
+    public void TheGuardReturnsToTheCapitalWhenNothingThreatensItsGround()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 13,
+            new[]
+            {
+                new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(0, Dolgol, CampaignSetup.StandardArmy(content, Hanmoe, 2)),
+                new ArmyPlacement(1, Taegyeong, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+            });
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var ai = new CampaignAi(0, 0);
+        Assert.Equal(0, ai.Guard(world));
+        List<ArmyMoveCommand> orders = ai.Think(world).Cast<ArmyMoveCommand>().ToList();
+        Assert.Equal(Baramjae, Assert.Single(orders, o => o.ArmyId == 0).Target);
+        Assert.Equal(1, Assert.Single(orders, o => o.ArmyId != 0).ArmyId);
+    }
+
+    [Fact]
+    public void TheAiKeepsAGuardAtTheCapitalWhileAnotherArmyCarriesTheWar()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = CampaignSetup.BorderWar(content, 3, Hanmoe, Cheonwon);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var hanmoe = new CampaignAi(0, 0);
+        var cheonwon = new CampaignAi(1, 1);
+        Assert.Equal(0, hanmoe.Guard(world));
+        Assert.Equal(2, cheonwon.Guard(world));
+
+        // Only the frontier armies march; both full armies stay in their capitals.
+        List<SimCommand> orders = hanmoe.Think(world).Concat(cheonwon.Think(world)).ToList();
+        Assert.Equal(new[] { 1, 3 }, orders.Cast<ArmyMoveCommand>().Select(o => o.ArmyId));
+
+        // An enemy marching on a region next to the capital draws the guard out; an enemy far away does not.
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(Move(3, 1, Solbeol, tick: 0));
+        simulation.Step();
+        ArmyMoveCommand sally = Assert.IsType<ArmyMoveCommand>(Assert.Single(hanmoe.Think(world), c => ((ArmyMoveCommand)c).ArmyId == 0));
+        Assert.Equal(Solbeol, sally.Target);
+    }
+
+    [Fact]
+    public void TheMarchTableAgreesWithTheSingleTargetSearch()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(content, 1));
+        Army army = world.Armies[0];
+        int from = world.RegionIndexOf(Taegyeong);
+        MarchTable table = world.MarchTable(army, from);
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            Assert.True(table.Reaches(r));
+            Assert.Equal(world.MarchCost(army, from, r), table.Cost[r]);
+            Assert.Equal(world.FindPath(army, from, r), table.PathTo(r));
+        }
     }
 
     [Fact]
@@ -93,10 +318,9 @@ public sealed class CampaignWorldTests
     public void HostileArmiesMeetingOpensABattleAndTheResultSendsTheLoserHome()
     {
         ContentDatabase content = Content.Value;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 5,
-            TwoFactions(content),
             new[]
             {
                 new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
@@ -179,7 +403,8 @@ public sealed class CampaignWorldTests
             content,
             seed: 4,
             new[] { new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names) },
-            new[] { new ArmyPlacement(0, Baramjae, new[] { new ArmySquad(infantry, 30, 60) }) });
+            new[] { new ArmyPlacement(0, Baramjae, new[] { new ArmySquad(infantry, 30, 60) }) },
+            BorderRegions(content));
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         int baramjae = world.RegionIndexOf(Baramjae);
@@ -205,10 +430,9 @@ public sealed class CampaignWorldTests
     {
         ContentDatabase content = Content.Value;
         ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 5,
-            TwoFactions(content),
             new[]
             {
                 new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 25, 60) }),
@@ -230,10 +454,9 @@ public sealed class CampaignWorldTests
     {
         ContentDatabase content = Content.Value;
         ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 6,
-            TwoFactions(content),
             new[]
             {
                 new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 60, 60) }),
@@ -257,10 +480,9 @@ public sealed class CampaignWorldTests
     {
         ContentDatabase content = Content.Value;
         ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 8,
-            TwoFactions(content),
             new[] { new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 7, 60) }) });
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
@@ -273,19 +495,18 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
-    public void AnUncontestedArmyTakesARegionAfterOneHourPerWallLevel()
+    public void AnUncontestedArmyTakesARegionAfterFourHoursPerWallLevel()
     {
         ContentDatabase content = Content.Value;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 9,
-            TwoFactions(content),
             new[] { new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)) });
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         int bukgwan = world.RegionIndexOf(Bukgwan);
         int required = world.CaptureTicksRequired(bukgwan);
-        Assert.Equal(2 * CampaignWorld.TicksPerHour, required);
+        Assert.Equal(2 * CampaignWorld.CaptureHoursPerWall * CampaignWorld.TicksPerHour, required);
         Assert.Equal(1, world.Regions[bukgwan].Owner);
 
         simulation.Run(required - 1);
@@ -303,7 +524,7 @@ public sealed class CampaignWorldTests
     {
         ContentDatabase content = Content.Value;
         var remnant = new[] { new ArmySquad(content.UnitsOf(Hanmoe)[0].Id, CampaignWorld.MinCaptureStrength - 1) };
-        var setup = new CampaignSetup(content, seed: 9, TwoFactions(content), new[] { new ArmyPlacement(0, Bukgwan, remnant) });
+        var setup = BorderSetup(content, seed: 9, new[] { new ArmyPlacement(0, Bukgwan, remnant) });
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         int bukgwan = world.RegionIndexOf(Bukgwan);
@@ -317,10 +538,9 @@ public sealed class CampaignWorldTests
     public void TheHandOffFieldsEveryBlockAndReadsSurvivorsBack()
     {
         ContentDatabase content = Content.Value;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 3,
-            TwoFactions(content),
             new[]
             {
                 new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
@@ -378,10 +598,9 @@ public sealed class CampaignWorldTests
     public void TheHandOffCanPutArmyBOnTheLeftAndStillReportsSurvivorsByArmy()
     {
         ContentDatabase content = Content.Value;
-        var setup = new CampaignSetup(
+        var setup = BorderSetup(
             content,
             seed: 3,
-            TwoFactions(content),
             new[]
             {
                 new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
@@ -404,6 +623,19 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void TheWorldWarIsDeterministicAndSurvivesSaveAndLoad()
+    {
+        ContentDatabase content = Content.Value;
+        const int days = 6;
+        CampaignSetup setup = CampaignSetup.WorldWar(content, 21);
+        (ulong hashA, List<string> chronicleA) = RunWar(setup, days, snapshotAtDay: -1);
+        (ulong hashB, List<string> chronicleB) = RunWar(setup, days, snapshotAtDay: 3);
+        Assert.Equal(hashA, hashB);
+        Assert.Equal(chronicleA, chronicleB);
+        Assert.Contains(chronicleA, line => line.Contains("BattleResolved", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void TheBorderWarIsDeterministicAndSurvivesSaveAndLoad()
     {
         ContentDatabase content = Content.Value;
@@ -422,11 +654,18 @@ public sealed class CampaignWorldTests
     }
 
     /// <summary>Runs the border war with the campaign AI; at <paramref name="snapshotAtDay"/> the world is saved and reloaded into a fresh world.</summary>
-    private static (ulong Hash, List<string> Chronicle) RunBorderWar(ContentDatabase content, ulong seed, int days, int snapshotAtDay)
+    private static (ulong Hash, List<string> Chronicle) RunBorderWar(ContentDatabase content, ulong seed, int days, int snapshotAtDay) =>
+        RunWar(CampaignSetup.BorderWar(content, seed, Hanmoe, Cheonwon), days, snapshotAtDay);
+
+    private static (ulong Hash, List<string> Chronicle) RunWar(CampaignSetup setup, int days, int snapshotAtDay)
     {
-        CampaignSetup setup = CampaignSetup.BorderWar(content, seed, Hanmoe, Cheonwon);
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
-        var commanders = new[] { new CampaignAi(0, 0), new CampaignAi(1, 1) };
+        var commanders = new CampaignAi[setup.Factions.Count];
+        for (int f = 0; f < commanders.Length; f++)
+        {
+            commanders[f] = new CampaignAi(f, f);
+        }
+
         var chronicle = new List<string>();
         int sequence = 0;
         int ticks = days * CampaignWorld.TicksPerDay;
@@ -486,9 +725,17 @@ public sealed class CampaignWorldTests
             content,
             seed: 1,
             new[] { new FactionSetup(culture, content.GetCulture(culture).Names) },
-            new[] { new ArmyPlacement(0, region, CampaignSetup.StandardArmy(content, culture, 1), foodDays) });
+            new[] { new ArmyPlacement(0, region, CampaignSetup.StandardArmy(content, culture, 1), foodDays) },
+            BorderRegions(content));
         return CampaignWorld.Create(setup);
     }
+
+    /// <summary>The ten regions of the border board, so hand-built setups play where the border war does.</summary>
+    private static List<Region> BorderRegions(ContentDatabase content) =>
+        content.GetScenario(CampaignSetup.BorderWarScenario).Regions!.Select(content.GetRegion).ToList();
+
+    private static CampaignSetup BorderSetup(ContentDatabase content, ulong seed, IReadOnlyList<ArmyPlacement> armies) =>
+        new(content, seed, TwoFactions(content), armies, BorderRegions(content));
 
     private static FactionSetup[] TwoFactions(ContentDatabase content) => new[]
     {

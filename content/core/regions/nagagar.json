@@ -1,0 +1,38 @@
+{
+  "id": "core:region/nagagar",
+  "names": {
+    "ko": "나가가르",
+    "en": "Nagagar"
+  },
+  "description": {
+    "ko": "정글 속 요새. 남쪽 길이 사막에서 내려와 처음 만나는 왕국의 문이다.",
+    "en": "Fortress in the jungle, the kingdom's gate where the south road first arrives out of the desert."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "jungle",
+  "position": {
+    "x": 195,
+    "y": 285
+  },
+  "city": {
+    "names": {
+      "ko": "나가가르",
+      "en": "Nagagar"
+    },
+    "walls": 3
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/safigan",
+      "road": true
+    },
+    {
+      "region": "core:region/tarapura",
+      "road": true
+    },
+    {
+      "region": "core:region/vajiragar"
+    }
+  ]
+}

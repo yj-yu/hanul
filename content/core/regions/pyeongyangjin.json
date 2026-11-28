@@ -1,0 +1,41 @@
+{
+  "id": "core:region/pyeongyangjin",
+  "names": {
+    "ko": "평양진",
+    "en": "Pyeongyangjin"
+  },
+  "description": {
+    "ko": "태경 북쪽 들의 역참 마을. 북쪽 길이 초원에서 내려와 처음 닿는 천원 땅이라 장성의 봉화가 여기까지 이어진다.",
+    "en": "Post town on the plain north of Taegyeong, the first Cheonwon ground the north road touches on its way down from the steppe; the wall's beacons reach this far."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "plain",
+  "position": {
+    "x": 215,
+    "y": 105
+  },
+  "city": {
+    "names": {
+      "ko": "평양진",
+      "en": "Pyeongyangjin"
+    },
+    "walls": 2
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/cheonghahyeon"
+    },
+    {
+      "region": "core:region/hansuhyeon",
+      "road": true
+    },
+    {
+      "region": "core:region/taegyeong",
+      "road": true
+    },
+    {
+      "region": "core:region/wolf_hill"
+    }
+  ]
+}

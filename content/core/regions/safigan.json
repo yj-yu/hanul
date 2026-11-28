@@ -1,0 +1,41 @@
+{
+  "id": "core:region/safigan",
+  "names": {
+    "ko": "사피간",
+    "en": "Safigan"
+  },
+  "description": {
+    "ko": "남쪽 길의 오아시스 시장. 마하디파의 향료와 천원의 비단이 여기서 손을 바꾼다.",
+    "en": "Oasis market on the south road where Mahadipa's spices and Cheonwon's silk change hands."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "desert",
+  "position": {
+    "x": 155,
+    "y": 275
+  },
+  "city": {
+    "names": {
+      "ko": "사피간",
+      "en": "Safigan"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/karandos"
+    },
+    {
+      "region": "core:region/mirzavan",
+      "road": true
+    },
+    {
+      "region": "core:region/nagagar",
+      "road": true
+    },
+    {
+      "region": "core:region/zaigan"
+    }
+  ]
+}

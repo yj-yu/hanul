@@ -1,0 +1,33 @@
+{
+  "id": "core:region/rajavan",
+  "names": {
+    "ko": "라자반",
+    "en": "Rajavan"
+  },
+  "description": {
+    "ko": "향료바다의 항구 도시. 소금 평원의 소금을 배에 실어 남쪽으로 보낸다.",
+    "en": "Port city on the Spice Sea, shipping the salt of the salt flats south."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "coast",
+  "position": {
+    "x": 60,
+    "y": 285
+  },
+  "city": {
+    "names": {
+      "ko": "라자반",
+      "en": "Rajavan"
+    },
+    "walls": 2
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/karandos"
+    },
+    {
+      "region": "core:region/karansar"
+    }
+  ]
+}

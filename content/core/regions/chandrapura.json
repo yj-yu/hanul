@@ -1,0 +1,42 @@
+{
+  "id": "core:region/chandrapura",
+  "names": {
+    "ko": "찬드라푸라",
+    "en": "Chandrapura"
+  },
+  "description": {
+    "ko": "달의 도시. 정글 가장자리의 사원 도시로 천원 쪽 교역을 맡는다.",
+    "en": "City of the moon, a temple city at the jungle's edge handling the trade with Cheonwon."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "jungle",
+  "position": {
+    "x": 290,
+    "y": 230
+  },
+  "city": {
+    "names": {
+      "ko": "찬드라푸라",
+      "en": "Chandrapura"
+    },
+    "walls": 1
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/changgangjin"
+    },
+    {
+      "region": "core:region/kalatirtha"
+    },
+    {
+      "region": "core:region/suryanagara"
+    },
+    {
+      "region": "core:region/tarapura"
+    },
+    {
+      "region": "core:region/yeonghahyeon"
+    }
+  ]
+}

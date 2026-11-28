@@ -1,0 +1,42 @@
+{
+  "id": "core:region/suryanagara",
+  "names": {
+    "ko": "수르야나가라",
+    "en": "Suryanagara"
+  },
+  "description": {
+    "ko": "태양의 큰 도시. 향료 해안의 상인 여왕이 다스리는 항구다.",
+    "en": "Great city of the sun, the port ruled by the merchant queen of the spice coast."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "coast",
+  "position": {
+    "x": 305,
+    "y": 265
+  },
+  "city": {
+    "names": {
+      "ko": "수르야나가라",
+      "en": "Suryanagara"
+    },
+    "walls": 2
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/chandrapura"
+    },
+    {
+      "region": "core:region/changgangjin"
+    },
+    {
+      "region": "core:region/nagadvipa"
+    },
+    {
+      "region": "core:region/shakadvipa"
+    },
+    {
+      "region": "core:region/tarapura"
+    }
+  ]
+}

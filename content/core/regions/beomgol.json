@@ -1,0 +1,42 @@
+{
+  "id": "core:region/beomgol",
+  "names": {
+    "ko": "범골",
+    "en": "Beomgol"
+  },
+  "description": {
+    "ko": "범이 산다는 깊은 골짜기 숲. 사냥꾼과 승병이 살며, 솔벌이 뚫리면 바람재로 오르는 뒷길이 된다.",
+    "en": "Deep forest valley said to shelter tigers, home to hunters and warrior monks; if Solbeol falls it is the back way up to Baramjae."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "forest",
+  "position": {
+    "x": 360,
+    "y": 170
+  },
+  "city": {
+    "names": {
+      "ko": "범골",
+      "en": "Beomgol"
+    },
+    "walls": 1
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/baramjae"
+    },
+    {
+      "region": "core:region/gamaseom"
+    },
+    {
+      "region": "core:region/hwayangseong"
+    },
+    {
+      "region": "core:region/maenaru"
+    },
+    {
+      "region": "core:region/solbeol"
+    }
+  ]
+}

@@ -29,6 +29,9 @@ public sealed class ServerOptions
     /// <summary>Squad size multiplier for headless runs (1 = about 380 soldiers).</summary>
     public int Scale { get; private set; } = 1;
 
+    /// <summary>Campaign scenario for a headless run: "border" (two cultures, ten regions), "world" (every culture, the whole continent) or a scenario id.</summary>
+    public string Scenario { get; private set; } = "border";
+
     public string? ContentRoot { get; private set; }
 
     /// <summary>Culture id of the left army in a headless run.</summary>
@@ -81,6 +84,9 @@ public sealed class ServerOptions
                 case "--scale":
                     options.Scale = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--scenario":
+                    options.Scenario = Next(args, ref i, arg);
+                    break;
                 case "--content":
                     options.ContentRoot = Next(args, ref i, arg);
                     break;
@@ -113,14 +119,15 @@ public sealed class ServerOptions
     public static string Usage =>
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
-                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID]
+                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID] [--scenario border|world]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
           --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
-          --headless-days   Run the border war on the campaign map for N game days, print its chronicle and hash, and exit.
+          --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
+          --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
           --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).

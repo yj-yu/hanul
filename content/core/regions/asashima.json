@@ -1,0 +1,36 @@
+{
+  "id": "core:region/asashima",
+  "names": {
+    "ko": "아사시마",
+    "en": "Asashima"
+  },
+  "description": {
+    "ko": "아침 해를 가장 먼저 받는 섬. 벚나무 골짜기와 온천이 있고, 결투장이 유명하다.",
+    "en": "Island that catches the morning sun first, with cherry valleys, hot springs and a famous duelling ground."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "coast",
+  "position": {
+    "x": 465,
+    "y": 95
+  },
+  "city": {
+    "names": {
+      "ko": "아사시마",
+      "en": "Asashima"
+    },
+    "walls": 1
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/kasumino"
+    },
+    {
+      "region": "core:region/kurodake"
+    },
+    {
+      "region": "core:region/yukisaki"
+    }
+  ]
+}

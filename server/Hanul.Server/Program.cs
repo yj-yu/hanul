@@ -4,6 +4,7 @@ using Hanul.Server;
 using Hanul.Server.Headless;
 using Hanul.Server.Net;
 using Hanul.Shared.Protocol;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
 ServerOptions options;
@@ -46,16 +47,15 @@ catch (Exception ex) when (ex is IOException or ContentException)
 if (options.HeadlessDays > 0)
 {
     var stopwatch = Stopwatch.StartNew();
-    HeadlessCampaignResult result = HeadlessCampaign.Run(
-        content,
-        options.Seed,
-        options.HeadlessDays,
-        ContentId.Parse(options.LeftCulture),
-        ContentId.Parse(options.RightCulture));
+    ContentId scenario = CampaignSetup.ScenarioId(options.Scenario);
+    CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
+        ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
+        : CampaignSetup.FromScenario(content, scenario, options.Seed);
+    HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }

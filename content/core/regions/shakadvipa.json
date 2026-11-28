@@ -1,0 +1,36 @@
+{
+  "id": "core:region/shakadvipa",
+  "names": {
+    "ko": "샤카드비파",
+    "en": "Shakadvipa"
+  },
+  "description": {
+    "ko": "향료바다의 섬. 정향과 육두구가 나고 함대가 쉰다.",
+    "en": "Island in the Spice Sea, growing cloves and nutmeg, where the fleets rest."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "coast",
+  "position": {
+    "x": 270,
+    "y": 305
+  },
+  "city": {
+    "names": {
+      "ko": "샤카드비파",
+      "en": "Shakadvipa"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/nagadvipa"
+    },
+    {
+      "region": "core:region/suryanagara"
+    },
+    {
+      "region": "core:region/tarapura"
+    }
+  ]
+}

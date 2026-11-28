@@ -1,0 +1,39 @@
+{
+  "id": "core:region/gamaseom",
+  "names": {
+    "ko": "가마섬",
+    "en": "Gamaseom"
+  },
+  "description": {
+    "ko": "갯벌 너머의 섬 포구. 쇠등배를 짓는 조선소가 있고, 열도의 검은 돛이 가장 먼저 닿는 땅이다.",
+    "en": "Island harbour beyond the mudflats, where the iron-backed ships are built and the isles' black sails make landfall first."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "coast",
+  "position": {
+    "x": 385,
+    "y": 205
+  },
+  "city": {
+    "names": {
+      "ko": "가마섬",
+      "en": "Gamaseom"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/beomgol"
+    },
+    {
+      "region": "core:region/changgangjin"
+    },
+    {
+      "region": "core:region/kurosaki"
+    },
+    {
+      "region": "core:region/maenaru"
+    }
+  ]
+}

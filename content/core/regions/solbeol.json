@@ -11,8 +11,8 @@
   "culture": "core:culture/hanmoe",
   "terrain": "forest",
   "position": {
-    "x": 140,
-    "y": 85
+    "x": 330,
+    "y": 155
   },
   "city": {
     "names": {
@@ -28,11 +28,17 @@
       "road": true
     },
     {
+      "region": "core:region/beomgol"
+    },
+    {
       "region": "core:region/bukgwan",
       "road": true
     },
     {
       "region": "core:region/dolgol"
+    },
+    {
+      "region": "core:region/hwayangseong"
     }
   ]
 }

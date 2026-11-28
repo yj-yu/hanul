@@ -1,0 +1,47 @@
+{
+  "id": "core:region/ridbruck",
+  "names": {
+    "ko": "리드브루크",
+    "en": "Ridbruck"
+  },
+  "description": {
+    "ko": "남쪽 강의 큰 다리 마을. 긴 길이 사막으로 내려가기 전 마지막 숲이다.",
+    "en": "Bridge town on the southern river, the last forest before the long road drops into the desert."
+  },
+  "culture": "core:culture/eldmark",
+  "terrain": "forest",
+  "position": {
+    "x": 65,
+    "y": 190
+  },
+  "city": {
+    "names": {
+      "ko": "리드브루크",
+      "en": "Ridbruck"
+    },
+    "walls": 2
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/bulholm"
+    },
+    {
+      "region": "core:region/greenford"
+    },
+    {
+      "region": "core:region/karansar"
+    },
+    {
+      "region": "core:region/loengard",
+      "road": true
+    },
+    {
+      "region": "core:region/mirzavan",
+      "road": true
+    },
+    {
+      "region": "core:region/nurdos"
+    }
+  ]
+}

@@ -232,7 +232,14 @@ public sealed class CampaignRun
     public string ArmyName(int armyId)
     {
         Army? army = World.ArmyById(armyId);
-        return army is null ? $"{armyId}군" : $"{FactionName(army.Faction)} {army.Id + 1}군({army.Strength}명)";
+        if (army is null)
+        {
+            return $"{armyId}군";
+        }
+
+        return army.Militia
+            ? $"{FactionName(army.Faction)} 민병({army.Strength}명)"
+            : $"{FactionName(army.Faction)} {army.Id + 1}군({army.Strength}명)";
     }
 
     public static string Clock(int tick) =>
@@ -251,7 +258,8 @@ public sealed class CampaignRun
             CampaignEventKind.RegionCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}을(를) 차지했다",
             CampaignEventKind.ArmyDestroyed => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 사라졌다",
             CampaignEventKind.ArmyStarving => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 굶주린다",
-            CampaignEventKind.ArmyDisbanded => $"{when} {FactionName(e.Faction)} {e.ArmyA + 1}군이 {where}에서 해산해 징집병이 되었다",
+            CampaignEventKind.ArmyDisbanded => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 해산해 징집병이 되었다",
+            CampaignEventKind.MilitiaRaised => $"{when} {where}의 백성이 무기를 들었다: {ArmyName(e.ArmyA)}",
             _ => $"{when} {e.Kind}",
         };
     }

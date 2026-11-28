@@ -1,0 +1,41 @@
+{
+  "id": "core:region/kalatirtha",
+  "names": {
+    "ko": "칼라티르타",
+    "en": "Kalatirtha"
+  },
+  "description": {
+    "ko": "강가의 성지. 순례자가 모이고, 북쪽 다리 남교진으로 가는 길이 시작된다.",
+    "en": "Riverside holy site where pilgrims gather and the road to the northern bridge at Namgyojin begins."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "river",
+  "position": {
+    "x": 245,
+    "y": 250
+  },
+  "city": {
+    "names": {
+      "ko": "칼라티르타",
+      "en": "Kalatirtha"
+    },
+    "walls": 1
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/chandrapura"
+    },
+    {
+      "region": "core:region/namgyojin",
+      "road": true
+    },
+    {
+      "region": "core:region/tarapura",
+      "road": true
+    },
+    {
+      "region": "core:region/vajiragar"
+    }
+  ]
+}

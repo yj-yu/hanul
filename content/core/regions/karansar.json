@@ -1,0 +1,36 @@
+{
+  "id": "core:region/karansar",
+  "names": {
+    "ko": "카란사르",
+    "en": "Karansar"
+  },
+  "description": {
+    "ko": "서쪽 모래 위의 옛 요새. 맹서병이 길러지는 곳이다.",
+    "en": "Old fortress on the western sands where the oath-soldiers are raised."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "desert",
+  "position": {
+    "x": 70,
+    "y": 250
+  },
+  "city": {
+    "names": {
+      "ko": "카란사르",
+      "en": "Karansar"
+    },
+    "walls": 3
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/mirzavan"
+    },
+    {
+      "region": "core:region/rajavan"
+    },
+    {
+      "region": "core:region/ridbruck"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:region/bergenburg",
+  "names": {
+    "ko": "베르겐버그",
+    "en": "Bergenburg"
+  },
+  "description": {
+    "ko": "산 위의 성채. 초원과 마주 보는 변경이라 맹약 기사단이 주둔한다.",
+    "en": "Mountain citadel on the march facing the steppe, garrisoned by the Oath Knights."
+  },
+  "culture": "core:culture/eldmark",
+  "terrain": "mountain",
+  "position": {
+    "x": 90,
+    "y": 85
+  },
+  "city": {
+    "names": {
+      "ko": "베르겐버그",
+      "en": "Bergenburg"
+    },
+    "walls": 3
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/black_vale"
+    },
+    {
+      "region": "core:region/eshford"
+    },
+    {
+      "region": "core:region/fire_rock"
+    },
+    {
+      "region": "core:region/greenford"
+    }
+  ]
+}

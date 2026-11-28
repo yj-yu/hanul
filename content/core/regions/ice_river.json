@@ -1,0 +1,36 @@
+{
+  "id": "core:region/ice_river",
+  "names": {
+    "ko": "얼음강",
+    "en": "Ice River"
+  },
+  "description": {
+    "ko": "겨울마다 얼어 길이 되는 강. 첫 대칸이 천원·한뫼 연합군에 막힌 전장이다.",
+    "en": "River that freezes into a road each winter, the field where the first great khan was stopped by Cheonwon and Hanmoe."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "river",
+  "position": {
+    "x": 300,
+    "y": 55
+  },
+  "city": {
+    "names": {
+      "ko": "얼음강",
+      "en": "Ice River"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/baeksugwan"
+    },
+    {
+      "region": "core:region/nunsuri"
+    },
+    {
+      "region": "core:region/wolf_hill"
+    }
+  ]
+}

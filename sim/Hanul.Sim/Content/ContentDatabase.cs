@@ -29,6 +29,7 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, UnitType> _units = new();
     private readonly SortedDictionary<ContentId, Culture> _cultures = new();
     private readonly SortedDictionary<ContentId, Region> _regions = new();
+    private readonly SortedDictionary<ContentId, Scenario> _scenarios = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -64,6 +65,14 @@ public sealed class ContentDatabase
         _regions.TryGetValue(id, out Region? region) ? region : throw new KeyNotFoundException($"Unknown region {id}.");
 
     public bool TryGetRegion(ContentId id, out Region? region) => _regions.TryGetValue(id, out region);
+
+    /// <summary>Campaign scenarios in ascending id order.</summary>
+    public IEnumerable<Scenario> Scenarios => _scenarios.Values;
+
+    public Scenario GetScenario(ContentId id) =>
+        _scenarios.TryGetValue(id, out Scenario? scenario) ? scenario : throw new KeyNotFoundException($"Unknown scenario {id}.");
+
+    public bool TryGetScenario(ContentId id, out Scenario? scenario) => _scenarios.TryGetValue(id, out scenario);
 
     /// <summary>Units of one culture in ascending id order.</summary>
     public IReadOnlyList<UnitType> UnitsOf(ContentId culture) =>
@@ -186,6 +195,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "scenarios":
+                {
+                    Scenario scenario = Parse<Scenario>(file);
+                    CheckId(file, scenario.Id, pack.Namespace, "scenario", fileName);
+                    if (!db._scenarios.TryAdd(scenario.Id, scenario))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate scenario id {scenario.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -266,6 +287,74 @@ public sealed class ContentDatabase
         foreach (Region region in _regions.Values)
         {
             ValidateRegion(region);
+        }
+
+        foreach (Scenario scenario in _scenarios.Values)
+        {
+            ValidateScenario(scenario);
+        }
+    }
+
+    /// <summary>A scenario's regions and cultures must exist, be listed once, and every faction needs a capital in play.</summary>
+    private void ValidateScenario(Scenario scenario)
+    {
+        if (scenario.FrontierArmies < 0)
+        {
+            throw new ContentException(scenario.Id.Value, "frontierArmies cannot be negative.");
+        }
+
+        if (scenario.Levy is < 0 or > 100)
+        {
+            throw new ContentException(scenario.Id.Value, "levy must be a percentage.");
+        }
+
+        IReadOnlyList<ContentId> inPlay = scenario.Regions ?? _regions.Keys.ToList();
+        if (inPlay.Count == 0)
+        {
+            throw new ContentException(scenario.Id.Value, "has no regions in play.");
+        }
+
+        for (int i = 0; i < inPlay.Count; i++)
+        {
+            if (!_regions.ContainsKey(inPlay[i]))
+            {
+                throw new ContentException(scenario.Id.Value, $"lists unknown region {inPlay[i]}.");
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (inPlay[j] == inPlay[i])
+                {
+                    throw new ContentException(scenario.Id.Value, $"lists region {inPlay[i]} twice.");
+                }
+            }
+        }
+
+        if (scenario.Factions is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < scenario.Factions.Count; i++)
+        {
+            ContentId culture = scenario.Factions[i];
+            if (!_cultures.ContainsKey(culture))
+            {
+                throw new ContentException(scenario.Id.Value, $"fields unknown culture {culture}.");
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (scenario.Factions[j] == culture)
+                {
+                    throw new ContentException(scenario.Id.Value, $"fields {culture} twice.");
+                }
+            }
+
+            if (!inPlay.Any(r => _regions[r].Capital && _regions[r].Culture == culture))
+            {
+                throw new ContentException(scenario.Id.Value, $"fields {culture}, which holds no capital among its regions.");
+            }
         }
     }
 

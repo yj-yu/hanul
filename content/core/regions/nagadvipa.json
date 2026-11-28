@@ -1,0 +1,33 @@
+{
+  "id": "core:region/nagadvipa",
+  "names": {
+    "ko": "나가드비파",
+    "en": "Nagadvipa"
+  },
+  "description": {
+    "ko": "뱀의 섬. 연꽃 비늘 뱀이 사는 거친 혈이 있다고 한다.",
+    "en": "Serpent isle, said to hold a wild vein where the lotus-scaled serpents live."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "coast",
+  "position": {
+    "x": 330,
+    "y": 295
+  },
+  "city": {
+    "names": {
+      "ko": "나가드비파",
+      "en": "Nagadvipa"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/shakadvipa"
+    },
+    {
+      "region": "core:region/suryanagara"
+    }
+  ]
+}

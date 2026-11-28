@@ -1,0 +1,33 @@
+{
+  "id": "core:region/fujigama",
+  "names": {
+    "ko": "후지가마",
+    "en": "Fujigama"
+  },
+  "description": {
+    "ko": "등나무 꽃이 늘어진 강가 마을. 종이와 등불을 만들고, 만령제의 등불 배가 이 강에서 떠난다.",
+    "en": "Riverside town hung with wisteria, making paper and lanterns; the lantern boats of the spirit festival set out from here."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "river",
+  "position": {
+    "x": 495,
+    "y": 200
+  },
+  "city": {
+    "names": {
+      "ko": "후지가마",
+      "en": "Fujigama"
+    },
+    "walls": 1
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/hanahara"
+    },
+    {
+      "region": "core:region/kurosaki"
+    }
+  ]
+}

@@ -7,10 +7,20 @@ public sealed record FactionSetup(ContentId Culture, LocalizedText Names);
 /// <summary>An army placed at a region when the world starts.</summary>
 public sealed record ArmyPlacement(int Faction, ContentId Region, IReadOnlyList<ArmySquad> Squads, int FoodDays = 10);
 
-/// <summary>Everything a campaign world starts from: content, seed, factions and where their armies stand.</summary>
+/// <summary>
+/// Everything a campaign world starts from: content, seed, the regions in play, factions and where their armies stand.
+/// A scenario plays on a subset of the content's regions (the border war on ten, the world war on all of them);
+/// links to regions outside the set are ignored.
+/// </summary>
 public sealed class CampaignSetup
 {
-    public CampaignSetup(ContentDatabase content, ulong seed, IReadOnlyList<FactionSetup> factions, IReadOnlyList<ArmyPlacement> armies)
+    public CampaignSetup(
+        ContentDatabase content,
+        ulong seed,
+        IReadOnlyList<FactionSetup> factions,
+        IReadOnlyList<ArmyPlacement> armies,
+        IReadOnlyList<Region>? regions = null,
+        int levyPercent = 0)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(factions);
@@ -18,6 +28,27 @@ public sealed class CampaignSetup
         if (factions.Count == 0)
         {
             throw new ArgumentException("A campaign needs at least one faction.", nameof(factions));
+        }
+
+        if (levyPercent is < 0 or > 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(levyPercent), "The levy is a percentage.");
+        }
+
+        LevyPercent = levyPercent;
+
+        Regions = regions is null ? content.Regions.ToArray() : regions.OrderBy(r => r.Id).ToArray();
+        if (Regions.Count == 0)
+        {
+            throw new ArgumentException("A campaign needs at least one region.", nameof(regions));
+        }
+
+        for (int i = 1; i < Regions.Count; i++)
+        {
+            if (Regions[i].Id == Regions[i - 1].Id)
+            {
+                throw new ArgumentException($"Region {Regions[i].Id} is listed twice.", nameof(regions));
+            }
         }
 
         foreach (ArmyPlacement army in armies)
@@ -31,6 +62,11 @@ public sealed class CampaignSetup
             {
                 throw new ArgumentException("An army needs at least one squad.", nameof(armies));
             }
+
+            if (!Regions.Any(r => r.Id == army.Region))
+            {
+                throw new ArgumentException($"Army region {army.Region} is not in play.", nameof(armies));
+            }
         }
 
         Seed = seed;
@@ -42,59 +78,121 @@ public sealed class CampaignSetup
 
     public ulong Seed { get; }
 
+    /// <summary>Regions in play, in ascending id order; the campaign world numbers them in this order.</summary>
+    public IReadOnlyList<Region> Regions { get; }
+
+    /// <summary>Share of each region's recruit cap standing ready at the start, in percent; recruits defend their region as militia.</summary>
+    public int LevyPercent { get; }
+
     public IReadOnlyList<FactionSetup> Factions { get; }
 
     public IReadOnlyList<ArmyPlacement> Armies { get; }
 
+    /// <summary>The ten-region vertical-slice board between Baramjae and Taegyeong.</summary>
+    public static readonly ContentId BorderWarScenario = ContentId.Parse("core:scenario/border_war");
+
+    /// <summary>The whole continent with every culture on the field.</summary>
+    public static readonly ContentId WorldWarScenario = ContentId.Parse("core:scenario/world_war");
+
     /// <summary>
-    /// The vertical-slice war: every region goes to the faction of its culture, and each of the two cultures fields a
-    /// full army at its capital and a half-strength army at its frontier city.
+    /// A campaign from a content scenario: its regions are in play, every region goes to the faction of its culture,
+    /// and each faction fields a full army at its capital and half-strength armies at its first frontier regions.
+    /// <paramref name="factions"/> overrides the scenario's cultures (the border war takes any two). Everyone is at
+    /// war with everyone until diplomacy exists.
     /// </summary>
-    public static CampaignSetup BorderWar(ContentDatabase content, ulong seed, ContentId left, ContentId right)
+    public static CampaignSetup FromScenario(ContentDatabase content, ContentId scenarioId, ulong seed, IReadOnlyList<ContentId>? factions = null)
     {
         ArgumentNullException.ThrowIfNull(content);
-        var factions = new[]
+        Scenario scenario = content.GetScenario(scenarioId);
+        List<Region> regions = scenario.Regions is null
+            ? content.Regions.ToList()
+            : scenario.Regions.Select(content.GetRegion).OrderBy(r => r.Id).ToList();
+        IReadOnlyList<ContentId> cultures = factions
+            ?? scenario.Factions
+            ?? content.Cultures.Where(c => regions.Any(r => r.Capital && r.Culture == c.Id)).Select(c => c.Id).ToList();
+        if (cultures.Count == 0)
         {
-            new FactionSetup(left, content.GetCulture(left).Names),
-            new FactionSetup(right, content.GetCulture(right).Names),
-        };
+            throw new ArgumentException($"Scenario {scenarioId} has no culture with a capital in play.", nameof(scenarioId));
+        }
 
+        var setups = new FactionSetup[cultures.Count];
         var armies = new List<ArmyPlacement>();
-        for (int side = 0; side < 2; side++)
+        for (int f = 0; f < cultures.Count; f++)
         {
-            ContentId culture = factions[side].Culture;
-            Region? capital = null;
-            Region? frontier = null;
-            foreach (Region region in content.Regions)
-            {
-                if (region.Culture != culture)
-                {
-                    continue;
-                }
+            setups[f] = new FactionSetup(cultures[f], content.GetCulture(cultures[f]).Names);
+            armies.AddRange(StartingArmies(content, regions, f, cultures[f], scenario.FrontierArmies));
+        }
 
-                if (region.Capital)
-                {
-                    capital ??= region;
-                }
-                else if (BordersAnotherCulture(content, region))
-                {
-                    frontier ??= region;
-                }
-            }
+        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy);
+    }
 
-            if (capital is null)
-            {
-                throw new ArgumentException($"Culture {culture} holds no capital region.", nameof(left));
-            }
+    /// <summary>The vertical-slice war between two cultures on the border board (both need a capital there).</summary>
+    public static CampaignSetup BorderWar(ContentDatabase content, ulong seed, ContentId left, ContentId right) =>
+        FromScenario(content, BorderWarScenario, seed, new[] { left, right });
 
-            armies.Add(new ArmyPlacement(side, capital.Id, StandardArmy(content, culture, 1)));
-            if (frontier is not null)
+    /// <summary>The whole continent: every culture that holds a capital takes the field.</summary>
+    public static CampaignSetup WorldWar(ContentDatabase content, ulong seed) => FromScenario(content, WorldWarScenario, seed);
+
+    /// <summary>A scenario id from a command-line word: "border", "world" or a full id.</summary>
+    public static ContentId ScenarioId(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        return word switch
+        {
+            "border" => BorderWarScenario,
+            "world" => WorldWarScenario,
+            _ => ContentId.Parse(word),
+        };
+    }
+
+    /// <summary>The faction's index in a world war, or -1 when the culture holds no capital.</summary>
+    public static int FactionOf(CampaignSetup setup, ContentId culture)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        for (int f = 0; f < setup.Factions.Count; f++)
+        {
+            if (setup.Factions[f].Culture == culture)
             {
-                armies.Add(new ArmyPlacement(side, frontier.Id, StandardArmy(content, culture, 2)));
+                return f;
             }
         }
 
-        return new CampaignSetup(content, seed, factions, armies);
+        return -1;
+    }
+
+    private static List<ArmyPlacement> StartingArmies(ContentDatabase content, IReadOnlyList<Region> regions, int faction, ContentId culture, int frontierArmies)
+    {
+        Region? capital = null;
+        var frontiers = new List<Region>();
+        foreach (Region region in regions)
+        {
+            if (region.Culture != culture)
+            {
+                continue;
+            }
+
+            if (region.Capital)
+            {
+                capital ??= region;
+            }
+            else if (frontiers.Count < frontierArmies && BordersAnotherCulture(content, region))
+            {
+                frontiers.Add(region);
+            }
+        }
+
+        if (capital is null)
+        {
+            throw new ArgumentException($"Culture {culture} holds no capital region.", nameof(culture));
+        }
+
+        var armies = new List<ArmyPlacement> { new(faction, capital.Id, StandardArmy(content, culture, 1)) };
+        foreach (Region frontier in frontiers)
+        {
+            armies.Add(new ArmyPlacement(faction, frontier.Id, StandardArmy(content, culture, 2)));
+        }
+
+        return armies;
     }
 
     /// <summary>The same four-squad army a skirmish fields, divided by <paramref name="divisor"/>.</summary>

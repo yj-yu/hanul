@@ -1,0 +1,33 @@
+{
+  "id": "core:region/bulholm",
+  "names": {
+    "ko": "불홀름",
+    "en": "Bulholm"
+  },
+  "description": {
+    "ko": "남서쪽 바위 해안의 어촌 섬. 서리바다로 나가는 배가 여기서 떠난다.",
+    "en": "Fishing island on the south-western rock coast where ships put out into the Frost Sea."
+  },
+  "culture": "core:culture/eldmark",
+  "terrain": "coast",
+  "position": {
+    "x": 30,
+    "y": 195
+  },
+  "city": {
+    "names": {
+      "ko": "불홀름",
+      "en": "Bulholm"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/loengard"
+    },
+    {
+      "region": "core:region/ridbruck"
+    }
+  ]
+}

@@ -11,8 +11,8 @@
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 40,
-    "y": 80
+    "x": 230,
+    "y": 150
   },
   "capital": true,
   "city": {
@@ -29,7 +29,19 @@
       "road": true
     },
     {
+      "region": "core:region/geonjeongju",
+      "road": true
+    },
+    {
       "region": "core:region/nakunseong",
+      "road": true
+    },
+    {
+      "region": "core:region/namgyojin",
+      "road": true
+    },
+    {
+      "region": "core:region/pyeongyangjin",
       "road": true
     }
   ]

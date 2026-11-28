@@ -11,8 +11,8 @@
   "culture": "core:culture/hanmoe",
   "terrain": "coast",
   "position": {
-    "x": 205,
-    "y": 75
+    "x": 395,
+    "y": 145
   },
   "city": {
     "names": {
@@ -25,6 +25,16 @@
   "neighbours": [
     {
       "region": "core:region/baramjae",
+      "road": true
+    },
+    {
+      "region": "core:region/beomgol"
+    },
+    {
+      "region": "core:region/gamaseom"
+    },
+    {
+      "region": "core:region/iwaminato",
       "road": true
     }
   ]

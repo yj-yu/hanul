@@ -98,6 +98,12 @@ public sealed class Army
 
     public int Victories { get; set; }
 
+    /// <summary>
+    /// A levy raised from a region's recruits to defend it: it never marches, disbands back into recruits when beaten,
+    /// and takes no reinforcements.
+    /// </summary>
+    public bool Militia { get; set; }
+
     public bool IsAlive => State != ArmyState.Destroyed;
 
     public int Strength
@@ -170,7 +176,52 @@ public enum CampaignEventKind
 
     /// <summary>A remnant too small to fight went into a friendly region and became recruits.</summary>
     ArmyDisbanded,
+
+    /// <summary>A region's recruits took up arms against an intruder standing in it (ArmyA is the militia).</summary>
+    MilitiaRaised,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction);
+
+/// <summary>
+/// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached
+/// from, so a route to any target can be read back without searching again.
+/// </summary>
+public sealed class MarchTable
+{
+    public MarchTable(int from, Fix64[] cost, int[] previous)
+    {
+        From = from;
+        Cost = cost ?? throw new ArgumentNullException(nameof(cost));
+        Previous = previous ?? throw new ArgumentNullException(nameof(previous));
+    }
+
+    public int From { get; }
+
+    /// <summary>Ticks of march to each region; <see cref="Fix64.MaxValue"/> when unreachable.</summary>
+    public IReadOnlyList<Fix64> Cost { get; }
+
+    /// <summary>The region each region is entered from on its quickest route, -1 for the origin and unreachable ones.</summary>
+    public IReadOnlyList<int> Previous { get; }
+
+    public bool Reaches(int region) => Cost[region] != Fix64.MaxValue;
+
+    /// <summary>Regions to pass after the origin; empty when already there, null when unreachable.</summary>
+    public List<int>? PathTo(int region)
+    {
+        if (!Reaches(region))
+        {
+            return null;
+        }
+
+        var path = new List<int>();
+        for (int node = region; node != From; node = Previous[node])
+        {
+            path.Add(node);
+        }
+
+        path.Reverse();
+        return path;
+    }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "core:region/ansupo",
+  "names": {
+    "ko": "안수포",
+    "en": "Ansupo"
+  },
+  "description": {
+    "ko": "창강 가의 조용한 포구. 곡물 배가 태경으로 오르고, 남쪽 구름산맥의 향료가 처음 내려지는 곳.",
+    "en": "Quiet river port on the Changgang where grain barges head up to Taegyeong and the spices of the Cloud Mountains first come ashore."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "river",
+  "position": {
+    "x": 190,
+    "y": 200
+  },
+  "city": {
+    "names": {
+      "ko": "안수포",
+      "en": "Ansupo"
+    },
+    "walls": 1
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/geonjeongju"
+    },
+    {
+      "region": "core:region/namgyojin",
+      "road": true
+    },
+    {
+      "region": "core:region/vajiragar"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:region/namgyojin",
+  "names": {
+    "ko": "남교진",
+    "en": "Namgyojin"
+  },
+  "description": {
+    "ko": "창강을 건너는 큰 돌다리와 그것을 지키는 진영. 남쪽 길이 제국으로 들어오는 유일한 다리다.",
+    "en": "The great stone bridge over the Changgang and the garrison that guards it, the only crossing by which the south road enters the empire."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "river",
+  "position": {
+    "x": 235,
+    "y": 210
+  },
+  "city": {
+    "names": {
+      "ko": "남교진",
+      "en": "Namgyojin"
+    },
+    "walls": 2
+  },
+  "food": 80,
+  "neighbours": [
+    {
+      "region": "core:region/ansupo",
+      "road": true
+    },
+    {
+      "region": "core:region/kalatirtha",
+      "road": true
+    },
+    {
+      "region": "core:region/taegyeong",
+      "road": true
+    },
+    {
+      "region": "core:region/yeonghahyeon"
+    }
+  ]
+}

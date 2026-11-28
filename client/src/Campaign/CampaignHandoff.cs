@@ -11,6 +11,9 @@ public static class CampaignHandoff
 {
     public static CampaignRun? Run { get; set; }
 
+    /// <summary>Korean name of the scenario being played, for the map's heading after a scene change.</summary>
+    public static string? ScenarioName { get; set; }
+
     public static PendingBattle? Battle { get; private set; }
 
     public static BattleSetup? Setup { get; private set; }

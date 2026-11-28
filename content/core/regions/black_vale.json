@@ -1,0 +1,47 @@
+{
+  "id": "core:region/black_vale",
+  "names": {
+    "ko": "검은 골",
+    "en": "Black Vale"
+  },
+  "description": {
+    "ko": "초원이 사막으로 바뀌는 검은 흙의 골짜기. 검은말부가 지킨다.",
+    "en": "Valley of black earth where the steppe turns to desert, held by the Black Horse clan."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "steppe",
+  "position": {
+    "x": 120,
+    "y": 115
+  },
+  "city": {
+    "names": {
+      "ko": "검은 골",
+      "en": "Black Vale"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/bergenburg"
+    },
+    {
+      "region": "core:region/fire_rock",
+      "road": true
+    },
+    {
+      "region": "core:region/hansuhyeon"
+    },
+    {
+      "region": "core:region/hartmark"
+    },
+    {
+      "region": "core:region/hwagungwan"
+    },
+    {
+      "region": "core:region/nurdos",
+      "road": true
+    }
+  ]
+}

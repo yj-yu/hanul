@@ -1,0 +1,33 @@
+{
+  "id": "core:region/eshford",
+  "names": {
+    "ko": "에쉬포드",
+    "en": "Eshford"
+  },
+  "description": {
+    "ko": "북쪽 강의 물푸레나무 여울. 왕의 숲과 사냥터가 있다.",
+    "en": "Ash-tree ford on the northern river, with the king's forest and hunting grounds."
+  },
+  "culture": "core:culture/eldmark",
+  "terrain": "river",
+  "position": {
+    "x": 45,
+    "y": 70
+  },
+  "city": {
+    "names": {
+      "ko": "에쉬포드",
+      "en": "Eshford"
+    },
+    "walls": 1
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/bergenburg"
+    },
+    {
+      "region": "core:region/brantholm"
+    }
+  ]
+}

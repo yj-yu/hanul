@@ -11,8 +11,8 @@
   "culture": "core:culture/cheonwon",
   "terrain": "hills",
   "position": {
-    "x": 100,
-    "y": 35
+    "x": 290,
+    "y": 105
   },
   "city": {
     "names": {
@@ -31,6 +31,12 @@
     },
     {
       "region": "core:region/dolgol"
+    },
+    {
+      "region": "core:region/ice_river"
+    },
+    {
+      "region": "core:region/nunsuri"
     }
   ]
 }

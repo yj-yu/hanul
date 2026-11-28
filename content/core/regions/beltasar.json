@@ -1,0 +1,39 @@
+{
+  "id": "core:region/beltasar",
+  "names": {
+    "ko": "벨타사르",
+    "en": "Beltasar"
+  },
+  "description": {
+    "ko": "동쪽 구릉의 요새. 천원의 확운관과 마주 보며 두 세기 동안 서쪽 고개를 나눠 지켰다.",
+    "en": "Fortress of the eastern hills, facing Cheonwon's Hwagungwan across the pass they have shared for two centuries."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "hills",
+  "position": {
+    "x": 150,
+    "y": 215
+  },
+  "city": {
+    "names": {
+      "ko": "벨타사르",
+      "en": "Beltasar"
+    },
+    "walls": 3
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/hwagungwan"
+    },
+    {
+      "region": "core:region/mirzavan"
+    },
+    {
+      "region": "core:region/nurdos"
+    },
+    {
+      "region": "core:region/zaigan"
+    }
+  ]
+}

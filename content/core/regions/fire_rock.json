@@ -1,0 +1,38 @@
+{
+  "id": "core:region/fire_rock",
+  "names": {
+    "ko": "불 바위",
+    "en": "Fire Rock"
+  },
+  "description": {
+    "ko": "붉은 바위 언덕의 봉화 터. 서쪽 왕국과 사막을 한눈에 본다.",
+    "en": "Beacon ground on the red rock hills, overlooking the western kingdom and the desert alike."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "steppe",
+  "position": {
+    "x": 130,
+    "y": 65
+  },
+  "city": {
+    "names": {
+      "ko": "불 바위",
+      "en": "Fire Rock"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/bergenburg"
+    },
+    {
+      "region": "core:region/black_vale",
+      "road": true
+    },
+    {
+      "region": "core:region/white_barrow",
+      "road": true
+    }
+  ]
+}

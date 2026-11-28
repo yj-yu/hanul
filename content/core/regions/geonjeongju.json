@@ -1,0 +1,41 @@
+{
+  "id": "core:region/geonjeongju",
+  "names": {
+    "ko": "건정주",
+    "en": "Geonjeongju"
+  },
+  "description": {
+    "ko": "태경 서쪽의 곡창. 두 강 사이의 기름진 평원으로, 제국 징집병의 절반이 여기서 나온다.",
+    "en": "The granary west of Taegyeong: rich plain between the two rivers that raises half the empire's levies."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "plain",
+  "position": {
+    "x": 180,
+    "y": 150
+  },
+  "city": {
+    "names": {
+      "ko": "건정주",
+      "en": "Geonjeongju"
+    },
+    "walls": 2
+  },
+  "food": 100,
+  "neighbours": [
+    {
+      "region": "core:region/ansupo"
+    },
+    {
+      "region": "core:region/hansuhyeon"
+    },
+    {
+      "region": "core:region/hwagungwan",
+      "road": true
+    },
+    {
+      "region": "core:region/taegyeong",
+      "road": true
+    }
+  ]
+}

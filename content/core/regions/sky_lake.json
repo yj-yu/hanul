@@ -1,0 +1,34 @@
+{
+  "id": "core:region/sky_lake",
+  "names": {
+    "ko": "하늘 호수",
+    "en": "Sky Lake"
+  },
+  "description": {
+    "ko": "초원 한가운데의 큰 호수. 칸의 모임불이 열리는 야영지가 호숫가를 따라 움직인다.",
+    "en": "Great lake at the heart of the steppe; the khan's gathering camp moves along its shore."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "steppe",
+  "position": {
+    "x": 235,
+    "y": 40
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "하늘 호수 야영지",
+      "en": "Sky Lake Camp"
+    },
+    "walls": 1
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/white_barrow"
+    },
+    {
+      "region": "core:region/wolf_hill"
+    }
+  ]
+}

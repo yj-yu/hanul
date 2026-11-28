@@ -8,9 +8,10 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The campaign map: the border's regions and roads, the armies on them, the player's orders (click an army,
-/// right-click a region) and the chronicle. When one of the player's armies meets the enemy the map stops and
-/// offers the field; the battle scene brings the result back through <see cref="CampaignHandoff"/>.
+/// The campaign map: the scenario's regions and roads, the armies on them, the player's orders (click an army,
+/// right-click a region) and the chronicle. The map can be zoomed and panned, and is drawn inside its frame only.
+/// When one of the player's armies meets the enemy the map stops and offers the field; the battle scene brings
+/// the result back through <see cref="CampaignHandoff"/>.
 /// </summary>
 public partial class CampaignScene : Node2D
 {
@@ -19,7 +20,13 @@ public partial class CampaignScene : Node2D
     private const int PromptWidth = 420;
     private const int PromptHeight = 92;
     private const float ArmyPickRadius = 14f;
+    private const float MinZoom = 1f;
+    private const float MaxZoom = 4f;
+    private const float ZoomStep = 1.25f;
+    private const float PanPerSecond = 160f;
+    private const float LabelZoom = 1.6f;
     private static readonly Rect2 MapArea = new(30, 68, 456, 178);
+    private static readonly Rect2 MapFrame = MapArea.Grow(18);
     private static readonly Color Parchment = new("#e6d9b8");
     private static readonly Color MapFill = new("#dccb9f");
     private static readonly Color Ink = new("#2b2117");
@@ -38,9 +45,14 @@ public partial class CampaignScene : Node2D
     private CampaignRun? _run;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
+    private MapLayer? _map;
+    private string _scenarioName = "국경 전쟁";
     private int _selectedArmy = -1;
     private int _hoverRegion = -1;
     private int _pausedSpeed = 8;
+    private float _zoom = 1f;
+    private Vector2 _camera = MapArea.GetCenter();
+    private bool _dragging;
     private Label? _hud;
     private Label? _info;
     private Label? _log;
@@ -59,15 +71,19 @@ public partial class CampaignScene : Node2D
         bool autoplay = false;
         string left = "core:culture/hanmoe";
         string right = "core:culture/cheonwon";
+        string scenario = "border";
+        string? culture = null;
+        string? look = null;
+        float zoom = 1f;
         int fastForward = 0;
         int speed = 8;
         bool fight = false;
         int select = -1;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
-            // godot --path client -- --campaign --seed=2 --left=core:culture/hanmoe --right=core:culture/cheonwon
-            //   [--autoplay] [--fast-forward=TICKS] [--fight] [--select=ARMY] [--speed=N]
-            //   [--map-screenshot=PATH] [--screenshot-frame=N]
+            // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
+            //   [--left=ID --right=ID] [--autoplay] [--fast-forward=TICKS] [--fight] [--select=ARMY] [--speed=N]
+            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N]
             // --fight stops the fast-forward at the player's first battle and takes the field; with the battle
             // scene's --auto-return the result comes back here, which is how the whole loop is checked headless.
             if (arg == "--autoplay")
@@ -81,6 +97,14 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
                 select = int.Parse(arg["--select=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--scenario=", StringComparison.Ordinal))
+            {
+                scenario = arg["--scenario=".Length..];
+            }
+            else if (arg.StartsWith("--culture=", StringComparison.Ordinal))
+            {
+                culture = arg["--culture=".Length..];
             }
             else if (arg.StartsWith("--left=", StringComparison.Ordinal))
             {
@@ -102,6 +126,14 @@ public partial class CampaignScene : Node2D
             {
                 speed = int.Parse(arg["--speed=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--zoom=", StringComparison.Ordinal))
+            {
+                zoom = float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--look=", StringComparison.Ordinal))
+            {
+                look = arg["--look=".Length..];
+            }
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
                 _screenshotPath = arg["--map-screenshot=".Length..];
@@ -118,12 +150,19 @@ public partial class CampaignScene : Node2D
         if (CampaignHandoff.Run is { } resumed)
         {
             _run = resumed;
+            _scenarioName = CampaignHandoff.ScenarioName ?? _scenarioName;
         }
         else
         {
-            CampaignSetup setup = CampaignSetup.BorderWar(_content, seed, ContentId.Parse(left), ContentId.Parse(right));
-            _run = new CampaignRun(_content, setup, playerFaction: 0, autoplay) { Speed = speed, FightOwnBattles = !autoplay || fight };
+            ContentId scenarioId = CampaignSetup.ScenarioId(scenario);
+            CampaignSetup setup = scenarioId == CampaignSetup.BorderWarScenario
+                ? CampaignSetup.BorderWar(_content, seed, ContentId.Parse(left), ContentId.Parse(right))
+                : CampaignSetup.FromScenario(_content, scenarioId, seed);
+            int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
+            _scenarioName = _content.GetScenario(scenarioId).Names.Ko;
+            _run = new CampaignRun(_content, setup, playerFaction, autoplay) { Speed = speed, FightOwnBattles = !autoplay || fight };
             CampaignHandoff.Run = _run;
+            CampaignHandoff.ScenarioName = _scenarioName;
         }
 
         _pausedSpeed = _run.Speed > 0 ? _run.Speed : 8;
@@ -133,6 +172,7 @@ public partial class CampaignScene : Node2D
         }
 
         LayOutRegions();
+        BuildMapLayer();
         BuildHud();
         if (!fresh)
         {
@@ -144,6 +184,13 @@ public partial class CampaignScene : Node2D
         {
         }
 
+        _zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        if (look is not null && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
+        {
+            _camera = _regionPixels[lookAt];
+        }
+
+        ClampCamera();
         if (fight && _run.AwaitingBattle is { } waiting)
         {
             CampaignHandoff.Open(_run, waiting);
@@ -160,6 +207,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
+        PanWithKeys((float)delta);
         PlaceArmies();
         _hoverRegion = RegionAt(GetLocalMousePosition());
         if (_selectedArmy >= 0 && World.ArmyById(_selectedArmy) is not { IsAlive: true })
@@ -170,6 +218,7 @@ public partial class CampaignScene : Node2D
         UpdateHud();
         UpdatePrompt();
         QueueRedraw();
+        _map?.QueueRedraw();
 
         if (_screenshotPath is not null && ++_frames > _screenshotFrame)
         {
@@ -186,10 +235,36 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (@event is InputEventMouseButton { Pressed: true } mouse)
+        if (@event is InputEventMouseMotion motion && _dragging)
+        {
+            _camera -= motion.Relative / _zoom;
+            ClampCamera();
+            return;
+        }
+
+        if (@event is InputEventMouseButton mouse)
         {
             Vector2 at = GetLocalMousePosition();
-            if (mouse.ButtonIndex == MouseButton.Left)
+            if (mouse.ButtonIndex == MouseButton.Middle)
+            {
+                _dragging = mouse.Pressed;
+                return;
+            }
+
+            if (!mouse.Pressed)
+            {
+                return;
+            }
+
+            if (mouse.ButtonIndex == MouseButton.WheelUp)
+            {
+                ZoomAround(at, _zoom * ZoomStep);
+            }
+            else if (mouse.ButtonIndex == MouseButton.WheelDown)
+            {
+                ZoomAround(at, _zoom / ZoomStep);
+            }
+            else if (mouse.ButtonIndex == MouseButton.Left)
             {
                 _selectedArmy = ArmyAt(at);
             }
@@ -262,6 +337,25 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case Key.F:
+                if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
+                {
+                    _camera = FitFromScreen(at);
+                    ClampCamera();
+                }
+
+                break;
+            case Key.Home:
+                _zoom = 1f;
+                _camera = MapArea.GetCenter();
+                ClampCamera();
+                break;
+            case Key.Equal or Key.KpAdd:
+                ZoomAround(MapArea.GetCenter(), _zoom * ZoomStep);
+                break;
+            case Key.Minus or Key.KpSubtract:
+                ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
+                break;
             case Key.Escape:
                 GetTree().Quit();
                 break;
@@ -278,16 +372,42 @@ public partial class CampaignScene : Node2D
         }
 
         DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Parchment);
-        Rect2 frame = MapArea.Grow(18);
-        DrawRect(frame, MapFill);
-        DrawRect(frame, Ink, filled: false, width: 2);
-        DrawLinks();
-        DrawSelectedPath();
-        DrawRegions();
-        DrawBattles();
-        DrawArmies();
+        DrawRect(MapFrame, MapFill);
+        DrawRect(MapFrame, Ink, filled: false, width: 2);
     }
 
+    /// <summary>Everything inside the frame, drawn by the clipped map layer in screen coordinates.</summary>
+    private void PaintMap(CanvasItem canvas)
+    {
+        if (_run is null)
+        {
+            return;
+        }
+
+        DrawLinks(canvas);
+        DrawSelectedPath(canvas);
+        DrawRegions(canvas);
+        DrawBattles(canvas);
+        DrawArmies(canvas);
+    }
+
+    private void BuildMapLayer()
+    {
+        // A Control with ClipContents keeps the zoomed map inside its frame; the layer inside it draws in scene
+        // coordinates by cancelling the control's offset.
+        var clip = new Control
+        {
+            Position = MapFrame.Position,
+            Size = MapFrame.Size,
+            ClipContents = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        AddChild(clip);
+        _map = new MapLayer(this) { Position = -MapFrame.Position };
+        clip.AddChild(_map);
+    }
+
+    /// <summary>Fits every region into the map area at zoom 1; the camera and zoom move that picture.</summary>
     private void LayOutRegions()
     {
         int n = World.RegionCount;
@@ -315,11 +435,66 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    /// <summary>Converts a map position to pixels with the same fit as the regions.</summary>
-    private Vector2 ToPixels(FixVec2 position)
+    /// <summary>Screen position of a point of the fitted picture under the current camera and zoom.</summary>
+    private Vector2 Screen(Vector2 fit) => (MapArea.GetCenter() + (fit - _camera) * _zoom).Round();
+
+    private Vector2 FitFromScreen(Vector2 screen) => (screen - MapArea.GetCenter()) / _zoom + _camera;
+
+    private void ZoomAround(Vector2 screen, float zoom)
     {
-        // Interpolate along the army's link using the region pixels, so armies stay on the drawn roads.
-        return new Vector2((float)position.X.ToDouble(), (float)position.Y.ToDouble());
+        zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        Vector2 fixedPoint = FitFromScreen(screen);
+        _zoom = zoom;
+        _camera = fixedPoint - (screen - MapArea.GetCenter()) / _zoom;
+        ClampCamera();
+    }
+
+    /// <summary>Keeps the view inside the frame: at zoom 1 the whole picture shows, zoomed in it cannot leave the map.</summary>
+    private void ClampCamera()
+    {
+        Vector2 half = MapArea.Size / (2 * _zoom);
+        float minX = MapFrame.Position.X + half.X;
+        float maxX = MapFrame.End.X - half.X;
+        float minY = MapFrame.Position.Y + half.Y;
+        float maxY = MapFrame.End.Y - half.Y;
+        _camera = new Vector2(
+            minX <= maxX ? Math.Clamp(_camera.X, minX, maxX) : MapArea.GetCenter().X,
+            minY <= maxY ? Math.Clamp(_camera.Y, minY, maxY) : MapArea.GetCenter().Y);
+    }
+
+    private void PanWithKeys(float delta)
+    {
+        if (_run!.AwaitingBattle is not null)
+        {
+            return;
+        }
+
+        var pan = Vector2.Zero;
+        if (Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.A))
+        {
+            pan.X -= 1;
+        }
+
+        if (Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.D))
+        {
+            pan.X += 1;
+        }
+
+        if (Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.W))
+        {
+            pan.Y -= 1;
+        }
+
+        if (Input.IsPhysicalKeyPressed(Key.Down) || Input.IsPhysicalKeyPressed(Key.S))
+        {
+            pan.Y += 1;
+        }
+
+        if (pan != Vector2.Zero)
+        {
+            _camera += pan * (PanPerSecond * delta / _zoom);
+            ClampCamera();
+        }
     }
 
     private void PlaceArmies()
@@ -339,13 +514,13 @@ public partial class CampaignScene : Node2D
             int stackKey;
             if (army.Node >= 0)
             {
-                at = _regionPixels[army.Node];
+                at = Screen(_regionPixels[army.Node]);
                 stackKey = army.Node;
             }
             else
             {
-                Vector2 from = _regionPixels[army.EdgeFrom];
-                Vector2 to = _regionPixels[army.EdgeTo];
+                Vector2 from = Screen(_regionPixels[army.EdgeFrom]);
+                Vector2 to = Screen(_regionPixels[army.EdgeTo]);
                 Fix64 length = World.LinkLength(army.EdgeFrom, army.EdgeTo);
                 float t = length.Sign > 0 ? (float)(army.Progress / length).ToDouble() : 0f;
                 at = from.Lerp(to, Math.Clamp(t, 0f, 1f));
@@ -361,11 +536,16 @@ public partial class CampaignScene : Node2D
 
     private int RegionAt(Vector2 point)
     {
+        if (!MapFrame.HasPoint(point))
+        {
+            return -1;
+        }
+
         int best = -1;
         float bestDistance = 16f;
         for (int r = 0; r < _regionPixels.Length; r++)
         {
-            float distance = _regionPixels[r].DistanceTo(point);
+            float distance = Screen(_regionPixels[r]).DistanceTo(point);
             if (distance < bestDistance)
             {
                 bestDistance = distance;
@@ -378,12 +558,17 @@ public partial class CampaignScene : Node2D
 
     private int ArmyAt(Vector2 point)
     {
+        if (!MapFrame.HasPoint(point))
+        {
+            return -1;
+        }
+
         int best = -1;
         float bestDistance = ArmyPickRadius;
         foreach ((int id, Vector2 at) in _armyPixels)
         {
             Army? army = World.ArmyById(id);
-            if (army is null || army.Faction != _run!.PlayerFaction)
+            if (army is null || army.Faction != _run!.PlayerFaction || army.Militia)
             {
                 continue;
             }
@@ -415,42 +600,49 @@ public partial class CampaignScene : Node2D
         for (int step = 0; step < armies.Count; step++)
         {
             Army army = armies[(start + step) % armies.Count];
-            if (army.IsAlive && army.Faction == _run!.PlayerFaction)
+            if (army.IsAlive && army.Faction == _run!.PlayerFaction && !army.Militia)
             {
                 _selectedArmy = army.Id;
+                if (_armyPixels.TryGetValue(army.Id, out Vector2 at) && !MapArea.HasPoint(at))
+                {
+                    _camera = FitFromScreen(at);
+                    ClampCamera();
+                }
+
                 return;
             }
         }
     }
 
-    private void DrawLinks()
+    private void DrawLinks(CanvasItem canvas)
     {
         for (int r = 0; r < World.RegionCount; r++)
         {
-            foreach (RegionLink link in World.RegionData(r).Neighbours)
+            IReadOnlyList<int> links = World.LinksOf(r);
+            for (int k = 0; k < links.Count; k++)
             {
-                int other = World.RegionIndexOf(link.Region);
+                int other = links[k];
                 if (other < r)
                 {
                     continue;
                 }
 
-                Vector2 a = _regionPixels[r];
-                Vector2 b = _regionPixels[other];
-                if (link.Road)
+                Vector2 a = Screen(_regionPixels[r]);
+                Vector2 b = Screen(_regionPixels[other]);
+                if (World.IsRoad(r, other))
                 {
-                    DrawLine(a, b, RoadEdge, 5);
-                    DrawLine(a, b, RoadFill, 2);
+                    canvas.DrawLine(a, b, RoadEdge, 5);
+                    canvas.DrawLine(a, b, RoadFill, 2);
                 }
                 else
                 {
-                    DrawLine(a, b, Track, 2);
+                    canvas.DrawLine(a, b, Track, 2);
                 }
             }
         }
     }
 
-    private void DrawSelectedPath()
+    private void DrawSelectedPath(CanvasItem canvas)
     {
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         if (army is null || !army.IsAlive || army.Path.Count == 0 || !_armyPixels.TryGetValue(army.Id, out Vector2 from))
@@ -461,53 +653,59 @@ public partial class CampaignScene : Node2D
         Vector2 at = from + new Vector2(0, 13);
         for (int i = 0; i < army.Path.Count; i++)
         {
-            Vector2 next = _regionPixels[army.Path[i]];
-            DrawDashedLine(at, next, PathColor, 2, 4);
+            Vector2 next = Screen(_regionPixels[army.Path[i]]);
+            canvas.DrawDashedLine(at, next, PathColor, 2, 4);
             at = next;
         }
     }
 
-    private void DrawRegions()
+    private void DrawRegions(CanvasItem canvas)
     {
+        bool labels = _zoom >= LabelZoom || World.RegionCount <= 16;
+        Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
+        int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
         for (int r = 0; r < World.RegionCount; r++)
         {
             Region data = World.RegionData(r);
             RegionState state = World.Regions[r];
-            Vector2 p = _regionPixels[r];
+            Vector2 p = Screen(_regionPixels[r]);
             float radius = data.Capital ? 11 : 8;
             Color owner = state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color c) ? c : Neutral;
-            DrawCircle(p, radius + 2, Ink);
-            DrawCircle(p, radius, owner);
-            DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
+            canvas.DrawCircle(p, radius + 2, Ink);
+            canvas.DrawCircle(p, radius, owner);
+            canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
             {
                 float t = Math.Clamp(state.CaptureTicks / (float)World.CaptureTicksRequired(r), 0f, 1f);
-                DrawArc(p, radius + 5, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * t, 32, capturing, 2);
+                canvas.DrawArc(p, radius + 5, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * t, 32, capturing, 2);
             }
 
             if (r == _hoverRegion)
             {
-                DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, 1);
+                canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, 1);
             }
 
             string mark = data.Capital ? "★" : data.City.Walls.ToString(CultureInfo.InvariantCulture);
-            DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
-            DrawString(PixelFont.Small, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, HorizontalAlignment.Center, 80, PixelFont.SmallSize, Ink);
+            canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
+            if (labels || data.Capital || r == _hoverRegion || r == destination)
+            {
+                canvas.DrawString(PixelFont.Small, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, HorizontalAlignment.Center, 80, PixelFont.SmallSize, Ink);
+            }
         }
     }
 
-    private void DrawBattles()
+    private void DrawBattles(CanvasItem canvas)
     {
         foreach (PendingBattle battle in World.PendingBattles)
         {
-            Vector2 p = _regionPixels[battle.Region] + new Vector2(0, -26);
-            DrawLine(p + new Vector2(-6, -6), p + new Vector2(6, 6), BattleColor, 2);
-            DrawLine(p + new Vector2(6, -6), p + new Vector2(-6, 6), BattleColor, 2);
-            DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), "전투", HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
+            Vector2 p = Screen(_regionPixels[battle.Region]) + new Vector2(0, -26);
+            canvas.DrawLine(p + new Vector2(-6, -6), p + new Vector2(6, 6), BattleColor, 2);
+            canvas.DrawLine(p + new Vector2(6, -6), p + new Vector2(-6, 6), BattleColor, 2);
+            canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), "전투", HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
         }
     }
 
-    private void DrawArmies()
+    private void DrawArmies(CanvasItem canvas)
     {
         IReadOnlyList<Army> armies = World.Armies;
         for (int i = 0; i < armies.Count; i++)
@@ -519,29 +717,35 @@ public partial class CampaignScene : Node2D
             }
 
             Color color = _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
-            ImageTexture? sheet = _sprites?.ForGeneral(army.Culture);
+            ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
             if (sheet is not null && _sprites is not null)
             {
                 int size = _sprites.FrameSize;
-                DrawTextureRectRegion(sheet, new Rect2(at.X - size / 2f, at.Y - size + 4, size, size), _sprites.FrameRect(0));
+                canvas.DrawTextureRectRegion(sheet, new Rect2(at.X - size / 2f, at.Y - size + 4, size, size), _sprites.FrameRect(0));
+            }
+            else if (army.Militia)
+            {
+                // A levy has no general: a plain banner in the faction's colour.
+                canvas.DrawRect(new Rect2(at.X - 1, at.Y - 11, 2, 12), Ink);
+                canvas.DrawRect(new Rect2(at.X + 1, at.Y - 11, 7, 5), color);
             }
             else
             {
-                DrawRect(new Rect2(at.X - 4, at.Y - 10, 8, 10), color);
+                canvas.DrawRect(new Rect2(at.X - 4, at.Y - 10, 8, 10), color);
             }
 
-            DrawRect(new Rect2(at.X - 7, at.Y + 4, 14, 3), Ink);
-            DrawRect(new Rect2(at.X - 6, at.Y + 5, 12, 1), color);
+            canvas.DrawRect(new Rect2(at.X - 7, at.Y + 4, 14, 3), Ink);
+            canvas.DrawRect(new Rect2(at.X - 6, at.Y + 5, 12, 1), color);
             string label = army.Strength.ToString(CultureInfo.InvariantCulture);
-            DrawString(PixelFont.Small, new Vector2(at.X - 20, at.Y - 12), label, HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
+            canvas.DrawString(PixelFont.Small, new Vector2(at.X - 20, at.Y - 12), label, HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
             if (army.Id == _selectedArmy)
             {
-                DrawArc(at + new Vector2(0, -2), 11, 0, Mathf.Tau, 24, Selection, 1);
+                canvas.DrawArc(at + new Vector2(0, -2), 11, 0, Mathf.Tau, 24, Selection, 1);
             }
 
             if (army.State == ArmyState.InBattle)
             {
-                DrawArc(at + new Vector2(0, -2), 9, 0, Mathf.Tau, 16, BattleColor, 1);
+                canvas.DrawArc(at + new Vector2(0, -2), 9, 0, Mathf.Tau, 16, BattleColor, 1);
             }
         }
     }
@@ -556,7 +760,7 @@ public partial class CampaignScene : Node2D
         _help = new Label
         {
             Position = new Vector2(4, 346),
-            Text = "좌클릭 부대 · 우클릭 지역으로 행군 · H 정지 · Tab 다음 부대 · Space 멈춤 · 1/2/3 속도 · Esc 종료",
+            Text = "좌클릭 부대 · 우클릭 행군 · H 정지 · Tab 다음 부대 · F 따라가기 · 휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 · Space 멈춤 · 1/2/3 속도 · Esc",
         };
         PixelFont.Apply(_hud);
         PixelFont.Apply(_info, small: true);
@@ -596,8 +800,9 @@ public partial class CampaignScene : Node2D
 
         string speed = run.Speed == 0 ? "멈춤" : $"{run.Speed}×";
         string mode = run.Autoplay ? " · 자동" : string.Empty;
-        string winner = run.Winner >= 0 ? $"   국경 전쟁 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
-        _hud!.Text = $"{CampaignRun.Clock(World.Tick)} · 속도 {speed}{mode} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {run.LastHash:x8}{winner}";
+        string zoom = _zoom > 1.01f ? $" · 확대 {_zoom:0.0}×" : string.Empty;
+        string winner = run.Winner >= 0 ? $"   {_scenarioName} 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
+        _hud!.Text = $"{_scenarioName} · {CampaignRun.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {run.LastHash:x8}{winner}";
 
         var info = new StringBuilder();
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
@@ -694,4 +899,17 @@ public partial class CampaignScene : Node2D
         ArmyState.InBattle => "교전",
         _ => "전멸",
     };
+
+    /// <summary>The node that draws the map inside the clipping frame; the scene paints into it.</summary>
+    private sealed partial class MapLayer : Node2D
+    {
+        private readonly CampaignScene _scene;
+
+        public MapLayer(CampaignScene scene)
+        {
+            _scene = scene;
+        }
+
+        public override void _Draw() => _scene.PaintMap(this);
+    }
 }

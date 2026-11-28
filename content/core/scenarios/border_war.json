@@ -1,0 +1,29 @@
+{
+  "id": "core:scenario/border_war",
+  "names": {
+    "ko": "한뫼·천원 국경 전쟁",
+    "en": "The Border War"
+  },
+  "description": {
+    "ko": "바람재와 태경 사이의 열 지역. 한뫼 연합과 천원 제국이 수도의 본군과 국경의 절반 군으로 맞선다. 수직 슬라이스의 판.",
+    "en": "Ten regions between Baramjae and Taegyeong: the Hanmoe Confederation and the Cheonwon Empire, each with a full army at its capital and a half army on the border. The vertical-slice board."
+  },
+  "regions": [
+    "core:region/baeksugwan",
+    "core:region/baramjae",
+    "core:region/bukgwan",
+    "core:region/cheonghahyeon",
+    "core:region/dolgol",
+    "core:region/huinmoe",
+    "core:region/maenaru",
+    "core:region/nakunseong",
+    "core:region/solbeol",
+    "core:region/taegyeong"
+  ],
+  "factions": [
+    "core:culture/hanmoe",
+    "core:culture/cheonwon"
+  ],
+  "frontierArmies": 1,
+  "levy": 50
+}

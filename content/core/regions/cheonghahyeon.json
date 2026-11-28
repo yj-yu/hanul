@@ -11,8 +11,8 @@
   "culture": "core:culture/cheonwon",
   "terrain": "river",
   "position": {
-    "x": 60,
-    "y": 40
+    "x": 250,
+    "y": 110
   },
   "city": {
     "names": {
@@ -31,8 +31,14 @@
       "road": true
     },
     {
+      "region": "core:region/pyeongyangjin"
+    },
+    {
       "region": "core:region/taegyeong",
       "road": true
+    },
+    {
+      "region": "core:region/wolf_hill"
     }
   ]
 }

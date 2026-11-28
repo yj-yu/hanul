@@ -1,0 +1,36 @@
+{
+  "id": "core:region/kurodake",
+  "names": {
+    "ko": "쿠로다케",
+    "en": "Kurodake"
+  },
+  "description": {
+    "ko": "검은 화산 봉우리. 산기슭의 대장간에서 열도의 칼이 벼려진다.",
+    "en": "Black volcanic peak whose foothill forges temper the blades of the isles."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "mountain",
+  "position": {
+    "x": 435,
+    "y": 105
+  },
+  "city": {
+    "names": {
+      "ko": "쿠로다케",
+      "en": "Kurodake"
+    },
+    "walls": 1
+  },
+  "food": 30,
+  "neighbours": [
+    {
+      "region": "core:region/asashima"
+    },
+    {
+      "region": "core:region/iwaminato"
+    },
+    {
+      "region": "core:region/kasumino"
+    }
+  ]
+}

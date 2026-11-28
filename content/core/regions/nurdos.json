@@ -1,0 +1,44 @@
+{
+  "id": "core:region/nurdos",
+  "names": {
+    "ko": "누르도스",
+    "en": "Nurdos"
+  },
+  "description": {
+    "ko": "북쪽 길의 우물 마을. 지하 수로가 사막 아래로 물을 끌어오고, 초원으로 가는 상단이 여기서 물을 채운다.",
+    "en": "Well town on the north road, fed by underground channels; caravans bound for the steppe fill their skins here."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "desert",
+  "position": {
+    "x": 105,
+    "y": 185
+  },
+  "city": {
+    "names": {
+      "ko": "누르도스",
+      "en": "Nurdos"
+    },
+    "walls": 1
+  },
+  "food": 30,
+  "neighbours": [
+    {
+      "region": "core:region/beltasar"
+    },
+    {
+      "region": "core:region/black_vale",
+      "road": true
+    },
+    {
+      "region": "core:region/hwagungwan"
+    },
+    {
+      "region": "core:region/mirzavan",
+      "road": true
+    },
+    {
+      "region": "core:region/ridbruck"
+    }
+  ]
+}

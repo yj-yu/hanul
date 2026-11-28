@@ -1,0 +1,38 @@
+{
+  "id": "core:region/white_barrow",
+  "names": {
+    "ko": "흰 무덤",
+    "en": "White Barrow"
+  },
+  "description": {
+    "ko": "옛 칸들의 흰 돌무덤 언덕. 북쪽 길의 상단이 공물을 두고 지난다.",
+    "en": "Hill of the old khans' white stone barrows, where caravans on the north road leave tribute as they pass."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "hills",
+  "position": {
+    "x": 185,
+    "y": 50
+  },
+  "city": {
+    "names": {
+      "ko": "흰 무덤",
+      "en": "White Barrow"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/fire_rock",
+      "road": true
+    },
+    {
+      "region": "core:region/hansuhyeon",
+      "road": true
+    },
+    {
+      "region": "core:region/sky_lake"
+    }
+  ]
+}

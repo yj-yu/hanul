@@ -1,0 +1,39 @@
+{
+  "id": "core:region/vajiragar",
+  "names": {
+    "ko": "바지라가르",
+    "en": "Vajiragar"
+  },
+  "description": {
+    "ko": "구름산맥 기슭의 요새. 전투 코끼리를 기르는 왕실 목장이 있다.",
+    "en": "Fortress at the foot of the Cloud Mountains, with the royal paddocks where the war elephants are raised."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "hills",
+  "position": {
+    "x": 185,
+    "y": 235
+  },
+  "city": {
+    "names": {
+      "ko": "바지라가르",
+      "en": "Vajiragar"
+    },
+    "walls": 2
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/ansupo"
+    },
+    {
+      "region": "core:region/kalatirtha"
+    },
+    {
+      "region": "core:region/nagagar"
+    },
+    {
+      "region": "core:region/zaigan"
+    }
+  ]
+}

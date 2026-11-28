@@ -1,0 +1,41 @@
+{
+  "id": "core:region/kasumino",
+  "names": {
+    "ko": "카스미노",
+    "en": "Kasumino"
+  },
+  "description": {
+    "ko": "안개 낀 만에 천 개의 사당이 늘어선 열도의 수도. 섬주 회의가 열리고 만령의 큰 제사가 치러진다.",
+    "en": "Capital of the isles, a thousand shrines along a misted bay, where the island lords sit in council and the great rites of the ten thousand spirits are held."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "coast",
+  "position": {
+    "x": 480,
+    "y": 130
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "카스미노",
+      "en": "Kasumino"
+    },
+    "walls": 3
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/asashima"
+    },
+    {
+      "region": "core:region/hanahara"
+    },
+    {
+      "region": "core:region/iwaminato",
+      "road": true
+    },
+    {
+      "region": "core:region/kurodake"
+    }
+  ]
+}

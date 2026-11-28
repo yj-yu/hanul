@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul scenario",
+  "description": "A campaign to start: which regions are in play, which cultures take the field as factions, and how many armies each fields. Leaving regions out means the whole map; leaving factions out means every culture holding a capital among the regions.",
+  "type": "object",
+  "required": ["id", "names"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:scenario/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+      "description": "Regions in play; absent means every region of the loaded content. Links to regions outside the list are ignored."
+    },
+    "factions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" },
+      "description": "Cultures that take the field, in faction order; absent means every culture with a capital among the regions, in id order. Each needs a capital in play."
+    },
+    "frontierArmies": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "description": "Half-strength armies each faction starts with at its first frontier regions, besides the full army at its capital (default 2)."
+    },
+    "levy": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Share of each region's recruit cap standing ready when the war starts, in percent (default 0). Recruits defend their region as militia."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "ko": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

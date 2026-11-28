@@ -1,0 +1,39 @@
+{
+  "id": "core:region/zaigan",
+  "names": {
+    "ko": "자이간",
+    "en": "Zaigan"
+  },
+  "description": {
+    "ko": "대추야자 숲의 오아시스. 별의 학당이 있어 학자와 점성가가 모인다.",
+    "en": "Date-palm oasis and seat of the Star School, drawing scholars and astrologers."
+  },
+  "culture": "core:culture/karamsar",
+  "terrain": "desert",
+  "position": {
+    "x": 130,
+    "y": 255
+  },
+  "city": {
+    "names": {
+      "ko": "자이간",
+      "en": "Zaigan"
+    },
+    "walls": 1
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/beltasar"
+    },
+    {
+      "region": "core:region/mirzavan"
+    },
+    {
+      "region": "core:region/safigan"
+    },
+    {
+      "region": "core:region/vajiragar"
+    }
+  ]
+}

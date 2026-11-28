@@ -18,16 +18,23 @@ public static class HeadlessCampaign
 
     public const int BattleTickLimit = 12000;
 
+    /// <summary>The border war between two cultures.</summary>
     public static HeadlessCampaignResult Run(ContentDatabase content, ulong seed, int days, ContentId left, ContentId right, TextWriter? chronicle = null)
     {
         ArgumentNullException.ThrowIfNull(content);
+        return Run(CampaignSetup.BorderWar(content, seed, left, right), days, chronicle);
+    }
+
+    /// <summary>Any campaign setup, every faction commanded by the campaign AI.</summary>
+    public static HeadlessCampaignResult Run(CampaignSetup setup, int days, TextWriter? chronicle = null)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
         if (days <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(days), "Run at least one day.");
         }
 
         TextWriter log = chronicle ?? Console.Out;
-        CampaignSetup setup = CampaignSetup.BorderWar(content, seed, left, right);
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         var commanders = new CampaignAi[world.Factions.Count];
@@ -119,6 +126,7 @@ public static class HeadlessCampaign
             CampaignEventKind.ArmyDestroyed => $"{ArmyName(world, e.ArmyA)} is destroyed at {where}",
             CampaignEventKind.ArmyStarving => $"{ArmyName(world, e.ArmyA)} is starving at {where}",
             CampaignEventKind.ArmyDisbanded => $"{ArmyName(world, e.ArmyA)} disbands into {where}",
+            CampaignEventKind.MilitiaRaised => $"{where} raises its militia: {ArmyName(world, e.ArmyA)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -146,7 +154,8 @@ public static class HeadlessCampaign
         }
 
         string men = army.Strength == 1 ? "1 man" : string.Create(CultureInfo.InvariantCulture, $"{army.Strength} men");
-        return string.Create(CultureInfo.InvariantCulture, $"{world.Factions[army.Faction].Names.En} army {armyId} ({men})");
+        string kind = army.Militia ? "militia" : "army";
+        return string.Create(CultureInfo.InvariantCulture, $"{world.Factions[army.Faction].Names.En} {kind} {armyId} ({men})");
     }
 }
 

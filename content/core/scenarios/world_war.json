@@ -1,0 +1,13 @@
+{
+  "id": "core:scenario/world_war",
+  "names": {
+    "ko": "흩어진 시대: 대륙 전쟁",
+    "en": "The Scattered Age: War for the Continent"
+  },
+  "description": {
+    "ko": "천명이 흩어진 뒤의 온 대륙. 일곱 세력이 저마다 수도의 본군과 국경의 절반 군 둘을 두고, 긴 길을 따라 서로의 땅을 노린다.",
+    "en": "The whole continent after the Mandate scattered: seven realms, each with a full army at its capital and two half armies on its borders, eyeing one another's lands along the long road."
+  },
+  "frontierArmies": 2,
+  "levy": 50
+}

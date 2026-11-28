@@ -24,6 +24,12 @@ public sealed class CampaignWorld : SimWorld
     /// <summary>A beaten army scatters and cannot be engaged for half a day while it falls back, hurrying the whole way.</summary>
     public const int RetreatGraceTicks = 12 * TicksPerHour;
 
+    /// <summary>Hours an uncontested army needs per wall level to take a region (a capital with walls 3 takes half a day).</summary>
+    public const int CaptureHoursPerWall = 4;
+
+    /// <summary>Recruits a region needs before they take up arms against an intruder.</summary>
+    public const int MilitiaMinimum = 20;
+
     /// <summary>Soldiers an army needs to take a region; a smaller remnant can only hold the road.</summary>
     public const int MinCaptureStrength = 20;
 
@@ -64,7 +70,7 @@ public sealed class CampaignWorld : SimWorld
         : base(setup.Seed)
     {
         _content = setup.Content;
-        _regionData = _content.Regions.ToArray();
+        _regionData = setup.Regions.ToArray();
         _regions = new RegionState[_regionData.Length];
         for (int i = 0; i < _regionData.Length; i++)
         {
@@ -77,16 +83,28 @@ public sealed class CampaignWorld : SimWorld
         _lengths = new Fix64[_regionData.Length][];
         for (int i = 0; i < _regionData.Length; i++)
         {
+            // Links to regions outside the scenario are dropped; the content lists them from both sides, so the
+            // links that remain stay symmetric.
             IReadOnlyList<RegionLink> neighbours = _regionData[i].Neighbours;
-            _links[i] = new int[neighbours.Count];
-            _roads[i] = new bool[neighbours.Count];
-            _lengths[i] = new Fix64[neighbours.Count];
+            var inPlay = new List<int>(neighbours.Count);
             for (int k = 0; k < neighbours.Count; k++)
             {
-                int other = _regionIndex[neighbours[k].Region];
-                _links[i][k] = other;
-                _roads[i][k] = neighbours[k].Road;
-                _lengths[i][k] = FixVec2.Distance(_regionData[i].Position.ToFixVec2(), _regionData[other].Position.ToFixVec2());
+                if (_regionIndex.ContainsKey(neighbours[k].Region))
+                {
+                    inPlay.Add(k);
+                }
+            }
+
+            _links[i] = new int[inPlay.Count];
+            _roads[i] = new bool[inPlay.Count];
+            _lengths[i] = new Fix64[inPlay.Count];
+            for (int j = 0; j < inPlay.Count; j++)
+            {
+                RegionLink link = neighbours[inPlay[j]];
+                int other = _regionIndex[link.Region];
+                _links[i][j] = other;
+                _roads[i][j] = link.Road;
+                _lengths[i][j] = FixVec2.Distance(_regionData[i].Position.ToFixVec2(), _regionData[other].Position.ToFixVec2());
             }
         }
 
@@ -130,6 +148,7 @@ public sealed class CampaignWorld : SimWorld
                 if (world._factions[f].Culture == world._regionData[i].Culture)
                 {
                     world._regions[i].Owner = f;
+                    world._regions[i].Recruits = world.RecruitCap(i) * setup.LevyPercent / 100;
                     break;
                 }
             }
@@ -273,7 +292,23 @@ public sealed class CampaignWorld : SimWorld
     /// Quickest route for <paramref name="army"/> from <paramref name="from"/> to <paramref name="to"/>, as the regions to
     /// pass after <paramref name="from"/>; empty when already there, null when unreachable. Ties break on the lower index.
     /// </summary>
-    public List<int>? FindPath(Army army, int from, int to)
+    public List<int>? FindPath(Army army, int from, int to) => MarchTable(army, from).PathTo(to);
+
+    /// <summary>Regions an army can march to directly from <paramref name="region"/>, in the content's link order.</summary>
+    public IReadOnlyList<int> LinksOf(int region) => _links[region];
+
+    /// <summary>Ticks of march to <paramref name="to"/>, or null when unreachable.</summary>
+    public Fix64? MarchCost(Army army, int from, int to)
+    {
+        MarchTable table = MarchTable(army, from);
+        return table.Reaches(to) ? table.Cost[to] : null;
+    }
+
+    /// <summary>
+    /// The army's quickest march from <paramref name="from"/> to every region at once (one search instead of one per
+    /// target), for commanders weighing many destinations. Ties break on the lower index.
+    /// </summary>
+    public MarchTable MarchTable(Army army, int from)
     {
         ArgumentNullException.ThrowIfNull(army);
         int n = _regionData.Length;
@@ -298,7 +333,7 @@ public sealed class CampaignWorld : SimWorld
                 }
             }
 
-            if (current < 0 || current == to)
+            if (current < 0)
             {
                 break;
             }
@@ -318,39 +353,7 @@ public sealed class CampaignWorld : SimWorld
             }
         }
 
-        if (cost[to] == Fix64.MaxValue)
-        {
-            return null;
-        }
-
-        var path = new List<int>();
-        for (int node = to; node != from; node = previous[node])
-        {
-            path.Add(node);
-        }
-
-        path.Reverse();
-        return path;
-    }
-
-    /// <summary>Ticks of march to <paramref name="to"/>, or null when unreachable.</summary>
-    public Fix64? MarchCost(Army army, int from, int to)
-    {
-        List<int>? path = FindPath(army, from, to);
-        if (path is null)
-        {
-            return null;
-        }
-
-        Fix64 total = Fix64.Zero;
-        int at = from;
-        for (int i = 0; i < path.Count; i++)
-        {
-            total += LinkLength(at, path[i]) / MarchPerTick(army, at, path[i]);
-            at = path[i];
-        }
-
-        return total;
+        return new MarchTable(from, cost, previous);
     }
 
     /// <summary>Applies a fought battle: survivors replace the squads, the loser falls back and the winner takes heart.</summary>
@@ -387,7 +390,11 @@ public sealed class CampaignWorld : SimWorld
             winner.Victories++;
             winner.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), winner.Morale + VictoryMorale);
             loser.Morale = Fix64.Max(Fix64.Zero, loser.Morale - DefeatMorale);
-            if (loser.IsAlive)
+            if (loser.IsAlive && loser.Militia)
+            {
+                Disband(loser);
+            }
+            else if (loser.IsAlive)
             {
                 Retreat(loser);
             }
@@ -456,6 +463,7 @@ public sealed class CampaignWorld : SimWorld
             hasher.Add(army.GraceTicks);
             hasher.Add(army.Battles);
             hasher.Add(army.Victories);
+            hasher.Add(army.Militia ? 1 : 0);
         }
 
         hasher.Add(_battles.Count);
@@ -520,6 +528,7 @@ public sealed class CampaignWorld : SimWorld
             writer.WriteInt32(army.GraceTicks);
             writer.WriteInt32(army.Battles);
             writer.WriteInt32(army.Victories);
+            writer.WriteInt32(army.Militia ? 1 : 0);
         }
 
         writer.WriteInt32(_battles.Count);
@@ -598,6 +607,7 @@ public sealed class CampaignWorld : SimWorld
             army.GraceTicks = reader.ReadInt32();
             army.Battles = reader.ReadInt32();
             army.Victories = reader.ReadInt32();
+            army.Militia = reader.ReadInt32() != 0;
             _armies.Add(army);
         }
 
@@ -620,7 +630,7 @@ public sealed class CampaignWorld : SimWorld
             case ArmyMoveCommand move:
             {
                 Army? army = CommandedArmy(move.ArmyId, move.PlayerId);
-                if (army is null || !_regionIndex.TryGetValue(move.Target, out int target))
+                if (army is null || army.Militia || !_regionIndex.TryGetValue(move.Target, out int target))
                 {
                     return;
                 }
@@ -700,6 +710,11 @@ public sealed class CampaignWorld : SimWorld
         if ((Tick + 1) % TicksPerDay == 0)
         {
             DailyUpkeep();
+        }
+
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            RaiseMilitia(r);
         }
 
         DetectEncounters();
@@ -834,12 +849,23 @@ public sealed class CampaignWorld : SimWorld
                 continue;
             }
 
-            _regions[army.Node].Recruits += army.Strength;
-            army.Squads.Clear();
-            army.State = ArmyState.Destroyed;
-            army.Path.Clear();
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, army.Node, army.Id, -1, army.Faction));
+            Disband(army);
         }
+    }
+
+    /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
+    private void Disband(Army army)
+    {
+        int region = RegionOf(army);
+        if (region >= 0)
+        {
+            _regions[region].Recruits += army.Strength;
+        }
+
+        army.Squads.Clear();
+        army.State = ArmyState.Destroyed;
+        army.Path.Clear();
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
     }
 
     private void DailyUpkeep()
@@ -859,7 +885,10 @@ public sealed class CampaignWorld : SimWorld
             Army army = _armies[i];
             if (army.IsAlive && army.State == ArmyState.Idle && army.Node >= 0 && _regions[army.Node].Owner == army.Faction)
             {
-                Reinforce(army, _regions[army.Node]);
+                if (!army.Militia)
+                {
+                    Reinforce(army, _regions[army.Node]);
+                }
             }
         }
 
@@ -1059,7 +1088,84 @@ public sealed class CampaignWorld : SimWorld
     }
 
     /// <summary>An uncontested army of at least <see cref="MinCaptureStrength"/> men needs one hour per wall level, and at least one hour, to take a region.</summary>
-    public int CaptureTicksRequired(int region) => Math.Max(1, _regionData[region].City.Walls) * TicksPerHour;
+    /// <summary>
+    /// When a hostile army stands idle in an owned region with no army of the owner's to meet it, the region's
+    /// recruits (if <see cref="MilitiaMinimum"/> or more) take up arms as a militia army and the encounter follows.
+    /// </summary>
+    private void RaiseMilitia(int r)
+    {
+        RegionState region = _regions[r];
+        int owner = region.Owner;
+        if (owner < 0 || region.Recruits < MilitiaMinimum)
+        {
+            return;
+        }
+
+        bool intruder = false;
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (!army.IsAlive || army.Node != r)
+            {
+                continue;
+            }
+
+            if (army.Faction == owner)
+            {
+                return;
+            }
+
+            if (army.State == ArmyState.Idle && army.GraceTicks == 0 && army.Strength >= MinCaptureStrength && AreHostile(army.Faction, owner))
+            {
+                intruder = true;
+            }
+        }
+
+        if (!intruder)
+        {
+            return;
+        }
+
+        ContentId culture = _factions[owner].Culture;
+        IReadOnlyList<UnitType> units = _content.UnitsOf(culture);
+        UnitType? infantry = units.FirstOrDefault(u => u.Role == UnitRole.Infantry);
+        UnitType? spear = units.FirstOrDefault(u => u.Role == UnitRole.Spear);
+        var squads = new List<ArmySquad>();
+        int men = region.Recruits;
+        if (infantry is not null && spear is not null)
+        {
+            int spears = men * 2 / 5;
+            squads.Add(new ArmySquad(infantry.Id, men - spears));
+            if (spears > 0)
+            {
+                squads.Add(new ArmySquad(spear.Id, spears));
+            }
+        }
+        else
+        {
+            UnitType? unit = infantry ?? spear ?? units.FirstOrDefault();
+            if (unit is null)
+            {
+                return;
+            }
+
+            squads.Add(new ArmySquad(unit.Id, men));
+        }
+
+        var militia = new Army(_nextArmyId++, owner, culture, squads)
+        {
+            Node = r,
+            EdgeFrom = r,
+            Food = Fix64.FromInt(MaxFoodDays),
+            Morale = StartingMorale,
+            Militia = true,
+        };
+        _armies.Add(militia);
+        region.Recruits = 0;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MilitiaRaised, r, militia.Id, -1, owner));
+    }
+
+    public int CaptureTicksRequired(int region) => Math.Max(1, _regionData[region].City.Walls) * CaptureHoursPerWall * TicksPerHour;
 
     private void ApplySurvivors(Army army, IReadOnlyList<int> survivors)
     {

@@ -1,0 +1,36 @@
+{
+  "id": "core:region/kurosaki",
+  "names": {
+    "ko": "쿠로사키",
+    "en": "Kurosaki"
+  },
+  "description": {
+    "ko": "검은 바위의 곶. 검은 돛 해적의 뿌리가 된 곳이라 지금도 밤에 등불을 켜지 않는다.",
+    "en": "Cape of black rock, birthplace of the Black Sail pirates; to this day no lamp is lit there at night."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "coast",
+  "position": {
+    "x": 450,
+    "y": 215
+  },
+  "city": {
+    "names": {
+      "ko": "쿠로사키",
+      "en": "Kurosaki"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/fujigama"
+    },
+    {
+      "region": "core:region/gamaseom"
+    },
+    {
+      "region": "core:region/hanahara"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "core:region/tarapura",
+  "names": {
+    "ko": "타라푸라",
+    "en": "Tarapura"
+  },
+  "description": {
+    "ko": "큰 강가의 연합왕국 수도. 수레바퀴 사원이 서 있고 왕들의 회의가 열린다.",
+    "en": "Capital of the united kingdoms on the great river, seat of the Wheel Temple and the kings' council."
+  },
+  "culture": "core:culture/mahadipa",
+  "terrain": "river",
+  "position": {
+    "x": 245,
+    "y": 285
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "타라푸라",
+      "en": "Tarapura"
+    },
+    "walls": 3
+  },
+  "food": 110,
+  "neighbours": [
+    {
+      "region": "core:region/chandrapura"
+    },
+    {
+      "region": "core:region/kalatirtha",
+      "road": true
+    },
+    {
+      "region": "core:region/nagagar",
+      "road": true
+    },
+    {
+      "region": "core:region/shakadvipa"
+    },
+    {
+      "region": "core:region/suryanagara"
+    }
+  ]
+}

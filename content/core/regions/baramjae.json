@@ -11,8 +11,8 @@
   "culture": "core:culture/hanmoe",
   "terrain": "mountain",
   "position": {
-    "x": 170,
-    "y": 60
+    "x": 360,
+    "y": 130
   },
   "capital": true,
   "city": {
@@ -24,6 +24,9 @@
   },
   "food": 90,
   "neighbours": [
+    {
+      "region": "core:region/beomgol"
+    },
     {
       "region": "core:region/dolgol"
     },

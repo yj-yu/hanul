@@ -11,8 +11,8 @@
   "culture": "core:culture/hanmoe",
   "terrain": "mountain",
   "position": {
-    "x": 175,
-    "y": 20
+    "x": 365,
+    "y": 90
   },
   "city": {
     "names": {
@@ -28,6 +28,9 @@
     },
     {
       "region": "core:region/dolgol"
+    },
+    {
+      "region": "core:region/nunsuri"
     }
   ]
 }

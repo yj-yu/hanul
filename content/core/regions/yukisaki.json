@@ -1,0 +1,30 @@
+{
+  "id": "core:region/yukisaki",
+  "names": {
+    "ko": "유키사키",
+    "en": "Yukisaki"
+  },
+  "description": {
+    "ko": "북쪽 끝의 눈 덮인 곶. 어부와 유배된 검객이 사는 거친 땅이다.",
+    "en": "Snow-covered cape at the northern tip, a hard land of fishermen and exiled swordsmen."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "coast",
+  "position": {
+    "x": 490,
+    "y": 70
+  },
+  "city": {
+    "names": {
+      "ko": "유키사키",
+      "en": "Yukisaki"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/asashima"
+    }
+  ]
+}

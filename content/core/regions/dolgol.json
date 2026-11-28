@@ -11,8 +11,8 @@
   "culture": "core:culture/hanmoe",
   "terrain": "hills",
   "position": {
-    "x": 135,
-    "y": 45
+    "x": 325,
+    "y": 115
   },
   "city": {
     "names": {
@@ -31,6 +31,9 @@
     },
     {
       "region": "core:region/huinmoe"
+    },
+    {
+      "region": "core:region/nunsuri"
     },
     {
       "region": "core:region/solbeol"

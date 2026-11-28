@@ -1,0 +1,39 @@
+{
+  "id": "core:region/wolf_hill",
+  "names": {
+    "ko": "늑대 언덕",
+    "en": "Wolf Hill"
+  },
+  "description": {
+    "ko": "늑대부의 고향 언덕. 천원 장성이 보이는 곳이라 척후가 늘 오간다.",
+    "en": "Home hill of the Wolf clan, within sight of the Cheonwon wall, where scouts come and go."
+  },
+  "culture": "core:culture/jargai",
+  "terrain": "steppe",
+  "position": {
+    "x": 245,
+    "y": 75
+  },
+  "city": {
+    "names": {
+      "ko": "늑대 언덕",
+      "en": "Wolf Hill"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "neighbours": [
+    {
+      "region": "core:region/cheonghahyeon"
+    },
+    {
+      "region": "core:region/ice_river"
+    },
+    {
+      "region": "core:region/pyeongyangjin"
+    },
+    {
+      "region": "core:region/sky_lake"
+    }
+  ]
+}

@@ -16,12 +16,14 @@ const schemas = {
   culture: readJson(path.join(schemaDir, "culture.schema.json")),
   unit: readJson(path.join(schemaDir, "unit.schema.json")),
   region: readJson(path.join(schemaDir, "region.schema.json")),
+  scenario: readJson(path.join(schemaDir, "scenario.schema.json")),
 };
 
 const errors = [];
 const cultures = new Map();
 const units = new Map();
 const regions = new Map();
+const scenarios = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -60,6 +62,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (regions.has(region.id)) errors.push(`${file}: duplicate region id ${region.id}`);
     regions.set(region.id, { file, region });
   }
+  for (const file of listJson(path.join(dir, "scenarios"))) {
+    const scenario = validateFile(file, schemas.scenario);
+    if (!scenario) continue;
+    checkId(file, scenario.id, ns, "scenario");
+    if (scenarios.has(scenario.id)) errors.push(`${file}: duplicate scenario id ${scenario.id}`);
+    scenarios.set(scenario.id, { file, scenario });
+  }
 }
 
 // Cross-references: units point at existing cultures and cultures list existing units.
@@ -92,12 +101,31 @@ for (const [id, { file, region }] of regions) {
   }
 }
 
+// Scenarios: every listed region and culture exists, nothing is listed twice, and each faction has a capital in play.
+for (const [id, { file, scenario }] of scenarios) {
+  const inPlay = scenario.regions ?? [...regions.keys()];
+  const seen = new Set();
+  for (const regionId of inPlay) {
+    if (seen.has(regionId)) errors.push(`${file}: scenario ${id} lists region ${regionId} twice`);
+    seen.add(regionId);
+    if (!regions.has(regionId)) errors.push(`${file}: scenario ${id} lists unknown region ${regionId}`);
+  }
+  const factions = scenario.factions ?? [];
+  for (const cultureId of factions) {
+    if (!cultures.has(cultureId)) errors.push(`${file}: scenario ${id} lists unknown culture ${cultureId}`);
+    else if (!inPlay.some((r) => regions.has(r) && regions.get(r).region.capital && regions.get(r).region.culture === cultureId)) {
+      errors.push(`${file}: scenario ${id} fields ${cultureId}, which holds no capital among its regions`);
+    }
+  }
+  if (new Set(factions).size !== factions.length) errors.push(`${file}: scenario ${id} lists a culture twice`);
+}
+
 if (errors.length > 0) {
   console.error(`content-check: ${errors.length} problem(s) in ${fileCount} file(s)`);
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

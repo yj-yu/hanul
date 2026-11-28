@@ -1,0 +1,27 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>
+/// A campaign to start, loaded from <c>content/&lt;pack&gt;/scenarios/</c>: which regions are in play, which cultures
+/// take the field as factions and how many armies each begins with. Null lists mean "all": every region of the
+/// content, or every culture that holds a capital among the regions.
+/// </summary>
+public sealed record Scenario
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    /// <summary>Regions in play, or null for the whole map; links to regions outside the list are ignored.</summary>
+    public IReadOnlyList<ContentId>? Regions { get; init; }
+
+    /// <summary>Cultures that take the field in faction order, or null for every culture with a capital in play.</summary>
+    public IReadOnlyList<ContentId>? Factions { get; init; }
+
+    /// <summary>Half-strength armies each faction starts with at its first frontier regions, besides the full army at its capital.</summary>
+    public int FrontierArmies { get; init; } = 2;
+
+    /// <summary>Share of each region's recruit cap standing ready when the war starts, in percent.</summary>
+    public int Levy { get; init; }
+}

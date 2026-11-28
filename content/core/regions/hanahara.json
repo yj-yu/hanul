@@ -1,0 +1,39 @@
+{
+  "id": "core:region/hanahara",
+  "names": {
+    "ko": "하나하라",
+    "en": "Hanahara"
+  },
+  "description": {
+    "ko": "열도에서 가장 넓은 들. 쌀과 비단이 나고, 섬주들의 영지 다툼이 늘 여기서 시작된다.",
+    "en": "The widest fields in the isles, giving rice and silk; the island lords' quarrels over land always begin here."
+  },
+  "culture": "core:culture/amanagi",
+  "terrain": "plain",
+  "position": {
+    "x": 470,
+    "y": 170
+  },
+  "city": {
+    "names": {
+      "ko": "하나하라",
+      "en": "Hanahara"
+    },
+    "walls": 1
+  },
+  "food": 80,
+  "neighbours": [
+    {
+      "region": "core:region/fujigama"
+    },
+    {
+      "region": "core:region/iwaminato"
+    },
+    {
+      "region": "core:region/kasumino"
+    },
+    {
+      "region": "core:region/kurosaki"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "core:region/greenford",
+  "names": {
+    "ko": "그린포드",
+    "en": "Greenford"
+  },
+  "description": {
+    "ko": "강을 건너는 푸른 여울의 자유도시. 창병과 돈을 낸다.",
+    "en": "Free city at the green ford over the river, paying the crown in pikes and coin."
+  },
+  "culture": "core:culture/eldmark",
+  "terrain": "river",
+  "position": {
+    "x": 80,
+    "y": 140
+  },
+  "city": {
+    "names": {
+      "ko": "그린포드",
+      "en": "Greenford"
+    },
+    "walls": 2
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/bergenburg"
+    },
+    {
+      "region": "core:region/hartmark",
+      "road": true
+    },
+    {
+      "region": "core:region/loengard",
+      "road": true
+    },
+    {
+      "region": "core:region/ridbruck"
+    }
+  ]
+}

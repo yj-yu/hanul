@@ -11,8 +11,8 @@
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 75,
-    "y": 70
+    "x": 265,
+    "y": 140
   },
   "city": {
     "names": {
@@ -34,6 +34,9 @@
     {
       "region": "core:region/taegyeong",
       "road": true
+    },
+    {
+      "region": "core:region/yeonghahyeon"
     }
   ]
 }
