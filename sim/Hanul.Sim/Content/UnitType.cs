@@ -92,4 +92,53 @@ public sealed record UnitType
     public required SpriteKit Sprite { get; init; }
 
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
+
+    private UnitTraits? _traits;
+
+    /// <summary>The tags the battle rules act on, parsed once; tags the rules do not know stay in <see cref="Tags"/> for packs and tools.</summary>
+    [JsonIgnore]
+    public UnitTraits Traits => _traits ??= UnitTraitNames.Parse(Tags);
+}
+
+/// <summary>Unit tags with a meaning in battle. Pikes (<see cref="AntiCavalry"/>) hurt <see cref="Mounted"/> soldiers and blunt their charge; <see cref="ArmorPiercing"/> shots ignore defence.</summary>
+[Flags]
+public enum UnitTraits
+{
+    None = 0,
+    Melee = 1,
+    Ranged = 2,
+    Mounted = 4,
+    AntiCavalry = 8,
+    ArmorPiercing = 16,
+    Elite = 32,
+    Levy = 64,
+    Elephant = 128,
+}
+
+/// <summary>The content spelling of each <see cref="UnitTraits"/> flag.</summary>
+public static class UnitTraitNames
+{
+    /// <summary>Folds the tags of a unit into flags, ignoring tags the battle rules do not know.</summary>
+    public static UnitTraits Parse(IEnumerable<string> tags)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        UnitTraits traits = UnitTraits.None;
+        foreach (string tag in tags)
+        {
+            traits |= tag switch
+            {
+                "melee" => UnitTraits.Melee,
+                "ranged" => UnitTraits.Ranged,
+                "mounted" => UnitTraits.Mounted,
+                "anti_cavalry" => UnitTraits.AntiCavalry,
+                "armor_piercing" => UnitTraits.ArmorPiercing,
+                "elite" => UnitTraits.Elite,
+                "levy" => UnitTraits.Levy,
+                "elephant" => UnitTraits.Elephant,
+                _ => UnitTraits.None,
+            };
+        }
+
+        return traits;
+    }
 }

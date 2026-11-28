@@ -45,6 +45,9 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 RoutSpeedMultiplier = Fix64.FromFraction(3, 2);
     private static readonly Fix64 FleeSearchRadius = Fix64.FromInt(12);
     private static readonly Fix64 TrampleRadius = Fix64.FromFraction(4, 5);
+
+    /// <summary>Extra damage a pike (anti-cavalry) soldier deals to a mounted one, horse or elephant.</summary>
+    internal const int AntiCavalryBonus = 4;
     private static readonly Fix64 PanicRadius = Fix64.FromInt(12);
     private static readonly Fix64 PanicRadiusSquared = PanicRadius * PanicRadius;
     private static readonly Fix64 PanicPenalty = Fix64.FromInt(6);
@@ -1189,15 +1192,44 @@ public sealed class BattleWorld : SimWorld
     private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
-        int damage = unit.Stats.Attack - targetUnit.Stats.Defense / 2 + Random.NextInt(0, 4);
-        if (unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks)
-        {
-            damage += unit.Stats.Charge;
-        }
-
-        _pendingHits.Add(new PendingHit(target.Id, System.Math.Max(1, damage), TargetIsGeneral: false, SourceGeneralId: -1));
+        bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks;
+        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4));
+        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
+    }
+
+    /// <summary>
+    /// Damage of one melee blow between soldiers: attack less half the defence plus the roll, the charge bonus when the
+    /// attacker is charging (halved into a pike wall), and the pike bonus when an anti-cavalry soldier hits a mount.
+    /// </summary>
+    internal static int MeleeDamage(UnitType attacker, UnitType target, bool charging, int roll)
+    {
+        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll;
+        if (charging)
+        {
+            int charge = attacker.Stats.Charge;
+            if ((target.Traits & UnitTraits.AntiCavalry) != 0)
+            {
+                charge /= 2;
+            }
+
+            damage += charge;
+        }
+
+        if ((attacker.Traits & UnitTraits.AntiCavalry) != 0 && (target.Traits & UnitTraits.Mounted) != 0)
+        {
+            damage += AntiCavalryBonus;
+        }
+
+        return System.Math.Max(1, damage);
+    }
+
+    /// <summary>Damage of an arrow that lands: attack plus the roll, less half the defence unless the shooter pierces armour.</summary>
+    internal static int ShotDamage(UnitType shooter, UnitType target, int roll)
+    {
+        int defence = (shooter.Traits & UnitTraits.ArmorPiercing) != 0 ? 0 : target.Stats.Defense / 2;
+        return System.Math.Max(1, shooter.Stats.Attack - defence + roll);
     }
 
     private void Fire(ref Soldier shooter, FixVec2 targetPosition, UnitType unit)
@@ -1238,7 +1270,7 @@ public sealed class BattleWorld : SimWorld
             int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius, current: true);
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared && Random.Chance(HitChance))
             {
-                int damage = System.Math.Max(1, p.Attack - _unitTypes[_soldiers[victim].UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 4));
+                int damage = ShotDamage(_unitTypes[_soldiers[p.ShooterId].UnitIndex], _unitTypes[_soldiers[victim].UnitIndex], Random.NextInt(0, 4));
                 _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1));
             }
         }

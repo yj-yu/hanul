@@ -11,12 +11,12 @@
     "en": "Escorts of the long road on camels: slower than horse, but tall and heavy, with a weighty downward lance charge."
   },
   "stats": {
-    "hp": 180,
+    "hp": 195,
     "attack": 12,
     "defense": 5,
     "speed": "2.6",
     "range": "1.4",
-    "morale": 70,
+    "morale": 75,
     "cost": 115,
     "upkeep": 5,
     "charge": 7

@@ -59,7 +59,11 @@
       },
       "description": "Layer part names resolved against the culture's sprite kit; palette comes from the culture."
     },
-    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9_]+$" } }
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+      "description": "Free-form, but the battle rules act on these: anti_cavalry (extra damage to mounted soldiers, and charges into the unit lose half their bonus), mounted (takes that damage), armor_piercing (shots ignore the target's defence). melee, ranged, elite, levy and elephant are descriptive for now."
+    }
   },
   "$defs": {
     "localized": {
