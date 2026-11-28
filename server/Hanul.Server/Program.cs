@@ -45,11 +45,17 @@ catch (Exception ex) when (ex is IOException or ContentException)
 if (options.HeadlessTicks > 0)
 {
     var stopwatch = Stopwatch.StartNew();
-    HeadlessResult result = HeadlessBattle.Run(content, options.Seed, options.HeadlessTicks, options.Scale);
+    HeadlessResult result = HeadlessBattle.Run(
+        content,
+        options.Seed,
+        options.HeadlessTicks,
+        ContentId.Parse(options.LeftCulture),
+        ContentId.Parse(options.RightCulture),
+        options.Scale);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} alive={result.AliveLeft}/{result.AliveRight} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }

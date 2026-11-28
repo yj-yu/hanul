@@ -41,8 +41,11 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 FleeSearchRadius = Fix64.FromInt(12);
     private static readonly Fix64 PanicRadius = Fix64.FromInt(12);
     private static readonly Fix64 PanicRadiusSquared = PanicRadius * PanicRadius;
-    private static readonly Fix64 PanicPenalty = Fix64.FromInt(8);
+    private static readonly Fix64 PanicPenalty = Fix64.FromInt(6);
     private static readonly Fix64 PressurePenalty = Fix64.FromInt(2);
+    private static readonly Fix64 StrainPenalty = Fix64.One;
+    private static readonly Fix64 RallyRecovery = Fix64.FromInt(3);
+    private static readonly Fix64 GeneralRallyBonus = Fix64.FromInt(2);
     private static readonly Fix64 GeneralAuraRadiusSquared = Fix64.FromInt(64);
     private static readonly Fix64 GeneralDeathRadiusSquared = Fix64.FromInt(400);
     private static readonly Fix64 GeneralDeathPenalty = Fix64.FromInt(25);
@@ -54,7 +57,7 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 DashCost = Fix64.FromInt(20);
     private static readonly Fix64 SwingCost = Fix64.FromInt(5);
 
-    private const long CasualtyMoraleScale = 160;
+    private const long CasualtyMoraleScale = 100;
 
     public const int SwingCooldownTicks = 12;
     public const int DashDurationTicks = 6;
@@ -67,11 +70,13 @@ public sealed class BattleWorld : SimWorld
     private readonly Fix64 _fieldMax;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
+    private readonly List<PendingHit> _pendingHits = new(1024);
     private Soldier[] _soldiers;
     private Squad[] _squads;
     private General[] _generals;
     private List<Projectile> _projectiles = new();
     private int _winner = -1;
+    private int _endTick = -1;
 
     private BattleWorld(BattleSetup setup, UnitType[] unitTypes, Soldier[] soldiers, Squad[] squads, General[] generals)
         : base(setup.Seed)
@@ -105,6 +110,9 @@ public sealed class BattleWorld : SimWorld
 
     public bool IsOver => _winner >= 0;
 
+    /// <summary>Tick during which the battle was decided, or -1 while it is still running.</summary>
+    public int EndTick => _endTick;
+
     public UnitType UnitTypeAt(int unitIndex) => _unitTypes[unitIndex];
 
     public UnitType UnitTypeOf(in Soldier soldier) => _unitTypes[soldier.UnitIndex];
@@ -127,6 +135,21 @@ public sealed class BattleWorld : SimWorld
         }
 
         return count;
+    }
+
+    /// <summary>True while the side has a squad in the fight or a routing squad strong enough to rally.</summary>
+    public bool CanStillFight(int side)
+    {
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            Squad squad = _squads[i];
+            if (squad.Side == side && (squad.IsFighting || CanRally(squad)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public int FightingSquadCount(int side)
@@ -271,6 +294,7 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.SoldierCount);
             hasher.Add(q.Alive);
             hasher.Add(q.AliveAtLastCheck);
+            hasher.Add(q.Rallies);
             hasher.Add((byte)q.Order);
             hasher.Add(q.TargetPosition);
             hasher.Add(q.TargetSquadId);
@@ -342,6 +366,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         hasher.Add(_winner);
+        hasher.Add(_endTick);
     }
 
     public override void Save(SimWriter writer)
@@ -367,6 +392,7 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.SoldierCount);
             writer.WriteInt32(q.Alive);
             writer.WriteInt32(q.AliveAtLastCheck);
+            writer.WriteInt32(q.Rallies);
             writer.WriteByte((byte)q.Order);
             writer.WriteFixVec2(q.TargetPosition);
             writer.WriteInt32(q.TargetSquadId);
@@ -438,6 +464,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         writer.WriteInt32(_winner);
+        writer.WriteInt32(_endTick);
     }
 
     public override void Load(SimReader reader)
@@ -485,6 +512,7 @@ public sealed class BattleWorld : SimWorld
             };
             q.Alive = reader.ReadInt32();
             q.AliveAtLastCheck = reader.ReadInt32();
+            q.Rallies = reader.ReadInt32();
             q.Order = (SquadOrderKind)reader.ReadByte();
             q.TargetPosition = reader.ReadFixVec2();
             q.TargetSquadId = reader.ReadInt32();
@@ -573,6 +601,7 @@ public sealed class BattleWorld : SimWorld
         _soldiers = soldiers;
         _projectiles = projectiles;
         _winner = reader.ReadInt32();
+        _endTick = reader.ReadInt32();
     }
 
     protected override void Apply(SimCommand command)
@@ -631,17 +660,34 @@ public sealed class BattleWorld : SimWorld
             UpdateSquad(_squads[i]);
         }
 
-        for (int i = 0; i < _generals.Length; i++)
+        // Whoever acts first in a tick lands the first blow, so the sides take turns going first.
+        int firstSide = Tick & 1;
+        for (int pass = 0; pass < 2; pass++)
         {
-            UpdateGeneral(_generals[i]);
+            int side = pass == 0 ? firstSide : 1 - firstSide;
+            for (int i = 0; i < _generals.Length; i++)
+            {
+                if (_generals[i].Side == side)
+                {
+                    UpdateGeneral(_generals[i]);
+                }
+            }
         }
 
-        for (int i = 0; i < _soldiers.Length; i++)
+        for (int pass = 0; pass < 2; pass++)
         {
-            UpdateSoldier(i);
+            int side = pass == 0 ? firstSide : 1 - firstSide;
+            for (int i = 0; i < _soldiers.Length; i++)
+            {
+                if (_soldiers[i].Side == side)
+                {
+                    UpdateSoldier(i);
+                }
+            }
         }
 
         UpdateProjectiles();
+        ApplyPendingHits();
 
         if ((Tick + 1) % MoraleCheckInterval == 0)
         {
@@ -769,10 +815,12 @@ public sealed class BattleWorld : SimWorld
         return NearestEnemySquad(squad);
     }
 
+    /// <summary>Nearest enemy squad still in the fight; routing squads are only chased once none is left.</summary>
     private Squad? NearestEnemySquad(Squad squad)
     {
         Squad? best = null;
         Fix64 bestDistance = Fix64.MaxValue;
+        bool bestFighting = false;
         for (int i = 0; i < _squads.Length; i++)
         {
             Squad other = _squads[i];
@@ -781,11 +829,18 @@ public sealed class BattleWorld : SimWorld
                 continue;
             }
 
+            bool fighting = other.IsFighting;
+            if (bestFighting && !fighting)
+            {
+                continue;
+            }
+
             Fix64 d = FixVec2.DistanceSquared(squad.Anchor, other.Anchor);
-            if (d < bestDistance)
+            if (d < bestDistance || (fighting && !bestFighting))
             {
                 bestDistance = d;
                 best = other;
+                bestFighting = fighting;
             }
         }
 
@@ -856,7 +911,7 @@ public sealed class BattleWorld : SimWorld
             {
                 if (s.Cooldown == 0)
                 {
-                    Strike(ref s, ref target, unit);
+                    Strike(ref s, in target, unit);
                 }
 
                 acted = true;
@@ -932,7 +987,7 @@ public sealed class BattleWorld : SimWorld
         s.Position += push;
     }
 
-    private void Strike(ref Soldier attacker, ref Soldier target, UnitType unit)
+    private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
         int damage = unit.Stats.Attack - targetUnit.Stats.Defense / 2 + Random.NextInt(0, 4);
@@ -941,14 +996,9 @@ public sealed class BattleWorld : SimWorld
             damage += unit.Stats.Charge;
         }
 
-        damage = System.Math.Max(1, damage);
-        target.Hp -= damage;
+        _pendingHits.Add(new PendingHit(target.Id, System.Math.Max(1, damage), TargetIsGeneral: false, SourceGeneralId: -1));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
-        if (target.Hp <= 0)
-        {
-            Kill(ref target);
-        }
     }
 
     private void Fire(ref Soldier shooter, in Soldier target, UnitType unit)
@@ -989,13 +1039,8 @@ public sealed class BattleWorld : SimWorld
             int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius);
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared && Random.Chance(HitChance))
             {
-                ref Soldier target = ref _soldiers[victim];
-                int damage = System.Math.Max(1, p.Attack - _unitTypes[target.UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 4));
-                target.Hp -= damage;
-                if (target.Hp <= 0)
-                {
-                    Kill(ref target);
-                }
+                int damage = System.Math.Max(1, p.Attack - _unitTypes[_soldiers[victim].UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 4));
+                _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1));
             }
         }
 
@@ -1011,7 +1056,9 @@ public sealed class BattleWorld : SimWorld
             away = s.Side == 0 ? -FixVec2.UnitX : FixVec2.UnitX;
         }
 
-        s.Position += away.Normalized() * (unit.Stats.SpeedPerTick * RoutSpeedMultiplier);
+        // Sprint while the enemy is close; jog towards friendly ground once clear, so a rally can catch up.
+        Fix64 speed = enemy < 0 ? unit.Stats.SpeedPerTick : unit.Stats.SpeedPerTick * RoutSpeedMultiplier;
+        s.Position += away.Normalized() * speed;
         if (s.Position.X <= Fix64.Zero || s.Position.X >= _fieldMax || s.Position.Y <= Fix64.Zero || s.Position.Y >= _fieldMax)
         {
             s.Position = ClampToField(s.Position);
@@ -1041,34 +1088,49 @@ public sealed class BattleWorld : SimWorld
         for (int i = 0; i < _squads.Length; i++)
         {
             Squad squad = _squads[i];
+            if (squad.State == SquadState.Routing)
+            {
+                UpdateRoutingMorale(squad);
+                continue;
+            }
+
             if (!squad.IsFighting)
             {
                 continue;
             }
 
             UnitType unit = _unitTypes[squad.UnitIndex];
+            Fix64 maxMorale = Fix64.FromInt(unit.Stats.Morale);
             int lost = squad.AliveAtLastCheck - squad.Alive;
             squad.AliveAtLastCheck = squad.Alive;
             if (lost > 0)
             {
-                // Losing a quarter of the squad costs roughly 40 morale: units break long before they are wiped out.
-                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, squad.SoldierCount);
+                // Losses weigh against the men still standing, so a shrinking squad breaks sooner.
+                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, System.Math.Max(1, squad.Alive));
             }
-            else
+
+            // Steady recovery; faster when nobody fell and when the general is close.
+            squad.Morale += Fix64.One;
+            if (lost == 0)
             {
-                squad.Morale = Fix64.Min(squad.Morale + Fix64.One, Fix64.FromInt(unit.Stats.Morale));
+                squad.Morale += Fix64.One;
             }
 
             if (HasOwnGeneralNear(squad))
             {
-                squad.Morale = Fix64.Min(squad.Morale + Fix64.One, Fix64.FromInt(unit.Stats.Morale));
+                squad.Morale += Fix64.One;
             }
 
             if (squad.Alive * 4 < squad.SoldierCount)
             {
                 squad.Morale -= PressurePenalty;
             }
+            else if (squad.Alive * 2 < squad.SoldierCount)
+            {
+                squad.Morale -= StrainPenalty;
+            }
 
+            squad.Morale = Fix64.Clamp(squad.Morale, Fix64.Zero, maxMorale);
             if (squad.Morale < RoutMorale)
             {
                 Rout(squad);
@@ -1076,6 +1138,77 @@ public sealed class BattleWorld : SimWorld
             else
             {
                 squad.State = squad.Morale < WaverMorale ? SquadState.Wavering : SquadState.Steady;
+            }
+        }
+    }
+
+    /// <summary>A routing squad that gets clear of the enemy recovers and, once it is calm enough, rallies.</summary>
+    private void UpdateRoutingMorale(Squad squad)
+    {
+        // Pursuers chase where the men actually are, not where the squad broke.
+        squad.Anchor = Centroid(squad);
+        if (!CanRally(squad) || NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius) >= 0)
+        {
+            return;
+        }
+
+        squad.Morale += RallyRecovery;
+        if (HasOwnGeneralNear(squad))
+        {
+            squad.Morale += GeneralRallyBonus;
+        }
+
+        if (squad.Morale >= WaverMorale)
+        {
+            Rally(squad);
+        }
+    }
+
+    private static bool CanRally(Squad squad) =>
+        squad.State == SquadState.Routing && squad.Rallies < Squad.MaxRallies && squad.Alive * 4 >= squad.SoldierCount;
+
+    private FixVec2 Centroid(Squad squad)
+    {
+        FixVec2 sum = FixVec2.Zero;
+        int count = 0;
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            if (_soldiers[i].IsAlive)
+            {
+                sum += _soldiers[i].Position;
+                count++;
+            }
+        }
+
+        return count == 0 ? squad.Anchor : sum / count;
+    }
+
+    private void Rally(Squad squad)
+    {
+        squad.Rallies++;
+        squad.State = SquadState.Wavering;
+        squad.Order = SquadOrderKind.Hold;
+        squad.TargetSquadId = -1;
+        squad.AliveAtLastCheck = squad.Alive;
+        Squad? threat = NearestEnemySquad(squad);
+        if (threat is not null)
+        {
+            FixVec2 toward = threat.Anchor - squad.Anchor;
+            if (!toward.IsZero)
+            {
+                squad.Facing = toward.Angle();
+                squad.RefreshFacing();
+            }
+        }
+
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            if (_soldiers[i].State == SoldierState.Routing)
+            {
+                _soldiers[i].State = SoldierState.Fighting;
+                _soldiers[i].TargetId = -1;
             }
         }
     }
@@ -1106,11 +1239,12 @@ public sealed class BattleWorld : SimWorld
 
     private void CheckWinner()
     {
-        int left = FightingSquadCount(0);
-        int right = FightingSquadCount(1);
-        if (left == 0 || right == 0)
+        bool left = CanStillFight(0);
+        bool right = CanStillFight(1);
+        if (!left || !right)
         {
-            _winner = left == 0 && right == 0 ? DrawWinner : left == 0 ? 1 : 0;
+            _winner = !left && !right ? DrawWinner : !left ? 1 : 0;
+            _endTick = Tick;
         }
     }
 
@@ -1225,7 +1359,7 @@ public sealed class BattleWorld : SimWorld
         int hits = 0;
         for (int k = 0; k < _queryBuffer.Count && hits < MaxSwingTargets; k++)
         {
-            ref Soldier target = ref _soldiers[_queryBuffer[k]];
+            ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
             if (target.Side == g.Side || !target.IsAlive)
             {
                 continue;
@@ -1244,13 +1378,8 @@ public sealed class BattleWorld : SimWorld
             }
 
             int damage = System.Math.Max(1, g.Stats.Attack - _unitTypes[target.UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 6));
-            target.Hp -= damage;
+            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id));
             hits++;
-            if (target.Hp <= 0)
-            {
-                Kill(ref target);
-                g.Kills++;
-            }
         }
     }
 
@@ -1267,15 +1396,59 @@ public sealed class BattleWorld : SimWorld
             damage = (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt();
         }
 
-        damage = System.Math.Max(1, damage);
-        target.Hp -= damage;
+        _pendingHits.Add(new PendingHit(target.Id, System.Math.Max(1, damage), TargetIsGeneral: true, SourceGeneralId: -1));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
-        if (target.Hp <= 0)
-        {
-            KillGeneral(target);
-        }
     }
+
+    /// <summary>
+    /// Lands every blow dealt this tick at once. Nobody gets to kill an opponent before that opponent has
+    /// acted, which keeps two equal armies equal whatever order they are updated in.
+    /// </summary>
+    private void ApplyPendingHits()
+    {
+        for (int i = 0; i < _pendingHits.Count; i++)
+        {
+            PendingHit hit = _pendingHits[i];
+            if (hit.TargetIsGeneral)
+            {
+                General g = _generals[hit.TargetId];
+                if (!g.IsAlive)
+                {
+                    continue;
+                }
+
+                g.Hp -= hit.Damage;
+                if (g.Hp <= 0)
+                {
+                    KillGeneral(g);
+                }
+            }
+            else
+            {
+                ref Soldier s = ref _soldiers[hit.TargetId];
+                if (!s.IsAlive)
+                {
+                    continue;
+                }
+
+                s.Hp -= hit.Damage;
+                if (s.Hp <= 0)
+                {
+                    Kill(ref s);
+                    if (hit.SourceGeneralId >= 0)
+                    {
+                        _generals[hit.SourceGeneralId].Kills++;
+                    }
+                }
+            }
+        }
+
+        _pendingHits.Clear();
+    }
+
+    /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId);
 
     private void KillGeneral(General g)
     {

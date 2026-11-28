@@ -11,7 +11,7 @@
     "en": "Dense pike blocks drilled by written formation orders; bonus for holding formation."
   },
   "stats": {
-    "hp": 105,
+    "hp": 170,
     "attack": 10,
     "defense": 7,
     "speed": "1.4",

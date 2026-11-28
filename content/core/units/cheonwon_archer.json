@@ -11,7 +11,7 @@
     "en": "Heavy crossbows carrying written charms; slow to reload but pierce armour."
   },
   "stats": {
-    "hp": 85,
+    "hp": 135,
     "attack": 14,
     "defense": 4,
     "speed": "1.4",
@@ -19,7 +19,7 @@
     "morale": 55,
     "cost": 65,
     "upkeep": 3,
-    "ammo": 20
+    "ammo": 22
   },
   "sprite": {
     "body": "cloth",

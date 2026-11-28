@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
@@ -35,6 +36,9 @@ public partial class BattleScene : Node2D
     private ContentDatabase? _content;
     private Simulation<BattleWorld>? _simulation;
     private BattleAi? _opponent;
+    private BattleAi? _autoPilot;
+    private string? _screenshotPath;
+    private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
     private Label? _help;
@@ -46,10 +50,33 @@ public partial class BattleScene : Node2D
 
     public override void _Ready()
     {
+        ulong seed = (ulong)Time.GetTicksMsec();
+        bool autoplay = false;
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            // Debug switches after "--": e.g. godot --path client -- --autoplay --seed=42 --screenshot=/tmp/shot.png
+            if (arg == "--autoplay")
+            {
+                autoplay = true;
+            }
+            else if (arg.StartsWith("--seed=", StringComparison.Ordinal))
+            {
+                seed = ulong.Parse(arg["--seed=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--screenshot=", StringComparison.Ordinal))
+            {
+                _screenshotPath = arg["--screenshot=".Length..];
+            }
+            else if (arg.StartsWith("--screenshot-tick=", StringComparison.Ordinal))
+            {
+                _screenshotTick = int.Parse(arg["--screenshot-tick=".Length..], CultureInfo.InvariantCulture);
+            }
+        }
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         BattleSetup setup = BattleSetup.Skirmish(
             _content,
-            seed: (ulong)Time.GetTicksMsec(),
+            seed,
             ContentId.Parse("core:culture/hanmoe"),
             ContentId.Parse("core:culture/cheonwon"));
         _simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
@@ -62,6 +89,10 @@ public partial class BattleScene : Node2D
         }
 
         _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
+        if (autoplay)
+        {
+            _autoPilot = new BattleAi(LocalSide, playerId: LocalSide, setup.Seed ^ 0xA1);
+        }
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1), PositionSmoothingEnabled = true, PositionSmoothingSpeed = 8 };
         AddChild(_camera);
@@ -69,12 +100,14 @@ public partial class BattleScene : Node2D
 
         var hudLayer = new CanvasLayer();
         AddChild(hudLayer);
-        _hud = new Label { Position = new Vector2(6, 4) };
+        _hud = new Label { Position = new Vector2(4, 3) };
         _help = new Label
         {
-            Position = new Vector2(6, 300),
-            Text = "WASD move · mouse aim · LMB attack · RMB block · Shift dash\n1-4 select squad · Tab all · G move here · F attack · H hold · R retreat · Z/X/C/V formation",
+            Position = new Vector2(4, 334),
+            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · R 후퇴 · Z/X/C/V 진형",
         };
+        PixelFont.Apply(_hud);
+        PixelFont.Apply(_help, small: true);
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
     }
@@ -89,7 +122,18 @@ public partial class BattleScene : Node2D
         _accumulator += System.Math.Min(delta, 0.25);
         while (_accumulator >= TickSeconds)
         {
-            SubmitGeneralInput();
+            if (_autoPilot is null)
+            {
+                SubmitGeneralInput();
+            }
+            else
+            {
+                foreach (SimCommand command in _autoPilot.Think(World))
+                {
+                    Submit(command);
+                }
+            }
+
             foreach (SimCommand command in _opponent!.Think(World))
             {
                 Submit(command);
@@ -103,11 +147,19 @@ public partial class BattleScene : Node2D
         _camera!.Position = ToPixels(general.Position);
         UpdateHud();
         QueueRedraw();
+
+        if (_screenshotPath is not null && World.Tick >= _screenshotTick)
+        {
+            // The viewport texture holds the previous frame, which is what we want to inspect.
+            Error saved = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+            GD.Print($"screenshot {_screenshotPath} {saved} tick={World.Tick} hash={_simulation.LastHash:x16}");
+            GetTree().Quit();
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (_simulation is null || @event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (_simulation is null || _autoPilot is not null || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }

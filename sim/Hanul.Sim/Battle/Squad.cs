@@ -42,6 +42,11 @@ public sealed class Squad
 
     public int AliveAtLastCheck { get; set; }
 
+    /// <summary>How many times the squad has rallied after routing. After <see cref="MaxRallies"/> it is broken for good.</summary>
+    public int Rallies { get; set; }
+
+    public const int MaxRallies = 1;
+
     public SquadOrderKind Order { get; set; }
 
     public FixVec2 TargetPosition { get; set; }

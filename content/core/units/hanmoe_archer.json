@@ -11,8 +11,8 @@
     "en": "Archers with composite horn bows and hidden arrows; the longest range on the field."
   },
   "stats": {
-    "hp": 80,
-    "attack": 12,
+    "hp": 130,
+    "attack": 13,
     "defense": 3,
     "speed": "1.5",
     "range": "9",

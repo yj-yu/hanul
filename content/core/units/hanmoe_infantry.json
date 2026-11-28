@@ -11,8 +11,8 @@
     "en": "Militia with a short hwando sword and round shield; steady on the defence."
   },
   "stats": {
-    "hp": 100,
-    "attack": 10,
+    "hp": 160,
+    "attack": 11,
     "defense": 6,
     "speed": "1.6",
     "range": "1.2",

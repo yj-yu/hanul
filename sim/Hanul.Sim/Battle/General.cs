@@ -25,7 +25,7 @@ public sealed record GeneralStats
 
     public int Hp { get; init; } = 600;
 
-    public int Attack { get; init; } = 30;
+    public int Attack { get; init; } = 45;
 
     public int Defense { get; init; } = 12;
 
