@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/jargai_infantry",
+  "culture": "core:culture/jargai",
+  "role": "infantry",
+  "names": {
+    "ko": "칸의 검사",
+    "en": "Khan's Swordsmen"
+  },
+  "description": {
+    "ko": "말에서 내린 칸의 전사들. 가볍고 빠르지만 오래 버티는 싸움은 그들의 것이 아니다.",
+    "en": "The khan's warriors on foot: light and quick, but a long stand is not their kind of fight."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 11,
+    "defense": 4,
+    "speed": "1.7",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 45,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "jargai_deel",
+    "helmet": "fur_hat",
+    "weapon": "scimitar",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

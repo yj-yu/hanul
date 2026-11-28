@@ -7,7 +7,8 @@ palette. Parts are plain text grids on a 24x24 canvas, facing right; the client 
 File format: `#` comment lines, optional `@offset x,y` (where the grid's top-left lands on the canvas),
 mount-only `@rider dx,dy` (how far the rider shifts), `@hide-legs` and `@coat #rrggbb` (the colour behind
 `o`/`O`; without it a built-in table by mount name applies), then the rows. A helmet may use `@offset 4,2`
-to rise two rows above the usual head top (tall crests and spires).
+to rise two rows above the usual head top (tall crests and spires). A cape marked `@planted` keeps its place
+when the unit is mounted instead of rising with the rider, for standards planted at the saddle.
 
 | Char | Colour role            | Char | Colour role                 |
 | ---- | ---------------------- | ---- | --------------------------- |

@@ -1,0 +1,132 @@
+{
+  "id": "core:culture/jargai",
+  "names": {
+    "ko": "자르가이 칸국",
+    "en": "Jargai Khanate"
+  },
+  "adjective": {
+    "ko": "자르가이",
+    "en": "Jargai"
+  },
+  "tagline": {
+    "ko": "하늘은 넓고, 말은 지치지 않는다.",
+    "en": "The sky is wide and the horses do not tire."
+  },
+  "palette": {
+    "base": "#4A90C8",
+    "accent1": "#C9372C",
+    "accent2": "#A8743A",
+    "dark": "#1F2A38",
+    "light": "#F4F1E8"
+  },
+  "banner": "falcon",
+  "generalSprite": {
+    "body": "lamellar",
+    "helmet": "spiked_helm_general",
+    "weapon": "scimitar",
+    "cape": "horsetail_standard"
+  },
+  "nameRules": {
+    "given": {
+      "parts": [
+        "바",
+        "르",
+        "추",
+        "간",
+        "테",
+        "무",
+        "게",
+        "치",
+        "올",
+        "가이",
+        "보",
+        "이",
+        "나",
+        "야",
+        "루",
+        "통",
+        "타",
+        "쿠",
+        "진",
+        "체"
+      ],
+      "minParts": 2,
+      "maxParts": 3,
+      "examples": [
+        "바르추",
+        "올가이",
+        "추르간",
+        "테무게",
+        "보르타이"
+      ]
+    },
+    "place": {
+      "parts": [
+        "하늘",
+        "늑대",
+        "흰",
+        "검은",
+        "바람",
+        "얼음",
+        "불",
+        "푸른",
+        "매",
+        "말"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "호수",
+        "언덕",
+        "강",
+        "골",
+        "바위",
+        "무덤"
+      ],
+      "examples": [
+        "하늘호수",
+        "늑대언덕",
+        "얼음강",
+        "불바위",
+        "흰무덤"
+      ]
+    }
+  },
+  "units": [
+    "core:unit/jargai_infantry",
+    "core:unit/jargai_spear",
+    "core:unit/jargai_archer",
+    "core:unit/jargai_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "horsehead fiddle",
+      "throat singing",
+      "frame drum",
+      "jaw harp"
+    ],
+    "meter": "galloping 6/8 over a long drone",
+    "mood": {
+      "ko": "끝없는 풀 위의 긴 노래",
+      "en": "A long song over endless grass"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "흰 펠트 천막과 수레 울타리",
+      "en": "White felt tents inside a ring of wagons"
+    },
+    "roofs": {
+      "ko": "둥근 펠트 지붕, 말털 깃대",
+      "en": "Round felt roofs under horsehair standards"
+    },
+    "landmark": {
+      "ko": "모임불과 마차 제단",
+      "en": "The gathering fire and the wagon altar"
+    },
+    "layout": {
+      "ko": "움직이는 야영지, 칸의 천막을 둘러싼 고리",
+      "en": "A moving camp in rings around the khan's tent"
+    }
+  }
+}

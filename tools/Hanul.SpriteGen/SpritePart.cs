@@ -5,7 +5,7 @@ public sealed class SpritePart
 {
     public const int Canvas = 24;
 
-    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs, Rgba? coat)
+    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs, bool planted, Rgba? coat)
     {
         Name = name;
         Cells = cells;
@@ -14,6 +14,7 @@ public sealed class SpritePart
         RiderDx = riderDx;
         RiderDy = riderDy;
         HideLegs = hideLegs;
+        Planted = planted;
         Coat = coat;
     }
 
@@ -37,6 +38,9 @@ public sealed class SpritePart
     /// <summary>Mounts: whether the rider's legs are left out.</summary>
     public bool HideLegs { get; }
 
+    /// <summary>Capes: drawn at the mount's height instead of shifting with the rider, for standards planted at the saddle.</summary>
+    public bool Planted { get; }
+
     public int Height => Cells.GetLength(0);
 
     public int Width => Cells.GetLength(1);
@@ -50,6 +54,7 @@ public sealed class SpritePart
         int riderDx = 0;
         int riderDy = 0;
         bool hideLegs = false;
+        bool planted = false;
         Rgba? coat = null;
 
         foreach (string rawLine in File.ReadLines(path))
@@ -73,6 +78,9 @@ public sealed class SpritePart
                         break;
                     case "@hide-legs":
                         hideLegs = true;
+                        break;
+                    case "@planted":
+                        planted = true;
                         break;
                     case "@coat":
                         if (words.Length < 2 || words[1].Length != 7 || words[1][0] != '#')
@@ -118,7 +126,7 @@ public sealed class SpritePart
             throw new FormatException($"{path}: part does not fit the {Canvas}x{Canvas} canvas.");
         }
 
-        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs, coat);
+        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs, planted, coat);
     }
 
     private static (int, int) ParsePair(string[] words, string path)

@@ -87,7 +87,15 @@ public static class SpriteComposer
 
         if (kit.Cape is not null)
         {
-            Blit(canvas, parts.Get(kit.Cape), bodyDx, bodyDy, hideLegs);
+            SpritePart cape = parts.Get(kit.Cape);
+            if (cape.Planted)
+            {
+                Blit(canvas, cape, lunge, bob, hideLegs);
+            }
+            else
+            {
+                Blit(canvas, cape, bodyDx, bodyDy, hideLegs);
+            }
         }
 
         if (mount is not null)

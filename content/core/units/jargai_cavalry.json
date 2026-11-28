@@ -1,0 +1,36 @@
+{
+  "id": "core:unit/jargai_cavalry",
+  "culture": "core:culture/jargai",
+  "role": "cavalry",
+  "names": {
+    "ko": "칸의 갑옷기병",
+    "en": "Khan's Armoured Riders"
+  },
+  "description": {
+    "ko": "칸의 친위. 찰갑을 두른 기병이 말털 깃대 아래 모여 기마 궁수가 흔들어 놓은 적을 꿰뚫는다.",
+    "en": "The khan's own guard: lamellar-clad riders who gather under the horsehair standard and break what the horse archers have shaken."
+  },
+  "stats": {
+    "hp": 190,
+    "attack": 12,
+    "defense": 6,
+    "speed": "3.0",
+    "range": "1.5",
+    "morale": 70,
+    "cost": 125,
+    "upkeep": 5,
+    "charge": 8
+  },
+  "sprite": {
+    "body": "lamellar",
+    "helmet": "spiked_helm",
+    "weapon": "lance",
+    "mount": "steppe_horse",
+    "cape": "horsetail_standard"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "elite"
+  ]
+}

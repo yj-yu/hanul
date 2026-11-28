@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/jargai_archer",
+  "culture": "core:culture/jargai",
+  "role": "archer",
+  "names": {
+    "ko": "자르가이 기마 궁수",
+    "en": "Jargai Horse Archers"
+  },
+  "description": {
+    "ko": "칸국의 근간. 지치지 않는 초원 말 위에서 닿지 않는 거리를 지키며 쏘고, 쫓아오면 물러난다.",
+    "en": "The backbone of the khanate: on tireless steppe horses they keep the distance, shoot, and fall back when chased."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 13,
+    "defense": 3,
+    "speed": "3.2",
+    "range": "7",
+    "morale": 60,
+    "cost": 85,
+    "upkeep": 4,
+    "ammo": 28,
+    "charge": 3
+  },
+  "sprite": {
+    "body": "jargai_deel",
+    "helmet": "fur_hat",
+    "weapon": "horn_bow",
+    "mount": "steppe_horse"
+  },
+  "tags": [
+    "ranged",
+    "mounted"
+  ]
+}

@@ -1,0 +1,24 @@
+# horsetail_standard: sprite part, see content/core/sprites/README.md for the legend
+# A pole planted beside the saddle, white horsehair under a red knot: the standard of a steppe band.
+@offset 2,0
+@planted
+..kck.
+.klclk
+kllllk
+.kllk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
+..kwk.
