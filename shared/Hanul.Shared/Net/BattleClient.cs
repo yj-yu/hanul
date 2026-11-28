@@ -125,6 +125,13 @@ public sealed class BattleClient : INetEventListener, IDisposable
     private void ApplyTick(TickCommandsMessage message)
     {
         Simulation<BattleWorld> sim = _simulation!;
+        if (_resyncRequestedAtTick >= 0)
+        {
+            // Simulating on while a snapshot is on its way only piles up divergence (and desync counts
+            // that depend on round-trip timing); the snapshot replaces every tick from here anyway.
+            return;
+        }
+
         int tick = sim.World.Tick;
         if (message.Tick < tick)
         {
