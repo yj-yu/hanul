@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.Session;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
@@ -46,6 +47,7 @@ public partial class BattleScene : Node2D
     private int _resultFrames;
     private ulong _seed;
     private bool _autoplay;
+    private bool _autoReturn;
     private string _leftCulture = "core:culture/hanmoe";
     private string _rightCulture = "core:culture/cheonwon";
     private Label? _help;
@@ -74,6 +76,10 @@ public partial class BattleScene : Node2D
             if (arg == "--autoplay")
             {
                 autoplay = true;
+            }
+            else if (arg == "--auto-return")
+            {
+                _autoReturn = true;
             }
             else if (arg.StartsWith("--left=", StringComparison.Ordinal))
             {
@@ -116,7 +122,12 @@ public partial class BattleScene : Node2D
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         _sprites = UnitSprites.Load();
 
-        if (connect is not null)
+        if (CampaignHandoff.Active)
+        {
+            // A battle opened from the campaign map: the player's army is laid out on side 0.
+            _session = new LocalBattleSession(_content, CampaignHandoff.Setup!, autoplay);
+        }
+        else if (connect is not null)
         {
             string[] parts = connect.Split(':');
             int port = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 27015;
@@ -186,6 +197,14 @@ public partial class BattleScene : Node2D
             ShowResult();
         }
 
+        if (_autoReturn && _resultShown && CampaignHandoff.Active && _resultFrames++ > 30)
+        {
+            // Headless check of the whole loop: the field reports back and the map resumes.
+            CampaignHandoff.Finish(World);
+            GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+            return;
+        }
+
         QueueRedraw();
 
         if (_screenshotPath is not null && (World.Tick >= _screenshotTick || (_resultShown && _resultFrames++ > 5)))
@@ -204,6 +223,11 @@ public partial class BattleScene : Node2D
             if (resultKey.Keycode == Key.Escape)
             {
                 GetTree().Quit();
+            }
+            else if (resultKey.Keycode is Key.Enter or Key.KpEnter && CampaignHandoff.Active)
+            {
+                CampaignHandoff.Finish(World);
+                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
             }
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
             {
@@ -633,9 +657,11 @@ public partial class BattleScene : Node2D
     private void ShowResult()
     {
         _resultShown = true;
-        string footer = _session is LocalBattleSession
-            ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
-            : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
+        string footer = CampaignHandoff.Active
+            ? "Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료"
+            : _session is LocalBattleSession
+                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
+                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }

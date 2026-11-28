@@ -19,35 +19,48 @@ public static class CampaignBattles
         return worldSeed ^ ((ulong)battle.Id * 0x9E3779B97F4A7C15UL) ^ ((ulong)battle.Tick << 20);
     }
 
-    /// <summary>Army A fights from the left (side 0), army B from the right (side 1).</summary>
-    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed)
+    /// <summary>
+    /// Army A fights from the left (side 0) and army B from the right (side 1), unless <paramref name="armyBOnLeft"/>
+    /// swaps them so a player whose army is B still commands side 0.
+    /// </summary>
+    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
         Army a = world.ArmyById(battle.ArmyA) ?? throw new ArgumentException($"Army {battle.ArmyA} does not exist.", nameof(battle));
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
-        return BattleSetup.FromArmies(world.Content, seed, a.Culture, Blocks(a), b.Culture, Blocks(b));
+        (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
+        return BattleSetup.FromArmies(world.Content, seed, left.Culture, Blocks(left), right.Culture, Blocks(right));
     }
 
-    /// <summary>Reads a fought battle back: survivors per squad in army order, and who won.</summary>
-    public static BattleOutcome Outcome(BattleWorld battle, int squadsOfA)
+    /// <summary>
+    /// Reads a fought battle back: survivors per squad in army order, and who won. <paramref name="armyBOnLeft"/> must
+    /// match what <see cref="Setup"/> was given so the sides map back to the right armies.
+    /// </summary>
+    public static BattleOutcome Outcome(BattleWorld battle, int squadsOnLeft, bool armyBOnLeft = false)
     {
         ArgumentNullException.ThrowIfNull(battle);
-        var survivorsA = new List<int>();
-        var survivorsB = new List<int>();
+        var left = new List<int>();
+        var right = new List<int>();
         for (int i = 0; i < battle.Squads.Count; i++)
         {
             Squad squad = battle.Squads[i];
-            (squad.Side == 0 ? survivorsA : survivorsB).Add(squad.Alive);
+            (squad.Side == 0 ? left : right).Add(squad.Alive);
         }
 
-        if (survivorsA.Count != squadsOfA)
+        if (left.Count != squadsOnLeft)
         {
-            throw new ArgumentException($"The battle fielded {survivorsA.Count} squads for army A, expected {squadsOfA}.", nameof(battle));
+            throw new ArgumentException($"The battle fielded {left.Count} squads on the left, expected {squadsOnLeft}.", nameof(battle));
         }
 
         int winner = battle.Winner is 0 or 1 ? battle.Winner : BattleOutcome.Draw;
-        return new BattleOutcome(winner, survivorsA, survivorsB);
+        if (!armyBOnLeft)
+        {
+            return new BattleOutcome(winner, left, right);
+        }
+
+        int byArmy = winner == BattleOutcome.Draw ? BattleOutcome.Draw : 1 - winner;
+        return new BattleOutcome(byArmy, right, left);
     }
 
     /// <summary>

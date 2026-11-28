@@ -1,0 +1,50 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// Carries the campaign across scene changes: the map parks the run here, opens a battle for the player's army and,
+/// when the battle scene reports the field, feeds the outcome back and the map resumes where it stopped.
+/// </summary>
+public static class CampaignHandoff
+{
+    public static CampaignRun? Run { get; set; }
+
+    public static PendingBattle? Battle { get; private set; }
+
+    public static BattleSetup? Setup { get; private set; }
+
+    /// <summary>True when the player's army is army B and so was laid out on the left (side 0) for them to command.</summary>
+    public static bool ArmyBOnLeft { get; private set; }
+
+    public static bool Active => Run is not null && Battle is not null && Setup is not null;
+
+    /// <summary>Lays out the field for a waiting battle with the player's army on side 0.</summary>
+    public static BattleSetup Open(CampaignRun run, PendingBattle battle)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(battle);
+        Run = run;
+        Battle = battle;
+        Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
+        ArmyBOnLeft = a.Faction != run.PlayerFaction;
+        Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
+        return Setup;
+    }
+
+    /// <summary>Reads the fought field back into the campaign and clears the hand-off.</summary>
+    public static void Finish(BattleWorld field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        if (!Active)
+        {
+            throw new InvalidOperationException("No campaign battle is open.");
+        }
+
+        BattleOutcome outcome = CampaignBattles.Outcome(field, Setup!.Armies[0].Squads.Count, ArmyBOnLeft);
+        Run!.Resolve(Battle!, outcome);
+        Battle = null;
+        Setup = null;
+    }
+}

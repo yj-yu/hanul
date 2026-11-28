@@ -1,0 +1,257 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// A war in progress on this machine: the campaign world, which faction the player leads, the AI for everyone else,
+/// the clock and the chronicle. It is a plain object rather than a node so it survives the switch to the battle
+/// scene and back; the map time stands still while the player fights.
+/// </summary>
+public sealed class CampaignRun
+{
+    public const int HostPlayerId = -1;
+    public const int BattleTickLimit = 12000;
+    public const int ChronicleLength = 60;
+    private const double TickSeconds = 1.0 / SimClock.ZoneTicksPerSecond;
+
+    private readonly Simulation<CampaignWorld> _simulation;
+    private readonly List<CampaignAi> _commanders = new();
+    private readonly List<string> _chronicle = new();
+    private readonly HashSet<int> _answeredBattles = new();
+    private double _accumulator;
+    private int _sequence;
+    private int _hostSequence;
+
+    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay)
+    {
+        Content = content ?? throw new ArgumentNullException(nameof(content));
+        Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+        PlayerFaction = playerFaction;
+        Autoplay = autoplay;
+        FightOwnBattles = !autoplay;
+        _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        for (int f = 0; f < World.Factions.Count; f++)
+        {
+            if (autoplay || f != playerFaction)
+            {
+                _commanders.Add(new CampaignAi(f, playerId: f));
+            }
+        }
+    }
+
+    public ContentDatabase Content { get; }
+
+    public CampaignSetup Setup { get; }
+
+    public CampaignWorld World => _simulation.World;
+
+    public int PlayerFaction { get; }
+
+    /// <summary>True when the AI also leads the player's faction (demos and screenshots).</summary>
+    public bool Autoplay { get; }
+
+    /// <summary>When true the map stops at the player's battles so they can take the field; off while the AI plays for them.</summary>
+    public bool FightOwnBattles { get; set; }
+
+    /// <summary>Game ticks per real tick: 0 pauses, 1 is real time (a day every 30 minutes), 8 and 32 hurry the war along.</summary>
+    public int Speed { get; set; } = 8;
+
+    public ulong LastHash => _simulation.LastHash;
+
+    public IReadOnlyList<string> Chronicle => _chronicle;
+
+    /// <summary>A battle of the player's that waits for them to fight it or hand it to the AI; map time stands still meanwhile.</summary>
+    public PendingBattle? AwaitingBattle { get; private set; }
+
+    /// <summary>The faction holding every region, or -1 while the war goes on.</summary>
+    public int Winner
+    {
+        get
+        {
+            int owner = World.Regions[0].Owner;
+            if (owner < 0)
+            {
+                return -1;
+            }
+
+            for (int r = 1; r < World.RegionCount; r++)
+            {
+                if (World.Regions[r].Owner != owner)
+                {
+                    return -1;
+                }
+            }
+
+            return owner;
+        }
+    }
+
+    /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
+    public void Update(double delta)
+    {
+        if (Speed <= 0 || AwaitingBattle is not null)
+        {
+            _accumulator = 0;
+            return;
+        }
+
+        _accumulator += System.Math.Min(delta, 0.25);
+        while (_accumulator >= TickSeconds)
+        {
+            _accumulator -= TickSeconds;
+            for (int i = 0; i < Speed; i++)
+            {
+                if (!StepOnce())
+                {
+                    _accumulator = 0;
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>Runs one map tick, fighting AI battles headless first; false when a battle waits for the player.</summary>
+    public bool StepOnce()
+    {
+        CampaignWorld world = World;
+        if (AwaitingBattle is not null)
+        {
+            return false;
+        }
+
+        IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+        for (int i = 0; i < pending.Count; i++)
+        {
+            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && Involves(pending[i], PlayerFaction))
+            {
+                AwaitingBattle = pending[i];
+                return false;
+            }
+        }
+
+        for (int i = 0; i < pending.Count; i++)
+        {
+            if (_answeredBattles.Add(pending[i].Id))
+            {
+                _simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, _hostSequence++));
+            }
+        }
+
+        foreach (CampaignAi ai in _commanders)
+        {
+            foreach (SimCommand command in ai.Think(world))
+            {
+                _simulation.Submit(command);
+            }
+        }
+
+        _simulation.Step();
+        foreach (CampaignEvent e in world.Events)
+        {
+            _chronicle.Add(Describe(e));
+        }
+
+        if (_chronicle.Count > ChronicleLength)
+        {
+            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
+        }
+
+        world.ClearEvents();
+        if (world.PendingBattles.Count == 0)
+        {
+            _answeredBattles.Clear();
+        }
+
+        return true;
+    }
+
+    /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
+    public void AutoResolve(PendingBattle battle)
+    {
+        ArgumentNullException.ThrowIfNull(battle);
+        if (_answeredBattles.Add(battle.Id))
+        {
+            _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++));
+        }
+
+        if (AwaitingBattle?.Id == battle.Id)
+        {
+            AwaitingBattle = null;
+        }
+
+        StepOnce();
+    }
+
+    /// <summary>Applies the outcome of a battle the player fought on the field.</summary>
+    public void Resolve(PendingBattle battle, BattleOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(battle);
+        ArgumentNullException.ThrowIfNull(outcome);
+        _answeredBattles.Add(battle.Id);
+        _simulation.Submit(new BattleResultCommand
+        {
+            Tick = World.Tick,
+            PlayerId = HostPlayerId,
+            Sequence = _hostSequence++,
+            BattleId = battle.Id,
+            Winner = outcome.Winner,
+            SurvivorsA = outcome.SurvivorsA,
+            SurvivorsB = outcome.SurvivorsB,
+        });
+        if (AwaitingBattle?.Id == battle.Id)
+        {
+            AwaitingBattle = null;
+        }
+
+        StepOnce();
+    }
+
+    public void March(int armyId, ContentId target)
+    {
+        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, Target = target });
+    }
+
+    public void Halt(int armyId)
+    {
+        _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId });
+    }
+
+    public bool Involves(PendingBattle battle, int faction)
+    {
+        ArgumentNullException.ThrowIfNull(battle);
+        return World.ArmyById(battle.ArmyA)?.Faction == faction || World.ArmyById(battle.ArmyB)?.Faction == faction;
+    }
+
+    public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Ko : "무주";
+
+    public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Ko : "들판";
+
+    public string ArmyName(int armyId)
+    {
+        Army? army = World.ArmyById(armyId);
+        return army is null ? $"{armyId}군" : $"{FactionName(army.Faction)} {army.Id + 1}군({army.Strength}명)";
+    }
+
+    public static string Clock(int tick) =>
+        $"{tick / CampaignWorld.TicksPerDay + 1}일 {tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}시";
+
+    private string Describe(CampaignEvent e)
+    {
+        string when = Clock(e.Tick);
+        string where = RegionName(e.Region);
+        return e.Kind switch
+        {
+            CampaignEventKind.BattleOpened => $"{when} {where}에서 조우: {ArmyName(e.ArmyA)} 대 {ArmyName(e.ArmyB)}",
+            CampaignEventKind.BattleResolved => e.Faction >= 0
+                ? $"{when} {where} 전투, {FactionName(e.Faction)} 승리: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}"
+                : $"{when} {where} 전투 무승부: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}",
+            CampaignEventKind.RegionCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}을(를) 차지했다",
+            CampaignEventKind.ArmyDestroyed => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 사라졌다",
+            CampaignEventKind.ArmyStarving => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 굶주린다",
+            _ => $"{when} {e.Kind}",
+        };
+    }
+}

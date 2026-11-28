@@ -242,6 +242,35 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void TheHandOffCanPutArmyBOnTheLeftAndStillReportsSurvivorsByArmy()
+    {
+        ContentDatabase content = Content.Value;
+        var setup = new CampaignSetup(
+            content,
+            seed: 3,
+            TwoFactions(content),
+            new[]
+            {
+                new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(1, Bukgwan, CampaignSetup.StandardArmy(content, Cheonwon, 3)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        simulation.Step();
+        PendingBattle battle = Assert.Single(world.PendingBattles);
+
+        BattleSetup swapped = CampaignBattles.Setup(world, battle, seed: 1, armyBOnLeft: true);
+        Assert.Equal(Cheonwon, swapped.Armies[0].Culture);
+        Assert.Equal(world.Armies[1].Squads.Select(s => s.Count), swapped.Armies[0].Squads.Select(s => s.Soldiers));
+
+        BattleWorld field = BattleWorld.Create(swapped);
+        BattleOutcome outcome = CampaignBattles.Outcome(field, swapped.Armies[0].Squads.Count, armyBOnLeft: true);
+        Assert.Equal(world.Armies[0].Squads.Select(s => s.Count), outcome.SurvivorsA);
+        Assert.Equal(world.Armies[1].Squads.Select(s => s.Count), outcome.SurvivorsB);
+        Assert.Equal(BattleOutcome.Draw, outcome.Winner);
+    }
+
+    [Fact]
     public void TheBorderWarIsDeterministicAndSurvivesSaveAndLoad()
     {
         ContentDatabase content = Content.Value;
