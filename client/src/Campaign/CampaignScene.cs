@@ -22,7 +22,8 @@ public partial class CampaignScene : Node2D
     private const float ArmyPickRadius = 14f;
     private const float MinZoom = 1f;
     private const float MaxZoom = 4f;
-    private const float ZoomStep = 1.25f;
+    private const float ZoomStep = 2f;
+    private const float SeasonWash = 0.12f;
     private const float PanPerSecond = 160f;
     private const float LabelZoom = 1.6f;
     private static readonly Rect2 MapArea = new(30, 68, 456, 178);
@@ -37,6 +38,8 @@ public partial class CampaignScene : Node2D
     private static readonly Color Selection = new("#fff6dc");
     private static readonly Color BattleColor = new("#c8321e");
     private static readonly Color PathColor = new("#4a3a2a");
+    private static readonly Color Sea = new("#2b4f7f");
+    private static readonly Color LabelHalo = new("#efe6d0");
 
     private readonly Dictionary<int, Color> _factionColor = new();
     private readonly Dictionary<int, Vector2> _armyPixels = new();
@@ -46,6 +49,12 @@ public partial class CampaignScene : Node2D
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private MapLayer? _map;
+    private CampaignMapArt? _art;
+    private Sprite2D? _picture;
+    private Sprite2D? _territory;
+    private Vector2 _fitOrigin;
+    private Vector2 _fitMin;
+    private float _fitScale = 1f;
     private string _scenarioName = "국경 전쟁";
     private int _selectedArmy = -1;
     private int _hoverRegion = -1;
@@ -171,6 +180,7 @@ public partial class CampaignScene : Node2D
             _factionColor[f] = new Color(_content.GetCulture(World.Factions[f].Culture).Palette.Base);
         }
 
+        _art = CampaignMapArt.Find(World);
         LayOutRegions();
         BuildMapLayer();
         BuildHud();
@@ -209,6 +219,7 @@ public partial class CampaignScene : Node2D
         _run.Update(delta);
         PanWithKeys((float)delta);
         PlaceArmies();
+        UpdateMapArt();
         _hoverRegion = RegionAt(GetLocalMousePosition());
         if (_selectedArmy >= 0 && World.ArmyById(_selectedArmy) is not { IsAlive: true })
         {
@@ -403,7 +414,7 @@ public partial class CampaignScene : Node2D
         }
 
         DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Parchment);
-        DrawRect(MapFrame, World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
+        DrawRect(MapFrame, _art is not null ? Sea : World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
         DrawRect(MapFrame, Ink, filled: false, width: 2);
     }
 
@@ -415,7 +426,17 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        DrawLinks(canvas);
+        if (_art is null)
+        {
+            DrawLinks(canvas);
+        }
+        else if (World.CurrentSeason?.Tint is { } tint)
+        {
+            var wash = new Color(tint);
+            wash.A = SeasonWash;
+            canvas.DrawRect(MapFrame, wash);
+        }
+
         DrawSelectedPath(canvas);
         DrawRegions(canvas);
         DrawBattles(canvas);
@@ -434,6 +455,15 @@ public partial class CampaignScene : Node2D
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         AddChild(clip);
+        if (_art is not null)
+        {
+            _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest };
+            _territory = new Sprite2D { Texture = _art.Ids, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Overlay };
+            clip.AddChild(_picture);
+            clip.AddChild(_territory);
+            UpdateMapArt();
+        }
+
         _map = new MapLayer(this) { Position = -MapFrame.Position };
         clip.AddChild(_map);
     }
@@ -456,14 +486,53 @@ public partial class CampaignScene : Node2D
             maxY = Math.Max(maxY, p.Y);
         }
 
-        float scale = Math.Min(MapArea.Size.X / Math.Max(1, maxX - minX), MapArea.Size.Y / Math.Max(1, maxY - minY));
+        float scale = _art?.Scale ?? SnapScale(Math.Min(MapArea.Size.X / Math.Max(1, maxX - minX), MapArea.Size.Y / Math.Max(1, maxY - minY)));
         var span = new Vector2((maxX - minX) * scale, (maxY - minY) * scale);
         Vector2 origin = MapArea.Position + (MapArea.Size - span) / 2;
+        _fitOrigin = origin;
+        _fitMin = new Vector2(minX, minY);
+        _fitScale = scale;
         for (int r = 0; r < n; r++)
         {
             MapPoint p = World.RegionData(r).Position;
             _regionPixels[r] = (origin + new Vector2((p.X - minX) * scale, (p.Y - minY) * scale)).Round();
         }
+    }
+
+    /// <summary>Rounds a fit to the scales the map painter uses, so its texels stay whole at zoom 1, 2 and 4.</summary>
+    private static float SnapScale(float raw)
+    {
+        foreach (float step in new[] { 4f, 3f, 2f, 1.5f, 1f, 0.75f, 2f / 3f, 0.5f, 1f / 3f })
+        {
+            if (step <= raw + 1e-6f)
+            {
+                return step;
+            }
+        }
+
+        return 0.25f;
+    }
+
+    /// <summary>Moves the painted map and its territory overlay under the camera and recolours the owners.</summary>
+    private void UpdateMapArt()
+    {
+        if (_art is null || _picture is null || _territory is null)
+        {
+            return;
+        }
+
+        Vector2 topLeft = Screen(_fitOrigin + (_art.OriginUnits - _fitMin) * _fitScale) - MapFrame.Position;
+        float factor = _fitScale * _zoom / _art.PixelsPerUnit;
+        var scale = new Vector2(factor, factor);
+        _picture.Position = topLeft;
+        _picture.Scale = scale;
+        _territory.Position = topLeft;
+        _territory.Scale = scale;
+        _art.SetOwners(r =>
+        {
+            int owner = World.Regions[r].Owner;
+            return owner >= 0 && _factionColor.TryGetValue(owner, out Color colour) ? colour : null;
+        });
     }
 
     /// <summary>Screen position of a point of the fitted picture under the current camera and zoom.</summary>
@@ -728,10 +797,14 @@ public partial class CampaignScene : Node2D
             RegionState state = World.Regions[r];
             Vector2 p = Screen(_regionPixels[r]);
             float radius = data.Capital ? 11 : 8;
-            Color owner = state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color c) ? c : Neutral;
-            canvas.DrawCircle(p, radius + 2, Ink);
-            canvas.DrawCircle(p, radius, owner);
-            canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
+            if (_art is null)
+            {
+                Color owner = state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color c) ? c : Neutral;
+                canvas.DrawCircle(p, radius + 2, Ink);
+                canvas.DrawCircle(p, radius, owner);
+                canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
+            }
+
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
             {
                 float t = Math.Clamp(state.CaptureTicks / (float)World.CaptureTicksRequired(r), 0f, 1f);
@@ -743,13 +816,31 @@ public partial class CampaignScene : Node2D
                 canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, 1);
             }
 
-            string mark = data.Capital ? "★" : data.City.Walls.ToString(CultureInfo.InvariantCulture);
-            canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
+            if (_art is null)
+            {
+                string mark = data.Capital ? "★" : data.City.Walls.ToString(CultureInfo.InvariantCulture);
+                canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
+            }
+
             if (labels || data.Capital || r == _hoverRegion || r == destination)
             {
-                canvas.DrawString(PixelFont.Small, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, HorizontalAlignment.Center, 80, PixelFont.SmallSize, Ink);
+                DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, 80);
             }
         }
+    }
+
+    /// <summary>Small centred text with a light halo so it reads on any terrain.</summary>
+    private void DrawLabel(CanvasItem canvas, Vector2 at, string text, float width)
+    {
+        if (_art is not null)
+        {
+            foreach (Vector2 offset in new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1) })
+            {
+                canvas.DrawString(PixelFont.Small, at + offset, text, HorizontalAlignment.Center, width, PixelFont.SmallSize, LabelHalo);
+            }
+        }
+
+        canvas.DrawString(PixelFont.Small, at, text, HorizontalAlignment.Center, width, PixelFont.SmallSize, Ink);
     }
 
     private void DrawBattles(CanvasItem canvas)
@@ -862,8 +953,8 @@ public partial class CampaignScene : Node2D
         string speed = run.Speed == 0 ? "멈춤" : $"{run.Speed}×";
         string mode = run.Autoplay ? " · 자동" : string.Empty;
         string zoom = _zoom > 1.01f ? $" · 확대 {_zoom:0.0}×" : string.Empty;
-        string winner = run.Winner >= 0 ? $"   {_scenarioName} 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
-        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {run.LastHash:x8}{winner}";
+        string winner = run.Winner >= 0 ? $" · 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
+        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {(uint)(run.LastHash >> 32):x8}{winner}";
 
         var info = new StringBuilder();
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;

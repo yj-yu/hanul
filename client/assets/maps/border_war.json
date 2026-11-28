@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "scenario": "core:scenario/border_war",
+  "originX": 181.5,
+  "originY": 61.0,
+  "pixelsPerUnit": 4.0,
+  "scale": 2.0,
+  "width": 1048,
+  "height": 492,
+  "regions": [
+    "core:region/baeksugwan",
+    "core:region/baramjae",
+    "core:region/bukgwan",
+    "core:region/cheonghahyeon",
+    "core:region/dolgol",
+    "core:region/huinmoe",
+    "core:region/maenaru",
+    "core:region/nakunseong",
+    "core:region/solbeol",
+    "core:region/taegyeong"
+  ]
+}
