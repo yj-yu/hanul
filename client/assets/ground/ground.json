@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "tile": 128,
+  "terrains": [
+    "coast",
+    "desert",
+    "forest",
+    "hills",
+    "jungle",
+    "mountain",
+    "plain",
+    "river",
+    "steppe"
+  ],
+  "decor": {
+    "oak": {
+      "x": 1,
+      "y": 1,
+      "w": 24,
+      "h": 24,
+      "feet": 22
+    },
+    "pine": {
+      "x": 27,
+      "y": 1,
+      "w": 18,
+      "h": 22,
+      "feet": 20
+    },
+    "bush": {
+      "x": 47,
+      "y": 1,
+      "w": 16,
+      "h": 12,
+      "feet": 10
+    },
+    "rock": {
+      "x": 65,
+      "y": 1,
+      "w": 18,
+      "h": 12,
+      "feet": 10
+    },
+    "boulder": {
+      "x": 85,
+      "y": 1,
+      "w": 30,
+      "h": 14,
+      "feet": 12
+    },
+    "flowers": {
+      "x": 117,
+      "y": 1,
+      "w": 16,
+      "h": 8,
+      "feet": 6
+    },
+    "stump": {
+      "x": 135,
+      "y": 1,
+      "w": 16,
+      "h": 12,
+      "feet": 10
+    },
+    "palm": {
+      "x": 153,
+      "y": 1,
+      "w": 18,
+      "h": 16,
+      "feet": 14
+    },
+    "cactus": {
+      "x": 173,
+      "y": 1,
+      "w": 14,
+      "h": 16,
+      "feet": 14
+    },
+    "reeds": {
+      "x": 189,
+      "y": 1,
+      "w": 14,
+      "h": 10,
+      "feet": 8
+    },
+    "scree": {
+      "x": 205,
+      "y": 1,
+      "w": 16,
+      "h": 12,
+      "feet": 10
+    }
+  },
+  "scatter": {
+    "plain": {
+      "pieces": [
+        "bush",
+        "flowers",
+        "oak",
+        "rock",
+        "flowers",
+        "bush"
+      ],
+      "perThousandTiles": 14
+    },
+    "river": {
+      "pieces": [
+        "reeds",
+        "reeds",
+        "oak",
+        "bush",
+        "flowers",
+        "rock"
+      ],
+      "perThousandTiles": 16
+    },
+    "coast": {
+      "pieces": [
+        "rock",
+        "reeds",
+        "bush",
+        "pine",
+        "rock"
+      ],
+      "perThousandTiles": 12
+    },
+    "steppe": {
+      "pieces": [
+        "bush",
+        "rock",
+        "flowers",
+        "stump",
+        "bush"
+      ],
+      "perThousandTiles": 10
+    },
+    "desert": {
+      "pieces": [
+        "cactus",
+        "rock",
+        "boulder",
+        "cactus",
+        "scree"
+      ],
+      "perThousandTiles": 9
+    },
+    "forest": {
+      "pieces": [
+        "oak",
+        "pine",
+        "oak",
+        "bush",
+        "stump",
+        "pine",
+        "oak"
+      ],
+      "perThousandTiles": 26
+    },
+    "jungle": {
+      "pieces": [
+        "palm",
+        "palm",
+        "bush",
+        "oak",
+        "flowers",
+        "palm"
+      ],
+      "perThousandTiles": 24
+    },
+    "hills": {
+      "pieces": [
+        "rock",
+        "bush",
+        "boulder",
+        "pine",
+        "scree",
+        "bush"
+      ],
+      "perThousandTiles": 14
+    },
+    "mountain": {
+      "pieces": [
+        "boulder",
+        "scree",
+        "rock",
+        "pine",
+        "scree",
+        "rock"
+      ],
+      "perThousandTiles": 16
+    }
+  }
+}

@@ -34,6 +34,10 @@ public partial class BattleScene : Node2D
     private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
     private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
     private UnitSprites? _sprites;
+    private GroundArt? _ground;
+    private List<GroundArt.Decoration>? _decor;
+    private string _terrain = "plain";
+    private bool _terrainChosen;
 
     private ContentDatabase? _content;
     private IBattleSession? _session;
@@ -113,6 +117,11 @@ public partial class BattleScene : Node2D
             {
                 _screenshotTick = int.Parse(arg["--screenshot-tick=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--terrain=", StringComparison.Ordinal))
+            {
+                _terrain = arg["--terrain=".Length..];
+                _terrainChosen = true;
+            }
         }
 
         _seed = seed;
@@ -121,6 +130,12 @@ public partial class BattleScene : Node2D
         _rightCulture = rightCulture;
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         _sprites = UnitSprites.Load();
+        _ground = GroundArt.Load();
+        TextureRepeat = TextureRepeatEnum.Enabled;
+        if (!_terrainChosen && CampaignHandoff.Active && CampaignHandoff.Terrain is { } terrain)
+        {
+            _terrain = terrain;
+        }
 
         if (CampaignHandoff.Active)
         {
@@ -303,12 +318,21 @@ public partial class BattleScene : Node2D
         }
 
         float field = World.FieldSize * PixelsPerTile;
-        DrawRect(new Rect2(0, 0, field, field), FieldColor);
-        for (int i = 0; i <= World.FieldSize; i += 10)
+        ImageTexture? ground = _ground?.Tile(_terrain);
+        if (ground is not null)
         {
-            float p = i * PixelsPerTile;
-            DrawLine(new Vector2(p, 0), new Vector2(p, field), FieldLine);
-            DrawLine(new Vector2(0, p), new Vector2(field, p), FieldLine);
+            _decor ??= _ground!.Scatter(_terrain, _seed, World.FieldSize, PixelsPerTile);
+            DrawTextureRect(ground, new Rect2(0, 0, field, field), tile: true);
+        }
+        else
+        {
+            DrawRect(new Rect2(0, 0, field, field), FieldColor);
+            for (int i = 0; i <= World.FieldSize; i += 10)
+            {
+                float p = i * PixelsPerTile;
+                DrawLine(new Vector2(p, 0), new Vector2(p, field), FieldLine);
+                DrawLine(new Vector2(0, p), new Vector2(field, p), FieldLine);
+            }
         }
 
         foreach (Squad squad in World.Squads)
@@ -364,11 +388,29 @@ public partial class BattleScene : Node2D
             }
         }
 
+        if (_decor is not null)
+        {
+            for (int i = 0; i < _decor.Count; i++)
+            {
+                if (view.HasPoint(_decor[i].Feet))
+                {
+                    _drawOrder.Add((_decor[i].Feet.Y, 2, i));
+                }
+            }
+        }
+
         _drawOrder.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index));
 
         int size = _sprites!.FrameSize;
         foreach ((float _, int kind, int index) in _drawOrder)
         {
+            if (kind == 2)
+            {
+                GroundArt.Decoration piece = _decor![index];
+                DrawTextureRectRegion(_ground!.Decor, piece.Destination, piece.Source);
+                continue;
+            }
+
             if (kind == 0)
             {
                 ref readonly Soldier soldier = ref soldiers[index];

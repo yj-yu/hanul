@@ -18,6 +18,9 @@ public static class CampaignHandoff
 
     public static BattleSetup? Setup { get; private set; }
 
+    /// <summary>Terrain name of the region the open battle is fought in, for the battlefield ground.</summary>
+    public static string? Terrain { get; private set; }
+
     /// <summary>True when the player's army is army B and so was laid out on the left (side 0) for them to command.</summary>
     public static bool ArmyBOnLeft { get; private set; }
 
@@ -30,6 +33,7 @@ public static class CampaignHandoff
         ArgumentNullException.ThrowIfNull(battle);
         Run = run;
         Battle = battle;
+        Terrain = run.World.RegionData(battle.Region).Terrain.ToString().ToLowerInvariant();
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
         ArmyBOnLeft = a.Faction != run.PlayerFaction;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
@@ -49,5 +53,6 @@ public static class CampaignHandoff
         Run!.Resolve(Battle!, outcome);
         Battle = null;
         Setup = null;
+        Terrain = null;
     }
 }
