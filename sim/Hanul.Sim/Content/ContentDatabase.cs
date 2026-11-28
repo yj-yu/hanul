@@ -1,0 +1,241 @@
+using System.Text.Json;
+using Hanul.Sim.Content.Json;
+using Hanul.Sim.Hashing;
+
+namespace Hanul.Sim.Content;
+
+/// <summary>A content file as bytes plus its path relative to the content root, e.g. core/units/hanmoe_archer.json.</summary>
+public readonly record struct ContentFile(string RelativePath, ReadOnlyMemory<byte> Bytes);
+
+/// <summary>Thrown when a content pack is malformed or references something that does not exist.</summary>
+public sealed class ContentException : Exception
+{
+    public ContentException(string path, string message)
+        : base($"{path}: {message}")
+    {
+        Path = path;
+    }
+
+    public string Path { get; }
+}
+
+/// <summary>
+/// All loaded packs, indexed by id and iterated in sorted id order. Server and clients must load the same
+/// files; <see cref="Fingerprint"/> lets them check that cheaply before a battle starts, and
+/// <see cref="Version"/> is written into replays so an old replay can name the content it needs.
+/// </summary>
+public sealed class ContentDatabase
+{
+    private readonly SortedDictionary<ContentId, UnitType> _units = new();
+    private readonly SortedDictionary<ContentId, Culture> _cultures = new();
+    private readonly List<PackManifest> _packs = new();
+
+    private ContentDatabase()
+    {
+    }
+
+    public IReadOnlyList<PackManifest> Packs => _packs;
+
+    /// <summary>Pack ids and content versions, e.g. <c>core@1+frostsea@3</c>.</summary>
+    public string Version => string.Join("+", _packs.Select(p => $"{p.Id}@{p.ContentVersion}"));
+
+    /// <summary>xxHash64 over every file (sorted path, then bytes).</summary>
+    public ulong Fingerprint { get; private set; }
+
+    public IEnumerable<UnitType> Units => _units.Values;
+
+    public IEnumerable<Culture> Cultures => _cultures.Values;
+
+    public UnitType GetUnit(ContentId id) =>
+        _units.TryGetValue(id, out UnitType? unit) ? unit : throw new KeyNotFoundException($"Unknown unit {id}.");
+
+    public bool TryGetUnit(ContentId id, out UnitType? unit) => _units.TryGetValue(id, out unit);
+
+    public Culture GetCulture(ContentId id) =>
+        _cultures.TryGetValue(id, out Culture? culture) ? culture : throw new KeyNotFoundException($"Unknown culture {id}.");
+
+    public bool TryGetCulture(ContentId id, out Culture? culture) => _cultures.TryGetValue(id, out culture);
+
+    /// <summary>Units of one culture in ascending id order.</summary>
+    public IReadOnlyList<UnitType> UnitsOf(ContentId culture) =>
+        _units.Values.Where(u => u.Culture == culture).ToList();
+
+    /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
+    public static ContentDatabase LoadDirectory(string contentRoot)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(contentRoot);
+        string root = System.IO.Path.GetFullPath(contentRoot);
+        if (!Directory.Exists(root))
+        {
+            throw new DirectoryNotFoundException($"Content root '{root}' does not exist.");
+        }
+
+        var files = new List<ContentFile>();
+        foreach (string packDir in Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
+        {
+            if (!File.Exists(System.IO.Path.Combine(packDir, "pack.json")))
+            {
+                continue;
+            }
+
+            foreach (string file in Directory.EnumerateFiles(packDir, "*.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+            {
+                string relative = System.IO.Path.GetRelativePath(root, file).Replace('\\', '/');
+                files.Add(new ContentFile(relative, File.ReadAllBytes(file)));
+            }
+        }
+
+        return Load(files);
+    }
+
+    /// <summary>Loads packs from in-memory files; the entry point for embedded content and tests.</summary>
+    public static ContentDatabase Load(IEnumerable<ContentFile> files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        List<ContentFile> sorted = files.OrderBy(f => f.RelativePath, StringComparer.Ordinal).ToList();
+
+        var db = new ContentDatabase();
+        var hasher = new StateHasher();
+        var manifests = new Dictionary<string, PackManifest>(StringComparer.Ordinal);
+
+        foreach (ContentFile file in sorted)
+        {
+            hasher.Add(file.RelativePath);
+            hasher.Add(file.Bytes.Span);
+            if (PathParts(file.RelativePath) is [_, "pack.json"])
+            {
+                PackManifest manifest = Parse<PackManifest>(file);
+                string folder = PathParts(file.RelativePath)[0];
+                if (manifest.Id != folder)
+                {
+                    throw new ContentException(file.RelativePath, $"pack id '{manifest.Id}' must match its folder '{folder}'.");
+                }
+
+                manifests.Add(folder, manifest);
+            }
+        }
+
+        db.Fingerprint = hasher.Finish();
+
+        foreach (PackManifest manifest in manifests.Values.OrderBy(m => m.Id, StringComparer.Ordinal))
+        {
+            foreach (string dependency in manifest.Dependencies)
+            {
+                if (!manifests.ContainsKey(dependency))
+                {
+                    throw new ContentException($"{manifest.Id}/pack.json", $"depends on missing pack '{dependency}'.");
+                }
+            }
+
+            db._packs.Add(manifest);
+        }
+
+        foreach (ContentFile file in sorted)
+        {
+            string[] parts = PathParts(file.RelativePath);
+            if (parts.Length != 3 || !manifests.TryGetValue(parts[0], out PackManifest? pack))
+            {
+                continue;
+            }
+
+            string fileName = System.IO.Path.GetFileNameWithoutExtension(parts[2]);
+            switch (parts[1])
+            {
+                case "cultures":
+                {
+                    Culture culture = Parse<Culture>(file);
+                    CheckId(file, culture.Id, pack.Namespace, "culture", fileName);
+                    if (!db._cultures.TryAdd(culture.Id, culture))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate culture id {culture.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "units":
+                {
+                    UnitType unit = Parse<UnitType>(file);
+                    CheckId(file, unit.Id, pack.Namespace, "unit", fileName);
+                    if (!db._units.TryAdd(unit.Id, unit))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate unit id {unit.Id}.");
+                    }
+
+                    break;
+                }
+
+                default:
+                    break;
+            }
+        }
+
+        db.Validate();
+        return db;
+    }
+
+    private void Validate()
+    {
+        foreach (UnitType unit in _units.Values)
+        {
+            if (!_cultures.ContainsKey(unit.Culture))
+            {
+                throw new ContentException(unit.Id.Value, $"references unknown culture {unit.Culture}.");
+            }
+
+            if (unit.Stats.Range.Sign <= 0 || unit.Stats.Speed.Sign <= 0)
+            {
+                throw new ContentException(unit.Id.Value, "range and speed must be positive.");
+            }
+        }
+
+        foreach (Culture culture in _cultures.Values)
+        {
+            foreach (ContentId unitId in culture.Units)
+            {
+                if (!_units.TryGetValue(unitId, out UnitType? unit))
+                {
+                    throw new ContentException(culture.Id.Value, $"lists unknown unit {unitId}.");
+                }
+
+                if (unit.Culture != culture.Id)
+                {
+                    throw new ContentException(culture.Id.Value, $"unit {unitId} belongs to {unit.Culture}.");
+                }
+            }
+        }
+    }
+
+    private static T Parse<T>(ContentFile file)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(file.Bytes.Span, ContentJson.Options)
+                ?? throw new ContentException(file.RelativePath, "file is empty.");
+        }
+        catch (JsonException ex)
+        {
+            throw new ContentException(file.RelativePath, ex.Message);
+        }
+    }
+
+    private static void CheckId(ContentFile file, ContentId id, string ns, string category, string fileName)
+    {
+        if (id.Namespace != ns)
+        {
+            throw new ContentException(file.RelativePath, $"id {id} must use the pack namespace '{ns}'.");
+        }
+
+        if (id.Category != category)
+        {
+            throw new ContentException(file.RelativePath, $"id {id} must be in category '{category}'.");
+        }
+
+        if (id.Name != fileName)
+        {
+            throw new ContentException(file.RelativePath, $"file must be named '{id.Name}.json' to match id {id}.");
+        }
+    }
+
+    private static string[] PathParts(string relativePath) => relativePath.Split('/');
+}

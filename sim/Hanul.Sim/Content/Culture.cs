@@ -1,0 +1,83 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>Five-colour culture palette as hex strings; the client maps them onto sprite palette indices.</summary>
+public sealed record Palette
+{
+    public required string Base { get; init; }
+
+    public required string Accent1 { get; init; }
+
+    public required string Accent2 { get; init; }
+
+    public required string Dark { get; init; }
+
+    public required string Light { get; init; }
+}
+
+/// <summary>Procedural name rule: parts joined together, optionally followed by a suffix.</summary>
+public sealed record NameRule
+{
+    public required IReadOnlyList<string> Parts { get; init; }
+
+    public required int MinParts { get; init; }
+
+    public required int MaxParts { get; init; }
+
+    public IReadOnlyList<string> Suffixes { get; init; } = Array.Empty<string>();
+
+    public string Joiner { get; init; } = string.Empty;
+
+    public IReadOnlyList<string> Examples { get; init; } = Array.Empty<string>();
+}
+
+public sealed record NameRules
+{
+    public required NameRule Given { get; init; }
+
+    public required NameRule Place { get; init; }
+}
+
+public sealed record CultureMusic
+{
+    public IReadOnlyList<string> Instruments { get; init; } = Array.Empty<string>();
+
+    public string? Meter { get; init; }
+
+    public LocalizedText? Mood { get; init; }
+}
+
+public sealed record CultureArchitecture
+{
+    public LocalizedText? Walls { get; init; }
+
+    public LocalizedText? Roofs { get; init; }
+
+    public LocalizedText? Landmark { get; init; }
+
+    public LocalizedText? Layout { get; init; }
+}
+
+/// <summary>One of the seven lands, or a culture added by a pack. Everything a culture needs is data.</summary>
+public sealed record Culture
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public required LocalizedText Adjective { get; init; }
+
+    public LocalizedText? Tagline { get; init; }
+
+    public required Palette Palette { get; init; }
+
+    /// <summary>Banner glyph name (cloud, mountain, wave, star, shield, falcon, lotus).</summary>
+    public required string Banner { get; init; }
+
+    public required NameRules NameRules { get; init; }
+
+    public required IReadOnlyList<ContentId> Units { get; init; }
+
+    public CultureMusic? Music { get; init; }
+
+    public CultureArchitecture? Architecture { get; init; }
+}
