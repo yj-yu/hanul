@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/eldmark_infantry",
+  "culture": "core:culture/eldmark",
+  "role": "infantry",
+  "names": {
+    "ko": "엘드마르크 방패병",
+    "en": "Eldmark Shieldmen"
+  },
+  "description": {
+    "ko": "연 방패와 양날검을 든 장원의 보병. 문장이 그려진 방패벽은 쉽게 물러서지 않는다.",
+    "en": "Manor foot with kite shields and arming swords; a wall of blazoned shields that does not give ground easily."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 11,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 60,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "eldmark_mail",
+    "helmet": "nasal_helm",
+    "weapon": "arming_sword",
+    "shield": "kite_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

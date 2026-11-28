@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/eldmark_spear",
+  "culture": "core:culture/eldmark",
+  "role": "spear",
+  "names": {
+    "ko": "자유도시 창병",
+    "en": "Free City Pikemen"
+  },
+  "description": {
+    "ko": "자유도시가 돈 대신 내놓는 긴 창의 시민병. 기사도 창 끝 앞에서는 말을 세운다.",
+    "en": "Townsmen with long pikes, the levy the free cities owe in men rather than coin; even knights rein in before the pike heads."
+  },
+  "stats": {
+    "hp": 155,
+    "attack": 10,
+    "defense": 5,
+    "speed": "1.4",
+    "range": "1.7",
+    "morale": 55,
+    "cost": 45,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "eldmark_mail",
+    "helmet": "kettle_hat",
+    "weapon": "pike"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

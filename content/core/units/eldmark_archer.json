@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/eldmark_archer",
+  "culture": "core:culture/eldmark",
+  "role": "archer",
+  "names": {
+    "ko": "변경 장궁병",
+    "en": "March Longbowmen"
+  },
+  "description": {
+    "ko": "변경 숲의 장궁병. 사람 키의 활이 멀리서 사슬갑옷을 꿰뚫는다.",
+    "en": "Longbowmen of the march forests; man-tall bows that punch through mail from afar."
+  },
+  "stats": {
+    "hp": 120,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "9",
+    "morale": 55,
+    "cost": 65,
+    "upkeep": 3,
+    "ammo": 20
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "kettle_hat",
+    "weapon": "longbow"
+  },
+  "tags": [
+    "ranged",
+    "armor_piercing"
+  ]
+}

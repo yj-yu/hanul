@@ -1,0 +1,133 @@
+{
+  "id": "core:culture/eldmark",
+  "names": {
+    "ko": "엘드마르크 왕국",
+    "en": "Kingdom of Eldmark"
+  },
+  "adjective": {
+    "ko": "엘드마르크",
+    "en": "Eldmark"
+  },
+  "tagline": {
+    "ko": "빛이 먼저 길을 열고, 쇠가 뒤를 따른다.",
+    "en": "Light opens the road; iron follows."
+  },
+  "palette": {
+    "base": "#8B1E3F",
+    "accent1": "#D9A627",
+    "accent2": "#2C4FA3",
+    "dark": "#231A1E",
+    "light": "#EDE4D3"
+  },
+  "banner": "shield",
+  "generalSprite": {
+    "body": "eldmark_plate",
+    "helmet": "great_helm_general",
+    "weapon": "arming_sword",
+    "cape": "general_cape"
+  },
+  "nameRules": {
+    "given": {
+      "parts": [
+        "알",
+        "발",
+        "에드",
+        "게르",
+        "힐",
+        "오트",
+        "발트",
+        "브란",
+        "홀",
+        "지게",
+        "마르",
+        "릭",
+        "문트",
+        "룬",
+        "가르",
+        "빈",
+        "린드",
+        "트루트",
+        "할트",
+        "드"
+      ],
+      "minParts": 2,
+      "maxParts": 3,
+      "examples": [
+        "발트리크",
+        "힐드룬",
+        "오트빈",
+        "게르문트",
+        "지게린드"
+      ]
+    },
+    "place": {
+      "parts": [
+        "로엔",
+        "브란트",
+        "하르트",
+        "그린",
+        "베르겐",
+        "에쉬",
+        "리드",
+        "불",
+        "오스트",
+        "발"
+      ],
+      "minParts": 1,
+      "maxParts": 2,
+      "suffixes": [
+        "가르드",
+        "홀름",
+        "포드",
+        "브루크",
+        "마르크",
+        "버그"
+      ],
+      "examples": [
+        "로엔가르드",
+        "브란트홀름",
+        "그린포드",
+        "베르겐버그",
+        "리드브루크"
+      ]
+    }
+  },
+  "units": [
+    "core:unit/eldmark_infantry",
+    "core:unit/eldmark_spear",
+    "core:unit/eldmark_archer",
+    "core:unit/eldmark_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "pipe organ",
+      "church bells",
+      "shawm",
+      "lute",
+      "field drum"
+    ],
+    "meter": "slow 3-beat procession, then a 4-beat charge",
+    "mood": {
+      "ko": "돌과 빛의 기도, 쇠의 돌격",
+      "en": "A prayer of stone and light, a charge of iron"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "회색 돌과 둥근 탑, 두꺼운 성벽",
+      "en": "Grey stone with round towers and thick curtain walls"
+    },
+    "roofs": {
+      "ko": "슬레이트 지붕과 높은 아치, 스테인드글라스",
+      "en": "Slate roofs, tall arches and stained glass"
+    },
+    "landmark": {
+      "ko": "대성당과 종탑, 성문 위 망루",
+      "en": "The cathedral and its bell tower, the gatehouse watch"
+    },
+    "layout": {
+      "ko": "성을 가운데 두고 돌벽 안에 모인 나무 기둥 집",
+      "en": "Timber-framed houses gathered inside the stone wall around the castle"
+    }
+  }
+}

@@ -13,6 +13,7 @@
   "sheets": {
     "core:culture/amanagi#general": "units/general_amanagi.png",
     "core:culture/cheonwon#general": "units/general_cheonwon.png",
+    "core:culture/eldmark#general": "units/general_eldmark.png",
     "core:culture/hanmoe#general": "units/general_hanmoe.png",
     "core:culture/karamsar#general": "units/general_karamsar.png",
     "core:unit/amanagi_archer": "units/amanagi_archer.png",
@@ -23,6 +24,10 @@
     "core:unit/cheonwon_cavalry": "units/cheonwon_cavalry.png",
     "core:unit/cheonwon_infantry": "units/cheonwon_infantry.png",
     "core:unit/cheonwon_spear": "units/cheonwon_spear.png",
+    "core:unit/eldmark_archer": "units/eldmark_archer.png",
+    "core:unit/eldmark_cavalry": "units/eldmark_cavalry.png",
+    "core:unit/eldmark_infantry": "units/eldmark_infantry.png",
+    "core:unit/eldmark_spear": "units/eldmark_spear.png",
     "core:unit/hanmoe_archer": "units/hanmoe_archer.png",
     "core:unit/hanmoe_cavalry": "units/hanmoe_cavalry.png",
     "core:unit/hanmoe_infantry": "units/hanmoe_infantry.png",

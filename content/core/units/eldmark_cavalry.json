@@ -1,0 +1,36 @@
+{
+  "id": "core:unit/eldmark_cavalry",
+  "culture": "core:culture/eldmark",
+  "role": "cavalry",
+  "names": {
+    "ko": "맹약 기사",
+    "en": "Sworn Knights"
+  },
+  "description": {
+    "ko": "맹약 기사단의 중장 기사. 마갑을 두른 큰 말의 돌격 한 번이 전투를 가른다.",
+    "en": "Heavy knights of the Sworn Order on barded chargers; one charge decides a battle."
+  },
+  "stats": {
+    "hp": 200,
+    "attack": 11,
+    "defense": 6,
+    "speed": "2.6",
+    "range": "1.5",
+    "morale": 70,
+    "cost": 150,
+    "upkeep": 7,
+    "charge": 10
+  },
+  "sprite": {
+    "body": "eldmark_plate",
+    "helmet": "great_helm",
+    "weapon": "lance",
+    "mount": "barded_horse",
+    "cape": "banner_cape"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "elite"
+  ]
+}
