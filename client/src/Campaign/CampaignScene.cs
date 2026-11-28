@@ -804,6 +804,10 @@ public partial class CampaignScene : Node2D
                 canvas.DrawCircle(p, radius, owner);
                 canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
             }
+            else if (state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
+            {
+                DrawBanner(canvas, p, banner, data.Capital);
+            }
 
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
             {
@@ -827,6 +831,18 @@ public partial class CampaignScene : Node2D
                 DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, 80);
             }
         }
+    }
+
+    /// <summary>A small flag beside a city in its owner's colour, so who holds it reads at any zoom.</summary>
+    private void DrawBanner(CanvasItem canvas, Vector2 city, Color colour, bool capital)
+    {
+        float x = Mathf.Round(city.X + 3 + 2 * _zoom);
+        float top = Mathf.Round(city.Y - 9 - 3 * _zoom);
+        int w = capital ? 7 : 5;
+        int h = capital ? 4 : 3;
+        canvas.DrawRect(new Rect2(x, top, 1, h + 9), Ink);
+        canvas.DrawRect(new Rect2(x + 1, top, w + 2, h + 2), Ink);
+        canvas.DrawRect(new Rect2(x + 2, top + 1, w, h), colour);
     }
 
     /// <summary>Small centred text with a light halo so it reads on any terrain.</summary>
