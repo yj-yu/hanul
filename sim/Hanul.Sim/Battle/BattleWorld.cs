@@ -21,6 +21,9 @@ public sealed class BattleWorld : SimWorld
     private const int GridCellSize = 4;
     private const int DrawWinner = 2;
 
+    /// <summary>With both sides still standing but no blow struck for this long, the field is left undecided.</summary>
+    public const int StalemateTicks = SimClock.BattleTicksPerSecond * 60;
+
     /// <summary>Upper bound on how far a soldier can move in one tick, including separation pushes.</summary>
     private static readonly Fix64 MaxMovePerTick = Fix64.One;
     private static readonly Fix64 EngageRadius = Fix64.FromInt(3);
@@ -70,7 +73,7 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 DashCost = Fix64.FromInt(20);
     private static readonly Fix64 SwingCost = Fix64.FromInt(5);
 
-    private const long CasualtyMoraleScale = 130;
+    private const long CasualtyMoraleScale = 260;
 
     public const int SwingCooldownTicks = 12;
     public const int DashDurationTicks = 6;
@@ -93,6 +96,7 @@ public sealed class BattleWorld : SimWorld
     private General[] _generals;
     private List<Projectile> _projectiles = new();
     private int _winner = -1;
+    private int _lastHurtTick;
     private int _endTick = -1;
 
     private BattleWorld(BattleSetup setup, UnitType[] unitTypes, Soldier[] soldiers, Squad[] squads, General[] generals)
@@ -407,6 +411,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         hasher.Add(_winner);
+        hasher.Add(_lastHurtTick);
         hasher.Add(_endTick);
     }
 
@@ -562,6 +567,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         writer.WriteInt32(_winner);
+        writer.WriteInt32(_lastHurtTick);
         writer.WriteInt32(_endTick);
     }
 
@@ -712,6 +718,7 @@ public sealed class BattleWorld : SimWorld
         _soldiers = soldiers;
         _projectiles = projectiles;
         _winner = reader.ReadInt32();
+        _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
     }
 
@@ -1679,6 +1686,13 @@ public sealed class BattleWorld : SimWorld
             _winner = !left && !right ? DrawWinner : !left ? 1 : 0;
             _endTick = Tick;
         }
+        else if (Tick - _lastHurtTick >= StalemateTicks)
+        {
+            // Both sides still stand but nobody has struck a blow for a minute: rallied squads holding apart, or
+            // two lines that refuse to close. The field is left undecided rather than frozen forever.
+            _winner = DrawWinner;
+            _endTick = Tick;
+        }
     }
 
     /// <summary>
@@ -1910,6 +1924,7 @@ public sealed class BattleWorld : SimWorld
             if (hit.TargetIsGeneral)
             {
                 General g = _generals[hit.TargetId];
+                _lastHurtTick = Tick;
                 if (!g.IsAlive)
                 {
                     continue;
@@ -1924,6 +1939,7 @@ public sealed class BattleWorld : SimWorld
             else
             {
                 ref Soldier s = ref _soldiers[hit.TargetId];
+                _lastHurtTick = Tick;
                 if (!s.IsAlive)
                 {
                     continue;

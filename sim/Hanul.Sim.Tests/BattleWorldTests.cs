@@ -40,7 +40,8 @@ public class BattleWorldTests
             ticks++;
         }
 
-        Assert.True(sim.World.IsOver, $"Battle still running after {ticks} ticks.");
+        string squads = string.Join(" | ", sim.World.Squads.Select(q => $"S{q.Side} {q.Alive}/{q.SoldierCount} {q.State} {q.Order} m={q.Morale.FloorToInt()} r={q.Rallies} @({q.Anchor.X.FloorToInt()},{q.Anchor.Y.FloorToInt()})"));
+        Assert.True(sim.World.IsOver, $"Battle still running after {ticks} ticks: {squads}");
         Assert.InRange(sim.World.Winner, 0, 2);
 
         foreach (Squad squad in sim.World.Squads)
