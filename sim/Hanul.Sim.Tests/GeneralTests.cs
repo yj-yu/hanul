@@ -1,0 +1,193 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public class GeneralTests
+{
+    private const ulong Seed = 777;
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId HanmoeInfantry = ContentId.Parse("core:unit/hanmoe_infantry");
+    private static readonly ContentId CheonwonInfantry = ContentId.Parse("core:unit/cheonwon_infantry");
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Fact]
+    public void GeneralMovesWithInputAndStopsAtTheFieldEdge()
+    {
+        Simulation<BattleWorld> sim = Arena(generalPosition: FixVec2.FromInts(100, 100), enemyPosition: FixVec2.FromInts(180, 180));
+        General general = sim.World.Generals[0];
+        FixVec2 start = general.Position;
+
+        for (int tick = 0; tick < 20; tick++)
+        {
+            sim.Submit(Input(tick, move: FixVec2.UnitX));
+        }
+
+        sim.Run(20);
+        double travelled = (general.Position.X - start.X).ToDouble();
+        Assert.InRange(travelled, 2.9, 3.1);
+        Assert.Equal(start.Y, general.Position.Y);
+
+        for (int tick = 20; tick < 2000; tick++)
+        {
+            sim.Submit(Input(tick, move: FixVec2.UnitX));
+        }
+
+        sim.Run(1980);
+        Assert.Equal(Fix64.FromInt(sim.World.FieldSize), general.Position.X);
+    }
+
+    [Fact]
+    public void DashIsFasterAndCostsStamina()
+    {
+        Simulation<BattleWorld> sim = Arena(generalPosition: FixVec2.FromInts(100, 100), enemyPosition: FixVec2.FromInts(180, 180));
+        General general = sim.World.Generals[0];
+        FixVec2 start = general.Position;
+        sim.Submit(Input(0, move: FixVec2.UnitX, buttons: GeneralButtons.Dash));
+        for (int tick = 1; tick < BattleWorld.DashDurationTicks; tick++)
+        {
+            sim.Submit(Input(tick, move: FixVec2.UnitX));
+        }
+
+        sim.Run(BattleWorld.DashDurationTicks);
+        double dashed = (general.Position.X - start.X).ToDouble();
+        Assert.InRange(dashed, 2.6, 2.8);
+        Assert.True(general.Stamina < Fix64.FromInt(general.Stats.MaxStamina));
+    }
+
+    [Fact]
+    public void SwingHurtsSoldiersInFrontOnly()
+    {
+        Simulation<BattleWorld> sim = Arena(generalPosition: FixVec2.FromInts(100, 100), enemyPosition: FixVec2.FromInts(101, 100));
+        int startHp = sim.World.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Hp);
+
+        // Face away from the enemy and swing: nothing should be hit.
+        sim.Submit(Input(0, aim: -FixVec2.UnitX, buttons: GeneralButtons.Attack));
+        sim.Step();
+        Assert.Equal(startHp, sim.World.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Hp));
+
+        for (int tick = 1; tick <= 60; tick++)
+        {
+            sim.Submit(Input(tick, aim: FixVec2.UnitX, buttons: GeneralButtons.Attack));
+        }
+
+        sim.Run(60);
+        Assert.True(sim.World.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Hp) < startHp, "swings never landed");
+        Assert.True(sim.World.Generals[0].Kills > 0, "no kills after 60 ticks of swinging into a squad");
+    }
+
+    [Fact]
+    public void BlockingReducesDamageTaken()
+    {
+        int hpWithoutBlock = HpAfterStandingInEnemyLine(block: false);
+        int hpWithBlock = HpAfterStandingInEnemyLine(block: true);
+        Assert.True(hpWithBlock > hpWithoutBlock, $"block {hpWithBlock} vs no block {hpWithoutBlock}");
+        Assert.True(hpWithoutBlock < GeneralStats.Default.Hp, "the general was never hit");
+    }
+
+    [Fact]
+    public void FallenGeneralShakesNearbySquads()
+    {
+        var fragile = new GeneralStats { Hp = 1, Defense = 0 };
+        Simulation<BattleWorld> sim = Arena(
+            generalPosition: FixVec2.FromInts(100, 100),
+            enemyPosition: FixVec2.FromInts(101, 100),
+            friendPosition: FixVec2.FromInts(95, 100),
+            stats: fragile);
+        Squad friends = sim.World.Squads[0];
+        Fix64 baseMorale = friends.Morale;
+
+        sim.Run(BattleWorld.MeleeCooldownTicks + 2);
+
+        Assert.Equal(GeneralState.Down, sim.World.Generals[0].State);
+        Assert.True(friends.Morale < baseMorale, "friendly squad kept full morale after its general fell");
+    }
+
+    [Fact]
+    public void GeneralStateSurvivesSnapshotAndStaysDeterministic()
+    {
+        Simulation<BattleWorld> a = Skirmish();
+        Simulation<BattleWorld> b = Skirmish();
+        for (int tick = 0; tick < 300; tick++)
+        {
+            GeneralInputCommand input = Input(tick, move: FixVec2.UnitX, aim: FixVec2.UnitX, buttons: tick % 3 == 0 ? GeneralButtons.Attack : GeneralButtons.None);
+            a.Submit(input);
+            b.Submit(input);
+        }
+
+        a.Run(300);
+        b.Run(300);
+        Assert.Equal(a.LastHash, b.LastHash);
+
+        var writer = new SimWriter();
+        a.World.Save(writer);
+        Simulation<BattleWorld> resumed = Skirmish();
+        resumed.World.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(a.World.Generals[0].Position, resumed.World.Generals[0].Position);
+        Assert.Equal(WorldHash(a.World), WorldHash(resumed.World));
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            Assert.Equal(a.Step(), resumed.Step());
+        }
+    }
+
+    [Fact]
+    public void RejectsUnknownGeneral()
+    {
+        Simulation<BattleWorld> sim = Skirmish();
+        sim.Submit(new GeneralInputCommand { Tick = 0, PlayerId = 0, Sequence = 0, GeneralId = 9 });
+        Assert.Throws<InvalidOperationException>(() => sim.Step());
+    }
+
+    private static int HpAfterStandingInEnemyLine(bool block)
+    {
+        Simulation<BattleWorld> sim = Arena(generalPosition: FixVec2.FromInts(100, 100), enemyPosition: FixVec2.FromInts(100, 100));
+        for (int tick = 0; tick < 60; tick++)
+        {
+            sim.Submit(Input(tick, buttons: block ? GeneralButtons.Block : GeneralButtons.None));
+        }
+
+        sim.Run(60);
+        return sim.World.Generals[0].Hp;
+    }
+
+    private static Simulation<BattleWorld> Arena(FixVec2 generalPosition, FixVec2 enemyPosition, FixVec2? friendPosition = null, GeneralStats? stats = null)
+    {
+        ContentDatabase content = Content.Value;
+        var setup = new BattleSetup(
+            content,
+            Seed,
+            new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 20, friendPosition ?? FixVec2.FromInts(10, 10), Fix64.Zero) }),
+            new ArmySetup(1, Cheonwon, new[] { new SquadSetup(CheonwonInfantry, 30, enemyPosition, Fix64.Pi) }),
+            new[] { new GeneralSetup(0, 0, generalPosition, Fix64.Zero, stats) });
+        return new Simulation<BattleWorld>(BattleWorld.Create(setup));
+    }
+
+    private static Simulation<BattleWorld> Skirmish() =>
+        new(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+
+    private static GeneralInputCommand Input(int tick, FixVec2 move = default, FixVec2 aim = default, GeneralButtons buttons = GeneralButtons.None) => new()
+    {
+        Tick = tick,
+        PlayerId = 0,
+        Sequence = 0,
+        GeneralId = 0,
+        Move = move,
+        Aim = aim,
+        Buttons = buttons,
+    };
+
+    private static ulong WorldHash(BattleWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

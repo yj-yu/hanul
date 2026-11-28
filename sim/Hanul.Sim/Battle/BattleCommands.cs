@@ -1,0 +1,32 @@
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle;
+
+/// <summary>Gives a squad a new order. <see cref="TargetSquadId"/> of -1 with <see cref="SquadOrderKind.Attack"/> means the nearest enemy squad.</summary>
+public sealed record SquadOrderCommand : SimCommand
+{
+    public required int SquadId { get; init; }
+
+    public required SquadOrderKind Order { get; init; }
+
+    public FixVec2 TargetPosition { get; init; }
+
+    public int TargetSquadId { get; init; } = -1;
+}
+
+/// <summary>Changes a squad's formation; soldiers walk to their new slots.</summary>
+public sealed record SquadFormationCommand : SimCommand
+{
+    public required int SquadId { get; init; }
+
+    public required FormationKind Formation { get; init; }
+}
+
+/// <summary>Turns a squad to face a direction without moving its anchor.</summary>
+public sealed record SquadFaceCommand : SimCommand
+{
+    public required int SquadId { get; init; }
+
+    public required Fix64 Facing { get; init; }
+}

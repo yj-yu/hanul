@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Globalization;
 using Hanul.Server;
 using Hanul.Server.Headless;
 using Hanul.Shared.Protocol;
+using Hanul.Sim.Content;
 
 ServerOptions options;
 try
@@ -25,11 +27,30 @@ Console.WriteLine(string.Create(
     CultureInfo.InvariantCulture,
     $"hanul-server protocol {ProtocolVersion.Current} role={options.Role} port={options.Port}"));
 
+ContentDatabase content;
+try
+{
+    string contentRoot = ContentLocator.Resolve(options.ContentRoot);
+    content = ContentDatabase.LoadDirectory(contentRoot);
+    Console.WriteLine(string.Create(
+        CultureInfo.InvariantCulture,
+        $"content {content.Version} fingerprint={content.Fingerprint:x16} units={content.Units.Count()} from {contentRoot}"));
+}
+catch (Exception ex) when (ex is IOException or ContentException)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 3;
+}
+
 if (options.HeadlessTicks > 0)
 {
-    ulong hash = HeadlessBattle.Run(options.Seed, options.HeadlessTicks);
-    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"ticks={options.HeadlessTicks} seed={options.Seed}"));
-    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={hash:x16}"));
+    var stopwatch = Stopwatch.StartNew();
+    HeadlessResult result = HeadlessBattle.Run(content, options.Seed, options.HeadlessTicks, options.Scale);
+    stopwatch.Stop();
+    Console.WriteLine(string.Create(
+        CultureInfo.InvariantCulture,
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} alive={result.AliveLeft}/{result.AliveRight} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }
 

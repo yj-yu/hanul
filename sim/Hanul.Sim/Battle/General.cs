@@ -1,0 +1,104 @@
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle;
+
+[Flags]
+public enum GeneralButtons : byte
+{
+    None = 0,
+    Attack = 1,
+    Block = 2,
+    Dash = 4,
+}
+
+public enum GeneralState : byte
+{
+    Alive = 0,
+    Down = 1,
+}
+
+/// <summary>Combat numbers of a general. Content-driven archetypes replace these defaults in a later sprint.</summary>
+public sealed record GeneralStats
+{
+    public static GeneralStats Default { get; } = new();
+
+    public int Hp { get; init; } = 600;
+
+    public int Attack { get; init; } = 30;
+
+    public int Defense { get; init; } = 12;
+
+    /// <summary>Tiles per second on foot.</summary>
+    public Fix64 Speed { get; init; } = Fix64.FromInt(3);
+
+    /// <summary>Melee reach in tiles.</summary>
+    public Fix64 Reach { get; init; } = Fix64.FromFraction(3, 2);
+
+    public int MaxStamina { get; init; } = 100;
+}
+
+public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null);
+
+/// <summary>
+/// One tick of player input for a general. The client sends one per tick; the server schedules it for the
+/// tick it should apply to. Several inputs for the same tick resolve to the last one in sequence order.
+/// </summary>
+public sealed record GeneralInputCommand : SimCommand
+{
+    public required int GeneralId { get; init; }
+
+    /// <summary>Desired movement direction; a length above one is normalised.</summary>
+    public FixVec2 Move { get; init; }
+
+    /// <summary>Aim direction; zero keeps the current facing (or follows movement).</summary>
+    public FixVec2 Aim { get; init; }
+
+    public GeneralButtons Buttons { get; init; }
+}
+
+/// <summary>
+/// The player's avatar on the battlefield: moves freely, swings at everything in a cone, blocks, dashes,
+/// steadies nearby squads by presence and shakes them when it falls.
+/// </summary>
+public sealed class General
+{
+    public int Id { get; init; }
+
+    public byte Side { get; init; }
+
+    public int PlayerId { get; init; }
+
+    public GeneralStats Stats { get; init; } = GeneralStats.Default;
+
+    public FixVec2 Position { get; set; }
+
+    public Fix64 Facing { get; set; }
+
+    public int Hp { get; set; }
+
+    /// <summary>0 to MaxStamina; swings, dashes and blocking spend it.</summary>
+    public Fix64 Stamina { get; set; }
+
+    public int AttackCooldown { get; set; }
+
+    public int DashTicks { get; set; }
+
+    public int DashCooldown { get; set; }
+
+    public bool Blocking { get; set; }
+
+    public GeneralState State { get; set; }
+
+    public int Kills { get; set; }
+
+    public FixVec2 PendingMove { get; set; }
+
+    public FixVec2 PendingAim { get; set; }
+
+    public GeneralButtons PendingButtons { get; set; }
+
+    public bool IsAlive => State == GeneralState.Alive;
+
+    public Fix64 SpeedPerTick => Stats.Speed / SimClock.BattleTicksPerSecond;
+}

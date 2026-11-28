@@ -23,6 +23,11 @@ public sealed class ServerOptions
     /// <summary>When positive, run a headless battle for this many ticks, print the state hash and exit.</summary>
     public int HeadlessTicks { get; private set; }
 
+    /// <summary>Squad size multiplier for headless runs (1 = about 380 soldiers).</summary>
+    public int Scale { get; private set; } = 1;
+
+    public string? ContentRoot { get; private set; }
+
     public bool ShowHelp { get; private set; }
 
     public static ServerOptions Parse(string[] args)
@@ -50,6 +55,12 @@ public sealed class ServerOptions
                 case "--headless-ticks":
                     options.HeadlessTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--scale":
+                    options.Scale = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    break;
+                case "--content":
+                    options.ContentRoot = Next(args, ref i, arg);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown argument '{arg}'. Use --help.");
             }
@@ -60,12 +71,15 @@ public sealed class ServerOptions
 
     public static string Usage =>
         """
-        hanul-server [--role gateway|zone|battle|director|all] [--port N] [--seed N] [--headless-ticks N]
+        hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
+                     [--headless-ticks N] [--seed N] [--scale N]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
-          --seed            World seed for a headless run (default: 1).
+          --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
+          --seed            World seed for a headless run (default: 1).
+          --scale           Squad size multiplier for a headless run (default: 1).
         """;
 
     private static string Next(string[] args, ref int index, string flag)

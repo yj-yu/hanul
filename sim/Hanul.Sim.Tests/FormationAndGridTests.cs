@@ -1,0 +1,84 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Numerics;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public class FormationAndGridTests
+{
+    [Fact]
+    public void LineFormationIsThreeRanksDeep()
+    {
+        int width = FormationLayout.WidthFor(FormationKind.Line, 60);
+        Assert.Equal(20, width);
+
+        FixVec2 first = FormationLayout.LocalSlot(FormationKind.Line, width, 0);
+        FixVec2 last = FormationLayout.LocalSlot(FormationKind.Line, width, 19);
+        FixVec2 secondRank = FormationLayout.LocalSlot(FormationKind.Line, width, 20);
+
+        Assert.Equal(Fix64.Zero, first.X);
+        Assert.Equal(Fix64.FromFraction(-19, 2), first.Y);
+        Assert.Equal(Fix64.FromFraction(19, 2), last.Y);
+        Assert.Equal(Fix64.FromInt(-1), secondRank.X);
+        Assert.Equal(first.Y, secondRank.Y);
+    }
+
+    [Fact]
+    public void OtherFormationsHaveExpectedWidths()
+    {
+        Assert.Equal(4, FormationLayout.WidthFor(FormationKind.Column, 60));
+        Assert.Equal(8, FormationLayout.WidthFor(FormationKind.Square, 60));
+        Assert.Equal(20, FormationLayout.WidthFor(FormationKind.Loose, 60));
+        Assert.Equal(Fix64.FromInt(2), FormationLayout.Spacing(FormationKind.Loose));
+        Assert.Equal(1, FormationLayout.WidthFor(FormationKind.Line, 1));
+        Assert.Equal(FixVec2.Zero, FormationLayout.LocalSlot(FormationKind.Line, 1, 0));
+    }
+
+    [Fact]
+    public void RotationTurnsTheFrontTowardTheFacing()
+    {
+        FixVec2 local = FormationLayout.LocalSlot(FormationKind.Line, 20, 20);
+        Fix64 cos = Fix64.Cos(Fix64.Pi);
+        Fix64 sin = Fix64.Sin(Fix64.Pi);
+        FixVec2 rotated = FormationLayout.Rotate(local, cos, sin);
+
+        // Facing -x: the second rank (local x = -1) stands at +x.
+        Assert.InRange(rotated.X.ToDouble(), 0.999, 1.001);
+        Assert.InRange(rotated.Y.ToDouble(), 9.499, 9.501);
+    }
+
+    [Fact]
+    public void GridReturnsNeighboursInCellThenIdOrder()
+    {
+        var soldiers = new Soldier[5];
+        soldiers[0] = Alive(0, 10, 10);
+        soldiers[1] = Alive(1, 11, 10);
+        soldiers[2] = Alive(2, 150, 150);
+        soldiers[3] = Alive(3, 10, 11);
+        soldiers[4] = Alive(4, 12, 12);
+        soldiers[4].State = SoldierState.Dead;
+
+        var grid = new SpatialGrid(200, 4, soldiers.Length);
+        grid.Rebuild(soldiers);
+
+        var results = new List<int>();
+        grid.Query(FixVec2.FromInts(10, 10), Fix64.FromInt(1), results);
+        Assert.Equal(new[] { 0, 1, 3 }, results);
+
+        results.Clear();
+        grid.Query(FixVec2.FromInts(199, 199), Fix64.FromInt(60), results);
+        Assert.Equal(new[] { 2 }, results);
+
+        results.Clear();
+        grid.Query(FixVec2.FromInts(-50, -50), Fix64.FromInt(5), results);
+        Assert.Empty(results);
+    }
+
+    private static Soldier Alive(int id, int x, int y) => new()
+    {
+        Id = id,
+        Position = FixVec2.FromInts(x, y),
+        State = SoldierState.Fighting,
+        TargetId = -1,
+    };
+}

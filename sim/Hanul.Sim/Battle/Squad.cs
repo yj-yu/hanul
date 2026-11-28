@@ -1,0 +1,81 @@
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle;
+
+public enum SquadOrderKind : byte
+{
+    /// <summary>Stand on the anchor; engage enemies that come close.</summary>
+    Hold = 0,
+
+    /// <summary>March the anchor to a position, then hold.</summary>
+    MoveTo = 1,
+
+    /// <summary>Close with a squad (or the nearest enemy squad) and fight.</summary>
+    Attack = 2,
+
+    /// <summary>Back away from the nearest enemy while keeping formation.</summary>
+    Retreat = 3,
+}
+
+public enum SquadState : byte
+{
+    Steady = 0,
+    Wavering = 1,
+    Routing = 2,
+    Destroyed = 3,
+}
+
+/// <summary>A unit of 20 to 200 soldiers of one type that takes one order at a time.</summary>
+public sealed class Squad
+{
+    public int Id { get; init; }
+
+    public byte Side { get; init; }
+
+    public int UnitIndex { get; init; }
+
+    public int FirstSoldier { get; init; }
+
+    public int SoldierCount { get; init; }
+
+    public int Alive { get; set; }
+
+    public int AliveAtLastCheck { get; set; }
+
+    public SquadOrderKind Order { get; set; }
+
+    public FixVec2 TargetPosition { get; set; }
+
+    public int TargetSquadId { get; set; } = -1;
+
+    public FormationKind Formation { get; set; }
+
+    public int Width { get; set; }
+
+    /// <summary>Formation centre of the front rank; soldiers take slots relative to it.</summary>
+    public FixVec2 Anchor { get; set; }
+
+    /// <summary>Facing angle in radians (0 = +x).</summary>
+    public Fix64 Facing { get; set; }
+
+    /// <summary>0 to 100. Below 20 the squad routs.</summary>
+    public Fix64 Morale { get; set; }
+
+    public SquadState State { get; set; }
+
+    /// <summary>Cached per tick from <see cref="Facing"/>; never saved or hashed.</summary>
+    public Fix64 FacingCos { get; set; } = Fix64.One;
+
+    public Fix64 FacingSin { get; set; }
+
+    public bool IsFighting => State is SquadState.Steady or SquadState.Wavering;
+
+    public void RefreshFacing()
+    {
+        FacingCos = Fix64.Cos(Facing);
+        FacingSin = Fix64.Sin(Facing);
+    }
+
+    public FixVec2 SlotPosition(int slotIndex) =>
+        Anchor + FormationLayout.Rotate(FormationLayout.LocalSlot(Formation, Width, slotIndex), FacingCos, FacingSin);
+}
