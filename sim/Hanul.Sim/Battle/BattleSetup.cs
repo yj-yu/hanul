@@ -74,8 +74,8 @@ public sealed class BattleSetup
 
         var generals = new[]
         {
-            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero),
-            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(134, 100), Fix64.Pi),
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(134, 100), Fix64.Pi, GeneralStatsOf(content, rightCulture)),
         };
 
         return new BattleSetup(
@@ -84,6 +84,14 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale)),
             new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale)),
             generals);
+    }
+
+    /// <summary>The culture's general as battle stats; a culture without an archetype gets the shared defaults and no skills.</summary>
+    public static GeneralStats GeneralStatsOf(ContentDatabase content, ContentId culture)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        GeneralArchetype? archetype = content.GetCulture(culture).General;
+        return archetype is null ? GeneralStats.Default : GeneralStats.From(archetype);
     }
 
     private static List<SquadSetup> StandardArmy(ContentDatabase content, ContentId culture, int side, int scale)

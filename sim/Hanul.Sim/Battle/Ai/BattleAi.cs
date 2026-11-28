@@ -1,3 +1,4 @@
+using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
@@ -18,6 +19,9 @@ public sealed class BattleAi
     private static readonly Fix64 RescueRadiusSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
     private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
+    private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
+    private const int SkillStaminaReserve = 10;
+    private const int SweepWorthwhileTargets = 3;
 
     /// <summary>Longest wait before a squad's first attack order, so the flanks do not all clash in the same second.</summary>
     public const int StaggerTicks = SimClock.BattleTicksPerSecond * 6;
@@ -183,6 +187,8 @@ public sealed class BattleAi
             }
         }
 
+        buttons |= SkillButtons(world, general);
+
         return new GeneralInputCommand
         {
             Tick = tick,
@@ -193,6 +199,90 @@ public sealed class BattleAi
             Aim = aim,
             Buttons = buttons,
         };
+    }
+
+    /// <summary>Uses a culture skill as soon as it is ready, affordable and has something worth reaching.</summary>
+    private GeneralButtons SkillButtons(BattleWorld world, General general)
+    {
+        var buttons = GeneralButtons.None;
+        for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
+        {
+            GeneralSkill skill = general.Stats.Skills[k];
+            if (general.SkillCooldowns[k] > 0 || general.Stamina < Fix64.FromInt(skill.Stamina + SkillStaminaReserve))
+            {
+                continue;
+            }
+
+            Fix64 radiusSquared = skill.Radius * skill.Radius;
+            bool worthIt = skill.Kind switch
+            {
+                GeneralSkillKind.Bind => FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: true) >= 1,
+                GeneralSkillKind.Fervour => FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: false) >= 2 && EnemyWithin(world, general.Position, radiusSquared),
+                GeneralSkillKind.Terror => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: false) >= 2,
+                GeneralSkillKind.Fog => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: true) >= 1,
+                GeneralSkillKind.Sweep => EnemySoldiersWithin(world, general.Position, radiusSquared) >= SweepWorthwhileTargets,
+                _ => false,
+            };
+
+            if (worthIt)
+            {
+                buttons |= k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
+            }
+        }
+
+        return buttons;
+    }
+
+    private int FriendlySquadsWithin(BattleWorld world, General general, Fix64 radiusSquared, bool shakenOnly)
+    {
+        int count = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != _side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, general.Position) > radiusSquared)
+            {
+                continue;
+            }
+
+            if (!shakenOnly || squad.Morale < ShakenMorale)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private int EnemySquadsWithin(BattleWorld world, General general, Fix64 radiusSquared, bool rangedOnly)
+    {
+        int count = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side == _side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, general.Position) > radiusSquared)
+            {
+                continue;
+            }
+
+            if (!rangedOnly || world.UnitTypeOf(squad).Stats.IsRanged)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private int EnemySoldiersWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)
+    {
+        int count = 0;
+        foreach (Soldier soldier in world.Soldiers)
+        {
+            if (soldier.Side != _side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, position) <= radiusSquared)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private bool EnemyWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)

@@ -174,6 +174,42 @@ public sealed class ContentDatabase
         return db;
     }
 
+    private static void ValidateGeneral(Culture culture)
+    {
+        GeneralArchetype? general = culture.General;
+        if (general is null)
+        {
+            return;
+        }
+
+        if (general.Hp <= 0 || general.Speed.Sign <= 0 || general.Reach.Sign <= 0 || general.Stamina <= 0)
+        {
+            throw new ContentException(culture.Id.Value, "general hp, speed, reach and stamina must be positive.");
+        }
+
+        if (general.Skills.Count > GeneralArchetype.MaxSkills)
+        {
+            throw new ContentException(culture.Id.Value, $"a general has at most {GeneralArchetype.MaxSkills} skills.");
+        }
+
+        for (int i = 0; i < general.Skills.Count; i++)
+        {
+            GeneralSkill skill = general.Skills[i];
+            if (skill.Cooldown <= 0 || skill.Radius.Sign <= 0 || skill.Stamina < 0 || skill.Power < 0 || skill.Duration < 0)
+            {
+                throw new ContentException(culture.Id.Value, $"skill {skill.Id} needs a positive cooldown and radius and no negative numbers.");
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (general.Skills[j].Id == skill.Id)
+                {
+                    throw new ContentException(culture.Id.Value, $"duplicate skill id {skill.Id}.");
+                }
+            }
+        }
+    }
+
     private void Validate()
     {
         foreach (UnitType unit in _units.Values)
@@ -191,6 +227,7 @@ public sealed class ContentDatabase
 
         foreach (Culture culture in _cultures.Values)
         {
+            ValidateGeneral(culture);
             foreach (ContentId unitId in culture.Units)
             {
                 if (!_units.TryGetValue(unitId, out UnitType? unit))

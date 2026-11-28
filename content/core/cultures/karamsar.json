@@ -26,6 +26,49 @@
     "weapon": "scimitar",
     "cape": "general_cape"
   },
+  "general": {
+    "hp": 580,
+    "attack": 46,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 100,
+    "skills": [
+      {
+        "id": "windcaller_storm",
+        "kind": "fog",
+        "names": {
+          "ko": "바람씨의 폭풍",
+          "en": "Windcaller's Storm"
+        },
+        "description": {
+          "ko": "바람부르는이가 모래를 일으킨다. 둘레 적 사격 부대가 6초 동안 쏘지 못한다.",
+          "en": "The windcaller raises the sand: enemy archers nearby cannot loose for twelve seconds."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 6
+      },
+      {
+        "id": "black_fire_blade",
+        "kind": "sweep",
+        "names": {
+          "ko": "검은 불 신월도",
+          "en": "Black Fire Scimitar"
+        },
+        "description": {
+          "ko": "검은 불을 머금은 신월도가 둘레의 적을 태운다.",
+          "en": "A scimitar wreathed in black fire burns every enemy around the general."
+        },
+        "cooldown": 30,
+        "stamina": 35,
+        "radius": "2.8",
+        "power": 65
+      }
+    ]
+  },
   "nameRules": {
     "given": {
       "parts": [

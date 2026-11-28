@@ -137,7 +137,7 @@ public partial class BattleScene : Node2D
         _help = new Label
         {
             Position = new Vector2(4, 334),
-            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진 · Q 집결\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · R 후퇴 · Z/X/C/V 진형",
+            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진 · Q 집결 · E/R 문화 기술\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · B 후퇴 · Z/X/C/V 진형",
         };
         PixelFont.Apply(_hud);
         PixelFont.Apply(_help, small: true);
@@ -251,7 +251,7 @@ public partial class BattleScene : Node2D
             case Key.H:
                 OrderSelected(SquadOrderKind.Hold, FixVec2.Zero);
                 break;
-            case Key.R:
+            case Key.B:
                 OrderSelected(SquadOrderKind.Retreat, FixVec2.Zero);
                 break;
             case Key.Z:
@@ -380,6 +380,26 @@ public partial class BattleScene : Node2D
                         float t = (BattleWorld.RallyCooldownTicks - general.RallyCooldown) / 12f;
                         DrawArc(p + new Vector2(0, -12), 6 + 8 * 16 * t, 0, Mathf.Tau, 32, new Color(color, 1 - t), 1);
                     }
+
+                    for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
+                    {
+                        // A culture skill: the same ring, out to the skill's own reach, in the skill's colour.
+                        GeneralSkill skill = general.Stats.Skills[k];
+                        int total = skill.Cooldown * SimClock.BattleTicksPerSecond;
+                        int cooldown = general.SkillCooldowns[k];
+                        if (cooldown > total - 12)
+                        {
+                            float t = (total - cooldown) / 12f;
+                            Color ring = skill.Kind switch
+                            {
+                                GeneralSkillKind.Sweep => new Color(1f, 0.35f, 0.25f),
+                                GeneralSkillKind.Terror => new Color(0.6f, 0.2f, 0.7f),
+                                GeneralSkillKind.Fog => new Color(0.75f, 0.8f, 0.9f),
+                                _ => new Color(1f, 0.85f, 0.35f),
+                            };
+                            DrawArc(p + new Vector2(0, -12), 6 + (float)skill.Radius.ToDouble() * 16 * t, 0, Mathf.Tau, 48, new Color(ring, 1 - t), 2);
+                        }
+                    }
                 }
             }
         }
@@ -505,6 +525,16 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Rally;
         }
 
+        if (Input.IsKeyPressed(Key.E))
+        {
+            buttons |= GeneralButtons.Skill1;
+        }
+
+        if (Input.IsKeyPressed(Key.R))
+        {
+            buttons |= GeneralButtons.Skill2;
+        }
+
         return new GeneralInputCommand
         {
             Tick = 0,
@@ -623,7 +653,16 @@ public partial class BattleScene : Node2D
         {
             General general = World.Generals[LocalGeneralId];
             string rally = general.RallyCooldown == 0 ? "집결 준비" : $"집결 {(general.RallyCooldown + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond}s";
-            lines.Add($"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {rally}  {(general.Blocking ? "BLOCK" : string.Empty)}");
+            string skills = string.Empty;
+            for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
+            {
+                GeneralSkill skill = general.Stats.Skills[k];
+                int cooldown = general.SkillCooldowns[k];
+                string ready = cooldown == 0 ? "준비" : $"{(cooldown + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond}s";
+                skills += $"  {(k == 0 ? "E" : "R")} {skill.Names.Ko} {ready}";
+            }
+
+            lines.Add($"general hp {general.Hp}/{general.Stats.Hp}  stamina {general.Stamina.FloorToInt()}  kills {general.Kills}  {rally}{skills}  {(general.Blocking ? "BLOCK" : string.Empty)}");
         }
 
         int index = 1;

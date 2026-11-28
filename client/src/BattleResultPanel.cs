@@ -93,6 +93,7 @@ public partial class BattleResultPanel : CanvasLayer
 
             int kills = 0;
             int shouts = 0;
+            int casts = 0;
             var generals = new StringBuilder();
             foreach (General general in world.Generals)
             {
@@ -103,6 +104,7 @@ public partial class BattleResultPanel : CanvasLayer
 
                 kills += general.Kills;
                 shouts += general.RallyShouts;
+                casts += general.SkillCasts;
                 generals.Append(general.IsAlive ? "건재" : "전사").Append(' ');
             }
 
@@ -110,7 +112,7 @@ public partial class BattleResultPanel : CanvasLayer
             body.Append(NameOf(side)).Append(me).Append(": 생존 ").Append(alive).Append('/').Append(total)
                 .Append(" · 손실 ").Append(total - alive).Append(" · 패주 ").Append(routing).Append('\n');
             body.Append("  장군 ").Append(generals.Length > 0 ? generals.ToString().TrimEnd() : "없음")
-                .Append(" · 직접 처치 ").Append(kills).Append(" · 집결 외침 ").Append(shouts).Append('\n');
+                .Append(" · 직접 처치 ").Append(kills).Append(" · 집결 외침 ").Append(shouts).Append(" · 문화 기술 ").Append(casts).Append('\n');
         }
 
         if (localSide >= 0)

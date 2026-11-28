@@ -26,6 +26,50 @@
     "weapon": "dao",
     "cape": "general_cape"
   },
+  "general": {
+    "hp": 600,
+    "attack": 42,
+    "defense": 12,
+    "speed": "3",
+    "reach": "1.5",
+    "stamina": 100,
+    "skills": [
+      {
+        "id": "jinbeop",
+        "kind": "bind",
+        "names": {
+          "ko": "진법",
+          "en": "Battle Array"
+        },
+        "description": {
+          "ko": "팔진의 변주. 둘레 아군 부대의 사기를 끌어올리고 진형을 묶어 4초 동안 무너지지 않게 한다.",
+          "en": "A variation on the eight arrays: nearby friendly squads take heart and hold their formation for eight seconds, unable to break."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 15,
+        "duration": 4
+      },
+      {
+        "id": "day_reading",
+        "kind": "fog",
+        "names": {
+          "ko": "천문관의 날읽기",
+          "en": "Reading the Sky"
+        },
+        "description": {
+          "ko": "천문관이 읽어 둔 날씨를 부른다. 둘레 적 사격 부대가 5초 동안 쏘지 못한다.",
+          "en": "Calls the weather the astrologers read ahead: enemy archers nearby cannot loose for ten seconds."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
   "nameRules": {
     "given": {
       "parts": [

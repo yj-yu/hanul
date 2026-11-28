@@ -117,7 +117,7 @@ public static class HeadlessBattle
         {
             output.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"  G{general.Side} hp={general.Hp,3} st={general.Stamina.FloorToInt(),3} kills={general.Kills} shouts={general.RallyShouts} {general.State} @({general.Position.X.FloorToInt()},{general.Position.Y.FloorToInt()})"));
+                $"  G{general.Side} hp={general.Hp,3} st={general.Stamina.FloorToInt(),3} kills={general.Kills} shouts={general.RallyShouts} casts={general.SkillCasts} {general.State} @({general.Position.X.FloorToInt()},{general.Position.Y.FloorToInt()})"));
         }
     }
 }

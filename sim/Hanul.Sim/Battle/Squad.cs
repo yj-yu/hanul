@@ -69,6 +69,12 @@ public sealed class Squad
     /// <summary>0 to 100. Below 20 the squad routs.</summary>
     public Fix64 Morale { get; set; }
 
+    /// <summary>Ticks left of a binding skill: the squad cannot rout while above zero.</summary>
+    public int BoundTicks { get; set; }
+
+    /// <summary>Ticks left of fog over the squad: its soldiers cannot shoot or advance while above zero.</summary>
+    public int BlindTicks { get; set; }
+
     public SquadState State { get; set; }
 
     /// <summary>Cached per tick from <see cref="Facing"/>; never saved or hashed.</summary>

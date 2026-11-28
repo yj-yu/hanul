@@ -1,3 +1,4 @@
+using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
@@ -13,6 +14,12 @@ public enum GeneralButtons : byte
 
     /// <summary>The 「집결」 shout: nearby routing squads rally at once and fighting squads take heart.</summary>
     Rally = 8,
+
+    /// <summary>The culture's first skill (see <see cref="GeneralStats.Skills"/>).</summary>
+    Skill1 = 16,
+
+    /// <summary>The culture's second skill.</summary>
+    Skill2 = 32,
 }
 
 public enum GeneralState : byte
@@ -39,6 +46,25 @@ public sealed record GeneralStats
     public Fix64 Reach { get; init; } = Fix64.FromFraction(3, 2);
 
     public int MaxStamina { get; init; } = 100;
+
+    /// <summary>Culture skills in button order: the first answers <see cref="GeneralButtons.Skill1"/>, the second <see cref="GeneralButtons.Skill2"/>.</summary>
+    public IReadOnlyList<GeneralSkill> Skills { get; init; } = Array.Empty<GeneralSkill>();
+
+    /// <summary>Battle stats from a culture's archetype.</summary>
+    public static GeneralStats From(GeneralArchetype archetype)
+    {
+        ArgumentNullException.ThrowIfNull(archetype);
+        return new GeneralStats
+        {
+            Hp = archetype.Hp,
+            Attack = archetype.Attack,
+            Defense = archetype.Defense,
+            Speed = archetype.Speed,
+            Reach = archetype.Reach,
+            MaxStamina = archetype.Stamina,
+            Skills = archetype.Skills,
+        };
+    }
 }
 
 public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null);
@@ -100,6 +126,14 @@ public sealed class General
 
     /// <summary>How many times this general has shouted 「집결」; shown in the battle result.</summary>
     public int RallyShouts { get; set; }
+
+    /// <summary>Ticks until each culture skill is allowed again, in <see cref="GeneralStats.Skills"/> order.</summary>
+    public int[] SkillCooldowns { get; } = new int[MaxSkills];
+
+    /// <summary>How many culture skills this general has used; shown in the battle result.</summary>
+    public int SkillCasts { get; set; }
+
+    public const int MaxSkills = GeneralArchetype.MaxSkills;
 
     public FixVec2 PendingMove { get; set; }
 

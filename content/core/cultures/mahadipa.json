@@ -26,6 +26,49 @@
     "weapon": "khanda",
     "cape": "general_cape"
   },
+  "general": {
+    "hp": 600,
+    "attack": 48,
+    "defense": 11,
+    "speed": "3",
+    "reach": "1.5",
+    "stamina": 120,
+    "skills": [
+      {
+        "id": "breath_burst",
+        "kind": "terror",
+        "names": {
+          "ko": "숨의 폭발",
+          "en": "Breath Burst"
+        },
+        "description": {
+          "ko": "수행자가 모은 숨을 한꺼번에 터뜨린다. 둘레 적 부대의 사기가 크게 떨어진다.",
+          "en": "The adept lets the gathered breath out at once: nearby enemy squads lose heart."
+        },
+        "cooldown": 40,
+        "stamina": 35,
+        "radius": "7",
+        "power": 12
+      },
+      {
+        "id": "wheel_array",
+        "kind": "bind",
+        "names": {
+          "ko": "수레바퀴 진",
+          "en": "Wheel Array"
+        },
+        "description": {
+          "ko": "수레바퀴 문양이 둘레 아군 부대를 묶는다. 사기가 오르고 5초 동안 무너지지 않는다.",
+          "en": "The wheel sigil binds nearby friendly squads: they take heart and cannot break for eight seconds."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 15,
+        "duration": 5
+      }
+    ]
+  },
   "nameRules": {
     "given": {
       "parts": [

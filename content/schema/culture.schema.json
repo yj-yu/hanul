@@ -158,6 +158,44 @@
         }
       },
       "description": "Layer part names resolved against the culture's sprite kit; palette comes from the culture."
+    },
+    "general": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attack": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "defense": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "speed": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles per second on foot."
+        },
+        "reach": {
+          "$ref": "#/$defs/fixed",
+          "description": "Melee reach in tiles."
+        },
+        "stamina": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "skills": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/skill"
+          }
+        }
+      },
+      "description": "The culture's general: combat numbers and two culture skills. Missing numbers keep the shared defaults."
     }
   },
   "$defs": {
@@ -225,6 +263,70 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "fixed": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "description": "Decimal string parsed with Fix64.Parse; no float enters the sim."
+    },
+    "skill": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "names",
+        "cooldown",
+        "stamina",
+        "radius",
+        "power"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "bind",
+            "fervour",
+            "terror",
+            "sweep",
+            "fog"
+          ],
+          "description": "bind: friends nearby take heart and cannot break for the duration. fervour: friends nearby take heart and strike at once. terror: enemies nearby lose heart. sweep: everything around the general is struck. fog: enemy archers nearby cannot shoot for the duration."
+        },
+        "names": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds."
+        },
+        "stamina": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radius": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles around the general."
+        },
+        "power": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Morale points or damage, by kind."
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds, for bind and fog."
         }
       }
     }

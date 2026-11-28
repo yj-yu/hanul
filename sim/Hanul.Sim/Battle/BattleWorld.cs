@@ -313,6 +313,8 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
             hasher.Add(q.Skirmishing ? 1 : 0);
+            hasher.Add(q.BoundTicks);
+            hasher.Add(q.BlindTicks);
             hasher.Add((byte)q.Order);
             hasher.Add(q.TargetPosition);
             hasher.Add(q.TargetSquadId);
@@ -337,6 +339,18 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(g.Stats.Speed);
             hasher.Add(g.Stats.Reach);
             hasher.Add(g.Stats.MaxStamina);
+            hasher.Add(g.Stats.Skills.Count);
+            foreach (GeneralSkill skill in g.Stats.Skills)
+            {
+                hasher.Add(skill.Id);
+                hasher.Add((byte)skill.Kind);
+                hasher.Add(skill.Cooldown);
+                hasher.Add(skill.Stamina);
+                hasher.Add(skill.Radius);
+                hasher.Add(skill.Power);
+                hasher.Add(skill.Duration);
+            }
+
             hasher.Add(g.Position);
             hasher.Add(g.Facing);
             hasher.Add(g.Hp);
@@ -349,6 +363,12 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(g.Kills);
             hasher.Add(g.RallyCooldown);
             hasher.Add(g.RallyShouts);
+            for (int k = 0; k < General.MaxSkills; k++)
+            {
+                hasher.Add(g.SkillCooldowns[k]);
+            }
+
+            hasher.Add(g.SkillCasts);
             hasher.Add(g.PendingMove);
             hasher.Add(g.PendingAim);
             hasher.Add((byte)g.PendingButtons);
@@ -389,6 +409,50 @@ public sealed class BattleWorld : SimWorld
         hasher.Add(_endTick);
     }
 
+    private static void WriteSkills(SimWriter writer, IReadOnlyList<GeneralSkill> skills)
+    {
+        writer.WriteInt32(skills.Count);
+        foreach (GeneralSkill skill in skills)
+        {
+            writer.WriteString(skill.Id);
+            writer.WriteByte((byte)skill.Kind);
+            writer.WriteString(skill.Names.Ko);
+            writer.WriteString(skill.Names.En);
+            writer.WriteInt32(skill.Cooldown);
+            writer.WriteInt32(skill.Stamina);
+            writer.WriteFix64(skill.Radius);
+            writer.WriteInt32(skill.Power);
+            writer.WriteInt32(skill.Duration);
+        }
+    }
+
+    private static GeneralSkill[] ReadSkills(SimReader reader)
+    {
+        int count = reader.ReadInt32();
+        if (count < 0 || count > General.MaxSkills)
+        {
+            throw new InvalidDataException($"Snapshot general carries {count} skills.");
+        }
+
+        var skills = new GeneralSkill[count];
+        for (int i = 0; i < count; i++)
+        {
+            skills[i] = new GeneralSkill
+            {
+                Id = reader.ReadString(),
+                Kind = (GeneralSkillKind)reader.ReadByte(),
+                Names = new LocalizedText { Ko = reader.ReadString(), En = reader.ReadString() },
+                Cooldown = reader.ReadInt32(),
+                Stamina = reader.ReadInt32(),
+                Radius = reader.ReadFix64(),
+                Power = reader.ReadInt32(),
+                Duration = reader.ReadInt32(),
+            };
+        }
+
+        return skills;
+    }
+
     public override void Save(SimWriter writer)
     {
         ArgumentNullException.ThrowIfNull(writer);
@@ -414,6 +478,8 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
             writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
+            writer.WriteInt32(q.BoundTicks);
+            writer.WriteInt32(q.BlindTicks);
             writer.WriteByte((byte)q.Order);
             writer.WriteFixVec2(q.TargetPosition);
             writer.WriteInt32(q.TargetSquadId);
@@ -438,6 +504,7 @@ public sealed class BattleWorld : SimWorld
             writer.WriteFix64(g.Stats.Speed);
             writer.WriteFix64(g.Stats.Reach);
             writer.WriteInt32(g.Stats.MaxStamina);
+            WriteSkills(writer, g.Stats.Skills);
             writer.WriteFixVec2(g.Position);
             writer.WriteFix64(g.Facing);
             writer.WriteInt32(g.Hp);
@@ -450,6 +517,12 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(g.Kills);
             writer.WriteInt32(g.RallyCooldown);
             writer.WriteInt32(g.RallyShouts);
+            for (int k = 0; k < General.MaxSkills; k++)
+            {
+                writer.WriteInt32(g.SkillCooldowns[k]);
+            }
+
+            writer.WriteInt32(g.SkillCasts);
             writer.WriteFixVec2(g.PendingMove);
             writer.WriteFixVec2(g.PendingAim);
             writer.WriteByte((byte)g.PendingButtons);
@@ -537,6 +610,8 @@ public sealed class BattleWorld : SimWorld
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
             q.Skirmishing = reader.ReadByte() != 0;
+            q.BoundTicks = reader.ReadInt32();
+            q.BlindTicks = reader.ReadInt32();
             q.Order = (SquadOrderKind)reader.ReadByte();
             q.TargetPosition = reader.ReadFixVec2();
             q.TargetSquadId = reader.ReadInt32();
@@ -565,6 +640,7 @@ public sealed class BattleWorld : SimWorld
                 Speed = reader.ReadFix64(),
                 Reach = reader.ReadFix64(),
                 MaxStamina = reader.ReadInt32(),
+                Skills = ReadSkills(reader),
             };
             var g = new General { Id = id, Side = side, PlayerId = playerId, Stats = stats };
             g.Position = reader.ReadFixVec2();
@@ -579,6 +655,12 @@ public sealed class BattleWorld : SimWorld
             g.Kills = reader.ReadInt32();
             g.RallyCooldown = reader.ReadInt32();
             g.RallyShouts = reader.ReadInt32();
+            for (int k = 0; k < General.MaxSkills; k++)
+            {
+                g.SkillCooldowns[k] = reader.ReadInt32();
+            }
+
+            g.SkillCasts = reader.ReadInt32();
             g.PendingMove = reader.ReadFixVec2();
             g.PendingAim = reader.ReadFixVec2();
             g.PendingButtons = (GeneralButtons)reader.ReadByte();
@@ -759,6 +841,16 @@ public sealed class BattleWorld : SimWorld
     private void UpdateSquad(Squad squad)
     {
         squad.Skirmishing = false;
+        if (squad.BoundTicks > 0)
+        {
+            squad.BoundTicks--;
+        }
+
+        if (squad.BlindTicks > 0)
+        {
+            squad.BlindTicks--;
+        }
+
         if (!squad.IsFighting)
         {
             return;
@@ -995,7 +1087,7 @@ public sealed class BattleWorld : SimWorld
             Fix64 distanceSquared = delta.LengthSquared;
             Fix64 reachSquared = reach * reach;
 
-            if (unit.Stats.IsRanged && s.Ammo > 0 && distanceSquared > PointBlankSquared && distanceSquared <= unit.Stats.Range * unit.Stats.Range)
+            if (unit.Stats.IsRanged && s.Ammo > 0 && squad.BlindTicks == 0 && distanceSquared > PointBlankSquared && distanceSquared <= unit.Stats.Range * unit.Stats.Range)
             {
                 if (s.Cooldown == 0)
                 {
@@ -1014,7 +1106,7 @@ public sealed class BattleWorld : SimWorld
 
                 acted = true;
             }
-            else if (!squad.Skirmishing && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
+            else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, unit.Stats.SpeedPerTick);
                 acted = true;
@@ -1256,7 +1348,7 @@ public sealed class BattleWorld : SimWorld
             }
 
             squad.Morale = Fix64.Clamp(squad.Morale, Fix64.Zero, maxMorale);
-            if (squad.Morale < RoutMorale)
+            if (squad.Morale < RoutMorale && squad.BoundTicks == 0)
             {
                 _routBuffer.Add(squad);
             }
@@ -1406,6 +1498,120 @@ public sealed class BattleWorld : SimWorld
         }
     }
 
+    /// <summary>
+    /// Resolves one culture skill around the general. The kinds are the sim's vocabulary; the name, reach,
+    /// strength and length come from the culture, so a pack can add a general without touching this code.
+    /// </summary>
+    private void CastSkill(General g, GeneralSkill skill)
+    {
+        g.SkillCasts++;
+        Fix64 radiusSquared = skill.Radius * skill.Radius;
+        int durationTicks = skill.Duration * SimClock.BattleTicksPerSecond;
+        switch (skill.Kind)
+        {
+            case GeneralSkillKind.Bind:
+            case GeneralSkillKind.Fervour:
+                for (int i = 0; i < _squads.Length; i++)
+                {
+                    Squad squad = _squads[i];
+                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    {
+                        continue;
+                    }
+
+                    Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                    squad.Morale = Fix64.Min(maxMorale, squad.Morale + Fix64.FromInt(skill.Power));
+                    if (squad.Morale >= WaverMorale)
+                    {
+                        squad.State = SquadState.Steady;
+                    }
+
+                    if (skill.Kind == GeneralSkillKind.Bind)
+                    {
+                        squad.BoundTicks = System.Math.Max(squad.BoundTicks, durationTicks);
+                    }
+                    else
+                    {
+                        // Fervour: every soldier is ready to strike this instant.
+                        int end = squad.FirstSoldier + squad.SoldierCount;
+                        for (int j = squad.FirstSoldier; j < end; j++)
+                        {
+                            if (_soldiers[j].IsAlive)
+                            {
+                                _soldiers[j].Cooldown = 0;
+                            }
+                        }
+                    }
+                }
+
+                break;
+
+            case GeneralSkillKind.Terror:
+            case GeneralSkillKind.Fog:
+                for (int i = 0; i < _squads.Length; i++)
+                {
+                    Squad squad = _squads[i];
+                    if (squad.Side == g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    {
+                        continue;
+                    }
+
+                    if (skill.Kind == GeneralSkillKind.Terror)
+                    {
+                        squad.Morale = Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
+                    }
+                    else if (_unitTypes[squad.UnitIndex].Stats.IsRanged)
+                    {
+                        squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
+                    }
+                }
+
+                break;
+
+            case GeneralSkillKind.Sweep:
+                Sweep(g, skill, radiusSquared);
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    /// <summary>Strikes every enemy around the general, soldiers and generals alike, with no cone and no target cap.</summary>
+    private void Sweep(General g, GeneralSkill skill, Fix64 radiusSquared)
+    {
+        _queryBuffer.Clear();
+        _grid.Query(g.Position, skill.Radius, _queryBuffer);
+        for (int k = 0; k < _queryBuffer.Count; k++)
+        {
+            ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
+            if (target.Side == g.Side || !target.IsAlive || FixVec2.DistanceSquared(target.Position, g.Position) > radiusSquared)
+            {
+                continue;
+            }
+
+            int damage = System.Math.Max(1, skill.Power - _unitTypes[target.UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 6));
+            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+        }
+
+        for (int i = 0; i < _generals.Length; i++)
+        {
+            General other = _generals[i];
+            if (other.Side == g.Side || !other.IsAlive || FixVec2.DistanceSquared(other.Position, g.Position) > radiusSquared)
+            {
+                continue;
+            }
+
+            int damage = System.Math.Max(1, skill.Power - other.Stats.Defense / 2);
+            if (other.Blocking)
+            {
+                damage = System.Math.Max(1, (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt());
+            }
+
+            _pendingHits.Add(new PendingHit(other.Id, damage, TargetIsGeneral: true, SourceGeneralId: g.Id));
+        }
+    }
+
     private void Rally(Squad squad)
     {
         squad.Rallies++;
@@ -1551,6 +1757,14 @@ public sealed class BattleWorld : SimWorld
             g.RallyCooldown--;
         }
 
+        for (int k = 0; k < General.MaxSkills; k++)
+        {
+            if (g.SkillCooldowns[k] > 0)
+            {
+                g.SkillCooldowns[k]--;
+            }
+        }
+
         GeneralButtons buttons = g.PendingButtons;
         FixVec2 move = g.PendingMove;
         FixVec2 aim = g.PendingAim;
@@ -1581,6 +1795,18 @@ public sealed class BattleWorld : SimWorld
             RallyShout(g);
             g.RallyCooldown = RallyCooldownTicks;
             g.Stamina -= RallyCost;
+        }
+
+        for (int k = 0; k < g.Stats.Skills.Count && k < General.MaxSkills; k++)
+        {
+            GeneralButtons button = k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
+            GeneralSkill skill = g.Stats.Skills[k];
+            if ((buttons & button) != 0 && g.SkillCooldowns[k] == 0 && g.Stamina >= Fix64.FromInt(skill.Stamina))
+            {
+                CastSkill(g, skill);
+                g.SkillCooldowns[k] = skill.Cooldown * SimClock.BattleTicksPerSecond;
+                g.Stamina -= Fix64.FromInt(skill.Stamina);
+            }
         }
 
         Fix64 speed = g.SpeedPerTick;

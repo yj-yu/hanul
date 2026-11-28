@@ -76,6 +76,9 @@ public sealed record Culture
     /// <summary>Parts for this culture's general sprite; the same kit format units use.</summary>
     public SpriteKit? GeneralSprite { get; init; }
 
+    /// <summary>Combat numbers and culture skills of this culture's general; null keeps the shared defaults and no skills.</summary>
+    public GeneralArchetype? General { get; init; }
+
     public required NameRules NameRules { get; init; }
 
     public required IReadOnlyList<ContentId> Units { get; init; }

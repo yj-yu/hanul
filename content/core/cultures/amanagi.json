@@ -26,6 +26,49 @@
     "weapon": "tachi",
     "cape": "general_cape"
   },
+  "general": {
+    "hp": 560,
+    "attack": 50,
+    "defense": 10,
+    "speed": "3.3",
+    "reach": "1.6",
+    "stamina": 110,
+    "skills": [
+      {
+        "id": "sword_dance",
+        "kind": "sweep",
+        "names": {
+          "ko": "검무",
+          "en": "Sword Dance"
+        },
+        "description": {
+          "ko": "한 호흡의 검무. 둘레 세 타일 안의 모든 적을 벤다.",
+          "en": "One breath of the sword dance cuts every enemy within two and a half tiles."
+        },
+        "cooldown": 30,
+        "stamina": 35,
+        "radius": "3",
+        "power": 70
+      },
+      {
+        "id": "sword_oath",
+        "kind": "bind",
+        "names": {
+          "ko": "검가 맹서",
+          "en": "Oath of the Sword House"
+        },
+        "description": {
+          "ko": "가신단의 맹서가 둘레 아군 부대를 묶는다. 사기가 오르고 5초 동안 무너지지 않는다.",
+          "en": "The retainers' oath binds nearby friendly squads: they take heart and cannot break for eight seconds."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 12,
+        "duration": 5
+      }
+    ]
+  },
   "nameRules": {
     "given": {
       "parts": [
