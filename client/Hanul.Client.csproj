@@ -1,0 +1,17 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Hanul.Client</RootNamespace>
+    <AssemblyName>Hanul.Client</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../sim/Hanul.Sim/Hanul.Sim.csproj" />
+    <ProjectReference Include="../shared/Hanul.Shared/Hanul.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

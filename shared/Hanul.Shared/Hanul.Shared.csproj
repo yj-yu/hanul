@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hanul.Shared</RootNamespace>
+    <Description>Types shared by client and server: protocol version, message ids, content version.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../sim/Hanul.Sim/Hanul.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

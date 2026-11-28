@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/cheonwon_infantry",
+  "culture": "core:culture/cheonwon",
+  "role": "infantry",
+  "names": {
+    "ko": "천원 도수",
+    "en": "Cheonwon Sabre Line"
+  },
+  "description": {
+    "ko": "넓은 칼과 네모 방패를 든 징집 보병. 수가 많고 균형이 좋다.",
+    "en": "Conscript infantry with broad sabres and square shields; numerous and balanced."
+  },
+  "stats": {
+    "hp": 100,
+    "attack": 11,
+    "defense": 5,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 55,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "brigandine",
+    "helmet": "cheonwon_helm",
+    "weapon": "dao",
+    "shield": "square_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

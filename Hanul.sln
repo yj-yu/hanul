@@ -1,0 +1,61 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "sim", "sim", "{814AB45A-E109-4FF9-A526-6A737A5852A5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hanul.Sim", "sim\Hanul.Sim\Hanul.Sim.csproj", "{7C9D0366-D318-4CB4-865F-81F661198CB4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hanul.Sim.Tests", "sim\Hanul.Sim.Tests\Hanul.Sim.Tests.csproj", "{71144B60-C942-45A1-9A0F-650492E05A4C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "shared", "shared", "{541CECBD-9A74-4EC7-A24C-DAF1CA7EA876}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hanul.Shared", "shared\Hanul.Shared\Hanul.Shared.csproj", "{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "server", "server", "{EC9BCDB0-C082-45AF-BE4D-DC8923084E63}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hanul.Server", "server\Hanul.Server\Hanul.Server.csproj", "{0F805697-2161-4A6B-9A0B-2A5792A70899}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "bot", "bot", "{EA171856-316C-4126-BC1B-9604D1A79651}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Hanul.Bot", "bot\Hanul.Bot\Hanul.Bot.csproj", "{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7C9D0366-D318-4CB4-865F-81F661198CB4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C9D0366-D318-4CB4-865F-81F661198CB4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C9D0366-D318-4CB4-865F-81F661198CB4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C9D0366-D318-4CB4-865F-81F661198CB4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71144B60-C942-45A1-9A0F-650492E05A4C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71144B60-C942-45A1-9A0F-650492E05A4C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71144B60-C942-45A1-9A0F-650492E05A4C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71144B60-C942-45A1-9A0F-650492E05A4C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0F805697-2161-4A6B-9A0B-2A5792A70899}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F805697-2161-4A6B-9A0B-2A5792A70899}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F805697-2161-4A6B-9A0B-2A5792A70899}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F805697-2161-4A6B-9A0B-2A5792A70899}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{7C9D0366-D318-4CB4-865F-81F661198CB4} = {814AB45A-E109-4FF9-A526-6A737A5852A5}
+		{71144B60-C942-45A1-9A0F-650492E05A4C} = {814AB45A-E109-4FF9-A526-6A737A5852A5}
+		{86AF6DFC-59ED-4C3C-B79B-0CCA6F4B5D15} = {541CECBD-9A74-4EC7-A24C-DAF1CA7EA876}
+		{0F805697-2161-4A6B-9A0B-2A5792A70899} = {EC9BCDB0-C082-45AF-BE4D-DC8923084E63}
+		{BCD90BDF-EF6D-4D15-AB2D-629365EDF4FD} = {EA171856-316C-4126-BC1B-9604D1A79651}
+	EndGlobalSection
+EndGlobal

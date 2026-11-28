@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sim:
+    name: sim + server (dotnet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Hanul.sln
+
+      - name: Build
+        run: dotnet build Hanul.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Hanul.sln --configuration Release --no-build --logger "trx;LogFileName=sim.trx" --results-directory TestResults
+
+      - name: Determinism smoke (two headless runs must hash identically)
+        run: |
+          A=$(dotnet run --project server/Hanul.Server --configuration Release --no-build -- --role battle --headless-ticks 2000 --seed 42 | grep '^hash=' | cut -d= -f2)
+          B=$(dotnet run --project server/Hanul.Server --configuration Release --no-build -- --role battle --headless-ticks 2000 --seed 42 | grep '^hash=' | cut -d= -f2)
+          echo "run A: $A"; echo "run B: $B"
+          test -n "$A" && test "$A" = "$B"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
+
+  content:
+    name: content packs (schema check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JSON packs against schema
+        run: node tools/content-check/check.mjs content

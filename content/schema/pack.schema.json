@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/pack.schema.json",
+  "title": "Hanul content pack manifest (pack.json)",
+  "type": "object",
+  "required": ["id", "namespace", "version", "contentVersion", "names"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "Prefix of every content id in this pack, e.g. core in core:culture/hanmoe."
+    },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "contentVersion": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic number recorded in replays; bump when any balance value changes."
+    },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "authors": { "type": "array", "items": { "type": "string" } },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+      "description": "Ids of packs that must load before this one."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "properties": {
+        "ko": { "type": "string" },
+        "en": { "type": "string" }
+      },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core",
+  "namespace": "core",
+  "version": "0.1.0",
+  "contentVersion": 1,
+  "names": { "ko": "한울 기본 콘텐츠", "en": "Hanul core content" },
+  "description": {
+    "ko": "수직 슬라이스용 두 문화(한뫼, 천원)와 각 네 병종.",
+    "en": "Two cultures (Hanmoe, Cheonwon) with four unit types each, for the vertical slice."
+  },
+  "authors": ["Hanul"],
+  "dependencies": []
+}

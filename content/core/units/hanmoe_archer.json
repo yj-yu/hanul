@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hanmoe_archer",
+  "culture": "core:culture/hanmoe",
+  "role": "archer",
+  "names": {
+    "ko": "한뫼 각궁수",
+    "en": "Hanmoe Horn-Bow Archer"
+  },
+  "description": {
+    "ko": "각궁과 숨은살(짧고 멀리 가는 화살)을 쓰는 궁수. 사거리가 가장 길다.",
+    "en": "Archers with composite horn bows and hidden arrows; the longest range on the field."
+  },
+  "stats": {
+    "hp": 80,
+    "attack": 12,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "9",
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3,
+    "ammo": 30
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "hanmoe_hood",
+    "weapon": "horn_bow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

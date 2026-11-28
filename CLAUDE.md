@@ -1,0 +1,46 @@
+# Hanul — working rules for Claude
+
+Hanul is a pixel-art, multiplayer, Eastern-fusion fantasy war game (strategy map + the player fights as
+their own general on the battlefield). Godot 4 (.NET/C#) client, C# dedicated server, one deterministic
+simulation core shared by both. Steam release is the goal. Design documents live in `docs/` (Korean).
+
+## Commands
+
+```bash
+dotnet build Hanul.sln -c Release            # build sim, shared, server, bot
+dotnet test Hanul.sln -c Release             # run all tests (must stay green)
+dotnet test sim/Hanul.Sim.Tests --filter "FullyQualifiedName~Determinism"
+dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 --seed 42
+node tools/content-check/check.mjs content   # validate content packs against content/schema
+```
+
+The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.
+
+## Hard rules for `sim/` (the deterministic core)
+
+- No `float`/`double` in simulation state or logic. Use `Fix64` and `FixVec2`. `Fix64.FromDouble`/`ToDouble` are for tests and presentation only.
+- Randomness only from the world's `DeterministicRandom`, drawn in a fixed order. Never `System.Random`, `Guid`, or hash-code based decisions.
+- Iterate in a fixed order: arrays, sorted lists, or ids in ascending order. Never iterate a `Dictionary`/`HashSet` to mutate state.
+- No wall-clock time, no `DateTime`, no `Stopwatch` in simulation code. Time is the tick count.
+- All state must be fed to `WriteHash` and round-trip through `Save`/`Load`. Add a determinism test when you add a system.
+- Commands are the only input. They carry (Tick, PlayerId, Sequence) and execute in that order.
+- The sim has no engine or network dependencies. Godot types never appear under `sim/`.
+
+## Content rules
+
+- Content is data: cultures, units, events, regions are JSON under `content/<pack>/`, validated by `content/schema/`.
+- Ids are `namespace:category/name`, lowercase (`core:unit/hanmoe_archer`). Never hard-code an id in sim code paths that content should drive.
+- Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
+- Korean display names go in `names.ko`, English in `names.en`. The original world names (천원, 한뫼, 아마나기, 카람사르, 엘드마르크, 자르가이, 마하디파) must not be replaced by real-world culture names.
+
+## Code style
+
+- C# 12, file-scoped namespaces, braces always, `_camelCase` private fields. Warnings are errors.
+- Public types get a short XML summary saying what the type is for, not restating its name.
+- Tests use xUnit; name tests as sentences (`CommandArrivalOrderDoesNotMatter`).
+- Commit messages: imperative, English, one line summary; body explains why if non-obvious.
+
+## Docs
+
+- `docs/*.md` are exported copies of the Claude Docs design documents. Edit the Claude Docs and re-export rather than editing the copies.
+- Prose for players and designers is Korean; identifiers, comments and commit messages are English.

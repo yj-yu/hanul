@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/hanmoe_cavalry",
+  "culture": "core:culture/hanmoe",
+  "role": "cavalry",
+  "names": {
+    "ko": "한뫼 산기병",
+    "en": "Hanmoe Hill Riders"
+  },
+  "description": {
+    "ko": "작고 강한 산 말을 탄 기병. 험지에서 속도가 덜 떨어진다.",
+    "en": "Riders on small, tough mountain horses; lose less speed on rough ground."
+  },
+  "stats": {
+    "hp": 120,
+    "attack": 11,
+    "defense": 5,
+    "speed": "3.2",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 110,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "hanmoe_cap",
+    "weapon": "spear",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

@@ -1,0 +1,16 @@
+* text=auto eol=lf
+
+*.cs text diff=csharp
+*.json text
+*.md text
+*.tscn text
+*.tres text
+*.godot text
+
+*.png binary
+*.aseprite binary
+*.ase binary
+*.ogg binary
+*.wav binary
+*.ttf binary
+*.otf binary

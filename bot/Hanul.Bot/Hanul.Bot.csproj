@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Hanul.Bot</RootNamespace>
+    <AssemblyName>hanul-bot</AssemblyName>
+    <Description>Headless bot client for load tests: joins battles and issues scripted commands.</Description>
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../sim/Hanul.Sim/Hanul.Sim.csproj" />
+    <ProjectReference Include="../../shared/Hanul.Shared/Hanul.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

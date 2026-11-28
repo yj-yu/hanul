@@ -1,0 +1,20 @@
+<Project>
+
+  <!-- Shared settings for every .NET project in the repository except the Godot client,
+       which has its own Directory.Build.props because Godot.NET.Sdk manages its framework. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Product>Hanul</Product>
+    <Company>Hanul</Company>
+  </PropertyGroup>
+
+</Project>

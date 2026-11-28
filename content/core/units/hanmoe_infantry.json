@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hanmoe_infantry",
+  "culture": "core:culture/hanmoe",
+  "role": "infantry",
+  "names": {
+    "ko": "한뫼 환도병",
+    "en": "Hanmoe Sword Militia"
+  },
+  "description": {
+    "ko": "짧은 환도와 둥근 방패를 든 산성 민병. 방어에 밝다.",
+    "en": "Militia with a short hwando sword and round shield; steady on the defence."
+  },
+  "stats": {
+    "hp": 100,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "hanmoe_cap",
+    "weapon": "hwando",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

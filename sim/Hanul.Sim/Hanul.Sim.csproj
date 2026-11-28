@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Hanul.Sim</RootNamespace>
+    <Description>Engine-independent deterministic simulation core for Hanul (fixed-point math, RNG, command queue, state hashing).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hanul.Sim.Tests" />
+  </ItemGroup>
+
+</Project>

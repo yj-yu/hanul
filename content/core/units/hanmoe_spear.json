@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hanmoe_spear",
+  "culture": "core:culture/hanmoe",
+  "role": "spear",
+  "names": {
+    "ko": "한뫼 장창병",
+    "en": "Hanmoe Long-Spear Guard"
+  },
+  "description": {
+    "ko": "긴 창으로 산길을 막는다. 기병에 강하다.",
+    "en": "Long spears that seal the mountain passes; strong against cavalry."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 9,
+    "defense": 8,
+    "speed": "1.4",
+    "range": "1.5",
+    "morale": 65,
+    "cost": 50,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "lamellar",
+    "helmet": "hanmoe_cap",
+    "weapon": "long_spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

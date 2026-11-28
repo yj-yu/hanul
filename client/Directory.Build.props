@@ -1,0 +1,4 @@
+<Project>
+  <!-- Intentionally empty: stops the repository-level Directory.Build.props from applying to the
+       Godot client, whose target framework and analyzers are managed by Godot.NET.Sdk. -->
+</Project>

@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/cheonwon_spear",
+  "culture": "core:culture/cheonwon",
+  "role": "spear",
+  "names": {
+    "ko": "천원 장창진",
+    "en": "Cheonwon Pike Block"
+  },
+  "description": {
+    "ko": "글로 진형을 짜는 천원의 밀집 창진. 진형 유지 보너스.",
+    "en": "Dense pike blocks drilled by written formation orders; bonus for holding formation."
+  },
+  "stats": {
+    "hp": 105,
+    "attack": 10,
+    "defense": 7,
+    "speed": "1.4",
+    "range": "1.5",
+    "morale": 60,
+    "cost": 50,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "brigandine",
+    "helmet": "cheonwon_helm",
+    "weapon": "pike"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

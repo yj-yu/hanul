@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/cheonwon_cavalry",
+  "culture": "core:culture/cheonwon",
+  "role": "cavalry",
+  "names": {
+    "ko": "천원 금갑기병",
+    "en": "Cheonwon Gilt Cavalry"
+  },
+  "description": {
+    "ko": "금빛 찰갑을 입은 장군 직속 기병. 돌격이 무겁다.",
+    "en": "Gilt-lamellar household cavalry; a heavy charge."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 12,
+    "defense": 7,
+    "speed": "3.0",
+    "range": "1.2",
+    "morale": 65,
+    "cost": 130,
+    "upkeep": 6,
+    "charge": 8
+  },
+  "sprite": {
+    "body": "lamellar",
+    "helmet": "cheonwon_helm",
+    "weapon": "lance",
+    "mount": "war_horse",
+    "cape": "banner_cape"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// Validates every content pack under a content root against content/schema and checks cross-references.
+// Dependency-free on purpose: it runs in CI, in the Godot editor tooling and in mod authors' terminals.
+// Supported JSON Schema subset: type, required, properties, additionalProperties, enum, pattern,
+// minimum, maximum, minLength, minItems, items, $ref (same-document pointers).
+//
+//   node tools/content-check/check.mjs content
+
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.argv[2] ?? "content";
+const schemaDir = path.join(root, "schema");
+const schemas = {
+  pack: readJson(path.join(schemaDir, "pack.schema.json")),
+  culture: readJson(path.join(schemaDir, "culture.schema.json")),
+  unit: readJson(path.join(schemaDir, "unit.schema.json")),
+};
+
+const errors = [];
+const cultures = new Map();
+const units = new Map();
+let fileCount = 0;
+
+for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
+  if (!packDir.isDirectory() || packDir.name === "schema") continue;
+  const dir = path.join(root, packDir.name);
+  const manifestPath = path.join(dir, "pack.json");
+  if (!fs.existsSync(manifestPath)) {
+    errors.push(`${dir}: missing pack.json`);
+    continue;
+  }
+  const manifest = validateFile(manifestPath, schemas.pack);
+  if (!manifest) continue;
+  if (manifest.id !== packDir.name) {
+    errors.push(`${manifestPath}: pack id '${manifest.id}' must match its folder name '${packDir.name}'`);
+  }
+  const ns = manifest.namespace;
+
+  for (const file of listJson(path.join(dir, "cultures"))) {
+    const culture = validateFile(file, schemas.culture);
+    if (!culture) continue;
+    checkId(file, culture.id, ns, "culture");
+    if (cultures.has(culture.id)) errors.push(`${file}: duplicate culture id ${culture.id}`);
+    cultures.set(culture.id, { file, culture });
+  }
+  for (const file of listJson(path.join(dir, "units"))) {
+    const unit = validateFile(file, schemas.unit);
+    if (!unit) continue;
+    checkId(file, unit.id, ns, "unit");
+    if (units.has(unit.id)) errors.push(`${file}: duplicate unit id ${unit.id}`);
+    units.set(unit.id, { file, unit });
+  }
+}
+
+// Cross-references: units point at existing cultures and cultures list existing units.
+for (const [id, { file, unit }] of units) {
+  if (!cultures.has(unit.culture)) errors.push(`${file}: unit ${id} references unknown culture ${unit.culture}`);
+}
+for (const [id, { file, culture }] of cultures) {
+  for (const unitId of culture.units) {
+    if (!units.has(unitId)) errors.push(`${file}: culture ${id} lists unknown unit ${unitId}`);
+    else if (units.get(unitId).unit.culture !== id) errors.push(`${file}: unit ${unitId} belongs to another culture`);
+  }
+}
+
+if (errors.length > 0) {
+  console.error(`content-check: ${errors.length} problem(s) in ${fileCount} file(s)`);
+  for (const e of errors) console.error("  - " + e);
+  process.exit(1);
+}
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units)`);
+
+function listJson(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => path.join(dir, f));
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}
+
+function validateFile(file, schema) {
+  fileCount++;
+  let value;
+  try {
+    value = readJson(file);
+  } catch (e) {
+    errors.push(`${file}: invalid JSON (${e.message})`);
+    return null;
+  }
+  const before = errors.length;
+  validate(schema, value, "$", schema, file);
+  return errors.length === before ? value : null;
+}
+
+function checkId(file, id, ns, category) {
+  const expectedPrefix = `${ns}:${category}/`;
+  if (!id.startsWith(expectedPrefix)) {
+    errors.push(`${file}: id '${id}' must start with '${expectedPrefix}'`);
+    return;
+  }
+  const name = id.slice(expectedPrefix.length);
+  if (path.basename(file, ".json") !== name) {
+    errors.push(`${file}: file name must be '${name}.json' to match id ${id}`);
+  }
+}
+
+function resolveRef(ref, rootSchema) {
+  if (!ref.startsWith("#/")) throw new Error(`unsupported $ref ${ref}`);
+  let node = rootSchema;
+  for (const part of ref.slice(2).split("/")) node = node[part];
+  if (!node) throw new Error(`unresolved $ref ${ref}`);
+  return node;
+}
+
+function typeOf(value) {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
+  return typeof value;
+}
+
+function validate(schema, value, where, rootSchema, file) {
+  if (schema.$ref) {
+    validate(resolveRef(schema.$ref, rootSchema), value, where, rootSchema, file);
+    return;
+  }
+  const fail = (msg) => errors.push(`${file}: ${where} ${msg}`);
+  const actual = typeOf(value);
+  if (schema.type) {
+    const allowed = Array.isArray(schema.type) ? schema.type : [schema.type];
+    const ok = allowed.includes(actual) || (allowed.includes("number") && actual === "integer");
+    if (!ok) {
+      fail(`should be ${allowed.join("|")}, got ${actual}`);
+      return;
+    }
+  }
+  if (schema.enum && !schema.enum.includes(value)) fail(`must be one of ${schema.enum.join(", ")}`);
+  if (actual === "string") {
+    if (schema.pattern && !new RegExp(schema.pattern).test(value)) fail(`'${value}' does not match ${schema.pattern}`);
+    if (schema.minLength !== undefined && value.length < schema.minLength) fail(`shorter than ${schema.minLength}`);
+  }
+  if (actual === "integer" || actual === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) fail(`must be >= ${schema.minimum}`);
+    if (schema.maximum !== undefined && value > schema.maximum) fail(`must be <= ${schema.maximum}`);
+  }
+  if (actual === "array") {
+    if (schema.minItems !== undefined && value.length < schema.minItems) fail(`needs at least ${schema.minItems} items`);
+    if (schema.items) value.forEach((item, i) => validate(schema.items, item, `${where}[${i}]`, rootSchema, file));
+  }
+  if (actual === "object") {
+    for (const key of schema.required ?? []) {
+      if (!(key in value)) fail(`missing required property '${key}'`);
+    }
+    for (const [key, child] of Object.entries(value)) {
+      const propSchema = schema.properties?.[key];
+      if (propSchema) {
+        validate(propSchema, child, `${where}.${key}`, rootSchema, file);
+      } else if (schema.additionalProperties === false) {
+        fail(`has unknown property '${key}'`);
+      } else if (typeof schema.additionalProperties === "object") {
+        validate(schema.additionalProperties, child, `${where}.${key}`, rootSchema, file);
+      }
+    }
+  }
+}
