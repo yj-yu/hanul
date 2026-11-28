@@ -111,16 +111,30 @@ public static class HeadlessCampaign
         string where = e.Region >= 0 ? world.RegionData(e.Region).Names.En : "the field";
         string what = e.Kind switch
         {
-            CampaignEventKind.BattleOpened => $"battle at {where}: {ArmyName(world, e.ArmyA)} meets {ArmyName(world, e.ArmyB)}",
+            CampaignEventKind.BattleOpened => $"battle at {where}: {ArmyName(world, e.ArmyA)} ({Where(world, e.ArmyA)}) meets {ArmyName(world, e.ArmyB)} ({Where(world, e.ArmyB)})",
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? $"battle at {where} won by {world.Factions[e.Faction].Names.En}: {ArmyName(world, e.ArmyA)} vs {ArmyName(world, e.ArmyB)}"
                 : $"battle at {where} drawn: {ArmyName(world, e.ArmyA)} vs {ArmyName(world, e.ArmyB)}",
             CampaignEventKind.RegionCaptured => $"{world.Factions[e.Faction].Names.En} takes {where}",
             CampaignEventKind.ArmyDestroyed => $"{ArmyName(world, e.ArmyA)} is destroyed at {where}",
             CampaignEventKind.ArmyStarving => $"{ArmyName(world, e.ArmyA)} is starving at {where}",
+            CampaignEventKind.ArmyDisbanded => $"{ArmyName(world, e.ArmyA)} disbands into {where}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
+    }
+
+    private static string Where(CampaignWorld world, int armyId)
+    {
+        Army? army = world.ArmyById(armyId);
+        if (army is null)
+        {
+            return "?";
+        }
+
+        return army.Node >= 0
+            ? "in " + world.RegionData(army.Node).Names.En
+            : $"on the road {world.RegionData(army.EdgeFrom).Names.En} -> {world.RegionData(army.EdgeTo).Names.En}";
     }
 
     private static string ArmyName(CampaignWorld world, int armyId)

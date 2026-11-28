@@ -76,6 +76,7 @@ public partial class BattleResultPanel : CanvasLayer
             int total = 0;
             int alive = 0;
             int routing = 0;
+            int fled = 0;
             foreach (Squad squad in world.Squads)
             {
                 if (squad.Side != side)
@@ -85,6 +86,7 @@ public partial class BattleResultPanel : CanvasLayer
 
                 total += squad.SoldierCount;
                 alive += squad.Alive;
+                fled += squad.Fled;
                 if (squad.State == SquadState.Routing)
                 {
                     routing += squad.Alive;
@@ -109,8 +111,8 @@ public partial class BattleResultPanel : CanvasLayer
             }
 
             string me = side == localSide ? " (나)" : string.Empty;
-            body.Append(NameOf(side)).Append(me).Append(": 생존 ").Append(alive).Append('/').Append(total)
-                .Append(" · 손실 ").Append(total - alive).Append(" · 패주 ").Append(routing).Append('\n');
+            body.Append(NameOf(side)).Append(me).Append(": 생존 ").Append(alive + fled).Append('/').Append(total)
+                .Append(" · 전사 ").Append(total - alive - fled).Append(" · 탈출 ").Append(fled).Append(" · 패주 중 ").Append(routing).Append('\n');
             body.Append("  장군 ").Append(generals.Length > 0 ? generals.ToString().TrimEnd() : "없음")
                 .Append(" · 직접 처치 ").Append(kills).Append(" · 집결 외침 ").Append(shouts).Append(" · 문화 기술 ").Append(casts).Append('\n');
         }

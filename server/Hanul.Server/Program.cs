@@ -75,7 +75,7 @@ if (options.HeadlessTicks > 0)
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }

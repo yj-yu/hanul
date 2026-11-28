@@ -42,6 +42,12 @@ public sealed class Squad
 
     public int AliveAtLastCheck { get; set; }
 
+    /// <summary>Soldiers who ran off the field alive. They are out of this battle but survive it, so a campaign gets them back.</summary>
+    public int Fled { get; set; }
+
+    /// <summary>Everyone who will walk away: still on the field or already fled.</summary>
+    public int Survivors => Alive + Fled;
+
     /// <summary>How many times the squad has rallied after routing. After <see cref="MaxRallies"/> it is broken for good.</summary>
     public int Rallies { get; set; }
 

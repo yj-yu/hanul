@@ -312,6 +312,7 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.Alive);
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
+            hasher.Add(q.Fled);
             hasher.Add(q.Skirmishing ? 1 : 0);
             hasher.Add(q.BoundTicks);
             hasher.Add(q.BlindTicks);
@@ -477,6 +478,7 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.Alive);
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
+            writer.WriteInt32(q.Fled);
             writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
             writer.WriteInt32(q.BoundTicks);
             writer.WriteInt32(q.BlindTicks);
@@ -609,6 +611,7 @@ public sealed class BattleWorld : SimWorld
             q.Alive = reader.ReadInt32();
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
+            q.Fled = reader.ReadInt32();
             q.Skirmishing = reader.ReadByte() != 0;
             q.BoundTicks = reader.ReadInt32();
             q.BlindTicks = reader.ReadInt32();
@@ -1253,6 +1256,7 @@ public sealed class BattleWorld : SimWorld
             s.Position = ClampToField(s.Position);
             s.State = SoldierState.Fled;
             squad.Alive--;
+            squad.Fled++;
             if (squad.Alive == 0)
             {
                 squad.State = SquadState.Destroyed;

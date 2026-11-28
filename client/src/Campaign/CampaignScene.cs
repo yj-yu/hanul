@@ -606,7 +606,7 @@ public partial class CampaignScene : Node2D
             string where = army.Node >= 0
                 ? run.RegionName(army.Node)
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
-            info.Append(run.ArmyName(army.Id)).Append('\n');
+            info.Append(run.ArmyName(army.Id)).Append(" / 정원 ").Append(army.FullStrength).Append('\n');
             info.Append(StateName(army.State)).Append(' ').Append(where).Append('\n');
             info.Append("식량 ").Append(army.Food.FloorToInt()).Append("일 · 사기 ").Append(army.Morale.FloorToInt()).Append(" · 피로 ").Append(army.Fatigue.FloorToInt()).Append('\n');
             info.Append("전투 ").Append(army.Victories).Append('/').Append(army.Battles).Append('\n');
@@ -621,7 +621,7 @@ public partial class CampaignScene : Node2D
             RegionState state = World.Regions[_hoverRegion];
             info.Append(data.Names.Ko).Append(data.Capital ? " (수도)" : string.Empty).Append('\n');
             info.Append(TerrainName(data.Terrain)).Append(" · 성벽 ").Append(data.City.Walls).Append('\n');
-            info.Append("식량 ").Append(state.Food).Append('/').Append(data.Food).Append('\n');
+            info.Append("식량 ").Append(state.Food).Append('/').Append(data.Food).Append(" · 징집병 ").Append(state.Recruits).Append('\n');
             info.Append("주인 ").Append(run.FactionName(state.Owner)).Append('\n');
             if (state.CapturingFaction >= 0)
             {

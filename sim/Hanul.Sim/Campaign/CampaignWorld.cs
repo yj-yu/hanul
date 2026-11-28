@@ -21,16 +21,20 @@ public sealed class CampaignWorld : SimWorld
     public const int MaxMorale = 100;
     public const int MaxFatigue = 100;
 
-    /// <summary>A beaten army cannot be engaged for an hour while it falls back.</summary>
-    public const int RetreatGraceTicks = TicksPerHour;
+    /// <summary>A beaten army scatters and cannot be engaged for half a day while it falls back, hurrying the whole way.</summary>
+    public const int RetreatGraceTicks = 12 * TicksPerHour;
 
     /// <summary>Soldiers an army needs to take a region; a smaller remnant can only hold the road.</summary>
     public const int MinCaptureStrength = 20;
+
+    /// <summary>A region raises one recruit a day per this much of its food capacity, and keeps at most half its capacity waiting.</summary>
+    public const int FoodPerRecruitPerDay = 30;
 
     /// <summary>Battle speed (tiles per second) of a marching foot soldier; armies at this speed cover <see cref="MarchUnitsPerDay"/>.</summary>
     private static readonly Fix64 ReferenceUnitSpeed = Fix64.FromFraction(3, 2);
     private static readonly Fix64 MarchUnitsPerDay = Fix64.FromInt(40);
     private static readonly Fix64 RoadFactor = Fix64.Two;
+    private static readonly Fix64 RetreatSpeedFactor = Fix64.FromFraction(3, 2);
     private static readonly Fix64 EncounterDistance = Fix64.One;
     private static readonly Fix64 StarvationMoralePerDay = Fix64.FromInt(10);
     private static readonly Fix64 RestMoralePerHour = Fix64.One;
@@ -257,6 +261,11 @@ public sealed class CampaignWorld : SimWorld
             factor *= RoadFactor;
         }
 
+        if (army.GraceTicks > 0)
+        {
+            factor *= RetreatSpeedFactor;
+        }
+
         return perDay * factor / TicksPerDay;
     }
 
@@ -412,6 +421,7 @@ public sealed class CampaignWorld : SimWorld
             hasher.Add(region.Food);
             hasher.Add(region.CapturingFaction);
             hasher.Add(region.CaptureTicks);
+            hasher.Add(region.Recruits);
         }
 
         hasher.Add(_armies.Count);
@@ -426,6 +436,7 @@ public sealed class CampaignWorld : SimWorld
             {
                 hasher.Add(army.Squads[s].Unit.Value);
                 hasher.Add(army.Squads[s].Count);
+                hasher.Add(army.Squads[s].Full);
             }
 
             hasher.Add(army.Node);
@@ -474,6 +485,7 @@ public sealed class CampaignWorld : SimWorld
             writer.WriteInt32(_regions[i].Food);
             writer.WriteInt32(_regions[i].CapturingFaction);
             writer.WriteInt32(_regions[i].CaptureTicks);
+            writer.WriteInt32(_regions[i].Recruits);
         }
 
         writer.WriteInt32(_armies.Count);
@@ -488,6 +500,7 @@ public sealed class CampaignWorld : SimWorld
             {
                 writer.WriteString(army.Squads[s].Unit.Value);
                 writer.WriteInt32(army.Squads[s].Count);
+                writer.WriteInt32(army.Squads[s].Full);
             }
 
             writer.WriteInt32(army.Node);
@@ -546,6 +559,7 @@ public sealed class CampaignWorld : SimWorld
             _regions[i].Food = reader.ReadInt32();
             _regions[i].CapturingFaction = reader.ReadInt32();
             _regions[i].CaptureTicks = reader.ReadInt32();
+            _regions[i].Recruits = reader.ReadInt32();
         }
 
         _armies.Clear();
@@ -560,7 +574,8 @@ public sealed class CampaignWorld : SimWorld
             for (int s = 0; s < squadCount; s++)
             {
                 ContentId unit = ContentId.Parse(reader.ReadString());
-                squads.Add(new ArmySquad(unit, reader.ReadInt32()));
+                int count = reader.ReadInt32();
+                squads.Add(new ArmySquad(unit, count, reader.ReadInt32()));
             }
 
             var army = new Army(id, faction, culture, squads)
@@ -679,6 +694,7 @@ public sealed class CampaignWorld : SimWorld
         if ((Tick + 1) % TicksPerHour == 0)
         {
             HourlyUpkeep();
+            DisbandRemnants();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -713,7 +729,7 @@ public sealed class CampaignWorld : SimWorld
             }
 
             _content.GetUnit(squad.Unit);
-            squads.Add(squad);
+            squads.Add(squad.Full >= squad.Count ? squad : squad with { Full = squad.Count });
         }
 
         var army = new Army(_nextArmyId++, placement.Faction, _factions[placement.Faction].Culture, squads)
@@ -806,12 +822,45 @@ public sealed class CampaignWorld : SimWorld
         }
     }
 
+    /// <summary>An army too small to take or hold ground that rests in a friendly region hands its men to the region as recruits.</summary>
+    private void DisbandRemnants()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (!army.IsAlive || army.State != ArmyState.Idle || army.Node < 0 || army.Strength >= MinCaptureStrength
+                || _regions[army.Node].Owner != army.Faction || HostileArmyAt(army.Node, army.Faction))
+            {
+                continue;
+            }
+
+            _regions[army.Node].Recruits += army.Strength;
+            army.Squads.Clear();
+            army.State = ArmyState.Destroyed;
+            army.Path.Clear();
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, army.Node, army.Id, -1, army.Faction));
+        }
+    }
+
     private void DailyUpkeep()
     {
         for (int i = 0; i < _regions.Length; i++)
         {
             int max = _regionData[i].Food;
             _regions[i].Food = Math.Min(max, _regions[i].Food + Math.Max(1, max / 10));
+            if (_regions[i].Owner >= 0)
+            {
+                _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i));
+            }
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.State == ArmyState.Idle && army.Node >= 0 && _regions[army.Node].Owner == army.Faction)
+            {
+                Reinforce(army, _regions[army.Node]);
+            }
         }
 
         for (int i = 0; i < _armies.Count; i++)
@@ -987,6 +1036,25 @@ public sealed class CampaignWorld : SimWorld
             }
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
+        }
+    }
+
+    public int RecruitsPerDay(int region) => Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay);
+
+    public int RecruitCap(int region) => Math.Max(RecruitsPerDay(region), _regionData[region].Food / 2);
+
+    /// <summary>An army resting at home fills its blocks back toward their establishment from the region's recruits, first block first.</summary>
+    private static void Reinforce(Army army, RegionState region)
+    {
+        for (int s = 0; s < army.Squads.Count && region.Recruits > 0; s++)
+        {
+            ArmySquad squad = army.Squads[s];
+            int taken = Math.Min(region.Recruits, Math.Max(0, squad.Full - squad.Count));
+            if (taken > 0)
+            {
+                region.Recruits -= taken;
+                army.Squads[s] = squad with { Count = squad.Count + taken };
+            }
         }
     }
 

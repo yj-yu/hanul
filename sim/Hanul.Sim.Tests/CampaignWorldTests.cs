@@ -1,4 +1,5 @@
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Content;
@@ -170,6 +171,108 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void OwnedRegionsRaiseRecruitsDailyAndAnArmyRestingAtHomeFillsItsBlocks()
+    {
+        ContentDatabase content = Content.Value;
+        ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
+        var setup = new CampaignSetup(
+            content,
+            seed: 4,
+            new[] { new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names) },
+            new[] { new ArmyPlacement(0, Baramjae, new[] { new ArmySquad(infantry, 30, 60) }) });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        int baramjae = world.RegionIndexOf(Baramjae);
+        int taegyeong = world.RegionIndexOf(Taegyeong);
+        Assert.Equal(3, world.RecruitsPerDay(baramjae));
+        Assert.Equal(45, world.RecruitCap(baramjae));
+
+        simulation.Run(CampaignWorld.TicksPerDay);
+        Assert.Equal(0, world.Regions[baramjae].Recruits);
+        Assert.Equal(33, world.Armies[0].Squads[0].Count);
+        Assert.Equal(60, world.Armies[0].Squads[0].Full);
+        Assert.Equal(0, world.Regions[taegyeong].Recruits);
+
+        simulation.Run(CampaignWorld.TicksPerDay * 9);
+        Assert.Equal(60, world.Armies[0].Squads[0].Count);
+        Assert.Equal(0, world.Regions[baramjae].Recruits);
+        simulation.Run(CampaignWorld.TicksPerDay * 20);
+        Assert.Equal(45, world.Regions[baramjae].Recruits);
+    }
+
+    [Fact]
+    public void TheAiKeepsAWeakArmyHomeAndAvoidsAStrongerGarrison()
+    {
+        ContentDatabase content = Content.Value;
+        ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
+        var setup = new CampaignSetup(
+            content,
+            seed: 5,
+            TwoFactions(content),
+            new[]
+            {
+                new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 25, 60) }),
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(1, Bukgwan, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+                new ArmyPlacement(1, Baeksugwan, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+            });
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var ai = new CampaignAi(0, 0);
+
+        List<SimCommand> orders = ai.Think(world).ToList();
+        ArmyMoveCommand order = Assert.IsType<ArmyMoveCommand>(Assert.Single(orders));
+        Assert.Equal(1, order.ArmyId);
+        Assert.Equal(Baeksugwan, order.Target);
+    }
+
+    [Fact]
+    public void TheAiPullsAnArmyBackFromAStrongerEnemyOnItsWay()
+    {
+        ContentDatabase content = Content.Value;
+        ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
+        var setup = new CampaignSetup(
+            content,
+            seed: 6,
+            TwoFactions(content),
+            new[]
+            {
+                new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 60, 60) }),
+                new ArmyPlacement(1, Bukgwan, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        simulation.Submit(Move(1, 1, Solbeol, tick: 0));
+        simulation.Step();
+        Assert.Equal(-1, world.Armies[1].Node);
+
+        var ai = new CampaignAi(0, 0);
+        ArmyMoveCommand order = Assert.IsType<ArmyMoveCommand>(Assert.Single(ai.Think(world)));
+        Assert.Equal(0, order.ArmyId);
+        Assert.NotEqual(Solbeol, order.Target);
+        Assert.Equal(0, world.Regions[world.RegionIndexOf(order.Target)].Owner);
+    }
+
+    [Fact]
+    public void ARemnantRestingAtHomeDisbandsIntoRecruits()
+    {
+        ContentDatabase content = Content.Value;
+        ContentId infantry = content.UnitsOf(Hanmoe)[0].Id;
+        var setup = new CampaignSetup(
+            content,
+            seed: 8,
+            TwoFactions(content),
+            new[] { new ArmyPlacement(0, Solbeol, new[] { new ArmySquad(infantry, 7, 60) }) });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        int solbeol = world.RegionIndexOf(Solbeol);
+
+        simulation.Run(CampaignWorld.TicksPerHour);
+        Assert.False(world.Armies[0].IsAlive);
+        Assert.Equal(7, world.Regions[solbeol].Recruits);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArmyDisbanded && e.ArmyA == 0 && e.Region == solbeol);
+    }
+
+    [Fact]
     public void AnUncontestedArmyTakesARegionAfterOneHourPerWallLevel()
     {
         ContentDatabase content = Content.Value;
@@ -239,6 +342,36 @@ public sealed class CampaignWorldTests
         Assert.Equal(BattleOutcome.Draw, untouched.Winner);
         Assert.Equal(world.Armies[0].Squads.Select(s => s.Count), untouched.SurvivorsA);
         Assert.Equal(world.Armies[1].Squads.Select(s => s.Count), untouched.SurvivorsB);
+    }
+
+    [Fact]
+    public void SoldiersWhoFledTheFieldComeBackToTheArmyAsSurvivors()
+    {
+        ContentDatabase content = Content.Value;
+        BattleSetup setup = BattleSetup.Skirmish(content, seed: 7, Hanmoe, Cheonwon);
+        BattleWorld field = BattleWorld.Create(setup);
+        var simulation = new Simulation<BattleWorld>(field);
+        var commanders = new[] { new BattleAi(0, 0, 0xA1), new BattleAi(1, 1, 0xB2) };
+        for (int tick = 0; tick < 12000 && !field.IsOver; tick++)
+        {
+            foreach (BattleAi ai in commanders)
+            {
+                foreach (SimCommand command in ai.Think(field))
+                {
+                    simulation.Submit(command);
+                }
+            }
+
+            simulation.Step();
+        }
+
+        Assert.True(field.IsOver);
+        int fled = field.Squads.Sum(s => s.Fled);
+        Assert.True(fled > 0, "a decided skirmish should see some soldiers run off the field");
+        BattleOutcome outcome = CampaignBattles.Outcome(field, setup.Armies[0].Squads.Count);
+        Assert.Equal(field.Squads.Where(s => s.Side == 0).Select(s => s.Alive + s.Fled), outcome.SurvivorsA);
+        Assert.Equal(field.Squads.Where(s => s.Side == 1).Select(s => s.Alive + s.Fled), outcome.SurvivorsB);
+        Assert.True(outcome.SurvivorsA.Sum() + outcome.SurvivorsB.Sum() > field.AliveCount(0) + field.AliveCount(1));
     }
 
     [Fact]

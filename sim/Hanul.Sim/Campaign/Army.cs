@@ -19,7 +19,14 @@ public enum ArmyState
 }
 
 /// <summary>A block of one unit type inside an army; the campaign only tracks heads, the battle sim tracks soldiers.</summary>
-public readonly record struct ArmySquad(ContentId Unit, int Count);
+/// <summary>A block of one unit type in an army: how many men stand in it now and how many it is meant to have.</summary>
+public readonly record struct ArmySquad(ContentId Unit, int Count, int Full)
+{
+    public ArmySquad(ContentId unit, int count)
+        : this(unit, count, count)
+    {
+    }
+}
 
 /// <summary>A faction on the campaign map: a culture's realm in the slice, a house or a court later.</summary>
 public sealed class Faction
@@ -106,6 +113,21 @@ public sealed class Army
             return total;
         }
     }
+
+    /// <summary>Establishment strength: what the army would have with every block filled.</summary>
+    public int FullStrength
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < Squads.Count; i++)
+            {
+                total += Squads[i].Full;
+            }
+
+            return total;
+        }
+    }
 }
 
 /// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
@@ -116,6 +138,9 @@ public sealed class RegionState
 
     /// <summary>Days of food in store for armies that rest here.</summary>
     public int Food { get; set; }
+
+    /// <summary>Men the region has raised and not yet sent to an army; grows daily while the region has an owner.</summary>
+    public int Recruits { get; set; }
 
     /// <summary>Faction whose armies are taking the region, or -1.</summary>
     public int CapturingFaction { get; set; } = -1;
@@ -142,6 +167,9 @@ public enum CampaignEventKind
     RegionCaptured,
     ArmyDestroyed,
     ArmyStarving,
+
+    /// <summary>A remnant too small to fight went into a friendly region and became recruits.</summary>
+    ArmyDisbanded,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

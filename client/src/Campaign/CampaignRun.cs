@@ -251,6 +251,7 @@ public sealed class CampaignRun
             CampaignEventKind.RegionCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}을(를) 차지했다",
             CampaignEventKind.ArmyDestroyed => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 사라졌다",
             CampaignEventKind.ArmyStarving => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 굶주린다",
+            CampaignEventKind.ArmyDisbanded => $"{when} {FactionName(e.Faction)} {e.ArmyA + 1}군이 {where}에서 해산해 징집병이 되었다",
             _ => $"{when} {e.Kind}",
         };
     }

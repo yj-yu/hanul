@@ -34,8 +34,9 @@ public static class CampaignBattles
     }
 
     /// <summary>
-    /// Reads a fought battle back: survivors per squad in army order, and who won. <paramref name="armyBOnLeft"/> must
-    /// match what <see cref="Setup"/> was given so the sides map back to the right armies.
+    /// Reads a fought battle back: survivors per squad in army order, and who won. Soldiers who fled the field count
+    /// as survivors: they lost the battle, not their lives. <paramref name="armyBOnLeft"/> must match what
+    /// <see cref="Setup"/> was given so the sides map back to the right armies.
     /// </summary>
     public static BattleOutcome Outcome(BattleWorld battle, int squadsOnLeft, bool armyBOnLeft = false)
     {
@@ -45,7 +46,7 @@ public static class CampaignBattles
         for (int i = 0; i < battle.Squads.Count; i++)
         {
             Squad squad = battle.Squads[i];
-            (squad.Side == 0 ? left : right).Add(squad.Alive);
+            (squad.Side == 0 ? left : right).Add(squad.Survivors);
         }
 
         if (left.Count != squadsOnLeft)
