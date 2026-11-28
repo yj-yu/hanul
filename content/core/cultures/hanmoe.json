@@ -1,8 +1,17 @@
 {
   "id": "core:culture/hanmoe",
-  "names": { "ko": "한뫼 연합", "en": "Hanmoe Confederation" },
-  "adjective": { "ko": "한뫼", "en": "Hanmoe" },
-  "tagline": { "ko": "산은 지키는 자의 것이다.", "en": "The mountain belongs to those who hold it." },
+  "names": {
+    "ko": "한뫼 연합",
+    "en": "Hanmoe Confederation"
+  },
+  "adjective": {
+    "ko": "한뫼",
+    "en": "Hanmoe"
+  },
+  "tagline": {
+    "ko": "산은 지키는 자의 것이다.",
+    "en": "The mountain belongs to those who hold it."
+  },
   "palette": {
     "base": "#78A99A",
     "accent1": "#B6442C",
@@ -11,19 +20,77 @@
     "light": "#F2F0E6"
   },
   "banner": "mountain",
+  "generalSprite": {
+    "body": "lamellar",
+    "helmet": "general_helm",
+    "weapon": "hwando",
+    "cape": "general_cape"
+  },
   "nameRules": {
     "given": {
-      "parts": ["마루", "솔", "달", "가람", "누리", "바람", "별", "새벽", "하늬", "미르", "아라", "다온", "서리", "결", "비", "온", "한", "민", "림", "늘"],
+      "parts": [
+        "마루",
+        "솔",
+        "달",
+        "가람",
+        "누리",
+        "바람",
+        "별",
+        "새벽",
+        "하늬",
+        "미르",
+        "아라",
+        "다온",
+        "서리",
+        "결",
+        "비",
+        "온",
+        "한",
+        "민",
+        "림",
+        "늘"
+      ],
       "minParts": 2,
       "maxParts": 3,
-      "examples": ["마루한", "아라결", "솔비", "다온미르", "서리늘"]
+      "examples": [
+        "마루한",
+        "아라결",
+        "솔비",
+        "다온미르",
+        "서리늘"
+      ]
     },
     "place": {
-      "parts": ["바람", "흰", "검은", "솔", "달", "매", "얼음", "새", "돌", "구름"],
+      "parts": [
+        "바람",
+        "흰",
+        "검은",
+        "솔",
+        "달",
+        "매",
+        "얼음",
+        "새",
+        "돌",
+        "구름"
+      ],
       "minParts": 1,
       "maxParts": 2,
-      "suffixes": ["재", "뫼", "골", "나루", "벌", "못", "성"],
-      "examples": ["바람재", "흰뫼", "솔골", "달나루", "얼음강"]
+      "suffixes": [
+        "재",
+        "뫼",
+        "골",
+        "나루",
+        "벌",
+        "못",
+        "성"
+      ],
+      "examples": [
+        "바람재",
+        "흰뫼",
+        "솔골",
+        "달나루",
+        "얼음강"
+      ]
     }
   },
   "units": [
@@ -33,14 +100,33 @@
     "core:unit/hanmoe_cavalry"
   ],
   "music": {
-    "instruments": ["long bamboo flute", "twelve-string zither", "double-headed drum"],
+    "instruments": [
+      "long bamboo flute",
+      "twelve-string zither",
+      "double-headed drum"
+    ],
     "meter": "3-beat (gutgeori feel)",
-    "mood": { "ko": "맑고 차갑다, 산바람 같은 여백", "en": "Clear and cold, with the empty space of a mountain wind" }
+    "mood": {
+      "ko": "맑고 차갑다, 산바람 같은 여백",
+      "en": "Clear and cold, with the empty space of a mountain wind"
+    }
   },
   "architecture": {
-    "walls": { "ko": "돌을 쌓은 산성, 능선을 따라 굽음", "en": "Stacked-stone mountain fortresses that bend along the ridge" },
-    "roofs": { "ko": "검은 기와, 치켜 올린 처마", "en": "Black tiles with upswept eaves" },
-    "landmark": { "ko": "성문 누각, 솟대, 장승", "en": "Gate pavilions, sotdae poles, jangseung guardians" },
-    "layout": { "ko": "산세를 따르는 비정형", "en": "Irregular, following the mountain" }
+    "walls": {
+      "ko": "돌을 쌓은 산성, 능선을 따라 굽음",
+      "en": "Stacked-stone mountain fortresses that bend along the ridge"
+    },
+    "roofs": {
+      "ko": "검은 기와, 치켜 올린 처마",
+      "en": "Black tiles with upswept eaves"
+    },
+    "landmark": {
+      "ko": "성문 누각, 솟대, 장승",
+      "en": "Gate pavilions, sotdae poles, jangseung guardians"
+    },
+    "layout": {
+      "ko": "산세를 따르는 비정형",
+      "en": "Irregular, following the mountain"
+    }
   }
 }

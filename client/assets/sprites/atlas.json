@@ -1,0 +1,25 @@
+{
+  "frameSize": 24,
+  "frames": [
+    "idle",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3",
+    "attack0",
+    "attack1",
+    "dead"
+  ],
+  "sheets": {
+    "core:culture/cheonwon#general": "units/general_cheonwon.png",
+    "core:culture/hanmoe#general": "units/general_hanmoe.png",
+    "core:unit/cheonwon_archer": "units/cheonwon_archer.png",
+    "core:unit/cheonwon_cavalry": "units/cheonwon_cavalry.png",
+    "core:unit/cheonwon_infantry": "units/cheonwon_infantry.png",
+    "core:unit/cheonwon_spear": "units/cheonwon_spear.png",
+    "core:unit/hanmoe_archer": "units/hanmoe_archer.png",
+    "core:unit/hanmoe_cavalry": "units/hanmoe_cavalry.png",
+    "core:unit/hanmoe_infantry": "units/hanmoe_infantry.png",
+    "core:unit/hanmoe_spear": "units/hanmoe_spear.png"
+  }
+}

@@ -1,0 +1,66 @@
+using Hanul.Sim.Content;
+
+namespace Hanul.SpriteGen;
+
+/// <summary>Maps role characters to colours for one culture (plus fixed skin, metal and wood tones).</summary>
+public sealed class SpritePalette
+{
+    private const string Roles = ".ksSbBdcChHmMwWleoOLR";
+    private readonly Dictionary<char, Rgba> _colors = new();
+
+    private SpritePalette()
+    {
+    }
+
+    public static bool IsRole(char c) => Roles.Contains(c, StringComparison.Ordinal);
+
+    public static SpritePalette For(Culture culture, MountCoat coat)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        Rgba baseColor = Rgba.FromHex(culture.Palette.Base);
+        Rgba accent1 = Rgba.FromHex(culture.Palette.Accent1);
+        Rgba accent2 = Rgba.FromHex(culture.Palette.Accent2);
+        Rgba dark = Rgba.FromHex(culture.Palette.Dark);
+        Rgba light = Rgba.FromHex(culture.Palette.Light);
+        Rgba skin = new(232, 185, 138, 255);
+        Rgba metal = new(184, 190, 196, 255);
+        Rgba wood = new(139, 90, 43, 255);
+
+        var p = new SpritePalette();
+        p._colors['.'] = Rgba.Transparent;
+        p._colors['k'] = dark.Shade(-0.55);
+        p._colors['s'] = skin;
+        p._colors['S'] = skin.Shade(-0.25);
+        p._colors['b'] = baseColor;
+        p._colors['B'] = baseColor.Shade(-0.3);
+        p._colors['d'] = baseColor.Shade(0.3);
+        p._colors['c'] = accent1;
+        p._colors['C'] = accent1.Shade(-0.3);
+        p._colors['h'] = accent2;
+        p._colors['H'] = accent2.Shade(-0.3);
+        p._colors['m'] = metal;
+        p._colors['M'] = metal.Shade(-0.35);
+        p._colors['w'] = wood;
+        p._colors['W'] = wood.Shade(-0.3);
+        p._colors['l'] = light;
+        p._colors['e'] = dark.Shade(-0.7);
+        p._colors['o'] = coat.Body;
+        p._colors['O'] = coat.Body.Shade(-0.3);
+        p._colors['L'] = baseColor.Shade(-0.3);
+        p._colors['R'] = baseColor;
+        return p;
+    }
+
+    public Rgba this[char role] => _colors[role];
+}
+
+/// <summary>Coat colour of a mount part, chosen by mount name so cultures can share horses but not colours.</summary>
+public readonly record struct MountCoat(Rgba Body)
+{
+    public static MountCoat ForMount(string? mount) => mount switch
+    {
+        "war_horse" => new MountCoat(new Rgba(74, 58, 50, 255)),
+        "small_horse" => new MountCoat(new Rgba(139, 107, 74, 255)),
+        _ => new MountCoat(new Rgba(120, 95, 70, 255)),
+    };
+}

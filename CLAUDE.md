@@ -12,6 +12,7 @@ dotnet test Hanul.sln -c Release             # run all tests (must stay green)
 dotnet test sim/Hanul.Sim.Tests --filter "FullyQualifiedName~Determinism"
 dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 --seed 42
 node tools/content-check/check.mjs content   # validate content packs against content/schema
+dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.
@@ -31,6 +32,7 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Content is data: cultures, units, events, regions are JSON under `content/<pack>/`, validated by `content/schema/`.
 - Ids are `namespace:category/name`, lowercase (`core:unit/hanmoe_archer`). Never hard-code an id in sim code paths that content should drive.
 - Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
+- Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
 - Korean display names go in `names.ko`, English in `names.en`. The original world names (천원, 한뫼, 아마나기, 카람사르, 엘드마르크, 자르가이, 마하디파) must not be replaced by real-world culture names.
 
 ## Code style

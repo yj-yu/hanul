@@ -1,8 +1,17 @@
 {
   "id": "core:culture/cheonwon",
-  "names": { "ko": "천원 제국", "en": "Cheonwon Empire" },
-  "adjective": { "ko": "천원", "en": "Cheonwon" },
-  "tagline": { "ko": "천명을 다시 세우는 자가 나라를 세운다.", "en": "Whoever restores the Mandate founds the realm." },
+  "names": {
+    "ko": "천원 제국",
+    "en": "Cheonwon Empire"
+  },
+  "adjective": {
+    "ko": "천원",
+    "en": "Cheonwon"
+  },
+  "tagline": {
+    "ko": "천명을 다시 세우는 자가 나라를 세운다.",
+    "en": "Whoever restores the Mandate founds the realm."
+  },
   "palette": {
     "base": "#C8402A",
     "accent1": "#3F8F7A",
@@ -11,20 +20,75 @@
     "light": "#EFE6D0"
   },
   "banner": "cloud",
+  "generalSprite": {
+    "body": "brigandine",
+    "helmet": "general_helm",
+    "weapon": "dao",
+    "cape": "general_cape"
+  },
   "nameRules": {
     "given": {
-      "parts": ["기", "단", "설", "백리", "소", "윤", "모", "백", "연", "운", "청", "현", "진", "서", "관", "명", "휘", "란"],
+      "parts": [
+        "기",
+        "단",
+        "설",
+        "백리",
+        "소",
+        "윤",
+        "모",
+        "백",
+        "연",
+        "운",
+        "청",
+        "현",
+        "진",
+        "서",
+        "관",
+        "명",
+        "휘",
+        "란"
+      ],
       "minParts": 2,
       "maxParts": 3,
       "joiner": " ",
-      "examples": ["기 윤", "단 모", "설 백", "백리 소연"]
+      "examples": [
+        "기 윤",
+        "단 모",
+        "설 백",
+        "백리 소연"
+      ]
     },
     "place": {
-      "parts": ["북", "남", "동", "서", "운", "천", "금", "청", "옥", "장"],
+      "parts": [
+        "북",
+        "남",
+        "동",
+        "서",
+        "운",
+        "천",
+        "금",
+        "청",
+        "옥",
+        "장"
+      ],
       "minParts": 1,
       "maxParts": 2,
-      "suffixes": ["관", "주", "성", "진", "하", "릉", "경"],
-      "examples": ["북관", "운주", "천경", "금릉", "청하"]
+      "suffixes": [
+        "관",
+        "주",
+        "성",
+        "진",
+        "하",
+        "릉",
+        "경"
+      ],
+      "examples": [
+        "북관",
+        "운주",
+        "천경",
+        "금릉",
+        "청하"
+      ]
     }
   },
   "units": [
@@ -34,14 +98,34 @@
     "core:unit/cheonwon_cavalry"
   ],
   "music": {
-    "instruments": ["long zither", "bamboo flute", "great drum", "bell"],
+    "instruments": [
+      "long zither",
+      "bamboo flute",
+      "great drum",
+      "bell"
+    ],
     "meter": "slow 4-beat",
-    "mood": { "ko": "장중함, 궁정의 질서", "en": "Solemn weight, the order of a court" }
+    "mood": {
+      "ko": "장중함, 궁정의 질서",
+      "en": "Solemn weight, the order of a court"
+    }
   },
   "architecture": {
-    "walls": { "ko": "두꺼운 흙벽에 벽돌, 네모난 성문루", "en": "Thick earthen walls faced with brick, square gate towers" },
-    "roofs": { "ko": "비취색 기와, 완만한 곡선", "en": "Jade-green tiles with gentle curves" },
-    "landmark": { "ko": "다층 누각, 운하 다리", "en": "Multi-storey pavilions and canal bridges" },
-    "layout": { "ko": "바둑판 격자, 중앙 관청", "en": "Grid plan with the administration at the centre" }
+    "walls": {
+      "ko": "두꺼운 흙벽에 벽돌, 네모난 성문루",
+      "en": "Thick earthen walls faced with brick, square gate towers"
+    },
+    "roofs": {
+      "ko": "비취색 기와, 완만한 곡선",
+      "en": "Jade-green tiles with gentle curves"
+    },
+    "landmark": {
+      "ko": "다층 누각, 운하 다리",
+      "en": "Multi-storey pavilions and canal bridges"
+    },
+    "layout": {
+      "ko": "바둑판 격자, 중앙 관청",
+      "en": "Grid plan with the administration at the centre"
+    }
   }
 }

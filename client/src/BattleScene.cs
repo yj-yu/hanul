@@ -31,7 +31,11 @@ public partial class BattleScene : Node2D
 
     private readonly Dictionary<int, Color> _sideBase = new();
     private readonly Dictionary<int, Color> _sideAccent = new();
+    private readonly Dictionary<int, ContentId> _sideCulture = new();
     private readonly HashSet<int> _selectedSquads = new();
+    private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
+    private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
+    private UnitSprites? _sprites;
 
     private ContentDatabase? _content;
     private Simulation<BattleWorld>? _simulation;
@@ -86,7 +90,10 @@ public partial class BattleScene : Node2D
             Culture culture = _content.GetCulture(army.Culture);
             _sideBase[army.Side] = new Color(culture.Palette.Base);
             _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
+            _sideCulture[army.Side] = army.Culture;
         }
+
+        _sprites = UnitSprites.Load();
 
         _opponent = new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2);
         if (autoplay)
@@ -250,27 +257,76 @@ public partial class BattleScene : Node2D
             }
         }
 
-        foreach (Soldier soldier in World.Soldiers)
-        {
-            Vector2 p = ToPixels(soldier.Position);
-            switch (soldier.State)
-            {
-                case SoldierState.Dead:
-                    DrawRect(new Rect2(p.X - 3, p.Y - 1, 6, 3), DeadColor);
-                    break;
-                case SoldierState.Fled:
-                    break;
-                default:
-                {
-                    Color color = _sideBase[soldier.Side];
-                    if (soldier.State == SoldierState.Routing)
-                    {
-                        color = color.Lightened(0.4f);
-                    }
+        DrawUnits();
+    }
 
-                    DrawRect(new Rect2(p.X - 3, p.Y - 8, 6, 10), Outline);
-                    DrawRect(new Rect2(p.X - 2, p.Y - 7, 4, 8), color);
-                    break;
+    /// <summary>Draws soldiers and generals as sprites, back to front, with arrows on top.</summary>
+    private void DrawUnits()
+    {
+        Rect2 view = _camera!.GetViewportRect();
+        view.Position = _camera.GetScreenCenterPosition() - view.Size / 2 - new Vector2(32, 32);
+        view.Size += new Vector2(64, 64);
+
+        _drawOrder.Clear();
+        ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        for (int i = 0; i < soldiers.Length; i++)
+        {
+            if (soldiers[i].State == SoldierState.Fled)
+            {
+                continue;
+            }
+
+            Vector2 p = ToPixels(soldiers[i].Position);
+            if (view.HasPoint(p))
+            {
+                // Corpses lie under the living.
+                _drawOrder.Add((soldiers[i].State == SoldierState.Dead ? p.Y - 100000 : p.Y, 0, i));
+            }
+        }
+
+        for (int i = 0; i < World.Generals.Count; i++)
+        {
+            Vector2 p = ToPixels(World.Generals[i].Position);
+            if (view.HasPoint(p))
+            {
+                _drawOrder.Add((World.Generals[i].IsAlive ? p.Y : p.Y - 100000, 1, i));
+            }
+        }
+
+        _drawOrder.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index));
+
+        int size = _sprites!.FrameSize;
+        foreach ((float _, int kind, int index) in _drawOrder)
+        {
+            if (kind == 0)
+            {
+                ref readonly Soldier soldier = ref soldiers[index];
+                Squad squad = World.Squads[soldier.SquadId];
+                UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
+                ImageTexture? sheet = _sprites.ForUnit(unit.Id);
+                Vector2 p = ToPixels(soldier.Position);
+                bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
+                int frame = SoldierFrame(in soldier, unit);
+                DrawSprite(sheet, p, frame, faceRight, size, soldier.State == SoldierState.Routing ? new Color(1, 1, 1, 0.8f) : Colors.White);
+            }
+            else
+            {
+                General general = World.Generals[index];
+                ImageTexture? sheet = _sprites.ForGeneral(_sideCulture[general.Side]);
+                Vector2 p = ToPixels(general.Position);
+                bool faceRight = Fix64.Cos(general.Facing).Sign >= 0;
+                int frame = GeneralFrame(general, p);
+                DrawSprite(sheet, p, frame, faceRight, size, general.Blocking ? new Color(1.3f, 1.3f, 1.3f) : Colors.White);
+                if (general.IsAlive)
+                {
+                    Color color = _sideAccent[general.Side];
+                    float hp = (float)general.Hp / general.Stats.Hp;
+                    float stamina = (float)general.Stamina.ToDouble() / general.Stats.MaxStamina;
+                    DrawRect(new Rect2(p.X - 8, p.Y - 30, 16, 2), Outline);
+                    DrawRect(new Rect2(p.X - 8, p.Y - 30, 16 * hp, 2), HpColor);
+                    DrawRect(new Rect2(p.X - 8, p.Y - 27, 16, 2), Outline);
+                    DrawRect(new Rect2(p.X - 8, p.Y - 27, 16 * stamina, 2), StaminaColor);
+                    DrawRect(new Rect2(p.X - 2, p.Y - 36, 4, 5), color);
                 }
             }
         }
@@ -279,31 +335,75 @@ public partial class BattleScene : Node2D
         {
             Vector2 from = ToPixels(projectile.CurrentPosition);
             Vector2 direction = (ToPixels(projectile.Target) - ToPixels(projectile.Origin)).Normalized();
-            DrawLine(from, from + direction * 5, ArrowColor);
+            // Arrows arc: lift them in the middle of the flight.
+            float t = 1f - (float)projectile.TicksLeft / System.Math.Max(1, projectile.TotalTicks);
+            float lift = 4f * t * (1f - t) * System.Math.Min(24f, (ToPixels(projectile.Target) - ToPixels(projectile.Origin)).Length() / 8f);
+            Vector2 lifted = from - new Vector2(0, lift);
+            DrawLine(lifted, lifted + direction * 5, ArrowColor);
         }
+    }
 
-        foreach (General general in World.Generals)
+    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate)
+    {
+        if (sheet is null)
         {
-            Vector2 p = ToPixels(general.Position);
-            if (!general.IsAlive)
-            {
-                DrawRect(new Rect2(p.X - 5, p.Y - 2, 10, 4), DeadColor);
-                continue;
-            }
-
-            Color color = _sideAccent[general.Side];
-            DrawRect(new Rect2(p.X - 5, p.Y - 12, 10, 14), Outline);
-            DrawRect(new Rect2(p.X - 4, p.Y - 11, 8, 12), general.Blocking ? color.Lightened(0.5f) : color);
-            Vector2 facing = new Vector2((float)Fix64.Cos(general.Facing).ToDouble(), (float)Fix64.Sin(general.Facing).ToDouble());
-            DrawLine(p, p + facing * (float)general.Stats.Reach.ToDouble() * PixelsPerTile, SelectionColor);
-
-            float hp = (float)general.Hp / general.Stats.Hp;
-            float stamina = (float)general.Stamina.ToDouble() / general.Stats.MaxStamina;
-            DrawRect(new Rect2(p.X - 8, p.Y - 18, 16, 2), Outline);
-            DrawRect(new Rect2(p.X - 8, p.Y - 18, 16 * hp, 2), HpColor);
-            DrawRect(new Rect2(p.X - 8, p.Y - 15, 16, 2), Outline);
-            DrawRect(new Rect2(p.X - 8, p.Y - 15, 16 * stamina, 2), StaminaColor);
+            DrawRect(new Rect2(feet.X - 3, feet.Y - 8, 6, 10), modulate);
+            return;
         }
+
+        Rect2 src = _sprites!.FrameRect(frame);
+        var dst = faceRight
+            ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
+            : new Rect2(feet.X + size / 2f, feet.Y - size + 1, -size, size);
+        DrawTextureRectRegion(sheet, dst, src, modulate);
+    }
+
+    private int SoldierFrame(in Soldier soldier, UnitType unit)
+    {
+        if (soldier.State == SoldierState.Dead)
+        {
+            return 7;
+        }
+
+        int cooldown = unit.Stats.IsRanged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
+        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 6)
+        {
+            return 6;
+        }
+
+        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 12)
+        {
+            return 5;
+        }
+
+        if (soldier.MovingTicks > 0 || soldier.State == SoldierState.Routing)
+        {
+            return 1 + (World.Tick / 4 + soldier.Id) % 4;
+        }
+
+        return 0;
+    }
+
+    private int GeneralFrame(General general, Vector2 p)
+    {
+        if (!general.IsAlive)
+        {
+            return 7;
+        }
+
+        bool moved = _generalLastDrawn.TryGetValue(general.Id, out Vector2 last) && last != p;
+        _generalLastDrawn[general.Id] = p;
+        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 5)
+        {
+            return 6;
+        }
+
+        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 9)
+        {
+            return 5;
+        }
+
+        return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
     private void SubmitGeneralInput()

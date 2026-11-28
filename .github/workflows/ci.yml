@@ -37,6 +37,11 @@ jobs:
           echo "run A: $A"; echo "run B: $B"
           test -n "$A" && test "$A" = "$B"
 
+      - name: Sprite sheets are up to date with their parts
+        run: |
+          dotnet run --project tools/Hanul.SpriteGen --configuration Release --no-build -- --content content --out client/assets/sprites
+          git diff --exit-code --stat -- client/assets/sprites
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -3,95 +3,229 @@
   "$id": "https://hanul.game/schema/culture.schema.json",
   "title": "Hanul culture (one of the seven lands, or a culture pack)",
   "type": "object",
-  "required": ["id", "names", "adjective", "palette", "banner", "nameRules", "units"],
+  "required": [
+    "id",
+    "names",
+    "adjective",
+    "palette",
+    "banner",
+    "nameRules",
+    "units"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9_]+:culture/[a-z0-9_-]+$" },
-    "names": { "$ref": "#/$defs/localized" },
-    "adjective": { "$ref": "#/$defs/localized", "description": "Used in generated text: 한뫼의 / Hanmoe" },
-    "tagline": { "$ref": "#/$defs/localized" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:culture/[a-z0-9_-]+$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "adjective": {
+      "$ref": "#/$defs/localized",
+      "description": "Used in generated text: 한뫼의 / Hanmoe"
+    },
+    "tagline": {
+      "$ref": "#/$defs/localized"
+    },
     "palette": {
       "type": "object",
-      "required": ["base", "accent1", "accent2", "dark", "light"],
+      "required": [
+        "base",
+        "accent1",
+        "accent2",
+        "dark",
+        "light"
+      ],
       "additionalProperties": false,
       "properties": {
-        "base": { "$ref": "#/$defs/color" },
-        "accent1": { "$ref": "#/$defs/color" },
-        "accent2": { "$ref": "#/$defs/color" },
-        "dark": { "$ref": "#/$defs/color" },
-        "light": { "$ref": "#/$defs/color" }
+        "base": {
+          "$ref": "#/$defs/color"
+        },
+        "accent1": {
+          "$ref": "#/$defs/color"
+        },
+        "accent2": {
+          "$ref": "#/$defs/color"
+        },
+        "dark": {
+          "$ref": "#/$defs/color"
+        },
+        "light": {
+          "$ref": "#/$defs/color"
+        }
       }
     },
     "banner": {
       "type": "string",
-      "enum": ["cloud", "mountain", "wave", "star", "shield", "falcon", "lotus"],
+      "enum": [
+        "cloud",
+        "mountain",
+        "wave",
+        "star",
+        "shield",
+        "falcon",
+        "lotus"
+      ],
       "description": "Banner glyph; the second, colour-independent faction signal."
     },
     "nameRules": {
       "type": "object",
-      "required": ["given", "place"],
+      "required": [
+        "given",
+        "place"
+      ],
       "additionalProperties": false,
       "properties": {
-        "given": { "$ref": "#/$defs/nameRule" },
-        "place": { "$ref": "#/$defs/nameRule" }
+        "given": {
+          "$ref": "#/$defs/nameRule"
+        },
+        "place": {
+          "$ref": "#/$defs/nameRule"
+        }
       }
     },
     "units": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string", "pattern": "^[a-z0-9_]+:unit/[a-z0-9_-]+$" }
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+:unit/[a-z0-9_-]+$"
+      }
     },
     "music": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "instruments": { "type": "array", "items": { "type": "string" } },
-        "meter": { "type": "string" },
-        "mood": { "$ref": "#/$defs/localized" }
+        "instruments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "meter": {
+          "type": "string"
+        },
+        "mood": {
+          "$ref": "#/$defs/localized"
+        }
       }
     },
     "architecture": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "walls": { "$ref": "#/$defs/localized" },
-        "roofs": { "$ref": "#/$defs/localized" },
-        "landmark": { "$ref": "#/$defs/localized" },
-        "layout": { "$ref": "#/$defs/localized" }
+        "walls": {
+          "$ref": "#/$defs/localized"
+        },
+        "roofs": {
+          "$ref": "#/$defs/localized"
+        },
+        "landmark": {
+          "$ref": "#/$defs/localized"
+        },
+        "layout": {
+          "$ref": "#/$defs/localized"
+        }
       }
+    },
+    "generalSprite": {
+      "type": "object",
+      "required": [
+        "body",
+        "helmet",
+        "weapon"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "helmet": {
+          "type": "string"
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "shield": {
+          "type": "string"
+        },
+        "mount": {
+          "type": "string"
+        },
+        "cape": {
+          "type": "string"
+        }
+      },
+      "description": "Layer part names resolved against the culture's sprite kit; palette comes from the culture."
     }
   },
   "$defs": {
     "localized": {
       "type": "object",
-      "required": ["ko", "en"],
+      "required": [
+        "ko",
+        "en"
+      ],
       "properties": {
-        "ko": { "type": "string" },
-        "en": { "type": "string" }
+        "ko": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
       },
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
     },
-    "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
     "nameRule": {
       "type": "object",
-      "required": ["parts", "minParts", "maxParts"],
+      "required": [
+        "parts",
+        "minParts",
+        "maxParts"
+      ],
       "additionalProperties": false,
       "properties": {
         "parts": {
           "type": "array",
           "minItems": 2,
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "description": "Syllables or name elements that are joined to form a name."
         },
-        "minParts": { "type": "integer", "minimum": 1 },
-        "maxParts": { "type": "integer", "minimum": 1 },
+        "minParts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxParts": {
+          "type": "integer",
+          "minimum": 1
+        },
         "suffixes": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "description": "Optional endings such as -재, -골, -푸라."
         },
-        "joiner": { "type": "string", "description": "Text placed between parts; empty by default." },
-        "examples": { "type": "array", "items": { "type": "string" } }
+        "joiner": {
+          "type": "string",
+          "description": "Text placed between parts; empty by default."
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     }
   }

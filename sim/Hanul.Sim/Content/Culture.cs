@@ -73,6 +73,9 @@ public sealed record Culture
     /// <summary>Banner glyph name (cloud, mountain, wave, star, shield, falcon, lotus).</summary>
     public required string Banner { get; init; }
 
+    /// <summary>Parts for this culture's general sprite; the same kit format units use.</summary>
+    public SpriteKit? GeneralSprite { get; init; }
+
     public required NameRules NameRules { get; init; }
 
     public required IReadOnlyList<ContentId> Units { get; init; }

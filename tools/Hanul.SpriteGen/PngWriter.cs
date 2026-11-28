@@ -1,0 +1,142 @@
+using System.Buffers.Binary;
+using System.IO.Hashing;
+
+namespace Hanul.SpriteGen;
+
+/// <summary>
+/// Writes 8-bit RGBA PNG files with stored (uncompressed) deflate blocks, so the bytes are identical on
+/// every machine and .NET version. Sprite sheets are tiny, so the missing compression costs nothing.
+/// </summary>
+public static class PngWriter
+{
+    private static readonly byte[] Signature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
+
+    public static byte[] Encode(Rgba[,] pixels)
+    {
+        ArgumentNullException.ThrowIfNull(pixels);
+        int height = pixels.GetLength(0);
+        int width = pixels.GetLength(1);
+
+        var raw = new byte[height * (1 + width * 4)];
+        int at = 0;
+        for (int y = 0; y < height; y++)
+        {
+            raw[at++] = 0; // filter: none
+            for (int x = 0; x < width; x++)
+            {
+                Rgba p = pixels[y, x];
+                raw[at++] = p.R;
+                raw[at++] = p.G;
+                raw[at++] = p.B;
+                raw[at++] = p.A;
+            }
+        }
+
+        using var stream = new MemoryStream();
+        stream.Write(Signature);
+
+        Span<byte> header = stackalloc byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header[4..], height);
+        header[8] = 8;  // bit depth
+        header[9] = 6;  // colour type RGBA
+        header[10] = 0; // compression
+        header[11] = 0; // filter
+        header[12] = 0; // interlace
+        WriteChunk(stream, "IHDR", header);
+        WriteChunk(stream, "IDAT", Zlib.Store(raw));
+        WriteChunk(stream, "IEND", ReadOnlySpan<byte>.Empty);
+        return stream.ToArray();
+    }
+
+    private static void WriteChunk(Stream stream, string type, ReadOnlySpan<byte> data)
+    {
+        Span<byte> length = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(length, data.Length);
+        stream.Write(length);
+
+        byte[] typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+        var crc = new Crc32();
+        crc.Append(typeBytes);
+        crc.Append(data);
+        stream.Write(typeBytes);
+        stream.Write(data);
+        Span<byte> crcBytes = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(crcBytes, crc.GetCurrentHashAsUInt32());
+        stream.Write(crcBytes);
+    }
+
+    private static class Zlib
+    {
+        public static byte[] Store(byte[] data)
+        {
+            const int block = 65535;
+            using var stream = new MemoryStream();
+            stream.WriteByte(0x78); // CM=8, CINFO=7
+            stream.WriteByte(0x01); // no preset dictionary, fastest level
+            int offset = 0;
+            Span<byte> lengths = stackalloc byte[4];
+            do
+            {
+                int length = Math.Min(block, data.Length - offset);
+                bool final = offset + length >= data.Length;
+                stream.WriteByte((byte)(final ? 1 : 0));
+                BinaryPrimitives.WriteUInt16LittleEndian(lengths, (ushort)length);
+                BinaryPrimitives.WriteUInt16LittleEndian(lengths[2..], (ushort)~length);
+                stream.Write(lengths);
+                stream.Write(data, offset, length);
+                offset += length;
+            }
+            while (offset < data.Length);
+
+            Span<byte> adler = stackalloc byte[4];
+            BinaryPrimitives.WriteUInt32BigEndian(adler, Adler32(data));
+            stream.Write(adler);
+            return stream.ToArray();
+        }
+
+        private static uint Adler32(ReadOnlySpan<byte> data)
+        {
+            uint a = 1;
+            uint b = 0;
+            foreach (byte value in data)
+            {
+                a = (a + value) % 65521;
+                b = (b + a) % 65521;
+            }
+
+            return (b << 16) | a;
+        }
+    }
+}
+
+/// <summary>One 8-bit RGBA pixel.</summary>
+public readonly record struct Rgba(byte R, byte G, byte B, byte A)
+{
+    public static readonly Rgba Transparent = new(0, 0, 0, 0);
+
+    public static Rgba FromHex(string hex)
+    {
+        ArgumentNullException.ThrowIfNull(hex);
+        string h = hex.TrimStart('#');
+        if (h.Length != 6)
+        {
+            throw new FormatException($"Colour '{hex}' must be #RRGGBB.");
+        }
+
+        return new Rgba(Convert.ToByte(h[..2], 16), Convert.ToByte(h[2..4], 16), Convert.ToByte(h[4..6], 16), 255);
+    }
+
+    /// <summary>Moves the colour towards black (negative amount) or white (positive), amount in -1..1.</summary>
+    public Rgba Shade(double amount)
+    {
+        byte Mix(byte channel)
+        {
+            double target = amount < 0 ? 0 : 255;
+            double t = Math.Abs(amount);
+            return (byte)Math.Clamp(Math.Round(channel + (target - channel) * t), 0, 255);
+        }
+
+        return new Rgba(Mix(R), Mix(G), Mix(B), A);
+    }
+}
