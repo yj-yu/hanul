@@ -1,0 +1,33 @@
+{
+  "id": "core:region/huinmoe",
+  "names": {
+    "ko": "흰뫼",
+    "en": "Huinmoe"
+  },
+  "description": {
+    "ko": "하늘못이 있는 흰 봉우리. 무당들의 땅이고 겨울이면 길이 닫힌다.",
+    "en": "The white peak of the Sky Pond, land of the shamans; its paths close in winter."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "mountain",
+  "position": {
+    "x": 175,
+    "y": 20
+  },
+  "city": {
+    "names": {
+      "ko": "흰뫼",
+      "en": "Huinmoe"
+    },
+    "walls": 1
+  },
+  "food": 30,
+  "neighbours": [
+    {
+      "region": "core:region/baramjae"
+    },
+    {
+      "region": "core:region/dolgol"
+    }
+  ]
+}

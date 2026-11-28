@@ -1,0 +1,148 @@
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Campaign;
+
+public enum ArmyState
+{
+    /// <summary>Resting at a region.</summary>
+    Idle,
+
+    /// <summary>On a march link or passing through regions along its path.</summary>
+    Marching,
+
+    /// <summary>Frozen on the map until the battle it is in is resolved.</summary>
+    InBattle,
+
+    /// <summary>Wiped out; kept so ids stay stable and chronicles can name it.</summary>
+    Destroyed,
+}
+
+/// <summary>A block of one unit type inside an army; the campaign only tracks heads, the battle sim tracks soldiers.</summary>
+public readonly record struct ArmySquad(ContentId Unit, int Count);
+
+/// <summary>A faction on the campaign map: a culture's realm in the slice, a house or a court later.</summary>
+public sealed class Faction
+{
+    public Faction(int index, ContentId culture, LocalizedText names)
+    {
+        Index = index;
+        Culture = culture;
+        Names = names;
+    }
+
+    public int Index { get; }
+
+    public ContentId Culture { get; }
+
+    public LocalizedText Names { get; }
+}
+
+/// <summary>
+/// A general's army on the campaign map. It sits at a region (<see cref="Node"/>) or marches along the link from
+/// <see cref="EdgeFrom"/> to <see cref="EdgeTo"/> with <see cref="Progress"/> map units covered. Food is counted in
+/// days; morale and fatigue run 0..100 and carry into the battles the army fights.
+/// </summary>
+public sealed class Army
+{
+    public Army(int id, int faction, ContentId culture, List<ArmySquad> squads)
+    {
+        Id = id;
+        Faction = faction;
+        Culture = culture;
+        Squads = squads;
+    }
+
+    public int Id { get; }
+
+    public int Faction { get; }
+
+    public ContentId Culture { get; }
+
+    /// <summary>Unit blocks in a fixed order; a battle lays them out and reports survivors in the same order.</summary>
+    public List<ArmySquad> Squads { get; }
+
+    /// <summary>Region index while resting or passing a region; -1 while on a link.</summary>
+    public int Node { get; set; }
+
+    public int EdgeFrom { get; set; } = -1;
+
+    public int EdgeTo { get; set; } = -1;
+
+    /// <summary>Map units covered along the current link, from <see cref="EdgeFrom"/>.</summary>
+    public Fix64 Progress { get; set; }
+
+    /// <summary>Regions still to reach, next first.</summary>
+    public List<int> Path { get; } = new();
+
+    public ArmyState State { get; set; }
+
+    /// <summary>Days of food carried.</summary>
+    public Fix64 Food { get; set; }
+
+    public Fix64 Morale { get; set; }
+
+    public Fix64 Fatigue { get; set; }
+
+    /// <summary>Ticks during which a beaten army cannot be engaged while it falls back.</summary>
+    public int GraceTicks { get; set; }
+
+    public int Battles { get; set; }
+
+    public int Victories { get; set; }
+
+    public bool IsAlive => State != ArmyState.Destroyed;
+
+    public int Strength
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < Squads.Count; i++)
+            {
+                total += Squads[i].Count;
+            }
+
+            return total;
+        }
+    }
+}
+
+/// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
+public sealed class RegionState
+{
+    /// <summary>Faction index, or -1 for an unclaimed region.</summary>
+    public int Owner { get; set; } = -1;
+
+    /// <summary>Days of food in store for armies that rest here.</summary>
+    public int Food { get; set; }
+
+    /// <summary>Faction whose armies are taking the region, or -1.</summary>
+    public int CapturingFaction { get; set; } = -1;
+
+    public int CaptureTicks { get; set; }
+}
+
+/// <summary>Two hostile armies have met; the host runs the battle (live or headless) and reports a <see cref="BattleOutcome"/>.</summary>
+public sealed record PendingBattle(int Id, int ArmyA, int ArmyB, int Region, int Tick);
+
+/// <summary>
+/// Result of a battle between the two armies of a <see cref="PendingBattle"/>: 0 means army A won, 1 army B, 2 a
+/// draw; survivors are listed per squad in each army's squad order.
+/// </summary>
+public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB)
+{
+    public const int Draw = 2;
+}
+
+public enum CampaignEventKind
+{
+    BattleOpened,
+    BattleResolved,
+    RegionCaptured,
+    ArmyDestroyed,
+    ArmyStarving,
+}
+
+/// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction);

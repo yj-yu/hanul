@@ -15,11 +15,13 @@ const schemas = {
   pack: readJson(path.join(schemaDir, "pack.schema.json")),
   culture: readJson(path.join(schemaDir, "culture.schema.json")),
   unit: readJson(path.join(schemaDir, "unit.schema.json")),
+  region: readJson(path.join(schemaDir, "region.schema.json")),
 };
 
 const errors = [];
 const cultures = new Map();
 const units = new Map();
+const regions = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -51,6 +53,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (units.has(unit.id)) errors.push(`${file}: duplicate unit id ${unit.id}`);
     units.set(unit.id, { file, unit });
   }
+  for (const file of listJson(path.join(dir, "regions"))) {
+    const region = validateFile(file, schemas.region);
+    if (!region) continue;
+    checkId(file, region.id, ns, "region");
+    if (regions.has(region.id)) errors.push(`${file}: duplicate region id ${region.id}`);
+    regions.set(region.id, { file, region });
+  }
 }
 
 // Cross-references: units point at existing cultures and cultures list existing units.
@@ -64,12 +73,31 @@ for (const [id, { file, culture }] of cultures) {
   }
 }
 
+// Regions: the culture exists, every link points at a region that links back the same way, and nothing links to itself.
+for (const [id, { file, region }] of regions) {
+  if (!cultures.has(region.culture)) errors.push(`${file}: region ${id} references unknown culture ${region.culture}`);
+  const seen = new Set();
+  for (const link of region.neighbours) {
+    if (link.region === id) errors.push(`${file}: region ${id} links to itself`);
+    if (seen.has(link.region)) errors.push(`${file}: region ${id} links to ${link.region} twice`);
+    seen.add(link.region);
+    const other = regions.get(link.region);
+    if (!other) {
+      errors.push(`${file}: region ${id} links to unknown region ${link.region}`);
+      continue;
+    }
+    const back = other.region.neighbours.find((l) => l.region === id);
+    if (!back) errors.push(`${file}: region ${id} links to ${link.region}, which does not link back`);
+    else if (Boolean(back.road) !== Boolean(link.road)) errors.push(`${file}: link ${id} - ${link.region} disagrees about the road`);
+  }
+}
+
 if (errors.length > 0) {
   console.error(`content-check: ${errors.length} problem(s) in ${fileCount} file(s)`);
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

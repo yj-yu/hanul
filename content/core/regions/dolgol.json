@@ -1,0 +1,39 @@
+{
+  "id": "core:region/dolgol",
+  "names": {
+    "ko": "돌골",
+    "en": "Dolgol"
+  },
+  "description": {
+    "ko": "바위 골짜기의 산성 마을. 백수관 쪽 산길과 흰뫼 쪽 고개가 만난다.",
+    "en": "A hill-fort village in a stony valley where the Baeksu track meets the pass to Huinmoe."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "hills",
+  "position": {
+    "x": 135,
+    "y": 45
+  },
+  "city": {
+    "names": {
+      "ko": "돌골",
+      "en": "Dolgol"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/baeksugwan"
+    },
+    {
+      "region": "core:region/baramjae"
+    },
+    {
+      "region": "core:region/huinmoe"
+    },
+    {
+      "region": "core:region/solbeol"
+    }
+  ]
+}

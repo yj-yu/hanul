@@ -43,6 +43,23 @@ catch (Exception ex) when (ex is IOException or ContentException)
     return 3;
 }
 
+if (options.HeadlessDays > 0)
+{
+    var stopwatch = Stopwatch.StartNew();
+    HeadlessCampaignResult result = HeadlessCampaign.Run(
+        content,
+        options.Seed,
+        options.HeadlessDays,
+        ContentId.Parse(options.LeftCulture),
+        ContentId.Parse(options.RightCulture));
+    stopwatch.Stop();
+    Console.WriteLine(string.Create(
+        CultureInfo.InvariantCulture,
+        $"days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+    Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
+    return 0;
+}
+
 if (options.HeadlessTicks > 0)
 {
     var stopwatch = Stopwatch.StartNew();

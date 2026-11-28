@@ -1,0 +1,38 @@
+{
+  "id": "core:region/solbeol",
+  "names": {
+    "ko": "솔벌",
+    "en": "Solbeol"
+  },
+  "description": {
+    "ko": "소나무 숲 사이의 너른 들. 바람재로 오르는 길목이라 전쟁마다 먼저 밟힌다.",
+    "en": "Wide fields among the pines, the approach to Baramjae and the first ground trampled in every war."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "forest",
+  "position": {
+    "x": 140,
+    "y": 85
+  },
+  "city": {
+    "names": {
+      "ko": "솔벌",
+      "en": "Solbeol"
+    },
+    "walls": 1
+  },
+  "food": 70,
+  "neighbours": [
+    {
+      "region": "core:region/baramjae",
+      "road": true
+    },
+    {
+      "region": "core:region/bukgwan",
+      "road": true
+    },
+    {
+      "region": "core:region/dolgol"
+    }
+  ]
+}

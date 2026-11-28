@@ -1,0 +1,38 @@
+{
+  "id": "core:region/bukgwan",
+  "names": {
+    "ko": "북관",
+    "en": "Bukgwan"
+  },
+  "description": {
+    "ko": "천원의 변경 도시. 한뫼와 맞닿은 언덕 위에 성을 쌓고 긴 길의 통행세를 거둔다.",
+    "en": "The frontier city of Cheonwon, walled on the hills facing Hanmoe and taxing the long road."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "hills",
+  "position": {
+    "x": 110,
+    "y": 75
+  },
+  "city": {
+    "names": {
+      "ko": "북관",
+      "en": "Bukgwan"
+    },
+    "walls": 2
+  },
+  "food": 60,
+  "neighbours": [
+    {
+      "region": "core:region/baeksugwan"
+    },
+    {
+      "region": "core:region/nakunseong",
+      "road": true
+    },
+    {
+      "region": "core:region/solbeol",
+      "road": true
+    }
+  ]
+}

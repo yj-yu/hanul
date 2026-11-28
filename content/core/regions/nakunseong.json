@@ -1,0 +1,39 @@
+{
+  "id": "core:region/nakunseong",
+  "names": {
+    "ko": "낙운성",
+    "en": "Nakunseong"
+  },
+  "description": {
+    "ko": "태경 동쪽 운하 곁의 성곽 도시. 긴 길이 성문을 지나 북관으로 이어진다.",
+    "en": "A walled canal city east of Taegyeong; the long road passes its gate on the way to Bukgwan."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "plain",
+  "position": {
+    "x": 75,
+    "y": 70
+  },
+  "city": {
+    "names": {
+      "ko": "낙운성",
+      "en": "Nakunseong"
+    },
+    "walls": 2
+  },
+  "food": 80,
+  "neighbours": [
+    {
+      "region": "core:region/bukgwan",
+      "road": true
+    },
+    {
+      "region": "core:region/cheonghahyeon",
+      "road": true
+    },
+    {
+      "region": "core:region/taegyeong",
+      "road": true
+    }
+  ]
+}

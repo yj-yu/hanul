@@ -1,0 +1,36 @@
+{
+  "id": "core:region/baeksugwan",
+  "names": {
+    "ko": "백수관",
+    "en": "Baeksu Pass"
+  },
+  "description": {
+    "ko": "북쪽 고개를 지키는 관문. 돌골로 넘어가는 유일한 산길이 여기서 시작한다.",
+    "en": "The gate fortress of the northern pass; the only mountain track into Dolgol begins here."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "hills",
+  "position": {
+    "x": 100,
+    "y": 35
+  },
+  "city": {
+    "names": {
+      "ko": "백수관",
+      "en": "Baeksu Pass"
+    },
+    "walls": 2
+  },
+  "food": 40,
+  "neighbours": [
+    {
+      "region": "core:region/bukgwan"
+    },
+    {
+      "region": "core:region/cheonghahyeon"
+    },
+    {
+      "region": "core:region/dolgol"
+    }
+  ]
+}

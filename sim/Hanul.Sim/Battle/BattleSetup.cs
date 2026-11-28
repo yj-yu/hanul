@@ -86,6 +86,35 @@ public sealed class BattleSetup
             generals);
     }
 
+    /// <summary>
+    /// A field battle between two campaign armies: each side's unit blocks are laid out by role like a skirmish, in the
+    /// order given, so survivors can be read back squad by squad. Each side gets its culture's general.
+    /// </summary>
+    public static BattleSetup FromArmies(
+        ContentDatabase content,
+        ulong seed,
+        ContentId leftCulture,
+        IReadOnlyList<(ContentId Unit, int Count)> left,
+        ContentId rightCulture,
+        IReadOnlyList<(ContentId Unit, int Count)> right)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        var generals = new[]
+        {
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(134, 100), Fix64.Pi, GeneralStatsOf(content, rightCulture)),
+        };
+
+        return new BattleSetup(
+            content,
+            seed,
+            new ArmySetup(0, leftCulture, LayOut(content, left, side: 0)),
+            new ArmySetup(1, rightCulture, LayOut(content, right, side: 1)),
+            generals);
+    }
+
     /// <summary>The culture's general as battle stats; a culture without an archetype gets the shared defaults and no skills.</summary>
     public static GeneralStats GeneralStatsOf(ContentDatabase content, ContentId culture)
     {
@@ -120,6 +149,41 @@ public sealed class BattleSetup
         Add(UnitRole.Spear, 60, 0, 78);
         Add(UnitRole.Archer, 40, 8, 100);
         Add(UnitRole.Cavalry, 30, 4, 126);
+        return squads;
+    }
+
+    /// <summary>Places blocks by role where the standard army puts them; a second block of a role stands beside the first.</summary>
+    private static List<SquadSetup> LayOut(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int side)
+    {
+        if (blocks.Count == 0)
+        {
+            throw new ArgumentException("An army needs at least one block.", nameof(blocks));
+        }
+
+        int frontX = side == 0 ? 70 : 130;
+        int back = side == 0 ? -1 : 1;
+        Fix64 facing = side == 0 ? Fix64.Zero : Fix64.Pi;
+        var seen = new int[Enum.GetValues<UnitRole>().Length];
+        var squads = new List<SquadSetup>(blocks.Count);
+        foreach ((ContentId unitId, int count) in blocks)
+        {
+            if (count <= 0)
+            {
+                throw new ArgumentException($"Block of {unitId} has no soldiers.", nameof(blocks));
+            }
+
+            UnitType unit = content.GetUnit(unitId);
+            (int dx, int y) = unit.Role switch
+            {
+                UnitRole.Spear => (0, 78),
+                UnitRole.Archer => (8, 100),
+                UnitRole.Cavalry => (4, 126),
+                _ => (0, 100),
+            };
+            int shift = seen[(int)unit.Role]++;
+            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(frontX + back * (dx + shift * 6), y - shift * 22), facing));
+        }
+
         return squads;
     }
 }

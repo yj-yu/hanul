@@ -23,6 +23,9 @@ public sealed class ServerOptions
     /// <summary>When positive, run a headless battle for this many ticks, print the state hash and exit.</summary>
     public int HeadlessTicks { get; private set; }
 
+    /// <summary>When positive, run the border war on the campaign map for this many game days, print the chronicle and hash, and exit.</summary>
+    public int HeadlessDays { get; private set; }
+
     /// <summary>Squad size multiplier for headless runs (1 = about 380 soldiers).</summary>
     public int Scale { get; private set; } = 1;
 
@@ -72,6 +75,9 @@ public sealed class ServerOptions
                 case "--headless-ticks":
                     options.HeadlessTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--headless-days":
+                    options.HeadlessDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    break;
                 case "--scale":
                     options.Scale = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
@@ -107,16 +113,17 @@ public sealed class ServerOptions
     public static string Usage =>
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
-                     [--headless-ticks N] [--seed N] [--scale N] [--left ID] [--right ID]
+                     [--headless-ticks N | --headless-days N] [--seed N] [--scale N] [--left ID] [--right ID]
                      [--input-delay N] [--max-players N] [--trace-seconds N] [--trace-soldiers NAME]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
           --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
+          --headless-days   Run the border war on the campaign map for N game days, print its chronicle and hash, and exit.
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
-          --left, --right   Culture ids of the two armies (default: hanmoe vs cheonwon).
+          --left, --right   Culture ids of the two armies or factions (default: hanmoe vs cheonwon).
           --input-delay     Ticks between receiving a player's command and running it (default: 2).
           --max-players     Players a battle accepts; sides without a player are AI-driven (default: 2).
           --trace-seconds   In a headless run, print every squad and general every N game seconds.

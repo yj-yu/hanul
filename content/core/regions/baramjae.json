@@ -1,0 +1,42 @@
+{
+  "id": "core:region/baramjae",
+  "names": {
+    "ko": "바람재",
+    "en": "Baramjae"
+  },
+  "description": {
+    "ko": "한뫼 연합의 수도. 고개 위 산성에서 긴 길의 동쪽 끝과 매나루 포구를 내려다본다.",
+    "en": "Capital of the Hanmoe Confederacy, a mountain fortress above the eastern end of the long road."
+  },
+  "culture": "core:culture/hanmoe",
+  "terrain": "mountain",
+  "position": {
+    "x": 170,
+    "y": 60
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "바람재",
+      "en": "Baramjae"
+    },
+    "walls": 3
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/dolgol"
+    },
+    {
+      "region": "core:region/huinmoe"
+    },
+    {
+      "region": "core:region/maenaru",
+      "road": true
+    },
+    {
+      "region": "core:region/solbeol",
+      "road": true
+    }
+  ]
+}

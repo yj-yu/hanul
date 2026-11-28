@@ -1,0 +1,1095 @@
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// The campaign map: a graph of content-defined regions over which armies march, eat, tire, meet and take
+/// ground. It steps at the zone rate (two ticks a second, 3,600 ticks a day). When two hostile armies meet the
+/// world freezes them in a <see cref="PendingBattle"/> and the host fights it, live or headless, with the battle
+/// simulation and reports a <see cref="BattleOutcome"/> back through <see cref="ResolveBattle"/>. Like every
+/// world it is integer and <see cref="Fix64"/> math in a fixed order, so servers and replays agree tick by tick.
+/// </summary>
+public sealed class CampaignWorld : SimWorld
+{
+    public const int TicksPerDay = SimClock.CampaignTicksPerDay;
+    public const int TicksPerHour = SimClock.CampaignTicksPerHour;
+    public const int MaxFoodDays = 10;
+    public const int MaxMorale = 100;
+    public const int MaxFatigue = 100;
+
+    /// <summary>A beaten army cannot be engaged for an hour while it falls back.</summary>
+    public const int RetreatGraceTicks = TicksPerHour;
+
+    /// <summary>Soldiers an army needs to take a region; a smaller remnant can only hold the road.</summary>
+    public const int MinCaptureStrength = 20;
+
+    /// <summary>Battle speed (tiles per second) of a marching foot soldier; armies at this speed cover <see cref="MarchUnitsPerDay"/>.</summary>
+    private static readonly Fix64 ReferenceUnitSpeed = Fix64.FromFraction(3, 2);
+    private static readonly Fix64 MarchUnitsPerDay = Fix64.FromInt(40);
+    private static readonly Fix64 RoadFactor = Fix64.Two;
+    private static readonly Fix64 EncounterDistance = Fix64.One;
+    private static readonly Fix64 StarvationMoralePerDay = Fix64.FromInt(10);
+    private static readonly Fix64 RestMoralePerHour = Fix64.One;
+    private static readonly Fix64 MarchFatiguePerHour = Fix64.One;
+    private static readonly Fix64 RestFatiguePerHour = Fix64.Two;
+    private static readonly Fix64 VictoryMorale = Fix64.FromInt(10);
+    private static readonly Fix64 DefeatMorale = Fix64.FromInt(20);
+    private static readonly Fix64 CaptureMorale = Fix64.FromInt(5);
+    private static readonly Fix64 StartingMorale = Fix64.FromInt(70);
+
+    private readonly ContentDatabase _content;
+    private readonly Region[] _regionData;
+    private readonly RegionState[] _regions;
+    private readonly Dictionary<ContentId, int> _regionIndex = new();
+    private readonly int[][] _links;
+    private readonly bool[][] _roads;
+    private readonly Fix64[][] _lengths;
+    private readonly Faction[] _factions;
+    private readonly List<Army> _armies = new();
+    private readonly List<PendingBattle> _battles = new();
+    private readonly List<CampaignEvent> _events = new();
+    private readonly List<int> _factionsPresent = new();
+    private int _nextArmyId;
+    private int _nextBattleId;
+
+    private CampaignWorld(CampaignSetup setup)
+        : base(setup.Seed)
+    {
+        _content = setup.Content;
+        _regionData = _content.Regions.ToArray();
+        _regions = new RegionState[_regionData.Length];
+        for (int i = 0; i < _regionData.Length; i++)
+        {
+            _regionIndex[_regionData[i].Id] = i;
+            _regions[i] = new RegionState { Food = _regionData[i].Food };
+        }
+
+        _links = new int[_regionData.Length][];
+        _roads = new bool[_regionData.Length][];
+        _lengths = new Fix64[_regionData.Length][];
+        for (int i = 0; i < _regionData.Length; i++)
+        {
+            IReadOnlyList<RegionLink> neighbours = _regionData[i].Neighbours;
+            _links[i] = new int[neighbours.Count];
+            _roads[i] = new bool[neighbours.Count];
+            _lengths[i] = new Fix64[neighbours.Count];
+            for (int k = 0; k < neighbours.Count; k++)
+            {
+                int other = _regionIndex[neighbours[k].Region];
+                _links[i][k] = other;
+                _roads[i][k] = neighbours[k].Road;
+                _lengths[i][k] = FixVec2.Distance(_regionData[i].Position.ToFixVec2(), _regionData[other].Position.ToFixVec2());
+            }
+        }
+
+        _factions = new Faction[setup.Factions.Count];
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            _factions[f] = new Faction(f, setup.Factions[f].Culture, setup.Factions[f].Names);
+        }
+    }
+
+    public ContentDatabase Content => _content;
+
+    public IReadOnlyList<Faction> Factions => _factions;
+
+    public int RegionCount => _regionData.Length;
+
+    /// <summary>Who holds each region, by region index (the ascending id order of the content).</summary>
+    public IReadOnlyList<RegionState> Regions => _regions;
+
+    /// <summary>Armies in ascending id order, destroyed ones included.</summary>
+    public IReadOnlyList<Army> Armies => _armies;
+
+    /// <summary>Battles waiting for the host to fight them, oldest first.</summary>
+    public IReadOnlyList<PendingBattle> PendingBattles => _battles;
+
+    /// <summary>Things that happened since <see cref="ClearEvents"/>; derived from state and not hashed.</summary>
+    public IReadOnlyList<CampaignEvent> Events => _events;
+
+    public int Day => Tick / TicksPerDay;
+
+    public int HourOfDay => Tick % TicksPerDay / TicksPerHour;
+
+    public static CampaignWorld Create(CampaignSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        var world = new CampaignWorld(setup);
+        for (int i = 0; i < world._regionData.Length; i++)
+        {
+            for (int f = 0; f < world._factions.Length; f++)
+            {
+                if (world._factions[f].Culture == world._regionData[i].Culture)
+                {
+                    world._regions[i].Owner = f;
+                    break;
+                }
+            }
+        }
+
+        foreach (ArmyPlacement placement in setup.Armies)
+        {
+            world.AddArmy(placement);
+        }
+
+        return world;
+    }
+
+    public Region RegionData(int index) => _regionData[index];
+
+    public int RegionIndexOf(ContentId region) =>
+        _regionIndex.TryGetValue(region, out int index) ? index : throw new KeyNotFoundException($"Region {region} is not on this map.");
+
+    public bool TryGetRegionIndex(ContentId region, out int index) => _regionIndex.TryGetValue(region, out index);
+
+    public Army? ArmyById(int id)
+    {
+        int lo = 0;
+        int hi = _armies.Count - 1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) >> 1;
+            int found = _armies[mid].Id;
+            if (found == id)
+            {
+                return _armies[mid];
+            }
+
+            if (found < id)
+            {
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid - 1;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Two factions are at war unless they are the same; diplomacy arrives later.</summary>
+    public static bool AreHostile(int factionA, int factionB) => factionA != factionB;
+
+    /// <summary>Where an army is drawn: its region, or the point along the link it has reached.</summary>
+    public FixVec2 PositionOf(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if (army.Node >= 0)
+        {
+            return _regionData[army.Node].Position.ToFixVec2();
+        }
+
+        FixVec2 from = _regionData[army.EdgeFrom].Position.ToFixVec2();
+        FixVec2 to = _regionData[army.EdgeTo].Position.ToFixVec2();
+        Fix64 length = LinkLength(army.EdgeFrom, army.EdgeTo);
+        return length.Sign <= 0 ? from : FixVec2.Lerp(from, to, Fix64.Clamp01(army.Progress / length));
+    }
+
+    /// <summary>The region an army counts as being in: its node, or the nearer end of its link.</summary>
+    public int RegionOf(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if (army.Node >= 0)
+        {
+            return army.Node;
+        }
+
+        return army.Progress * 2 < LinkLength(army.EdgeFrom, army.EdgeTo) ? army.EdgeFrom : army.EdgeTo;
+    }
+
+    public Fix64 LinkLength(int from, int to)
+    {
+        int[] links = _links[from];
+        for (int k = 0; k < links.Length; k++)
+        {
+            if (links[k] == to)
+            {
+                return _lengths[from][k];
+            }
+        }
+
+        throw new ArgumentException($"Regions {from} and {to} are not linked.");
+    }
+
+    public bool IsRoad(int from, int to)
+    {
+        int[] links = _links[from];
+        for (int k = 0; k < links.Length; k++)
+        {
+            if (links[k] == to)
+            {
+                return _roads[from][k];
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Slowest unit's battle speed; a column moves at the pace of its slowest block.</summary>
+    public Fix64 SlowestSpeed(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        Fix64 slowest = Fix64.MaxValue;
+        for (int i = 0; i < army.Squads.Count; i++)
+        {
+            Fix64 speed = _content.GetUnit(army.Squads[i].Unit).Stats.Speed;
+            if (speed < slowest)
+            {
+                slowest = speed;
+            }
+        }
+
+        return slowest == Fix64.MaxValue ? ReferenceUnitSpeed : slowest;
+    }
+
+    /// <summary>Map units an army covers per tick while entering <paramref name="to"/> from <paramref name="from"/>.</summary>
+    public Fix64 MarchPerTick(Army army, int from, int to)
+    {
+        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
+        Fix64 factor = Region.MarchFactor(_regionData[to].Terrain);
+        if (IsRoad(from, to))
+        {
+            factor *= RoadFactor;
+        }
+
+        return perDay * factor / TicksPerDay;
+    }
+
+    /// <summary>
+    /// Quickest route for <paramref name="army"/> from <paramref name="from"/> to <paramref name="to"/>, as the regions to
+    /// pass after <paramref name="from"/>; empty when already there, null when unreachable. Ties break on the lower index.
+    /// </summary>
+    public List<int>? FindPath(Army army, int from, int to)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        int n = _regionData.Length;
+        var cost = new Fix64[n];
+        var previous = new int[n];
+        var done = new bool[n];
+        for (int i = 0; i < n; i++)
+        {
+            cost[i] = Fix64.MaxValue;
+            previous[i] = -1;
+        }
+
+        cost[from] = Fix64.Zero;
+        for (int round = 0; round < n; round++)
+        {
+            int current = -1;
+            for (int i = 0; i < n; i++)
+            {
+                if (!done[i] && cost[i] != Fix64.MaxValue && (current < 0 || cost[i] < cost[current]))
+                {
+                    current = i;
+                }
+            }
+
+            if (current < 0 || current == to)
+            {
+                break;
+            }
+
+            done[current] = true;
+            int[] links = _links[current];
+            for (int k = 0; k < links.Length; k++)
+            {
+                int next = links[k];
+                Fix64 ticks = _lengths[current][k] / MarchPerTick(army, current, next);
+                Fix64 total = cost[current] + ticks;
+                if (total < cost[next])
+                {
+                    cost[next] = total;
+                    previous[next] = current;
+                }
+            }
+        }
+
+        if (cost[to] == Fix64.MaxValue)
+        {
+            return null;
+        }
+
+        var path = new List<int>();
+        for (int node = to; node != from; node = previous[node])
+        {
+            path.Add(node);
+        }
+
+        path.Reverse();
+        return path;
+    }
+
+    /// <summary>Ticks of march to <paramref name="to"/>, or null when unreachable.</summary>
+    public Fix64? MarchCost(Army army, int from, int to)
+    {
+        List<int>? path = FindPath(army, from, to);
+        if (path is null)
+        {
+            return null;
+        }
+
+        Fix64 total = Fix64.Zero;
+        int at = from;
+        for (int i = 0; i < path.Count; i++)
+        {
+            total += LinkLength(at, path[i]) / MarchPerTick(army, at, path[i]);
+            at = path[i];
+        }
+
+        return total;
+    }
+
+    /// <summary>Applies a fought battle: survivors replace the squads, the loser falls back and the winner takes heart.</summary>
+    public void ResolveBattle(int battleId, BattleOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+        int index = _battles.FindIndex(b => b.Id == battleId);
+        if (index < 0)
+        {
+            throw new ArgumentException($"No pending battle {battleId}.", nameof(battleId));
+        }
+
+        PendingBattle battle = _battles[index];
+        Army a = ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} vanished.");
+        Army b = ArmyById(battle.ArmyB) ?? throw new InvalidOperationException($"Army {battle.ArmyB} vanished.");
+        ApplySurvivors(a, outcome.SurvivorsA);
+        ApplySurvivors(b, outcome.SurvivorsB);
+        a.Battles++;
+        b.Battles++;
+        if (a.IsAlive)
+        {
+            a.State = a.Node >= 0 ? ArmyState.Idle : ArmyState.Marching;
+        }
+
+        if (b.IsAlive)
+        {
+            b.State = b.Node >= 0 ? ArmyState.Idle : ArmyState.Marching;
+        }
+
+        Army? winner = outcome.Winner == 0 ? a : outcome.Winner == 1 ? b : null;
+        Army? loser = outcome.Winner == 0 ? b : outcome.Winner == 1 ? a : null;
+        if (winner is not null && loser is not null)
+        {
+            winner.Victories++;
+            winner.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), winner.Morale + VictoryMorale);
+            loser.Morale = Fix64.Max(Fix64.Zero, loser.Morale - DefeatMorale);
+            if (loser.IsAlive)
+            {
+                Retreat(loser);
+            }
+        }
+        else
+        {
+            a.GraceTicks = RetreatGraceTicks;
+            b.GraceTicks = RetreatGraceTicks;
+        }
+
+        _battles.RemoveAt(index);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner?.Faction ?? -1));
+    }
+
+    public void ClearEvents() => _events.Clear();
+
+    public override void WriteHash(StateHasher hasher)
+    {
+        ArgumentNullException.ThrowIfNull(hasher);
+        hasher.Add(_factions.Length);
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            hasher.Add(_factions[f].Culture.Value);
+        }
+
+        hasher.Add(_regions.Length);
+        for (int i = 0; i < _regions.Length; i++)
+        {
+            RegionState region = _regions[i];
+            hasher.Add(region.Owner);
+            hasher.Add(region.Food);
+            hasher.Add(region.CapturingFaction);
+            hasher.Add(region.CaptureTicks);
+        }
+
+        hasher.Add(_armies.Count);
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            hasher.Add(army.Id);
+            hasher.Add(army.Faction);
+            hasher.Add(army.Culture.Value);
+            hasher.Add(army.Squads.Count);
+            for (int s = 0; s < army.Squads.Count; s++)
+            {
+                hasher.Add(army.Squads[s].Unit.Value);
+                hasher.Add(army.Squads[s].Count);
+            }
+
+            hasher.Add(army.Node);
+            hasher.Add(army.EdgeFrom);
+            hasher.Add(army.EdgeTo);
+            hasher.Add(army.Progress);
+            hasher.Add(army.Path.Count);
+            for (int p = 0; p < army.Path.Count; p++)
+            {
+                hasher.Add(army.Path[p]);
+            }
+
+            hasher.Add((int)army.State);
+            hasher.Add(army.Food);
+            hasher.Add(army.Morale);
+            hasher.Add(army.Fatigue);
+            hasher.Add(army.GraceTicks);
+            hasher.Add(army.Battles);
+            hasher.Add(army.Victories);
+        }
+
+        hasher.Add(_battles.Count);
+        for (int i = 0; i < _battles.Count; i++)
+        {
+            PendingBattle battle = _battles[i];
+            hasher.Add(battle.Id);
+            hasher.Add(battle.ArmyA);
+            hasher.Add(battle.ArmyB);
+            hasher.Add(battle.Region);
+            hasher.Add(battle.Tick);
+        }
+
+        hasher.Add(_nextArmyId);
+        hasher.Add(_nextBattleId);
+    }
+
+    public override void Save(SimWriter writer)
+    {
+        ArgumentNullException.ThrowIfNull(writer);
+        SaveHeader(writer);
+        writer.WriteInt32(_regions.Length);
+        for (int i = 0; i < _regions.Length; i++)
+        {
+            writer.WriteString(_regionData[i].Id.Value);
+            writer.WriteInt32(_regions[i].Owner);
+            writer.WriteInt32(_regions[i].Food);
+            writer.WriteInt32(_regions[i].CapturingFaction);
+            writer.WriteInt32(_regions[i].CaptureTicks);
+        }
+
+        writer.WriteInt32(_armies.Count);
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            writer.WriteInt32(army.Id);
+            writer.WriteInt32(army.Faction);
+            writer.WriteString(army.Culture.Value);
+            writer.WriteInt32(army.Squads.Count);
+            for (int s = 0; s < army.Squads.Count; s++)
+            {
+                writer.WriteString(army.Squads[s].Unit.Value);
+                writer.WriteInt32(army.Squads[s].Count);
+            }
+
+            writer.WriteInt32(army.Node);
+            writer.WriteInt32(army.EdgeFrom);
+            writer.WriteInt32(army.EdgeTo);
+            writer.WriteFix64(army.Progress);
+            writer.WriteInt32(army.Path.Count);
+            for (int p = 0; p < army.Path.Count; p++)
+            {
+                writer.WriteInt32(army.Path[p]);
+            }
+
+            writer.WriteInt32((int)army.State);
+            writer.WriteFix64(army.Food);
+            writer.WriteFix64(army.Morale);
+            writer.WriteFix64(army.Fatigue);
+            writer.WriteInt32(army.GraceTicks);
+            writer.WriteInt32(army.Battles);
+            writer.WriteInt32(army.Victories);
+        }
+
+        writer.WriteInt32(_battles.Count);
+        for (int i = 0; i < _battles.Count; i++)
+        {
+            PendingBattle battle = _battles[i];
+            writer.WriteInt32(battle.Id);
+            writer.WriteInt32(battle.ArmyA);
+            writer.WriteInt32(battle.ArmyB);
+            writer.WriteInt32(battle.Region);
+            writer.WriteInt32(battle.Tick);
+        }
+
+        writer.WriteInt32(_nextArmyId);
+        writer.WriteInt32(_nextBattleId);
+    }
+
+    public override void Load(SimReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        LoadHeader(reader);
+        int regionCount = reader.ReadInt32();
+        if (regionCount != _regions.Length)
+        {
+            throw new InvalidDataException($"Snapshot has {regionCount} regions, this map has {_regions.Length}.");
+        }
+
+        for (int i = 0; i < regionCount; i++)
+        {
+            string id = reader.ReadString();
+            if (id != _regionData[i].Id.Value)
+            {
+                throw new InvalidDataException($"Snapshot region {id} does not match map region {_regionData[i].Id}.");
+            }
+
+            _regions[i].Owner = reader.ReadInt32();
+            _regions[i].Food = reader.ReadInt32();
+            _regions[i].CapturingFaction = reader.ReadInt32();
+            _regions[i].CaptureTicks = reader.ReadInt32();
+        }
+
+        _armies.Clear();
+        int armyCount = reader.ReadInt32();
+        for (int i = 0; i < armyCount; i++)
+        {
+            int id = reader.ReadInt32();
+            int faction = reader.ReadInt32();
+            ContentId culture = ContentId.Parse(reader.ReadString());
+            int squadCount = reader.ReadInt32();
+            var squads = new List<ArmySquad>(squadCount);
+            for (int s = 0; s < squadCount; s++)
+            {
+                ContentId unit = ContentId.Parse(reader.ReadString());
+                squads.Add(new ArmySquad(unit, reader.ReadInt32()));
+            }
+
+            var army = new Army(id, faction, culture, squads)
+            {
+                Node = reader.ReadInt32(),
+                EdgeFrom = reader.ReadInt32(),
+                EdgeTo = reader.ReadInt32(),
+                Progress = reader.ReadFix64(),
+            };
+            int pathCount = reader.ReadInt32();
+            for (int p = 0; p < pathCount; p++)
+            {
+                army.Path.Add(reader.ReadInt32());
+            }
+
+            army.State = (ArmyState)reader.ReadInt32();
+            army.Food = reader.ReadFix64();
+            army.Morale = reader.ReadFix64();
+            army.Fatigue = reader.ReadFix64();
+            army.GraceTicks = reader.ReadInt32();
+            army.Battles = reader.ReadInt32();
+            army.Victories = reader.ReadInt32();
+            _armies.Add(army);
+        }
+
+        _battles.Clear();
+        int battleCount = reader.ReadInt32();
+        for (int i = 0; i < battleCount; i++)
+        {
+            _battles.Add(new PendingBattle(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+        }
+
+        _nextArmyId = reader.ReadInt32();
+        _nextBattleId = reader.ReadInt32();
+        _events.Clear();
+    }
+
+    protected override void Apply(SimCommand command)
+    {
+        switch (command)
+        {
+            case ArmyMoveCommand move:
+            {
+                Army? army = CommandedArmy(move.ArmyId, move.PlayerId);
+                if (army is null || !_regionIndex.TryGetValue(move.Target, out int target))
+                {
+                    return;
+                }
+
+                int from = army.Node >= 0 ? army.Node : army.EdgeTo;
+                List<int>? path = FindPath(army, from, target);
+                if (path is null)
+                {
+                    return;
+                }
+
+                army.Path.Clear();
+                army.Path.AddRange(path);
+                if (army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom)
+                {
+                    TurnAround(army);
+                }
+
+                army.State = army.Node >= 0 && path.Count == 0 ? ArmyState.Idle : ArmyState.Marching;
+                break;
+            }
+
+            case BattleResultCommand result:
+            {
+                if (_battles.Exists(b => b.Id == result.BattleId))
+                {
+                    ResolveBattle(result.BattleId, new BattleOutcome(result.Winner, result.SurvivorsA, result.SurvivorsB));
+                }
+
+                break;
+            }
+
+            case ArmyHaltCommand halt:
+            {
+                Army? army = CommandedArmy(halt.ArmyId, halt.PlayerId);
+                if (army is null)
+                {
+                    return;
+                }
+
+                army.Path.Clear();
+                if (army.Node >= 0)
+                {
+                    army.State = ArmyState.Idle;
+                }
+
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+
+    protected override void Step()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.GraceTicks > 0)
+            {
+                army.GraceTicks--;
+            }
+
+            if (army.State == ArmyState.Marching)
+            {
+                March(army);
+            }
+        }
+
+        if ((Tick + 1) % TicksPerHour == 0)
+        {
+            HourlyUpkeep();
+        }
+
+        if ((Tick + 1) % TicksPerDay == 0)
+        {
+            DailyUpkeep();
+        }
+
+        DetectEncounters();
+        UpdateCaptures();
+    }
+
+    private Army? CommandedArmy(int armyId, int playerId)
+    {
+        Army? army = ArmyById(armyId);
+        if (army is null || !army.IsAlive || army.State == ArmyState.InBattle || army.Faction != playerId)
+        {
+            return null;
+        }
+
+        return army;
+    }
+
+    private void AddArmy(ArmyPlacement placement)
+    {
+        int region = RegionIndexOf(placement.Region);
+        var squads = new List<ArmySquad>(placement.Squads.Count);
+        foreach (ArmySquad squad in placement.Squads)
+        {
+            if (squad.Count <= 0)
+            {
+                throw new ArgumentException($"Squad of {squad.Unit} has no soldiers.", nameof(placement));
+            }
+
+            _content.GetUnit(squad.Unit);
+            squads.Add(squad);
+        }
+
+        var army = new Army(_nextArmyId++, placement.Faction, _factions[placement.Faction].Culture, squads)
+        {
+            Node = region,
+            EdgeFrom = region,
+            Food = Fix64.FromInt(Math.Clamp(placement.FoodDays, 0, MaxFoodDays)),
+            Morale = StartingMorale,
+        };
+        _armies.Add(army);
+    }
+
+    private void March(Army army)
+    {
+        if (army.Node >= 0)
+        {
+            if (army.Path.Count == 0)
+            {
+                army.State = ArmyState.Idle;
+                return;
+            }
+
+            int next = army.Path[0];
+            if (!IsLinked(army.Node, next))
+            {
+                army.Path.Clear();
+                army.State = ArmyState.Idle;
+                return;
+            }
+
+            army.EdgeFrom = army.Node;
+            army.EdgeTo = next;
+            army.Node = -1;
+            army.Progress = Fix64.Zero;
+        }
+
+        army.Progress += MarchPerTick(army, army.EdgeFrom, army.EdgeTo);
+        if (army.Progress >= LinkLength(army.EdgeFrom, army.EdgeTo))
+        {
+            army.Node = army.EdgeTo;
+            army.Progress = Fix64.Zero;
+            if (army.Path.Count > 0 && army.Path[0] == army.EdgeTo)
+            {
+                army.Path.RemoveAt(0);
+            }
+
+            if (army.Path.Count == 0)
+            {
+                army.State = ArmyState.Idle;
+            }
+        }
+    }
+
+    private bool IsLinked(int from, int to)
+    {
+        int[] links = _links[from];
+        for (int k = 0; k < links.Length; k++)
+        {
+            if (links[k] == to)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void HourlyUpkeep()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (!army.IsAlive)
+            {
+                continue;
+            }
+
+            if (army.State == ArmyState.Marching)
+            {
+                army.Fatigue = Fix64.Min(Fix64.FromInt(MaxFatigue), army.Fatigue + MarchFatiguePerHour);
+            }
+            else if (army.State == ArmyState.Idle)
+            {
+                army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - RestFatiguePerHour);
+                if (army.Node >= 0 && _regions[army.Node].Owner == army.Faction)
+                {
+                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RestMoralePerHour);
+                }
+            }
+        }
+    }
+
+    private void DailyUpkeep()
+    {
+        for (int i = 0; i < _regions.Length; i++)
+        {
+            int max = _regionData[i].Food;
+            _regions[i].Food = Math.Min(max, _regions[i].Food + Math.Max(1, max / 10));
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (!army.IsAlive)
+            {
+                continue;
+            }
+
+            if (army.Node >= 0 && _regions[army.Node].Owner == army.Faction && army.State != ArmyState.InBattle)
+            {
+                int need = MaxFoodDays - army.Food.FloorToInt();
+                int taken = Math.Clamp(Math.Min(need, _regions[army.Node].Food), 0, MaxFoodDays);
+                _regions[army.Node].Food -= taken;
+                army.Food += Fix64.FromInt(taken);
+            }
+
+            army.Food -= Fix64.One;
+            if (army.Food.Sign >= 0)
+            {
+                continue;
+            }
+
+            army.Food = Fix64.Zero;
+            army.Morale = Fix64.Max(Fix64.Zero, army.Morale - StarvationMoralePerDay);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyStarving, RegionOf(army), army.Id, -1, army.Faction));
+            for (int s = army.Squads.Count - 1; s >= 0; s--)
+            {
+                ArmySquad squad = army.Squads[s];
+                int lost = Math.Max(1, squad.Count / 20);
+                int left = squad.Count - lost;
+                if (left <= 0)
+                {
+                    army.Squads.RemoveAt(s);
+                }
+                else
+                {
+                    army.Squads[s] = squad with { Count = left };
+                }
+            }
+
+            if (army.Squads.Count == 0)
+            {
+                Destroy(army);
+            }
+        }
+    }
+
+    private void DetectEncounters()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army a = _armies[i];
+            if (!CanFight(a))
+            {
+                continue;
+            }
+
+            for (int j = i + 1; j < _armies.Count; j++)
+            {
+                Army b = _armies[j];
+                if (!CanFight(b) || !AreHostile(a.Faction, b.Faction))
+                {
+                    continue;
+                }
+
+                int region = MeetingRegion(a, b);
+                if (region < 0)
+                {
+                    continue;
+                }
+
+                a.State = ArmyState.InBattle;
+                b.State = ArmyState.InBattle;
+                var battle = new PendingBattle(_nextBattleId++, a.Id, b.Id, region, Tick);
+                _battles.Add(battle);
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleOpened, region, a.Id, b.Id, -1));
+                break;
+            }
+        }
+    }
+
+    private static bool CanFight(Army army) =>
+        army.IsAlive && army.State != ArmyState.InBattle && army.GraceTicks == 0;
+
+    /// <summary>Region where two armies stand on the same ground, or -1 when they do not.</summary>
+    private int MeetingRegion(Army a, Army b)
+    {
+        if (a.Node >= 0 && b.Node >= 0)
+        {
+            return a.Node == b.Node ? a.Node : -1;
+        }
+
+        if (a.Node >= 0)
+        {
+            return AtNodeEnd(b, a.Node) ? a.Node : -1;
+        }
+
+        if (b.Node >= 0)
+        {
+            return AtNodeEnd(a, b.Node) ? b.Node : -1;
+        }
+
+        bool sameWay = a.EdgeFrom == b.EdgeFrom && a.EdgeTo == b.EdgeTo;
+        bool opposite = a.EdgeFrom == b.EdgeTo && a.EdgeTo == b.EdgeFrom;
+        if (!sameWay && !opposite)
+        {
+            return -1;
+        }
+
+        Fix64 other = sameWay ? b.Progress : LinkLength(a.EdgeFrom, a.EdgeTo) - b.Progress;
+        return Fix64.Abs(a.Progress - other) < EncounterDistance ? RegionOf(a) : -1;
+    }
+
+    private bool AtNodeEnd(Army marching, int node)
+    {
+        Fix64 length = LinkLength(marching.EdgeFrom, marching.EdgeTo);
+        if (marching.EdgeFrom == node)
+        {
+            return marching.Progress < EncounterDistance;
+        }
+
+        return marching.EdgeTo == node && length - marching.Progress < EncounterDistance;
+    }
+
+    private void UpdateCaptures()
+    {
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            _factionsPresent.Clear();
+            for (int i = 0; i < _armies.Count; i++)
+            {
+                Army army = _armies[i];
+                if (army.IsAlive && army.Node == r && army.State != ArmyState.InBattle && army.Strength >= MinCaptureStrength
+                    && !_factionsPresent.Contains(army.Faction))
+                {
+                    _factionsPresent.Add(army.Faction);
+                }
+            }
+
+            RegionState region = _regions[r];
+            if (_factionsPresent.Count != 1 || _factionsPresent[0] == region.Owner)
+            {
+                region.CapturingFaction = -1;
+                region.CaptureTicks = 0;
+                continue;
+            }
+
+            int faction = _factionsPresent[0];
+            if (region.CapturingFaction != faction)
+            {
+                region.CapturingFaction = faction;
+                region.CaptureTicks = 0;
+            }
+
+            region.CaptureTicks++;
+            if (region.CaptureTicks < CaptureTicksRequired(r))
+            {
+                continue;
+            }
+
+            region.Owner = faction;
+            region.CapturingFaction = -1;
+            region.CaptureTicks = 0;
+            for (int i = 0; i < _armies.Count; i++)
+            {
+                Army army = _armies[i];
+                if (army.IsAlive && army.Node == r && army.Faction == faction)
+                {
+                    army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + CaptureMorale);
+                }
+            }
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
+        }
+    }
+
+    /// <summary>An uncontested army of at least <see cref="MinCaptureStrength"/> men needs one hour per wall level, and at least one hour, to take a region.</summary>
+    public int CaptureTicksRequired(int region) => Math.Max(1, _regionData[region].City.Walls) * TicksPerHour;
+
+    private void ApplySurvivors(Army army, IReadOnlyList<int> survivors)
+    {
+        if (survivors.Count != army.Squads.Count)
+        {
+            throw new ArgumentException($"Army {army.Id} has {army.Squads.Count} squads but the outcome lists {survivors.Count}.");
+        }
+
+        for (int s = army.Squads.Count - 1; s >= 0; s--)
+        {
+            int left = Math.Clamp(survivors[s], 0, army.Squads[s].Count);
+            if (left == 0)
+            {
+                army.Squads.RemoveAt(s);
+            }
+            else
+            {
+                army.Squads[s] = army.Squads[s] with { Count = left };
+            }
+        }
+
+        if (army.Squads.Count == 0)
+        {
+            Destroy(army);
+        }
+    }
+
+    private void Destroy(Army army)
+    {
+        army.State = ArmyState.Destroyed;
+        army.Path.Clear();
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
+    }
+
+    /// <summary>A beaten army turns back along its link, or leaves for the nearest friendly neighbour.</summary>
+    private void Retreat(Army army)
+    {
+        army.GraceTicks = RetreatGraceTicks;
+        army.Path.Clear();
+        if (army.Node < 0)
+        {
+            TurnAround(army);
+            army.State = ArmyState.Marching;
+            return;
+        }
+
+        int[] links = _links[army.Node];
+        int fallback = -1;
+        for (int k = 0; k < links.Length; k++)
+        {
+            if (_regions[links[k]].Owner == army.Faction)
+            {
+                fallback = links[k];
+                break;
+            }
+        }
+
+        if (fallback < 0)
+        {
+            for (int k = 0; k < links.Length; k++)
+            {
+                if (!HostileArmyAt(links[k], army.Faction))
+                {
+                    fallback = links[k];
+                    break;
+                }
+            }
+        }
+
+        if (fallback < 0)
+        {
+            army.State = ArmyState.Idle;
+            return;
+        }
+
+        army.Path.Add(fallback);
+        army.State = ArmyState.Marching;
+    }
+
+    /// <summary>Reverses an army on its link so it heads back where it came from.</summary>
+    private void TurnAround(Army army)
+    {
+        Fix64 length = LinkLength(army.EdgeFrom, army.EdgeTo);
+        (army.EdgeFrom, army.EdgeTo) = (army.EdgeTo, army.EdgeFrom);
+        army.Progress = Fix64.Clamp(length - army.Progress, Fix64.Zero, length);
+    }
+
+    private bool HostileArmyAt(int region, int faction)
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army other = _armies[i];
+            if (other.IsAlive && other.Node == region && AreHostile(other.Faction, faction))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

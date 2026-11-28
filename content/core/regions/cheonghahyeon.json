@@ -1,0 +1,38 @@
+{
+  "id": "core:region/cheonghahyeon",
+  "names": {
+    "ko": "청하현",
+    "en": "Cheongha"
+  },
+  "description": {
+    "ko": "한수 강가의 곡창 고을. 나루와 둑길이 많아 봄 홍수 뒤에는 길이 끊긴다.",
+    "en": "A granary county on the Hansu river, all ferries and dikes; the spring flood cuts its roads."
+  },
+  "culture": "core:culture/cheonwon",
+  "terrain": "river",
+  "position": {
+    "x": 60,
+    "y": 40
+  },
+  "city": {
+    "names": {
+      "ko": "청하현",
+      "en": "Cheongha"
+    },
+    "walls": 1
+  },
+  "food": 90,
+  "neighbours": [
+    {
+      "region": "core:region/baeksugwan"
+    },
+    {
+      "region": "core:region/nakunseong",
+      "road": true
+    },
+    {
+      "region": "core:region/taegyeong",
+      "road": true
+    }
+  ]
+}

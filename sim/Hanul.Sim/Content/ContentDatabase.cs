@@ -28,6 +28,7 @@ public sealed class ContentDatabase
 {
     private readonly SortedDictionary<ContentId, UnitType> _units = new();
     private readonly SortedDictionary<ContentId, Culture> _cultures = new();
+    private readonly SortedDictionary<ContentId, Region> _regions = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -55,6 +56,14 @@ public sealed class ContentDatabase
         _cultures.TryGetValue(id, out Culture? culture) ? culture : throw new KeyNotFoundException($"Unknown culture {id}.");
 
     public bool TryGetCulture(ContentId id, out Culture? culture) => _cultures.TryGetValue(id, out culture);
+
+    /// <summary>Campaign regions in ascending id order; the campaign world numbers them in this order.</summary>
+    public IEnumerable<Region> Regions => _regions.Values;
+
+    public Region GetRegion(ContentId id) =>
+        _regions.TryGetValue(id, out Region? region) ? region : throw new KeyNotFoundException($"Unknown region {id}.");
+
+    public bool TryGetRegion(ContentId id, out Region? region) => _regions.TryGetValue(id, out region);
 
     /// <summary>Units of one culture in ascending id order.</summary>
     public IReadOnlyList<UnitType> UnitsOf(ContentId culture) =>
@@ -165,6 +174,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "regions":
+                {
+                    Region region = Parse<Region>(file);
+                    CheckId(file, region.Id, pack.Namespace, "region", fileName);
+                    if (!db._regions.TryAdd(region.Id, region))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate region id {region.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -239,6 +260,58 @@ public sealed class ContentDatabase
                 {
                     throw new ContentException(culture.Id.Value, $"unit {unitId} belongs to {unit.Culture}.");
                 }
+            }
+        }
+
+        foreach (Region region in _regions.Values)
+        {
+            ValidateRegion(region);
+        }
+    }
+
+    /// <summary>A region's culture must exist and every link must be listed from both ends with the same road flag.</summary>
+    private void ValidateRegion(Region region)
+    {
+        if (!_cultures.ContainsKey(region.Culture))
+        {
+            throw new ContentException(region.Id.Value, $"references unknown culture {region.Culture}.");
+        }
+
+        if (region.City.Walls < 0 || region.Food < 0)
+        {
+            throw new ContentException(region.Id.Value, "walls and food cannot be negative.");
+        }
+
+        for (int i = 0; i < region.Neighbours.Count; i++)
+        {
+            RegionLink link = region.Neighbours[i];
+            if (link.Region == region.Id)
+            {
+                throw new ContentException(region.Id.Value, "links to itself.");
+            }
+
+            if (!_regions.TryGetValue(link.Region, out Region? other))
+            {
+                throw new ContentException(region.Id.Value, $"links to unknown region {link.Region}.");
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (region.Neighbours[j].Region == link.Region)
+                {
+                    throw new ContentException(region.Id.Value, $"links to {link.Region} twice.");
+                }
+            }
+
+            RegionLink? back = other.Neighbours.FirstOrDefault(l => l.Region == region.Id);
+            if (back is null)
+            {
+                throw new ContentException(region.Id.Value, $"links to {link.Region}, which does not link back.");
+            }
+
+            if (back.Road != link.Road)
+            {
+                throw new ContentException(region.Id.Value, $"road flag to {link.Region} differs from the link back.");
             }
         }
     }

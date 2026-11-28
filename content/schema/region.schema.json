@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul region",
+  "description": "One territory of the campaign map: who holds it at the start, its terrain, its city and the neighbours an army can march to.",
+  "type": "object",
+  "required": ["id", "names", "culture", "terrain", "position", "city", "food", "neighbours"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "culture": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$", "description": "Culture that holds the region when a world starts." },
+    "terrain": { "type": "string", "enum": ["plain", "river", "coast", "forest", "hills", "mountain", "steppe", "desert", "jungle"] },
+    "position": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 }
+      },
+      "description": "Map coordinates in map units; march distance between neighbours is the straight line between their positions."
+    },
+    "capital": { "type": "boolean", "description": "Capital of its land and site of a great vein." },
+    "city": {
+      "type": "object",
+      "required": ["names", "walls"],
+      "additionalProperties": false,
+      "properties": {
+        "names": { "$ref": "#/$defs/localized" },
+        "walls": { "type": "integer", "minimum": 0, "maximum": 5, "description": "Wall level; an uncontested army needs one game hour per level to take the region." }
+      }
+    },
+    "food": { "type": "integer", "minimum": 0, "description": "Days of food the region can hand to armies that rest in it." },
+    "neighbours": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["region"],
+        "additionalProperties": false,
+        "properties": {
+          "region": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+          "road": { "type": "boolean", "description": "A long-road segment: armies march twice as fast on it." }
+        }
+      },
+      "description": "Regions an army can march to directly. Links must be listed from both sides with the same road flag."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "ko": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
