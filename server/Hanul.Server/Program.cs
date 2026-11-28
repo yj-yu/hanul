@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Hanul.Server;
 using Hanul.Server.Headless;
+using Hanul.Server.Net;
 using Hanul.Shared.Protocol;
 using Hanul.Sim.Content;
 
@@ -60,5 +61,24 @@ if (options.HeadlessTicks > 0)
     return 0;
 }
 
-Console.WriteLine("Network roles are not implemented yet (sprint 1). Use --headless-ticks to run the simulation core.");
+if (options.Role is ServerRole.Battle or ServerRole.All)
+{
+    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale);
+    using var server = new BattleServer(content, descriptor, new BattleServerOptions(options.Port, options.InputDelayTicks, options.MaxPlayers));
+    server.Log += line => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{DateTime.UtcNow:HH:mm:ss}] {line}"));
+    using var cancellation = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) =>
+    {
+        e.Cancel = true;
+        cancellation.Cancel();
+    };
+    server.Start();
+    server.Run(cancellation.Token);
+    Console.WriteLine(string.Create(
+        CultureInfo.InvariantCulture,
+        $"battle finished: ticks={server.CurrentTick} winner={server.World.Winner} hash={server.LastHash:x16}"));
+    return 0;
+}
+
+Console.WriteLine("Gateway, zone and director roles are not implemented yet. Use --role battle or --headless-ticks.");
 return 0;

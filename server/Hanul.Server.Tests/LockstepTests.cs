@@ -1,0 +1,197 @@
+using System.Diagnostics;
+using Hanul.Server.Net;
+using Hanul.Shared.Net;
+using Hanul.Shared.Protocol;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+using Xunit;
+
+namespace Hanul.Server.Tests;
+
+/// <summary>End-to-end lockstep over loopback UDP: real LiteNetLib sockets, real packets, no threads.</summary>
+public class LockstepTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly BattleDescriptor Descriptor = new(42, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"), 1);
+
+    [Fact]
+    public void TwoClientsFollowTheServerTickForTickWithMatchingHashes()
+    {
+        using var server = NewServer();
+        using var left = new BattleClient(Content.Value, "left", preferredSide: 0);
+        using var right = new BattleClient(Content.Value, "right", preferredSide: 1);
+        left.Connect("127.0.0.1", server.Port);
+        right.Connect("127.0.0.1", server.Port);
+
+        PumpUntil(server, new[] { left, right }, () => left.State == BattleClientState.Playing && right.State == BattleClientState.Playing, ticks: 0);
+        Assert.Equal(0, left.Side);
+        Assert.Equal(1, right.Side);
+        Assert.NotEqual(left.PlayerId, right.PlayerId);
+
+        // Both players push their general forward every tick while the server runs 120 ticks.
+        int sent = 0;
+        PumpUntil(server, new[] { left, right }, () => left.Tick >= 120 && right.Tick >= 120, ticks: 400, beforeTick: () =>
+        {
+            left.Submit(Input(left.GeneralId, FixVec2.UnitX));
+            right.Submit(Input(right.GeneralId, -FixVec2.UnitX));
+            sent++;
+        });
+
+        Assert.True(sent > 100);
+        Assert.Equal(0, left.DesyncCount);
+        Assert.Equal(0, right.DesyncCount);
+        Assert.Equal(server.Hashes[left.Tick - 1], left.LastHash);
+        Assert.Equal(server.Hashes[right.Tick - 1], right.LastHash);
+
+        // The input made it through: both generals moved towards the middle.
+        Assert.True(left.World!.Generals[left.GeneralId].Position.X > Fix64.FromInt(66), "left general never moved");
+        Assert.True(right.World!.Generals[right.GeneralId].Position.X < Fix64.FromInt(134), "right general never moved");
+    }
+
+    [Fact]
+    public void LateJoinerLoadsASnapshotAndStaysInSync()
+    {
+        using var server = NewServer();
+        for (int i = 0; i < 60; i++)
+        {
+            server.Tick();
+        }
+
+        using var late = new BattleClient(Content.Value, "late");
+        late.Connect("127.0.0.1", server.Port);
+        PumpUntil(server, new[] { late }, () => late.State == BattleClientState.Playing, ticks: 0);
+        Assert.True(late.Tick >= 60, $"joined at tick {late.Tick}");
+
+        PumpUntil(server, new[] { late }, () => late.Tick >= 140, ticks: 300);
+        Assert.Equal(0, late.DesyncCount);
+        Assert.Equal(server.Hashes[late.Tick - 1], late.LastHash);
+    }
+
+    [Fact]
+    public void ADivergedClientResyncsFromASnapshot()
+    {
+        using var server = NewServer();
+        using var client = new BattleClient(Content.Value, "glitchy", preferredSide: 0);
+        client.Connect("127.0.0.1", server.Port);
+        PumpUntil(server, new[] { client }, () => client.State == BattleClientState.Playing, ticks: 0);
+        PumpUntil(server, new[] { client }, () => client.Tick >= 20, ticks: 100);
+        Assert.Equal(0, client.DesyncCount);
+
+        // Corrupt the client's world behind the server's back: a squad order that the server never saw.
+        BattleWorld world = client.World!;
+        world.Advance(new[] { new SquadOrderCommand { Tick = world.Tick, PlayerId = 9, Sequence = 0, SquadId = 0, Order = SquadOrderKind.Attack } });
+
+        PumpUntil(server, new[] { client }, () => client.ResyncCount >= 1 && client.Tick > 40, ticks: 300);
+        Assert.True(client.DesyncCount >= 1, "the divergence was not detected");
+        Assert.Equal(1, client.ResyncCount);
+
+        PumpUntil(server, new[] { client }, () => client.Tick >= 100, ticks: 300);
+        Assert.Equal(server.Hashes[client.Tick - 1], client.LastHash);
+        Assert.Equal(1, client.DesyncCount);
+    }
+
+    [Fact]
+    public void ServerDropsCommandsForUnitsThePlayerDoesNotOwn()
+    {
+        using var server = NewServer();
+        using var client = new BattleClient(Content.Value, "cheater", preferredSide: 0);
+        client.Connect("127.0.0.1", server.Port);
+        PumpUntil(server, new[] { client }, () => client.State == BattleClientState.Playing, ticks: 0);
+
+        int enemyGeneral = client.GeneralId == 0 ? 1 : 0;
+        int enemySquad = server.World.Squads.First(s => s.Side == 1).Id;
+        PumpUntil(server, new[] { client }, () => client.Tick >= 40, ticks: 200, beforeTick: () =>
+        {
+            client.Submit(Input(enemyGeneral, FixVec2.UnitY));
+            client.Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = enemySquad, Order = SquadOrderKind.Retreat });
+        });
+
+        // Nothing from this player ever ran: the only commands in the tick lists come from the AI (player ids 0/1).
+        Assert.Equal(0, client.DesyncCount);
+        Assert.NotEqual(SquadOrderKind.Retreat, client.World!.Squads[enemySquad].Order);
+    }
+
+    private static BattleServer NewServer()
+    {
+        var server = new BattleServer(Content.Value, Descriptor, new BattleServerOptions(Port: 0, InputDelayTicks: 2));
+        server.Start();
+        return server;
+    }
+
+    private static GeneralInputCommand Input(int generalId, FixVec2 move) => new()
+    {
+        Tick = 0,
+        PlayerId = 0,
+        Sequence = 0,
+        GeneralId = generalId,
+        Move = move,
+        Aim = move,
+        Buttons = GeneralButtons.None,
+    };
+
+    /// <summary>
+    /// Pumps server and clients until <paramref name="done"/> holds. With <paramref name="ticks"/> above zero the
+    /// server also advances, one tick per pump. Real sockets need a little wall time, hence the deadline.
+    /// </summary>
+    private static void PumpUntil(BattleServer server, BattleClient[] clients, Func<bool> done, int ticks, Action? beforeTick = null)
+    {
+        var deadline = Stopwatch.StartNew();
+        int advanced = 0;
+        while (!done())
+        {
+            if (deadline.Elapsed > TimeSpan.FromSeconds(30))
+            {
+                throw new TimeoutException($"Condition not met after {advanced} ticks; client states: {string.Join(", ", clients.Select(c => $"{c.State}@{c.Tick}"))}");
+            }
+
+            if (ticks > 0 && advanced < ticks)
+            {
+                beforeTick?.Invoke();
+                foreach (BattleClient client in clients)
+                {
+                    client.Poll();
+                }
+
+                server.Tick();
+                advanced++;
+            }
+            else
+            {
+                server.Poll();
+            }
+
+            foreach (BattleClient client in clients)
+            {
+                client.Poll();
+            }
+
+            Thread.Sleep(1);
+        }
+    }
+}
+
+internal static class RepoPaths
+{
+    public static string ContentRoot => Path.Combine(RepoRoot, "content");
+
+    public static string RepoRoot
+    {
+        get
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir, "Hanul.sln")))
+                {
+                    return dir;
+                }
+
+                dir = Path.GetDirectoryName(dir);
+            }
+
+            throw new InvalidOperationException("Could not find the repository root (Hanul.sln) above the test binary.");
+        }
+    }
+}

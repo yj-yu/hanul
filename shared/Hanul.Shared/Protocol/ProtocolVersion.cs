@@ -11,5 +11,8 @@ public static class ProtocolVersion
 
     public static string Current => $"{Major}.{Minor}";
 
+    /// <summary>Transport-level key both ends must present; keeps stray UDP traffic off the port.</summary>
+    public static string ConnectionKey => $"hanul/{Major}";
+
     public static bool IsCompatible(int otherMajor) => otherMajor == Major;
 }

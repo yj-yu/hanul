@@ -34,6 +34,11 @@ public sealed class ServerOptions
     /// <summary>Culture id of the right army in a headless run.</summary>
     public string RightCulture { get; private set; } = "core:culture/cheonwon";
 
+    /// <summary>Ticks between a client's command arriving and it executing (lockstep input delay).</summary>
+    public int InputDelayTicks { get; private set; } = 2;
+
+    public int MaxPlayers { get; private set; } = 2;
+
     public bool ShowHelp { get; private set; }
 
     public static ServerOptions Parse(string[] args)
@@ -73,6 +78,12 @@ public sealed class ServerOptions
                 case "--right":
                     options.RightCulture = Next(args, ref i, arg);
                     break;
+                case "--input-delay":
+                    options.InputDelayTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    break;
+                case "--max-players":
+                    options.MaxPlayers = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
+                    break;
                 default:
                     throw new ArgumentException($"Unknown argument '{arg}'. Use --help.");
             }
@@ -85,6 +96,7 @@ public sealed class ServerOptions
         """
         hanul-server [--role gateway|zone|battle|director|all] [--port N] [--content DIR]
                      [--headless-ticks N] [--seed N] [--scale N] [--left ID] [--right ID]
+                     [--input-delay N] [--max-players N]
 
           --role            Which services this process hosts (default: all).
           --port            UDP port for player connections (default: 27015).
@@ -92,7 +104,9 @@ public sealed class ServerOptions
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
           --seed            World seed for a headless run (default: 1).
           --scale           Squad size multiplier for a headless run (default: 1).
-          --left, --right   Culture ids of the two armies in a headless run (default: hanmoe vs cheonwon).
+          --left, --right   Culture ids of the two armies (default: hanmoe vs cheonwon).
+          --input-delay     Ticks between receiving a player's command and running it (default: 2).
+          --max-players     Players a battle accepts; sides without a player are AI-driven (default: 2).
         """;
 
     private static string Next(string[] args, ref int index, string flag)

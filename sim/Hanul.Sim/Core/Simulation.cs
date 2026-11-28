@@ -23,6 +23,9 @@ public sealed class Simulation<TWorld>
     /// <summary>Hash of the world after the most recent <see cref="Step"/>; zero before the first step.</summary>
     public ulong LastHash { get; private set; }
 
+    /// <summary>Commands executed by the most recent <see cref="Step"/>, in execution order.</summary>
+    public IReadOnlyList<SimCommand> LastCommands { get; private set; } = Array.Empty<SimCommand>();
+
     /// <summary>Schedules a command. Commands for a tick that already ran are rejected.</summary>
     public void Submit(SimCommand command)
     {
@@ -41,6 +44,7 @@ public sealed class Simulation<TWorld>
     {
         List<SimCommand> due = Commands.Drain(World.Tick);
         World.Advance(due);
+        LastCommands = due;
 
         _hasher.Reset();
         _hasher.Add(World.Tick);
