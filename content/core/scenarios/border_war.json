@@ -25,5 +25,7 @@
     "core:culture/cheonwon"
   ],
   "frontierArmies": 1,
-  "levy": 50
+  "levy": 50,
+  "calendar": "core:calendar/hanul",
+  "season": "autumn"
 }

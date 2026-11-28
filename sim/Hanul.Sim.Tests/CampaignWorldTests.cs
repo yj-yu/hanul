@@ -623,6 +623,281 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void TheCalendarTurnsFourSeasonsAndEachScenarioOpensInItsOwn()
+    {
+        ContentDatabase content = Content.Value;
+        Calendar calendar = Assert.Single(content.Calendars);
+        Assert.Equal(4, calendar.Seasons.Count);
+        Assert.Equal(360, calendar.YearDays);
+        Assert.Equal(3, calendar.IndexOf("winter"));
+        Assert.Equal(-1, calendar.IndexOf("monsoon"));
+
+        CampaignWorld border = CampaignWorld.Create(CampaignSetup.BorderWar(content, 1, Hanmoe, Cheonwon));
+        Assert.Equal("autumn", border.CurrentSeason!.Id);
+        Assert.Equal(1, border.DayOfSeason);
+        Assert.Equal("winter", border.SeasonOf(90).Season!.Id);
+
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(content, 1));
+        Assert.Equal("spring", world.CurrentSeason!.Id);
+        Assert.Equal(("summer", 0), (world.SeasonOf(90).Season!.Id, world.SeasonOf(90).Day));
+        Assert.Equal(("winter", 89), (world.SeasonOf(359).Season!.Id, world.SeasonOf(359).Day));
+        Assert.Equal("spring", world.SeasonOf(360).Season!.Id);
+        Assert.Equal("winter", world.SeasonAt(300 * CampaignWorld.TicksPerDay).Season!.Id);
+
+        // Without a calendar the seasons never turn.
+        Assert.Null(OneArmyWorld(Hanmoe, Huinmoe, foodDays: 5).CurrentSeason);
+    }
+
+    [Fact]
+    public void WinterSlowsTheMarchAndEatsMoreFood()
+    {
+        ContentDatabase content = Content.Value;
+        Calendar calendar = content.Calendars.Single();
+        CampaignWorld spring = SeasonWorld(content, calendar, calendar.IndexOf("spring"));
+        CampaignWorld winter = SeasonWorld(content, calendar, calendar.IndexOf("winter"));
+        int huinmoe = spring.RegionIndexOf(Huinmoe);
+        int baramjae = spring.RegionIndexOf(Baramjae);
+        Fix64 springPace = spring.MarchPerTick(spring.Armies[0], huinmoe, baramjae);
+        Fix64 winterPace = winter.MarchPerTick(winter.Armies[0], huinmoe, baramjae);
+        Assert.InRange((winterPace / springPace).ToDouble(), 0.749, 0.751);
+
+        var marchSpring = new Simulation<CampaignWorld>(spring);
+        var marchWinter = new Simulation<CampaignWorld>(winter);
+        marchSpring.Submit(Move(0, 0, Baramjae, tick: 0));
+        marchWinter.Submit(Move(0, 0, Baramjae, tick: 0));
+        marchSpring.Run(CampaignWorld.TicksPerHour);
+        marchWinter.Run(CampaignWorld.TicksPerHour);
+        Assert.True(winter.Armies[0].Progress < spring.Armies[0].Progress);
+
+        marchSpring.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
+        marchWinter.Run(CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour);
+        Assert.Equal(Fix64.FromInt(9), spring.Armies[0].Food);
+        Assert.Equal(Fix64.FromFraction(17, 2), winter.Armies[0].Food);
+    }
+
+    [Fact]
+    public void APursuerFollowsItsQuarryAndCatchesItWhereItStops()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 7,
+            new[]
+            {
+                new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(1, Nakunseong, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Army hunter = world.Armies[0];
+        Army quarry = world.Armies[1];
+        int nakunseong = world.RegionIndexOf(Nakunseong);
+        int taegyeong = world.RegionIndexOf(Taegyeong);
+
+        // The quarry leaves for its capital; the hunter is told to follow it rather than march to a place.
+        simulation.Submit(Move(quarry.Id, 1, Taegyeong, tick: 0));
+        simulation.Submit(new ArmyPursueCommand { Tick = 0, PlayerId = 0, Sequence = 0, ArmyId = hunter.Id, TargetArmyId = quarry.Id });
+        simulation.Step();
+        Assert.Equal(quarry.Id, hunter.Pursuing);
+        Assert.Equal(ArmyState.Marching, hunter.State);
+        Assert.Equal(nakunseong, hunter.Path[^1]);
+
+        bool replanned = false;
+        int guard = 0;
+        while (world.PendingBattles.Count == 0 && guard++ < 40 * CampaignWorld.TicksPerDay)
+        {
+            simulation.Step();
+            replanned |= hunter.Path.Count > 0 && hunter.Path[^1] == taegyeong;
+        }
+
+        Assert.True(replanned, "the chase never re-planned toward the quarry's destination");
+        PendingBattle battle = Assert.Single(world.PendingBattles);
+        Assert.Equal(taegyeong, battle.Region);
+        Assert.Equal(hunter.Id, battle.ArmyA);
+        Assert.Equal(quarry.Id, battle.ArmyB);
+
+        // A halt ends the chase; chasing a friend or a ghost is ignored.
+        simulation.Submit(new BattleResultCommand
+        {
+            Tick = world.Tick,
+            PlayerId = -1,
+            Sequence = 0,
+            BattleId = battle.Id,
+            Winner = 0,
+            SurvivorsA = hunter.Squads.Select(s => s.Count).ToArray(),
+            SurvivorsB = quarry.Squads.Select(s => s.Count / 2).ToArray(),
+        });
+        simulation.Step();
+        Assert.Equal(quarry.Id, hunter.Pursuing);
+        Assert.Equal(-1, quarry.Pursuing);
+        simulation.Submit(new ArmyHaltCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = hunter.Id });
+        simulation.Step();
+        Assert.Equal(-1, hunter.Pursuing);
+        simulation.Submit(new ArmyPursueCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = hunter.Id, TargetArmyId = hunter.Id });
+        simulation.Submit(new ArmyPursueCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, ArmyId = hunter.Id, TargetArmyId = 99 });
+        simulation.Step();
+        Assert.Equal(-1, hunter.Pursuing);
+    }
+
+    [Fact]
+    public void ARaidCarriesOffFoodAndRecruitsButTakesNoGround()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 9,
+            new[] { new ArmyPlacement(0, Nakunseong, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 2) });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Army army = world.Armies[0];
+        int nakunseong = world.RegionIndexOf(Nakunseong);
+        RegionState region = world.Regions[nakunseong];
+        int stock = region.Food;
+        Assert.True(stock >= 2 * CampaignWorld.RaidFoodPerHour);
+
+        simulation.Submit(new ArmyRaidCommand { Tick = 0, PlayerId = 0, Sequence = 0, ArmyId = army.Id });
+        simulation.Step();
+        Assert.True(army.Raiding);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RaidBegun && e.ArmyA == army.Id && e.Region == nakunseong);
+
+        simulation.Run(CampaignWorld.TicksPerHour);
+        Assert.Equal(stock - CampaignWorld.RaidFoodPerHour, region.Food);
+        Assert.Equal(Fix64.FromInt(2 + CampaignWorld.RaidFoodPerHour), army.Food);
+        Assert.Equal(1, region.CapturingFaction < 0 ? 1 : 0);
+
+        // The raider stands long enough to have taken the region, and has not.
+        simulation.Run(world.CaptureTicksRequired(nakunseong) + 1);
+        Assert.Equal(1, region.Owner);
+        Assert.Equal(-1, region.CapturingFaction);
+
+        // A snapshot taken mid-raid restores the raid.
+        var writer = new SimWriter();
+        world.Save(writer);
+        var restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(HashOf(world), HashOf(restored));
+        Assert.True(restored.Armies[0].Raiding);
+
+        simulation.Run(2 * CampaignWorld.TicksPerDay);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RegionPlundered && e.ArmyA == army.Id);
+        Assert.False(army.Raiding);
+        Assert.InRange(army.Food.ToDouble(), 8, CampaignWorld.MaxFoodDays);
+
+        // Raiding one's own ground is refused.
+        simulation.Submit(Move(army.Id, 0, Solbeol, tick: world.Tick));
+        simulation.Run(20 * CampaignWorld.TicksPerDay);
+        Assert.Equal(world.RegionIndexOf(Solbeol), army.Node);
+        simulation.Submit(new ArmyRaidCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = army.Id });
+        simulation.Step();
+        Assert.False(army.Raiding);
+    }
+
+    [Fact]
+    public void TwoArmiesInOneRegionMergeIntoOneWithBlocksFilledFirst()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 4,
+            new[]
+            {
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 2), FoodDays: 4),
+                new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 2)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Army host = world.Armies[0];
+        Army joiner = world.Armies[1];
+        host.Squads[0] = host.Squads[0] with { Count = 50 };
+        int before = host.Strength + joiner.Strength;
+        int blocks = host.Squads.Count;
+
+        // Armies apart cannot merge; the one across the road is ignored.
+        simulation.Submit(new ArmyMergeCommand { Tick = 0, PlayerId = 0, Sequence = 0, ArmyId = 2, IntoArmyId = host.Id });
+        simulation.Submit(new ArmyMergeCommand { Tick = 0, PlayerId = 0, Sequence = 1, ArmyId = joiner.Id, IntoArmyId = host.Id });
+        simulation.Step();
+
+        Assert.True(world.Armies[2].IsAlive);
+        Assert.False(joiner.IsAlive);
+        Assert.Empty(joiner.Squads);
+        Assert.Equal(before, host.Strength);
+        Assert.Equal(blocks * 2, host.Squads.Count);
+        Assert.Equal(60, host.Squads[0].Count);
+        Assert.Equal(60, host.Squads[0].Full);
+        Assert.Equal(20, host.Squads[blocks].Count);
+        Assert.Equal(host.Squads[0].Unit, host.Squads[blocks].Unit);
+        Assert.InRange(host.Food.ToDouble(), 7.9, 7.95);
+        Assert.Equal(Fix64.FromInt(70), host.Morale);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArmyMerged && e.ArmyA == joiner.Id && e.ArmyB == host.Id);
+    }
+
+    [Fact]
+    public void TheLastArmySalliesFromTheCapitalToCrushASmallForceNextDoorButNotALargeOne()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 8,
+            new[]
+            {
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(1, Huinmoe, CampaignSetup.StandardArmy(content, Cheonwon, 4)),
+                new ArmyPlacement(1, Dolgol, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+            });
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var ai = new CampaignAi(0, 0);
+
+        // A full enemy army sits at Dolgol and a quarter army at Huinmoe, both next to the capital: the guard goes for the weak one.
+        ArmyMoveCommand sally = Assert.IsType<ArmyMoveCommand>(Assert.Single(ai.Think(world)));
+        Assert.Equal(0, sally.ArmyId);
+        Assert.Equal(Huinmoe, sally.Target);
+
+        // Facing only the full army, it stays behind its walls.
+        world.Armies[1].Squads.Clear();
+        world.Armies[1].State = ArmyState.Destroyed;
+        Assert.Empty(ai.Think(world));
+    }
+
+    [Fact]
+    public void TheAiMergesARemnantIntoTheArmyBesideIt()
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 6,
+            new[]
+            {
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(0, Baramjae, CampaignSetup.StandardArmy(content, Hanmoe, 2)),
+                new ArmyPlacement(1, Taegyeong, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Army remnant = world.Armies[1];
+        for (int s = 0; s < remnant.Squads.Count; s++)
+        {
+            remnant.Squads[s] = remnant.Squads[s] with { Count = remnant.Squads[s].Full / 3 };
+        }
+
+        int men = remnant.Strength;
+        var ai = new CampaignAi(0, 0);
+        List<SimCommand> orders = ai.Think(world).ToList();
+        ArmyMergeCommand merge = Assert.Single(orders.OfType<ArmyMergeCommand>());
+        Assert.Equal(remnant.Id, merge.ArmyId);
+        Assert.Equal(0, merge.IntoArmyId);
+        foreach (SimCommand order in orders)
+        {
+            simulation.Submit(order);
+        }
+
+        simulation.Step();
+        Assert.False(remnant.IsAlive);
+        Assert.Equal(190 + men, world.Armies[0].Strength);
+        Assert.Empty(ai.Think(world).OfType<ArmyMergeCommand>());
+    }
+
+    [Fact]
     public void TheWorldWarIsDeterministicAndSurvivesSaveAndLoad()
     {
         ContentDatabase content = Content.Value;
@@ -727,6 +1002,21 @@ public sealed class CampaignWorldTests
             new[] { new FactionSetup(culture, content.GetCulture(culture).Names) },
             new[] { new ArmyPlacement(0, region, CampaignSetup.StandardArmy(content, culture, 1), foodDays) },
             BorderRegions(content));
+        return CampaignWorld.Create(setup);
+    }
+
+    /// <summary>One Hanmoe army at Huinmoe on the border board, with the seasons turning from <paramref name="season"/>.</summary>
+    private static CampaignWorld SeasonWorld(ContentDatabase content, Calendar calendar, int season)
+    {
+        var setup = new CampaignSetup(
+            content,
+            seed: 1,
+            new[] { new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names) },
+            new[] { new ArmyPlacement(0, Huinmoe, CampaignSetup.StandardArmy(content, Hanmoe, 1)) },
+            BorderRegions(content),
+            levyPercent: 0,
+            calendar,
+            season);
         return CampaignWorld.Create(setup);
     }
 

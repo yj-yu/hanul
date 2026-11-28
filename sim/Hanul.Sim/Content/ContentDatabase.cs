@@ -30,6 +30,7 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, Culture> _cultures = new();
     private readonly SortedDictionary<ContentId, Region> _regions = new();
     private readonly SortedDictionary<ContentId, Scenario> _scenarios = new();
+    private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -73,6 +74,14 @@ public sealed class ContentDatabase
         _scenarios.TryGetValue(id, out Scenario? scenario) ? scenario : throw new KeyNotFoundException($"Unknown scenario {id}.");
 
     public bool TryGetScenario(ContentId id, out Scenario? scenario) => _scenarios.TryGetValue(id, out scenario);
+
+    /// <summary>Calendars in ascending id order; a scenario that names none runs on the first.</summary>
+    public IEnumerable<Calendar> Calendars => _calendars.Values;
+
+    public Calendar GetCalendar(ContentId id) =>
+        _calendars.TryGetValue(id, out Calendar? calendar) ? calendar : throw new KeyNotFoundException($"Unknown calendar {id}.");
+
+    public bool TryGetCalendar(ContentId id, out Calendar? calendar) => _calendars.TryGetValue(id, out calendar);
 
     /// <summary>Units of one culture in ascending id order.</summary>
     public IReadOnlyList<UnitType> UnitsOf(ContentId culture) =>
@@ -207,6 +216,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "calendars":
+                {
+                    Calendar calendar = Parse<Calendar>(file);
+                    CheckId(file, calendar.Id, pack.Namespace, "calendar", fileName);
+                    if (!db._calendars.TryAdd(calendar.Id, calendar))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate calendar id {calendar.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -289,9 +310,45 @@ public sealed class ContentDatabase
             ValidateRegion(region);
         }
 
+        foreach (Calendar calendar in _calendars.Values)
+        {
+            ValidateCalendar(calendar);
+        }
+
         foreach (Scenario scenario in _scenarios.Values)
         {
             ValidateScenario(scenario);
+        }
+    }
+
+    /// <summary>A calendar needs at least one season, each lasting a day or more, with a positive march factor and an id of its own.</summary>
+    private static void ValidateCalendar(Calendar calendar)
+    {
+        if (calendar.Seasons.Count == 0)
+        {
+            throw new ContentException(calendar.Id.Value, "has no seasons.");
+        }
+
+        for (int i = 0; i < calendar.Seasons.Count; i++)
+        {
+            Season season = calendar.Seasons[i];
+            if (season.Days <= 0)
+            {
+                throw new ContentException(calendar.Id.Value, $"season {season.Id} must last at least a day.");
+            }
+
+            if (season.March.Sign <= 0 || season.FoodUse.Sign < 0 || season.Harvest.Sign < 0)
+            {
+                throw new ContentException(calendar.Id.Value, $"season {season.Id} needs a positive march factor and no negative food use or harvest.");
+            }
+
+            for (int j = 0; j < i; j++)
+            {
+                if (calendar.Seasons[j].Id == season.Id)
+                {
+                    throw new ContentException(calendar.Id.Value, $"names season {season.Id} twice.");
+                }
+            }
         }
     }
 
@@ -306,6 +363,20 @@ public sealed class ContentDatabase
         if (scenario.Levy is < 0 or > 100)
         {
             throw new ContentException(scenario.Id.Value, "levy must be a percentage.");
+        }
+
+        if (scenario.Calendar is { } calendarId && !_calendars.ContainsKey(calendarId))
+        {
+            throw new ContentException(scenario.Id.Value, $"names unknown calendar {calendarId}.");
+        }
+
+        if (scenario.Season is { } seasonId)
+        {
+            Calendar? calendar = scenario.Calendar is { } named ? _calendars[named] : _calendars.Values.FirstOrDefault();
+            if (calendar is null || calendar.IndexOf(seasonId) < 0)
+            {
+                throw new ContentException(scenario.Id.Value, $"opens in season '{seasonId}', which its calendar does not have.");
+            }
         }
 
         IReadOnlyList<ContentId> inPlay = scenario.Regions ?? _regions.Keys.ToList();

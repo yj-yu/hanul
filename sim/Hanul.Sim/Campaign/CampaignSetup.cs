@@ -20,7 +20,9 @@ public sealed class CampaignSetup
         IReadOnlyList<FactionSetup> factions,
         IReadOnlyList<ArmyPlacement> armies,
         IReadOnlyList<Region>? regions = null,
-        int levyPercent = 0)
+        int levyPercent = 0,
+        Calendar? calendar = null,
+        int startSeason = 0)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(factions);
@@ -35,7 +37,14 @@ public sealed class CampaignSetup
             throw new ArgumentOutOfRangeException(nameof(levyPercent), "The levy is a percentage.");
         }
 
+        if (calendar is not null && (startSeason < 0 || startSeason >= calendar.Seasons.Count))
+        {
+            throw new ArgumentOutOfRangeException(nameof(startSeason), $"Calendar {calendar.Id} has no season {startSeason}.");
+        }
+
         LevyPercent = levyPercent;
+        Calendar = calendar;
+        StartSeason = calendar is null ? 0 : startSeason;
 
         Regions = regions is null ? content.Regions.ToArray() : regions.OrderBy(r => r.Id).ToArray();
         if (Regions.Count == 0)
@@ -84,6 +93,12 @@ public sealed class CampaignSetup
     /// <summary>Share of each region's recruit cap standing ready at the start, in percent; recruits defend their region as militia.</summary>
     public int LevyPercent { get; }
 
+    /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
+    public Calendar? Calendar { get; }
+
+    /// <summary>Index of the calendar season the war opens in.</summary>
+    public int StartSeason { get; }
+
     public IReadOnlyList<FactionSetup> Factions { get; }
 
     public IReadOnlyList<ArmyPlacement> Armies { get; }
@@ -123,7 +138,9 @@ public sealed class CampaignSetup
             armies.AddRange(StartingArmies(content, regions, f, cultures[f], scenario.FrontierArmies));
         }
 
-        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy);
+        Calendar? calendar = scenario.Calendar is { } calendarId ? content.GetCalendar(calendarId) : content.Calendars.FirstOrDefault();
+        int startSeason = calendar is not null && scenario.Season is { } seasonId ? Math.Max(0, calendar.IndexOf(seasonId)) : 0;
+        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason);
     }
 
     /// <summary>The vertical-slice war between two cultures on the border board (both need a capital there).</summary>

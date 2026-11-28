@@ -33,6 +33,12 @@ public sealed class CampaignWorld : SimWorld
     /// <summary>Soldiers an army needs to take a region; a smaller remnant can only hold the road.</summary>
     public const int MinCaptureStrength = 20;
 
+    /// <summary>Days of food a raiding army carries off from the region each hour; what it cannot carry spoils.</summary>
+    public const int RaidFoodPerHour = 2;
+
+    /// <summary>A raided region loses this share of its recruits each hour, as a divisor (one tenth, at least one man).</summary>
+    public const int RaidRecruitLossDivisor = 10;
+
     /// <summary>A region raises one recruit a day per this much of its food capacity, and keeps at most half its capacity waiting.</summary>
     public const int FoodPerRecruitPerDay = 30;
 
@@ -50,6 +56,7 @@ public sealed class CampaignWorld : SimWorld
     private static readonly Fix64 DefeatMorale = Fix64.FromInt(20);
     private static readonly Fix64 CaptureMorale = Fix64.FromInt(5);
     private static readonly Fix64 StartingMorale = Fix64.FromInt(70);
+    private static readonly Fix64 RaidMoralePerHour = Fix64.One;
 
     private readonly ContentDatabase _content;
     private readonly Region[] _regionData;
@@ -59,6 +66,8 @@ public sealed class CampaignWorld : SimWorld
     private readonly bool[][] _roads;
     private readonly Fix64[][] _lengths;
     private readonly Faction[] _factions;
+    private readonly Calendar? _calendar;
+    private readonly int _daysBeforeStart;
     private readonly List<Army> _armies = new();
     private readonly List<PendingBattle> _battles = new();
     private readonly List<CampaignEvent> _events = new();
@@ -113,6 +122,12 @@ public sealed class CampaignWorld : SimWorld
         {
             _factions[f] = new Faction(f, setup.Factions[f].Culture, setup.Factions[f].Names);
         }
+
+        _calendar = setup.Calendar;
+        for (int s = 0; _calendar is not null && s < setup.StartSeason; s++)
+        {
+            _daysBeforeStart += _calendar.Seasons[s].Days;
+        }
     }
 
     public ContentDatabase Content => _content;
@@ -136,6 +151,41 @@ public sealed class CampaignWorld : SimWorld
     public int Day => Tick / TicksPerDay;
 
     public int HourOfDay => Tick % TicksPerDay / TicksPerHour;
+
+    /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
+    public Calendar? Calendar => _calendar;
+
+    /// <summary>The season of the current day, or null without a calendar.</summary>
+    public Season? CurrentSeason => SeasonOf(Day).Season;
+
+    /// <summary>Day within the current season, counted from 1.</summary>
+    public int DayOfSeason => SeasonOf(Day).Day + 1;
+
+    /// <summary>The season a day of the war falls in and the day within it (from 0); the season is null without a calendar.</summary>
+    public (Season? Season, int Day) SeasonOf(int day)
+    {
+        if (_calendar is null || day < 0)
+        {
+            return (null, day);
+        }
+
+        int yearDay = (_daysBeforeStart + day) % _calendar.YearDays;
+        for (int i = 0; i < _calendar.Seasons.Count; i++)
+        {
+            Season season = _calendar.Seasons[i];
+            if (yearDay < season.Days)
+            {
+                return (season, yearDay);
+            }
+
+            yearDay -= season.Days;
+        }
+
+        return (_calendar.Seasons[^1], 0);
+    }
+
+    /// <summary>The season a tick of the war falls in, for chronicles.</summary>
+    public (Season? Season, int Day) SeasonAt(int tick) => SeasonOf(tick / TicksPerDay);
 
     public static CampaignWorld Create(CampaignSetup setup)
     {
@@ -278,6 +328,12 @@ public sealed class CampaignWorld : SimWorld
         if (IsRoad(from, to))
         {
             factor *= RoadFactor;
+        }
+
+        Season? season = CurrentSeason;
+        if (season is not null)
+        {
+            factor *= season.March;
         }
 
         if (army.GraceTicks > 0)
@@ -464,6 +520,8 @@ public sealed class CampaignWorld : SimWorld
             hasher.Add(army.Battles);
             hasher.Add(army.Victories);
             hasher.Add(army.Militia ? 1 : 0);
+            hasher.Add(army.Pursuing);
+            hasher.Add(army.Raiding ? 1 : 0);
         }
 
         hasher.Add(_battles.Count);
@@ -529,6 +587,8 @@ public sealed class CampaignWorld : SimWorld
             writer.WriteInt32(army.Battles);
             writer.WriteInt32(army.Victories);
             writer.WriteInt32(army.Militia ? 1 : 0);
+            writer.WriteInt32(army.Pursuing);
+            writer.WriteInt32(army.Raiding ? 1 : 0);
         }
 
         writer.WriteInt32(_battles.Count);
@@ -608,6 +668,8 @@ public sealed class CampaignWorld : SimWorld
             army.Battles = reader.ReadInt32();
             army.Victories = reader.ReadInt32();
             army.Militia = reader.ReadInt32() != 0;
+            army.Pursuing = reader.ReadInt32();
+            army.Raiding = reader.ReadInt32() != 0;
             _armies.Add(army);
         }
 
@@ -642,14 +704,9 @@ public sealed class CampaignWorld : SimWorld
                     return;
                 }
 
-                army.Path.Clear();
-                army.Path.AddRange(path);
-                if (army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom)
-                {
-                    TurnAround(army);
-                }
-
-                army.State = army.Node >= 0 && path.Count == 0 ? ArmyState.Idle : ArmyState.Marching;
+                army.Pursuing = -1;
+                army.Raiding = false;
+                SetPath(army, path);
                 break;
             }
 
@@ -671,12 +728,59 @@ public sealed class CampaignWorld : SimWorld
                     return;
                 }
 
+                army.Pursuing = -1;
+                army.Raiding = false;
                 army.Path.Clear();
                 if (army.Node >= 0)
                 {
                     army.State = ArmyState.Idle;
                 }
 
+                break;
+            }
+
+            case ArmyPursueCommand pursue:
+            {
+                Army? army = CommandedArmy(pursue.ArmyId, pursue.PlayerId);
+                Army? quarry = ArmyById(pursue.TargetArmyId);
+                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !AreHostile(army.Faction, quarry.Faction))
+                {
+                    return;
+                }
+
+                army.Raiding = false;
+                army.Pursuing = quarry.Id;
+                Chase(army);
+                break;
+            }
+
+            case ArmyRaidCommand raid:
+            {
+                Army? army = CommandedArmy(raid.ArmyId, raid.PlayerId);
+                if (army is null || army.Militia || army.Node < 0 || army.Raiding || _regions[army.Node].Owner == army.Faction)
+                {
+                    return;
+                }
+
+                army.Pursuing = -1;
+                army.Path.Clear();
+                army.State = ArmyState.Idle;
+                army.Raiding = true;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.RaidBegun, army.Node, army.Id, -1, army.Faction));
+                break;
+            }
+
+            case ArmyMergeCommand merge:
+            {
+                Army? army = CommandedArmy(merge.ArmyId, merge.PlayerId);
+                Army? into = ArmyById(merge.IntoArmyId);
+                if (army is null || into is null || into.Id == army.Id || !into.IsAlive || into.Militia || into.Faction != army.Faction
+                    || into.State == ArmyState.InBattle || army.Node < 0 || into.Node != army.Node)
+                {
+                    return;
+                }
+
+                Merge(army, into);
                 break;
             }
 
@@ -695,6 +799,11 @@ public sealed class CampaignWorld : SimWorld
                 army.GraceTicks--;
             }
 
+            if (army.Pursuing >= 0 && army.IsAlive && army.State != ArmyState.InBattle)
+            {
+                Chase(army);
+            }
+
             if (army.State == ArmyState.Marching)
             {
                 March(army);
@@ -704,6 +813,7 @@ public sealed class CampaignWorld : SimWorld
         if ((Tick + 1) % TicksPerHour == 0)
         {
             HourlyUpkeep();
+            RaidUpkeep();
             DisbandRemnants();
         }
 
@@ -865,15 +975,21 @@ public sealed class CampaignWorld : SimWorld
         army.Squads.Clear();
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
+        army.Pursuing = -1;
+        army.Raiding = false;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
     }
 
     private void DailyUpkeep()
     {
+        Season? season = CurrentSeason;
+        Fix64 harvest = season?.Harvest ?? Fix64.One;
+        Fix64 ration = season?.FoodUse ?? Fix64.One;
         for (int i = 0; i < _regions.Length; i++)
         {
             int max = _regionData[i].Food;
-            _regions[i].Food = Math.Min(max, _regions[i].Food + Math.Max(1, max / 10));
+            int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt());
+            _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
             {
                 _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i));
@@ -908,7 +1024,7 @@ public sealed class CampaignWorld : SimWorld
                 army.Food += Fix64.FromInt(taken);
             }
 
-            army.Food -= Fix64.One;
+            army.Food -= ration;
             if (army.Food.Sign >= 0)
             {
                 continue;
@@ -1025,7 +1141,7 @@ public sealed class CampaignWorld : SimWorld
             {
                 Army army = _armies[i];
                 if (army.IsAlive && army.Node == r && army.State != ArmyState.InBattle && army.Strength >= MinCaptureStrength
-                    && !_factionsPresent.Contains(army.Faction))
+                    && !army.Raiding && !_factionsPresent.Contains(army.Faction))
                 {
                     _factionsPresent.Add(army.Faction);
                 }
@@ -1197,6 +1313,8 @@ public sealed class CampaignWorld : SimWorld
     {
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
+        army.Pursuing = -1;
+        army.Raiding = false;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
     }
 
@@ -1204,6 +1322,8 @@ public sealed class CampaignWorld : SimWorld
     private void Retreat(Army army)
     {
         army.GraceTicks = RetreatGraceTicks;
+        army.Pursuing = -1;
+        army.Raiding = false;
         army.Path.Clear();
         if (army.Node < 0)
         {
@@ -1243,6 +1363,165 @@ public sealed class CampaignWorld : SimWorld
 
         army.Path.Add(fallback);
         army.State = ArmyState.Marching;
+    }
+
+    /// <summary>Gives an army a route to follow, turning it around on its link when the route leads back the way it came.</summary>
+    private void SetPath(Army army, List<int> path)
+    {
+        army.Path.Clear();
+        army.Path.AddRange(path);
+        if (army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom)
+        {
+            TurnAround(army);
+        }
+
+        army.State = army.Node >= 0 && path.Count == 0 ? ArmyState.Idle : ArmyState.Marching;
+    }
+
+    /// <summary>
+    /// Keeps a pursuing army on its quarry's heels: it heads for the region the quarry stands in or marches toward,
+    /// re-planning only when that changes, and waits where the quarry is bound for. The chase ends when the quarry
+    /// is gone, no longer hostile or out of reach; the encounter itself follows the ordinary rules.
+    /// </summary>
+    private void Chase(Army army)
+    {
+        Army? quarry = ArmyById(army.Pursuing);
+        if (quarry is null || !quarry.IsAlive || !AreHostile(army.Faction, quarry.Faction))
+        {
+            army.Pursuing = -1;
+            return;
+        }
+
+        int goal = quarry.Node >= 0 ? quarry.Node : quarry.EdgeTo;
+        int from = army.Node >= 0 ? army.Node : army.EdgeTo;
+        if (from == goal)
+        {
+            if (army.Node >= 0 && army.State == ArmyState.Marching)
+            {
+                army.Path.Clear();
+                army.State = ArmyState.Idle;
+            }
+
+            return;
+        }
+
+        if (army.Path.Count > 0 && army.Path[^1] == goal)
+        {
+            return;
+        }
+
+        List<int>? path = FindPath(army, from, goal);
+        if (path is null)
+        {
+            army.Pursuing = -1;
+            return;
+        }
+
+        SetPath(army, path);
+    }
+
+    /// <summary>Every raiding army takes its hourly share of the region it stands in.</summary>
+    private void RaidUpkeep()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.Raiding)
+            {
+                Raid(army);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A raiding army carries off the region's food (filling its own stores; the rest spoils) and scatters a share of
+    /// its recruits each hour, until the region has nothing left or changes hands.
+    /// </summary>
+    private void Raid(Army army)
+    {
+        if (army.Node < 0)
+        {
+            army.Raiding = false;
+            return;
+        }
+
+        if (army.State != ArmyState.Idle)
+        {
+            return;
+        }
+
+        RegionState region = _regions[army.Node];
+        if (region.Owner == army.Faction)
+        {
+            army.Raiding = false;
+            return;
+        }
+
+        int taken = Math.Min(region.Food, RaidFoodPerHour);
+        region.Food -= taken;
+        army.Food = Fix64.Min(Fix64.FromInt(MaxFoodDays), army.Food + Fix64.FromInt(taken));
+        int fled = Math.Min(region.Recruits, Math.Max(region.Recruits > 0 ? 1 : 0, region.Recruits / RaidRecruitLossDivisor));
+        region.Recruits -= fled;
+        if (taken > 0)
+        {
+            army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RaidMoralePerHour);
+        }
+
+        if (region.Food == 0 && region.Recruits == 0)
+        {
+            army.Raiding = false;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionPlundered, army.Node, army.Id, -1, army.Faction));
+        }
+    }
+
+    /// <summary>
+    /// Marches one army's men into another standing in the same region: blocks of the same unit fill up to their
+    /// establishment first and the rest join as new blocks. Food and morale are averaged by heads; the army that
+    /// joined is struck off.
+    /// </summary>
+    private void Merge(Army source, Army into)
+    {
+        int joining = source.Strength;
+        int standing = into.Strength;
+        for (int s = 0; s < source.Squads.Count; s++)
+        {
+            ArmySquad squad = source.Squads[s];
+            int left = squad.Count;
+            for (int t = 0; t < into.Squads.Count && left > 0; t++)
+            {
+                ArmySquad block = into.Squads[t];
+                if (block.Unit != squad.Unit || block.Count >= block.Full)
+                {
+                    continue;
+                }
+
+                int taken = Math.Min(left, block.Full - block.Count);
+                into.Squads[t] = block with { Count = block.Count + taken };
+                left -= taken;
+            }
+
+            if (left > 0)
+            {
+                into.Squads.Add(new ArmySquad(squad.Unit, left));
+            }
+        }
+
+        int total = joining + standing;
+        if (total > 0)
+        {
+            Fix64 heads = Fix64.FromInt(total);
+            into.Food = Fix64.Min(Fix64.FromInt(MaxFoodDays), (into.Food * standing + source.Food * joining) / heads);
+            into.Morale = (into.Morale * standing + source.Morale * joining) / heads;
+            into.Fatigue = Fix64.Max(into.Fatigue, source.Fatigue);
+        }
+
+        int region = source.Node;
+        source.Squads.Clear();
+        source.Path.Clear();
+        source.Pursuing = -1;
+        source.Raiding = false;
+        source.State = ArmyState.Destroyed;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyMerged, region, source.Id, into.Id, into.Faction));
     }
 
     /// <summary>Reverses an army on its link so it heads back where it came from.</summary>

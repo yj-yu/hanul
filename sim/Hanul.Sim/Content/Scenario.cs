@@ -24,4 +24,10 @@ public sealed record Scenario
 
     /// <summary>Share of each region's recruit cap standing ready when the war starts, in percent.</summary>
     public int Levy { get; init; }
+
+    /// <summary>Calendar the seasons turn on, or null for the content's first calendar (no calendar at all means no seasons).</summary>
+    public ContentId? Calendar { get; init; }
+
+    /// <summary>Id of the calendar season the war opens in, or null for the first.</summary>
+    public string? Season { get; init; }
 }

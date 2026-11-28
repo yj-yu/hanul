@@ -270,8 +270,13 @@ public partial class CampaignScene : Node2D
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy >= 0 && _run.AwaitingBattle is null)
             {
+                int quarry = ArmyAt(at, hostile: true);
                 int region = RegionAt(at);
-                if (region >= 0)
+                if (quarry >= 0)
+                {
+                    _run.Pursue(_selectedArmy, quarry);
+                }
+                else if (region >= 0)
                 {
                     _run.March(_selectedArmy, World.RegionData(region).Id);
                 }
@@ -337,6 +342,32 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case Key.R:
+                if (_selectedArmy >= 0)
+                {
+                    if (World.ArmyById(_selectedArmy) is { Raiding: true })
+                    {
+                        _run.Halt(_selectedArmy);
+                    }
+                    else
+                    {
+                        _run.Raid(_selectedArmy);
+                    }
+                }
+
+                break;
+            case Key.M:
+                if (_selectedArmy >= 0)
+                {
+                    int host = StrongestCompanionOf(_selectedArmy);
+                    if (host >= 0)
+                    {
+                        _run.Merge(_selectedArmy, host);
+                        _selectedArmy = host;
+                    }
+                }
+
+                break;
             case Key.F:
                 if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
                 {
@@ -372,7 +403,7 @@ public partial class CampaignScene : Node2D
         }
 
         DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Parchment);
-        DrawRect(MapFrame, MapFill);
+        DrawRect(MapFrame, World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
         DrawRect(MapFrame, Ink, filled: false, width: 2);
     }
 
@@ -556,7 +587,34 @@ public partial class CampaignScene : Node2D
         return best;
     }
 
-    private int ArmyAt(Vector2 point)
+    /// <summary>The player's strongest other field army resting in the same region as <paramref name="armyId"/>, or -1.</summary>
+    private int StrongestCompanionOf(int armyId)
+    {
+        Army? army = World.ArmyById(armyId);
+        if (army is null || army.Node < 0)
+        {
+            return -1;
+        }
+
+        int best = -1;
+        int bestStrength = 0;
+        foreach (Army other in World.Armies)
+        {
+            if (other.Id == armyId || !other.IsAlive || other.Militia || other.Faction != army.Faction || other.Node != army.Node
+                || other.State == ArmyState.InBattle || other.Strength <= bestStrength)
+            {
+                continue;
+            }
+
+            best = other.Id;
+            bestStrength = other.Strength;
+        }
+
+        return best;
+    }
+
+    /// <summary>The army under the cursor: one of the player's, or with <paramref name="hostile"/> an enemy army to chase.</summary>
+    private int ArmyAt(Vector2 point, bool hostile = false)
     {
         if (!MapFrame.HasPoint(point))
         {
@@ -568,7 +626,7 @@ public partial class CampaignScene : Node2D
         foreach ((int id, Vector2 at) in _armyPixels)
         {
             Army? army = World.ArmyById(id);
-            if (army is null || army.Faction != _run!.PlayerFaction || army.Militia)
+            if (army is null || (army.Faction == _run!.PlayerFaction) == hostile || (!hostile && army.Militia))
             {
                 continue;
             }
@@ -759,8 +817,11 @@ public partial class CampaignScene : Node2D
         _log = new Label { Position = new Vector2(12, 268) };
         _help = new Label
         {
-            Position = new Vector2(4, 346),
-            Text = "좌클릭 부대 · 우클릭 행군 · H 정지 · Tab 다음 부대 · F 따라가기 · 휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 · Space 멈춤 · 1/2/3 속도 · Esc",
+            Position = new Vector2(4, 334),
+            Size = new Vector2(ViewWidth - 8, 26),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Text = "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
+                + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투",
         };
         PixelFont.Apply(_hud);
         PixelFont.Apply(_info, small: true);
@@ -802,7 +863,7 @@ public partial class CampaignScene : Node2D
         string mode = run.Autoplay ? " · 자동" : string.Empty;
         string zoom = _zoom > 1.01f ? $" · 확대 {_zoom:0.0}×" : string.Empty;
         string winner = run.Winner >= 0 ? $"   {_scenarioName} 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
-        _hud!.Text = $"{_scenarioName} · {CampaignRun.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {run.LastHash:x8}{winner}";
+        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {run.LastHash:x8}{winner}";
 
         var info = new StringBuilder();
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
@@ -813,6 +874,16 @@ public partial class CampaignScene : Node2D
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
             info.Append(run.ArmyName(army.Id)).Append(" / 정원 ").Append(army.FullStrength).Append('\n');
             info.Append(StateName(army.State)).Append(' ').Append(where).Append('\n');
+            if (army.Pursuing >= 0)
+            {
+                info.Append("추격: ").Append(run.ArmyName(army.Pursuing)).Append('\n');
+            }
+
+            if (army.Raiding)
+            {
+                info.Append("약탈 중 (R로 멈춤)").Append('\n');
+            }
+
             info.Append("식량 ").Append(army.Food.FloorToInt()).Append("일 · 사기 ").Append(army.Morale.FloorToInt()).Append(" · 피로 ").Append(army.Fatigue.FloorToInt()).Append('\n');
             info.Append("전투 ").Append(army.Victories).Append('/').Append(army.Battles).Append('\n');
             foreach (ArmySquad squad in army.Squads)

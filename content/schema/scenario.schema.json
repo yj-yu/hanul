@@ -32,6 +32,16 @@
       "minimum": 0,
       "maximum": 100,
       "description": "Share of each region's recruit cap standing ready when the war starts, in percent (default 0). Recruits defend their region as militia."
+    },
+    "calendar": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:calendar/[a-z][a-z0-9_-]*$",
+      "description": "Calendar the seasons turn on; absent means the content's first calendar, and no calendar at all means the seasons never change."
+    },
+    "season": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Id of the calendar season the war opens in (default: the first)."
     }
   },
   "$defs": {

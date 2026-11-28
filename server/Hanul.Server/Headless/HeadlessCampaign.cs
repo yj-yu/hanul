@@ -114,7 +114,9 @@ public static class HeadlessCampaign
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(e);
-        string when = string.Create(CultureInfo.InvariantCulture, $"day {e.Tick / CampaignWorld.TicksPerDay + 1} {e.Tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}h");
+        (Season? season, int dayOfSeason) = world.SeasonAt(e.Tick);
+        string calendar = season is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" ({season.Names.En.ToLowerInvariant()} {dayOfSeason + 1})");
+        string when = string.Create(CultureInfo.InvariantCulture, $"day {e.Tick / CampaignWorld.TicksPerDay + 1}{calendar} {e.Tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}h");
         string where = e.Region >= 0 ? world.RegionData(e.Region).Names.En : "the field";
         string what = e.Kind switch
         {
@@ -127,6 +129,9 @@ public static class HeadlessCampaign
             CampaignEventKind.ArmyStarving => $"{ArmyName(world, e.ArmyA)} is starving at {where}",
             CampaignEventKind.ArmyDisbanded => $"{ArmyName(world, e.ArmyA)} disbands into {where}",
             CampaignEventKind.MilitiaRaised => $"{where} raises its militia: {ArmyName(world, e.ArmyA)}",
+            CampaignEventKind.RaidBegun => $"{ArmyName(world, e.ArmyA)} raids {where}",
+            CampaignEventKind.RegionPlundered => $"{where} is stripped bare by {ArmyName(world, e.ArmyA)}",
+            CampaignEventKind.ArmyMerged => $"{ArmyLabel(world, e.ArmyA)} joins {ArmyName(world, e.ArmyB)} at {where}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -143,6 +148,15 @@ public static class HeadlessCampaign
         return army.Node >= 0
             ? "in " + world.RegionData(army.Node).Names.En
             : $"on the road {world.RegionData(army.EdgeFrom).Names.En} -> {world.RegionData(army.EdgeTo).Names.En}";
+    }
+
+    /// <summary>An army's name without its strength, for an army that no longer has one.</summary>
+    private static string ArmyLabel(CampaignWorld world, int armyId)
+    {
+        Army? army = world.ArmyById(armyId);
+        return army is null
+            ? string.Create(CultureInfo.InvariantCulture, $"army {armyId}")
+            : string.Create(CultureInfo.InvariantCulture, $"{world.Factions[army.Faction].Names.En} {(army.Militia ? "militia" : "army")} {armyId}");
     }
 
     private static string ArmyName(CampaignWorld world, int armyId)

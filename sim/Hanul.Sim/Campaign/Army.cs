@@ -18,7 +18,6 @@ public enum ArmyState
     Destroyed,
 }
 
-/// <summary>A block of one unit type inside an army; the campaign only tracks heads, the battle sim tracks soldiers.</summary>
 /// <summary>A block of one unit type in an army: how many men stand in it now and how many it is meant to have.</summary>
 public readonly record struct ArmySquad(ContentId Unit, int Count, int Full)
 {
@@ -104,6 +103,12 @@ public sealed class Army
     /// </summary>
     public bool Militia { get; set; }
 
+    /// <summary>Id of the hostile army this one follows wherever it goes, or -1; the march re-plans as the quarry moves.</summary>
+    public int Pursuing { get; set; } = -1;
+
+    /// <summary>True while the army strips the region it stands in instead of taking it.</summary>
+    public bool Raiding { get; set; }
+
     public bool IsAlive => State != ArmyState.Destroyed;
 
     public int Strength
@@ -179,6 +184,15 @@ public enum CampaignEventKind
 
     /// <summary>A region's recruits took up arms against an intruder standing in it (ArmyA is the militia).</summary>
     MilitiaRaised,
+
+    /// <summary>An army began carrying off the food and scattering the recruits of the region it stands in (ArmyA).</summary>
+    RaidBegun,
+
+    /// <summary>A raided region has nothing left to take (ArmyA is the raider).</summary>
+    RegionPlundered,
+
+    /// <summary>Army A marched its men into army B and was struck off.</summary>
+    ArmyMerged,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

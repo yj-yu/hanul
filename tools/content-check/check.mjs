@@ -17,6 +17,7 @@ const schemas = {
   unit: readJson(path.join(schemaDir, "unit.schema.json")),
   region: readJson(path.join(schemaDir, "region.schema.json")),
   scenario: readJson(path.join(schemaDir, "scenario.schema.json")),
+  calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
 };
 
 const errors = [];
@@ -24,6 +25,7 @@ const cultures = new Map();
 const units = new Map();
 const regions = new Map();
 const scenarios = new Map();
+const calendars = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -69,6 +71,19 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (scenarios.has(scenario.id)) errors.push(`${file}: duplicate scenario id ${scenario.id}`);
     scenarios.set(scenario.id, { file, scenario });
   }
+  for (const file of listJson(path.join(dir, "calendars"))) {
+    const calendar = validateFile(file, schemas.calendar);
+    if (!calendar) continue;
+    checkId(file, calendar.id, ns, "calendar");
+    if (calendars.has(calendar.id)) errors.push(`${file}: duplicate calendar id ${calendar.id}`);
+    calendars.set(calendar.id, { file, calendar });
+  }
+}
+
+// Calendars: every season has an id of its own.
+for (const [id, { file, calendar }] of calendars) {
+  const ids = calendar.seasons.map((s) => s.id);
+  if (new Set(ids).size !== ids.length) errors.push(`${file}: calendar ${id} names a season twice`);
 }
 
 // Cross-references: units point at existing cultures and cultures list existing units.
@@ -118,6 +133,14 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   if (new Set(factions).size !== factions.length) errors.push(`${file}: scenario ${id} lists a culture twice`);
+  if (scenario.calendar && !calendars.has(scenario.calendar)) errors.push(`${file}: scenario ${id} names unknown calendar ${scenario.calendar}`);
+  if (scenario.season) {
+    const calendarId = scenario.calendar ?? [...calendars.keys()].sort()[0];
+    const calendar = calendarId ? calendars.get(calendarId) : undefined;
+    if (!calendar || !calendar.calendar.seasons.some((s) => s.id === scenario.season)) {
+      errors.push(`${file}: scenario ${id} opens in season '${scenario.season}', which its calendar does not have`);
+    }
+  }
 }
 
 if (errors.length > 0) {
@@ -125,7 +148,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

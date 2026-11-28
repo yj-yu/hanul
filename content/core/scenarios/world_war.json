@@ -9,5 +9,7 @@
     "en": "The whole continent after the Mandate scattered: seven realms, each with a full army at its capital and two half armies on its borders, eyeing one another's lands along the long road."
   },
   "frontierArmies": 2,
-  "levy": 50
+  "levy": 50,
+  "calendar": "core:calendar/hanul",
+  "season": "spring"
 }

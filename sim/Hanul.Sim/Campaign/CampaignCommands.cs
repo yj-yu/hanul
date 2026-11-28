@@ -11,10 +11,32 @@ public sealed record ArmyMoveCommand : SimCommand
     public required ContentId Target { get; init; }
 }
 
-/// <summary>Stop an army where it is, or at the next region if it is on a link.</summary>
+/// <summary>Stop an army where it is, or at the next region if it is on a link; it also ends a chase or a raid.</summary>
 public sealed record ArmyHaltCommand : SimCommand
 {
     public required int ArmyId { get; init; }
+}
+
+/// <summary>Follow a hostile army wherever it goes until it is caught, destroyed or out of reach; any other order ends the chase.</summary>
+public sealed record ArmyPursueCommand : SimCommand
+{
+    public required int ArmyId { get; init; }
+
+    public required int TargetArmyId { get; init; }
+}
+
+/// <summary>Carry off the food and scatter the recruits of the region the army stands in instead of taking it; marching or halting ends the raid.</summary>
+public sealed record ArmyRaidCommand : SimCommand
+{
+    public required int ArmyId { get; init; }
+}
+
+/// <summary>March the army's men into another army of the same faction standing in the same region; the first army is struck off.</summary>
+public sealed record ArmyMergeCommand : SimCommand
+{
+    public required int ArmyId { get; init; }
+
+    public required int IntoArmyId { get; init; }
 }
 
 /// <summary>

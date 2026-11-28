@@ -219,6 +219,21 @@ public sealed class CampaignRun
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId });
     }
 
+    public void Pursue(int armyId, int targetArmyId)
+    {
+        _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
+    }
+
+    public void Raid(int armyId)
+    {
+        _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId });
+    }
+
+    public void Merge(int armyId, int intoArmyId)
+    {
+        _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
+    }
+
     public bool Involves(PendingBattle battle, int faction)
     {
         ArgumentNullException.ThrowIfNull(battle);
@@ -242,8 +257,20 @@ public sealed class CampaignRun
             : $"{FactionName(army.Faction)} {army.Id + 1}군({army.Strength}명)";
     }
 
-    public static string Clock(int tick) =>
-        $"{tick / CampaignWorld.TicksPerDay + 1}일 {tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}시";
+    /// <summary>An army's name without its strength, for one that has just merged away.</summary>
+    public string ArmyLabel(int armyId)
+    {
+        Army? army = World.ArmyById(armyId);
+        return army is null ? $"{armyId}군" : army.Militia ? $"{FactionName(army.Faction)} 민병" : $"{FactionName(army.Faction)} {army.Id + 1}군";
+    }
+
+    /// <summary>"봄 12일 07시" while the seasons turn, "12일 07시" when they do not.</summary>
+    public string Clock(int tick)
+    {
+        (Season? season, int day) = World.SeasonAt(tick);
+        string hour = $"{tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}시";
+        return season is null ? $"{tick / CampaignWorld.TicksPerDay + 1}일 {hour}" : $"{season.Names.Ko} {day + 1}일 {hour}";
+    }
 
     private string Describe(CampaignEvent e)
     {
@@ -260,6 +287,9 @@ public sealed class CampaignRun
             CampaignEventKind.ArmyStarving => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 굶주린다",
             CampaignEventKind.ArmyDisbanded => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 해산해 징집병이 되었다",
             CampaignEventKind.MilitiaRaised => $"{when} {where}의 백성이 무기를 들었다: {ArmyName(e.ArmyA)}",
+            CampaignEventKind.RaidBegun => $"{when} {ArmyName(e.ArmyA)}이(가) {where}을(를) 약탈하기 시작했다",
+            CampaignEventKind.RegionPlundered => $"{when} {where}이(가) {ArmyName(e.ArmyA)}에게 남김없이 털렸다",
+            CampaignEventKind.ArmyMerged => $"{when} {ArmyLabel(e.ArmyA)}이(가) {where}에서 {ArmyName(e.ArmyB)}에 합류했다",
             _ => $"{when} {e.Kind}",
         };
     }

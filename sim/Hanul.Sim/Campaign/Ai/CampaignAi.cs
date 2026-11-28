@@ -37,6 +37,7 @@ public sealed class CampaignAi
     {
         ArgumentNullException.ThrowIfNull(world);
         var commands = new List<SimCommand>();
+        MergeRemnants(world, commands);
         IReadOnlyList<Army> armies = world.Armies;
         int guard = Guard(world);
         int capital = Capital(world);
@@ -95,7 +96,15 @@ public sealed class CampaignAi
 
             if (holdsCapital && guard < 0 && HostileAtTheGates(world, capital))
             {
-                // The last field army does not leave the capital while an enemy stands next door or marches on it.
+                // The last field army does not leave the capital while an enemy stands next door or marches on it,
+                // except to crush a neighbour it clearly outnumbers before the enemy digs in; nothing marching on
+                // the capital itself is left unanswered.
+                int sally = Threat(world, capital) > 0 ? -1 : SallyTarget(world, army, capital);
+                if (sally >= 0)
+                {
+                    commands.Add(Move(world, army, sally));
+                }
+
                 continue;
             }
 
@@ -111,11 +120,76 @@ public sealed class CampaignAi
         return commands;
     }
 
-    /// <summary>An army is outmatched when the enemy brings a quarter again as many men.</summary>
+    /// <summary>
+    /// Two of the faction's armies resting in the same friendly region, one of them too weak to advance, become one:
+    /// the weaker marches into the stronger (ties go into the lower id), so a remnant keeps its men in the field
+    /// instead of waiting for recruits or disbanding.
+    /// </summary>
+    private void MergeRemnants(CampaignWorld world, List<SimCommand> commands)
+    {
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army weak = armies[i];
+            if (!Resting(world, weak) || weak.Strength >= MinAdvanceStrength || weak.Strength * 10 >= weak.FullStrength * 7)
+            {
+                continue;
+            }
+
+            Army? host = null;
+            for (int j = 0; j < armies.Count; j++)
+            {
+                Army other = armies[j];
+                if (j == i || other.Node != weak.Node || !Resting(world, other))
+                {
+                    continue;
+                }
+
+                bool stronger = other.Strength > weak.Strength || (other.Strength == weak.Strength && other.Id < weak.Id);
+                if (stronger && (host is null || other.Strength > host.Strength))
+                {
+                    host = other;
+                }
+            }
+
+            if (host is not null)
+            {
+                commands.Add(new ArmyMergeCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = weak.Id, IntoArmyId = host.Id });
+            }
+        }
+    }
+
+    private bool Resting(CampaignWorld world, Army army) =>
+        army.Faction == Faction && army.IsAlive && !army.Militia && army.State == ArmyState.Idle && army.Node >= 0
+        && world.Regions[army.Node].Owner == Faction;
+
+    /// <summary>
+    /// An army is outmatched unless it brings a quarter again as many men as the enemy: the AI wants that margin
+    /// before it attacks, and gives ground without it.
+    /// </summary>
     public static bool Outmatched(int own, int hostile) => own * 4 < hostile * 5;
 
     /// <summary>An army is overrun when the enemy brings twice its numbers; even a capital's guard gives way then.</summary>
     public static bool Overrun(int own, int hostile) => own * 2 < hostile;
+
+    /// <summary>The neighbouring region holding the largest hostile force the army can still crush, or -1 when there is none.</summary>
+    private int SallyTarget(CampaignWorld world, Army army, int capital)
+    {
+        IReadOnlyList<int> links = world.LinksOf(capital);
+        int best = -1;
+        int bestThreat = 0;
+        for (int k = 0; k < links.Count; k++)
+        {
+            int threat = Threat(world, links[k], includeDestinations: true);
+            if (threat > bestThreat && !Outmatched(army.Strength, threat))
+            {
+                best = links[k];
+                bestThreat = threat;
+            }
+        }
+
+        return best;
+    }
 
     /// <summary>True when a hostile field army stands in the region or next to it, or marches on either.</summary>
     private bool HostileAtTheGates(CampaignWorld world, int region)

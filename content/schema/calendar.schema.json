@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul calendar",
+  "description": "The year a campaign runs on: its seasons in order, how many days each lasts, and how each changes marching, eating and the harvest. A scenario names the calendar it uses and the season it opens in.",
+  "type": "object",
+  "required": ["id", "names", "seasons"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:calendar/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "seasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "names", "days"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Name scenarios use to say which season they open in." },
+          "names": { "$ref": "#/$defs/localized" },
+          "days": { "type": "integer", "minimum": 1 },
+          "march": { "$ref": "#/$defs/fixed", "description": "Factor on march speed (default \"1\")." },
+          "foodUse": { "$ref": "#/$defs/fixed", "description": "Days of food an army eats per day (default \"1\")." },
+          "harvest": { "$ref": "#/$defs/fixed", "description": "Factor on the food a region regrows each day (default \"1\")." },
+          "tint": { "type": "string", "pattern": "^#[0-9a-f]{6}$", "description": "Map colour clients paint the season with; the simulation ignores it." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "ko": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    },
+    "fixed": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+  }
+}
