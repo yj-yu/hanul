@@ -78,7 +78,11 @@
         "tool": "tools/portraits/process.py",
         "native": 128,
         "colours": 48,
-        "sizes": "128,64"
+        "sizes": "128,64",
+        "bust": [
+          64,
+          80
+        ]
       }
     }
   },
