@@ -41,9 +41,9 @@ public partial class BattleResultPanel : CanvasLayer
         _panel = Widgets.Panel("panel_title", new Vector2((640 - Width) / 2f, (360 - Height) / 2f), new Vector2(Width, Height));
         AddChild(_panel);
 
-        _banner = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(Width / 2f - 80, 10), new Vector2(80, 18), align: HorizontalAlignment.Center);
-        _banner.Scale = new Vector2(2, 2);
-        _banner.AddThemeConstantOverride("outline_size", 2);
+        _banner = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(80, 8), new Vector2(Width - 160, 40), align: HorizontalAlignment.Center);
+        _banner.AddThemeFontSizeOverride("font_size", 32);
+        _banner.AddThemeConstantOverride("outline_size", 3);
         _panel.AddChild(_banner);
         _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 50), new Vector2(Width - 160, 24), UiPalette.CreamLo, HorizontalAlignment.Center);
         _subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;

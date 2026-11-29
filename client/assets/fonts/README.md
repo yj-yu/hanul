@@ -9,3 +9,7 @@ font serves the whole UI at 1:1 pixel scale. It is loaded at runtime by `PixelFo
 hinting and subpixel positioning off; the `.import` files tell the Godot editor to keep the raw files.
 
 Galmuri11-Bold is the heading weight and Galmuri14 (15 px) the title size of the UI kit (`client/src/Ui/`).
+
+Since the second UI pass the reading text is Pretendard (Regular/SemiBold, OFL) and titles are Song Myung (OFL),
+rendered at the window's resolution (`window/stretch/mode="canvas_items"`) with grey antialiasing; Galmuri stays as
+`PixelFont.Pixel` for marks on the pixel grid.
