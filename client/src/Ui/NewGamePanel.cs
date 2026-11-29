@@ -43,7 +43,10 @@ public sealed partial class NewGamePanel : Control
     private Panel? _card;
     private Label? _about;
     private Button? _start;
-    private GameStart.Kind _mode;
+    private static readonly GameStart.Kind[] ModeOrder = { GameStart.Kind.Hero, GameStart.Kind.Court, GameStart.Kind.Skirmish };
+
+    // The hero's road (장수제) is the headline way to play; leading a court and a single battle follow it.
+    private GameStart.Kind _mode = GameStart.Kind.Hero;
     private int _scenario;
     private int _side;
     private int _opponent = 1;
@@ -185,7 +188,7 @@ public sealed partial class NewGamePanel : Control
         switch (row)
         {
             case 0:
-                _mode = (GameStart.Kind)(((int)_mode + 3 + step) % 3);
+                _mode = ModeOrder[Wrap(Array.IndexOf(ModeOrder, _mode) + step, ModeOrder.Length)];
                 _side = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/hanmoe")) : 0;
                 _opponent = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/cheonwon")) : 1;
                 break;
@@ -223,8 +226,8 @@ public sealed partial class NewGamePanel : Control
 
         Set(0, Loc.T("하는 방식"), _mode switch
         {
-            GameStart.Kind.Court => Loc.T("세력 · 한 나라의 궁정을 이끈다"),
-            GameStart.Kind.Hero => Loc.T("입지전 · 떠돌이 한 사람으로 산다"),
+            GameStart.Kind.Court => Loc.T("군주 · 한 나라의 궁정을 이끈다"),
+            GameStart.Kind.Hero => Loc.T("장수제 · 한 사람의 일생 (추천)"),
             _ => Loc.T("소규모 전투 · 한 판 싸움"),
         });
         if (_mode == GameStart.Kind.Skirmish)
@@ -247,7 +250,10 @@ public sealed partial class NewGamePanel : Control
                 Set(2, Loc.T("세력"), factions[Math.Clamp(_side, 0, factions.Count - 1)].Names.Local());
             }
 
-            _about.Text = scenario.Description?.Local() ?? string.Empty;
+            string board = scenario.Description?.Local() ?? string.Empty;
+            _about.Text = _mode == GameStart.Kind.Hero
+                ? Loc.T("이름 없는 한 사람으로 시작한다. 달마다 아침·낮·저녁 일과를 정하고, 주군을 찾아 섬기며 공적을 쌓아 장수·영주·태수, 끝내 군주에 오른다.") + "\n" + board
+                : board;
         }
 
         Set(3, Loc.T("시드"), _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
