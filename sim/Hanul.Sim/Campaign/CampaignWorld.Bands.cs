@@ -411,6 +411,15 @@ public sealed partial class CampaignWorld
         Record(captain, DeedKind.TookContract, f);
     }
 
+    /// <summary>A hired band that is destroyed or scattered leaves its court's service with it; the court hears of it once.</summary>
+    private void ReleaseContract(Army band, Character? captain)
+    {
+        if (band.Employer >= 0)
+        {
+            EndContract(band, captain, ContractEnd.Lost);
+        }
+    }
+
     private void EndContract(Army band, Character? captain, ContractEnd why)
     {
         int f = band.Employer;

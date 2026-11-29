@@ -1212,6 +1212,7 @@ public sealed partial class CampaignWorld : SimWorld
     /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
     private void Disband(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         int region = RegionOf(army);
         if (region >= 0)
@@ -1225,6 +1226,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Pursuing = -1;
         army.Raiding = false;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     private void DailyUpkeep()
@@ -1635,6 +1637,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void Destroy(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
@@ -1642,6 +1645,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Raiding = false;
         AddWeariness(SideOf(army), 8);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     /// <summary>A beaten army turns back along its link, or leaves for the nearest friendly neighbour.</summary>

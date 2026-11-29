@@ -589,6 +589,9 @@ public enum ContractEnd
 
     /// <summary>The captain swore to the court and the band became its army.</summary>
     Enlisted,
+
+    /// <summary>The band was destroyed or scattered without its captain; there is nobody left to pay.</summary>
+    Lost,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

@@ -794,6 +794,7 @@ public sealed partial class CampaignRun
         ContractEnd.Expired => "기한이 찼다",
         ContractEnd.Unpaid => "급료가 끊겼다",
         ContractEnd.Quit => "스스로 떠났다",
+        ContractEnd.Lost => "부대가 흩어졌다",
         _ => "입조했다",
     };
 

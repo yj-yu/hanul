@@ -231,10 +231,16 @@ public sealed class CampaignServiceTests
             }
         }
 
-        // The general never marches; the day after the due day the court writes the lapse down against them.
+        // The general never marches; the day after the due day the court writes the lapse down against them. Renown and the
+        // ruler's regard are measured on that day, so that a fief granted or a tournament fought in the weeks before does not blur it.
+        army.Node = world.CapitalOf(0);
+        while (world.Day <= held.DueDay && held.State == MissionState.Taken)
+        {
+            StepDays(simulation, 1, ref sequence);
+        }
+
         int fame = general.Fame;
         int relationBefore = general.RelationWith(ruler.Id);
-        army.Node = world.CapitalOf(0);
         while (world.Day <= held.DueDay + 1 && held.State == MissionState.Taken)
         {
             StepDays(simulation, 1, ref sequence);
