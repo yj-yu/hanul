@@ -558,6 +558,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}번 칸,Slot {0}
 {0}살,age {0}
 {0}세,age {0}
+{0}세력,{0} courts
 {0}승,{0} wins
 {0}시간,{0} h
 {0}시간 더 걸림,{0} h longer
@@ -998,6 +999,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다른 일이 벌어진다,something else happens
 다른 장수가 맡고 있거나 움직이는 중,held by another general or on the move
 다른 쪽 보기,Other page
+다섯 대륙 · 봄,Five Continents · Spring
 다스리는 땅,your own land
 다스릴 나라가 없다,You have no realm to rule
 다음,Next
@@ -1553,6 +1555,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영웅의 길에서만 여행 일지를 쓴다.,The journal is kept on the hero's road only.
 영웅이 없다,There is no hero
 영주 · 봉토를 받은 이,Lord · holds a fief
+영주령,lordship
 영지,Realm
 옛 글귀를 읽었다,read an old inscription
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.

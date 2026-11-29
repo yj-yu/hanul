@@ -48,7 +48,7 @@ public partial class HeroSetupScene : Node2D
     private CampaignSetup? _setup;
     private CampaignWorld? _preview;
     private System.Threading.Tasks.Task<CampaignWorld>? _previewTask;
-    private string _scenario = "border";
+    private string _scenario = CampaignSetup.DefaultScenario.ToString();
     private ulong _seed;
     private int _tab;
     private Row _row = Row.Given;
