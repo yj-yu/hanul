@@ -603,7 +603,7 @@ public sealed class CampaignAi
         for (int r = 0; r < world.RegionCount; r++)
         {
             int owner = world.Regions[r].Owner;
-            bool matches = friendly ? owner == Faction : owner >= 0 && CampaignWorld.AreHostile(owner, Faction);
+            bool matches = friendly ? owner == Faction : owner >= 0 && world.Hostile(owner, Faction);
             if (!matches || r == army.Node || !table.Reaches(r))
             {
                 continue;
@@ -657,7 +657,7 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army other = armies[i];
-            if (!other.IsAlive || !CampaignWorld.AreHostile(other.Faction, Faction))
+            if (!other.IsAlive || !world.Hostile(other.Faction, Faction))
             {
                 continue;
             }
@@ -679,7 +679,7 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army other = armies[i];
-            if (other.IsAlive && other.Node == region && CampaignWorld.AreHostile(other.Faction, Faction))
+            if (other.IsAlive && other.Node == region && world.Hostile(other.Faction, Faction))
             {
                 total += other.Strength;
             }

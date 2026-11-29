@@ -278,6 +278,12 @@ public sealed class CampaignRun
         _simulation.Submit(new ProposeMarriageCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, SpouseId = spouseId });
     }
 
+    /// <summary>The ruler names one of their blood or house heir to the seat.</summary>
+    public void NameHeir(int characterId)
+    {
+        _simulation.Submit(new NameHeirCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId });
+    }
+
     public void Educate(int childId, Ability focus)
     {
         _simulation.Submit(new EducateCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = childId, Focus = focus });
@@ -370,6 +376,9 @@ public sealed class CampaignRun
             CampaignEventKind.BandHired => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에 들였다",
             CampaignEventKind.BandDismissed => $"{when} {FactionName(e.Faction)}이(가) {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에서 내보냈다",
             CampaignEventKind.BandFell => $"{when} {ArmyName(e.ArmyA)}의 {PeopleName(e.People)} 용병단이 {where}에서 마지막 하나까지 쓰러졌다",
+            CampaignEventKind.HeirNamed => $"{when} {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}을(를) 후계로 세웠다",
+            CampaignEventKind.TruceSigned => $"{when} {FactionName(e.Faction)}과(와) {FactionName(e.Value)}이(가) 혼인으로 두 해의 휴전을 맺었다",
+            CampaignEventKind.HouseRose => $"{when} {PersonName(e.CharacterA)}의 가문이 {PeopleText.RankName((HouseRank)e.Value)}의 반열에 올랐다",
             _ => $"{when} {e.Kind}",
         };
     }

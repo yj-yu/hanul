@@ -90,6 +90,9 @@ public sealed record Culture
 
     public required NameRules NameRules { get; init; }
 
+    /// <summary>How the culture's courts pass a seat on: eldest, elective, chosen or strongest.</summary>
+    public string Succession { get; init; } = "eldest";
+
     public required IReadOnlyList<ContentId> Units { get; init; }
 
     public CultureMusic? Music { get; init; }

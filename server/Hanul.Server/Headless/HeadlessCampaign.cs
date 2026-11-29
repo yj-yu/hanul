@@ -174,6 +174,9 @@ public static class HeadlessCampaign
             CampaignEventKind.BandHired => $"{FactionName(world, e.Faction)} hires a {PeopleName(world, e.People)} band into {ArmyName(world, e.ArmyA)} at {where}",
             CampaignEventKind.BandDismissed => $"{FactionName(world, e.Faction)} sends a {PeopleName(world, e.People)} band away from {ArmyName(world, e.ArmyA)}",
             CampaignEventKind.BandFell => $"the {PeopleName(world, e.People)} band of {ArmyName(world, e.ArmyA)} dies to the last at {where}",
+            CampaignEventKind.HeirNamed => $"{PersonName(world, e.CharacterB)} names {PersonName(world, e.CharacterA)} heir",
+            CampaignEventKind.TruceSigned => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} swear two years of peace by marriage",
+            CampaignEventKind.HouseRose => $"the house of {PersonName(world, e.CharacterA)} rises to {((Hanul.Sim.Campaign.People.HouseRank)e.Value).ToString().ToLowerInvariant()} rank",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

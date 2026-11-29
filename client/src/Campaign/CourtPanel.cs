@@ -44,8 +44,14 @@ public partial class CourtPanel : Panel
         ("겨레", 10), ("용병단", 70), ("규모", 200), ("특성", 240), ("평판", 300), ("값", 370), ("상태", 420),
     };
 
+    private static readonly (string Title, int X)[] HouseColumns =
+    {
+        ("가문", 10), ("격", 100), ("명망", 172), ("가주", 215), ("후계", 318), ("식구", 420), ("대", 452), ("본거지", 484),
+    };
+
     private readonly List<Character> _rows = new();
     private readonly List<BandRow> _bands = new();
+    private readonly List<House> _houses = new();
     private UnitSprites? _sprites;
     private TextureRect? _sprite;
     private int _spriteOf = -1;
@@ -72,6 +78,7 @@ public partial class CourtPanel : Panel
         Drifters,
         Prisoners,
         Mercenaries,
+        House,
     }
 
     /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
@@ -156,7 +163,7 @@ public partial class CourtPanel : Panel
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
     public void Show(string page)
     {
-        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, _ => Page.Court };
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
         Refresh();
@@ -202,6 +209,9 @@ public partial class CourtPanel : Panel
             case Page.Mercenaries:
                 CollectBands(world, f);
                 break;
+            case Page.House:
+                CollectHouses(world, f);
+                break;
             default:
                 foreach (Character person in world.People)
                 {
@@ -214,8 +224,8 @@ public partial class CourtPanel : Panel
                 break;
         }
 
-        int count = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
-        if (_page == Page.Mercenaries)
+        int count = RowCount;
+        if (_page is Page.Mercenaries or Page.House)
         {
             _selected = Math.Min(_selected, Math.Max(0, count - 1));
         }
@@ -242,10 +252,13 @@ public partial class CourtPanel : Panel
 
         Faction faction = world.Factions[f];
         Character? ruler = world.RulerOf(f);
-        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", _ => "용병" };
-        _title!.Text = _page == Page.Mercenaries
-            ? $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}"
-            : $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명";
+        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", Page.House => "가문", _ => "용병" };
+        _title!.Text = _page switch
+        {
+            Page.Mercenaries => $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}",
+            Page.House => $"{_run.FactionName(f)} 가문 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))} · {_houses.Count}가문 · 은 {faction.Silver}",
+            _ => $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명",
+        };
         LayColumns(world, f);
         int detailX = 10 + PortraitSize + 12 + (_page == Page.Mercenaries ? SpriteSize + 8 : 0);
         _detail!.Position = new Vector2(detailX, _detail.Position.Y);
@@ -255,7 +268,8 @@ public partial class CourtPanel : Panel
         Describe(world, f);
         _footer!.Text = _page switch
         {
-            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
+            Page.House => "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
             _ => "지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기",
@@ -287,7 +301,7 @@ public partial class CourtPanel : Panel
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
-                _page = (Page)(((int)_page + 1) % 4);
+                _page = (Page)(((int)_page + 1) % 5);
                 _selected = 0;
                 _scroll = 0;
                 GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
@@ -402,6 +416,28 @@ public partial class CourtPanel : Panel
                 }
 
                 return true;
+            case Page.Court when key.Keycode == Key.N:
+                Character? lord = world.RulerOf(f);
+                if (lord is null || person.Id == lord.Id)
+                {
+                    Notice("군주가 자기 핏줄이나 가문 사람을 후계로 세운다");
+                }
+                else if (person.House != lord.House && person.Father != lord.Id && person.Mother != lord.Id)
+                {
+                    Notice("군주의 핏줄이거나 같은 가문이어야 후계가 된다");
+                }
+                else if (person.Post == CharacterPost.Prisoner)
+                {
+                    Notice("포로는 후계가 될 수 없다");
+                }
+                else
+                {
+                    _run.NameHeir(person.Id);
+                    Notice($"{person.Name}을(를) 후계로 세운다 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))}");
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+
+                return true;
             case Page.Court when key.Keycode is >= Key.Key1 and <= Key.Key5:
                 if (person.Post != CharacterPost.Child)
                 {
@@ -450,7 +486,7 @@ public partial class CourtPanel : Panel
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
-            int rows = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
+            int rows = RowCount;
             if (click.Position.Y >= HeaderHeight && row >= 0 && row < rows)
             {
                 _selected = row;
@@ -472,9 +508,12 @@ public partial class CourtPanel : Panel
         }
     }
 
+    /// <summary>Lines on the open page: people, bands or houses.</summary>
+    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, _ => _rows.Count };
+
     private void Move(int delta)
     {
-        int rows = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
+        int rows = RowCount;
         if (rows == 0)
         {
             return;
@@ -557,6 +596,99 @@ public partial class CourtPanel : Panel
             _ => "여기 없음",
         };
         return new[] { folk.Names.Ko, Trim(unit.Names.Ko, 12), offer.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.UnitTrait(folk.Trait), opinion, price < 0 ? "-" : price.ToString(System.Globalization.CultureInfo.InvariantCulture), state };
+    }
+
+    /// <summary>Houses with a living member in the court, the most renowned first.</summary>
+    private void CollectHouses(CampaignWorld world, int f)
+    {
+        _houses.Clear();
+        var present = new HashSet<int>();
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && person.Faction == f && person.House >= 0)
+            {
+                present.Add(person.House);
+            }
+        }
+
+        foreach (House house in world.Houses)
+        {
+            if (present.Contains(house.Id))
+            {
+                _houses.Add(house);
+            }
+        }
+
+        _houses.Sort((a, b) => b.Prestige != a.Prestige ? b.Prestige.CompareTo(a.Prestige) : a.Id.CompareTo(b.Id));
+    }
+
+    private string[] HouseCells(CampaignWorld world, House house)
+    {
+        Character? head = world.CharacterById(house.Head);
+        Character? heir = world.CharacterById(house.Heir);
+        return new[]
+        {
+            Trim(house.Name, 10), PeopleText.RankName(house.Rank), house.Prestige.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            head is null ? "—" : Trim(head.Name, 11), heir is null ? "—" : Trim(heir.Name, 11),
+            world.LivingMembers(house).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            house.Generations.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            house.Seat >= 0 ? Trim(_run!.RegionName(house.Seat), 10) : "—",
+        };
+    }
+
+    private void DescribeHouse(CampaignWorld world, int f)
+    {
+        if (_selected < 0 || _selected >= _houses.Count)
+        {
+            _detail!.Text = "궁정에 가문이 없다.";
+            RemovePortrait();
+            return;
+        }
+
+        House house = _houses[_selected];
+        int key = -3 - house.Id;
+        if (_portraitOf != key || _portrait is null)
+        {
+            RemovePortrait();
+            _portrait = PortraitArt.Framed(PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            AddChild(_portrait);
+            _portraitOf = key;
+        }
+
+        Character? head = world.CharacterById(house.Head);
+        Character? heir = world.CharacterById(house.Heir);
+        int living = world.LivingMembers(house);
+        var text = new StringBuilder();
+        text.Append(house.Name).Append(" 가문 · ").Append(PeopleText.RankName(house.Rank)).Append(" · 명망 ").Append(house.Prestige)
+            .Append(" · ").Append(house.Generations).Append("대 · 식구 ").Append(living).Append("명(어른 ").Append(world.GrownMembers(house)).Append(')');
+        if (house.Seat >= 0)
+        {
+            text.Append(" · 본거지 ").Append(_run!.RegionName(house.Seat));
+        }
+
+        text.Append('\n').Append("가주 ").Append(head is null ? "없음" : $"{head.Name} ({PeopleText.Post(head.Post)}, {world.AgeOf(head)}세)")
+            .Append(" · 후계 ").Append(heir is null ? "정해지지 않음" : heir.Name);
+        if (world.IsRulingHouse(house))
+        {
+            text.Append(" · 계승법 ").Append(PeopleText.LawName(world.SuccessionLawOf(f)));
+        }
+
+        var members = new List<string>();
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && person.House == house.Id && person.Faction == f && members.Count < 8)
+            {
+                members.Add($"{person.GivenName}({PeopleText.Post(person.Post)})");
+            }
+        }
+
+        text.Append('\n').Append("식구: ").Append(members.Count == 0 ? "없음" : string.Join(", ", members));
+        if (living > members.Count)
+        {
+            text.Append(" 외 ").Append(living - members.Count).Append('명');
+        }
+
+        _detail!.Text = text.ToString();
     }
 
     private void DescribeBand(CampaignWorld world, int f)
@@ -709,7 +841,7 @@ public partial class CourtPanel : Panel
 
     private void LayColumns(CampaignWorld world, int f)
     {
-        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, _ => BandColumns };
+        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, _ => BandColumns };
         while (_columns.Count < columns.Length)
         {
             var label = new Label { Position = new Vector2(0, HeaderHeight - RowHeight - 3) };
@@ -724,13 +856,17 @@ public partial class CourtPanel : Panel
             texts[c] = new StringBuilder().Append(columns[c].Title).Append('\n').Append('\n');
         }
 
-        int last = Math.Min(_page == Page.Mercenaries ? _bands.Count : _rows.Count, _scroll + VisibleRows);
+        int last = Math.Min(RowCount, _scroll + VisibleRows);
         for (int i = _scroll; i < last; i++)
         {
             string[] cells;
             if (_page == Page.Mercenaries)
             {
                 cells = BandCells(world, f, _bands[i]);
+            }
+            else if (_page == Page.House)
+            {
+                cells = HouseCells(world, _houses[i]);
             }
             else
             {
@@ -771,6 +907,11 @@ public partial class CourtPanel : Panel
         if (person.Post == CharacterPost.Child && person.Education >= 0)
         {
             post = $"아이({PeopleText.Ability((Ability)person.Education)})";
+        }
+
+        if (world.RulerOf(f) is { } lord && world.HouseOf(lord)?.Heir == person.Id)
+        {
+            post += "·후계";
         }
 
         return new[]
@@ -824,6 +965,12 @@ public partial class CourtPanel : Panel
         if (_page == Page.Mercenaries)
         {
             DescribeBand(world, f);
+            return;
+        }
+
+        if (_page == Page.House)
+        {
+            DescribeHouse(world, f);
             return;
         }
 

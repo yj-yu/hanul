@@ -70,6 +70,7 @@
       }
     ]
   },
+  "succession": "chosen",
   "nameRules": {
     "given": {
       "parts": [

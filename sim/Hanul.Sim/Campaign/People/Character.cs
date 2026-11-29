@@ -183,6 +183,9 @@ public sealed class Character
     /// <summary>Campaign day a recruiter or suitor last tried their luck; a refusal closes the door for a while.</summary>
     public int LastApproach { get; set; } = -1000;
 
+    /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
+    public int House { get; set; } = -1;
+
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();
 

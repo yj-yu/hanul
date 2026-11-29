@@ -69,6 +69,7 @@
       }
     ]
   },
+  "succession": "elective",
   "nameRules": {
     "given": {
       "parts": [

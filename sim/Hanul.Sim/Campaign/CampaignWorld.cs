@@ -248,8 +248,6 @@ public sealed partial class CampaignWorld : SimWorld
         return null;
     }
 
-    /// <summary>Two factions are at war unless they are the same; diplomacy arrives later.</summary>
-    public static bool AreHostile(int factionA, int factionB) => factionA != factionB;
 
     /// <summary>Where an army is drawn: its region, or the point along the link it has reached.</summary>
     public FixVec2 PositionOf(Army army)
@@ -545,6 +543,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         WritePeopleHash(hasher);
         WriteStandingHash(hasher);
+        WriteHouseHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -616,6 +615,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         SavePeople(writer);
         SaveStanding(writer);
+        SaveHouses(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -698,6 +698,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         LoadPeople(reader);
         LoadStanding(reader);
+        LoadHouses(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -761,7 +762,7 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 Army? army = CommandedArmy(pursue.ArmyId, pursue.PlayerId);
                 Army? quarry = ArmyById(pursue.TargetArmyId);
-                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !AreHostile(army.Faction, quarry.Faction))
+                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !Hostile(army.Faction, quarry.Faction))
                 {
                     return;
                 }
@@ -826,6 +827,9 @@ public sealed partial class CampaignWorld : SimWorld
 
             case PrisonerCommand prisoner:
                 DecidePrisoner(prisoner);
+                break;
+            case NameHeirCommand heir:
+                NameHeir(heir);
                 break;
 
             default:
@@ -1116,7 +1120,7 @@ public sealed partial class CampaignWorld : SimWorld
             for (int j = i + 1; j < _armies.Count; j++)
             {
                 Army b = _armies[j];
-                if (!CanFight(b) || !AreHostile(a.Faction, b.Faction))
+                if (!CanFight(b) || !Hostile(a.Faction, b.Faction))
                 {
                     continue;
                 }
@@ -1287,7 +1291,7 @@ public sealed partial class CampaignWorld : SimWorld
                 return;
             }
 
-            if (army.State == ArmyState.Idle && army.GraceTicks == 0 && army.Strength >= MinCaptureStrength && AreHostile(army.Faction, owner))
+            if (army.State == ArmyState.Idle && army.GraceTicks == 0 && army.Strength >= MinCaptureStrength && Hostile(army.Faction, owner))
             {
                 intruder = true;
             }
@@ -1448,7 +1452,7 @@ public sealed partial class CampaignWorld : SimWorld
     private void Chase(Army army)
     {
         Army? quarry = ArmyById(army.Pursuing);
-        if (quarry is null || !quarry.IsAlive || !AreHostile(army.Faction, quarry.Faction))
+        if (quarry is null || !quarry.IsAlive || !Hostile(army.Faction, quarry.Faction))
         {
             army.Pursuing = -1;
             return;
@@ -1600,7 +1604,7 @@ public sealed partial class CampaignWorld : SimWorld
         for (int i = 0; i < _armies.Count; i++)
         {
             Army other = _armies[i];
-            if (other.IsAlive && other.Node == region && AreHostile(other.Faction, faction))
+            if (other.IsAlive && other.Node == region && Hostile(other.Faction, faction))
             {
                 return true;
             }

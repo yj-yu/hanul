@@ -65,6 +65,15 @@ public sealed record PrisonerCommand : SimCommand
     public required PrisonerFate Fate { get; init; }
 }
 
+/// <summary>
+/// The ruler names one of their blood or house heir to the seat. Under the law of designation the heir inherits;
+/// under the other laws the name weighs in the choice.
+/// </summary>
+public sealed record NameHeirCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
 /// <summary>Hires a people's mercenary band into an army resting where that people lives; silver and standing decide the price.</summary>
 public sealed record HireBandCommand : SimCommand
 {

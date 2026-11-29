@@ -98,5 +98,21 @@ public static class PeopleText
 
     public static string Traits(Character person) => $"{Trait(person.TraitA)}·{Trait(person.TraitB)}";
 
+    public static string RankName(HouseRank rank) => rank switch
+    {
+        HouseRank.Royal => "왕가",
+        HouseRank.Great => "명문",
+        HouseRank.Notable => "이름난 가문",
+        _ => "평민",
+    };
+
+    public static string LawName(SuccessionLaw law) => law switch
+    {
+        SuccessionLaw.Elective => "추대",
+        SuccessionLaw.Chosen => "지명",
+        SuccessionLaw.Strongest => "무용 계승",
+        _ => "장자 계승",
+    };
+
     public static string Sex(Sex sex) => sex == Sim.Campaign.People.Sex.Female ? "여" : "남";
 }

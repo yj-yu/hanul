@@ -262,10 +262,19 @@ public enum CampaignEventKind
 
     /// <summary>A mercenary band died to the last; its people remember the faction it fell for.</summary>
     BandFell,
+
+    /// <summary>The ruler (CharacterB) named CharacterA heir to the seat.</summary>
+    HeirNamed,
+
+    /// <summary>A marriage between the faction's court and another (Value) bought them a truce.</summary>
+    TruceSigned,
+
+    /// <summary>The house of CharacterA rose to the rank in Value.</summary>
+    HouseRose,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached
