@@ -40,6 +40,9 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Ids are `namespace:category/name`, lowercase (`core:unit/hanmoe_archer`). Never hard-code an id in sim code paths that content should drive.
 - Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
 - Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
+- Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
+  words, whether it gets a bar button). Handlers switch on `Hotkeys.Match(key, scope…)`, the bottom bars are built from
+  the table, and `HotkeyTableTests` fails when two commands share a key in one active set. Add a row before adding a case.
 - UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`.
 - Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
 - The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.

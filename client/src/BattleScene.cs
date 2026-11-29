@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Client.Campaign;
 using Hanul.Client.Session;
@@ -454,20 +455,16 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        switch (key.Keycode)
+        string? order = Hotkeys.Match(key, HotkeyScope.Battle);
+        if (order is not null && order.StartsWith("battle.squad", StringComparison.Ordinal))
         {
-            case Key.Key1:
-            case Key.Key2:
-            case Key.Key3:
-            case Key.Key4:
-            case Key.Key5:
-            case Key.Key6:
-            case Key.Key7:
-            case Key.Key8:
-            case Key.Key9:
-                SelectOwnSquad((int)(key.Keycode - Key.Key1));
-                break;
-            case Key.Tab:
+            SelectOwnSquad(order["battle.squad".Length] - '1');
+            return;
+        }
+
+        switch (order)
+        {
+            case "battle.all":
                 _selectedSquads.Clear();
                 foreach (Squad squad in World.Squads)
                 {
@@ -478,37 +475,37 @@ public partial class BattleScene : Node2D
                 }
 
                 break;
-            case Key.G:
+            case "battle.move":
                 OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
                 break;
-            case Key.F:
+            case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);
                 break;
-            case Key.H:
+            case "battle.hold":
                 OrderSelected(SquadOrderKind.Hold, FixVec2.Zero);
                 break;
-            case Key.B:
+            case "battle.retreat":
                 OrderSelected(SquadOrderKind.Retreat, FixVec2.Zero);
                 break;
-            case Key.Z:
+            case "battle.line":
                 FormationSelected(FormationKind.Line);
                 break;
-            case Key.X:
+            case "battle.column":
                 FormationSelected(FormationKind.Column);
                 break;
-            case Key.C:
+            case "battle.loose":
                 FormationSelected(FormationKind.Loose);
                 break;
-            case Key.V:
+            case "battle.square":
                 FormationSelected(FormationKind.Square);
                 break;
-            case Key.Y:
+            case "battle.crane":
                 FormationSelected(FormationKind.Crane);
                 break;
-            case Key.U:
+            case "battle.wedge":
                 FormationSelected(FormationKind.Wedge);
                 break;
-            case Key.I:
+            case "battle.fire":
                 FireArrowsSelected();
                 break;
             default:
@@ -982,8 +979,8 @@ public partial class BattleScene : Node2D
         _orderCaption = Widgets.Text(Loc.T("부대 명령"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.GoldHi);
         _orderCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _orderBar.AddChild(_orderCaption);
-        _orderBar.AddChild(HotkeyButtons.ForKey("Tab", Loc.T("전체")));
-        Button move = HotkeyButtons.Make(Loc.T("이동"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
+        Button move = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
         move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로]");
         move.Pressed += () =>
         {
@@ -991,10 +988,10 @@ public partial class BattleScene : Node2D
             _lastOrder = Loc.T("갈 곳을 클릭하라");
         };
         _orderBar.AddChild(move);
-        _orderBar.AddChild(HotkeyButtons.ForKey("F", Loc.T("공격")));
-        _orderBar.AddChild(HotkeyButtons.ForKey("H", Loc.T("정지")));
-        _orderBar.AddChild(HotkeyButtons.ForKey("B", Loc.T("후퇴")));
-        _orderBar.AddChild(HotkeyButtons.ForKey("I", Loc.T("불화살")));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.hold"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.fire"));
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
@@ -1002,18 +999,18 @@ public partial class BattleScene : Node2D
         Label caption = Widgets.Text(Loc.T("진형"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
         caption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         formations.AddChild(caption);
-        foreach ((string key, string label, FormationKind kind) in new[]
+        foreach ((string id, FormationKind kind) in new[]
         {
-            ("Z", Loc.T("횡대"), FormationKind.Line),
-            ("X", Loc.T("종대"), FormationKind.Column),
-            ("C", Loc.T("산개"), FormationKind.Loose),
-            ("V", Loc.T("방진"), FormationKind.Square),
-            ("Y", Loc.T("학익"), FormationKind.Crane),
-            ("U", Loc.T("어린"), FormationKind.Wedge),
+            ("battle.line", FormationKind.Line),
+            ("battle.column", FormationKind.Column),
+            ("battle.loose", FormationKind.Loose),
+            ("battle.square", FormationKind.Square),
+            ("battle.crane", FormationKind.Crane),
+            ("battle.wedge", FormationKind.Wedge),
         })
         {
-            Button button = HotkeyButtons.ForKey(key, label);
-            button.TooltipText = $"{FormationName(kind)}  [{key}]";
+            Button button = HotkeyButtons.ForId(id);
+            button.TooltipText = $"{FormationName(kind)}  [{Hotkeys.Caption(id)}]";
             formations.AddChild(button);
         }
 
@@ -1028,12 +1025,13 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        bool any = _selectedSquads.Count > 0;
+        _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
-        bool any = _selectedSquads.Count > 0;
         _orderPlate.Modulate = new Color(1f, 1f, 1f, any || _pendingMove ? 1f : 0.7f);
-        _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
     }
 
     /// <summary>A click on a skill slot (0 rally, 1 and 2 the culture skills) presses it for a few frames.</summary>

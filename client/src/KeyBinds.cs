@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.KeyMap;
 
 namespace Hanul.Client;
 
@@ -26,15 +27,19 @@ public static class KeyBinds
 {
     private const string SettingsPath = "user://settings.cfg";
 
-    private static readonly Key[] Defaults = { Key.W, Key.A, Key.S, Key.D, Key.Space, Key.Shift, Key.Q, Key.E, Key.R, Key.T };
-
-    /// <summary>Keys the battle, the map and the menus already answer: squads 1-9, Tab, orders G/F/H/B, formations Z/X/C/V, Esc, Enter, F5/F9, Ctrl.</summary>
-    private static readonly HashSet<Key> Reserved = new()
+    /// <summary>The defaults come from the key table (its "general.*" rows), in <see cref="GeneralKey"/> order.</summary>
+    private static readonly Key[] Defaults =
     {
-        Key.Escape, Key.Enter, Key.KpEnter, Key.Tab, Key.Ctrl, Key.F5, Key.F9,
-        Key.Key1, Key.Key2, Key.Key3, Key.Key4, Key.Key5, Key.Key6, Key.Key7, Key.Key8, Key.Key9, Key.Key0,
-        Key.G, Key.F, Key.H, Key.B, Key.Z, Key.X, Key.C, Key.V,
+        Hotkeys.KeyOf("general.up"), Hotkeys.KeyOf("general.left"), Hotkeys.KeyOf("general.down"), Hotkeys.KeyOf("general.right"),
+        Hotkeys.KeyOf("general.attack"), Hotkeys.KeyOf("general.dash"), Hotkeys.KeyOf("general.rally"),
+        Hotkeys.KeyOf("general.skill1"), Hotkeys.KeyOf("general.skill2"), Hotkeys.KeyOf("general.duel"),
     };
+
+    /// <summary>
+    /// Keys the squad orders hold (every "battle.*" row of the key table: squads, Tab, orders, formations, fire,
+    /// Esc, Ctrl) plus Enter and the quick save keys, so a general's key can never shadow an order.
+    /// </summary>
+    private static readonly HashSet<Key> Reserved = new(Hotkeys.KeysIn(HotkeyScope.Battle).Concat(new[] { Key.Enter, Key.KpEnter, Key.F5, Key.F9, Key.Key0 }));
 
     private static readonly Key[] Current = (Key[])Defaults.Clone();
     private static bool _loaded;
