@@ -45,8 +45,14 @@ public sealed class Squad
     /// <summary>Soldiers who ran off the field alive. They are out of this battle but survive it, so a campaign gets them back.</summary>
     public int Fled { get; set; }
 
-    /// <summary>Soldiers killed by terrifying enemies since the last morale check; each counts double in the shock.</summary>
-    public int TerrorLosses { get; set; }
+    /// <summary>Soldiers killed by terrifying enemies or struck down from behind since the last morale check; each counts double in the shock.</summary>
+    public int ShockLosses { get; set; }
+
+    /// <summary>Blows the squad has taken in its sides this battle.</summary>
+    public int FlankHits { get; set; }
+
+    /// <summary>Blows the squad has taken in its back this battle.</summary>
+    public int RearHits { get; set; }
 
     /// <summary>Everyone who will walk away: still on the field or already fled.</summary>
     public int Survivors => Alive + Fled;

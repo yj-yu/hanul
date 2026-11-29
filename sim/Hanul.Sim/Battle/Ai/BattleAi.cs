@@ -8,7 +8,7 @@ namespace Hanul.Sim.Battle.Ai;
 /// Deterministic commander for one side. It reads the world at the start of a tick and emits ordinary
 /// commands for that tick, so the host that runs it (server, headless runner, single-player client) logs
 /// them like any player's input and replays stay exact. Behaviour is deliberately plain: squads attack
-/// the nearest enemy, the general follows the infantry line, fights what reaches it and blocks when hurt.
+/// the nearest enemy (riders swing round a pinned enemy's open side first), the general follows the infantry line, fights what reaches it and blocks when hurt.
 /// </summary>
 public sealed class BattleAi
 {
@@ -21,6 +21,14 @@ public sealed class BattleAi
     private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
     private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
     private const int SkillStaminaReserve = 10;
+    private static readonly Fix64 MeleeLockRadiusSquared = Fix64.FromInt(9);
+    private static readonly Fix64 HorseThreatSquared = Fix64.FromInt(15 * 15);
+    private static readonly Fix64 PinRadiusSquared = Fix64.FromInt(7 * 7);
+    private static readonly Fix64 FlankSearchSquared = Fix64.FromInt(70 * 70);
+    private static readonly Fix64 FlankStrikeSquared = Fix64.FromInt(16 * 16);
+    private static readonly Fix64 FlankBehind = Fix64.FromInt(4);
+    private static readonly Fix64 FlankClearance = Fix64.FromInt(6);
+    private static readonly Fix64 WingDriftSquared = Fix64.FromInt(9);
     private const int SweepWorthwhileTargets = 3;
 
     /// <summary>Longest wait before a squad's first attack order, so the flanks do not all clash in the same second.</summary>
@@ -67,7 +75,18 @@ public sealed class BattleAi
                     _firstOrderTick[squad.Id] = firstOrderTick;
                 }
 
-                if (squad.Order != SquadOrderKind.Attack && tick >= firstOrderTick)
+                if (tick < firstOrderTick)
+                {
+                    continue;
+                }
+
+                if (FlankOrder(world, squad, tick) is { } flank)
+                {
+                    commands.Add(flank);
+                    continue;
+                }
+
+                if (squad.Order != SquadOrderKind.Attack || (squad.TargetSquadId >= 0 && !Flanking(world, squad)))
                 {
                     commands.Add(new SquadOrderCommand
                     {
@@ -92,6 +111,141 @@ public sealed class BattleAi
         }
 
         return commands;
+    }
+
+    /// <summary>
+    /// Riders do not spend themselves on a shield wall's face. A mounted melee squad that is not yet locked in a fight
+    /// and has no enemy horse near looks for an enemy squad pinned by friendly foot, rides wide round its open side to a
+    /// point behind its line, and only then charges it, so the blow lands on its flank or back. Returns null when the
+    /// squad should fight as usual or already has the order it needs.
+    /// </summary>
+    private SimCommand? FlankOrder(BattleWorld world, Squad squad, int tick)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        if ((unit.Traits & UnitTraits.Mounted) == 0 || unit.Stats.IsRanged)
+        {
+            return null;
+        }
+
+        if (EnemyWithin(world, squad.Anchor, MeleeLockRadiusSquared) || EnemyHorseWithin(world, squad.Anchor))
+        {
+            return null;
+        }
+
+        Squad? pinned = PinnedEnemy(world, squad);
+        if (pinned is null)
+        {
+            return null;
+        }
+
+        FixVec2 facing = FixVec2.FromAngle(pinned.Facing);
+        FixVec2 from = squad.Anchor - pinned.Anchor;
+        Fix64 along = FixVec2.Dot(from, facing);
+        if (along < -FlankBehind || (along.Sign < 0 && from.LengthSquared <= FlankStrikeSquared))
+        {
+            if (squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == pinned.Id)
+            {
+                return null;
+            }
+
+            return new SquadOrderCommand
+            {
+                Tick = tick,
+                PlayerId = _playerId,
+                Sequence = _sequence++,
+                SquadId = squad.Id,
+                Order = SquadOrderKind.Attack,
+                TargetSquadId = pinned.Id,
+            };
+        }
+
+        // Swing round the side the riders are already on, wide of the pinned squad's line.
+        FixVec2 right = new(-facing.Y, facing.X);
+        Fix64 across = FixVec2.Dot(from, right);
+        int halfWidth = (pinned.Width + 1) / 2;
+        Fix64 wide = Fix64.FromInt(halfWidth) + FlankClearance;
+        FixVec2 wing = pinned.Anchor + right * (across.Sign >= 0 ? wide : -wide) - facing * FlankBehind;
+        wing = new FixVec2(
+            Fix64.Clamp(wing.X, Fix64.One, Fix64.FromInt(world.FieldSize - 1)),
+            Fix64.Clamp(wing.Y, Fix64.One, Fix64.FromInt(world.FieldSize - 1)));
+        if (squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, wing) <= WingDriftSquared)
+        {
+            return null;
+        }
+
+        return new SquadOrderCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            SquadId = squad.Id,
+            Order = SquadOrderKind.MoveTo,
+            TargetPosition = wing,
+        };
+    }
+
+    /// <summary>True while the squad's explicit target is still a squad worth flanking; otherwise it goes back to the nearest enemy.</summary>
+    private static bool Flanking(BattleWorld world, Squad squad)
+    {
+        Squad target = world.Squads[squad.TargetSquadId];
+        return target.IsFighting;
+    }
+
+    /// <summary>The nearest enemy squad still fighting with a friendly foot squad on its face, within riding range.</summary>
+    private Squad? PinnedEnemy(BattleWorld world, Squad riders)
+    {
+        Squad? best = null;
+        Fix64 bestDistance = FlankSearchSquared;
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side == _side || !enemy.IsFighting)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(enemy.Anchor, riders.Anchor);
+            if (d >= bestDistance)
+            {
+                continue;
+            }
+
+            bool pinned = false;
+            foreach (Squad friend in world.Squads)
+            {
+                if (friend.Side != _side || !friend.IsFighting || (world.UnitTypeOf(friend).Traits & UnitTraits.Mounted) != 0)
+                {
+                    continue;
+                }
+
+                if (FixVec2.DistanceSquared(friend.Anchor, enemy.Anchor) <= PinRadiusSquared)
+                {
+                    pinned = true;
+                    break;
+                }
+            }
+
+            if (pinned)
+            {
+                best = enemy;
+                bestDistance = d;
+            }
+        }
+
+        return best;
+    }
+
+    private bool EnemyHorseWithin(BattleWorld world, FixVec2 position)
+    {
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side != _side && enemy.IsFighting && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) != 0
+                && FixVec2.DistanceSquared(enemy.Anchor, position) <= HorseThreatSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private GeneralInputCommand GeneralInput(BattleWorld world, General general, int tick)
