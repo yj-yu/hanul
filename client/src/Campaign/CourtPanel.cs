@@ -136,10 +136,10 @@ public partial class CourtPanel : Panel
         _title.ClipText = true;
         AddChild(_title);
 
-        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - 7 * 38, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - 8 * 38, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
-        foreach (string name in new[] { "궁정", "유랑객", "포로", "용병", "가문", "보물고", "외교" })
+        foreach (string name in new[] { "궁정", "유랑객", "포로", "용병", "가문", "보물고", "외교", "임무" })
         {
             var tab = new Label { Text = name, CustomMinimumSize = new Vector2(36, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             Widgets.Style(tab, TextStyle.Small);
@@ -169,7 +169,7 @@ public partial class CourtPanel : Panel
             return;
         }
 
-        // Tab order follows the Tab key: court, drifters, prisoners, mercenaries, house, treasury, diplomacy.
+        // Tab order follows the Tab key: court, drifters, prisoners, mercenaries, house, treasury, diplomacy, missions.
         int active = (int)_page;
         for (int i = 0; i < _tabs.GetChildCount(); i++)
         {
