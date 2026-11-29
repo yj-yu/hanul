@@ -292,7 +292,7 @@ public sealed class BattleWalls
 
             case SiegeEngineKind.Tower when art.FrameCount("tower") >= 2:
                 canvas.DrawRect(new Rect2(x - 28, y + 12, 56, 6), Shadow);
-                art.DrawStanding(canvas, "tower", engine.State == SiegeEngineState.Docked ? 1 : 0, new Vector2(x, y + 18), Colors.White);
+                art.DrawStanding(canvas, "tower", engine.State == SiegeEngineState.Docked ? 1 : 0, new Vector2(x + 4, y + 18), Colors.White);
                 break;
 
             case SiegeEngineKind.Ladder when art.FrameCount("ladder") >= 1:

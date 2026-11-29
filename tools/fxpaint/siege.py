@@ -103,32 +103,40 @@ def ram(swing: int) -> Image.Image:
     """A hide-roofed shed on four wheels, 56x34, the iron-capped beam slung under the roof."""
     rng = random.Random(3)
     img = new(64, 34)
-    # frame posts and the beam
-    box(img, 8, 14, 3, 13, OAK_DARK)
-    box(img, 46, 14, 3, 13, OAK_DARK)
-    beam_x = 6 + swing
-    box(img, beam_x, 18, 46, 5, OAK)
-    box(img, beam_x, 18, 46, 1, OAK_LIGHT)
-    box(img, beam_x, 22, 46, 1, OAK_DARK)
-    # the ram's head: an iron cap shaped like a beast's brow
-    box(img, beam_x + 46, 16, 6, 9, IRON)
-    box(img, beam_x + 46, 16, 6, 1, IRON_LIGHT)
-    px(img, beam_x + 50, 18, IRON_LIGHT)
-    # ropes from the roof
+    # open frame: corner posts under the roof, the dark space between them
+    box(img, 8, 12, 42, 12, (52, 40, 30))
+    box(img, 6, 11, 3, 15, OAK_DARK)
+    box(img, 49, 11, 3, 15, OAK_DARK)
+    box(img, 7, 11, 1, 15, OAK)
+    # ropes from the ridge to the beam, leaning with the swing
     for rx in (20, 36):
-        for ry in range(12, 18):
-            px(img, rx + swing // 2, ry, ROPE)
-    # roof: two slopes of hide on rafters
-    for row in range(10):
-        inset = max(0, 6 - row)
-        hide_panel(img, 4 + inset, 2 + row, 50 - 2 * inset, 1)
-    hide_panel(img, 4, 8, 50, 6)
-    box(img, 10, 2, 38, 1, HIDE_LIGHT)
-    for sx in range(8, 52, 8):
-        box(img, sx, 4, 1, 10, HIDE_DARK)
-    # skirt boards and the wheels
-    planks(img, 4, 14, 3, 12, rng, vertical=True)
-    planks(img, 50, 14, 3, 12, rng, vertical=True)
+        for ry in range(11, 17):
+            px(img, rx + (swing * (ry - 11)) // 10, ry, ROPE)
+    # the beam: a whole trunk with lit top, shaded belly and bark knots, hung clear below the eaves
+    beam_x = 4 + swing
+    box(img, beam_x, 16, 48, 5, OAK)
+    box(img, beam_x, 16, 48, 1, OAK_LIGHT)
+    box(img, beam_x, 20, 48, 1, OAK_DARK)
+    for kx in range(beam_x + 5, beam_x + 46, 9):
+        px(img, kx, 18, OAK_DARK)
+    # the ram's head: an iron cap with a brow and a lit edge
+    box(img, beam_x + 48, 14, 6, 9, IRON)
+    box(img, beam_x + 48, 14, 6, 1, IRON_LIGHT)
+    box(img, beam_x + 53, 15, 1, 7, IRON_LIGHT)
+    px(img, beam_x + 50, 16, IRON_LIGHT)
+    iron_band(img, beam_x + 44, 16, 3)
+    # roof: a ridged hide gable, lit on the near slope and shaded under the eaves
+    for row in range(9):
+        inset = max(0, 7 - row)
+        for xx in range(3 + inset, 55 - inset):
+            px(img, xx, 2 + row, HIDE_LIGHT if row < 3 else HIDE)
+    box(img, 3, 10, 52, 1, HIDE_DARK)
+    for sx in range(9, 52, 7):
+        for yy in range(4, 10):
+            px(img, sx, yy, HIDE_DARK)
+    box(img, 10, 2, 38, 1, OAK_DARK)
+    # chassis and the wheels
+    box(img, 4, 25, 50, 2, OAK_DARK)
     iron_band(img, 4, 24, 50)
     for wx in (12, 44):
         wheel(img, wx, 28, 4)
@@ -138,7 +146,7 @@ def ram(swing: int) -> Image.Image:
 def tower(docked: bool) -> Image.Image:
     """A plank tower three tiles across with hide-hung storeys, crenels, wheels, and its bridge up or let down."""
     rng = random.Random(5)
-    img = new(104, 100)
+    img = new(112, 100)
     cx = 52
     left, right = cx - 22, cx + 22
     top = 8
@@ -158,9 +166,10 @@ def tower(docked: bool) -> Image.Image:
     box(img, right - 1, top - 2, 3, 86, OAK_DARK)
     # bridge
     if docked:
-        box(img, right + 2, top + 6, 28, 5, OAK)
-        box(img, right + 2, top + 6, 28, 1, OAK_LIGHT)
-        for bx in range(right + 5, right + 30, 5):
+        box(img, right + 2, top + 6, 30, 5, OAK)
+        box(img, right + 2, top + 6, 30, 1, OAK_LIGHT)
+        box(img, right + 2, top + 10, 30, 1, OAK_DARK)
+        for bx in range(right + 5, right + 32, 5):
             px(img, bx, top + 8, OAK_DARK)
         for k in range(6):
             px(img, right + 2 + k * 4, top + 5 - k // 2, ROPE)
