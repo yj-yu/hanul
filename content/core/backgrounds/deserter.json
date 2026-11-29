@@ -1,0 +1,14 @@
+{
+  "id": "core:background/deserter",
+  "names": {
+    "ko": "탈영병",
+    "en": "Deserter"
+  },
+  "description": {
+    "ko": "군영에서 도망친 병사. 싸게 오지만 쉽게 마음을 주지 않는다.",
+    "en": "A soldier who ran from the camp; comes cheap but gives trust slowly."
+  },
+  "growth": "command",
+  "feePercent": -30,
+  "loyalty": -10
+}

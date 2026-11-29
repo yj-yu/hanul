@@ -5,7 +5,7 @@ namespace Hanul.SpriteGen;
 /// <summary>Maps role characters to colours for one culture or people: its palette and skin, plus fixed metal and wood tones.</summary>
 public sealed class SpritePalette
 {
-    private const string Roles = ".ksSbBdcChHmMwWleoOLREp";
+    private const string Roles = ".ksSbBdcChHmMwWleoOLREpuUnNgyY";
     private readonly Dictionary<char, Rgba> _colors = new();
 
     private SpritePalette()
@@ -64,6 +64,18 @@ public sealed class SpritePalette
         p._colors['O'] = coat.Body.Shade(-0.3);
         p._colors['L'] = baseColor.Shade(-0.3);
         p._colors['R'] = baseColor;
+
+        // Townsfolk roles: undyed linen, hair (the culture's dark warmed towards brown), grey hair, straw.
+        Rgba linen = new(226, 214, 186, 255);
+        p._colors['u'] = linen;
+        p._colors['U'] = linen.Shade(-0.22);
+        Rgba hair = Rgba.Mix(dark, new Rgba(66, 44, 34, 255), 0.6);
+        p._colors['n'] = hair;
+        p._colors['N'] = hair.Shade(0.35);
+        p._colors['g'] = new Rgba(206, 204, 200, 255);
+        Rgba straw = new(214, 182, 104, 255);
+        p._colors['y'] = straw;
+        p._colors['Y'] = straw.Shade(-0.25);
         return p;
     }
 

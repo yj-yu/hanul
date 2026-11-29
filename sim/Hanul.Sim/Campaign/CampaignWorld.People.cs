@@ -252,6 +252,8 @@ public sealed partial class CampaignWorld
                 Forge(ware, drifter);
             }
         }
+
+        AssignDrifterBackgrounds();
     }
 
     /// <summary>A ruler and perhaps a family, a general for every army, a governor for every region but the seat, and four courtiers.</summary>

@@ -15,12 +15,19 @@ public sealed class UnitSprites
     private readonly Dictionary<string, ImageTexture> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths;
 
-    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths)
+    private readonly Dictionary<string, string> _folkPaths;
+
+    private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks, Dictionary<string, string> folkPaths)
     {
         FrameSize = frameSize;
         Frames = frames;
         _paths = paths;
+        FolkLooks = folkLooks;
+        _folkPaths = folkPaths;
     }
+
+    /// <summary>Townsfolk outfits, one row each in every culture's folk sheet.</summary>
+    public IReadOnlyList<FolkLookInfo> FolkLooks { get; }
 
     public int FrameSize { get; }
 
@@ -44,12 +51,49 @@ public sealed class UnitSprites
             paths[sheet.Name] = sheet.Value.GetString() ?? string.Empty;
         }
 
-        return new UnitSprites(frameSize, frames, paths);
+        var looks = new List<FolkLookInfo>();
+        var folkPaths = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (rootElement.TryGetProperty("folk", out JsonElement folk))
+        {
+            foreach (JsonElement look in folk.GetProperty("looks").EnumerateArray())
+            {
+                looks.Add(new FolkLookInfo(look.GetProperty("id").GetString() ?? string.Empty, look.GetProperty("sex").GetString() ?? "any"));
+            }
+
+            foreach (JsonProperty sheet in folk.GetProperty("sheets").EnumerateObject())
+            {
+                folkPaths["folk:" + sheet.Name] = sheet.Value.GetString() ?? string.Empty;
+            }
+        }
+
+        return new UnitSprites(frameSize, frames, paths, looks.ToArray(), folkPaths);
     }
 
     public ImageTexture? ForUnit(ContentId unit) => Sheet(unit.Value);
 
     public ImageTexture? ForGeneral(ContentId culture) => Sheet(culture.Value + "#general");
+
+    /// <summary>A culture's townsfolk sheet: one row per look in <see cref="FolkLooks"/>, the unit frames per row.</summary>
+    public ImageTexture? ForFolk(ContentId culture) => Sheet("folk:" + culture.Value);
+
+    /// <summary>Index of a look for a townsperson of the given sex, picked steadily from a number such as their id.</summary>
+    public int FolkLookFor(bool female, int pick)
+    {
+        string wanted = female ? "female" : "male";
+        var fits = new List<int>();
+        for (int i = 0; i < FolkLooks.Count; i++)
+        {
+            if (FolkLooks[i].Sex == wanted || FolkLooks[i].Sex == "any")
+            {
+                fits.Add(i);
+            }
+        }
+
+        return fits.Count == 0 ? -1 : fits[(int)((uint)pick % (uint)fits.Count)];
+    }
+
+    /// <summary>Source rectangle of one frame of one look inside a folk sheet.</summary>
+    public Rect2 FolkRect(int look, int frame) => new(frame * FrameSize, look * FrameSize, FrameSize, FrameSize);
 
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
@@ -61,7 +105,7 @@ public sealed class UnitSprites
             return cached;
         }
 
-        if (!_paths.TryGetValue(key, out string? relative))
+        if (!_paths.TryGetValue(key, out string? relative) && !_folkPaths.TryGetValue(key, out relative))
         {
             return null;
         }
@@ -80,3 +124,6 @@ public sealed class UnitSprites
         return texture;
     }
 }
+
+/// <summary>A townsfolk outfit as the atlas lists it: its id and who wears it (male, female or any).</summary>
+public readonly record struct FolkLookInfo(string Id, string Sex);
