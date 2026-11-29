@@ -24,7 +24,7 @@ CX = 31.5  # the vertical axis; x mirrors to B - 1 - x
 # the jaw is drawn for the turn (see face_edges): a long clean line on the near side down to a chin that has moved
 # with the features, and a short steep curve on the far side.
 R = 13.5
-THETA = math.radians(20)
+THETA = math.radians(14)
 TURN_FULL, TURN_NONE = 48, 54
 
 
@@ -438,7 +438,7 @@ def pair(rows: list[str], x0: int, y0: int) -> Canvas:
     centre = x0 + (w - 1) / 2 - CX
     near = at(centre, y0) - (w - 1) // 2
     g.put(near, y0, rows)
-    trim = 3  # the far feature is foreshortened by the turn
+    trim = 2  # the far feature is foreshortened by the turn
     far_rows = [r[::-1][:-trim] for r in rows]
     fw = w - trim
     far = at(-centre, y0) - (fw - 1) // 2
@@ -455,8 +455,8 @@ def lashes() -> Canvas:
     g = Canvas()
     near = at(EYE_X + 3.5 - CX) - 3
     g.put(near - 3, EYE_Y - 1, ["l..", ".l."])
-    far = at(CX - EYE_X - 3.5, EYE_Y) - 2  # as pair() places the far eye, five columns wide
-    g.put(far + 3, EYE_Y - 1, ["..l", ".l."])
+    far = at(CX - EYE_X - 3.5, EYE_Y) - 2  # as pair() places the far eye, six columns wide
+    g.put(far + 4, EYE_Y - 1, ["..l", ".l."])
     return g
 
 
@@ -486,7 +486,15 @@ BROWS_F = {
 
 
 def brow(rows: list[str]) -> Canvas:
-    return pair(rows, BROW_X, BROW_Y)
+    # brows lie on the brow ridge, so they turn point by point like the forehead: the near brow stretches a little,
+    # the far one shortens and moves with the far eye
+    front = Canvas().put(BROW_X, BROW_Y, rows, mirror=True)
+    g = turned_dots(front)
+    for y in range(H):
+        for x in range(1, B - 1):
+            if g.get(x, y) == "." and g.get(x - 1, y) != "." and g.get(x + 1, y) != ".":
+                g.set(x, y, g.get(x - 1, y))
+    return g
 
 
 # ------------------------------------------------------------------------------------------------ nose and mouth
@@ -773,8 +781,8 @@ def hair(style: str) -> tuple[Canvas, Canvas]:
         front.fill(lambda x, y: abs(dx(x)) <= 3.5 - max(0, 4 - y) * 0.5 and 1 <= y <= 18, "h")
         for y in range(2, 18, 3):
             front.set(32, y, "H")
-    # the hair turns a little with the head: the fringe and parting slide towards the far side, the crown stays
-    front = lean(front, 2.4)
+    # the hair turns with the head: the fringe and parting slide as far as the eyes and nose do, the outline stays
+    front = lean(front, R * math.sin(THETA))
     finish_hair(back, shine=False, rx=rx or 8)
     finish_hair(front, shine=rx > 0, rx=rx or 8)
     return back, front
