@@ -31,6 +31,31 @@ public static class CampaignBattles
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
         Terrain terrain = world.RegionData(battle.Region).Terrain;
+        if (world.ManorSiegeOf(battle) is ManorSiege siege && siege.Attacker == left.Id && world.ManorById(siege.Manor) is Manor manor)
+        {
+            // The assault on a manor whose ring is closed is fought at its walls, its garrison beside the army.
+            List<(ContentId Unit, int Count)> holders = Blocks(right);
+            holders.AddRange(world.GarrisonBlocks(manor, right.Culture));
+            ManorDefense d = siege.Defense;
+            var works = new SiegeWorks(
+                Thickness: d.StoneRing ? 3 : 2,
+                Towers: d.Towers,
+                GatePercent: d.Gates > 0 ? d.GateStrength : 150,
+                GateHalfWidth: d.GateStrength >= 150 ? 3 : 4);
+            return BattleSetup.ManorSiege(
+                world.Content,
+                seed,
+                left.Culture,
+                Blocks(left),
+                right.Culture,
+                holders,
+                works,
+                terrain,
+                world.GeneralStatsFor(left),
+                world.GeneralStatsFor(right),
+                WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
+        }
+
         return BattleSetup.FromArmies(
             world.Content,
             seed,
@@ -85,8 +110,9 @@ public static class CampaignBattles
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
         ulong seed = SeedFor(world.Seed, battle);
-        BattleSetup setup = Setup(world, battle, seed);
-        BattleOutcome outcome = Fight(setup, seed, maxTicks);
+        bool bLeft = AssaultFromB(world, battle);
+        BattleSetup setup = Setup(world, battle, seed, bLeft);
+        BattleOutcome outcome = Fight(setup, seed, maxTicks, bLeft);
         return ResultCommand(world, battle, outcome, playerId, sequence);
     }
 
@@ -103,10 +129,12 @@ public static class CampaignBattles
         int n = battles.Count;
         var setups = new BattleSetup[n];
         var seeds = new ulong[n];
+        var bLeft = new bool[n];
         for (int i = 0; i < n; i++)
         {
             seeds[i] = SeedFor(world.Seed, battles[i]);
-            setups[i] = Setup(world, battles[i], seeds[i]);
+            bLeft[i] = AssaultFromB(world, battles[i]);
+            setups[i] = Setup(world, battles[i], seeds[i], bLeft[i]);
         }
 
         var outcomes = new BattleOutcome[n];
@@ -114,12 +142,12 @@ public static class CampaignBattles
         {
             for (int i = 0; i < n; i++)
             {
-                outcomes[i] = Fight(setups[i], seeds[i], maxTicks);
+                outcomes[i] = Fight(setups[i], seeds[i], maxTicks, bLeft[i]);
             }
         }
         else
         {
-            Parallel.For(0, n, i => outcomes[i] = Fight(setups[i], seeds[i], maxTicks));
+            Parallel.For(0, n, i => outcomes[i] = Fight(setups[i], seeds[i], maxTicks, bLeft[i]));
         }
 
         var commands = new BattleResultCommand[n];
@@ -131,7 +159,18 @@ public static class CampaignBattles
         return commands;
     }
 
-    private static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
+    /// <summary>
+    /// Whether a battle fought without a player should put army B on the left: only when B is assaulting a manor whose
+    /// ring is closed, since the besiegers always come from the left. Every other battle keeps A on the left.
+    /// </summary>
+    public static bool AssaultFromB(CampaignWorld world, PendingBattle battle)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battle);
+        return world.ManorSiegeOf(battle) is ManorSiege siege && siege.Attacker == battle.ArmyB;
+    }
+
+    private static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks, bool armyBOnLeft)
     {
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
@@ -149,7 +188,7 @@ public static class CampaignBattles
             simulation.Advance();
         }
 
-        return Outcome(field, setup.Armies[0].Squads.Count);
+        return Outcome(field, setup.Armies[0].Squads.Count, armyBOnLeft);
     }
 
     private static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
@@ -163,7 +202,7 @@ public static class CampaignBattles
         SurvivorsB = outcome.SurvivorsB,
     };
 
-    private static List<(ContentId Unit, int Count)> Blocks(Army army)
+    internal static List<(ContentId Unit, int Count)> Blocks(Army army)
     {
         var blocks = new List<(ContentId, int)>(army.Squads.Count);
         for (int i = 0; i < army.Squads.Count; i++)

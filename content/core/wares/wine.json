@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/wine",
+  "names": {
+    "ko": "막걸리",
+    "en": "Rice wine"
+  },
+  "description": {
+    "ko": "양조장에서 빚은 술. 주막에서 백성을 달랜다.",
+    "en": "Brewed in the brewery; the tavern soothes the people with it."
+  },
+  "kind": "drink",
+  "value": 5
+}

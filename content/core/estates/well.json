@@ -1,0 +1,27 @@
+{
+  "id": "core:estate/well",
+  "names": {
+    "ko": "우물",
+    "en": "Well"
+  },
+  "description": {
+    "ko": "맑은 우물. 마을이 조금 살 만해진다.",
+    "en": "A clear well; the village is a little better to live in."
+  },
+  "category": "civic",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 4,
+  "wares": [
+    {
+      "ware": "core:ware/stone",
+      "amount": 2
+    }
+  ],
+  "days": 1,
+  "happiness": 1,
+  "steward": 6,
+  "art": "well"
+}

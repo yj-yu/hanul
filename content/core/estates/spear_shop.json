@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/spear_shop",
+  "names": {
+    "ko": "창 공방",
+    "en": "Spear shop"
+  },
+  "description": {
+    "ko": "나무를 깎아 창을 만든다.",
+    "en": "Turns timber into spears."
+  },
+  "category": "military",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 20,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "steward": 10,
+  "recipe": {
+    "days": 2,
+    "inputs": [
+      {
+        "ware": "core:ware/wood",
+        "amount": 3
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/spears",
+        "amount": 1
+      }
+    ]
+  },
+  "art": "spear_shop"
+}

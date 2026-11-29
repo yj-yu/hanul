@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/orchard",
+  "names": {
+    "ko": "과수원",
+    "en": "Orchard"
+  },
+  "description": {
+    "ko": "감과 배를 기른다. 손이 적게 든다.",
+    "en": "Persimmons and pears; little labour needed."
+  },
+  "category": "food",
+  "size": [
+    3,
+    3
+  ],
+  "silver": 12,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 4
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "seasonal": true,
+  "terrainBonus": [
+    "hills",
+    "river"
+  ],
+  "steward": 1,
+  "recipe": {
+    "days": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/fruit",
+        "amount": 5
+      }
+    ]
+  },
+  "art": "orchard"
+}

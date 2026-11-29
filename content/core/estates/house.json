@@ -1,0 +1,27 @@
+{
+  "id": "core:estate/house",
+  "names": {
+    "ko": "초가집",
+    "en": "Thatched house"
+  },
+  "description": {
+    "ko": "백성 여섯이 사는 초가.",
+    "en": "A thatched home for six."
+  },
+  "category": "housing",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 8,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    }
+  ],
+  "days": 2,
+  "housing": 6,
+  "steward": 1,
+  "art": "house"
+}

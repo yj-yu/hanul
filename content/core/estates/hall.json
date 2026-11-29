@@ -1,0 +1,26 @@
+{
+  "id": "core:estate/hall",
+  "names": {
+    "ko": "장원 본채",
+    "en": "Manor hall"
+  },
+  "description": {
+    "ko": "영주의 집이자 장원의 심장. 곳간과 헛간이 조금 딸려 있다.",
+    "en": "The lord's house and the heart of the manor, with a little storage of its own."
+  },
+  "category": "hall",
+  "size": [
+    4,
+    3
+  ],
+  "silver": 0,
+  "days": 1,
+  "unique": true,
+  "housing": 4,
+  "storeFood": 40,
+  "storeGoods": 60,
+  "storeArms": 20,
+  "garrison": 5,
+  "steward": 0,
+  "art": "hall"
+}

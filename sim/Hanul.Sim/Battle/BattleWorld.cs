@@ -154,7 +154,7 @@ public sealed class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
-        _gateHp = _field.Count(Ground.Gate) > 0 ? GateMaxHp : 0;
+        _gateHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
         IsSiege = _field.HasWalls;
         for (int x = 0; x < _fieldSize && IsSiege; x++)
         {

@@ -1,0 +1,28 @@
+{
+  "id": "core:estate/gate",
+  "names": {
+    "ko": "나무 성문",
+    "en": "Wooden gate"
+  },
+  "description": {
+    "ko": "성벽 고리에 내는 문. 공성 때 적이 부순다.",
+    "en": "A gate in the ring; besiegers will batter it."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 5,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    }
+  ],
+  "days": 2,
+  "defense": "gate",
+  "strength": 100,
+  "steward": 0,
+  "art": "gate"
+}

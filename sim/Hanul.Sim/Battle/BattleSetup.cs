@@ -75,6 +75,9 @@ public sealed class BattleSetup
     /// <summary>The sky over the battle; clear unless the setup was given one.</summary>
     public BattleWeather Weather { get; }
 
+    /// <summary>Strength of the town gate when the field has one; a town gate's <see cref="BattleWorld.GateMaxHp"/> unless a manor's gatehouse says otherwise.</summary>
+    public int? GateHp { get; init; }
+
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
@@ -241,6 +244,77 @@ public sealed class BattleSetup
     }
 
     /// <summary>Places blocks by role where the standard army puts them; a second block of a role stands beside the first.</summary>
+    /// <summary>
+    /// An assault on a lord's manor: the besiegers (left) as in a field battle, the holders (right) behind a wall built
+    /// from the manor's own ring: thicker of stone, towers where it has them, a gate as strong as its gatehouse. The
+    /// holders' archers stand on the wall, the rest behind it, the manor's garrison after the army's own squads.
+    /// </summary>
+    public static BattleSetup ManorSiege(
+        ContentDatabase content,
+        ulong seed,
+        ContentId besiegerCulture,
+        IReadOnlyList<(ContentId Unit, int Count)> besiegers,
+        ContentId holderCulture,
+        IReadOnlyList<(ContentId Unit, int Count)> holders,
+        SiegeWorks works,
+        Terrain? terrain = null,
+        GeneralStats? besiegerGeneral = null,
+        GeneralStats? holderGeneral = null,
+        BattleWeather weather = BattleWeather.Clear)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(besiegers);
+        ArgumentNullException.ThrowIfNull(holders);
+        ArgumentNullException.ThrowIfNull(works);
+        var generals = new[]
+        {
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, besiegerGeneral ?? GeneralStatsOf(content, besiegerCulture)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(SiegeWallX + works.Thickness + 12, 100), Fix64.Pi, holderGeneral ?? GeneralStatsOf(content, holderCulture)),
+        };
+        Battlefield field = Battlefield.WithWorks(FieldFor(seed, terrain) ?? Battlefield.Flat(200), SiegeWallX, works.GateHalfWidth, works.Thickness, works.Towers);
+        return new BattleSetup(
+            content,
+            seed,
+            new ArmySetup(0, besiegerCulture, LayOut(content, besiegers, side: 0)),
+            new ArmySetup(1, holderCulture, LayOutHolders(content, holders, works.Thickness)),
+            generals,
+            field: field,
+            weather: weather)
+        {
+            GateHp = Math.Max(1, BattleWorld.GateMaxHp * Math.Max(10, works.GatePercent) / 100),
+        };
+    }
+
+    private static List<SquadSetup> LayOutHolders(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int thickness)
+    {
+        if (blocks.Count == 0)
+        {
+            throw new ArgumentException("An army needs at least one block.", nameof(blocks));
+        }
+
+        var squads = new List<SquadSetup>(blocks.Count);
+        int archers = 0;
+        int foot = 0;
+        foreach ((ContentId unitId, int count) in blocks)
+        {
+            if (count <= 0)
+            {
+                throw new ArgumentException($"Block of {unitId} has no soldiers.", nameof(blocks));
+            }
+
+            UnitType unit = content.GetUnit(unitId);
+            (int x, int y) = unit.Role switch
+            {
+                UnitRole.Archer or UnitRole.Skirmisher => (SiegeWallX + (thickness - 1) / 2, (archers++ % 2 == 0 ? 82 : 118) - (archers - 1) / 2 * 10),
+                UnitRole.Cavalry or UnitRole.HeavyCavalry => (SiegeWallX + thickness + 20, 118),
+                _ => (SiegeWallX + thickness + 6 + (foot / 3) * 6, 78 + (foot++ % 3) * 22),
+            };
+            squads.Add(new SquadSetup(unitId, count, FixVec2.FromInts(x, y), Fix64.Pi));
+        }
+
+        return squads;
+    }
+
     private static List<SquadSetup> LayOut(ContentDatabase content, IReadOnlyList<(ContentId Unit, int Count)> blocks, int side)
     {
         if (blocks.Count == 0)
@@ -275,3 +349,6 @@ public sealed class BattleSetup
         return squads;
     }
 }
+
+/// <summary>What a manor's ring of walls brings to the field of a siege: how thick the wall is, its towers, and its gate.</summary>
+public sealed record SiegeWorks(int Thickness, int Towers, int GatePercent, int GateHalfWidth);

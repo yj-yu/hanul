@@ -1,0 +1,30 @@
+{
+  "id": "core:estate/stone_tower",
+  "names": {
+    "ko": "돌 망루",
+    "en": "Stone tower"
+  },
+  "description": {
+    "ko": "돌로 쌓은 높은 망루.",
+    "en": "A tall tower of stone."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 15,
+  "wares": [
+    {
+      "ware": "core:ware/stone",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "defense": "tower",
+  "strength": 2,
+  "stone": true,
+  "minDevelopment": 2,
+  "steward": 0,
+  "art": "stone_tower"
+}

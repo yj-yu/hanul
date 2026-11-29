@@ -1,0 +1,32 @@
+{
+  "id": "core:estate/barracks",
+  "names": {
+    "ko": "병영",
+    "en": "Barracks"
+  },
+  "description": {
+    "ko": "병사 스물을 묵히고 날마다 조련한다.",
+    "en": "Quarters twenty soldiers and drills them daily."
+  },
+  "category": "military",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 40,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 14
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 6
+    }
+  ],
+  "days": 4,
+  "garrison": 20,
+  "drill": true,
+  "steward": 9,
+  "art": "barracks"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/ore",
+  "names": {
+    "ko": "철광석",
+    "en": "Iron ore"
+  },
+  "description": {
+    "ko": "광산에서 캐낸 광석.",
+    "en": "Dug from the mine."
+  },
+  "kind": "material",
+  "value": 4
+}

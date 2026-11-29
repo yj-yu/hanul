@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/bread",
+  "names": {
+    "ko": "떡",
+    "en": "Rice cakes"
+  },
+  "description": {
+    "ko": "떡집에서 찐 떡. 백성의 주식.",
+    "en": "Steamed at the cake house; the people's staple."
+  },
+  "kind": "food",
+  "value": 4
+}

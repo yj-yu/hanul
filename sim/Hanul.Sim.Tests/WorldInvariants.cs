@@ -11,10 +11,71 @@ namespace Hanul.Sim.Tests;
 /// </summary>
 internal static class WorldInvariants
 {
+    /// <summary>Manors: one per region, buildings on the grid without overlap, jobs and homes at standing buildings, no negative stores.</summary>
+    private static void CheckManors(CampaignWorld world)
+    {
+        var regions = new HashSet<int>();
+        foreach (Manor manor in world.Manors)
+        {
+            Assert.True(regions.Add(manor.Region), $"two manors in region {manor.Region}");
+            Assert.Same(manor, world.ManorAt(manor.Region));
+            Assert.All(manor.Stores, n => Assert.True(n >= 0, "a store holds a negative count"));
+            var seen = new HashSet<int>();
+            foreach (ManorBuilding b in manor.Buildings)
+            {
+                EstateDef def = world.EstateList[b.Estate];
+                Assert.True(b.X >= 0 && b.Y >= 0 && b.X + def.Width <= Manor.GridWidth && b.Y + def.Height <= Manor.GridHeight, $"{def.Id} off the grid");
+                for (int y = b.Y; y < b.Y + def.Height; y++)
+                {
+                    for (int x = b.X; x < b.X + def.Width; x++)
+                    {
+                        Assert.True(seen.Add(y * Manor.GridWidth + x), $"buildings overlap at {x},{y} in manor {manor.Id}");
+                    }
+                }
+            }
+
+            Assert.Single(manor.Buildings, b => world.EstateList[b.Estate].Category == EstateCategory.Hall);
+            var ids = new HashSet<int>();
+            foreach (Commoner c in manor.People)
+            {
+                Assert.True(ids.Add(c.Id), "a commoner id repeats");
+                Assert.True(c.Id < manor.NextCommoner);
+                if (c.Job == CommonerJob.Worker)
+                {
+                    ManorBuilding? work = manor.BuildingById(c.Work);
+                    Assert.True(work is not null && work.Standing && world.EstateList[work.Estate].Workers > 0, $"{c.GivenName} works nowhere");
+                }
+                else
+                {
+                    Assert.Equal(-1, c.Work);
+                }
+
+                if (c.Home >= 0)
+                {
+                    ManorBuilding? home = manor.BuildingById(c.Home);
+                    Assert.True(home is not null && home.Standing && world.EstateList[home.Estate].Housing > 0, $"{c.GivenName} lives nowhere");
+                }
+
+                Assert.True(c.Job == CommonerJob.Soldier || (c.Arms < 0 && !c.Armour), "only soldiers carry arms");
+            }
+
+            foreach (ManorBuilding b in manor.Buildings)
+            {
+                Assert.True(world.WorkersAt(manor, b.Id) <= world.EstateList[b.Estate].Workers, "too many hands at a building");
+            }
+
+            if (manor.Lord >= 0)
+            {
+                Assert.True(world.CharacterById(manor.Lord)!.IsAlive || manor.Kind != ManorKind.Holding, "a dead lord holds a holding");
+            }
+        }
+    }
+
     public static void Check(CampaignWorld world, int day)
     {
         CheckSea(world);
         CheckRealm(world);
+        CheckManors(world);
         Assert.True(world.TournamentHost < 0 || (world.TournamentHost < world.Factions.Count && world.TournamentDay >= 0), "a tournament is announced by nobody or for no day");
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
