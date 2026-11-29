@@ -1048,11 +1048,14 @@ def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: boo
 def pose(kind: str, female: bool) -> Canvas:
     g = Canvas()
     w = 3.3 if female else 4.0
+    ac = 17.0 if female else 19.5  # the middle of an arm, where the elbow bends
+    folded: list[tuple[int, int]] = []  # (side, elbow row): arms bent at the elbow, whose hanging part goes
     if kind == "rest":
         return g
     if kind == "crossed":
-        forearm(g, [(CX + 17, 70), (CX - 9, 66)], w, female)
-        forearm(g, [(CX - 17, 71), (CX + 9, 68)], w, female)
+        forearm(g, [(CX + ac, 69), (CX - 9, 66)], w, female)
+        forearm(g, [(CX - ac, 70), (CX + 9, 68)], w, female)
+        folded = [(-1, 70), (1, 69)]
     elif kind == "hilt":
         # a sword worn at the near hip: a wrapped grip, a gold guard and a lacquered scabbard, the hand on the grip
         def rod(x0, y0, x1, y1, r, paint):
@@ -1070,12 +1073,15 @@ def pose(kind: str, female: bool) -> Canvas:
             for x in range(int(CX - 13), int(CX - 6)):
                 if ((x - (CX - 9.5)) / 3.0) ** 2 + ((y - 68) / 1.6) ** 2 <= 1:
                     g.set(x, y, "g" if y < 68 else "G")
-        forearm(g, [(CX - 21, 60), (CX - 13, 62)], w, female)
+        forearm(g, [(CX - ac, 67), (CX - 13, 62)], w, female)
+        folded = [(-1, 67)]
     elif kind == "clasped":
-        forearm(g, [(CX - 15, 66), (CX - 2, 74)], w, female)
-        forearm(g, [(CX + 15, 66), (CX + 2, 74)], w, female)
+        forearm(g, [(CX - ac, 66), (CX - 2, 74)], w, female)
+        forearm(g, [(CX + ac, 66), (CX + 2, 74)], w, female)
+        folded = [(-1, 66), (1, 66)]
     elif kind == "heart":
-        forearm(g, [(CX - 16, 70), (CX - 3, 60)], w, female)
+        forearm(g, [(CX - ac, 69), (CX - 3, 60)], w, female)
+        folded = [(-1, 69)]
     else:
         raise ValueError(kind)
     # shade: the far half of each sleeve, the underside, and an outline in the dark of the cloth
@@ -1086,6 +1092,15 @@ def pose(kind: str, female: bool) -> Canvas:
             if g.get(x, y) == "s" and (g.get(x + 1, y) == "." or g.get(x, y + 1) == "."):
                 g.set(x, y, "S")
     g.outline("cCsSmMgG", "d")
+    # a bent arm no longer hangs: below the elbow the sleeve of the garb is painted back to the backdrop ("_"),
+    # with a dark hem where the upper arm ends
+    for side, elbow in folded:
+        for y in range(elbow + 2, H):
+            torso, inner, outer = body_hw(y, female)
+            for x in range(B):
+                d = dx(x) * side
+                if max(torso, inner) + 0.5 < d <= outer + 1.5 and g.get(x, y) == ".":
+                    g.set(x, y, "d" if y == elbow + 2 else "_")
     return g
 
 

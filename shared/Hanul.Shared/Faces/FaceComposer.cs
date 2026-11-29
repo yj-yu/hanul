@@ -329,6 +329,7 @@ public static class FaceComposer
         (int size, int height) = SizeOf(book, choice);
         var pixels = new Rgb?[size * height];
         Backdrop(pixels, size, height, choice);
+        var ground = (Rgb?[])pixels.Clone();
 
         Rgb[] pal = choice.Palette.Length >= 5 ? choice.Palette : new[] { new Rgb(120, 110, 100), new Rgb(200, 160, 80), new Rgb(140, 60, 50), new Rgb(40, 34, 40), new Rgb(230, 222, 210) };
         Rgb skin = choice.Skin;
@@ -415,6 +416,13 @@ public static class FaceComposer
                     int x = part.X + dx;
                     if (x < 0 || x >= size || row[dx] == '.')
                     {
+                        continue;
+                    }
+
+                    if (row[dx] == '_')
+                    {
+                        // painted back to the backdrop, as where a pose folds an arm away
+                        pixels[y * size + x] = ground[y * size + x];
                         continue;
                     }
 
