@@ -42,6 +42,10 @@ public partial class TownView : Node2D
     private bool _faceLeft;
     private float _walked;
     private bool _moving;
+    private Vector2? _walkTo;
+    private Placed? _pendingDoor;
+    private Npc? _pendingNpc;
+    private float _stuck;
     private Placed? _atDoor;
     private Npc? _nearNpc;
     private Label? _prompt;
@@ -102,7 +106,7 @@ public partial class TownView : Node2D
         Active = true;
         Visible = true;
         _inn!.Visible = false;
-        _footer!.Text = Loc.T("WASD/방향키 걷기 · 문 앞에서 E 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
+        _footer!.Text = Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }
@@ -141,6 +145,48 @@ public partial class TownView : Node2D
             default:
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Active || _run is null || InnOpen || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        {
+            return;
+        }
+
+        Vector2 at = GetLocalMousePosition();
+        if (at.X < 0 || at.Y < 0 || at.X >= Width || at.Y >= Height)
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        _pendingDoor = null;
+        _pendingNpc = null;
+        _stuck = 0;
+        foreach (Placed placed in _placed)
+        {
+            // A click on a building walks to its door and goes in; the gate and the signpost work the same way.
+            if (placed.Venue is not null && (placed.Solid.Grow(2).HasPoint(at) || placed.DoorZone.Grow(4).HasPoint(at) || new Rect2(placed.Position, placed.Piece.Source.Size).HasPoint(at)))
+            {
+                Rect2 zone = placed.DoorZone;
+                _walkTo = placed.Venue is "exit" or "wilds" ? zone.GetCenter() : new Vector2(zone.GetCenter().X, zone.End.Y - 3);
+                _pendingDoor = placed;
+                return;
+            }
+        }
+
+        foreach (Npc npc in _npcs)
+        {
+            if (npc.Id >= 0 && !npc.Indoors && npc.Position.DistanceTo(at) < 12)
+            {
+                _walkTo = npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 2);
+                _pendingNpc = npc;
+                return;
+            }
+        }
+
+        _walkTo = new Vector2(Mathf.Clamp(at.X, 2, Width - 1), Mathf.Clamp(at.Y, 20, Height - 16));
     }
 
     public override void _Process(double delta)
@@ -359,13 +405,34 @@ public partial class TownView : Node2D
             move.Y += 1;
         }
 
+        bool byKey = move != Vector2.Zero;
+        if (byKey)
+        {
+            _walkTo = null;
+            _pendingDoor = null;
+            _pendingNpc = null;
+        }
+        else if (_walkTo is { } goal)
+        {
+            Vector2 toGoal = goal - _hero;
+            if (toGoal.Length() < 2f)
+            {
+                Arrive();
+                _moving = false;
+                return;
+            }
+
+            move = toGoal;
+        }
+
         _moving = move != Vector2.Zero;
         if (!_moving)
         {
             return;
         }
 
-        move = move.Normalized() * HeroSpeed * delta;
+        Vector2 before = _hero;
+        move = move.Normalized() * Mathf.Min(HeroSpeed * delta, move.Length());
         if (move.X != 0)
         {
             _faceLeft = move.X < 0;
@@ -381,6 +448,18 @@ public partial class TownView : Node2D
         if (!Blocked(next))
         {
             _hero = next;
+        }
+
+        if (_walkTo is not null)
+        {
+            // A wall in the way: give up on the click after a moment instead of walking on the spot.
+            _stuck = _hero.DistanceTo(before) < 0.05f ? _stuck + delta : 0;
+            if (_stuck > 0.6f)
+            {
+                _walkTo = null;
+                _pendingDoor = null;
+                _pendingNpc = null;
+            }
         }
 
         _walked += move.Length();
@@ -542,6 +621,21 @@ public partial class TownView : Node2D
             _nameTag.Visible = !InnOpen;
             _nameTag.Text = who.Shown();
             _nameTag.Position = new Vector2(Mathf.Clamp(tagged.Position.X - 60, 0, Width - 120), tagged.Position.Y - SpriteSize - 2);
+        }
+    }
+
+    /// <summary>The click's goal is reached: go through the door or greet the person that was clicked.</summary>
+    private void Arrive()
+    {
+        Placed? door = _pendingDoor;
+        Npc? npc = _pendingNpc;
+        _walkTo = null;
+        _pendingDoor = null;
+        _pendingNpc = null;
+        UpdatePrompts();
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc))
+        {
+            Interact();
         }
     }
 
@@ -716,6 +810,12 @@ public partial class TownView : Node2D
         if (hero is not null)
         {
             order.Add((_hero.Y + 0.1f, () => DrawPerson(hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true)));
+        }
+
+        if (_walkTo is { } marker && !InnOpen)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            DrawArc(marker, pulse, 0, Mathf.Tau, 12, new Color(UiPalette.GoldHi, 0.8f), 1f);
         }
 
         if (hero is not null && _run.World.IsAsleep(hero))
