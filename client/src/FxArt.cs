@@ -49,6 +49,9 @@ public sealed class FxArt
     }
 
     /// <summary>How many frames an effect has, 0 when the sheet lacks it.</summary>
+    /// <summary>The size of an animation's first frame, or zero when the sheet lacks it.</summary>
+    public Vector2 FrameSize(string name) => _anims.TryGetValue(name, out var a) && a.Frames.Length > 0 ? a.Frames[0].Size : Vector2.Zero;
+
     public int FrameCount(string name) => _anims.TryGetValue(name, out var a) ? a.Frames.Length : 0;
 
     /// <summary>Seconds one play-through of an effect lasts.</summary>

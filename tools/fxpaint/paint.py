@@ -18,6 +18,7 @@ from PIL import Image
 
 import animals
 import ships
+import skills
 import weather
 import siege
 
@@ -258,6 +259,8 @@ def main() -> None:
     weather_sheet, weather_atlas = pack(weather.build())
     write(out, "weather", weather_sheet, weather_atlas)
     animal_sheet, animal_atlas = pack(animals.build())
+    skill_sheet, skill_atlas = pack(skills.build())
+    write(out, "skills", skill_sheet, skill_atlas)
     write(out, "animals", animal_sheet, animal_atlas)
     ship_anims, ship_info = ships.build()
     ship_sheet, ship_atlas = pack(ship_anims)

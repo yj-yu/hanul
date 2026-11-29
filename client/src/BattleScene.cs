@@ -224,6 +224,8 @@ public partial class BattleScene : Node2D
         _ground = GroundArt.Load();
         _fxArt = FxArt.Load();
         _fx.Art = _fxArt;
+        _fx.Skills = FxArt.Load("skills");
+        _fx.SideTint = side => _sideAccent.TryGetValue(side, out Color accent) ? accent : Colors.White;
         _walls.Engines = FxArt.Load("siege");
         _walls.Fx = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
@@ -679,6 +681,7 @@ public partial class BattleScene : Node2D
         view.Position = _camera.GetScreenCenterPosition() - view.Size / 2 - new Vector2(32, 32);
         view.Size += new Vector2(64, 64);
 
+        _fx.DrawSkills(this, ground: true);
         _drawOrder.Clear();
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         for (int i = 0; i < soldiers.Length; i++)

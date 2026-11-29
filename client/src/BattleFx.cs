@@ -68,6 +68,18 @@ public sealed class BattleFx
         public bool Flip;
     }
 
+    /// <summary>A general's skill going off: the kind's animation following the general, its glow in the culture's colour.</summary>
+    private struct SkillBurst
+    {
+        public string Name;
+        public int General;
+        public float Age;
+        public Color Tint;
+        public bool Ground;
+    }
+
+    private readonly List<SkillBurst> _skillBursts = new();
+
     private const int MaxEffects = 160;
     private readonly List<Effect> _effects = new(MaxEffects);
     private readonly List<Particle> _particles = new(MaxParticles);
@@ -150,6 +162,12 @@ public sealed class BattleFx
     /// <summary>The painted effects sheet; without it only the plain particles are drawn.</summary>
     public FxArt? Art { get; set; }
 
+    /// <summary>The painted skill effects sheet (fxpaint skills.py); without it a skill shows only its ring.</summary>
+    public FxArt? Skills { get; set; }
+
+    /// <summary>The colour a side's skill glows in (its culture's accent), white when unknown.</summary>
+    public Func<int, Color>? SideTint { get; set; }
+
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
     public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
 
@@ -183,6 +201,19 @@ public sealed class BattleFx
             }
 
             _particles[i] = p;
+        }
+
+        for (int i = _skillBursts.Count - 1; i >= 0; i--)
+        {
+            SkillBurst b = _skillBursts[i];
+            b.Age += dt;
+            if (Skills is null || b.Age >= Skills.Duration(b.Name))
+            {
+                _skillBursts.RemoveAt(i);
+                continue;
+            }
+
+            _skillBursts[i] = b;
         }
 
         for (int i = _effects.Count - 1; i >= 0; i--)
@@ -267,6 +298,7 @@ public sealed class BattleFx
             canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
         }
 
+        DrawSkills(canvas, ground: false);
         if (Art is not null)
         {
             for (int i = 0; i < _effects.Count; i++)
@@ -449,6 +481,7 @@ public sealed class BattleFx
                 {
                     Kick(g.Stats.Skills[k].Kind == GeneralSkillKind.Sweep ? 4f : 2f);
                     Burst(_gCurr[i], 10, blood: false);
+                    StartSkill(g.Stats.Skills[k].Kind, i, g.Side);
                 }
             }
 
@@ -684,6 +717,52 @@ public sealed class BattleFx
             }
 
             _engineStates[i] = engine.State;
+        }
+    }
+
+    private void StartSkill(GeneralSkillKind kind, int general, int side)
+    {
+        string name = "skill_" + kind.ToString().ToLowerInvariant();
+        if (Skills is null || Skills.FrameCount(name) == 0)
+        {
+            return;
+        }
+
+        _skillBursts.Add(new SkillBurst
+        {
+            Name = name,
+            General = general,
+            Tint = SideTint?.Invoke(side) ?? Colors.White,
+            Ground = kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
+        });
+    }
+
+    /// <summary>
+    /// Draws the skill effects: the ground ones (seal, dread wave, mist) before the soldiers so the soldiers stand on
+    /// them, the war fire and the whirlwind over everything (the fire see-through, so the general shows inside it).
+    /// The glow layer is tinted with the side's culture colour, brightened so even a dark accent glows.
+    /// </summary>
+    public void DrawSkills(CanvasItem canvas, bool ground)
+    {
+        if (Skills is null)
+        {
+            return;
+        }
+
+        foreach (SkillBurst b in _skillBursts)
+        {
+            if (b.Ground != ground || b.General >= _gCurr.Length)
+            {
+                continue;
+            }
+
+            Vector2 feet = _gCurr[b.General].Round();
+            Vector2 size = Skills.FrameSize(b.Name);
+            Vector2 at = b.Name == "skill_fervour" ? feet + new Vector2(0, 6) : feet + new Vector2(0, MathF.Round(size.Y / 2f));
+            int frame = Skills.FrameAt(b.Name, b.Age, loop: false);
+            Skills.DrawStanding(canvas, b.Name, frame, at, b.Name == "skill_fervour" ? new Color(1f, 1f, 1f, 0.7f) : Colors.White);
+            Color glow = b.Tint.Lightened(0.35f);
+            Skills.DrawStanding(canvas, b.Name + "_glow", frame, at, new Color(glow.R * 1.15f, glow.G * 1.15f, glow.B * 1.15f));
         }
     }
 
