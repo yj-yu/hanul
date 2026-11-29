@@ -389,3 +389,26 @@ UNTAMED = dict(
     music=(["bone whistle", "wind"], "free", ("바람 소리뿐", "Only the wind")),
     architecture=(("말뚝 울타리", "Stake fences"), ("나무껍질 지붕", "Bark roofs"), ("거친 혈", "A wild wellspring"), ("흩어진 개척촌", "Scattered frontier steadings")),
 )
+
+# Balance pass on top of each culture's flavour adjustments, measured by the battle sweep (2026-11-29).
+BALANCE = {
+    "dueok_fireisles_infantry": dict(hp=-30),
+    "dueok_fireisles_spear": dict(hp=-25),
+    "dueok_fireisles_archer": dict(hp=-30),
+    "dueok_fireisles_cavalry": dict(hp=-30),
+    "barga_clans_infantry": dict(hp=-10),
+    "barga_clans_cavalry": dict(hp=-70, attack=-2),
+    "dolme_deephold_infantry": dict(defense=-1, morale=-4),
+    "dolme_deephold_spear": dict(defense=-1),
+    "dolme_deephold_cavalry": dict(defense=-1),
+    "garam_thrones_cavalry": dict(hp=-15),
+    "moraeiri_pack_infantry": dict(hp=-10),
+    "seorihol_infantry": dict(morale=-4),
+    "seorihol_cavalry": dict(hp=-10),
+    "yeoubi_markets_infantry": dict(hp=15),
+    "yeoubi_markets_spear": dict(hp=10),
+    "yeoubi_markets_cavalry": dict(hp=15, defense=1),
+    "haein_tidecourt_infantry": dict(hp=10, morale=4),
+    "haein_tidecourt_spear": dict(hp=10, morale=4),
+    "black_sails_cavalry": dict(hp=10),
+}
