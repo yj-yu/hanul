@@ -14,6 +14,7 @@ internal static class WorldInvariants
     public static void Check(CampaignWorld world, int day)
     {
         CheckSea(world);
+        Assert.True(world.TournamentHost < 0 || (world.TournamentHost < world.Factions.Count && world.TournamentDay >= 0), "a tournament is announced by nobody or for no day");
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
         var fiefs = new Dictionary<int, int>();
@@ -22,6 +23,7 @@ internal static class WorldInvariants
             Character person = people[i];
             Assert.Equal(i, person.Id);
             Assert.True(person.House >= 0 && person.House < world.Houses.Count, $"{person.Name} belongs to no house");
+            Assert.True(!person.Has(BattleMark.Hardened) || CampaignWorld.ScarCount(person.Scars) >= CampaignWorld.HardenedScars, $"{person.Name} is hardened with fewer than two scars");
             Assert.Equal(person.Culture, world.Houses[person.House].Culture);
             Assert.True(person.Silver >= 0, $"{person.Name} owes silver");
             Assert.True(person.Merit >= 0, $"{person.Name} has negative merit");

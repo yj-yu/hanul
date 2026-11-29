@@ -491,6 +491,21 @@ public enum CampaignEventKind
 
     /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
     Pardoned,
+
+    /// <summary>CharacterA took a lasting wound (Value, a <see cref="People.Scar"/>) in the battle at the region.</summary>
+    Scarred,
+
+    /// <summary>CharacterA earned a battle mark (Value, a <see cref="People.BattleMark"/>) at the region.</summary>
+    MarkEarned,
+
+    /// <summary>Faction will hold a tournament at its seat (the region) on day Value for a purse of Amount silver.</summary>
+    TournamentAnnounced,
+
+    /// <summary>Faction held a tournament at the region: CharacterA won Amount silver over CharacterB among Value entrants.</summary>
+    TournamentHeld,
+
+    /// <summary>Faction called off its tournament at the region; its treasury or its ruler failed it.</summary>
+    TournamentCancelled,
 }
 
 /// <summary>Why a band's contract ended.</summary>
