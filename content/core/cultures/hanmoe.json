@@ -134,7 +134,34 @@
         "달나루",
         "얼음강"
       ]
-    }
+    },
+    "family": {
+      "parts": [
+        "솔",
+        "달",
+        "바위",
+        "범",
+        "매",
+        "곰",
+        "흰",
+        "가람",
+        "별",
+        "눌",
+        "재",
+        "구름",
+        "비",
+        "한"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "examples": [
+        "솔마루한",
+        "달아라결",
+        "범다온미르"
+      ]
+    },
+    "familyFirst": true,
+    "separator": ""
   },
   "units": [
     "core:unit/hanmoe_infantry",

@@ -1,0 +1,1563 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// The people of the campaign: each faction's court (ruler, generals, governors, courtiers and their families), the
+/// drifters waiting in taverns and the prisoners of war. The daily step ages them, moves their loyalty, lets couples
+/// have children and sends the disloyal away; battles make and break generals. Everything here is hashed and saved.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>Campaign days in a year when the calendar does not say: four seasons of 24 days.</summary>
+    public const int DefaultDaysPerYear = 96;
+
+    /// <summary>Silver each treasury opens with.</summary>
+    public const int StartingSilver = 500;
+
+    /// <summary>Days a refused recruiter or suitor waits before trying the same person again.</summary>
+    public const int RefusalDays = 10;
+
+    /// <summary>Below this loyalty a courtier may walk out any day.</summary>
+    public const int LeavingLoyalty = 25;
+
+    /// <summary>Children a couple can have.</summary>
+    public const int MaxChildren = 6;
+
+    /// <summary>One in this many days an unmarried court member looks for a spouse of their own.</summary>
+    public const int CourtshipOdds = 150;
+
+    /// <summary>Court members marry of their own accord between these ages; outside them only a proposal does.</summary>
+    public const int CourtshipMinAge = 18;
+
+    public const int CourtshipMaxAge = 50;
+
+    private static readonly int TraitCount = Enum.GetValues<CharacterTrait>().Length;
+
+    private readonly List<Character> _people = new();
+
+    /// <summary>Everyone who ever lived in this world, by id; the dead stay so chronicles can name them.</summary>
+    public IReadOnlyList<Character> People => _people;
+
+    /// <summary>Campaign days in a year: one turn of the calendar, or <see cref="DefaultDaysPerYear"/> without one.</summary>
+    public int DaysPerYear => _calendar is null || _calendar.YearDays <= 0 ? DefaultDaysPerYear : _calendar.YearDays;
+
+    public Character? CharacterById(int id) => id >= 0 && id < _people.Count ? _people[id] : null;
+
+    public int AgeOf(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return person.AgeAt(Day, DaysPerYear);
+    }
+
+    public Character? RulerOf(int faction) =>
+        faction >= 0 && faction < _factions.Length ? CharacterById(_factions[faction].Ruler) : null;
+
+    /// <summary>The region a person is in: with the army they lead, or where they stand; -1 only for a general whose army is gone.</summary>
+    public int LocationOf(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (person.Army >= 0)
+        {
+            Army? army = ArmyById(person.Army);
+            if (army is not null && army.IsAlive)
+            {
+                return RegionOf(army);
+            }
+        }
+
+        return person.Region;
+    }
+
+    public Character? GovernorOf(int region)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Governs == region)
+            {
+                return person;
+            }
+        }
+
+        return null;
+    }
+
+    public int OwnedRegions(int faction)
+    {
+        int count = 0;
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_regions[r].Owner == faction)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>The faction's seat: its culture's capital while it holds it, else its best-fed region, or -1 when it holds no ground.</summary>
+    public int CapitalOf(int faction)
+    {
+        if (faction < 0 || faction >= _factions.Length)
+        {
+            return -1;
+        }
+
+        ContentId culture = _factions[faction].Culture;
+        int best = -1;
+        int bestFood = -1;
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_regions[r].Owner != faction)
+            {
+                continue;
+            }
+
+            if (_regionData[r].Capital && _regionData[r].Culture == culture)
+            {
+                return r;
+            }
+
+            if (_regionData[r].Food > bestFood)
+            {
+                best = r;
+                bestFood = _regionData[r].Food;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Silver a drifter asks to enter service: more for ability and renown.</summary>
+    public static int RecruitCost(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return 40 + person.AbilitySum / 2 + person.Fame;
+    }
+
+    /// <summary>Percent chance a drifter takes the faction's offer: the ruler's charm and fame, the drifter's nature and how they feel about the ruler.</summary>
+    public int RecruitChance(int faction, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        Character? ruler = RulerOf(faction);
+        int chance = 35 + (ruler?.Charm ?? 20) / 2;
+        if (person.HasTrait(CharacterTrait.Greedy))
+        {
+            chance += 15;
+        }
+
+        if (person.HasTrait(CharacterTrait.Ambitious))
+        {
+            chance += OwnedRegions(faction) * 2 - 10;
+        }
+
+        if (person.HasTrait(CharacterTrait.Loyal))
+        {
+            chance -= 10;
+        }
+
+        if (ruler is not null)
+        {
+            chance += person.RelationWith(ruler.Id) / 2;
+            if (ruler.Fame > 60)
+            {
+                chance += 10;
+            }
+        }
+
+        return Math.Clamp(chance, 5, 95);
+    }
+
+    /// <summary>True while one of the faction's field armies rests in the region.</summary>
+    public bool FactionArmyAt(int region, int faction)
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && !army.Militia && army.Node == region && army.Faction == faction)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Battle numbers for the general of an army: the culture's archetype scaled by the person's valour (70 is the
+    /// archetype itself, each point one percent of hp and attack) and steadied by their command. An army nobody leads
+    /// fights with the plain archetype.
+    /// </summary>
+    public GeneralStats GeneralStatsFor(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
+        Character? general = CharacterById(army.General);
+        if (general is null || !general.IsAlive)
+        {
+            return stats;
+        }
+
+        int hp = stats.Hp * (30 + general.Valour) / 100;
+        int attack = stats.Attack * (30 + general.Valour) / 100;
+        int defense = stats.Defense + (general.Command - 50) / 10;
+        return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense) };
+    }
+
+    private static bool AdultPost(CharacterPost post) =>
+        post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler;
+
+    private bool ValidFaction(int faction) => faction >= 0 && faction < _factions.Length;
+
+    // ---------------------------------------------------------------- generation
+
+    private void CreatePeople(CampaignSetup setup)
+    {
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            GenerateCourt(f);
+        }
+
+        for (int i = 0; i < setup.Drifters; i++)
+        {
+            int region = Random.NextInt(_regionData.Length);
+            Culture culture = _content.GetCulture(_regionData[region].Culture);
+            Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region);
+            drifter.Fame = Random.NextInt(0, 15);
+        }
+    }
+
+    /// <summary>A ruler and perhaps a family, a general for every army, a governor for every region but the seat, and four courtiers.</summary>
+    private void GenerateCourt(int f)
+    {
+        Faction faction = _factions[f];
+        Culture culture = _content.GetCulture(faction.Culture);
+        int seat = CapitalOf(f);
+        if (seat < 0)
+        {
+            for (int i = 0; i < _armies.Count && seat < 0; i++)
+            {
+                if (_armies[i].Faction == f)
+                {
+                    seat = RegionOf(_armies[i]);
+                }
+            }
+        }
+
+        seat = Math.Max(0, seat);
+        faction.Silver = StartingSilver;
+
+        Character ruler = NewPerson(culture, f, Random.NextInt(35, 56), CharacterPost.Ruler, seat, bias: new[] { Ability.Command, Ability.Governance, Ability.Charm });
+        ruler.Loyalty = Character.MaxLoyalty;
+        ruler.Fame = 50;
+        faction.Ruler = ruler.Id;
+
+        if (Random.NextInt(4) < 3)
+        {
+            Sex sex = ruler.Sex == Sex.Male ? Sex.Female : Sex.Male;
+            Character spouse = NewPerson(culture, f, Random.NextInt(30, 52), CharacterPost.Courtier, seat, sex, new[] { Ability.Charm, Ability.Wisdom });
+            spouse.Loyalty = 90;
+            Marry(ruler, spouse);
+            int children = Random.NextInt(0, 4);
+            for (int c = 0; c < children; c++)
+            {
+                int age = Random.NextInt(0, 23);
+                NewChild(ruler, spouse, Day - age * DaysPerYear - Random.NextInt(DaysPerYear), f, seat);
+            }
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.Faction != f || !army.IsAlive || army.Militia || army.General >= 0)
+            {
+                continue;
+            }
+
+            Character general = NewPerson(culture, f, Random.NextInt(25, 51), CharacterPost.General, -1, bias: new[] { Ability.Valour, Ability.Command, Ability.Valour });
+            general.Army = army.Id;
+            army.General = general.Id;
+            general.Loyalty = Random.NextInt(60, 91);
+            general.Fame = Random.NextInt(10, 31);
+        }
+
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_regions[r].Owner != f || r == seat)
+            {
+                continue;
+            }
+
+            Character governor = NewPerson(culture, f, Random.NextInt(28, 58), CharacterPost.Governor, r, bias: new[] { Ability.Governance, Ability.Wisdom, Ability.Governance });
+            governor.Governs = r;
+            governor.Loyalty = Random.NextInt(55, 86);
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            var bias = new[] { (Ability)Random.NextInt(Character.AbilityCount), (Ability)Random.NextInt(Character.AbilityCount) };
+            Character courtier = NewPerson(culture, f, Random.NextInt(18, 45), CharacterPost.Courtier, seat, bias: bias);
+            courtier.Loyalty = Random.NextInt(50, 81);
+            courtier.Fame = Random.NextInt(0, 11);
+        }
+    }
+
+    /// <summary>A grown person of the culture: named by its rules, abilities 15..60 plus 15 for each bias, two traits.</summary>
+    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null)
+    {
+        int birthDay = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
+        Sex drawn = sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
+        string given = PersonNames.Given(culture, Random);
+        string family = PersonNames.Family(culture, Random);
+        var person = new Character(_people.Count, culture.Id, drawn, given, family, culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
+        {
+            Faction = faction,
+            Post = post,
+            Region = region,
+        };
+        for (int a = 0; a < Character.AbilityCount; a++)
+        {
+            person.Set((Ability)a, 15 + Random.NextInt(46));
+        }
+
+        if (bias is not null)
+        {
+            for (int b = 0; b < bias.Length; b++)
+            {
+                person.Raise(bias[b], 15);
+            }
+        }
+
+        DrawTraits(person);
+        _people.Add(person);
+        return person;
+    }
+
+    private void DrawTraits(Character person)
+    {
+        int first = Random.NextInt(TraitCount);
+        int second = Random.NextInt(TraitCount - 1);
+        if (second >= first)
+        {
+            second++;
+        }
+
+        person.TraitA = (CharacterTrait)first;
+        person.TraitB = (CharacterTrait)second;
+    }
+
+    /// <summary>A child of two people: the father's house, abilities seeded from both parents, one trait often inherited; grown up already when born before today.</summary>
+    private Character NewChild(Character father, Character mother, int birthDay, int faction, int region)
+    {
+        Culture culture = _content.GetCulture(father.Culture);
+        Sex sex = Random.NextBool() ? Sex.Male : Sex.Female;
+        string given = PersonNames.Given(culture, Random);
+        var child = new Character(_people.Count, father.Culture, sex, given, father.FamilyName, father.FamilyFirst, father.Separator, birthDay)
+        {
+            Faction = faction,
+            Region = region,
+            Father = father.Id,
+            Mother = mother.Id,
+            Post = CharacterPost.Child,
+            Loyalty = 70,
+        };
+        for (int a = 0; a < Character.AbilityCount; a++)
+        {
+            child.Set((Ability)a, (father.Get((Ability)a) + mother.Get((Ability)a)) / 8 + Random.NextInt(2, 8));
+        }
+
+        CharacterTrait first;
+        if (Random.NextBool())
+        {
+            Character parent = Random.NextBool() ? father : mother;
+            first = Random.NextBool() ? parent.TraitA : parent.TraitB;
+        }
+        else
+        {
+            first = (CharacterTrait)Random.NextInt(TraitCount);
+        }
+
+        int second = Random.NextInt(TraitCount - 1);
+        if (second >= (int)first)
+        {
+            second++;
+        }
+
+        child.TraitA = first;
+        child.TraitB = (CharacterTrait)second;
+
+        int age = child.AgeAt(Day, DaysPerYear);
+        for (int year = 1; year <= age && year <= Character.AdultAge; year++)
+        {
+            GrowChild(child);
+        }
+
+        if (age >= Character.AdultAge)
+        {
+            child.Post = faction >= 0 ? CharacterPost.Courtier : CharacterPost.Drifter;
+        }
+
+        father.Children++;
+        mother.Children++;
+        _people.Add(child);
+        return child;
+    }
+
+    private void GrowChild(Character child)
+    {
+        for (int a = 0; a < Character.AbilityCount; a++)
+        {
+            child.Raise((Ability)a, 1 + Random.NextInt(3));
+        }
+
+        if (child.Education >= 0 && child.Education < Character.AbilityCount)
+        {
+            child.Raise((Ability)child.Education, 2);
+        }
+
+        if (child.HasTrait(CharacterTrait.Brave))
+        {
+            child.Raise(Ability.Valour, 1);
+        }
+
+        if (child.HasTrait(CharacterTrait.Scholarly))
+        {
+            child.Raise(Ability.Wisdom, 1);
+        }
+
+        if (child.HasTrait(CharacterTrait.Charming))
+        {
+            child.Raise(Ability.Charm, 1);
+        }
+    }
+
+    private static void Marry(Character a, Character b)
+    {
+        a.Spouse = b.Id;
+        b.Spouse = a.Id;
+        a.ChangeRelation(b.Id, 30);
+        b.ChangeRelation(a.Id, 30);
+    }
+
+    // ---------------------------------------------------------------- the daily step
+
+    /// <summary>Once a day: the treasuries fill, empty thrones are filled, and every living person has their day. Tests call it with a day of their own.</summary>
+    internal void PeopleDaily(int day)
+    {
+        CollectSilver();
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            Character? ruler = RulerOf(f);
+            if (ruler is null || !ruler.IsAlive || ruler.Post != CharacterPost.Ruler)
+            {
+                Succeed(f, ruler);
+            }
+        }
+
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (!person.IsAlive)
+            {
+                continue;
+            }
+
+            if (day > person.BirthDay && (day - person.BirthDay) % DaysPerYear == 0)
+            {
+                Birthday(person, day);
+                if (!person.IsAlive)
+                {
+                    continue;
+                }
+            }
+
+            switch (person.Post)
+            {
+                case CharacterPost.Courtier:
+                case CharacterPost.General:
+                case CharacterPost.Governor:
+                    DriftLoyalty(person, day);
+                    break;
+                case CharacterPost.Drifter:
+                    Wander(person);
+                    break;
+                default:
+                    break;
+            }
+
+            if (person.IsAlive && person.Spouse < 0 && person.Faction >= 0 && AdultPost(person.Post))
+            {
+                Courtship(person, day);
+            }
+
+            if (person.IsAlive && person.Sex == Sex.Female && person.Spouse >= 0 && person.Faction >= 0 && AdultPost(person.Post))
+            {
+                TryBirth(person, day);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Court members find spouses of their own: an unmarried adult looks around the court once in
+    /// <see cref="CourtshipOdds"/> days and marries the best-liked unmarried member of the other sex near their age.
+    /// A ruler's marriage is a matter of state and only happens through a <see cref="ProposeMarriageCommand"/>.
+    /// </summary>
+    private void Courtship(Character single, int day)
+    {
+        if (single.Post == CharacterPost.Ruler)
+        {
+            return;
+        }
+
+        int age = single.AgeAt(day, DaysPerYear);
+        if (age < CourtshipMinAge || age > CourtshipMaxAge || Random.NextInt(CourtshipOdds) != 0)
+        {
+            return;
+        }
+
+        Character? match = null;
+        int best = int.MinValue;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character other = _people[i];
+            if (!other.IsAlive || other.Id == single.Id || other.Faction != single.Faction || other.Sex == single.Sex || other.Spouse >= 0
+                || !AdultPost(other.Post) || other.Post == CharacterPost.Ruler || AreKin(single, other))
+            {
+                continue;
+            }
+
+            int otherAge = other.AgeAt(day, DaysPerYear);
+            if (otherAge < CourtshipMinAge || otherAge > CourtshipMaxAge)
+            {
+                continue;
+            }
+
+            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge);
+            if (score > best)
+            {
+                best = score;
+                match = other;
+            }
+        }
+
+        if (match is null)
+        {
+            return;
+        }
+
+        Marry(single, match);
+        int where = LocationOf(single);
+        if (where < 0)
+        {
+            where = CapitalOf(single.Faction);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Marriage, where, -1, -1, single.Faction, single.Id, match.Id));
+    }
+
+    /// <summary>Each held region pays a tenth of its food in silver, and a governor adds a tenth of their governance.</summary>
+    private void CollectSilver()
+    {
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            int owner = _regions[r].Owner;
+            if (owner < 0)
+            {
+                continue;
+            }
+
+            int income = _regionData[r].Food / 10;
+            Character? governor = GovernorOf(r);
+            if (governor is not null)
+            {
+                income += governor.Governance / 10;
+            }
+
+            _factions[owner].Silver += income;
+        }
+    }
+
+    /// <summary>Children grow a little each year and come of age at sixteen; grown people change slowly and, with the years, may die.</summary>
+    private void Birthday(Character person, int day)
+    {
+        int age = person.AgeAt(day, DaysPerYear);
+        if (person.Post == CharacterPost.Child)
+        {
+            GrowChild(person);
+            if (age >= Character.AdultAge)
+            {
+                ComeOfAge(person);
+            }
+
+            return;
+        }
+
+        if (age >= 50)
+        {
+            person.Raise(Ability.Valour, -1);
+        }
+
+        if (person.HasTrait(CharacterTrait.Scholarly) && person.Wisdom < 90)
+        {
+            person.Raise(Ability.Wisdom, 1);
+        }
+
+        if (person.HasTrait(CharacterTrait.Cautious) && age < 50 && age % 2 == 0)
+        {
+            person.Raise(Ability.Wisdom, 1);
+        }
+
+        if (person.HasTrait(CharacterTrait.Charming) && age < 50 && person.Charm < 90)
+        {
+            person.Raise(Ability.Charm, 1);
+        }
+
+        if (person.Post == CharacterPost.Governor && age < 60 && person.Governance < 80)
+        {
+            person.Raise(Ability.Governance, 1);
+        }
+
+        if (person.Post == CharacterPost.General && age < 55 && person.Command < 80 && person.Battles > 0)
+        {
+            person.Raise(Ability.Command, 1);
+        }
+
+        int odds = age < 40 ? 150 : age < 55 ? 50 : age < 65 ? 14 : age < 75 ? 6 : 3;
+        if (Random.NextInt(odds) == 0)
+        {
+            Die(person, day, CampaignEventKind.CharacterDied, person.Faction);
+        }
+    }
+
+    private void ComeOfAge(Character person)
+    {
+        person.Post = person.Faction >= 0 ? CharacterPost.Courtier : CharacterPost.Drifter;
+        person.Loyalty = 70;
+        person.Education = -1;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ComingOfAge, LocationOf(person), -1, -1, person.Faction, person.Id));
+    }
+
+    /// <summary>Strikes the person from the living, frees their posts and their spouse, and passes a ruler's seat on.</summary>
+    private void Die(Character person, int day, CampaignEventKind kind, int faction, int armyId = -1)
+    {
+        int where = LocationOf(person);
+        person.DeathDay = day;
+        Unseat(person);
+        if (person.Spouse >= 0)
+        {
+            Character? spouse = CharacterById(person.Spouse);
+            if (spouse is not null)
+            {
+                spouse.Spouse = -1;
+            }
+
+            person.Spouse = -1;
+        }
+
+        person.HeldBy = -1;
+        if (where >= 0)
+        {
+            person.Region = where;
+        }
+
+        _events.Add(new CampaignEvent(Tick, kind, where, armyId, -1, faction, person.Id));
+        if (person.Post == CharacterPost.Ruler && ValidFaction(person.Faction) && _factions[person.Faction].Ruler == person.Id)
+        {
+            Succeed(person.Faction, person);
+        }
+    }
+
+    /// <summary>Takes the person out of whatever they lead or govern.</summary>
+    private void Unseat(Character person)
+    {
+        if (person.Army >= 0)
+        {
+            Army? army = ArmyById(person.Army);
+            if (army is not null && army.General == person.Id)
+            {
+                army.General = -1;
+            }
+
+            person.Army = -1;
+        }
+
+        person.Governs = -1;
+    }
+
+    /// <summary>
+    /// The seat passes to the late ruler's eldest grown child, else their spouse, else the ablest of the court; a court
+    /// with nobody grown leaves the seat empty until someone comes of age. Ambitious courtiers resent the choice.
+    /// </summary>
+    private void Succeed(int f, Character? old)
+    {
+        Character? heir = null;
+        if (old is not null)
+        {
+            for (int i = 0; i < _people.Count; i++)
+            {
+                Character person = _people[i];
+                if (person.IsAlive && person.Faction == f && AdultPost(person.Post) && person.Post != CharacterPost.Ruler
+                    && (person.Father == old.Id || person.Mother == old.Id) && (heir is null || person.BirthDay < heir.BirthDay))
+                {
+                    heir = person;
+                }
+            }
+
+            if (heir is null && old.Spouse >= 0)
+            {
+                Character? spouse = CharacterById(old.Spouse);
+                if (spouse is not null && spouse.IsAlive && spouse.Faction == f && AdultPost(spouse.Post) && spouse.Post != CharacterPost.Ruler)
+                {
+                    heir = spouse;
+                }
+            }
+        }
+
+        if (heir is null)
+        {
+            int best = -1;
+            for (int i = 0; i < _people.Count; i++)
+            {
+                Character person = _people[i];
+                if (!person.IsAlive || person.Faction != f || !AdultPost(person.Post) || person.Post == CharacterPost.Ruler)
+                {
+                    continue;
+                }
+
+                int score = person.Command + person.Governance + person.Charm;
+                if (score > best)
+                {
+                    best = score;
+                    heir = person;
+                }
+            }
+        }
+
+        if (heir is null)
+        {
+            _factions[f].Ruler = -1;
+            return;
+        }
+
+        heir.Governs = -1;
+        heir.Post = CharacterPost.Ruler;
+        heir.Loyalty = Character.MaxLoyalty;
+        heir.Fame += 20;
+        _factions[f].Ruler = heir.Id;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Faction == f && person.Id != heir.Id && person.HasTrait(CharacterTrait.Ambitious))
+            {
+                person.Loyalty = Math.Max(0, person.Loyalty - 10);
+            }
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
+    }
+
+    /// <summary>Loyalty drifts toward what the person's nature, post and ruler deserve; the unhappy may walk out.</summary>
+    private void DriftLoyalty(Character person, int day)
+    {
+        int f = person.Faction;
+        Character? ruler = RulerOf(f);
+        int target = 50;
+        target += ruler is null ? -20 : ruler.Charm / 4;
+        target += person.Post == CharacterPost.Courtier ? -5 : 10;
+        if (person.HasTrait(CharacterTrait.Loyal))
+        {
+            target += 25;
+        }
+
+        if (person.HasTrait(CharacterTrait.Ambitious))
+        {
+            target += OwnedRegions(f) >= 6 ? 5 : -15;
+            if (ruler is not null && person.Fame > ruler.Fame)
+            {
+                target -= 10;
+            }
+        }
+
+        if (person.HasTrait(CharacterTrait.Greedy))
+        {
+            target += _factions[f].Silver < 100 ? -15 : 5;
+        }
+
+        if (person.HasTrait(CharacterTrait.Pious))
+        {
+            target += 10;
+        }
+
+        if (person.HasTrait(CharacterTrait.Wanderer))
+        {
+            target -= 10;
+        }
+
+        if (ruler is not null)
+        {
+            target += person.RelationWith(ruler.Id) / 2;
+        }
+
+        target = Math.Clamp(target, 0, Character.MaxLoyalty);
+        int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
+        person.Loyalty = target > person.Loyalty
+            ? Math.Min(target, person.Loyalty + step)
+            : Math.Max(target, person.Loyalty - step);
+
+        if (person.HasTrait(CharacterTrait.Loyal))
+        {
+            return;
+        }
+
+        if (person.Loyalty < LeavingLoyalty)
+        {
+            if (Random.NextInt(100) < LeavingLoyalty - person.Loyalty)
+            {
+                Leave(person, day);
+            }
+        }
+        else if (person.HasTrait(CharacterTrait.Wanderer) && person.Loyalty < 50 && Random.NextInt(200) == 0)
+        {
+            Leave(person, day);
+        }
+    }
+
+    /// <summary>The person quits the court and takes to the road where they stand.</summary>
+    private void Leave(Character person, int day)
+    {
+        int where = LocationOf(person);
+        if (where < 0)
+        {
+            where = CapitalOf(person.Faction);
+        }
+
+        int old = person.Faction;
+        Unseat(person);
+        person.Faction = -1;
+        person.Post = CharacterPost.Drifter;
+        person.Region = Math.Max(0, where);
+        person.Loyalty = 0;
+        person.LastApproach = day;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterLeft, person.Region, -1, -1, old, person.Id));
+    }
+
+    /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
+    private void Wander(Character person)
+    {
+        if (person.Region < 0 || Random.NextInt(10) != 0)
+        {
+            return;
+        }
+
+        int[] links = _links[person.Region];
+        if (links.Length > 0)
+        {
+            person.Region = links[Random.NextInt(links.Length)];
+        }
+    }
+
+    private void TryBirth(Character mother, int day)
+    {
+        Character? father = CharacterById(mother.Spouse);
+        if (father is null || !father.IsAlive)
+        {
+            return;
+        }
+
+        int age = mother.AgeAt(day, DaysPerYear);
+        if (age < Character.AdultAge || age > 44 || mother.Children >= MaxChildren)
+        {
+            return;
+        }
+
+        int odds = mother.Children < 3 ? 240 : 600;
+        if (Random.NextInt(odds) != 0)
+        {
+            return;
+        }
+
+        int where = LocationOf(mother);
+        if (where < 0)
+        {
+            where = CapitalOf(mother.Faction);
+        }
+
+        Character child = NewChild(father, mother, day, mother.Faction, Math.Max(0, where));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Birth, child.Region, -1, -1, mother.Faction, child.Id, mother.Id));
+    }
+
+    // ---------------------------------------------------------------- what battles and sieges do to people
+
+    /// <summary>Both generals count the battle; the winner gains renown, the two learn to hate each other, and a general whose army is gone meets their fate.</summary>
+    private void AfterBattle(Army a, Army b, int generalA, int generalB, Army? winner, Army? loser, int region)
+    {
+        Character? ga = CharacterById(generalA);
+        Character? gb = CharacterById(generalB);
+        if (ga is not null && ga.IsAlive)
+        {
+            ga.Battles++;
+        }
+
+        if (gb is not null && gb.IsAlive)
+        {
+            gb.Battles++;
+        }
+
+        if (winner is null || loser is null)
+        {
+            return;
+        }
+
+        Character? gw = winner == a ? ga : gb;
+        Character? gl = winner == a ? gb : ga;
+        if (gw is not null && gw.IsAlive)
+        {
+            gw.Victories++;
+            gw.Fame += 8;
+            gw.Loyalty = Math.Min(Character.MaxLoyalty, gw.Loyalty + 3);
+            if (gw.Victories % 3 == 0)
+            {
+                gw.Raise(Ability.Command, 1);
+            }
+        }
+
+        if (gl is not null && gl.IsAlive)
+        {
+            gl.Fame = Math.Max(0, gl.Fame - 3);
+        }
+
+        if (gw is not null && gl is not null && gw.IsAlive && gl.IsAlive)
+        {
+            gw.ChangeRelation(gl.Id, -10);
+            gl.ChangeRelation(gw.Id, -10);
+        }
+
+        if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
+        {
+            FateOfBeatenGeneral(gl, loser.Id, winner.Faction, region);
+        }
+    }
+
+    /// <summary>Two in five beaten generals are taken, three in twenty fall, the rest ride home to the seat.</summary>
+    private void FateOfBeatenGeneral(Character general, int armyId, int captor, int region)
+    {
+        int roll = Random.NextInt(100);
+        if (roll < 40)
+        {
+            Capture(general, captor, region);
+        }
+        else if (roll < 55)
+        {
+            Die(general, Day, CampaignEventKind.CharacterFell, general.Faction, armyId);
+        }
+        else
+        {
+            Unseat(general);
+            int home = CapitalOf(general.Faction);
+            general.Region = home >= 0 ? home : region;
+            if (general.Post != CharacterPost.Ruler)
+            {
+                general.Post = CharacterPost.Courtier;
+            }
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterEscaped, general.Region, armyId, -1, general.Faction, general.Id));
+        }
+    }
+
+    /// <summary>The person becomes a prisoner of <paramref name="captor"/>; a captured ruler's court chooses a new head.</summary>
+    private void Capture(Character person, int captor, int region)
+    {
+        bool wasRuler = person.Post == CharacterPost.Ruler;
+        int faction = person.Faction;
+        Unseat(person);
+        person.Post = CharacterPost.Prisoner;
+        person.HeldBy = captor;
+        person.HeldSince = Day;
+        person.Region = region;
+        person.LastApproach = Day - RefusalDays;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterCaptured, region, -1, -1, captor, person.Id));
+        if (wasRuler && ValidFaction(faction) && _factions[faction].Ruler == person.Id)
+        {
+            Succeed(faction, person);
+        }
+    }
+
+    /// <summary>A destroyed, disbanded or merged army leaves its general a courtier where it ended.</summary>
+    private void UnseatGeneral(Army army)
+    {
+        Character? general = CharacterById(army.General);
+        army.General = -1;
+        if (general is null || !general.IsAlive)
+        {
+            return;
+        }
+
+        general.Army = -1;
+        general.Region = Math.Max(0, RegionOf(army));
+        if (general.Post == CharacterPost.General)
+        {
+            general.Post = CharacterPost.Courtier;
+        }
+    }
+
+    /// <summary>When two armies become one, the general of the absorbed army takes the other if it has none.</summary>
+    private void MergeGenerals(Army source, Army into)
+    {
+        Character? general = CharacterById(source.General);
+        if (general is not null && general.IsAlive && into.General < 0)
+        {
+            source.General = -1;
+            general.Army = into.Id;
+            into.General = general.Id;
+            return;
+        }
+
+        UnseatGeneral(source);
+    }
+
+    /// <summary>The governor of a region that changes hands is taken three times in ten; otherwise they flee to the seat, or to the road if their faction holds nothing.</summary>
+    private void OnRegionCaptured(int region, int captor)
+    {
+        Character? governor = GovernorOf(region);
+        if (governor is null || governor.Faction == captor)
+        {
+            return;
+        }
+
+        if (Random.NextInt(10) < 3)
+        {
+            Capture(governor, captor, region);
+            return;
+        }
+
+        Unseat(governor);
+        int home = CapitalOf(governor.Faction);
+        if (home >= 0)
+        {
+            governor.Post = CharacterPost.Courtier;
+            governor.Region = home;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterEscaped, home, -1, -1, governor.Faction, governor.Id));
+        }
+        else
+        {
+            Leave(governor, Day);
+        }
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    private void Recruit(RecruitCharacterCommand command)
+    {
+        int f = command.PlayerId;
+        Character? person = CharacterById(command.CharacterId);
+        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Post != CharacterPost.Drifter || person.Faction >= 0 || person.Region < 0)
+        {
+            return;
+        }
+
+        if (_regions[person.Region].Owner != f && !FactionArmyAt(person.Region, f))
+        {
+            return;
+        }
+
+        if (Day - person.LastApproach < RefusalDays)
+        {
+            return;
+        }
+
+        int cost = RecruitCost(person);
+        if (_factions[f].Silver < cost)
+        {
+            return;
+        }
+
+        int chance = RecruitChance(f, person);
+        person.LastApproach = Day;
+        Character? ruler = RulerOf(f);
+        if (Random.NextInt(100) >= chance)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRefused, person.Region, -1, -1, f, person.Id, ruler?.Id ?? -1));
+            return;
+        }
+
+        _factions[f].Silver -= cost;
+        person.Faction = f;
+        person.Post = CharacterPost.Courtier;
+        person.Loyalty = 50 + (ruler?.Charm ?? 0) / 5;
+        if (ruler is not null)
+        {
+            person.ChangeRelation(ruler.Id, 10);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRecruited, person.Region, -1, -1, f, person.Id, ruler?.Id ?? -1));
+    }
+
+    private void Appoint(AppointCommand command)
+    {
+        int f = command.PlayerId;
+        Character? person = CharacterById(command.CharacterId);
+        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Faction != f || !AdultPost(person.Post))
+        {
+            return;
+        }
+
+        switch (command.Post)
+        {
+            case CharacterPost.General:
+            {
+                Army? army = ArmyById(command.Target);
+                if (army is null || !army.IsAlive || army.Militia || army.Faction != f || army.State == ArmyState.InBattle || army.Node < 0 || army.General == person.Id)
+                {
+                    return;
+                }
+
+                if (_regions[army.Node].Owner != f && LocationOf(person) != army.Node)
+                {
+                    return;
+                }
+
+                Character? previous = CharacterById(army.General);
+                if (previous is not null && previous.IsAlive)
+                {
+                    previous.Army = -1;
+                    previous.Region = army.Node;
+                    if (previous.Post == CharacterPost.General)
+                    {
+                        previous.Post = CharacterPost.Courtier;
+                    }
+                }
+
+                Unseat(person);
+                person.Army = army.Id;
+                army.General = person.Id;
+                person.Region = -1;
+                if (person.Post != CharacterPost.Ruler)
+                {
+                    person.Post = CharacterPost.General;
+                }
+
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterAppointed, army.Node, army.Id, -1, f, person.Id));
+                break;
+            }
+
+            case CharacterPost.Governor:
+            {
+                int r = command.Target;
+                if (r < 0 || r >= _regions.Length || _regions[r].Owner != f || person.Post == CharacterPost.Ruler || person.Governs == r)
+                {
+                    return;
+                }
+
+                Character? previous = GovernorOf(r);
+                if (previous is not null)
+                {
+                    previous.Governs = -1;
+                    previous.Post = CharacterPost.Courtier;
+                    previous.Region = r;
+                }
+
+                Unseat(person);
+                person.Governs = r;
+                person.Region = r;
+                person.Post = CharacterPost.Governor;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterAppointed, r, -1, -1, f, person.Id));
+                break;
+            }
+
+            case CharacterPost.Courtier:
+            {
+                if (person.Army < 0 && person.Governs < 0)
+                {
+                    return;
+                }
+
+                int where = LocationOf(person);
+                Unseat(person);
+                person.Region = where >= 0 ? where : Math.Max(0, CapitalOf(f));
+                if (person.Post != CharacterPost.Ruler)
+                {
+                    person.Post = CharacterPost.Courtier;
+                }
+
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterAppointed, person.Region, -1, -1, f, person.Id));
+                break;
+            }
+
+            default:
+                return;
+        }
+    }
+
+    private void ProposeMarriage(ProposeMarriageCommand command)
+    {
+        int f = command.PlayerId;
+        Character? a = CharacterById(command.CharacterId);
+        Character? b = CharacterById(command.SpouseId);
+        if (!ValidFaction(f) || a is null || b is null || a.Id == b.Id || !a.IsAlive || !b.IsAlive)
+        {
+            return;
+        }
+
+        if (a.Faction != f && b.Faction != f)
+        {
+            return;
+        }
+
+        if ((a.Faction != f && a.Post != CharacterPost.Drifter) || (b.Faction != f && b.Post != CharacterPost.Drifter))
+        {
+            return;
+        }
+
+        if (a.Post is CharacterPost.Child or CharacterPost.Prisoner || b.Post is CharacterPost.Child or CharacterPost.Prisoner)
+        {
+            return;
+        }
+
+        if (a.Spouse >= 0 || b.Spouse >= 0 || a.Sex == b.Sex || !a.IsAdultAt(Day, DaysPerYear) || !b.IsAdultAt(Day, DaysPerYear) || AreKin(a, b))
+        {
+            return;
+        }
+
+        Character other = b.Faction != f ? b : a.Faction != f ? a : b;
+        if (Day - other.LastApproach < RefusalDays)
+        {
+            return;
+        }
+
+        int chance = 45 + (a.Charm + b.Charm) / 4 + a.RelationWith(b.Id) / 2 + b.RelationWith(a.Id) / 2;
+        if (other.Post == CharacterPost.Drifter)
+        {
+            chance -= 10;
+        }
+
+        if (other.HasTrait(CharacterTrait.Ambitious) && OwnedRegions(f) < 4)
+        {
+            chance -= 15;
+        }
+
+        chance = Math.Clamp(chance, 10, 95);
+        int where = LocationOf(a);
+        if (where < 0)
+        {
+            where = LocationOf(b);
+        }
+
+        if (where < 0)
+        {
+            where = Math.Max(0, CapitalOf(f));
+        }
+
+        other.LastApproach = Day;
+        if (Random.NextInt(100) >= chance)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, where, -1, -1, f, a.Id, b.Id));
+            return;
+        }
+
+        Marry(a, b);
+        foreach (Character person in new[] { a, b })
+        {
+            if (person.Post == CharacterPost.Drifter)
+            {
+                person.Faction = f;
+                person.Post = CharacterPost.Courtier;
+                person.Loyalty = 60;
+                person.Region = where;
+            }
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Marriage, where, -1, -1, f, a.Id, b.Id));
+    }
+
+    private static bool AreKin(Character a, Character b) =>
+        a.Father == b.Id || a.Mother == b.Id || b.Father == a.Id || b.Mother == a.Id
+        || (a.Father >= 0 && a.Father == b.Father) || (a.Mother >= 0 && a.Mother == b.Mother);
+
+    private void Educate(EducateCommand command)
+    {
+        int f = command.PlayerId;
+        Character? child = CharacterById(command.CharacterId);
+        if (!ValidFaction(f) || child is null || !child.IsAlive || child.Faction != f || child.Post != CharacterPost.Child)
+        {
+            return;
+        }
+
+        child.Education = (int)command.Focus;
+    }
+
+    private void DecidePrisoner(PrisonerCommand command)
+    {
+        int f = command.PlayerId;
+        Character? person = CharacterById(command.CharacterId);
+        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Post != CharacterPost.Prisoner || person.HeldBy != f)
+        {
+            return;
+        }
+
+        int where = person.Region;
+        Character? ruler = RulerOf(f);
+        switch (command.Fate)
+        {
+            case PrisonerFate.Release:
+                person.HeldBy = -1;
+                person.Faction = -1;
+                person.Post = CharacterPost.Drifter;
+                person.Loyalty = 0;
+                if (ruler is not null)
+                {
+                    person.ChangeRelation(ruler.Id, 20);
+                }
+
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterReleased, where, -1, -1, f, person.Id, ruler?.Id ?? -1));
+                break;
+
+            case PrisonerFate.Recruit:
+            {
+                if (Day - person.LastApproach < RefusalDays)
+                {
+                    return;
+                }
+
+                person.LastApproach = Day;
+                int chance = 20 + (ruler?.Charm ?? 20) / 2 - person.Loyalty / 2;
+                if (ruler is not null)
+                {
+                    chance += person.RelationWith(ruler.Id) / 2;
+                }
+
+                if (person.HasTrait(CharacterTrait.Loyal))
+                {
+                    chance -= 30;
+                }
+
+                if (person.HasTrait(CharacterTrait.Greedy) || person.HasTrait(CharacterTrait.Ambitious))
+                {
+                    chance += 10;
+                }
+
+                chance = Math.Clamp(chance, 5, 90);
+                if (Random.NextInt(100) >= chance)
+                {
+                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRefused, where, -1, -1, f, person.Id, ruler?.Id ?? -1));
+                    return;
+                }
+
+                person.HeldBy = -1;
+                person.Faction = f;
+                person.Post = CharacterPost.Courtier;
+                person.Loyalty = 40;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRecruited, where, -1, -1, f, person.Id, ruler?.Id ?? -1));
+                break;
+            }
+
+            case PrisonerFate.Execute:
+            {
+                Die(person, Day, CampaignEventKind.CharacterExecuted, f);
+                bool cruel = ruler is not null && ruler.HasTrait(CharacterTrait.Cruel);
+                if (ruler is not null)
+                {
+                    ruler.Fame += 5;
+                }
+
+                if (cruel)
+                {
+                    break;
+                }
+
+                for (int i = 0; i < _people.Count; i++)
+                {
+                    Character courtier = _people[i];
+                    if (courtier.IsAlive && courtier.Faction == f && courtier.Post != CharacterPost.Ruler
+                        && (courtier.HasTrait(CharacterTrait.Kind) || courtier.HasTrait(CharacterTrait.Pious)))
+                    {
+                        courtier.Loyalty = Math.Max(0, courtier.Loyalty - 10);
+                    }
+                }
+
+                break;
+            }
+
+            default:
+                return;
+        }
+    }
+
+    // ---------------------------------------------------------------- hash and snapshots
+
+    private void WritePeopleHash(StateHasher hasher)
+    {
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            hasher.Add(_factions[f].Ruler);
+            hasher.Add(_factions[f].Silver);
+        }
+
+        hasher.Add(_people.Count);
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            hasher.Add(person.Id);
+            hasher.Add(person.Culture.Value);
+            hasher.Add((int)person.Sex);
+            hasher.Add(person.GivenName);
+            hasher.Add(person.FamilyName);
+            hasher.Add(person.FamilyFirst);
+            hasher.Add(person.Separator);
+            hasher.Add(person.BirthDay);
+            hasher.Add(person.Faction);
+            hasher.Add((int)person.Post);
+            hasher.Add(person.Region);
+            hasher.Add(person.Army);
+            hasher.Add(person.Governs);
+            hasher.Add((int)person.TraitA);
+            hasher.Add((int)person.TraitB);
+            hasher.Add(person.Loyalty);
+            hasher.Add(person.Fame);
+            hasher.Add(person.Spouse);
+            hasher.Add(person.Father);
+            hasher.Add(person.Mother);
+            hasher.Add(person.Children);
+            hasher.Add(person.HeldBy);
+            hasher.Add(person.HeldSince);
+            hasher.Add(person.Education);
+            hasher.Add(person.Battles);
+            hasher.Add(person.Victories);
+            hasher.Add(person.DeathDay);
+            hasher.Add(person.LastApproach);
+            for (int a = 0; a < Character.AbilityCount; a++)
+            {
+                hasher.Add(person.Get((Ability)a));
+            }
+
+            hasher.Add(person.Relations.Count);
+            for (int r = 0; r < person.Relations.Count; r++)
+            {
+                hasher.Add(person.Relations[r].Other);
+                hasher.Add(person.Relations[r].Value);
+            }
+        }
+    }
+
+    private void SavePeople(SimWriter writer)
+    {
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            writer.WriteInt32(_factions[f].Ruler);
+            writer.WriteInt32(_factions[f].Silver);
+        }
+
+        writer.WriteInt32(_people.Count);
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            writer.WriteInt32(person.Id);
+            writer.WriteString(person.Culture.Value);
+            writer.WriteInt32((int)person.Sex);
+            writer.WriteString(person.GivenName);
+            writer.WriteString(person.FamilyName);
+            writer.WriteBool(person.FamilyFirst);
+            writer.WriteString(person.Separator);
+            writer.WriteInt32(person.BirthDay);
+            writer.WriteInt32(person.Faction);
+            writer.WriteInt32((int)person.Post);
+            writer.WriteInt32(person.Region);
+            writer.WriteInt32(person.Army);
+            writer.WriteInt32(person.Governs);
+            writer.WriteInt32((int)person.TraitA);
+            writer.WriteInt32((int)person.TraitB);
+            writer.WriteInt32(person.Loyalty);
+            writer.WriteInt32(person.Fame);
+            writer.WriteInt32(person.Spouse);
+            writer.WriteInt32(person.Father);
+            writer.WriteInt32(person.Mother);
+            writer.WriteInt32(person.Children);
+            writer.WriteInt32(person.HeldBy);
+            writer.WriteInt32(person.HeldSince);
+            writer.WriteInt32(person.Education);
+            writer.WriteInt32(person.Battles);
+            writer.WriteInt32(person.Victories);
+            writer.WriteInt32(person.DeathDay);
+            writer.WriteInt32(person.LastApproach);
+            for (int a = 0; a < Character.AbilityCount; a++)
+            {
+                writer.WriteInt32(person.Get((Ability)a));
+            }
+
+            writer.WriteInt32(person.Relations.Count);
+            for (int r = 0; r < person.Relations.Count; r++)
+            {
+                writer.WriteInt32(person.Relations[r].Other);
+                writer.WriteInt32(person.Relations[r].Value);
+            }
+        }
+    }
+
+    private void LoadPeople(SimReader reader)
+    {
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            _factions[f].Ruler = reader.ReadInt32();
+            _factions[f].Silver = reader.ReadInt32();
+        }
+
+        _people.Clear();
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            int id = reader.ReadInt32();
+            if (id != i)
+            {
+                throw new InvalidDataException($"Snapshot person {id} is out of order at {i}.");
+            }
+
+            ContentId culture = ContentId.Parse(reader.ReadString());
+            var sex = (Sex)reader.ReadInt32();
+            string given = reader.ReadString();
+            string family = reader.ReadString();
+            bool familyFirst = reader.ReadBool();
+            string separator = reader.ReadString();
+            int birthDay = reader.ReadInt32();
+            var person = new Character(id, culture, sex, given, family, familyFirst, separator, birthDay)
+            {
+                Faction = reader.ReadInt32(),
+                Post = (CharacterPost)reader.ReadInt32(),
+                Region = reader.ReadInt32(),
+                Army = reader.ReadInt32(),
+                Governs = reader.ReadInt32(),
+                TraitA = (CharacterTrait)reader.ReadInt32(),
+                TraitB = (CharacterTrait)reader.ReadInt32(),
+                Loyalty = reader.ReadInt32(),
+                Fame = reader.ReadInt32(),
+                Spouse = reader.ReadInt32(),
+                Father = reader.ReadInt32(),
+                Mother = reader.ReadInt32(),
+                Children = reader.ReadInt32(),
+                HeldBy = reader.ReadInt32(),
+                HeldSince = reader.ReadInt32(),
+                Education = reader.ReadInt32(),
+                Battles = reader.ReadInt32(),
+                Victories = reader.ReadInt32(),
+                DeathDay = reader.ReadInt32(),
+                LastApproach = reader.ReadInt32(),
+            };
+            for (int a = 0; a < Character.AbilityCount; a++)
+            {
+                person.Set((Ability)a, reader.ReadInt32());
+            }
+
+            int relations = reader.ReadInt32();
+            for (int r = 0; r < relations; r++)
+            {
+                person.Relations.Add(new Relation(reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            _people.Add(person);
+        }
+    }
+}

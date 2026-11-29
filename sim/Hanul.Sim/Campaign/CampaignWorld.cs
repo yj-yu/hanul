@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -13,7 +14,7 @@ namespace Hanul.Sim.Campaign;
 /// simulation and reports a <see cref="BattleOutcome"/> back through <see cref="ResolveBattle"/>. Like every
 /// world it is integer and <see cref="Fix64"/> math in a fixed order, so servers and replays agree tick by tick.
 /// </summary>
-public sealed class CampaignWorld : SimWorld
+public sealed partial class CampaignWorld : SimWorld
 {
     public const int TicksPerDay = SimClock.CampaignTicksPerDay;
     public const int TicksPerHour = SimClock.CampaignTicksPerHour;
@@ -209,6 +210,7 @@ public sealed class CampaignWorld : SimWorld
             world.AddArmy(placement);
         }
 
+        world.CreatePeople(setup);
         return world;
     }
 
@@ -425,6 +427,8 @@ public sealed class CampaignWorld : SimWorld
         PendingBattle battle = _battles[index];
         Army a = ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} vanished.");
         Army b = ArmyById(battle.ArmyB) ?? throw new InvalidOperationException($"Army {battle.ArmyB} vanished.");
+        int generalA = a.General;
+        int generalB = b.General;
         ApplySurvivors(a, outcome.SurvivorsA);
         ApplySurvivors(b, outcome.SurvivorsB);
         a.Battles++;
@@ -463,6 +467,7 @@ public sealed class CampaignWorld : SimWorld
 
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner?.Faction ?? -1));
+        AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
     }
 
     public void ClearEvents() => _events.Clear();
@@ -522,6 +527,7 @@ public sealed class CampaignWorld : SimWorld
             hasher.Add(army.Militia ? 1 : 0);
             hasher.Add(army.Pursuing);
             hasher.Add(army.Raiding ? 1 : 0);
+            hasher.Add(army.General);
         }
 
         hasher.Add(_battles.Count);
@@ -535,6 +541,7 @@ public sealed class CampaignWorld : SimWorld
             hasher.Add(battle.Tick);
         }
 
+        WritePeopleHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -589,6 +596,7 @@ public sealed class CampaignWorld : SimWorld
             writer.WriteInt32(army.Militia ? 1 : 0);
             writer.WriteInt32(army.Pursuing);
             writer.WriteInt32(army.Raiding ? 1 : 0);
+            writer.WriteInt32(army.General);
         }
 
         writer.WriteInt32(_battles.Count);
@@ -602,6 +610,7 @@ public sealed class CampaignWorld : SimWorld
             writer.WriteInt32(battle.Tick);
         }
 
+        SavePeople(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -670,6 +679,7 @@ public sealed class CampaignWorld : SimWorld
             army.Militia = reader.ReadInt32() != 0;
             army.Pursuing = reader.ReadInt32();
             army.Raiding = reader.ReadInt32() != 0;
+            army.General = reader.ReadInt32();
             _armies.Add(army);
         }
 
@@ -680,6 +690,7 @@ public sealed class CampaignWorld : SimWorld
             _battles.Add(new PendingBattle(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
         }
 
+        LoadPeople(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -783,6 +794,26 @@ public sealed class CampaignWorld : SimWorld
                 Merge(army, into);
                 break;
             }
+
+            case RecruitCharacterCommand recruit:
+                Recruit(recruit);
+                break;
+
+            case AppointCommand appoint:
+                Appoint(appoint);
+                break;
+
+            case ProposeMarriageCommand marriage:
+                ProposeMarriage(marriage);
+                break;
+
+            case EducateCommand educate:
+                Educate(educate);
+                break;
+
+            case PrisonerCommand prisoner:
+                DecidePrisoner(prisoner);
+                break;
 
             default:
                 break;
@@ -966,6 +997,7 @@ public sealed class CampaignWorld : SimWorld
     /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
     private void Disband(Army army)
     {
+        UnseatGeneral(army);
         int region = RegionOf(army);
         if (region >= 0)
         {
@@ -1053,6 +1085,8 @@ public sealed class CampaignWorld : SimWorld
                 Destroy(army);
             }
         }
+
+        PeopleDaily(Day);
     }
 
     private void DetectEncounters()
@@ -1168,6 +1202,7 @@ public sealed class CampaignWorld : SimWorld
                 continue;
             }
 
+            OnRegionCaptured(r, faction);
             region.Owner = faction;
             region.CapturingFaction = -1;
             region.CaptureTicks = 0;
@@ -1184,7 +1219,8 @@ public sealed class CampaignWorld : SimWorld
         }
     }
 
-    public int RecruitsPerDay(int region) => Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay);
+    /// <summary>Men a held region raises a day: one per thirty food, and a governor adds one per twenty points of governance.</summary>
+    public int RecruitsPerDay(int region) => Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay) + (GovernorOf(region)?.Governance ?? 0) / 20;
 
     public int RecruitCap(int region) => Math.Max(RecruitsPerDay(region), _regionData[region].Food / 2);
 
@@ -1311,6 +1347,7 @@ public sealed class CampaignWorld : SimWorld
 
     private void Destroy(Army army)
     {
+        UnseatGeneral(army);
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
         army.Pursuing = -1;
@@ -1516,6 +1553,7 @@ public sealed class CampaignWorld : SimWorld
         }
 
         int region = source.Node;
+        MergeGenerals(source, into);
         source.Squads.Clear();
         source.Path.Clear();
         source.Pursuing = -1;

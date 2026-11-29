@@ -133,7 +133,31 @@
         "불바위",
         "흰무덤"
       ]
-    }
+    },
+    "family": {
+      "parts": [
+        "타르바",
+        "구르",
+        "케레이",
+        "보르타이",
+        "올라",
+        "자르간",
+        "치노",
+        "메르",
+        "바야",
+        "쿠릴",
+        "오르다",
+        "에르케"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "examples": [
+        "바르추 타르바",
+        "테무게 오르다"
+      ]
+    },
+    "familyFirst": false,
+    "separator": " "
   },
   "units": [
     "core:unit/jargai_infantry",

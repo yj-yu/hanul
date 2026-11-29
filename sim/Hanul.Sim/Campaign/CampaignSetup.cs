@@ -22,7 +22,8 @@ public sealed class CampaignSetup
         IReadOnlyList<Region>? regions = null,
         int levyPercent = 0,
         Calendar? calendar = null,
-        int startSeason = 0)
+        int startSeason = 0,
+        int drifters = -1)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(factions);
@@ -81,7 +82,11 @@ public sealed class CampaignSetup
         Seed = seed;
         Factions = factions;
         Armies = armies;
+        Drifters = drifters < 0 ? Regions.Count : drifters;
     }
+
+    /// <summary>People without a lord waiting in the taverns when the world starts; one per region unless told otherwise.</summary>
+    public int Drifters { get; }
 
     public ContentDatabase Content { get; }
 

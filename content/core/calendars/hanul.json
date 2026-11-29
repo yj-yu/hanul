@@ -6,9 +6,9 @@
     "en": "A year on the Hanul continent: roads open in spring, the summer rains slow the march, the autumn harvest fills the granaries, and winter snow makes every ration count double."
   },
   "seasons": [
-    { "id": "spring", "names": { "ko": "봄", "en": "Spring" }, "days": 90, "march": "1", "foodUse": "1", "harvest": "1", "tint": "#dccb9f" },
-    { "id": "summer", "names": { "ko": "여름", "en": "Summer" }, "days": 90, "march": "0.9", "foodUse": "1", "harvest": "1.2", "tint": "#d6d09a" },
-    { "id": "autumn", "names": { "ko": "가을", "en": "Autumn" }, "days": 90, "march": "1", "foodUse": "1", "harvest": "1.5", "tint": "#e2c48e" },
-    { "id": "winter", "names": { "ko": "겨울", "en": "Winter" }, "days": 90, "march": "0.75", "foodUse": "1.5", "harvest": "0.4", "tint": "#e5e1d3" }
+    { "id": "spring", "names": { "ko": "봄", "en": "Spring" }, "days": 24, "march": "1", "foodUse": "1", "harvest": "1", "tint": "#dccb9f" },
+    { "id": "summer", "names": { "ko": "여름", "en": "Summer" }, "days": 24, "march": "0.9", "foodUse": "1", "harvest": "1.2", "tint": "#d6d09a" },
+    { "id": "autumn", "names": { "ko": "가을", "en": "Autumn" }, "days": 24, "march": "1", "foodUse": "1", "harvest": "1.5", "tint": "#e2c48e" },
+    { "id": "winter", "names": { "ko": "겨울", "en": "Winter" }, "days": 24, "march": "0.75", "foodUse": "1.5", "harvest": "0.4", "tint": "#e5e1d3" }
   ]
 }

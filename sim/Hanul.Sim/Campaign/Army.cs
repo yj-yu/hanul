@@ -42,6 +42,12 @@ public sealed class Faction
     public ContentId Culture { get; }
 
     public LocalizedText Names { get; }
+
+    /// <summary>Id of the person on the seat, or -1 while the court has nobody grown to take it.</summary>
+    public int Ruler { get; set; } = -1;
+
+    /// <summary>The treasury: regions pay in daily and recruiting pays out.</summary>
+    public int Silver { get; set; }
 }
 
 /// <summary>
@@ -108,6 +114,9 @@ public sealed class Army
 
     /// <summary>True while the army strips the region it stands in instead of taking it.</summary>
     public bool Raiding { get; set; }
+
+    /// <summary>Id of the person leading the army, or -1; the general's valour and command shape the battles it fights.</summary>
+    public int General { get; set; } = -1;
 
     public bool IsAlive => State != ArmyState.Destroyed;
 
@@ -193,10 +202,55 @@ public enum CampaignEventKind
 
     /// <summary>Army A marched its men into army B and was struck off.</summary>
     ArmyMerged,
+
+    /// <summary>A drifter (CharacterA) entered the faction's service; CharacterB is the ruler who won them.</summary>
+    CharacterRecruited,
+
+    /// <summary>A drifter or prisoner (CharacterA) turned the faction's offer down.</summary>
+    CharacterRefused,
+
+    /// <summary>A courtier (CharacterA) walked out on the faction and took to the road.</summary>
+    CharacterLeft,
+
+    /// <summary>CharacterA took a post: general of ArmyA, governor of the region, or was relieved.</summary>
+    CharacterAppointed,
+
+    /// <summary>CharacterA and CharacterB married.</summary>
+    Marriage,
+
+    /// <summary>CharacterB turned down CharacterA's proposal.</summary>
+    MarriageRefused,
+
+    /// <summary>CharacterA was born to CharacterB.</summary>
+    Birth,
+
+    /// <summary>CharacterA turned sixteen and joined the court.</summary>
+    ComingOfAge,
+
+    /// <summary>CharacterA died of age or illness.</summary>
+    CharacterDied,
+
+    /// <summary>CharacterA fell leading ArmyA in battle.</summary>
+    CharacterFell,
+
+    /// <summary>CharacterA was taken prisoner by the faction.</summary>
+    CharacterCaptured,
+
+    /// <summary>CharacterA got away from a lost battle or a fallen region to the faction's seat.</summary>
+    CharacterEscaped,
+
+    /// <summary>The faction set its prisoner CharacterA free.</summary>
+    CharacterReleased,
+
+    /// <summary>The faction put its prisoner CharacterA to death.</summary>
+    CharacterExecuted,
+
+    /// <summary>CharacterA took the faction's seat after CharacterB.</summary>
+    RulerSucceeded,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

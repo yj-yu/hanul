@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
@@ -37,6 +38,7 @@ public sealed class CampaignAi
     {
         ArgumentNullException.ThrowIfNull(world);
         var commands = new List<SimCommand>();
+        Court(world, commands);
         MergeRemnants(world, commands);
         IReadOnlyList<Army> armies = world.Armies;
         int guard = Guard(world);
@@ -118,6 +120,204 @@ public sealed class CampaignAi
         }
 
         return commands;
+    }
+
+    /// <summary>Hour of the day at which the court sits.</summary>
+    public const int CourtHour = 6;
+
+    /// <summary>
+    /// Court business, once a day: a governor for every held region but the seat, a general for every leaderless army
+    /// resting at home, the ablest drifter in reach hired when the treasury allows, a marriage every third day, prisoners
+    /// dealt with and every child given a tutor in what they are best at.
+    /// </summary>
+    private void Court(CampaignWorld world, List<SimCommand> commands)
+    {
+        if (world.Tick % CampaignWorld.TicksPerDay != CampaignWorld.TicksPerHour * CourtHour)
+        {
+            return;
+        }
+
+        IReadOnlyList<Character> people = world.People;
+        var taken = new List<int>();
+        int seat = world.CapitalOf(Faction);
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.Regions[r].Owner != Faction || r == seat || world.GovernorOf(r) is not null)
+            {
+                continue;
+            }
+
+            Character? pick = BestCourtier(world, taken, Ability.Governance, Ability.Wisdom);
+            if (pick is null)
+            {
+                break;
+            }
+
+            taken.Add(pick.Id);
+            commands.Add(new AppointCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = pick.Id, Post = CharacterPost.Governor, Target = r });
+        }
+
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.General >= 0 || army.Node < 0
+                || army.State != ArmyState.Idle || world.Regions[army.Node].Owner != Faction)
+            {
+                continue;
+            }
+
+            Character? pick = BestCourtier(world, taken, Ability.Valour, Ability.Command);
+            if (pick is null)
+            {
+                break;
+            }
+
+            taken.Add(pick.Id);
+            commands.Add(new AppointCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = pick.Id, Post = CharacterPost.General, Target = army.Id });
+        }
+
+        int silver = world.Factions[Faction].Silver;
+        Character? hire = null;
+        int hireScore = -1;
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (!person.IsAlive || person.Post != CharacterPost.Drifter || person.Region < 0 || world.Day - person.LastApproach < CampaignWorld.RefusalDays)
+            {
+                continue;
+            }
+
+            if (world.Regions[person.Region].Owner != Faction && !world.FactionArmyAt(person.Region, Faction))
+            {
+                continue;
+            }
+
+            if (CampaignWorld.RecruitCost(person) > silver)
+            {
+                continue;
+            }
+
+            int score = person.AbilitySum + person.Fame;
+            if (score > hireScore)
+            {
+                hireScore = score;
+                hire = person;
+            }
+        }
+
+        if (hire is not null)
+        {
+            commands.Add(new RecruitCharacterCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = hire.Id });
+        }
+
+        if (world.Day % 3 == 0)
+        {
+            Character? single = null;
+            for (int i = 0; i < people.Count && single is null; i++)
+            {
+                Character person = people[i];
+                if (person.IsAlive && person.Faction == Faction && person.Spouse < 0 && Grown(person) && world.AgeOf(person) < 45)
+                {
+                    single = person;
+                }
+            }
+
+            Character? match = single is null ? null : Match(world, single);
+            if (single is not null && match is not null)
+            {
+                commands.Add(new ProposeMarriageCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = single.Id, SpouseId = match.Id });
+            }
+        }
+
+        Character? ruler = world.RulerOf(Faction);
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (!person.IsAlive)
+            {
+                continue;
+            }
+
+            if (person.Post == CharacterPost.Prisoner && person.HeldBy == Faction)
+            {
+                int held = world.Day - person.HeldSince;
+                if (ruler is not null && ruler.HasTrait(CharacterTrait.Cruel) && person.Fame >= 20 && held >= 3)
+                {
+                    commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Execute });
+                }
+                else if (held >= 30)
+                {
+                    commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Release });
+                }
+                else if (held >= 3 && world.Day - person.LastApproach >= CampaignWorld.RefusalDays)
+                {
+                    commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Recruit });
+                }
+            }
+            else if (person.Post == CharacterPost.Child && person.Faction == Faction && person.Education < 0)
+            {
+                commands.Add(new EducateCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Focus = person.BestAbility() });
+            }
+        }
+    }
+
+    private static bool Grown(Character person) =>
+        person.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler;
+
+    /// <summary>The ablest idle courtier of the faction not already given a post this sitting, by the two abilities that matter.</summary>
+    private Character? BestCourtier(CampaignWorld world, List<int> taken, Ability first, Ability second)
+    {
+        IReadOnlyList<Character> people = world.People;
+        Character? best = null;
+        int bestScore = -1;
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (!person.IsAlive || person.Faction != Faction || person.Post != CharacterPost.Courtier || taken.Contains(person.Id))
+            {
+                continue;
+            }
+
+            int score = person.Get(first) + person.Get(second);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = person;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>A grown, unmarried person of the other sex for <paramref name="single"/>: one of the court first, else a drifter in a held region.</summary>
+    private Character? Match(CampaignWorld world, Character single)
+    {
+        IReadOnlyList<Character> people = world.People;
+        Character? drifter = null;
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (!person.IsAlive || person.Id == single.Id || person.Sex == single.Sex || person.Spouse >= 0 || world.AgeOf(person) < Character.AdultAge
+                || person.Father == single.Father && person.Father >= 0 || person.Mother == single.Mother && person.Mother >= 0
+                || person.Id == single.Father || person.Id == single.Mother || single.Id == person.Father || single.Id == person.Mother)
+            {
+                continue;
+            }
+
+            if (person.Faction == Faction && Grown(person))
+            {
+                return person;
+            }
+
+            if (drifter is null && person.Post == CharacterPost.Drifter && person.Region >= 0 && world.Regions[person.Region].Owner == Faction
+                && world.Day - person.LastApproach >= CampaignWorld.RefusalDays)
+            {
+                drifter = person;
+            }
+        }
+
+        return drifter;
     }
 
     /// <summary>

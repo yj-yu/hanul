@@ -1,6 +1,7 @@
 using System.Globalization;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
@@ -97,6 +98,27 @@ public static class HeadlessCampaign
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  {ArmyName(world, army.Id)}: {army.State} at {where}, food {army.Food.FloorToInt()}d, morale {army.Morale.FloorToInt()}, battles {army.Victories}/{army.Battles}"));
         }
 
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Character? ruler = world.RulerOf(f);
+            int court = 0;
+            int prisoners = 0;
+            foreach (Character person in world.People)
+            {
+                if (person.IsAlive && person.Faction == f)
+                {
+                    court++;
+                    if (person.Post == CharacterPost.Prisoner)
+                    {
+                        prisoners++;
+                    }
+                }
+            }
+
+            string head = ruler is null ? "an empty seat" : $"{ruler.Name} ({world.AgeOf(ruler)}, 무{ruler.Valour} 지{ruler.Wisdom} 통{ruler.Command} 정{ruler.Governance} 매{ruler.Charm})";
+            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  {world.Factions[f].Names.En}: ruled by {head}, {court} people ({prisoners} held abroad), {world.Factions[f].Silver} silver"));
+        }
+
         int alive = 0;
         foreach (Army army in world.Armies)
         {
@@ -132,10 +154,32 @@ public static class HeadlessCampaign
             CampaignEventKind.RaidBegun => $"{ArmyName(world, e.ArmyA)} raids {where}",
             CampaignEventKind.RegionPlundered => $"{where} is stripped bare by {ArmyName(world, e.ArmyA)}",
             CampaignEventKind.ArmyMerged => $"{ArmyLabel(world, e.ArmyA)} joins {ArmyName(world, e.ArmyB)} at {where}",
+            CampaignEventKind.CharacterRecruited => $"{FactionName(world, e.Faction)} takes {PersonName(world, e.CharacterA)} into service at {where}",
+            CampaignEventKind.CharacterRefused => $"{PersonName(world, e.CharacterA)} turns {FactionName(world, e.Faction)} down at {where}",
+            CampaignEventKind.CharacterLeft => $"{PersonName(world, e.CharacterA)} leaves the court of {FactionName(world, e.Faction)} at {where}",
+            CampaignEventKind.CharacterAppointed => e.ArmyA >= 0
+                ? $"{PersonName(world, e.CharacterA)} takes command of {ArmyName(world, e.ArmyA)} at {where}"
+                : $"{PersonName(world, e.CharacterA)} is given a post at {where}",
+            CampaignEventKind.Marriage => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} marry at {where}",
+            CampaignEventKind.MarriageRefused => $"{PersonName(world, e.CharacterB)} refuses {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.Birth => $"{PersonName(world, e.CharacterB)} gives birth to {PersonName(world, e.CharacterA)} at {where}",
+            CampaignEventKind.ComingOfAge => $"{PersonName(world, e.CharacterA)} comes of age at {where}",
+            CampaignEventKind.CharacterDied => $"{PersonName(world, e.CharacterA)} dies at {where}",
+            CampaignEventKind.CharacterFell => $"{PersonName(world, e.CharacterA)} falls leading {ArmyName(world, e.ArmyA)} at {where}",
+            CampaignEventKind.CharacterCaptured => $"{FactionName(world, e.Faction)} takes {PersonName(world, e.CharacterA)} prisoner at {where}",
+            CampaignEventKind.CharacterEscaped => $"{PersonName(world, e.CharacterA)} escapes to {where}",
+            CampaignEventKind.CharacterReleased => $"{FactionName(world, e.Faction)} frees {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.CharacterExecuted => $"{FactionName(world, e.Faction)} executes {PersonName(world, e.CharacterA)} at {where}",
+            CampaignEventKind.RulerSucceeded => $"{PersonName(world, e.CharacterA)} takes the seat of {FactionName(world, e.Faction)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
     }
+
+    private static string PersonName(CampaignWorld world, int characterId) => world.CharacterById(characterId)?.Name ?? "someone";
+
+    private static string FactionName(CampaignWorld world, int faction) =>
+        faction >= 0 && faction < world.Factions.Count ? world.Factions[faction].Names.En : "nobody";
 
     private static string Where(CampaignWorld world, int armyId)
     {

@@ -1,0 +1,291 @@
+using Hanul.Sim.Content;
+
+namespace Hanul.Sim.Campaign.People;
+
+/// <summary>
+/// The five abilities of a person, each 1..100: 무 (valour in the field), 지 (wisdom and learning), 통 (command of
+/// troops), 정 (governing a region) and 매 (charm that wins people over).
+/// </summary>
+public enum Ability : byte
+{
+    Valour,
+    Wisdom,
+    Command,
+    Governance,
+    Charm,
+}
+
+/// <summary>
+/// A lasting cast of character, two per person and drawn at birth. Traits tilt loyalty, recruiting, marriage, growth and
+/// what a lord does with a prisoner; they are rules, so the closed set lives here rather than in content.
+/// </summary>
+public enum CharacterTrait : byte
+{
+    /// <summary>용맹: valour keeps growing and the general stands in the front rank.</summary>
+    Brave,
+
+    /// <summary>신중: slow to leave and slow to be won; wisdom grows a little each year.</summary>
+    Cautious,
+
+    /// <summary>충직: loyalty rests high and the person never walks out on a lord.</summary>
+    Loyal,
+
+    /// <summary>야심: wants rank, restless under a lord with few regions or less fame than their own.</summary>
+    Ambitious,
+
+    /// <summary>탐욕: silver persuades; an empty treasury sours the mood.</summary>
+    Greedy,
+
+    /// <summary>학구: wisdom grows into old age.</summary>
+    Scholarly,
+
+    /// <summary>매력: charm grows and people warm quickly.</summary>
+    Charming,
+
+    /// <summary>잔혹: executes prisoners without losing face at home.</summary>
+    Cruel,
+
+    /// <summary>경건: steady loyalty; grieves when prisoners are killed.</summary>
+    Pious,
+
+    /// <summary>방랑: may leave even a content court for the road.</summary>
+    Wanderer,
+
+    /// <summary>고집: loyalty moves slowly either way.</summary>
+    Stubborn,
+
+    /// <summary>인자: loved by the court, loses heart when prisoners are killed.</summary>
+    Kind,
+}
+
+public enum Sex : byte
+{
+    Female,
+    Male,
+}
+
+/// <summary>What a person does now. A drifter serves nobody; a prisoner is held by another faction while keeping their own.</summary>
+public enum CharacterPost : byte
+{
+    Drifter,
+    Child,
+    Courtier,
+    General,
+    Governor,
+    Ruler,
+    Prisoner,
+}
+
+/// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
+public readonly record struct Relation(int Other, int Value);
+
+/// <summary>
+/// One person of the campaign world: a ruler, a general, a governor, a courtier, a child, a drifter in a tavern or a
+/// prisoner. Everything about them is plain state that the campaign world hashes and saves; the world's daily step
+/// ages them, moves their loyalty and lets couples have children.
+/// </summary>
+public sealed class Character
+{
+    public const int AbilityCount = 5;
+    public const int MinAbility = 1;
+    public const int MaxAbility = 100;
+    public const int MaxLoyalty = 100;
+    public const int AdultAge = 16;
+
+    private readonly int[] _abilities = new int[AbilityCount];
+
+    public Character(int id, ContentId culture, Sex sex, string givenName, string familyName, bool familyFirst, string separator, int birthDay)
+    {
+        Id = id;
+        Culture = culture;
+        Sex = sex;
+        GivenName = givenName ?? throw new ArgumentNullException(nameof(givenName));
+        FamilyName = familyName ?? throw new ArgumentNullException(nameof(familyName));
+        FamilyFirst = familyFirst;
+        Separator = separator ?? throw new ArgumentNullException(nameof(separator));
+        BirthDay = birthDay;
+        for (int i = 0; i < AbilityCount; i++)
+        {
+            _abilities[i] = MinAbility;
+        }
+    }
+
+    public int Id { get; }
+
+    public ContentId Culture { get; }
+
+    public Sex Sex { get; }
+
+    public string GivenName { get; }
+
+    /// <summary>The house the person belongs to; children take their father's.</summary>
+    public string FamilyName { get; }
+
+    /// <summary>Whether the culture says the house before the given name (한뫼 솔마루한) or after (엘드마르크 발트리크 하르트만).</summary>
+    public bool FamilyFirst { get; }
+
+    public string Separator { get; }
+
+    public string Name => FamilyFirst ? FamilyName + Separator + GivenName : GivenName + Separator + FamilyName;
+
+    /// <summary>Campaign day of birth; negative for people born before the world started.</summary>
+    public int BirthDay { get; }
+
+    /// <summary>Faction served, or -1 for a drifter. A prisoner keeps the faction they were taken from.</summary>
+    public int Faction { get; set; } = -1;
+
+    public CharacterPost Post { get; set; }
+
+    /// <summary>Region the person stands in, or -1 while riding with the army they lead.</summary>
+    public int Region { get; set; } = -1;
+
+    /// <summary>Id of the army the person leads, or -1.</summary>
+    public int Army { get; set; } = -1;
+
+    /// <summary>Index of the region the person governs, or -1.</summary>
+    public int Governs { get; set; } = -1;
+
+    public CharacterTrait TraitA { get; set; }
+
+    public CharacterTrait TraitB { get; set; }
+
+    /// <summary>0..100 toward the faction served; below the leaving line a courtier may walk out.</summary>
+    public int Loyalty { get; set; }
+
+    /// <summary>Renown earned in the field and at court; it makes recruiting easier and ambitious men restless.</summary>
+    public int Fame { get; set; }
+
+    public int Spouse { get; set; } = -1;
+
+    public int Father { get; set; } = -1;
+
+    public int Mother { get; set; } = -1;
+
+    /// <summary>Children born to this person.</summary>
+    public int Children { get; set; }
+
+    /// <summary>Faction holding this prisoner, or -1.</summary>
+    public int HeldBy { get; set; } = -1;
+
+    /// <summary>Campaign day the prisoner was taken.</summary>
+    public int HeldSince { get; set; }
+
+    /// <summary>Ability a child's lessons favour, as an <see cref="Ability"/> value, or -1 for no tutor.</summary>
+    public int Education { get; set; } = -1;
+
+    public int Battles { get; set; }
+
+    public int Victories { get; set; }
+
+    /// <summary>Campaign day of death, or -1 while alive.</summary>
+    public int DeathDay { get; set; } = -1;
+
+    /// <summary>Campaign day a recruiter or suitor last tried their luck; a refusal closes the door for a while.</summary>
+    public int LastApproach { get; set; } = -1000;
+
+    /// <summary>Feelings toward other people, kept in ascending id order.</summary>
+    public List<Relation> Relations { get; } = new();
+
+    public bool IsAlive => DeathDay < 0;
+
+    public int Valour => _abilities[(int)Ability.Valour];
+
+    public int Wisdom => _abilities[(int)Ability.Wisdom];
+
+    public int Command => _abilities[(int)Ability.Command];
+
+    public int Governance => _abilities[(int)Ability.Governance];
+
+    public int Charm => _abilities[(int)Ability.Charm];
+
+    /// <summary>Sum of the five abilities, 5..500; the measure recruiters pay by.</summary>
+    public int AbilitySum
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < AbilityCount; i++)
+            {
+                total += _abilities[i];
+            }
+
+            return total;
+        }
+    }
+
+    public int Get(Ability ability) => _abilities[(int)ability];
+
+    public void Set(Ability ability, int value) => _abilities[(int)ability] = Math.Clamp(value, MinAbility, MaxAbility);
+
+    public void Raise(Ability ability, int delta) => Set(ability, Get(ability) + delta);
+
+    public bool HasTrait(CharacterTrait trait) => TraitA == trait || TraitB == trait;
+
+    /// <summary>The ability the person is best at; ties go to the earlier one in the enum.</summary>
+    public Ability BestAbility()
+    {
+        var best = Ability.Valour;
+        for (int i = 1; i < AbilityCount; i++)
+        {
+            if (_abilities[i] > _abilities[(int)best])
+            {
+                best = (Ability)i;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Whole years lived at <paramref name="day"/>, with <paramref name="daysPerYear"/> campaign days to a year.</summary>
+    public int AgeAt(int day, int daysPerYear) => Math.Max(0, day - BirthDay) / Math.Max(1, daysPerYear);
+
+    public bool IsAdultAt(int day, int daysPerYear) => AgeAt(day, daysPerYear) >= AdultAge;
+
+    public int RelationWith(int other)
+    {
+        int index = IndexOfRelation(other);
+        return index >= 0 ? Relations[index].Value : 0;
+    }
+
+    /// <summary>Moves the feeling toward <paramref name="other"/> by <paramref name="delta"/>, clamped to -100..100.</summary>
+    public void ChangeRelation(int other, int delta)
+    {
+        if (other < 0 || other == Id)
+        {
+            return;
+        }
+
+        int index = IndexOfRelation(other);
+        if (index >= 0)
+        {
+            Relations[index] = new Relation(other, Math.Clamp(Relations[index].Value + delta, -100, 100));
+            return;
+        }
+
+        int at = 0;
+        while (at < Relations.Count && Relations[at].Other < other)
+        {
+            at++;
+        }
+
+        Relations.Insert(at, new Relation(other, Math.Clamp(delta, -100, 100)));
+    }
+
+    private int IndexOfRelation(int other)
+    {
+        for (int i = 0; i < Relations.Count; i++)
+        {
+            if (Relations[i].Other == other)
+            {
+                return i;
+            }
+
+            if (Relations[i].Other > other)
+            {
+                break;
+            }
+        }
+
+        return -1;
+    }
+}

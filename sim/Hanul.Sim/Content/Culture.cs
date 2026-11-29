@@ -35,6 +35,15 @@ public sealed record NameRules
     public required NameRule Given { get; init; }
 
     public required NameRule Place { get; init; }
+
+    /// <summary>House names; when absent, houses are named after places.</summary>
+    public NameRule? Family { get; init; }
+
+    /// <summary>Whether the house name is spoken before the given name.</summary>
+    public bool FamilyFirst { get; init; } = true;
+
+    /// <summary>Text between house and given name, empty for 솔마루한, a space for 발트리크 하르트만.</summary>
+    public string Separator { get; init; } = string.Empty;
 }
 
 public sealed record CultureMusic

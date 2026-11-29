@@ -135,7 +135,31 @@
         "바드잔",
         "굴사르"
       ]
-    }
+    },
+    "family": {
+      "parts": [
+        "미르자데",
+        "카람반",
+        "누르사르",
+        "샤쿠르",
+        "바드아바디",
+        "자르반",
+        "딜사르",
+        "굴자데",
+        "야스반",
+        "루드사르",
+        "하프자데",
+        "케이반"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "examples": [
+        "미르자드 카람반",
+        "누르달 굴자데"
+      ]
+    },
+    "familyFirst": false,
+    "separator": " "
   },
   "units": [
     "core:unit/karamsar_infantry",

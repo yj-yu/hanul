@@ -628,21 +628,22 @@ public sealed class CampaignWorldTests
         ContentDatabase content = Content.Value;
         Calendar calendar = Assert.Single(content.Calendars);
         Assert.Equal(4, calendar.Seasons.Count);
-        Assert.Equal(360, calendar.YearDays);
+        Assert.Equal(96, calendar.YearDays);
         Assert.Equal(3, calendar.IndexOf("winter"));
         Assert.Equal(-1, calendar.IndexOf("monsoon"));
 
         CampaignWorld border = CampaignWorld.Create(CampaignSetup.BorderWar(content, 1, Hanmoe, Cheonwon));
         Assert.Equal("autumn", border.CurrentSeason!.Id);
         Assert.Equal(1, border.DayOfSeason);
-        Assert.Equal("winter", border.SeasonOf(90).Season!.Id);
+        Assert.Equal("winter", border.SeasonOf(24).Season!.Id);
 
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(content, 1));
         Assert.Equal("spring", world.CurrentSeason!.Id);
-        Assert.Equal(("summer", 0), (world.SeasonOf(90).Season!.Id, world.SeasonOf(90).Day));
-        Assert.Equal(("winter", 89), (world.SeasonOf(359).Season!.Id, world.SeasonOf(359).Day));
-        Assert.Equal("spring", world.SeasonOf(360).Season!.Id);
-        Assert.Equal("winter", world.SeasonAt(300 * CampaignWorld.TicksPerDay).Season!.Id);
+        Assert.Equal(("summer", 0), (world.SeasonOf(24).Season!.Id, world.SeasonOf(24).Day));
+        Assert.Equal(("winter", 23), (world.SeasonOf(95).Season!.Id, world.SeasonOf(95).Day));
+        Assert.Equal("spring", world.SeasonOf(96).Season!.Id);
+        Assert.Equal("winter", world.SeasonAt(80 * CampaignWorld.TicksPerDay).Season!.Id);
+        Assert.Equal(96, world.DaysPerYear);
 
         // Without a calendar the seasons never turn.
         Assert.Null(OneArmyWorld(Hanmoe, Huinmoe, foodDays: 5).CurrentSeason);
@@ -976,7 +977,7 @@ public sealed class CampaignWorldTests
             simulation.Step();
             foreach (CampaignEvent e in world.Events)
             {
-                chronicle.Add($"{e.Tick} {e.Kind} r{e.Region} a{e.ArmyA} b{e.ArmyB} f{e.Faction}");
+                chronicle.Add($"{e.Tick} {e.Kind} r{e.Region} a{e.ArmyA} b{e.ArmyB} f{e.Faction} c{e.CharacterA} d{e.CharacterB}");
             }
 
             world.ClearEvents();

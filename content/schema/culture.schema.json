@@ -82,6 +82,18 @@
         },
         "place": {
           "$ref": "#/$defs/nameRule"
+        },
+        "family": {
+          "$ref": "#/$defs/nameRule",
+          "description": "House (family) names; absent means houses are named after places."
+        },
+        "familyFirst": {
+          "type": "boolean",
+          "description": "House name before the given name (default true)."
+        },
+        "separator": {
+          "type": "string",
+          "description": "Text between house and given name; empty by default."
         }
       }
     },

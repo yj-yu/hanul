@@ -100,7 +100,8 @@ public sealed class BattleSetup
 
     /// <summary>
     /// A field battle between two campaign armies: each side's unit blocks are laid out by role like a skirmish, in the
-    /// order given, so survivors can be read back squad by squad. Each side gets its culture's general.
+    /// order given, so survivors can be read back squad by squad. Each side gets its culture's general, or the stats of
+    /// the person leading the army when the campaign names one.
     /// </summary>
     public static BattleSetup FromArmies(
         ContentDatabase content,
@@ -109,15 +110,17 @@ public sealed class BattleSetup
         IReadOnlyList<(ContentId Unit, int Count)> left,
         ContentId rightCulture,
         IReadOnlyList<(ContentId Unit, int Count)> right,
-        Terrain? terrain = null)
+        Terrain? terrain = null,
+        GeneralStats? leftGeneral = null,
+        GeneralStats? rightGeneral = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
         var generals = new[]
         {
-            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
-            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(134, 100), Fix64.Pi, GeneralStatsOf(content, rightCulture)),
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, leftGeneral ?? GeneralStatsOf(content, leftCulture)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(134, 100), Fix64.Pi, rightGeneral ?? GeneralStatsOf(content, rightCulture)),
         };
 
         return new BattleSetup(

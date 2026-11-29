@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -264,6 +265,9 @@ public sealed class CampaignRun
         return army is null ? $"{armyId}군" : army.Militia ? $"{FactionName(army.Faction)} 민병" : $"{FactionName(army.Faction)} {army.Id + 1}군";
     }
 
+    /// <summary>A person's full name in their culture's order, or "누군가" for a name the world no longer knows.</summary>
+    public string PersonName(int characterId) => World.CharacterById(characterId)?.Name ?? "누군가";
+
     /// <summary>"봄 12일 07시" while the seasons turn, "12일 07시" when they do not.</summary>
     public string Clock(int tick)
     {
@@ -290,6 +294,23 @@ public sealed class CampaignRun
             CampaignEventKind.RaidBegun => $"{when} {ArmyName(e.ArmyA)}이(가) {where}을(를) 약탈하기 시작했다",
             CampaignEventKind.RegionPlundered => $"{when} {where}이(가) {ArmyName(e.ArmyA)}에게 남김없이 털렸다",
             CampaignEventKind.ArmyMerged => $"{when} {ArmyLabel(e.ArmyA)}이(가) {where}에서 {ArmyName(e.ArmyB)}에 합류했다",
+            CampaignEventKind.CharacterRecruited => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 등용했다",
+            CampaignEventKind.CharacterRefused => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}의 제안을 거절했다",
+            CampaignEventKind.CharacterLeft => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}을(를) 떠나 {where}에서 유랑을 시작했다",
+            CampaignEventKind.CharacterAppointed => e.ArmyA >= 0
+                ? $"{when} {PersonName(e.CharacterA)}이(가) {ArmyName(e.ArmyA)}의 장수가 되었다"
+                : $"{when} {PersonName(e.CharacterA)}이(가) {where}에 임명되었다",
+            CampaignEventKind.Marriage => $"{when} {PersonName(e.CharacterA)}과(와) {PersonName(e.CharacterB)}이(가) {where}에서 혼인했다",
+            CampaignEventKind.MarriageRefused => $"{when} {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}의 청혼을 거절했다",
+            CampaignEventKind.Birth => $"{when} {where}에서 {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}을(를) 낳았다",
+            CampaignEventKind.ComingOfAge => $"{when} {PersonName(e.CharacterA)}이(가) 성년이 되어 궁정에 들었다",
+            CampaignEventKind.CharacterDied => $"{when} {PersonName(e.CharacterA)}이(가) {where}에서 세상을 떠났다",
+            CampaignEventKind.CharacterFell => $"{when} {PersonName(e.CharacterA)}이(가) {where}에서 {ArmyName(e.ArmyA)}을(를) 이끌다 전사했다",
+            CampaignEventKind.CharacterCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 사로잡았다",
+            CampaignEventKind.CharacterEscaped => $"{when} {PersonName(e.CharacterA)}이(가) {where}(으)로 몸을 피했다",
+            CampaignEventKind.CharacterReleased => $"{when} {FactionName(e.Faction)}이(가) {PersonName(e.CharacterA)}을(를) 풀어주었다",
+            CampaignEventKind.CharacterExecuted => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 처형했다",
+            CampaignEventKind.RulerSucceeded => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}의 새 군주가 되었다",
             _ => $"{when} {e.Kind}",
         };
     }
