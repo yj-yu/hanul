@@ -164,7 +164,7 @@ public partial class TitleScene : Node2D
             _menuItems.Add(button);
         }
 
-        string tagText = _latest?.Header is { } saved ? saved.Subtitle : Loc.T("국경 전쟁 · 가을");
+        string tagText = _latest?.Header is { } saved ? saved.Subtitle : Demo.Active ? Loc.T("국경 전쟁 · 가을") : Loc.T("다섯 대륙 · 봄");
         var tag = Widgets.Text(tagText, TextStyle.Overlay, new Vector2(Width - 236, top - 14), new Vector2(210, 12), align: HorizontalAlignment.Right);
         tag.ClipText = true;
         layer.AddChild(tag);

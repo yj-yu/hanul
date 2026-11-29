@@ -36,6 +36,20 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void AFiveContinentsSaveBringsBackTheMinorLords()
+    {
+        CampaignSaveHeader header = Header("core:scenario/five_continents", seed: 9);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header)));
+        Play(simulation, new HashSet<int>(), days: 2);
+        byte[] file = CampaignSaveFile.Write(header with { Tick = simulation.World.Tick }, new CampaignSaveExtras(Array.Empty<string>(), Array.Empty<int>()), simulation.World);
+
+        CampaignWorld world = CampaignSaveFile.Restore(Content.Value, file).World;
+        Assert.Equal(Hash(simulation.World), Hash(world));
+        Assert.Equal(simulation.World.Factions.Select(f => f.Seat), world.Factions.Select(f => f.Seat));
+        Assert.Contains(world.Factions, f => f.Minor);
+    }
+
+    [Fact]
     public void AWorldWarSaveRebuildsTheWholeContinent()
     {
         CampaignSaveHeader header = Header("core:scenario/world_war", seed: 5);

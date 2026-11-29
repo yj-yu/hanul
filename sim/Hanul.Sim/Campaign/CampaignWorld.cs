@@ -122,6 +122,10 @@ public sealed partial class CampaignWorld : SimWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             _factions[f] = new Faction(f, setup.Factions[f].Culture, setup.Factions[f].Names);
+            if (setup.Factions[f].Seat is { } seat && _regionIndex.TryGetValue(seat, out int seatIndex))
+            {
+                _factions[f].Seat = seatIndex;
+            }
         }
 
         _calendar = setup.Calendar;
@@ -197,14 +201,28 @@ public sealed partial class CampaignWorld : SimWorld
         var world = new CampaignWorld(setup);
         for (int i = 0; i < world._regionData.Length; i++)
         {
-            for (int f = 0; f < world._factions.Length; f++)
+            // A minor lord's listed land first, else the first main court of the region's culture.
+            int owner = -1;
+            for (int f = 0; f < world._factions.Length && owner < 0; f++)
             {
-                if (world._factions[f].Culture == world._regionData[i].Culture)
+                if (setup.Factions[f].Holds is { } holds && holds.Contains(world._regionData[i].Id))
                 {
-                    world._regions[i].Owner = f;
-                    world._regions[i].Recruits = world.RecruitCap(i) * setup.LevyPercent / 100;
-                    break;
+                    owner = f;
                 }
+            }
+
+            for (int f = 0; f < world._factions.Length && owner < 0; f++)
+            {
+                if (!world._factions[f].Minor && world._factions[f].Culture == world._regionData[i].Culture)
+                {
+                    owner = f;
+                }
+            }
+
+            if (owner >= 0)
+            {
+                world._regions[i].Owner = owner;
+                world._regions[i].Recruits = world.RecruitCap(i) * setup.LevyPercent / 100;
             }
         }
 
@@ -511,6 +529,7 @@ public sealed partial class CampaignWorld : SimWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             hasher.Add(_factions[f].Culture.Value);
+            hasher.Add(_factions[f].Seat);
         }
 
         hasher.Add(_regions.Length);
