@@ -744,6 +744,8 @@ def main() -> None:
         paint(canvas)
         img = canvas.image()
         img.save(out / f"{name}.png", optimize=True)
+        # The client reads the raw PNG bytes, so Godot must export the file as it is.
+        (out / f"{name}.png.import").write_text('[remap]\n\nimporter="keep"\n')
         images.append((name, img))
     if args.sheet:
         cols = 4

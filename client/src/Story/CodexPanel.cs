@@ -27,6 +27,7 @@ public partial class CodexPanel : Panel
     private readonly List<Button> _entries = new();
     private readonly List<int> _entryKeys = new();
     private int _selected = -1;
+    private float _tabWidth;
     private VBoxContainer? _list;
     private ScrollContainer? _listScroll;
     private ScrollContainer? _readScroll;
@@ -63,24 +64,24 @@ public partial class CodexPanel : Panel
         }
 
         keys.Add(ChronicleTab);
-        float tabWidth = (PanelWidth - 16 - (keys.Count - 1) * 2) / (float)keys.Count;
+        _tabWidth = (PanelWidth - 16 - (keys.Count - 1) * 2) / (float)keys.Count;
         for (int i = 0; i < keys.Count; i++)
         {
             int key = keys[i];
             string label = key == ChronicleTab ? Loc.T("연대기") : SagaText.Category((LoreCategory)key);
-            Button tab = TabButton(label, new Vector2(8 + i * (tabWidth + 2), 26), new Vector2(tabWidth, 18));
-            tab.Icon = UiKit.Icon(key == ChronicleTab ? "seal" : SagaText.Icon((LoreCategory)key));
+            Button tab = TabButton(label, new Vector2(8 + i * (_tabWidth + 2), 25), new Vector2(_tabWidth, 20));
+            tab.TooltipText = label;
             tab.Pressed += () => ShowTab(key);
             AddChild(tab);
             _tabs.Add(tab);
             _tabKeys.Add(key);
         }
 
-        AddChild(Widgets.Panel("well", new Vector2(8, 48), new Vector2(ListWidth, PanelHeight - 56)));
+        AddChild(Widgets.Panel("well", new Vector2(8, 54), new Vector2(ListWidth, PanelHeight - 62)));
         _listScroll = new ScrollContainer
         {
-            Position = new Vector2(10, 50),
-            Size = new Vector2(ListWidth - 4, PanelHeight - 60),
+            Position = new Vector2(10, 57),
+            Size = new Vector2(ListWidth - 4, PanelHeight - 66),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_listScroll);
@@ -90,18 +91,18 @@ public partial class CodexPanel : Panel
 
         float readX = 8 + ListWidth + 6;
         float readWidth = PanelWidth - readX - 8;
-        AddChild(Widgets.Panel("card", new Vector2(readX, 48), new Vector2(readWidth, PanelHeight - 56)));
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(readX + 10, 53), new Vector2(readWidth - 20, 14), UiPalette.GoldHi);
+        AddChild(Widgets.Panel("card", new Vector2(readX, 54), new Vector2(readWidth, PanelHeight - 62)));
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(readX + 10, 59), new Vector2(readWidth - 20, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _sub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(readX + 10, 69), new Vector2(readWidth - 20, 24));
+        _sub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(readX + 10, 75), new Vector2(readWidth - 20, 24));
         _sub.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_sub);
-        AddChild(new ColorRect { Position = new Vector2(readX + 8, 94), Size = new Vector2(readWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(new ColorRect { Position = new Vector2(readX + 8, 100), Size = new Vector2(readWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
         _readScroll = new ScrollContainer
         {
-            Position = new Vector2(readX + 8, 98),
-            Size = new Vector2(readWidth - 14, PanelHeight - 128),
+            Position = new Vector2(readX + 8, 104),
+            Size = new Vector2(readWidth - 14, PanelHeight - 134),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         AddChild(_readScroll);
@@ -131,6 +132,7 @@ public partial class CodexPanel : Panel
             Size = size,
             FocusMode = FocusModeEnum.None,
             ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
         button.AddThemeFontOverride("font", PixelFont.Small);
         button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
@@ -147,11 +149,11 @@ public partial class CodexPanel : Panel
         button.AddThemeStyleboxOverride("hover", UiKit.Box("tab_active"));
         button.AddThemeStyleboxOverride("pressed", UiKit.Box("tab_active"));
         button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("tab_active"));
-        Color ink = active ? UiPalette.GoldHi : fresh ? UiPalette.Gold : UiPalette.CreamLo;
+        Color ink = active ? UiPalette.OnGold : fresh ? UiPalette.Gold : UiPalette.CreamLo;
         button.AddThemeColorOverride("font_color", ink);
-        button.AddThemeColorOverride("font_hover_color", UiPalette.GoldHi);
-        button.AddThemeColorOverride("font_pressed_color", UiPalette.GoldHi);
-        button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.GoldHi);
+        button.AddThemeColorOverride("font_hover_color", UiPalette.OnGold);
+        button.AddThemeColorOverride("font_pressed_color", UiPalette.OnGold);
+        button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.OnGold);
     }
 
     /// <summary>Opens the codex, on the chronicle or on a lore entry when one is named.</summary>
@@ -375,6 +377,7 @@ public partial class CodexPanel : Panel
         for (int i = 0; i < _tabs.Count; i++)
         {
             Dress(_tabs[i], _tabKeys[i] == _tab, freshTabs.Contains(_tabKeys[i]));
+            _tabs[i].Size = new Vector2(_tabWidth, 20);
         }
     }
 

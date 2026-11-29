@@ -116,7 +116,11 @@ public sealed partial class CampaignRun
     public static CampaignRun Load(ContentDatabase content, byte[] data)
     {
         (CampaignSaveHeader header, CampaignSaveExtras extras, CampaignWorld world, CampaignSetup setup) = CampaignSaveFile.Restore(content, data);
-        return new CampaignRun(content, setup, world, header, extras);
+        var run = new CampaignRun(content, setup, world, header, extras);
+        // A loaded war has told its story so far already: no prologue, and no cards for the beats behind it.
+        run.PrologueShown = true;
+        run.SagaShown = world.SagaLog.Count;
+        return run;
     }
 
     /// <summary>The drifter a player would want to be: grown, of the culture when one is asked for, with the most name, silver and talent.</summary>

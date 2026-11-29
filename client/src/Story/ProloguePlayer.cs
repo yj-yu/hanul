@@ -90,9 +90,10 @@ public partial class ProloguePlayer : Control
         AddChild(fade);
 
         _captionChip = Widgets.Chip("chip_gold");
-        _captionChip.Position = new Vector2(36, 246);
+        _captionChip.Position = new Vector2(36, 240);
         _caption = new Label { MouseFilter = MouseFilterEnum.Ignore };
-        Widgets.Style(_caption, TextStyle.Small, UiPalette.OnGold);
+        Widgets.Style(_caption, TextStyle.Body, UiPalette.OnGold);
+        _caption.RemoveThemeColorOverride("font_shadow_color");
         _captionChip.AddChild(_caption);
         AddChild(_captionChip);
 

@@ -53,13 +53,23 @@ public static class SagaText
     {
         CampaignWorld world = run.World;
         SagaBeatDef beat = world.SagaBeats[entry.Beat];
-        string court = entry.Court >= 0 ? run.FactionName(entry.Court) : Loc.T("천하");
-        string ruler = entry.Court >= 0 && world.RulerOf(entry.Court) is { } person ? person.Shown() : court;
+        // A world beat is told from where the viewer stands: their own court and ruler, when they have one.
+        int courtOf = beat.Scope == SagaScope.World && run.ViewFaction >= 0 && Unowned(beat) ? run.ViewFaction : entry.Court;
+        string court = courtOf >= 0 ? run.FactionName(courtOf) : Loc.T("천하");
+        string ruler = courtOf >= 0 && world.RulerOf(courtOf) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = (CampaignWorld.FirstStrifeYear + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return beat.Text.Local().Replace("{court}", court).Replace("{ruler}", ruler).Replace("{hero}", hero)
             .Replace("{region}", region).Replace("{year}", year);
+    }
+
+    /// <summary>Whether a world beat belongs to nobody in particular: no shards, holdings, deeds or quest name its court.</summary>
+    private static bool Unowned(SagaBeatDef beat)
+    {
+        SagaCondition when = beat.When;
+        return beat.Quest is null && when.Shards == 0 && when.Holds.Count == 0 && !when.Wonder && !when.Victory
+            && !when.LostSeat && !when.AtWar && when.Fallen == 0;
     }
 
     /// <summary>Where an unknown entry may be found, so the codex reads as a list of things to go and see.</summary>
