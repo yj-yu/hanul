@@ -316,6 +316,25 @@ def paint_ground(kind):
     return painter
 
 
+def paint_cobble(d, x, y, w, h):
+    """Seamless paving for the high street of a seat or a rich town: rounded setts in offset rows."""
+    rect(d, x, y, w, h, (112, 104, 92))
+    stones = [(150, 142, 126), (140, 132, 118), (160, 150, 132)]
+    rnd = random.Random("cobble")
+    for row in range(4):
+        oy = y + row * 4
+        shift = 2 if row % 2 else 0
+        for col in range(-1, 4):
+            ox = x + col * 4 + shift + 1
+            c = rnd.choice(stones)
+            for px in range(ox, ox + 3):
+                for py in range(oy + 1, oy + 4):
+                    if x <= px < x + w and y <= py < y + h:
+                        corner = (px == ox or px == ox + 2) and (py == oy + 1 or py == oy + 3)
+                        if not corner:
+                            d.point((px, py), fill=shade(c, 1.12) if py == oy + 1 else c)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="client/assets/town")
@@ -341,6 +360,7 @@ def main():
     s.place("fence", 24, 8, painter=paint_fence)
     s.place("crate", 8, 8, painter=paint_crate)
     s.place("signpost", 10, 16, painter=paint_signpost)
+    s.place("ground_cobble", 16, 16, painter=paint_cobble)
     for kind in ("grass", "dirt", "path", "water", "sand"):
         s.place("ground_" + kind, 16, 16, painter=paint_ground(kind))
     s.im.save(out / "town.png")

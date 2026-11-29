@@ -35,6 +35,8 @@ public partial class TownView : Node2D
     private CampaignRun? _run;
     private UnitSprites? _sprites;
     private TownArt? _art;
+    private static GroundArt? _groundArt;
+    private ImageTexture? _ground;
     private int _region = -1;
     private Vector2 _hero;
     private bool _faceLeft;
@@ -253,6 +255,21 @@ public partial class TownView : Node2D
             _npcs.Add(npc);
             count++;
         }
+
+        _groundArt ??= GroundArt.Load();
+        _ground = TownGround.Compose(
+            new TownGround.Spec(
+                Width,
+                Height,
+                StreetTop,
+                StreetBottom,
+                data.Terrain.ToString().ToLowerInvariant(),
+                data.Port,
+                Paved: seat || development >= 4,
+                Seed: world.Seed * 31 + (ulong)_region,
+                Solids: _placed.Select(p => new Rect2(p.Position, p.Piece.Source.Size)).ToList()),
+            _groundArt,
+            _art);
 
         // Townsfolk nobody can talk to, so the street is never empty: more of them in a richer town.
         if (_sprites is { FolkLooks.Count: > 0 } sprites)
@@ -685,6 +702,12 @@ public partial class TownView : Node2D
 
     private void DrawGround()
     {
+        if (_ground is not null)
+        {
+            DrawTexture(_ground, Vector2.Zero);
+            return;
+        }
+
         Rect2 grass = _art!.Get("ground_grass").Source;
         Rect2 path = _art.Get("ground_path").Source;
         Rect2 dirt = _art.Get("ground_dirt").Source;
