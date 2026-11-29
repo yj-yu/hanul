@@ -1,0 +1,22 @@
+{
+  "id": "core:venture/village_school",
+  "names": {
+    "ko": "서당",
+    "en": "Village school"
+  },
+  "text": {
+    "ko": "아이들에게 글을 가르치는 서당. 학부모의 존경이 따른다.",
+    "en": "A schoolroom where children learn their letters; the parents' respect comes with it."
+  },
+  "cost": 100,
+  "requires": {
+    "skill": "core:skill/letters",
+    "skillLevel": 3
+  },
+  "income": 1,
+  "maxLevel": 3,
+  "perTenMembers": 1,
+  "membersPerLevel": 15,
+  "fame": 2,
+  "skill": "core:skill/letters"
+}

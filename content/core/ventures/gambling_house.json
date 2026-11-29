@@ -1,0 +1,22 @@
+{
+  "id": "core:venture/gambling_house",
+  "names": {
+    "ko": "도박장",
+    "en": "Gambling house"
+  },
+  "text": {
+    "ko": "밤마다 판돈이 도는 도박장. 돈은 잘 벌리지만 포졸의 눈길도 따라온다.",
+    "en": "A house where stakes go round all night; it pays well and draws the watch's eye."
+  },
+  "cost": 220,
+  "requires": {
+    "minDevelopment": 3,
+    "skill": "core:skill/gambling",
+    "skillLevel": 2
+  },
+  "income": 5,
+  "maxLevel": 3,
+  "perDevelopment": 2,
+  "heat": 4,
+  "skill": "core:skill/gambling"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/hunt",
+  "names": {
+    "ko": "사냥",
+    "en": "Hunt"
+  },
+  "text": {
+    "ko": "활을 메고 산짐승을 쫓는다.",
+    "en": "Take a bow and track game."
+  },
+  "venue": "wilds",
+  "hours": 8,
+  "requires": {
+    "terrains": [
+      "forest",
+      "hills",
+      "mountain",
+      "steppe",
+      "jungle"
+    ]
+  },
+  "check": {
+    "difficulty": 35,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 12
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "노루 한 마리. 가죽과 고기를 판다.",
+    "en": "A roe deer; hide and meat to sell."
+  },
+  "failureText": {
+    "ko": "빈손으로 내려왔다.",
+    "en": "You come down empty-handed."
+  },
+  "practice": 2,
+  "encounterOdds": 25
+}

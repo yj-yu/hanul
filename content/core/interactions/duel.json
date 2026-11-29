@@ -1,0 +1,43 @@
+{
+  "id": "core:interaction/duel",
+  "names": {
+    "ko": "결투 신청",
+    "en": "Challenge to a duel"
+  },
+  "text": {
+    "ko": "{other}에게 명예를 건 결투를 청한다.",
+    "en": "Challenge {other} to a duel of honour."
+  },
+  "cooldownDays": 20,
+  "maxRelation": 10,
+  "posts": [
+    "drifter",
+    "courtier",
+    "general",
+    "governor",
+    "captain",
+    "chief",
+    "companion"
+  ],
+  "special": "duel",
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 무릎을 꿇었다. 이름이 높아진다.",
+    "en": "{other} goes down on one knee; your name rises."
+  },
+  "failureText": {
+    "ko": "칼끝이 목에 닿았다. 패배다.",
+    "en": "Their blade is at your throat. Defeat."
+  }
+}

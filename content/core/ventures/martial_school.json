@@ -1,0 +1,23 @@
+{
+  "id": "core:venture/martial_school",
+  "names": {
+    "ko": "무관",
+    "en": "School of arms"
+  },
+  "text": {
+    "ko": "문하생을 받아 무예를 가르치는 도장. 제자가 늘수록 이름이 퍼진다.",
+    "en": "A hall that takes pupils and teaches arms; the more disciples, the further the name."
+  },
+  "cost": 180,
+  "requires": {
+    "skill": "core:skill/arms",
+    "skillLevel": 3,
+    "minFame": 15
+  },
+  "income": 1,
+  "maxLevel": 4,
+  "perTenMembers": 2,
+  "membersPerLevel": 20,
+  "fame": 3,
+  "skill": "core:skill/arms"
+}

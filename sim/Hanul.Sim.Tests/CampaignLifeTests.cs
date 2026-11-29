@@ -1,0 +1,704 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// The town life: activities take hours and silver and pay by their checks, crimes make the watch remember, encounters
+/// run scene by scene, interactions move feelings both ways, duels move renown and lives, games of chance pay what they
+/// say, ventures earn and pass to heirs, and all of it hashes, saves, loads and keeps the world's invariants over weeks.
+/// </summary>
+public sealed class CampaignLifeTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void TheTownLifeContentLoadsAndEveryEncounterSceneCanBeReached()
+    {
+        ContentDatabase content = Content.Value;
+        Assert.True(content.Skills.Count() >= 10, "too few skills");
+        Assert.True(content.Activities.Count() >= 50, "too few activities");
+        Assert.True(content.Encounters.Count() >= 30, "too few encounters");
+        Assert.True(content.Interactions.Count() >= 20, "too few interactions");
+        Assert.True(content.Ventures.Count() >= 10, "too few ventures");
+        Assert.Single(content.Skills, s => s.Role == "gambling");
+        Assert.Single(content.Skills, s => s.Role == "arms");
+        foreach (EncounterDef encounter in content.Encounters)
+        {
+            var reached = new HashSet<string> { encounter.Scenes[0].Id };
+            var queue = new Queue<EncounterScene>();
+            queue.Enqueue(encounter.Scenes[0]);
+            while (queue.Count > 0)
+            {
+                foreach (EncounterOption option in queue.Dequeue().Options)
+                {
+                    foreach (string? next in new[] { option.Next, option.FailNext })
+                    {
+                        if (next is not null && reached.Add(next))
+                        {
+                            queue.Enqueue(encounter.Scenes.First(s => s.Id == next));
+                        }
+                    }
+                }
+            }
+
+            Assert.True(reached.Count == encounter.Scenes.Count, $"{encounter.Id} has a scene nothing leads to");
+            Assert.False(string.IsNullOrWhiteSpace(encounter.Scenes[0].Text.En), $"{encounter.Id} has no English");
+        }
+    }
+
+    [Fact]
+    public void AnActivityTakesItsHoursAndPaysWhatItSays()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(31);
+        CampaignWorld world = simulation.World;
+        ActivityDef chores = Content.Value.Activities.First(a => a.Id.Value == "core:activity/tavern_chores");
+        Assert.Null(world.ActivityObstacle(hero, chores));
+        Assert.Contains(chores, world.ActivitiesFor(hero));
+        int silver = hero.Silver;
+
+        // Only the hero's own player sends the hero to work.
+        simulation.Submit(new DoActivityCommand { Tick = world.Tick, PlayerId = 0, Sequence = sequence++, Activity = chores.Id });
+        simulation.Step();
+        Assert.Equal(silver, hero.Silver);
+
+        Do(simulation, hero, chores.Id, ref sequence);
+        Assert.InRange(hero.Silver - silver, 3, 5);
+        Assert.True(world.IsBusy(hero));
+        Assert.Equal("busy", world.ActivityObstacle(hero, chores));
+        Assert.True(world.SkillLevel(hero.Id, world.SkillIndex(ContentId.Parse("core:skill/cooking"))) == 0);
+        Assert.Equal(2, world.LifeOf(hero.Id)!.Practice[world.SkillIndex(ContentId.Parse("core:skill/cooking"))]);
+        LifeNote note = world.LifeNotes[^1];
+        Assert.Equal(LifeNoteKind.Activity, note.Kind);
+        Assert.Equal(hero.Silver - silver, note.Silver);
+
+        // A busy hero's commands do nothing until the hours are up.
+        int now = hero.Silver;
+        Do(simulation, hero, chores.Id, ref sequence);
+        Assert.Equal(now, hero.Silver);
+        for (int i = 0; i < chores.Hours * CampaignWorld.TicksPerHour; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.False(world.IsBusy(hero));
+        Assert.Null(world.ActivityObstacle(hero, chores));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ChecksFollowTheAbilityAndTheSkillAndStayWithinBounds()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(32);
+        CampaignWorld world = simulation.World;
+        hero.Set(Ability.Charm, 40);
+        var plain = new LifeCheck { Ability = "charm", Difficulty = 40 };
+        Assert.Equal(50, world.CheckChance(hero, plain));
+        hero.Set(Ability.Charm, 50);
+        Assert.Equal(65, world.CheckChance(hero, plain));
+        hero.Set(Ability.Charm, 100);
+        Assert.Equal(95, world.CheckChance(hero, plain));
+        hero.Set(Ability.Charm, 1);
+        Assert.Equal(5, world.CheckChance(hero, plain));
+
+        // Practice adds six points a level on top of the ability; a check of the skill alone reads it as ten plus twelve a level.
+        hero.Set(Ability.Charm, 40);
+        var skilled = new LifeCheck { Ability = "charm", Skill = ContentId.Parse("core:skill/performance"), Difficulty = 40 };
+        Assert.Equal(50, world.CheckChance(hero, skilled));
+        world.LifeOrNew(hero).Practice[world.SkillIndex(ContentId.Parse("core:skill/performance"))] = LifeRecord.LevelPractice[2];
+        Assert.Equal(68, world.CheckChance(hero, skilled));
+        Assert.Equal(2, LifeRecord.LevelOf(LifeRecord.LevelPractice[2]));
+        Assert.Equal(1, LifeRecord.LevelOf(LifeRecord.LevelPractice[2] - 1));
+        Assert.Equal(LifeRecord.MaxLevel, LifeRecord.LevelOf(100000));
+    }
+
+    [Fact]
+    public void RequirementsReadThePlaceAndThePerson()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(33);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        Assert.Null(world.RequireObstacle(hero, new LifeRequire()));
+        Assert.Equal("fame", world.RequireObstacle(hero, new LifeRequire { MinFame = hero.Fame + 1 }));
+        Assert.Equal("skill", world.RequireObstacle(hero, new LifeRequire { Skill = ContentId.Parse("core:skill/smithing"), SkillLevel = 1 }));
+        Assert.Equal("ability", world.RequireObstacle(hero, new LifeRequire { Ability = "valour", AbilityMin = hero.Valour + 1 }));
+        Assert.Equal("ability", world.RequireObstacle(hero, new LifeRequire { Ability = "valour", AbilityMax = hero.Valour - 1 }));
+        Assert.Equal("development", world.RequireObstacle(hero, new LifeRequire { MinDevelopment = world.RealmOf(where).Development + 1 }));
+        Assert.Equal("silver", world.RequireObstacle(hero, new LifeRequire { MinSilver = hero.Silver + 1 }));
+        Assert.Equal("cache", world.RequireObstacle(hero, new LifeRequire { Cache = true }));
+        Assert.Equal("heat", world.RequireObstacle(hero, new LifeRequire { MinHeat = 1 }));
+        string wrong = world.RegionData(where).Terrain == Terrain.Desert ? "coast" : "desert";
+        Assert.Equal("terrain", world.RequireObstacle(hero, new LifeRequire { Terrains = new[] { wrong } }));
+        Assert.Equal(world.Regions[where].Owner >= 0 ? "land" : null, world.RequireObstacle(hero, new LifeRequire { Land = "wild" }));
+    }
+
+    [Fact]
+    public void ACrimeMakesTheWatchRememberAndTheWantedAreCaught()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(34, held: true);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        int holder = world.Regions[where].Owner;
+        ActivityDef pickpocket = Content.Value.Activities.First(a => a.Id.Value == "core:activity/pickpocket");
+        Assert.True(pickpocket.Crime);
+        Do(simulation, hero, pickpocket.Id, ref sequence);
+        Assert.True(world.HeatOf(hero.Id) >= 3, "a crime in a held land leaves no mark");
+
+        // A wanted face with an empty purse goes to the lockup and cannot ride away.
+        world.LifeOrNew(hero).Heat = 100;
+        hero.Silver = 0;
+        int treasury = world.Factions[holder].Silver;
+        for (int day = 0; day < 40 && !world.IsJailed(hero); day++)
+        {
+            world.LifeOrNew(hero).Heat = Math.Max(world.HeatOf(hero.Id), 90);
+            StepDays(simulation, 1);
+        }
+
+        Assert.True(world.IsJailed(hero), "the watch never caught the most wanted face in the land");
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Arrested && e.CharacterA == hero.Id);
+        Assert.True(world.HeatOf(hero.Id) < 90, "an arrest should halve the heat");
+        Assert.Equal("jailed", world.ActivityObstacle(hero, pickpocket));
+        Assert.False(world.MayTravel(hero));
+        Assert.True(world.Factions[holder].Silver >= treasury);
+        WorldInvariants.Check(world, world.Day);
+
+        // A paid fine keeps the purse-holder out of the cells.
+        (Simulation<CampaignWorld> rich, Character wealthy, _) = Hero(34, held: true);
+        rich.World.LifeOrNew(wealthy).Heat = 100;
+        wealthy.Silver = 10000;
+        for (int day = 0; day < 40 && !rich.World.Events.Any(e => e.Kind == CampaignEventKind.Arrested); day++)
+        {
+            rich.World.LifeOrNew(wealthy).Heat = Math.Max(rich.World.HeatOf(wealthy.Id), 90);
+            rich.World.ClearEvents();
+            StepDays(rich, 1);
+        }
+
+        CampaignEvent arrest = rich.World.Events.First(e => e.Kind == CampaignEventKind.Arrested);
+        Assert.Equal(0, arrest.Value);
+        Assert.True(arrest.Amount >= 180);
+        Assert.False(rich.World.IsJailed(wealthy));
+    }
+
+    [Fact]
+    public void AnEncounterRunsSceneBySceneAndEndsWhereAnAnswerLeadsNowhere()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(35);
+        CampaignWorld world = simulation.World;
+        int brawler = Index(world.EncounterList, "core:encounter/drunk_brawler");
+        int where = world.LocationOf(hero);
+        world.OpenEncounter(hero, brawler, where, -1);
+        ActiveEncounter active = world.EncounterOf(hero.Id)!;
+        Assert.Equal("start", world.SceneOf(active).Id);
+        Assert.Equal("encounter", world.ActivityObstacle(hero, world.ActivityList[0]));
+
+        // The paid answer needs the silver; without it nothing happens.
+        int pay = world.SceneOf(active).Options.ToList().FindIndex(o => o.Cost > 0);
+        int cost = world.SceneOf(active).Options[pay].Cost;
+        hero.Silver = cost - 1;
+        Assert.Equal("silver", world.AnswerObstacle(hero, world.SceneOf(active).Options[pay]));
+        Answer(simulation, hero, pay, ref sequence);
+        Assert.Same(active, world.EncounterOf(hero.Id));
+
+        hero.Silver = cost + 10;
+        Answer(simulation, hero, pay, ref sequence);
+        Assert.Null(world.EncounterOf(hero.Id));
+        Assert.Equal(10, hero.Silver);
+        Assert.Equal(LifeNoteKind.Encounter, world.LifeNotes[^1].Kind);
+
+        // A scene that leads on: the fight answer either ends it or goes to the beaten scene.
+        for (int tries = 0; tries < 30; tries++)
+        {
+            world.OpenEncounter(hero, brawler, where, -1);
+            hero.Set(Ability.Valour, 1);
+            Answer(simulation, hero, 0, ref sequence);
+            if (world.EncounterOf(hero.Id) is { } next)
+            {
+                Assert.Equal("beaten", world.SceneOf(next).Id);
+                return;
+            }
+        }
+
+        Assert.Fail("a hero of valour 1 never lost a tavern brawl");
+    }
+
+    [Fact]
+    public void AnUnansweredEncounterIsLetGoAfterItsDays()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(36);
+        CampaignWorld world = simulation.World;
+        world.OpenEncounter(hero, 0, world.LocationOf(hero), -1);
+        Assert.NotNull(world.EncounterOf(hero.Id));
+        StepDays(simulation, CampaignWorld.EncounterDays + 2);
+        Assert.True(world.EncounterOf(hero.Id) is null || world.EncounterOf(hero.Id)!.ExpiresDay >= world.Day - 1);
+    }
+
+    [Fact]
+    public void AGiftWarmsBothAndCannotBeRepeatedAtOnce()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(37);
+        CampaignWorld world = simulation.World;
+        Character other = Bystander(world, hero);
+        InteractionDef gift = Content.Value.Interactions.First(i => i.Id.Value == "core:interaction/gift_small");
+        int mine = hero.RelationWith(other.Id);
+        int theirs = other.RelationWith(hero.Id);
+        int purse = other.Silver;
+        int silver = hero.Silver;
+        Assert.Null(world.InteractionObstacle(hero, other, gift));
+        Interact(simulation, hero, other, gift.Id, ref sequence);
+        Assert.Equal(silver - gift.Cost, hero.Silver);
+        Assert.Equal(purse + 20, other.Silver);
+        Assert.InRange(hero.RelationWith(other.Id) - mine, 8, 14);
+        Assert.Equal(hero.RelationWith(other.Id) - mine, other.RelationWith(hero.Id) - theirs);
+        Wait(simulation, hero);
+        Assert.Equal("cooldown", world.InteractionObstacle(hero, other, gift));
+
+        // Someone elsewhere cannot be spoken to.
+        other.Region = world.LinksOf(world.LocationOf(hero))[0];
+        InteractionDef chat = Content.Value.Interactions.First(i => i.Id.Value == "core:interaction/chat");
+        Assert.Equal("target", world.InteractionObstacle(hero, other, chat));
+        Assert.Equal("target", world.InteractionObstacle(hero, hero, chat));
+    }
+
+    [Fact]
+    public void ADuelPassesRenownAndADuelToTheDeathTakesALife()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(38);
+        CampaignWorld world = simulation.World;
+        Character rival = Bystander(world, hero);
+        hero.Set(Ability.Valour, 100);
+        rival.Set(Ability.Valour, 1);
+        rival.Fame = 100;
+        hero.Fame = 10;
+        InteractionDef duel = Content.Value.Interactions.First(i => i.Special == InteractionSpecial.Duel);
+        Assert.Null(world.InteractionObstacle(hero, rival, duel));
+        Interact(simulation, hero, rival, duel.Id, ref sequence);
+        Assert.True(hero.Fame >= 10 + 10, $"the winner took only {hero.Fame - 10} renown");
+        Assert.True(rival.Fame <= 90);
+
+        InteractionDef death = Content.Value.Interactions.First(i => i.Special == InteractionSpecial.DeathDuel);
+        Wait(simulation, hero);
+        Assert.Equal("relation", world.InteractionObstacle(hero, rival, death));
+        rival.ChangeRelation(hero.Id, -200);
+        Character? child = world.People.FirstOrDefault(p => p.IsAlive && (p.Father == rival.Id || p.Mother == rival.Id));
+        Interact(simulation, hero, rival, death.Id, ref sequence);
+        Assert.False(rival.IsAlive);
+        Assert.True(hero.IsAlive);
+        if (child is not null)
+        {
+            Assert.True(child.RelationWith(hero.Id) <= -50);
+        }
+
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void TeachingRaisesTheAbilityTheTeacherIsMostAheadIn()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(39);
+        CampaignWorld world = simulation.World;
+        Character master = Bystander(world, hero);
+        for (int a = 0; a < Character.AbilityCount; a++)
+        {
+            hero.Set((Ability)a, 40);
+            master.Set((Ability)a, 45);
+        }
+
+        InteractionDef teach = Content.Value.Interactions.First(i => i.Special == InteractionSpecial.Teach);
+        master.ChangeRelation(hero.Id, 100);
+        Assert.Equal("teach", world.InteractionObstacle(hero, master, teach));
+        master.Set(Ability.Command, 80);
+        Assert.Equal((int)Ability.Command, world.TeachableAbility(hero, master));
+        hero.Set(Ability.Charm, 100);
+        Interact(simulation, hero, master, teach.Id, ref sequence);
+        Assert.InRange(hero.Command, 40, 42);
+        Assert.Equal(40, hero.Valour);
+    }
+
+    [Fact]
+    public void GamesOfChancePayWhatTheySay()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(40);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        world.RealmOf(where).Development = Math.Max(2, world.RealmOf(where).Development);
+        int wins = 0;
+        int losses = 0;
+        for (int game = 0; game < 40; game++)
+        {
+            hero.Silver = 100;
+            Assert.Null(world.GambleObstacle(hero, 20));
+            simulation.Submit(new GambleCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Game = (GambleGame)(game % 3), Stake = 20, Pick = game % 2 });
+            simulation.Step();
+            LifeNote note = world.LifeNotes[^1];
+            Assert.Equal(LifeNoteKind.Gamble, note.Kind);
+            Assert.Equal(note.Success ? 18 : -20, hero.Silver - 100);
+            int mine = note.Detail / 256;
+            int house = note.Detail % 256;
+            switch ((GambleGame)note.Def)
+            {
+                case GambleGame.OddEven:
+                    Assert.Equal((mine + house) % 2 == note.Option, note.Success);
+                    break;
+                case GambleGame.HighLow:
+                    Assert.Equal(mine + house != 7 && (mine + house > 7) == (note.Option == 1), note.Success);
+                    break;
+                default:
+                    Assert.Equal(mine > house, note.Success);
+                    break;
+            }
+
+            wins += note.Success ? 1 : 0;
+            losses += note.Success ? 0 : 1;
+            Wait(simulation, hero);
+        }
+
+        Assert.True(wins > 0 && losses > 0, $"{wins} wins and {losses} losses in forty games");
+        Assert.Equal("stake", world.GambleObstacle(hero, hero.Silver + 1));
+        Assert.Equal("stake", world.GambleObstacle(hero, world.StakeLimit(hero) + 1));
+
+        // A cheat that is caught loses the stake and is remembered.
+        world.LifeOrNew(hero).Heat = 0;
+        bool caught = false;
+        for (int game = 0; game < 60 && !caught; game++)
+        {
+            hero.Silver = 100;
+            world.Play(hero, GambleGame.Cards, 10, 0, cheat: true);
+            caught = world.LifeNotes[^1].Detail2 == 2;
+            Assert.Equal(caught ? 90 : 109, hero.Silver);
+        }
+
+        Assert.True(caught, "sixty cheats and none caught");
+        Assert.True(world.HeatOf(hero.Id) >= 15);
+    }
+
+    [Fact]
+    public void AVenturePaysItsOwnerEveryDayAndPassesToTheHeir()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(41);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        world.RealmOf(where).Development = Math.Max(3, world.RealmOf(where).Development);
+        VentureDef inn = Content.Value.Ventures.First(v => v.Id.Value == "core:venture/inn");
+        hero.Silver = 1000;
+        Assert.Null(world.FoundObstacle(hero, inn));
+        simulation.Submit(new FoundVentureCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Venture = inn.Id });
+        simulation.Step();
+        Venture venture = Assert.Single(world.VenturesOf(hero.Id));
+        Assert.Equal(1000 - inn.Cost, hero.Silver);
+        Assert.Equal(where, venture.Region);
+        Wait(simulation, hero);
+        Assert.Equal("owned", world.FoundObstacle(hero, inn));
+
+        int income = world.VentureIncome(venture);
+        Assert.True(income >= inn.Income);
+        StepDays(simulation, 3);
+        Assert.True(venture.Earned >= income * 2, $"earned {venture.Earned} in three days at {income} a day");
+
+        // Raised a level, it pays double its base.
+        int raise = world.RaiseCost(venture);
+        Assert.Equal(inn.Cost * 2, raise);
+        hero.Silver = raise;
+        simulation.Submit(new RaiseVentureCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, VentureId = venture.Id });
+        simulation.Step();
+        Assert.Equal(2, venture.Level);
+        Assert.True(world.VentureIncome(venture) >= income + inn.Income);
+
+        // The owner dies: a spouse takes it.
+        Character spouse = Bystander(world, hero);
+        hero.Spouse = spouse.Id;
+        spouse.Spouse = hero.Id;
+        world.Die(hero, world.Day, CampaignEventKind.CharacterDied, -1);
+        Assert.Equal(spouse.Id, venture.Owner);
+        WorldInvariants.Check(world, world.Day);
+
+        // Nobody to take it: it closes.
+        world.Die(spouse, world.Day, CampaignEventKind.CharacterDied, -1);
+        Assert.DoesNotContain(venture, world.Ventures);
+    }
+
+    [Fact]
+    public void SellingAVentureReturnsHalfOfWhatItCost()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(42);
+        CampaignWorld world = simulation.World;
+        VentureDef boats = Content.Value.Ventures.First(v => v.Requires.Port == false && v.Requires.Skill is null && v.Requires.MinFame == 0
+            && v.Requires.Terrains.Count == 0 && v.Requires.Land is null);
+        world.RealmOf(world.LocationOf(hero)).Development = 5;
+        hero.Silver = boats.Cost;
+        Venture venture = world.Found(hero, boats);
+        Assert.Equal(0, hero.Silver);
+        Wait(simulation, hero);
+        simulation.Submit(new SellVentureCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, VentureId = venture.Id });
+        simulation.Step();
+        Assert.Equal(boats.Cost / 2, hero.Silver);
+        Assert.Empty(world.VenturesOf(hero.Id));
+    }
+
+    [Fact]
+    public void RumoursTellTheTruthAndACacheCanBeDugUp()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(43);
+        CampaignWorld world = simulation.World;
+        ActivityDef listen = Content.Value.Activities.First(a => a.Id.Value == "core:activity/bounty_board");
+        var kinds = new HashSet<RumorKind>();
+        for (int i = 0; i < 30; i++)
+        {
+            int at = world.Tick;
+            Do(simulation, hero, listen.Id, ref sequence);
+            foreach (LifeNote note in world.LifeNotes.Where(n => n.Kind == LifeNoteKind.Rumor && n.Person == hero.Id && n.Tick == at))
+            {
+                var kind = (RumorKind)note.Def;
+                kinds.Add(kind);
+                switch (kind)
+                {
+                    case RumorKind.Outlaws:
+                        Army band = world.ArmyById(note.Detail)!;
+                        Assert.True(band.Outlaw);
+                        Assert.Equal(world.RegionOf(band), note.Region);
+                        break;
+                    case RumorKind.Talent:
+                        Assert.Equal(CharacterPost.Drifter, world.CharacterById(note.Other)!.Post);
+                        break;
+                    case RumorKind.Cache:
+                        Assert.Equal(note.Region, world.LifeOf(hero.Id)!.CacheRegion);
+                        break;
+                }
+            }
+
+            Wait(simulation, hero);
+            for (int n = 0; n < 6 && world.EncounterOf(hero.Id) is { } active; n++)
+            {
+                Answer(simulation, hero, world.SceneOf(active).Options.Count - 1, ref sequence);
+            }
+        }
+
+        Assert.True(kinds.Count >= 2, $"thirty rumours of only {string.Join(",", kinds)}");
+
+        // Standing on the cache, the dig is open and takes the cache either way.
+        ActivityDef dig = Content.Value.Activities.First(a => a.Requires.Cache);
+        LifeRecord record = world.LifeOrNew(hero);
+        record.CacheRegion = world.LocationOf(hero);
+        Assert.Null(world.ActivityObstacle(hero, dig));
+        world.PerformActivity(hero, dig);
+        Assert.Equal(-1, record.CacheRegion);
+    }
+
+    [Fact]
+    public void TheTownLifeSurvivesSaveLoadAndHashing()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(44);
+        CampaignWorld world = simulation.World;
+        world.RealmOf(world.LocationOf(hero)).Development = 5;
+        hero.Silver = 2000;
+        world.Found(hero, Content.Value.Ventures.First(v => v.Id.Value == "core:venture/inn")).Members = 3;
+        world.LifeOrNew(hero).Heat = 12;
+        world.LifeOrNew(hero).CacheRegion = 2;
+        world.OpenEncounter(hero, 1, world.LocationOf(hero), -1);
+        Character other = Bystander(world, hero);
+        world.LifeOrNew(hero).Asked.Add(new LifeAsked(other.Id, 3, world.Day));
+        StepDays(simulation, 2);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 44, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.Ventures.Count, restored.Ventures.Count);
+        Assert.Equal(world.HeatOf(hero.Id), restored.HeatOf(hero.Id));
+
+        // A change to the town life changes the hash.
+        restored.LifeOrNew(restored.CharacterById(hero.Id)!).Heat++;
+        Assert.NotEqual(Hash(world), Hash(restored));
+    }
+
+    [Fact]
+    public void TwoRunsOfTheSameTownLifeAreTheSame()
+    {
+        ulong a = Run(45);
+        ulong b = Run(45);
+        Assert.Equal(a, b);
+    }
+
+    [Fact]
+    public void WeeksOfTownLifeKeepTheWorldWhole()
+    {
+        Run(46, days: 40, check: true);
+    }
+
+    /// <summary>A hero living in town for some days: an activity, an encounter answer, an interaction and a game whenever free.</summary>
+    private static ulong Run(ulong seed, int days = 12, bool check = false)
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int step = 0;
+        for (int day = 0; day < days && hero.IsAlive; day++)
+        {
+            for (int t = 0; t < CampaignWorld.TicksPerDay; t += CampaignWorld.TicksPerHour)
+            {
+                step++;
+                if (world.EncounterOf(hero.Id) is { } active)
+                {
+                    simulation.Submit(new AnswerEncounterCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Option = step % world.SceneOf(active).Options.Count });
+                }
+                else if (!world.IsBusy(hero) && hero.IsAlive)
+                {
+                    List<ActivityDef> open = world.ActivitiesFor(hero).Where(a => world.ActivityObstacle(hero, a) is null).ToList();
+                    Character? other = world.People.FirstOrDefault(p => p.Id != hero.Id && p.IsAlive && world.LocationOf(p) == world.LocationOf(hero) && p.IsAdultAt(world.Day, world.DaysPerYear));
+                    switch (step % 4)
+                    {
+                        case 0 when other is not null:
+                            InteractionDef def = world.InteractionList[step % world.InteractionList.Count];
+                            simulation.Submit(new InteractCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Target = other.Id, Interaction = def.Id });
+                            break;
+                        case 1:
+                            simulation.Submit(new GambleCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Game = (GambleGame)(step % 3), Stake = Math.Max(1, Math.Min(10, hero.Silver)), Pick = step % 2, Cheat = step % 7 == 0 });
+                            break;
+                        default:
+                            if (open.Count > 0)
+                            {
+                                simulation.Submit(new DoActivityCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Activity = open[step % open.Count].Id });
+                            }
+
+                            break;
+                    }
+                }
+
+                for (int h = 0; h < CampaignWorld.TicksPerHour; h++)
+                {
+                    simulation.Step();
+                }
+            }
+
+            if (day == 3 && hero.IsAlive)
+            {
+                VentureDef? venture = world.VentureList.FirstOrDefault(v => world.FoundObstacle(hero, v) is null);
+                if (venture is not null)
+                {
+                    simulation.Submit(new FoundVentureCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Venture = venture.Id });
+                }
+            }
+
+            if (check)
+            {
+                WorldInvariants.Check(world, world.Day);
+                CheckLife(world);
+            }
+        }
+
+        return Hash(world);
+    }
+
+    /// <summary>What the town life itself promises: heat in range, one scene per person, ventures owned by the living in real regions.</summary>
+    private static void CheckLife(CampaignWorld world)
+    {
+        foreach (Character person in world.People)
+        {
+            Assert.InRange(world.HeatOf(person.Id), 0, LifeRecord.MaxHeat);
+        }
+
+        Assert.Equal(world.ActiveEncounters.Count, world.ActiveEncounters.Select(a => a.Person).Distinct().Count());
+        foreach (ActiveEncounter active in world.ActiveEncounters)
+        {
+            Assert.True(world.CharacterById(active.Person)!.IsAlive);
+            Assert.InRange(active.Def, 0, world.EncounterList.Count - 1);
+        }
+
+        foreach (Venture venture in world.Ventures)
+        {
+            Assert.True(world.CharacterById(venture.Owner)!.IsAlive, "a venture owned by the dead");
+            Assert.InRange(venture.Region, 0, world.RegionCount - 1);
+            Assert.InRange(venture.Level, 1, world.VentureList[venture.Def].MaxLevel);
+        }
+    }
+
+    private static (Simulation<CampaignWorld> Simulation, Character Hero, int Sequence) Hero(ulong seed, bool held = false)
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear)
+            && (!held || world.Regions[p.Region].Owner >= 0));
+        hero.Silver = 300;
+        hero.Fame = 20;
+        int sequence = 0;
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, CharacterId = hero.Id });
+        simulation.Step();
+        Assert.True(world.IsHero(hero.Id));
+        return (simulation, hero, sequence);
+    }
+
+    /// <summary>A grown drifter brought to where the hero stands, no kin of theirs.</summary>
+    private static Character Bystander(CampaignWorld world, Character hero)
+    {
+        Character other = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.IsAdultAt(world.Day, world.DaysPerYear)
+            && p.Father != hero.Id && p.Mother != hero.Id && hero.Father != p.Id && hero.Mother != p.Id && p.Spouse < 0);
+        other.Region = world.LocationOf(hero);
+        return other;
+    }
+
+    private static int Index(IReadOnlyList<EncounterDef> list, string id)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].Id.Value == id)
+            {
+                return i;
+            }
+        }
+
+        throw new KeyNotFoundException(id);
+    }
+
+    private static void Do(Simulation<CampaignWorld> simulation, Character hero, ContentId activity, ref int sequence)
+    {
+        CampaignWorld world = simulation.World;
+        simulation.Submit(new DoActivityCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Activity = activity });
+        simulation.Step();
+    }
+
+    private static void Answer(Simulation<CampaignWorld> simulation, Character hero, int option, ref int sequence)
+    {
+        CampaignWorld world = simulation.World;
+        simulation.Submit(new AnswerEncounterCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Option = option });
+        simulation.Step();
+    }
+
+    private static void Interact(Simulation<CampaignWorld> simulation, Character hero, Character other, ContentId interaction, ref int sequence)
+    {
+        CampaignWorld world = simulation.World;
+        simulation.Submit(new InteractCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Target = other.Id, Interaction = interaction });
+        simulation.Step();
+    }
+
+    /// <summary>Steps until the hero is free again.</summary>
+    private static void Wait(Simulation<CampaignWorld> simulation, Character hero)
+    {
+        for (int i = 0; i < 4 * CampaignWorld.TicksPerDay && simulation.World.IsBusy(hero); i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static void StepDays(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int i = 0; i < days * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

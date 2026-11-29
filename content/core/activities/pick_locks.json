@@ -1,0 +1,25 @@
+{
+  "id": "core:activity/pick_locks",
+  "names": {
+    "ko": "자물쇠 연습",
+    "en": "Practise lock-picking"
+  },
+  "text": {
+    "ko": "헌 자물쇠를 사다 놓고 바늘로 따 본다.",
+    "en": "Buy old locks and pick them with a needle."
+  },
+  "venue": "alley",
+  "hours": 4,
+  "cost": 3,
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/thievery"
+    }
+  ],
+  "successText": {
+    "ko": "딸깍. 소리가 경쾌하다.",
+    "en": "Click. A cheerful sound."
+  }
+}

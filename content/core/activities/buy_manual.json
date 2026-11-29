@@ -1,0 +1,27 @@
+{
+  "id": "core:activity/buy_manual",
+  "names": {
+    "ko": "병법서 사기",
+    "en": "Buy a war manual"
+  },
+  "text": {
+    "ko": "책방 구석에서 손때 묻은 병법서를 찾아낸다.",
+    "en": "Find a well-thumbed war manual at the back of a bookshop."
+  },
+  "venue": "market",
+  "hours": 1,
+  "cost": 40,
+  "requires": {
+    "minDevelopment": 3
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/war_manual"
+    }
+  ],
+  "successText": {
+    "ko": "여백에 누군가의 주석이 빼곡하다.",
+    "en": "Someone's notes fill every margin."
+  }
+}

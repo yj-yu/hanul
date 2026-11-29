@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/pearl_dive",
+  "names": {
+    "ko": "진주 캐기",
+    "en": "Dive for pearls"
+  },
+  "text": {
+    "ko": "숨을 참고 깊은 물속 조개를 딴다.",
+    "en": "Hold your breath and dive for oysters."
+  },
+  "venue": "harbour",
+  "hours": 6,
+  "requires": {
+    "port": true,
+    "terrains": [
+      "coast"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/seafaring"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 50
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "달빛 같은 진주가 나왔다.",
+    "en": "A pearl like moonlight."
+  },
+  "failureText": {
+    "ko": "빈 껍데기뿐이다. 숨이 턱에 찬다.",
+    "en": "Empty shells, and your lungs burn."
+  },
+  "practice": 2
+}

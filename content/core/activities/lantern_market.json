@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/lantern_market",
+  "names": {
+    "ko": "등불장터 구경",
+    "en": "Lantern market"
+  },
+  "text": {
+    "ko": "여우비 등불장터에서 신기한 물건을 구경한다.",
+    "en": "Wander the Yeoubi lantern market among strange wares."
+  },
+  "venue": "market",
+  "hours": 3,
+  "cost": 5,
+  "requires": {
+    "cultures": [
+      "core:culture/yeoubi_markets"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -8
+    },
+    {
+      "kind": "rumor"
+    }
+  ],
+  "successText": {
+    "ko": "여우 가면을 쓴 상인이 귓속말을 한다.",
+    "en": "A merchant in a fox mask whispers to you."
+  },
+  "encounterOdds": 40
+}

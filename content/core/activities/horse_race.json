@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/horse_race",
+  "names": {
+    "ko": "말 달리기 내기",
+    "en": "Horse race"
+  },
+  "text": {
+    "ko": "자르가이 사내들과 초원을 내달린다.",
+    "en": "Race the Jargai riders across the grass."
+  },
+  "venue": "wilds",
+  "hours": 3,
+  "cost": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/jargai"
+    ]
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 35
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "한 마신 차이로 이겼다!",
+    "en": "Won by a length!"
+  },
+  "failureText": {
+    "ko": "흙먼지만 먹었다.",
+    "en": "You ate their dust."
+  }
+}

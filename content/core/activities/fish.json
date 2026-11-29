@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/fish",
+  "names": {
+    "ko": "낚시",
+    "en": "Go fishing"
+  },
+  "text": {
+    "ko": "강가나 갯바위에 낚싯대를 드리운다.",
+    "en": "Cast a line from the riverbank or the rocks."
+  },
+  "venue": "harbour",
+  "hours": 4,
+  "requires": {
+    "terrains": [
+      "coast",
+      "river"
+    ]
+  },
+  "check": {
+    "difficulty": 30,
+    "ability": "wisdom",
+    "skill": "core:skill/seafaring"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 6
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "월척이다.",
+    "en": "A whopper."
+  },
+  "failureText": {
+    "ko": "입질도 없다. 그래도 마음은 편하다.",
+    "en": "Not a bite, but it's peaceful."
+  },
+  "encounterOdds": 10
+}

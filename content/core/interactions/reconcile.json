@@ -1,0 +1,48 @@
+{
+  "id": "core:interaction/reconcile",
+  "names": {
+    "ko": "화해 청하기",
+    "en": "Seek reconciliation"
+  },
+  "text": {
+    "ko": "{other}에게 지난 일을 사과하고 화해를 청한다.",
+    "en": "Apologise to {other} and ask to make peace."
+  },
+  "cost": 5,
+  "cooldownDays": 10,
+  "maxRelation": -10,
+  "ability": "charm",
+  "against": "charm",
+  "bonus": 10,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 15,
+      "max": 25
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -3
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "\"지난 일은 잊읍시다.\"",
+    "en": "\"Let bygones be bygones.\""
+  },
+  "failureText": {
+    "ko": "\"사과로 될 일이 아니오.\"",
+    "en": "\"An apology won't mend this.\""
+  },
+  "traits": {
+    "kind": 20,
+    "pious": 10,
+    "stubborn": -20,
+    "cruel": -10
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "id": "core:encounter/temple_refugees",
+  "names": {
+    "ko": "절에 몰린 피난민",
+    "en": "Refugees at the temple"
+  },
+  "venues": [
+    "temple",
+    "road"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "전란을 피해 온 피난민들이 절 마당에 가득하다. 스님 혼자서는 감당이 안 된다.",
+        "en": "War refugees fill the temple yard; the lone monk cannot cope."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "쌀을 사서 나눈다",
+            "en": "Buy rice for them"
+          },
+          "cost": 30,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "prestige",
+              "amount": 2
+            },
+            {
+              "kind": "order",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "죽 한 그릇씩이 돌아갔다. 누군가 {hero}의 이름을 묻는다.",
+            "en": "Everyone gets a bowl of gruel. Someone asks {hero}'s name."
+          }
+        },
+        {
+          "names": {
+            "ko": "병자를 돌본다",
+            "en": "Tend the sick"
+          },
+          "requires": {
+            "skill": "core:skill/medicine",
+            "skillLevel": 2
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/medicine"
+            }
+          ],
+          "text": {
+            "ko": "열병이 번지기 전에 막았다.",
+            "en": "You stop the fever before it spreads."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "몇은 끝내 살리지 못했다.",
+            "en": "Some could not be saved."
+          }
+        },
+        {
+          "names": {
+            "ko": "쓸 만한 장정을 모은다",
+            "en": "Recruit the able-bodied"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "장정들이 고향 소식을 들려준다. 군대가 어디로 갔는지도.",
+            "en": "The men tell you of home, and where the armies went."
+          },
+          "failText": {
+            "ko": "다들 지쳐 귀를 기울이지 않는다.",
+            "en": "They are too tired to listen."
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

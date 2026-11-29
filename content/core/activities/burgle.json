@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/burgle",
+  "names": {
+    "ko": "빈집 털기",
+    "en": "Burgle a house"
+  },
+  "text": {
+    "ko": "주인이 집을 비운 부잣집 담을 넘는다.",
+    "en": "Climb the wall of a rich house while its master is away."
+  },
+  "venue": "alley",
+  "hours": 4,
+  "requires": {
+    "skill": "core:skill/thievery",
+    "skillLevel": 3,
+    "minDevelopment": 2
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "charm",
+    "skill": "core:skill/thievery"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 60
+    }
+  ],
+  "failure": [
+    {
+      "kind": "jail",
+      "amount": 2
+    },
+    {
+      "kind": "heat",
+      "amount": 12
+    }
+  ],
+  "successText": {
+    "ko": "반닫이 속에 은자가 가득했다.",
+    "en": "The chest is full of silver."
+  },
+  "failureText": {
+    "ko": "개가 짖고 포졸이 들이닥쳤다.",
+    "en": "A dog barks; the watch bursts in."
+  },
+  "practice": 3,
+  "crime": true
+}

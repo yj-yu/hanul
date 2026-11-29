@@ -1,0 +1,21 @@
+{
+  "id": "core:venture/trading_house",
+  "names": {
+    "ko": "상단",
+    "en": "Trading house"
+  },
+  "text": {
+    "ko": "고을의 물산을 사서 이웃 고을에 판다. 고을이 클수록, 장사 솜씨가 좋을수록 남는다.",
+    "en": "Buys the region's goods and sells them next door; the bigger the town and the better the trader, the more it makes."
+  },
+  "cost": 200,
+  "requires": {
+    "minDevelopment": 3,
+    "land": "held"
+  },
+  "income": 3,
+  "maxLevel": 4,
+  "perDevelopment": 2,
+  "fame": 1,
+  "skill": "core:skill/trade"
+}

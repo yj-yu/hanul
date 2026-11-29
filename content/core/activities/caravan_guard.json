@@ -1,0 +1,37 @@
+{
+  "id": "core:activity/caravan_guard",
+  "names": {
+    "ko": "대상 호위",
+    "en": "Guard a caravan"
+  },
+  "text": {
+    "ko": "카람사르 대상을 따라 모래 언덕을 넘는다.",
+    "en": "Ride with a Karamsar caravan over the dunes."
+  },
+  "venue": "yard",
+  "hours": 24,
+  "requires": {
+    "cultures": [
+      "core:culture/karamsar"
+    ],
+    "ability": "valour",
+    "abilityMin": 30
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 32
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "successText": {
+    "ko": "오아시스에서 품삯과 대추야자를 받았다.",
+    "en": "Paid in silver and dates at the oasis."
+  },
+  "encounterOdds": 30
+}

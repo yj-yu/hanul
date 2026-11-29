@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/thievery",
+  "names": {
+    "ko": "손재주",
+    "en": "Light fingers"
+  },
+  "text": {
+    "ko": "소매치기와 자물쇠, 눈속임. 들키면 포졸이 기억한다.",
+    "en": "Pockets, locks and sleight of hand; the watch remembers the clumsy."
+  },
+  "ability": "charm"
+}

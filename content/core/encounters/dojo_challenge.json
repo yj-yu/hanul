@@ -1,0 +1,187 @@
+{
+  "id": "core:encounter/dojo_challenge",
+  "names": {
+    "ko": "도장 깨기",
+    "en": "Breaking the school"
+  },
+  "venues": [
+    "yard"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "이름난 무관의 제자들이 길을 막는다. \"사부님께서 떠돌이 무사는 한 판 겨루고 가라 하셨소.\"",
+        "en": "Disciples of a famous school block the way. \"Our master says wandering swords must spar before passing.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제자와 겨룬다",
+            "en": "Fight a disciple"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "제자가 쓰러졌다. 안에서 사부가 나온다.",
+            "en": "The disciple falls. The master comes out."
+          },
+          "next": "master",
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "failText": {
+            "ko": "제자에게 졌다. 부끄럽다.",
+            "en": "Beaten by a disciple. Humiliating."
+          }
+        },
+        {
+          "names": {
+            "ko": "사부를 직접 부른다",
+            "en": "Call out the master"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 6
+            },
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "사부가 칼을 거두며 인정한다. \"강호에 인재가 났구나.\"",
+            "en": "The master sheathes his blade. \"A true talent has come to the rivers and lakes.\""
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "사부의 목검이 이마에 멈췄다.",
+            "en": "His wooden sword stops at your brow."
+          }
+        },
+        {
+          "names": {
+            "ko": "고개 숙여 지나간다",
+            "en": "Bow and pass"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "master",
+      "text": {
+        "ko": "사부가 지그시 바라본다. \"제법이군. 나와도 한 수?\"",
+        "en": "The master regards you. \"Not bad. One with me?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "받아들인다",
+            "en": "Accept"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 5
+            },
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "막상막하, 끝내 사부가 한 걸음 물러섰다.",
+            "en": "Evenly matched, until at last the master gives a step."
+          },
+          "failEffects": [
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/arms"
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "졌다. 그러나 사부가 몇 가지를 일러 준다.",
+            "en": "You lose, but he gives you a few pointers."
+          }
+        },
+        {
+          "names": {
+            "ko": "가르침을 청한다",
+            "en": "Ask for teaching"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 5,
+              "skill": "core:skill/arms"
+            },
+            {
+              "kind": "busy",
+              "amount": 12
+            }
+          ],
+          "text": {
+            "ko": "반나절 동안 호된 수련을 받았다.",
+            "en": "Half a day of brutal training."
+          }
+        }
+      ]
+    }
+  ]
+}

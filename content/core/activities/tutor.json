@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/tutor",
+  "names": {
+    "ko": "훈장 노릇",
+    "en": "Tutor children"
+  },
+  "text": {
+    "ko": "고을 아이들에게 천자문을 가르친다.",
+    "en": "Teach the town's children their first characters."
+  },
+  "venue": "school",
+  "hours": 6,
+  "requires": {
+    "skill": "core:skill/letters",
+    "skillLevel": 4
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 18
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "아이들의 글 읽는 소리가 낭랑하다.",
+    "en": "The children's recitation rings out."
+  }
+}

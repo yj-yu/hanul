@@ -1,0 +1,42 @@
+{
+  "id": "core:activity/soup_stall",
+  "names": {
+    "ko": "국밥 장사",
+    "en": "Soup stall"
+  },
+  "text": {
+    "ko": "장날 한켠에 솥을 걸고 국밥을 판다.",
+    "en": "Set up a cauldron at the market's edge and sell soup."
+  },
+  "venue": "market",
+  "hours": 8,
+  "cost": 6,
+  "check": {
+    "difficulty": 35,
+    "ability": "governance",
+    "skill": "core:skill/cooking"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 20
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 6
+    }
+  ],
+  "successText": {
+    "ko": "국밥이 불티나게 팔렸다.",
+    "en": "The soup sells like wildfire."
+  },
+  "failureText": {
+    "ko": "손님이 뜸했다.",
+    "en": "Few customers came."
+  },
+  "practice": 2
+}

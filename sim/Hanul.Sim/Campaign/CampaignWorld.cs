@@ -586,6 +586,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteStoryHash(hasher);
         WriteBloodHash(hasher);
         WriteChainHash(hasher);
+        WriteLifeHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -674,6 +675,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveStory(writer);
         SaveBlood(writer);
         SaveChains(writer);
+        SaveLife(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -773,6 +775,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadStory(reader);
         LoadBlood(reader);
         LoadChains(reader);
+        LoadLife(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1017,6 +1020,27 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case TravelCommand travel:
                 Travel(travel);
+                break;
+            case DoActivityCommand activity:
+                DoActivity(activity);
+                break;
+            case AnswerEncounterCommand answerEncounter:
+                AnswerEncounter(answerEncounter);
+                break;
+            case InteractCommand interact:
+                Interact(interact);
+                break;
+            case GambleCommand gamble:
+                Gamble(gamble);
+                break;
+            case FoundVentureCommand found:
+                FoundVenture(found);
+                break;
+            case RaiseVentureCommand raiseVenture:
+                RaiseVenture(raiseVenture);
+                break;
+            case SellVentureCommand sell:
+                SellVenture(sell);
                 break;
 
             case SwearKinshipCommand swear:
@@ -1328,6 +1352,7 @@ public sealed partial class CampaignWorld : SimWorld
         RealmDaily();
         TournamentDaily(Day);
         RoadEventsDaily();
+        LifeDaily();
     }
 
     /// <summary>

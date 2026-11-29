@@ -1,0 +1,44 @@
+{
+  "id": "core:activity/forge_spear",
+  "names": {
+    "ko": "장창 벼리기",
+    "en": "Forge a spear"
+  },
+  "text": {
+    "ko": "강철을 길게 뽑아 장창의 날을 세운다.",
+    "en": "Draw out steel and set the head of a long spear."
+  },
+  "venue": "smithy",
+  "hours": 16,
+  "cost": 30,
+  "requires": {
+    "skill": "core:skill/smithing",
+    "skillLevel": 5
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/steel_spear"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "창끝이 서늘하게 빛난다.",
+    "en": "The point gleams cold."
+  },
+  "failureText": {
+    "ko": "날이 휘었다. 쇠만 버렸다.",
+    "en": "The head warps; good steel wasted."
+  },
+  "practice": 3
+}

@@ -1,0 +1,73 @@
+{
+  "id": "core:encounter/young_challenger",
+  "names": {
+    "ko": "겁 없는 소년",
+    "en": "A fearless boy"
+  },
+  "venues": [
+    "yard",
+    "road"
+  ],
+  "weight": 6,
+  "requires": {
+    "minFame": 15
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "목검을 든 소년이 {hero} 앞을 막아선다. \"당신이 그 유명한 분이오? 나와 겨룹시다!\"",
+        "en": "A boy with a wooden sword plants himself in front of {hero}. \"Are you the famous one? Fight me!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "져 준다",
+            "en": "Let him win"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "소년이 신이 나서 동네방네 자랑한다.",
+            "en": "The boy runs off telling everyone."
+          }
+        },
+        {
+          "names": {
+            "ko": "제대로 가르친다",
+            "en": "Teach him properly"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/arms"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "소년의 눈빛이 달라졌다. 언젠가 큰 무사가 될 것이다.",
+            "en": "Something changes in his eyes. He'll be a great warrior one day."
+          }
+        },
+        {
+          "names": {
+            "ko": "무시한다",
+            "en": "Ignore him"
+          }
+        }
+      ]
+    }
+  ]
+}
