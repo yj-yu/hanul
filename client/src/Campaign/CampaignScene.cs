@@ -64,6 +64,8 @@ public partial class CampaignScene : Node2D
     private bool _dragging;
     private Label? _hud;
     private Label? _info;
+    private CanvasLayer? _hudLayer;
+    private bool _portraitShown;
     private Label? _log;
     private Label? _help;
     private Panel? _prompt;
@@ -919,8 +921,9 @@ public partial class CampaignScene : Node2D
     {
         var layer = new CanvasLayer();
         AddChild(layer);
+        _hudLayer = layer;
         _hud = new Label { Position = new Vector2(4, 3) };
-        _info = new Label { Position = new Vector2(510, 56), Size = new Vector2(126, 190), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _info = new Label { Position = new Vector2(510, 72), Size = new Vector2(126, 180), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _log = new Label { Position = new Vector2(12, 268) };
         _help = new Label
         {
@@ -957,6 +960,14 @@ public partial class CampaignScene : Node2D
     private void UpdateHud()
     {
         CampaignRun run = _run!;
+        if (!_portraitShown && run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count)
+        {
+            _portraitShown = true;
+            ContentId culture = World.Factions[run.PlayerFaction].Culture;
+            Color accent = _factionColor.TryGetValue(run.PlayerFaction, out Color c) ? c : Colors.White;
+            _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), 64, accent, new Vector2(ViewWidth - 4 - 68, 3)));
+        }
+
         int owned = 0;
         for (int r = 0; r < World.RegionCount; r++)
         {

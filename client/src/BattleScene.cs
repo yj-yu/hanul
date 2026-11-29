@@ -47,6 +47,8 @@ public partial class BattleScene : Node2D
     private int _screenshotTick = 600;
     private Camera2D? _camera;
     private Label? _hud;
+    private CanvasLayer? _hudLayer;
+    private bool _portraitShown;
     private BattleResultPanel? _result;
     private bool _resultShown;
     private int _resultFrames;
@@ -173,6 +175,7 @@ public partial class BattleScene : Node2D
 
         var hudLayer = new CanvasLayer();
         AddChild(hudLayer);
+        _hudLayer = hudLayer;
         _hud = new Label { Position = new Vector2(4, 3) };
         _help = new Label
         {
@@ -750,8 +753,23 @@ public partial class BattleScene : Node2D
         _help!.Visible = false;
     }
 
+    /// <summary>Puts the local general's portrait in the top-left corner once the side's culture is known.</summary>
+    private void ShowPortrait()
+    {
+        if (_portraitShown || LocalSide < 0 || !_sideCulture.TryGetValue(LocalSide, out ContentId culture))
+        {
+            return;
+        }
+
+        _portraitShown = true;
+        Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
+        _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), 64, accent, new Vector2(4, 3)));
+        _hud!.Position = new Vector2(76, 3);
+    }
+
     private void UpdateHud()
     {
+        ShowPortrait();
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
         int us = LocalSide >= 0 ? LocalSide : 0;
         var lines = new List<string>

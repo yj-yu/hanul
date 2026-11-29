@@ -12,12 +12,16 @@ namespace Hanul.Client;
 /// </summary>
 public partial class BattleResultPanel : CanvasLayer
 {
-    private const int Width = 440;
-    private const int Height = 212;
+    private const int Width = 480;
+    private const int Height = 262;
+    private const int Portrait = 64;
 
     private Label? _title;
     private Label? _body;
     private Label? _footer;
+    private Label? _versus;
+    private Panel? _panel;
+    private readonly List<Control> _portraits = new();
 
     public override void _Ready()
     {
@@ -37,14 +41,18 @@ public partial class BattleResultPanel : CanvasLayer
         };
         panel.AddThemeStyleboxOverride("panel", style);
         AddChild(panel);
+        _panel = panel;
 
-        _title = new Label { Position = new Vector2(12, 8) };
-        _body = new Label { Position = new Vector2(12, 34) };
+        _title = new Label { Position = new Vector2(12 + Portrait + 12, 16) };
+        _versus = new Label { Position = new Vector2(12 + Portrait + 12, 40) };
+        _body = new Label { Position = new Vector2(12, 12 + Portrait + 12) };
         _footer = new Label { Position = new Vector2(12, Height - 22) };
         PixelFont.Apply(_title);
+        PixelFont.Apply(_versus, small: true);
         PixelFont.Apply(_body, small: true);
         PixelFont.Apply(_footer, small: true);
         panel.AddChild(_title);
+        panel.AddChild(_versus);
         panel.AddChild(_body);
         panel.AddChild(_footer);
     }
@@ -61,6 +69,26 @@ public partial class BattleResultPanel : CanvasLayer
         string outcome = world.Winner == 2 ? "무승부" : localSide < 0 ? $"{NameOf(world.Winner)} 승리" : world.Winner == localSide ? "승리" : "패배";
         string winner = world.Winner == 2 || localSide < 0 ? string.Empty : $" — {NameOf(world.Winner)}이 전장을 지켰다";
         _title!.Text = outcome + winner;
+        _versus!.Text = $"{NameOf(0)} 장군  ↔  {NameOf(1)} 장군";
+        foreach (Control old in _portraits)
+        {
+            old.QueueFree();
+        }
+
+        _portraits.Clear();
+        for (int side = 0; side < 2; side++)
+        {
+            if (!sideCulture.TryGetValue(side, out ContentId id))
+            {
+                continue;
+            }
+
+            Color accent = new Color(content.GetCulture(id).Palette.Accent1);
+            float x = side == 0 ? 12 : Width - 12 - Portrait - 4;
+            Control frame = PortraitArt.Framed(PortraitArt.General(id, Portrait), Portrait, accent, new Vector2(x, 8));
+            _panel!.AddChild(frame);
+            _portraits.Add(frame);
+        }
 
         int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
         int rallies = 0;

@@ -1,0 +1,66 @@
+using Godot;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// The general portraits under assets/portraits, one per culture at 128 and 64 pixels, loaded once and
+/// kept. A culture without a portrait gets null so panels can leave the frame empty.
+/// </summary>
+public static class PortraitArt
+{
+    private const string Root = "res://assets/portraits/";
+
+    private static readonly Dictionary<string, ImageTexture?> Cache = new();
+
+    /// <summary>The portrait of a culture's general at 128 or 64 pixels a side, or null when none is bundled.</summary>
+    public static ImageTexture? General(ContentId culture, int size)
+    {
+        string key = $"{culture.Name}_general_{size}";
+        if (Cache.TryGetValue(key, out ImageTexture? cached))
+        {
+            return cached;
+        }
+
+        ImageTexture? texture = null;
+        string path = Root + key + ".png";
+        if (Godot.FileAccess.FileExists(path))
+        {
+            var image = new Image();
+            Error error = image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path));
+            if (error == Error.Ok)
+            {
+                texture = ImageTexture.CreateFromImage(image);
+            }
+            else
+            {
+                GD.PushError($"Could not decode portrait {path}: {error}");
+            }
+        }
+
+        Cache[key] = texture;
+        return texture;
+    }
+
+    /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
+    public static Control Framed(ImageTexture? portrait, int size, Color border, Vector2 position)
+    {
+        var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
+        var style = new StyleBoxFlat { BgColor = new Color("#1b1b24"), BorderColor = border };
+        style.SetBorderWidthAll(2);
+        frame.AddThemeStyleboxOverride("panel", style);
+        if (portrait is not null)
+        {
+            frame.AddChild(new TextureRect
+            {
+                Texture = portrait,
+                Position = new Vector2(2, 2),
+                Size = new Vector2(size, size),
+                StretchMode = TextureRect.StretchModeEnum.Scale,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            });
+        }
+
+        return frame;
+    }
+}
