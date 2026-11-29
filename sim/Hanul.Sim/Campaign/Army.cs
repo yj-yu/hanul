@@ -485,6 +485,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA answered a court event with option Value (Amount the event's index).</summary>
     CourtEventChosen,
+
+    /// <summary>CharacterA took to the hills at the region as chief of the outlaw band ArmyA, Amount men strong.</summary>
+    TurnedOutlaw,
+
+    /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
+    Pardoned,
 }
 
 /// <summary>Why a band's contract ended.</summary>

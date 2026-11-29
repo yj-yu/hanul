@@ -105,12 +105,17 @@ public static class HeadlessCampaign
         }
 
         int outlawBands = 0;
+        int namedBands = 0;
         int freeBands = 0;
         foreach (Army army in world.Armies)
         {
             if (army.IsAlive && army.Outlaw)
             {
                 outlawBands++;
+                if (army.General >= 0)
+                {
+                    namedBands++;
+                }
             }
             else if (army.IsAlive && army.Free)
             {
@@ -118,7 +123,7 @@ public static class HeadlessCampaign
             }
         }
 
-        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands"));
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands ({namedBands} under a named chief)"));
         int done = 0;
         int failed = 0;
         int running = 0;
@@ -248,8 +253,8 @@ public static class HeadlessCampaign
             CampaignEventKind.RansomPaid => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to bring {PersonName(world, e.CharacterA)} home",
             CampaignEventKind.OfferRefused => $"{FactionName(world, e.Faction)} refuses the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)}",
             CampaignEventKind.OfferLapsed => $"the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)} to {FactionName(world, e.Faction)} lapses unanswered",
-            CampaignEventKind.OutlawsGathered => $"{e.Amount} outlaws gather in {world.RegionData(e.Region).Names.En}",
-            CampaignEventKind.OutlawsScattered => $"{ArmyName(world, e.ArmyB)} scatters the outlaws of {ArmyLabel(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}; {(e.CharacterA >= 0 ? PersonName(world, e.CharacterA) : FactionName(world, e.Faction))} takes {e.Amount} silver",
+            CampaignEventKind.OutlawsGathered => $"{e.Amount} outlaws gather in {world.RegionData(e.Region).Names.En}{(e.CharacterA >= 0 ? $" under {PersonName(world, e.CharacterA)}" : string.Empty)}",
+            CampaignEventKind.OutlawsScattered => $"{ArmyName(world, e.ArmyB)} scatters the outlaws of {ArmyLabel(world, e.ArmyA)}{(e.CharacterB >= 0 ? $" ({PersonName(world, e.CharacterB)}'s gang)" : string.Empty)} in {world.RegionData(e.Region).Names.En}; {(e.CharacterA >= 0 ? PersonName(world, e.CharacterA) : FactionName(world, e.Faction))} takes {e.Amount} silver",
             CampaignEventKind.BandRaised => $"{PersonName(world, e.CharacterA)} raises a band of {e.Amount} in {world.RegionData(e.Region).Names.En}",
             CampaignEventKind.BandGrew => $"{PersonName(world, e.CharacterA)} takes {e.Amount} more men into their band in {world.RegionData(e.Region).Names.En}",
             CampaignEventKind.ContractSigned => $"{FactionName(world, e.Faction)} hires {PersonName(world, e.CharacterA)}'s band for {e.Value} days at {e.Amount} silver a day",
@@ -266,6 +271,8 @@ public static class HeadlessCampaign
             CampaignEventKind.FiefGranted => $"{FactionName(world, e.Faction)} grants {world.RegionData(e.Region).Names.En} in fief to {PersonName(world, e.CharacterA)}",
             CampaignEventKind.FiefLost => $"{PersonName(world, e.CharacterA)} loses the fief of {world.RegionData(e.Region).Names.En} ({(FiefLoss)e.Value})",
             CampaignEventKind.FiefInherited => $"{PersonName(world, e.CharacterA)} inherits the fief of {world.RegionData(e.Region).Names.En} from the late {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.TurnedOutlaw => $"{PersonName(world, e.CharacterA)} takes to the hills at {where} with {e.Amount} men",
+            CampaignEventKind.Pardoned => $"{FactionName(world, e.Faction)} pardons the outlaw chief {PersonName(world, e.CharacterA)} for {e.Amount} silver before {PersonName(world, e.CharacterB)}; the band marches under its flag now",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -315,7 +322,7 @@ public static class HeadlessCampaign
     {
         if (army.Outlaw)
         {
-            return "outlaw";
+            return army.General >= 0 ? $"{PersonName(world, army.General)}'s outlaw" : "outlaw";
         }
 
         if (army.Free)

@@ -135,6 +135,12 @@ public enum DeedKind : byte
 
     /// <summary>Led the house onto a legacy (the track).</summary>
     TookLegacy,
+
+    /// <summary>Took to the hills as an outlaw at the region.</summary>
+    TurnedOutlaw,
+
+    /// <summary>Bought the faction's pardon and entered its service.</summary>
+    Pardoned,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

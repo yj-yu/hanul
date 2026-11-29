@@ -145,7 +145,7 @@ public sealed class CampaignHeroTests
         Army outlaws = world.SpawnOutlaws(region)!;
         Assert.True(outlaws.Outlaw && outlaws.Free, "not an outlaw band");
         Assert.InRange(outlaws.Strength, 12, 27);
-        Assert.Equal(-1, outlaws.General);
+        Assert.True(outlaws.General < 0 || world.People[outlaws.General].Post == CharacterPost.Chief, "the band is led by somebody who is not its chief");
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OutlawsGathered && e.ArmyA == outlaws.Id);
 
         Army court = world.Armies.First(a => a.Faction == owner && !a.Militia);
@@ -157,11 +157,14 @@ public sealed class CampaignHeroTests
 
         int treasury = world.Factions[owner].Silver;
         int food = world.Regions[region].Food;
+        Character? chief = world.CharacterById(outlaws.General);
+        int hoard = chief?.Silver ?? 0;
         StepDays(simulation, 2);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RaidBegun && e.ArmyA == outlaws.Id);
         Assert.True(outlaws.Loot > 0, "outlaws took no silver");
         Assert.True(world.Regions[region].Food < food, "the granary was not touched");
-        Assert.Equal(treasury - outlaws.Loot + 2 * IncomeOf(world, owner), world.Factions[owner].Silver);
+        // What the lord lost is what the band carries plus what its chief, if it has one, has banked.
+        Assert.Equal(treasury - outlaws.Loot - ((chief?.Silver ?? 0) - hoard) + 2 * IncomeOf(world, owner), world.Factions[owner].Silver);
         Assert.Equal(-1, world.Regions[region].CapturingFaction);
         WorldInvariants.Check(world, world.Day);
     }
@@ -174,6 +177,7 @@ public sealed class CampaignHeroTests
         Army court = world.Armies.First(a => a.Faction == 0 && !a.Militia && a.General >= 0 && a.Node >= 0 && world.Regions[a.Node].Owner == 0);
         Character general = world.CharacterById(court.General)!;
         Army outlaws = world.SpawnOutlaws(court.Node)!;
+        Character? chief = world.CharacterById(outlaws.General);
         outlaws.Loot = 50;
         int men = outlaws.Strength;
         int purse = general.Silver;
@@ -186,7 +190,8 @@ public sealed class CampaignHeroTests
         simulation.Submit(CampaignBattles.FightHeadless(world, battle, 6000, -1, sequence++));
         simulation.Step();
         Assert.False(outlaws.IsAlive, "a court's army should scatter a dozen outlaws");
-        int bounty = CampaignWorld.OutlawBountyBase + men / 2;
+        // A chief's name, as it stands after the defeat, is on the bounty too.
+        int bounty = CampaignWorld.OutlawBountyBase + men / 2 + (chief?.Fame ?? 0) / 2;
         Assert.Equal(purse + bounty + 50 + CampaignWorld.VictorySpoils, general.Silver);
         Assert.Equal(treasury - bounty, world.Factions[0].Silver);
         Assert.Contains(general.Deeds, d => d.Kind == DeedKind.ScatteredOutlaws && d.Subject == court.Node);

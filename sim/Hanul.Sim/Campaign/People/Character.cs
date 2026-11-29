@@ -77,6 +77,9 @@ public enum CharacterPost : byte
 
     /// <summary>Leads a free band outside every court, paid from their own purse and hired out by contract.</summary>
     Captain,
+
+    /// <summary>Leads an outlaw band: a name on the bounty boards, outside every court until one pardons them.</summary>
+    Chief,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>

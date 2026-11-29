@@ -402,6 +402,24 @@ public sealed class CampaignRun
         }
     }
 
+    /// <summary>The hero takes to the hills: a drifter gathers outlaws where they stand, a captain turns their band outlaw.</summary>
+    public void TurnOutlaw()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TurnOutlawCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero asks for someone's hand where the two stand, with a gift of silver paid only on a yes.</summary>
+    public void ProposeAsHero(int spouseId, int gift)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HeroProposeCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, SpouseId = spouseId, Gift = gift });
+        }
+    }
+
     /// <summary>The person takes an open errand of the court they act for; the hero for themselves, a court for its own general.</summary>
     public void TakeMission(int characterId, int missionId)
     {
@@ -488,7 +506,8 @@ public sealed class CampaignRun
 
         Army? band = World.ArmyById(mission.TargetArmy);
         int at = band is { IsAlive: true, Node: >= 0 } ? band.Node : mission.Region;
-        return $"{RegionName(at)} 근처 도적 {band?.Strength ?? 0}명";
+        string who = band is { General: >= 0 } ? $"{PersonName(band.General)} 패거리" : "도적";
+        return $"{RegionName(at)} 근처 {who} {band?.Strength ?? 0}명";
     }
 
     /// <summary>The title a rank carries at a court, in the court's own culture; "무품" for none.</summary>
@@ -614,6 +633,8 @@ public sealed class CampaignRun
         DeedKind.Deposed => $"{FactionName(deed.Subject)}의 옥좌에서 밀려났다",
         DeedKind.WonClaim => $"명분대로 {PeopleText.Object(RegionName(deed.Subject))} 되찾았다",
         DeedKind.TookLegacy => $"가문에 {IntrigueText.Legacy((LegacyTrack)deed.Subject)} 유산을 세웠다",
+        DeedKind.TurnedOutlaw => $"{RegionName(deed.Subject)}에서 산으로 들어가 도적 두목이 되었다",
+        DeedKind.Pardoned => $"{FactionName(deed.Subject)}의 사면을 받고 입조했다",
         _ => "가문을 세웠다",
     };
 
@@ -662,7 +683,7 @@ public sealed class CampaignRun
 
         if (army.Outlaw)
         {
-            return "도적떼";
+            return army.General >= 0 ? $"{PersonName(army.General)} 패거리" : "도적떼";
         }
 
         if (army.Free)
@@ -756,8 +777,10 @@ public sealed class CampaignRun
             CampaignEventKind.RansomPaid => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
             CampaignEventKind.OfferRefused => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안을 물리쳤다",
             CampaignEventKind.OfferLapsed => $"{when} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안이 답을 듣지 못하고 지나갔다",
-            CampaignEventKind.OutlawsGathered => $"{when} {where}에 도적 {e.Amount}명이 모여들었다",
-            CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 도적떼를 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
+            CampaignEventKind.OutlawsGathered => $"{when} {where}에 도적 {e.Amount}명이 모여들었다{(e.CharacterA >= 0 ? $"; {PeopleText.Subject(PersonName(e.CharacterA))} 두목이 되었다" : string.Empty)}",
+            CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 {(e.CharacterB >= 0 ? PersonName(e.CharacterB) + " 패거리를" : "도적떼를")} 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
+            CampaignEventKind.TurnedOutlaw => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 이끌고 산으로 들어갔다",
+            CampaignEventKind.Pardoned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 두목 {PeopleText.Object(PersonName(e.CharacterA))} 은 {e.Amount}에 사면하고 {PersonName(e.CharacterB)} 앞에서 받아들였다",
             CampaignEventKind.BandRaised => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 모아 부대를 일으켰다",
             CampaignEventKind.BandGrew => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 더 모았다",
             CampaignEventKind.ContractSigned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 부대와 {e.Value}일, 하루 은 {e.Amount}의 의뢰를 맺었다",
