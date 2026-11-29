@@ -1,0 +1,83 @@
+{
+  "id": "core:event/old_friend",
+  "names": {
+    "ko": "오랜 벗",
+    "en": "An old friend"
+  },
+  "text": {
+    "ko": "{subject}과(와) {other}이(가) 모처럼 한가한 날을 맞았습니다.",
+    "en": "{subject} and {other} have a rare idle day together."
+  },
+  "subject": "anyone",
+  "weight": 10,
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "함께 사냥을 나간다",
+        "en": "Go hunting together"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 20
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "시와 차를 나눈다",
+        "en": "Share poems and tea"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 20
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "charming": 2,
+        "pious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "핑계를 대고 멀리한다",
+        "en": "Make an excuse"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "ambitious": 1
+      }
+    }
+  ]
+}

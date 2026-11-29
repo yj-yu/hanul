@@ -1,0 +1,64 @@
+{
+  "id": "core:event/scholar_petition",
+  "names": {
+    "ko": "학자의 청원",
+    "en": "The scholars' petition"
+  },
+  "text": {
+    "ko": "서원의 학자들이 {subject}께 장서각을 지을 후원을 청합니다.",
+    "en": "The scholars of the academy petition {subject} to fund a library."
+  },
+  "subject": "ruler",
+  "weight": 6,
+  "options": [
+    {
+      "names": {
+        "ko": "서원을 후원한다",
+        "en": "Fund the academy"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -50
+        },
+        {
+          "kind": "prestige",
+          "amount": 6
+        },
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 5,
+        "pious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "청을 물린다",
+        "en": "Turn them away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "brave": 1,
+        "scholarly": -3
+      },
+      "against": [
+        "scholarly"
+      ]
+    }
+  ]
+}

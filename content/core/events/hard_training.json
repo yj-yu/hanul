@@ -1,0 +1,73 @@
+{
+  "id": "core:event/hard_training",
+  "names": {
+    "ko": "무예 수련",
+    "en": "Training at arms"
+  },
+  "text": {
+    "ko": "새벽 연무장에 선 {subject}. 오늘은 어디까지 몰아붙일까요.",
+    "en": "{subject} stands in the dawn yard. How hard today?"
+  },
+  "subject": "anyone",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "쓰러질 때까지 수련한다",
+        "en": "Train until you drop"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 2,
+        "stubborn": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "평소대로 한다",
+        "en": "As usual"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "loyal": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "오늘은 쉰다",
+        "en": "Rest today"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "wanderer": 2,
+        "charming": 1
+      },
+      "against": [
+        "brave"
+      ]
+    }
+  ]
+}

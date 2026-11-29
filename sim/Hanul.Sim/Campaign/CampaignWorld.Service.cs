@@ -175,7 +175,7 @@ public sealed partial class CampaignWorld
         }
 
         if (!person.IsAlive || person.Faction != faction
-            || person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Prisoner)
+            || person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Prisoner)
         {
             return "court";
         }
@@ -356,7 +356,7 @@ public sealed partial class CampaignWorld
     {
         bool Fits(Character? p) =>
             p is not null && p.IsAlive && p.Id != late.Id && p.Faction == late.Faction && p.Fief < 0
-            && p.Post is not (CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Ruler);
+            && p.Post is not (CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Ruler);
 
         House? house = HouseOf(late);
         Character? named = house is null ? null : CharacterById(house.Heir);
@@ -485,7 +485,9 @@ public sealed partial class CampaignWorld
             Army band = _armies[i];
             if (band.IsAlive && band.Outlaw && band.Node >= 0 && _regions[band.Node].Owner == f && !Targeted(f, band.Id))
             {
-                Post(new Mission(_nextMissionId++, MissionKind.HuntOutlaws, f, band.Node, band.Id, Day, Day + HuntDays, 8 + band.Strength / 4, 3, 10));
+                // A named chief is worth more to the court than their men: half their name in silver and a little more renown.
+                int head = (CharacterById(band.General)?.Fame ?? 0) / 2;
+                Post(new Mission(_nextMissionId++, MissionKind.HuntOutlaws, f, band.Node, band.Id, Day, Day + HuntDays, 8 + band.Strength / 4 + head, head > 0 ? 4 : 3, 10));
                 open++;
             }
         }
@@ -748,6 +750,19 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The outlaws of a hunt are gone: whoever was sent and did it is credited, anyone else sent is let off; a court's general earns merit either way.</summary>
+    /// <summary>A band that leaves the outlaw life is nobody's quarry any more: every hunt after it is withdrawn.</summary>
+    private void OnOutlawsPardoned(Army band)
+    {
+        for (int i = 0; i < _missions.Count; i++)
+        {
+            Mission mission = _missions[i];
+            if (!mission.Closed && mission.Kind == MissionKind.HuntOutlaws && mission.TargetArmy == band.Id)
+            {
+                WithdrawMission(mission);
+            }
+        }
+    }
+
     private void OnOutlawsScattered(Army outlaws, Army victor, Character? general)
     {
         for (int i = 0; i < _missions.Count; i++)

@@ -12,7 +12,7 @@ namespace Hanul.Sim.Campaign.Ai;
 /// enemies that come near. It reads the world and issues ordinary commands, so a player can replace it for any
 /// army at any time.
 /// </summary>
-public sealed class CampaignAi
+public sealed partial class CampaignAi
 {
     private const int MinFoodDaysToAdvance = 2;
 
@@ -306,6 +306,7 @@ public sealed class CampaignAi
         }
 
         Diplomacy(world, ruler, commands);
+        Intrigue(world, ruler, commands);
     }
 
     /// <summary>Every open errand of the court goes to the nearest general who can carry it and is not the capital's guard.</summary>

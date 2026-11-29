@@ -1,0 +1,58 @@
+{
+  "id": "core:event/road_calls",
+  "names": {
+    "ko": "길이 부른다",
+    "en": "The road calls"
+  },
+  "text": {
+    "ko": "{subject}은(는) 궁정의 벽이 답답합니다. 바람 소리가 먼 길을 부릅니다.",
+    "en": "The court's walls press in on {subject}. The wind speaks of the open road."
+  },
+  "subject": "courtier",
+  "weight": 6,
+  "requiresTraits": [
+    "wanderer"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "떠날 채비를 한다",
+        "en": "Make ready to leave"
+      },
+      "effects": [
+        {
+          "kind": "loyalty",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        }
+      ],
+      "traits": {
+        "wanderer": 4,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "마음을 다잡는다",
+        "en": "Steel yourself to stay"
+      },
+      "effects": [
+        {
+          "kind": "loyalty",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": 15
+        }
+      ],
+      "traits": {
+        "loyal": 4,
+        "stubborn": 2
+      }
+    }
+  ]
+}

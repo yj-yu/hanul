@@ -1,0 +1,66 @@
+{
+  "id": "core:event/harvest_tax",
+  "names": {
+    "ko": "세금 감면 청원",
+    "en": "A plea for tax relief"
+  },
+  "text": {
+    "ko": "흉년이 든 고을의 촌장들이 {subject}께 세금을 덜어 달라 청합니다.",
+    "en": "The headmen of a lean district beg {subject} to ease the tax."
+  },
+  "subject": "ruler",
+  "weight": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "세금을 덜어 준다",
+        "en": "Ease the tax"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 3
+        },
+        {
+          "kind": "fame",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "charming": 2
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "그대로 걷는다",
+        "en": "Collect in full"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 20
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "stubborn": 2,
+        "cruel": 1
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

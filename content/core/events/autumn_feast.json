@@ -1,0 +1,82 @@
+{
+  "id": "core:event/autumn_feast",
+  "names": {
+    "ko": "가을 연회",
+    "en": "The autumn feast"
+  },
+  "text": {
+    "ko": "곳간이 찼다는 소식에 궁정이 들떴습니다. {subject}께서 연회를 여실지 모두가 눈치를 봅니다.",
+    "en": "Word that the granaries are full has the court restless. Everyone watches to see whether {subject} will hold a feast."
+  },
+  "subject": "ruler",
+  "weight": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "성대한 연회를 연다",
+        "en": "Hold a grand feast"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -80
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        },
+        {
+          "kind": "prestige",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "ambitious": 1,
+        "greedy": -4
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "조촐하게 치른다",
+        "en": "Keep it modest"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "올해는 열지 않는다",
+        "en": "Not this year"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "stubborn": 1
+      }
+    }
+  ]
+}
