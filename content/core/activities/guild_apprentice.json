@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/guild_apprentice",
+  "names": {
+    "ko": "길드 도제 일",
+    "en": "Guild apprentice"
+  },
+  "text": {
+    "ko": "엘드마르크 길드 장인 밑에서 도제로 일한다.",
+    "en": "Work as an apprentice under an Eldmark guild master."
+  },
+  "venue": "smithy",
+  "hours": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/eldmark"
+    ]
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 7
+    },
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/smithing"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "successText": {
+    "ko": "장인이 서명을 해 준다.",
+    "en": "The master signs your record."
+  }
+}

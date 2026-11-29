@@ -1,0 +1,28 @@
+{
+  "id": "core:interaction/gift_large",
+  "names": {
+    "ko": "큰 선물",
+    "en": "Lavish gift"
+  },
+  "text": {
+    "ko": "{other}에게 은자 여든 냥을 건넨다.",
+    "en": "Give {other} eighty silver."
+  },
+  "cost": 80,
+  "cooldownDays": 20,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 20,
+      "max": 30
+    },
+    {
+      "kind": "other_silver",
+      "amount": 80
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 깊이 고개를 숙인다.",
+    "en": "{other} bows deeply."
+  }
+}

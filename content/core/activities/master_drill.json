@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/master_drill",
+  "names": {
+    "ko": "고수에게 배우기",
+    "en": "Train under a master"
+  },
+  "text": {
+    "ko": "이름난 고수에게 사례를 하고 가르침을 받는다.",
+    "en": "Pay a famed master for a lesson."
+  },
+  "venue": "yard",
+  "hours": 8,
+  "cost": 25,
+  "requires": {
+    "ability": "valour",
+    "abilityMax": 80,
+    "skill": "core:skill/arms",
+    "skillLevel": 4
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "valour"
+    },
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/arms"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/arms"
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "한 수를 깨쳤다.",
+    "en": "You grasp a new move."
+  },
+  "failureText": {
+    "ko": "고수가 혀를 찬다.",
+    "en": "The master clicks his tongue."
+  },
+  "practice": 2
+}

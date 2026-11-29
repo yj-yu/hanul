@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/palace_banquet",
+  "names": {
+    "ko": "궁중 잔치 시중",
+    "en": "Serve at a palace banquet"
+  },
+  "text": {
+    "ko": "천원의 궁중 잔치에서 시중을 든다.",
+    "en": "Wait at a Cheonwon palace banquet."
+  },
+  "venue": "office",
+  "hours": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/cheonwon"
+    ],
+    "minDevelopment": 4
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 18
+    },
+    {
+      "kind": "rumor"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/cooking"
+    }
+  ],
+  "successText": {
+    "ko": "잔치 뒤 고관들의 수군거림을 들었다.",
+    "en": "After the feast you catch the ministers' murmurs."
+  },
+  "encounterOdds": 20
+}

@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/haggle_jade",
+  "names": {
+    "ko": "옥패 흥정",
+    "en": "Haggle for a jade token"
+  },
+  "text": {
+    "ko": "보석상과 옥패 값을 놓고 밀고 당긴다.",
+    "en": "Bargain with a jeweller over a jade token."
+  },
+  "venue": "market",
+  "hours": 2,
+  "cost": 30,
+  "requires": {
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/jade_token"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 20
+    }
+  ],
+  "successText": {
+    "ko": "반값에 옥패를 손에 넣었다.",
+    "en": "The token is yours at half the price."
+  },
+  "failureText": {
+    "ko": "흥정이 깨져 계약금 일부만 돌려받았다.",
+    "en": "The deal falls through; you get part of the deposit back."
+  }
+}

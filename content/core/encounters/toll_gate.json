@@ -1,0 +1,114 @@
+{
+  "id": "core:encounter/toll_gate",
+  "names": {
+    "ko": "관문",
+    "en": "The toll gate"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "land": "held"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고을 어귀 관문에서 포졸이 창을 가로막는다. \"통행증은? 없으면 통행세 다섯 냥!\"",
+        "en": "At the town gate a guard bars the way with his spear. \"Pass? No pass, five silver!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "통행세를 낸다",
+            "en": "Pay"
+          },
+          "cost": 5
+        },
+        {
+          "names": {
+            "ko": "이름을 댄다",
+            "en": "Give your name"
+          },
+          "requires": {
+            "minFame": 30
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "\"아, 그분이시군요! 어서 드시지요.\"",
+            "en": "\"Oh, it's you! Please, go in.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "말로 구슬린다",
+            "en": "Talk your way through"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm"
+          },
+          "text": {
+            "ko": "포졸이 웃으며 창을 치운다.",
+            "en": "The guard laughs and lifts his spear."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -8
+            },
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "괘씸죄로 여덟 냥을 물었다.",
+            "en": "Eight silver for your cheek."
+          }
+        },
+        {
+          "names": {
+            "ko": "담을 넘는다",
+            "en": "Climb the wall"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "아무도 못 봤다.",
+            "en": "Nobody saw."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 10
+            },
+            {
+              "kind": "jail",
+              "amount": 1
+            }
+          ],
+          "failText": {
+            "ko": "딱 걸렸다.",
+            "en": "Caught red-handed."
+          }
+        }
+      ]
+    }
+  ]
+}

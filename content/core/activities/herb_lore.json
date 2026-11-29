@@ -1,0 +1,42 @@
+{
+  "id": "core:activity/herb_lore",
+  "names": {
+    "ko": "본초 공부",
+    "en": "Study herb lore"
+  },
+  "text": {
+    "ko": "약방 주인에게 약초와 처방을 배운다.",
+    "en": "Learn herbs and remedies from the apothecary."
+  },
+  "venue": "school",
+  "hours": 6,
+  "cost": 4,
+  "check": {
+    "difficulty": 35,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "successText": {
+    "ko": "감초와 당귀를 구별하게 됐다.",
+    "en": "You can tell liquorice from angelica now."
+  },
+  "failureText": {
+    "ko": "이름만 외우다 끝났다.",
+    "en": "You only learned the names."
+  },
+  "practice": 1
+}

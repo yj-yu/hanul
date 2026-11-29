@@ -1,0 +1,47 @@
+{
+  "id": "core:activity/seek_audience",
+  "names": {
+    "ko": "수령 알현",
+    "en": "Seek an audience"
+  },
+  "text": {
+    "ko": "고을 수령에게 예물을 들고 인사를 간다.",
+    "en": "Call on the magistrate bearing a gift."
+  },
+  "venue": "office",
+  "hours": 3,
+  "cost": 10,
+  "requires": {
+    "minFame": 15,
+    "land": "held",
+    "maxHeat": 30
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "charm"
+  },
+  "success": [
+    {
+      "kind": "relation_ruler",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation_ruler",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "수령이 반갑게 맞는다.",
+    "en": "The magistrate receives you warmly."
+  },
+  "failureText": {
+    "ko": "문지기에게 쫓겨났다.",
+    "en": "The gatekeeper turns you away."
+  }
+}

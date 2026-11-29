@@ -1,0 +1,31 @@
+{
+  "id": "core:activity/bribe_watch",
+  "names": {
+    "ko": "포졸에게 뇌물",
+    "en": "Bribe the watch"
+  },
+  "text": {
+    "ko": "포교에게 엽전 꾸러미를 찔러 준다.",
+    "en": "Slip a string of coins to the constable."
+  },
+  "venue": "office",
+  "hours": 1,
+  "requires": {
+    "minHeat": 10,
+    "land": "held"
+  },
+  "success": [
+    {
+      "kind": "bribe",
+      "amount": 25
+    },
+    {
+      "kind": "heat",
+      "amount": -25
+    }
+  ],
+  "successText": {
+    "ko": "\"못 본 걸로 하지.\"",
+    "en": "\"I saw nothing.\""
+  }
+}

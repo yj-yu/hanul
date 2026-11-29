@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/tavern_chores",
+  "names": {
+    "ko": "주막 허드렛일",
+    "en": "Tavern chores"
+  },
+  "text": {
+    "ko": "장작을 패고 국솥을 젓고 상을 나른다.",
+    "en": "Split wood, stir the soup and carry the tables."
+  },
+  "venue": "tavern",
+  "hours": 6,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 3,
+      "max": 5
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/cooking"
+    }
+  ],
+  "successText": {
+    "ko": "주모가 품삯을 쥐여 준다.",
+    "en": "The landlady presses your wages into your hand."
+  }
+}

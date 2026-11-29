@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/bellows",
+  "names": {
+    "ko": "풀무질",
+    "en": "Work the bellows"
+  },
+  "text": {
+    "ko": "대장장이 밑에서 풀무를 밟고 쇠를 나른다.",
+    "en": "Work the bellows and fetch iron for the smith."
+  },
+  "venue": "smithy",
+  "hours": 6,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/smithing"
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "땀범벅이 됐지만 쇠 다루는 법을 조금 익혔다.",
+    "en": "Soaked in sweat, but you learn a little of iron."
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/woodcut",
+  "names": {
+    "ko": "나무하기",
+    "en": "Cut firewood"
+  },
+  "text": {
+    "ko": "산에서 나무를 해다 장에 판다.",
+    "en": "Cut wood on the hill and sell it at market."
+  },
+  "venue": "wilds",
+  "hours": 8,
+  "requires": {
+    "terrains": [
+      "forest",
+      "hills",
+      "mountain",
+      "jungle",
+      "river",
+      "plain"
+    ]
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 3,
+      "max": 6
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "지게가 휘도록 졌다.",
+    "en": "A load that bends the A-frame."
+  },
+  "encounterOdds": 15
+}

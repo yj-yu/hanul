@@ -1,0 +1,31 @@
+{
+  "id": "core:interaction/insult",
+  "names": {
+    "ko": "모욕",
+    "en": "Insult"
+  },
+  "text": {
+    "ko": "{other}의 체면을 구기는 말을 내뱉는다.",
+    "en": "Say something to {other} meant to sting."
+  },
+  "cooldownDays": 2,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": -20,
+      "max": -12
+    },
+    {
+      "kind": "other_stress",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "max": 1
+    }
+  ],
+  "successText": {
+    "ko": "{other}의 얼굴이 시뻘게진다.",
+    "en": "{other} turns crimson."
+  }
+}

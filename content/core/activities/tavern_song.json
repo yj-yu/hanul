@@ -1,0 +1,45 @@
+{
+  "id": "core:activity/tavern_song",
+  "names": {
+    "ko": "주막에서 노래하기",
+    "en": "Sing at the tavern"
+  },
+  "text": {
+    "ko": "젓가락 장단에 맞춰 한 곡조 뽑는다.",
+    "en": "Sing a tune to the beat of chopsticks."
+  },
+  "venue": "tavern",
+  "hours": 3,
+  "check": {
+    "difficulty": 40,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 3,
+      "max": 10
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "박수와 엽전이 쏟아진다.",
+    "en": "Applause and coins rain down."
+  },
+  "failureText": {
+    "ko": "누군가 목침을 던졌다.",
+    "en": "Somebody throws a wooden pillow."
+  },
+  "practice": 2,
+  "encounterOdds": 20
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/tea_ceremony",
+  "names": {
+    "ko": "다도",
+    "en": "Tea ceremony"
+  },
+  "text": {
+    "ko": "아마나기의 다실에서 차 한 잔의 예를 배운다.",
+    "en": "Learn the ways of a single bowl of tea in an Amanagi tea room."
+  },
+  "venue": "school",
+  "hours": 4,
+  "cost": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/amanagi"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -14
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/performance"
+    },
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "charm"
+    }
+  ],
+  "successText": {
+    "ko": "한 모금에 사계가 담겨 있다.",
+    "en": "All four seasons in one sip."
+  }
+}

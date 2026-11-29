@@ -1,0 +1,45 @@
+{
+  "id": "core:interaction/play_music",
+  "names": {
+    "ko": "노래 들려주기",
+    "en": "Play for them"
+  },
+  "text": {
+    "ko": "{other}에게 가야금 한 곡조를 들려준다.",
+    "en": "Play {other} a tune on the zither."
+  },
+  "cooldownDays": 4,
+  "requires": {
+    "skill": "core:skill/performance",
+    "skillLevel": 2
+  },
+  "ability": "charm",
+  "against": "wisdom",
+  "skill": "core:skill/performance",
+  "bonus": 20,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 5,
+      "max": 9
+    },
+    {
+      "kind": "other_stress",
+      "amount": -6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 눈을 감고 듣는다.",
+    "en": "{other} listens with closed eyes."
+  },
+  "failureText": {
+    "ko": "줄이 끊어졌다.",
+    "en": "A string snaps."
+  }
+}

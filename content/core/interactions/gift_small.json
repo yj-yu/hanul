@@ -1,0 +1,28 @@
+{
+  "id": "core:interaction/gift_small",
+  "names": {
+    "ko": "작은 선물",
+    "en": "Small gift"
+  },
+  "text": {
+    "ko": "{other}에게 은자 스무 냥을 건넨다.",
+    "en": "Hand {other} twenty silver."
+  },
+  "cost": 20,
+  "cooldownDays": 7,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 8,
+      "max": 14
+    },
+    {
+      "kind": "other_silver",
+      "amount": 20
+    }
+  ],
+  "successText": {
+    "ko": "\"이렇게까지야.\" 얼굴이 밝아진다.",
+    "en": "\"You shouldn't have.\" Their face lights up."
+  }
+}

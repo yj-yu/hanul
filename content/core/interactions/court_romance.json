@@ -1,0 +1,53 @@
+{
+  "id": "core:interaction/court_romance",
+  "names": {
+    "ko": "마음 전하기",
+    "en": "Woo"
+  },
+  "text": {
+    "ko": "{other}에게 슬며시 마음을 전한다.",
+    "en": "Let {other} know how you feel."
+  },
+  "cooldownDays": 7,
+  "minRelation": 10,
+  "posts": [
+    "drifter",
+    "courtier",
+    "general",
+    "governor",
+    "captain",
+    "companion"
+  ],
+  "ability": "charm",
+  "against": "charm",
+  "bonus": 10,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 10,
+      "max": 16
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -4
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "{other}의 볼이 붉어진다.",
+    "en": "{other} blushes."
+  },
+  "failureText": {
+    "ko": "\"그런 뜻이었소?\" 어색한 침묵이 흐른다.",
+    "en": "\"Is that what you meant?\" An awkward silence."
+  },
+  "traits": {
+    "charming": 10,
+    "cautious": -10
+  }
+}

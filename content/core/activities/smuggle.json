@@ -1,0 +1,45 @@
+{
+  "id": "core:activity/smuggle",
+  "names": {
+    "ko": "밀수",
+    "en": "Smuggle"
+  },
+  "text": {
+    "ko": "세금을 피해 물건을 몰래 들여온다.",
+    "en": "Bring goods in past the customs men."
+  },
+  "venue": "harbour",
+  "hours": 10,
+  "cost": 20,
+  "requires": {
+    "port": true
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 45,
+      "max": 80
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 15
+    }
+  ],
+  "successText": {
+    "ko": "새벽 안개 속에 무사히 넘겼다.",
+    "en": "Handed over safely in the dawn fog."
+  },
+  "failureText": {
+    "ko": "세관 배에 쫓겨 짐을 바다에 버렸다.",
+    "en": "A customs boat gives chase; you dump the cargo overboard."
+  },
+  "encounterOdds": 15,
+  "crime": true
+}

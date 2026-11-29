@@ -1,0 +1,28 @@
+{
+  "id": "core:interaction/ask_advice",
+  "names": {
+    "ko": "조언 구하기",
+    "en": "Ask for advice"
+  },
+  "text": {
+    "ko": "{other}에게 앞날의 갈 길을 묻는다.",
+    "en": "Ask {other} where your road should lead."
+  },
+  "cooldownDays": 6,
+  "minRelation": 0,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    }
+  ],
+  "successText": {
+    "ko": "진심 어린 충고를 들었다.",
+    "en": "You get honest counsel."
+  }
+}

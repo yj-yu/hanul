@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/drill_arms",
+  "names": {
+    "ko": "무예 수련",
+    "en": "Drill at arms"
+  },
+  "text": {
+    "ko": "목검을 휘두르고 짚단을 벤다.",
+    "en": "Swing a wooden sword and cut straw bundles."
+  },
+  "venue": "yard",
+  "hours": 6,
+  "requires": {
+    "ability": "valour",
+    "abilityMax": 55
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "valour"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/arms"
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "몸이 기억하기 시작한다.",
+    "en": "The body begins to remember."
+  },
+  "failureText": {
+    "ko": "손바닥만 까졌다.",
+    "en": "Only blistered palms."
+  },
+  "practice": 2
+}

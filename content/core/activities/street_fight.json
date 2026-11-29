@@ -1,0 +1,47 @@
+{
+  "id": "core:activity/street_fight",
+  "names": {
+    "ko": "내기 싸움",
+    "en": "Prize fight"
+  },
+  "text": {
+    "ko": "판돈이 걸린 맨주먹 싸움판에 뛰어든다.",
+    "en": "Step into a bare-knuckle ring with money on it."
+  },
+  "venue": "yard",
+  "hours": 2,
+  "cost": 5,
+  "check": {
+    "difficulty": 50,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 12,
+      "max": 25
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "상대가 쓰러지고 엽전이 쏟아진다.",
+    "en": "Your opponent drops and coins shower in."
+  },
+  "failureText": {
+    "ko": "흠씬 두들겨 맞았다.",
+    "en": "You take a thorough beating."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

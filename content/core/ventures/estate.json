@@ -1,0 +1,21 @@
+{
+  "id": "core:venture/estate",
+  "names": {
+    "ko": "전장",
+    "en": "Estate"
+  },
+  "text": {
+    "ko": "고을의 땅을 사들여 소작을 준다. 땅값은 고을 주인의 곳간으로 들어간다.",
+    "en": "Land bought in the region and let to tenants; the price goes to the holder's treasury."
+  },
+  "cost": 300,
+  "requires": {
+    "land": "held",
+    "minFame": 10
+  },
+  "income": 4,
+  "maxLevel": 4,
+  "perDevelopment": 2,
+  "fame": 2,
+  "paysHolder": true
+}

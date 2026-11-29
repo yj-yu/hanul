@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/mountain_rite",
+  "names": {
+    "ko": "산신제",
+    "en": "Mountain spirit rite"
+  },
+  "text": {
+    "ko": "한뫼 사람들과 함께 산신께 막걸리와 떡을 올린다.",
+    "en": "Offer rice wine and cakes to the mountain spirit with the Hanmoe folk."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "cost": 5,
+  "requires": {
+    "cultures": [
+      "core:culture/hanmoe"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -10
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "successText": {
+    "ko": "산바람이 시원하다.",
+    "en": "The mountain wind is cool."
+  },
+  "encounterOdds": 15
+}

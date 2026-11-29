@@ -1,0 +1,22 @@
+{
+  "id": "core:activity/bounty_board",
+  "names": {
+    "ko": "방 보기",
+    "en": "Read the notices"
+  },
+  "text": {
+    "ko": "관아 앞 게시판의 현상금 방을 읽는다.",
+    "en": "Read the bounty notices on the office wall."
+  },
+  "venue": "office",
+  "hours": 1,
+  "success": [
+    {
+      "kind": "rumor"
+    }
+  ],
+  "successText": {
+    "ko": "눈에 띄는 방이 있다.",
+    "en": "One notice catches the eye."
+  }
+}

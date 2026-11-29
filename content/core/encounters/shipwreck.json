@@ -1,0 +1,141 @@
+{
+  "id": "core:encounter/shipwreck",
+  "names": {
+    "ko": "난파선 생존자",
+    "en": "Survivors of a wreck"
+  },
+  "venues": [
+    "harbour",
+    "road"
+  ],
+  "weight": 5,
+  "requires": {
+    "terrains": [
+      "coast"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "새벽 갯바위에 부서진 배와 사람들이 떠밀려 왔다. 몇은 아직 숨이 붙어 있다.",
+        "en": "At dawn wreckage and people wash up on the rocks. Some are still breathing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "뛰어들어 건진다",
+            "en": "Dive in and pull them out"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "셋을 살렸다. 그중 하나가 먼 나라 상인이다.",
+            "en": "You save three; one is a merchant from a far land."
+          },
+          "next": "merchant",
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "한 사람도 건지지 못했다.",
+            "en": "You couldn't save anyone."
+          }
+        },
+        {
+          "names": {
+            "ko": "떠밀려 온 짐을 줍는다",
+            "en": "Gather the cargo"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 50
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "비단 몇 필과 은자를 챙겼다. 사람들의 눈총이 따갑다.",
+            "en": "Bolts of silk and some silver; the looks you get burn."
+          }
+        },
+        {
+          "names": {
+            "ko": "사람을 부르러 간다",
+            "en": "Run for help"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merchant",
+      "text": {
+        "ko": "살아난 상인이 떨리는 손으로 반지를 빼 준다. \"목숨값이오. 내 고향에 오면 꼭 찾으시오.\"",
+        "en": "The merchant pulls off a ring with shaking hands. \"For my life. If you come to my land, find me.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "받는다",
+            "en": "Accept"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40
+            },
+            {
+              "kind": "rumor"
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "사양한다",
+            "en": "Refuse it"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "prestige",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

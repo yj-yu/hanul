@@ -1,0 +1,27 @@
+{
+  "id": "core:activity/buy_sword",
+  "names": {
+    "ko": "무쇠검 사기",
+    "en": "Buy an iron sword"
+  },
+  "text": {
+    "ko": "대장간 좌판에서 쓸 만한 칼을 고른다.",
+    "en": "Pick a serviceable blade from a smith's stall."
+  },
+  "venue": "market",
+  "hours": 1,
+  "cost": 35,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/iron_sword"
+    }
+  ],
+  "successText": {
+    "ko": "손에 착 붙는 칼이다.",
+    "en": "It sits well in the hand."
+  }
+}

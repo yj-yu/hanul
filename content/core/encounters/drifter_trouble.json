@@ -1,0 +1,94 @@
+{
+  "id": "core:encounter/drifter_trouble",
+  "names": {
+    "ko": "곤경에 빠진 나그네",
+    "en": "A traveller in trouble"
+  },
+  "venues": [
+    "road",
+    "alley",
+    "market"
+  ],
+  "weight": 7,
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "왈패들이 {other}을(를) 둘러싸고 있다. \"이 고을에 왔으면 인사를 해야지!\"",
+        "en": "Thugs have {other} surrounded. \"New in town? You pay your respects!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "편을 들어 준다",
+            "en": "Take their side"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": 15,
+              "max": 25
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "왈패들이 흩어졌다. {other}이(가) 손을 맞잡는다. \"이 은혜는 잊지 않겠소.\"",
+            "en": "The thugs scatter. {other} clasps your hand. \"I won't forget this.\""
+          },
+          "failEffects": [
+            {
+              "kind": "relation",
+              "amount": 10
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "둘 다 얻어맞았지만, 함께 맞은 정이 있다.",
+            "en": "You both get beaten, but there's a bond in that."
+          }
+        },
+        {
+          "names": {
+            "ko": "왈패들에게 돈을 준다",
+            "en": "Pay the thugs off"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "모른 척한다",
+            "en": "Look away"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": -10
+            },
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

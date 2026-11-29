@@ -1,0 +1,30 @@
+{
+  "id": "core:activity/heal",
+  "names": {
+    "ko": "의원 찾기",
+    "en": "See a healer"
+  },
+  "text": {
+    "ko": "이름난 의원에게 몸과 마음의 병을 보인다.",
+    "en": "Have a renowned healer look at body and mind."
+  },
+  "venue": "temple",
+  "hours": 8,
+  "cost": 40,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "success": [
+    {
+      "kind": "cure"
+    },
+    {
+      "kind": "stress",
+      "amount": -15
+    }
+  ],
+  "successText": {
+    "ko": "침 몇 대에 묵은 병이 풀렸다.",
+    "en": "A few needles and the old ailment eases."
+  }
+}

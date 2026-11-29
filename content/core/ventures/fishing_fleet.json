@@ -1,0 +1,20 @@
+{
+  "id": "core:venture/fishing_fleet",
+  "names": {
+    "ko": "어선단",
+    "en": "Fishing boats"
+  },
+  "text": {
+    "ko": "배 몇 척과 그물. 물때를 아는 주인이면 만선이다.",
+    "en": "A few boats and nets; an owner who knows the tides comes home with full holds."
+  },
+  "cost": 170,
+  "requires": {
+    "port": true
+  },
+  "income": 3,
+  "maxLevel": 3,
+  "perDevelopment": 1,
+  "fame": 1,
+  "skill": "core:skill/seafaring"
+}
