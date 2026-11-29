@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/story_kept",
+  "names": {
+    "ko": "사연을 풀어 준 이",
+    "en": "Keeper of Stories"
+  },
+  "description": {
+    "ko": "동료의 사연을 함께 풀어 주었다.",
+    "en": "See a companion's story through."
+  },
+  "event": "StoryKept",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

@@ -39,6 +39,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
+    private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -162,6 +163,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Festivals courts keep through the year, in id order.</summary>
     public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Companions' pasts that surface once they trust the hero, in id order.</summary>
+    public IEnumerable<StoryDef> Stories => _stories.Values;
 
     /// <summary>Feasts courts throw, in id order.</summary>
     public IEnumerable<FeastDef> Feasts => _feasts.Values;
@@ -464,6 +468,28 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "stories":
+                {
+                    StoryDef story = Parse<StoryDef>(file);
+                    CheckId(file, story.Id, pack.Namespace, "story", fileName);
+                    if (story.Ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"story tests unknown ability {story.Ability}.");
+                    }
+
+                    if (story.Cost < 0 || story.Loyalty < 0 || story.Growth < 0 || story.Fame < 0 || story.Refusal < 0 || story.FailStress < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a story's cost, loyalty, growth, fame, refusal and stress are never negative.");
+                    }
+
+                    if (!db._stories.TryAdd(story.Id, story))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate story id {story.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "feasts":
                 {
                     FeastDef feast = Parse<FeastDef>(file);
@@ -670,6 +696,17 @@ public sealed partial class ContentDatabase
             if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
             {
                 throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
+            }
+        }
+
+        foreach (StoryDef story in _stories.Values)
+        {
+            foreach (ContentId background in story.Backgrounds)
+            {
+                if (!_backgrounds.ContainsKey(background))
+                {
+                    throw new ContentException(story.Id.Value, $"belongs to unknown background {background}.");
+                }
             }
         }
 

@@ -1,0 +1,17 @@
+{
+  "id": "core:item/comrade_keepsake",
+  "names": {
+    "ko": "전우의 유품",
+    "en": "Comrade's Keepsake"
+  },
+  "description": {
+    "ko": "먼저 간 전우가 남긴 해진 손목 끈. 차면 마음이 단단해진다.",
+    "en": "A frayed wrist cord left by a fallen comrade; wearing it steadies the heart."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "valour": 1
+  },
+  "value": 30
+}

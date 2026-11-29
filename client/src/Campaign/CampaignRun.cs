@@ -635,6 +635,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero answers the story a companion told them: help with it, or turn away.</summary>
+    public void AnswerStory(bool help)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AnswerStoryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Help = help });
+        }
+    }
+
     /// <summary>The hero hunts the beast in the region where they stand.</summary>
     public void HuntMonster()
     {
