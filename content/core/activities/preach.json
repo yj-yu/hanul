@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/preach",
+  "names": {
+    "ko": "저잣거리 설법",
+    "en": "Preach in the streets"
+  },
+  "text": {
+    "ko": "장터 어귀에 서서 가르침을 전한다.",
+    "en": "Stand at the market gate and preach."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "requires": {
+    "skill": "core:skill/faith",
+    "skillLevel": 3
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "charm",
+    "skill": "core:skill/faith"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    },
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "사람들이 귀를 기울이고 몇은 눈물을 흘린다.",
+    "en": "People listen; a few weep."
+  },
+  "failureText": {
+    "ko": "야유와 돌멩이가 날아왔다.",
+    "en": "Jeers and pebbles fly."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

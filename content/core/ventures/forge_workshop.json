@@ -1,0 +1,21 @@
+{
+  "id": "core:venture/forge_workshop",
+  "names": {
+    "ko": "대장간 공방",
+    "en": "Forge workshop"
+  },
+  "text": {
+    "ko": "풀무 두 개, 모루 셋. 농기구와 병장기를 벼려 판다.",
+    "en": "Two bellows and three anvils; ploughshares and weapons for sale."
+  },
+  "cost": 160,
+  "requires": {
+    "skill": "core:skill/smithing",
+    "skillLevel": 3
+  },
+  "income": 3,
+  "maxLevel": 3,
+  "perDevelopment": 1,
+  "fame": 1,
+  "skill": "core:skill/smithing"
+}

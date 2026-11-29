@@ -1,0 +1,45 @@
+{
+  "id": "core:activity/busk",
+  "names": {
+    "ko": "거리 공연",
+    "en": "Street performance"
+  },
+  "text": {
+    "ko": "장터 한복판에서 재주를 부린다.",
+    "en": "Put on a show in the middle of the market."
+  },
+  "venue": "market",
+  "hours": 3,
+  "check": {
+    "difficulty": 40,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 12
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "구경꾼이 겹겹이 둘러섰다.",
+    "en": "The crowd stands three deep."
+  },
+  "failureText": {
+    "ko": "아이들만 몇 모였다.",
+    "en": "Only a few children stop to watch."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

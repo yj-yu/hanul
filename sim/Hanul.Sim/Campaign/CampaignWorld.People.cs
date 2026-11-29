@@ -793,6 +793,7 @@ public sealed partial class CampaignWorld
         PassHeadship(person);
         IntrigueOnDeath(person);
         InheritItems(person, where);
+        LifeOnDeath(person);
         if (person.Spouse >= 0)
         {
             Character? spouse = CharacterById(person.Spouse);

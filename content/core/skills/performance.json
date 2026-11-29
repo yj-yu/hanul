@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/performance",
+  "names": {
+    "ko": "풍류",
+    "en": "Arts"
+  },
+  "text": {
+    "ko": "노래와 시, 가야금과 춤. 주막과 잔치에서 이름을 얻는다.",
+    "en": "Song, verse, zither and dance; it wins a name in taverns and feasts."
+  },
+  "ability": "charm"
+}

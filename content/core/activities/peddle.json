@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/peddle",
+  "names": {
+    "ko": "행상",
+    "en": "Peddle wares"
+  },
+  "text": {
+    "ko": "물건을 떼어다 저잣거리를 돌며 판다.",
+    "en": "Buy a pack of wares and hawk them through the lanes."
+  },
+  "venue": "market",
+  "hours": 8,
+  "cost": 10,
+  "check": {
+    "difficulty": 40,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 14,
+      "max": 30
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": -4,
+      "max": 4
+    }
+  ],
+  "successText": {
+    "ko": "물건이 동났다. 남는 장사였다.",
+    "en": "Sold out, at a good profit."
+  },
+  "failureText": {
+    "ko": "재고만 잔뜩 남았다.",
+    "en": "Left with most of the stock."
+  },
+  "practice": 2,
+  "encounterOdds": 15
+}

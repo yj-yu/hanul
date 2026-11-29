@@ -1,0 +1,36 @@
+{
+  "id": "core:activity/crew_hire",
+  "names": {
+    "ko": "뱃일 품팔이",
+    "en": "Sign on for a day"
+  },
+  "text": {
+    "ko": "고깃배에 올라 하루 노를 젓는다.",
+    "en": "Sign on to a fishing boat and pull an oar for a day."
+  },
+  "venue": "harbour",
+  "hours": 12,
+  "requires": {
+    "port": true
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 9,
+      "max": 15
+    },
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/seafaring"
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "만선이다. 선주가 후하게 쳐 준다.",
+    "en": "Full holds; the owner pays well."
+  }
+}

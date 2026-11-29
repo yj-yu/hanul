@@ -1,0 +1,24 @@
+{
+  "id": "core:activity/camp_out",
+  "names": {
+    "ko": "들에서 하룻밤",
+    "en": "Camp in the open"
+  },
+  "text": {
+    "ko": "별을 이불 삼아 들에서 잔다.",
+    "en": "Sleep under the stars."
+  },
+  "venue": "wilds",
+  "hours": 10,
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -8
+    }
+  ],
+  "successText": {
+    "ko": "오랜만에 깊이 잤다.",
+    "en": "You sleep deeply for once."
+  },
+  "encounterOdds": 30
+}

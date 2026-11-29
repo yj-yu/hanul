@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/clerk_work",
+  "names": {
+    "ko": "관아 서리 일",
+    "en": "Clerk at the office"
+  },
+  "text": {
+    "ko": "관아에서 장부를 맞추고 문서를 쓴다.",
+    "en": "Balance ledgers and write documents at the magistrate's office."
+  },
+  "venue": "office",
+  "hours": 8,
+  "requires": {
+    "skill": "core:skill/letters",
+    "skillLevel": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "governance",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 14
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "수령이 꼼꼼하다 칭찬한다.",
+    "en": "The magistrate praises your care."
+  },
+  "failureText": {
+    "ko": "장부가 맞지 않아 품삯을 깎였다.",
+    "en": "The books won't balance; your pay is docked."
+  },
+  "practice": 1
+}

@@ -1,0 +1,210 @@
+{
+  "id": "core:encounter/gang_recruit",
+  "names": {
+    "ko": "뒷골목 두목",
+    "en": "The boss of the lanes"
+  },
+  "venues": [
+    "alley"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "골목 끝 기와집, 왈패 두목이 차를 따른다. \"요즘 고을에 이름이 오르내리더군. 우리 일을 좀 하지 않겠나?\"",
+        "en": "In a tiled house at the lane's end, the gang boss pours tea. \"Your name's going round. Care to work for us?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "일을 받는다",
+            "en": "Take the job"
+          },
+          "next": "job"
+        },
+        {
+          "names": {
+            "ko": "두목을 꺾어 이 골목을 차지한다",
+            "en": "Beat him and take the lanes"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            },
+            {
+              "kind": "heat",
+              "amount": 15
+            }
+          ],
+          "text": {
+            "ko": "두목이 무릎을 꿇었다. 오늘부터 이 골목은 {hero}의 것이다.",
+            "en": "The boss kneels. From today the lanes are {hero}'s."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": 0
+            }
+          ],
+          "failText": {
+            "ko": "왈패들에게 둘러싸여 실컷 맞았다.",
+            "en": "Surrounded and beaten senseless."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 고하겠다고 한다",
+            "en": "Threaten to tell the magistrate"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "relation_ruler",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "두목이 웃으며 은자를 내민다. \"입 다무는 값이네.\"",
+            "en": "He smiles and slides silver over. \"For your silence.\""
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 5
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "\"관아? 거기도 내 사람이야.\"",
+            "en": "\"The magistrate? He's mine too.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "job",
+      "text": {
+        "ko": "\"쌀 창고 하나를 비워 주게. 경비는 둘뿐이야.\"",
+        "en": "\"Empty a rice warehouse for me. Only two guards.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "해치운다",
+            "en": "Do it"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 70
+            },
+            {
+              "kind": "heat",
+              "amount": 12
+            },
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/thievery"
+            }
+          ],
+          "text": {
+            "ko": "새벽까지 쌀섬이 다 빠졌다.",
+            "en": "By dawn the warehouse is bare."
+          },
+          "failEffects": [
+            {
+              "kind": "jail",
+              "amount": 3
+            },
+            {
+              "kind": "heat",
+              "amount": 15
+            }
+          ],
+          "failText": {
+            "ko": "경비가 셋이었다. 포승줄에 묶였다.",
+            "en": "There were three guards. You're bound with rope."
+          }
+        },
+        {
+          "names": {
+            "ko": "경비를 매수한다",
+            "en": "Bribe the guards"
+          },
+          "cost": 20,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 50
+            },
+            {
+              "kind": "heat",
+              "amount": 6
+            }
+          ],
+          "text": {
+            "ko": "경비들이 눈을 감았다.",
+            "en": "The guards look the other way."
+          }
+        },
+        {
+          "names": {
+            "ko": "발을 뺀다",
+            "en": "Back out"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 3
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "두목의 눈초리가 서늘하다.",
+            "en": "The boss's look turns cold."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "core:interaction/share_drink",
+  "names": {
+    "ko": "술 한잔 나누기",
+    "en": "Share a drink"
+  },
+  "text": {
+    "ko": "{other}에게 술 한 병을 사서 권한다.",
+    "en": "Buy {other} a jug and pour."
+  },
+  "cost": 4,
+  "cooldownDays": 4,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 5,
+      "max": 10
+    },
+    {
+      "kind": "stress",
+      "amount": -4
+    },
+    {
+      "kind": "other_stress",
+      "amount": -4
+    }
+  ],
+  "successText": {
+    "ko": "잔이 몇 순배 돌았다.",
+    "en": "The cups go round a few times."
+  }
+}

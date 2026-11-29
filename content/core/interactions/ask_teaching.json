@@ -1,0 +1,43 @@
+{
+  "id": "core:interaction/ask_teaching",
+  "names": {
+    "ko": "가르침 청하기",
+    "en": "Ask to be taught"
+  },
+  "text": {
+    "ko": "{other}에게 가장 뛰어난 재주를 가르쳐 달라 청한다.",
+    "en": "Ask {other} to teach you what they do best."
+  },
+  "cost": 10,
+  "cooldownDays": 10,
+  "minRelation": 20,
+  "ability": "charm",
+  "against": "wisdom",
+  "bonus": 20,
+  "special": "teach",
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 아는 것을 아낌없이 일러 준다.",
+    "en": "{other} shares what they know without holding back."
+  },
+  "failureText": {
+    "ko": "\"아직 때가 아닐세.\"",
+    "en": "\"Not yet, my friend.\""
+  },
+  "traits": {
+    "kind": 15,
+    "scholarly": 10,
+    "greedy": -10
+  }
+}

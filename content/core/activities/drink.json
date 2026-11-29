@@ -1,0 +1,26 @@
+{
+  "id": "core:activity/drink",
+  "names": {
+    "ko": "술 한잔",
+    "en": "A drink"
+  },
+  "text": {
+    "ko": "주막 평상에 앉아 탁주 한 사발을 들이켠다.",
+    "en": "Sit on the tavern bench and down a bowl of makgeolli."
+  },
+  "venue": "tavern",
+  "hours": 2,
+  "cost": 3,
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -10,
+      "max": -6
+    }
+  ],
+  "successText": {
+    "ko": "시름이 조금 풀린다.",
+    "en": "The cares loosen a little."
+  },
+  "encounterOdds": 35
+}

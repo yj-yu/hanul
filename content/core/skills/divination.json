@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/divination",
+  "names": {
+    "ko": "점술",
+    "en": "Divination"
+  },
+  "text": {
+    "ko": "괘와 별자리, 손금. 앞날을 읽어 주고 값을 받는다.",
+    "en": "Hexagrams, stars and palms; reading fortunes for a fee."
+  },
+  "ability": "wisdom"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:activity/tell_fortunes",
+  "names": {
+    "ko": "점 봐 주기",
+    "en": "Tell fortunes"
+  },
+  "text": {
+    "ko": "사당 앞에 자리를 펴고 점을 봐 준다.",
+    "en": "Spread a mat before the shrine and read fortunes."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "requires": {
+    "skill": "core:skill/divination",
+    "skillLevel": 1
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "wisdom",
+    "skill": "core:skill/divination"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 15
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "\"용하다!\" 손님이 줄을 선다.",
+    "en": "\"Uncanny!\" A queue forms."
+  },
+  "failureText": {
+    "ko": "틀린 점괘에 손님이 화를 냈다.",
+    "en": "A wrong reading; the customer storms off."
+  },
+  "practice": 2
+}

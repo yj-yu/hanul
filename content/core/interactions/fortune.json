@@ -1,0 +1,46 @@
+{
+  "id": "core:interaction/fortune",
+  "names": {
+    "ko": "점 봐 주기",
+    "en": "Read their fortune"
+  },
+  "text": {
+    "ko": "{other}의 손금을 봐 준다.",
+    "en": "Read {other}'s palm."
+  },
+  "cooldownDays": 10,
+  "requires": {
+    "skill": "core:skill/divination",
+    "skillLevel": 1
+  },
+  "ability": "wisdom",
+  "against": "wisdom",
+  "skill": "core:skill/divination",
+  "bonus": 15,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 3,
+      "max": 6
+    },
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "\"정말 그렇게 될까?\" {other}이(가) 반색한다.",
+    "en": "\"Will it really be so?\" {other} brightens."
+  },
+  "failureText": {
+    "ko": "불길한 점괘에 {other}이(가) 언짢아한다.",
+    "en": "An ill omen; {other} is put out."
+  }
+}

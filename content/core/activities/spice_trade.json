@@ -1,0 +1,47 @@
+{
+  "id": "core:activity/spice_trade",
+  "names": {
+    "ko": "향신료 거래",
+    "en": "Spice trade"
+  },
+  "text": {
+    "ko": "마하디파 장터에서 향신료를 사고판다.",
+    "en": "Buy and sell spices in a Mahadipa bazaar."
+  },
+  "venue": "market",
+  "hours": 6,
+  "cost": 20,
+  "requires": {
+    "cultures": [
+      "core:culture/mahadipa"
+    ]
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 50
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 16
+    }
+  ],
+  "successText": {
+    "ko": "후추 한 자루가 금값이다.",
+    "en": "A sack of pepper worth its weight in gold."
+  },
+  "failureText": {
+    "ko": "값이 떨어졌다.",
+    "en": "Prices fell."
+  },
+  "practice": 2
+}

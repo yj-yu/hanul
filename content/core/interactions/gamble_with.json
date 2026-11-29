@@ -1,0 +1,52 @@
+{
+  "id": "core:interaction/gamble_with",
+  "names": {
+    "ko": "노름 한 판",
+    "en": "Gamble with them"
+  },
+  "text": {
+    "ko": "{other}와(과) 은자 열 냥을 걸고 투전을 한다.",
+    "en": "Play {other} at cards for ten silver."
+  },
+  "cooldownDays": 2,
+  "minRelation": -30,
+  "ability": "wisdom",
+  "against": "wisdom",
+  "skill": "core:skill/gambling",
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10
+    },
+    {
+      "kind": "other_silver",
+      "amount": -10
+    },
+    {
+      "kind": "relation",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": -10
+    },
+    {
+      "kind": "other_silver",
+      "amount": 10
+    },
+    {
+      "kind": "relation",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "패가 좋았다.",
+    "en": "The cards were kind."
+  },
+  "failureText": {
+    "ko": "오늘은 운이 없다.",
+    "en": "Not your night."
+  }
+}

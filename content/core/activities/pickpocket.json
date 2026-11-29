@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/pickpocket",
+  "names": {
+    "ko": "소매치기",
+    "en": "Pick pockets"
+  },
+  "text": {
+    "ko": "북적이는 장터에서 남의 주머니를 노린다.",
+    "en": "Work the crowded market for loose purses."
+  },
+  "venue": "market",
+  "hours": 3,
+  "check": {
+    "difficulty": 50,
+    "ability": "charm",
+    "skill": "core:skill/thievery"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 6,
+      "max": 24
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 8
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "두툼한 전대가 손에 들어왔다.",
+    "en": "A fat purse finds its way into your hand."
+  },
+  "failureText": {
+    "ko": "\"도둑이야!\" 겨우 몸을 빼냈다.",
+    "en": "\"Thief!\" You barely slip away."
+  },
+  "practice": 2,
+  "encounterOdds": 10,
+  "crime": true
+}

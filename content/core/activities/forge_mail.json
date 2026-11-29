@@ -1,0 +1,45 @@
+{
+  "id": "core:activity/forge_mail",
+  "names": {
+    "ko": "사슬 갑옷 짜기",
+    "en": "Make chain mail"
+  },
+  "text": {
+    "ko": "쇠고리 수천 개를 엮어 사슬 갑옷을 짠다.",
+    "en": "Link thousands of rings into a coat of mail."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 45,
+  "requires": {
+    "skill": "core:skill/smithing",
+    "skillLevel": 6,
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/chain_mail"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "한 벌의 갑옷이 완성됐다.",
+    "en": "A full coat of mail is done."
+  },
+  "failureText": {
+    "ko": "고리가 자꾸 벌어진다. 다음에 다시.",
+    "en": "The rings keep opening; another time."
+  },
+  "practice": 4
+}

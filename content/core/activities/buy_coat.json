@@ -1,0 +1,27 @@
+{
+  "id": "core:activity/buy_coat",
+  "names": {
+    "ko": "가죽 갑옷 사기",
+    "en": "Buy a leather coat"
+  },
+  "text": {
+    "ko": "무두장이에게서 가죽 갑옷을 산다.",
+    "en": "Buy a leather coat from the tanner."
+  },
+  "venue": "market",
+  "hours": 1,
+  "cost": 35,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/leather_coat"
+    }
+  ],
+  "successText": {
+    "ko": "질기고 가볍다.",
+    "en": "Tough and light."
+  }
+}

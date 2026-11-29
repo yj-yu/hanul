@@ -1,0 +1,43 @@
+{
+  "id": "core:activity/appraise",
+  "names": {
+    "ko": "골동 감정",
+    "en": "Appraise curios"
+  },
+  "text": {
+    "ko": "골동 좌판의 물건을 감정해 주고 사례를 받는다.",
+    "en": "Appraise curios for the stallholders for a fee."
+  },
+  "venue": "market",
+  "hours": 3,
+  "requires": {
+    "skill": "core:skill/trade",
+    "skillLevel": 3
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "wisdom",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 16
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "진품을 알아봤다. 상인이 고개를 숙인다.",
+    "en": "You spot the genuine piece; the dealer bows."
+  },
+  "failureText": {
+    "ko": "가짜를 진짜라 했다. 망신이다.",
+    "en": "You call a fake genuine. Embarrassing."
+  }
+}

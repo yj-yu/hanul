@@ -1,0 +1,20 @@
+{
+  "id": "core:venture/inn",
+  "names": {
+    "ko": "주막",
+    "en": "Inn"
+  },
+  "text": {
+    "ko": "길손이 묵어 가는 주막. 소문이 모이고 단골이 생긴다.",
+    "en": "A roadside inn where travellers stop; rumours gather and regulars come back."
+  },
+  "cost": 120,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "income": 2,
+  "maxLevel": 3,
+  "perDevelopment": 1,
+  "fame": 1,
+  "skill": "core:skill/cooking"
+}

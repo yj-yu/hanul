@@ -1,0 +1,61 @@
+{
+  "id": "core:interaction/intimidate",
+  "names": {
+    "ko": "을러대기",
+    "en": "Intimidate"
+  },
+  "text": {
+    "ko": "{other}에게 주먹을 보이며 돈을 내놓으라 한다.",
+    "en": "Show {other} your fist and demand their silver."
+  },
+  "cooldownDays": 10,
+  "ability": "valour",
+  "against": "valour",
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 30
+    },
+    {
+      "kind": "other_silver",
+      "amount": -20
+    },
+    {
+      "kind": "relation",
+      "amount": -25
+    },
+    {
+      "kind": "other_stress",
+      "amount": 8
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -20
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    },
+    {
+      "kind": "fame",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 떨며 전대를 내놓는다.",
+    "en": "{other} hands over their purse, trembling."
+  },
+  "failureText": {
+    "ko": "오히려 흠씬 얻어맞았다.",
+    "en": "They beat you soundly instead."
+  },
+  "crime": true,
+  "traits": {
+    "brave": -20,
+    "cautious": 10,
+    "kind": 5
+  }
+}

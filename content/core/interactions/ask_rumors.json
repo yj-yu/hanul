@@ -1,0 +1,26 @@
+{
+  "id": "core:interaction/ask_rumors",
+  "names": {
+    "ko": "소식 묻기",
+    "en": "Ask for news"
+  },
+  "text": {
+    "ko": "{other}에게 요즘 떠도는 소식을 묻는다.",
+    "en": "Ask {other} what news is going round."
+  },
+  "cooldownDays": 5,
+  "minRelation": -10,
+  "success": [
+    {
+      "kind": "rumor"
+    },
+    {
+      "kind": "relation",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 목소리를 낮춘다.",
+    "en": "{other} lowers their voice."
+  }
+}

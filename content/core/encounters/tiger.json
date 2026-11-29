@@ -1,0 +1,183 @@
+{
+  "id": "core:encounter/tiger",
+  "names": {
+    "ko": "산군",
+    "en": "Lord of the mountain"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 5,
+  "requires": {
+    "terrains": [
+      "forest",
+      "hills",
+      "mountain",
+      "jungle"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "덤불이 갈라지고 집채만 한 범이 나타난다. 누런 눈이 {hero}를 노려본다.",
+        "en": "The thicket parts and a tiger the size of a hut steps out. Yellow eyes fix on {hero}."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "맞서 싸운다",
+            "en": "Fight it"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 8
+            },
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            }
+          ],
+          "text": {
+            "ko": "범을 쓰러뜨렸다! 호피 한 장에 이름이 사방에 퍼진다.",
+            "en": "You bring the tiger down! The pelt and the tale spread your name far."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 15
+            }
+          ],
+          "failText": {
+            "ko": "범의 발톱이 어깨를 갈랐다. 겨우 목숨만 건졌다.",
+            "en": "Its claws rake your shoulder; you escape with your life."
+          },
+          "failNext": "wounded"
+        },
+        {
+          "names": {
+            "ko": "눈을 피하지 않고 물러선다",
+            "en": "Hold its gaze and back away"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "범이 콧김을 뿜고 돌아선다.",
+            "en": "The tiger snorts and turns away."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "범이 덮쳤다!",
+            "en": "It pounces!"
+          },
+          "failNext": "wounded"
+        },
+        {
+          "names": {
+            "ko": "산신께 비손한다",
+            "en": "Pray to the mountain spirit"
+          },
+          "requires": {
+            "skill": "core:skill/faith",
+            "skillLevel": 2
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/faith"
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "범이 고개를 숙이고 산으로 돌아갔다. 산신의 사자였나 보다.",
+            "en": "It bows its head and returns to the hills; the spirit's own messenger."
+          }
+        }
+      ]
+    },
+    {
+      "id": "wounded",
+      "text": {
+        "ko": "피가 멎지 않는다. 가까운 마을까지는 반나절 길이다.",
+        "en": "The bleeding won't stop. The nearest village is half a day away."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "약초로 동여맨다",
+            "en": "Bind it with herbs"
+          },
+          "requires": {
+            "skill": "core:skill/medicine",
+            "skillLevel": 1
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/medicine"
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "피가 멎었다.",
+            "en": "The bleeding stops."
+          }
+        },
+        {
+          "names": {
+            "ko": "이를 악물고 걷는다",
+            "en": "Grit your teeth and walk"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            },
+            {
+              "kind": "busy",
+              "amount": 12
+            }
+          ],
+          "text": {
+            "ko": "해 질 녘에야 마을에 닿았다.",
+            "en": "You reach the village at dusk."
+          }
+        }
+      ]
+    }
+  ]
+}

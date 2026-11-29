@@ -1,0 +1,116 @@
+{
+  "id": "core:encounter/monk_riddle",
+  "names": {
+    "ko": "노승의 화두",
+    "en": "The old monk's riddle"
+  },
+  "venues": [
+    "temple"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "노승이 {hero}를 불러 세운다. \"한 손으로 치는 손뼉 소리는 어떠한가?\"",
+        "en": "An old monk stops {hero}. \"What is the sound of one hand clapping?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "깊이 생각해 답한다",
+            "en": "Think deeply and answer"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "stress",
+              "amount": -10
+            },
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/faith"
+            }
+          ],
+          "text": {
+            "ko": "노승이 빙그레 웃는다. \"그것이로다.\"",
+            "en": "The monk smiles. \"That is it.\""
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "failText": {
+            "ko": "\"더 걸어 보게.\"",
+            "en": "\"Walk a while longer.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "손바닥으로 노승의 뺨을 친다",
+            "en": "Slap the monk"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "노승이 박장대소한다. \"이제야 들리는구나!\"",
+            "en": "The monk roars with laughter. \"Now you hear it!\""
+          },
+          "failEffects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            },
+            {
+              "kind": "heat",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "젊은 스님들에게 쫓겨났다.",
+            "en": "The young monks throw you out."
+          }
+        },
+        {
+          "names": {
+            "ko": "모르겠다고 한다",
+            "en": "Say you don't know"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "\"모른다는 것을 아는 것이 시작이지.\"",
+            "en": "\"Knowing that you don't know is the beginning.\""
+          }
+        }
+      ]
+    }
+  ]
+}

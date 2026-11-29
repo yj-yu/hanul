@@ -1,0 +1,51 @@
+{
+  "id": "core:activity/report_crime",
+  "names": {
+    "ko": "고발하기",
+    "en": "Inform on a gang"
+  },
+  "text": {
+    "ko": "뒷골목 왈패들의 짓을 관아에 고발한다.",
+    "en": "Inform the magistrate of a street gang's doings."
+  },
+  "venue": "office",
+  "hours": 2,
+  "requires": {
+    "maxHeat": 20,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "wisdom"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 15
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 3
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "포상금이 나왔다.",
+    "en": "A reward is paid."
+  },
+  "failureText": {
+    "ko": "증거가 없다며 돌려보낸다.",
+    "en": "No proof, they say, and send you off."
+  },
+  "encounterOdds": 10
+}

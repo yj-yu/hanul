@@ -1,0 +1,36 @@
+{
+  "id": "core:activity/donate",
+  "names": {
+    "ko": "시주",
+    "en": "Give alms"
+  },
+  "text": {
+    "ko": "절에 시주하고 가난한 이들에게 쌀을 푼다.",
+    "en": "Give to the temple and hand out rice to the poor."
+  },
+  "venue": "temple",
+  "hours": 2,
+  "cost": 30,
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "prestige",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -5
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "고을 사람들이 이름을 기억한다.",
+    "en": "The town remembers your name."
+  }
+}

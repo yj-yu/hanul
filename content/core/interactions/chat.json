@@ -1,0 +1,42 @@
+{
+  "id": "core:interaction/chat",
+  "names": {
+    "ko": "담소",
+    "en": "Chat"
+  },
+  "text": {
+    "ko": "{other}와(과) 이런저런 이야기를 나눈다.",
+    "en": "Pass the time with {other}."
+  },
+  "cooldownDays": 2,
+  "ability": "charm",
+  "against": "charm",
+  "bonus": 15,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 3,
+      "max": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "이야기가 잘 통한다.",
+    "en": "You get on well."
+  },
+  "failureText": {
+    "ko": "대화가 겉돈다.",
+    "en": "The talk never catches."
+  },
+  "traits": {
+    "charming": 10,
+    "kind": 10,
+    "stubborn": -10,
+    "cruel": -5
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:activity/study_formations",
+  "names": {
+    "ko": "진법 연구",
+    "en": "Study formations"
+  },
+  "text": {
+    "ko": "모래판 위에 진을 그려 보며 병법을 궁리한다.",
+    "en": "Draw formations in a sand tray and puzzle over tactics."
+  },
+  "venue": "yard",
+  "hours": 6,
+  "requires": {
+    "ability": "command",
+    "abilityMax": 60
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "wisdom"
+  },
+  "success": [
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "command"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "학익진의 이치가 보인다.",
+    "en": "The logic of the crane-wing opens up."
+  },
+  "failureText": {
+    "ko": "머릿속이 뒤죽박죽이다.",
+    "en": "It's all a muddle."
+  }
+}

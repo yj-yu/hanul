@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/listen_rumors",
+  "names": {
+    "ko": "소문 듣기",
+    "en": "Listen for rumours"
+  },
+  "text": {
+    "ko": "구석 자리에서 술꾼들의 이야기에 귀를 기울인다.",
+    "en": "Take a corner seat and listen to the drinkers talk."
+  },
+  "venue": "tavern",
+  "hours": 2,
+  "cost": 2,
+  "check": {
+    "difficulty": 30,
+    "ability": "charm"
+  },
+  "success": [
+    {
+      "kind": "rumor"
+    }
+  ],
+  "successText": {
+    "ko": "귀가 번쩍 뜨이는 이야기를 들었다.",
+    "en": "You overhear something worth knowing."
+  },
+  "failureText": {
+    "ko": "쓸 만한 이야기는 없었다.",
+    "en": "Nothing worth the hearing."
+  },
+  "encounterOdds": 15
+}

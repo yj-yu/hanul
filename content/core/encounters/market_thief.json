@@ -1,0 +1,168 @@
+{
+  "id": "core:encounter/market_thief",
+  "names": {
+    "ko": "장터 소매치기",
+    "en": "A thief in the market"
+  },
+  "venues": [
+    "market"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "누군가 {hero}의 허리춤을 스치고 지나간다. 손이 허전하다. 전대가 없다!",
+        "en": "Someone brushes past {hero}'s waist. Your hand finds nothing. The purse is gone!"
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "뒤쫓는다",
+            "en": "Give chase"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour"
+          },
+          "text": {
+            "ko": "골목 끝에서 덜미를 잡았다. 열두어 살 먹은 아이다.",
+            "en": "You collar him at the end of the lane: a boy of twelve or so."
+          },
+          "next": "boy",
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -5
+            }
+          ],
+          "failText": {
+            "ko": "놓쳤다. 주머니가 가벼워졌다.",
+            "en": "Lost him. Your purse is lighter."
+          }
+        },
+        {
+          "names": {
+            "ko": "포졸을 부른다",
+            "en": "Call the watch"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "relation_ruler",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "포졸이 아이를 붙잡아 왔다. 전대는 돌려받았다.",
+            "en": "The watch drag the boy back; you get your purse."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -15,
+              "max": -5
+            }
+          ],
+          "failText": {
+            "ko": "포졸은 하품만 한다.",
+            "en": "The constable just yawns."
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 보낸다",
+            "en": "Let it go"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -15,
+              "max": -5
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boy",
+      "text": {
+        "ko": "아이가 울먹인다. \"동생이 사흘을 굶었어요.\"",
+        "en": "The boy sniffles. \"My little sister hasn't eaten in three days.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "관아에 넘긴다",
+            "en": "Hand him to the magistrate"
+          },
+          "effects": [
+            {
+              "kind": "relation_ruler",
+              "amount": 1
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "밥을 사 먹인다",
+            "en": "Buy them a meal"
+          },
+          "cost": 5,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "아이가 국밥 두 그릇을 들고 달려간다.",
+            "en": "He runs off with two bowls of soup."
+          }
+        },
+        {
+          "names": {
+            "ko": "제자로 거둔다",
+            "en": "Take him under your wing"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/thievery"
+            },
+            {
+              "kind": "fame",
+              "amount": -1
+            }
+          ],
+          "text": {
+            "ko": "아이가 손놀림 몇 가지를 가르쳐 주고 사라졌다. 다시 오겠단다.",
+            "en": "He shows you a few tricks of the hand and vanishes, promising to come back."
+          }
+        }
+      ]
+    }
+  ]
+}

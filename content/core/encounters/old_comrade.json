@@ -1,0 +1,130 @@
+{
+  "id": "core:encounter/old_comrade",
+  "names": {
+    "ko": "옛 전우",
+    "en": "An old comrade"
+  },
+  "venues": [
+    "tavern",
+    "road"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "한쪽 팔이 없는 사내가 {hero}를 알아보고 벌떡 일어선다. \"살아 있었구먼! 그때 그 싸움에서...\"",
+        "en": "A one-armed man leaps up, recognising {hero}. \"You're alive! After that battle...\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "부둥켜안는다",
+            "en": "Embrace him"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -10
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "밤새 옛이야기를 나눴다.",
+            "en": "You talk of old times all night."
+          }
+        },
+        {
+          "names": {
+            "ko": "살림을 묻는다",
+            "en": "Ask how he lives"
+          },
+          "next": "poor"
+        }
+      ]
+    },
+    {
+      "id": "poor",
+      "text": {
+        "ko": "\"팔 하나로 할 일이 있나. 처자식 끼니도 어렵네.\"",
+        "en": "\"What work is there for a one-armed man? I can barely feed my family.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "은자를 쥐여 준다",
+            "en": "Press silver into his hand"
+          },
+          "cost": 25,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "prestige",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "\"이 은혜는 잊지 않겠네.\"",
+            "en": "\"I won't forget this.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "일자리를 알아봐 준다",
+            "en": "Find him work"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "아는 상인에게 장부 일을 맡겼다.",
+            "en": "You get him a ledger job with a merchant you know."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "받아 주는 데가 없었다.",
+            "en": "Nobody would take him on."
+          }
+        },
+        {
+          "names": {
+            "ko": "어깨를 두드리고 떠난다",
+            "en": "Clap his shoulder and go"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

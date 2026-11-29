@@ -1,0 +1,109 @@
+{
+  "id": "core:encounter/hermit_sage",
+  "names": {
+    "ko": "산속의 은자",
+    "en": "The hermit in the mountains"
+  },
+  "venues": [
+    "wilds"
+  ],
+  "weight": 4,
+  "requires": {
+    "terrains": [
+      "mountain",
+      "hills",
+      "forest"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "구름 낀 봉우리 아래 초막에서 노인이 바둑을 두고 있다. 상대가 없는데도 돌이 놓인다.",
+        "en": "Below a clouded peak an old man plays go in a hut. Stones are placed though no one sits across."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "맞은편에 앉는다",
+            "en": "Sit opposite"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "command"
+            },
+            {
+              "kind": "stress",
+              "amount": -10
+            }
+          ],
+          "text": {
+            "ko": "한 판이 끝나니 산 아래는 사흘이 지나 있었다.",
+            "en": "When the game ends, three days have passed below."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "busy",
+              "amount": 24
+            }
+          ],
+          "failText": {
+            "ko": "한 수도 이해하지 못했다. 그래도 마음은 맑다.",
+            "en": "You don't understand a single move, yet your mind is clear."
+          }
+        },
+        {
+          "names": {
+            "ko": "제자로 받아 달라 한다",
+            "en": "Beg to be his disciple"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 72
+            },
+            {
+              "kind": "ability",
+              "amount": 2,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/letters"
+            },
+            {
+              "kind": "stress",
+              "amount": -12
+            }
+          ],
+          "text": {
+            "ko": "사흘 밤낮을 배우고 내려왔다.",
+            "en": "You come down after three days and nights of learning."
+          }
+        },
+        {
+          "names": {
+            "ko": "조용히 물러난다",
+            "en": "Withdraw quietly"
+          }
+        }
+      ]
+    }
+  ]
+}

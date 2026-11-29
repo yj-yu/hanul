@@ -1,0 +1,95 @@
+{
+  "id": "core:encounter/ruined_shrine",
+  "names": {
+    "ko": "무너진 사당",
+    "en": "The ruined shrine"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "덩굴에 뒤덮인 옛 사당. 깨진 신상 아래 무언가 반짝인다.",
+        "en": "An old shrine choked with vines. Something glints beneath the broken idol."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "파헤친다",
+            "en": "Dig it out"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 45
+            }
+          ],
+          "text": {
+            "ko": "옛 제물로 바친 은전이다.",
+            "en": "Old silver coins, once offerings."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "신상이 무너지며 깔릴 뻔했다.",
+            "en": "The idol collapses and nearly crushes you."
+          }
+        },
+        {
+          "names": {
+            "ko": "사당을 손본다",
+            "en": "Restore the shrine"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 8
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/faith"
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "한나절 걸려 사당을 정돈했다. 바람이 부드러워진다.",
+            "en": "Half a day's work and the shrine is tidy again. The wind turns gentle."
+          }
+        },
+        {
+          "names": {
+            "ko": "절만 하고 떠난다",
+            "en": "Bow and leave"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
