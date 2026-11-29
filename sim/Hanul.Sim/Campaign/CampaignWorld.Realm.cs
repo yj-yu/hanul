@@ -993,6 +993,12 @@ public sealed partial class CampaignWorld
     {
         RegionRealm realm = _regionRealm[r];
         BuildingDef def = _buildingDefs[b];
+        if (realm.Buildings.Contains(b))
+        {
+            // An affair already raised it while the work went on; the work simply ends.
+            return;
+        }
+
         if (def.Upgrades is { } from)
         {
             int old = _buildingIndex[from];
@@ -1590,7 +1596,8 @@ public sealed partial class CampaignWorld
             region.Development = Math.Clamp(region.Development + effect.Development, 1, MaxDevelopment);
             _regions[r].Recruits = Math.Clamp(_regions[r].Recruits + effect.Recruits, 0, Math.Max(_regions[r].Recruits, RecruitCap(r)));
             _regions[r].Food = Math.Clamp(_regions[r].Food + effect.Food, 0, Math.Max(_regions[r].Food, FoodCap(r)));
-            if (effect.Building is { } id && BuildingIndexOf(id) is int b and >= 0 && !region.Buildings.Contains(b) && !StandsImproved(region, b))
+            if (effect.Building is { } id && BuildingIndexOf(id) is int b and >= 0 && !region.Buildings.Contains(b) && !StandsImproved(region, b)
+                && region.Project != b && _buildingDefs[b].Upgrades is null)
             {
                 region.Buildings.Add(b);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.BuildingCompleted, r, -1, -1, f, Value: b));

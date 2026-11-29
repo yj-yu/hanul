@@ -10,8 +10,8 @@ namespace Hanul.Sim.Campaign.Ai;
 /// </summary>
 public sealed partial class CampaignAi
 {
-    /// <summary>Silver kept back from works at peace; at war the court keeps twice this for mercenaries and ransoms.</summary>
-    public const int BuildReserve = 80;
+    /// <summary>Silver kept back from works at peace, enough for errands, gifts and a tournament's purse; at war the court keeps twice this for mercenaries and ransoms.</summary>
+    public const int BuildReserve = CampaignWorld.TournamentPurse * 2 + 20;
 
     /// <summary>Works a court starts in one day at most.</summary>
     public const int WorksPerDay = 2;

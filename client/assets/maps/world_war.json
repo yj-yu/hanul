@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "scenario": "core:scenario/world_war",
-  "originX": -119.50000000000003,
-  "originY": 3.999999999999993,
+  "originX": 580.5,
+  "originY": 404.0,
   "pixelsPerUnit": 1.3333333333333333,
   "scale": 0.6666666666666666,
   "width": 1006,

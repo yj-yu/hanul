@@ -141,6 +141,15 @@ public enum DeedKind : byte
 
     /// <summary>Bought the faction's pardon and entered its service.</summary>
     Pardoned,
+
+    /// <summary>Took a lasting wound in battle (the scar).</summary>
+    Scarred,
+
+    /// <summary>Earned a battle mark (the mark).</summary>
+    EarnedMark,
+
+    /// <summary>Won the tournament held by the faction.</summary>
+    WonTournament,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

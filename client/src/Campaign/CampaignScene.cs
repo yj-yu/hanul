@@ -21,7 +21,7 @@ public partial class CampaignScene : Node2D
     private const int ViewHeight = 360;
     private const float ArmyPickRadius = 14f;
     private const float MinZoom = 1f;
-    private const float MaxZoom = 4f;
+    private const float BaseMaxZoom = 4f;
     private const float ZoomStep = 2f;
     private const float SeasonWash = 0.12f;
     private const float PanPerSecond = 160f;
@@ -692,7 +692,7 @@ public partial class CampaignScene : Node2D
     /// <summary>Rounds a fit to the scales the map painter uses, so its texels stay whole at zoom 1, 2 and 4.</summary>
     private static float SnapScale(float raw)
     {
-        foreach (float step in new[] { 4f, 3f, 2f, 1.5f, 1f, 0.75f, 2f / 3f, 0.5f, 1f / 3f })
+        foreach (float step in new[] { 4f, 3f, 2f, 1.5f, 1f, 0.75f, 2f / 3f, 0.5f, 1f / 3f, 0.25f, 1f / 6f, 1f / 8f, 1f / 12f })
         {
             if (step <= raw + 1e-6f)
             {
@@ -700,7 +700,7 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        return 0.25f;
+        return 1f / 16f;
     }
 
     /// <summary>Moves the painted map and its territory overlay under the camera and recolours the owners.</summary>
@@ -729,6 +729,25 @@ public partial class CampaignScene : Node2D
     private Vector2 Screen(Vector2 fit) => (MapArea.GetCenter() + (fit - _camera) * _zoom).Round();
 
     private Vector2 FitFromScreen(Vector2 screen) => (screen - MapArea.GetCenter()) / _zoom + _camera;
+
+    /// <summary>
+    /// The 60-region continent zooms to 4x; a wider world fitted smaller zooms further, by powers of two, until a map
+    /// unit is as large on screen as on that continent at its closest.
+    /// </summary>
+    private float MaxZoom
+    {
+        get
+        {
+            const float closest = 2f / 3f * BaseMaxZoom;
+            float zoom = BaseMaxZoom;
+            while (_fitScale > 0 && _fitScale * zoom * ZoomStep <= closest * 1.5f)
+            {
+                zoom *= ZoomStep;
+            }
+
+            return zoom;
+        }
+    }
 
     private void ZoomAround(Vector2 screen, float zoom)
     {
@@ -978,7 +997,13 @@ public partial class CampaignScene : Node2D
 
     private void DrawRegions(CanvasItem canvas)
     {
-        bool labels = _zoom >= LabelZoom || World.RegionCount <= 16;
+        // On-screen pixels per map unit: the 60-region continent shows every name from 1.6x (about one pixel a unit)
+        // and the capitals from zoom 1; a wider world fitted smaller waits until its towns are as far apart.
+        float unit = _fitScale * _zoom;
+        bool labels = unit >= LabelZoom * (2f / 3f) - 1e-3f || World.RegionCount <= 16;
+        bool capitalLabels = unit >= 0.3f;
+        bool banners = unit >= 0.3f;
+        Rect2 view = MapArea.Grow(40);
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
         for (int r = 0; r < World.RegionCount; r++)
@@ -986,6 +1011,10 @@ public partial class CampaignScene : Node2D
             Region data = World.RegionData(r);
             RegionState state = World.Regions[r];
             Vector2 p = Screen(_regionPixels[r]);
+            if (!view.HasPoint(p))
+            {
+                continue;
+            }
             float radius = data.Capital ? 11 : 8;
             if (_art is null)
             {
@@ -994,7 +1023,7 @@ public partial class CampaignScene : Node2D
                 canvas.DrawCircle(p, radius, owner);
                 canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
             }
-            else if (state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
+            else if (banners && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
                 if (Daylight.IsNight(World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour))
                 {
@@ -1021,7 +1050,7 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (labels || data.Capital || r == _hoverRegion || r == destination)
+            if (labels || (data.Capital && capitalLabels) || r == _hoverRegion || r == destination)
             {
                 DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, 80);
             }
@@ -1095,6 +1124,19 @@ public partial class CampaignScene : Node2D
             Color color = army.Outlaw ? OutlawColor
                 : army.Free ? (_run!.Commands(army) ? HeroColor : BandColor)
                 : _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
+            if (_fitScale * _zoom < 0.3f)
+            {
+                // A whole world at a glance: a pin per army, the player's and the selected one ringed.
+                canvas.DrawRect(new Rect2(at.X - 2, at.Y - 2, 5, 5), Ink);
+                canvas.DrawRect(new Rect2(at.X - 1, at.Y - 1, 3, 3), color);
+                if (army.Id == _selectedArmy || _run!.Commands(army))
+                {
+                    canvas.DrawArc(at, 5, 0, Mathf.Tau, 16, army.Id == _selectedArmy ? Selection : Ink, 1);
+                }
+
+                continue;
+            }
+
             ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
             if (sheet is not null && _sprites is not null)
             {
@@ -1185,7 +1227,7 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} · 영토 {owned}/{World.RegionCount}";
+        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} · 영토 {owned}/{World.LandRegions.Count}";
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? "멈춤" : $"{run.Speed}×{(run.Autoplay ? " 자동" : string.Empty)}");

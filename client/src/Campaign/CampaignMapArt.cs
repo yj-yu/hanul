@@ -19,27 +19,34 @@ public sealed class CampaignMapArt
         uniform float fill_alpha : hint_range(0.0, 1.0) = 0.24;
         uniform vec4 border : source_color = vec4(0.17, 0.13, 0.09, 0.9);
 
+        // region id + 1 in red (low byte) and green (high byte)
         int id_at(sampler2D ids, vec2 uv) {
-            return int(texture(ids, uv).r * 255.0 + 0.5);
+            vec4 c = texture(ids, uv);
+            return int(c.r * 255.0 + 0.5) + 256 * int(c.g * 255.0 + 0.5);
         }
 
         vec4 owner_of(int id) {
             return texelFetch(owners, ivec2(id, 0), 0);
         }
 
+        // the second row marks sea regions, which are nobody's and draw no frontier against the coast
+        bool open_water(int id) {
+            return id == 0 || texelFetch(owners, ivec2(id, 1), 0).r > 0.5;
+        }
+
         void fragment() {
             int id = id_at(TEXTURE, UV);
             vec4 own = owner_of(id);
             vec4 col = vec4(own.rgb, own.a * fill_alpha);
-            if (id != 0) {
+            if (!open_water(id)) {
                 int l = id_at(TEXTURE, UV - vec2(texel.x, 0.0));
                 int u = id_at(TEXTURE, UV - vec2(0.0, texel.y));
                 int r = id_at(TEXTURE, UV + vec2(texel.x, 0.0));
                 int d = id_at(TEXTURE, UV + vec2(0.0, texel.y));
-                bool edge = (l != 0 && l != id && owner_of(l) != own)
-                    || (u != 0 && u != id && owner_of(u) != own)
-                    || (r != 0 && r != id && owner_of(r) != own)
-                    || (d != 0 && d != id && owner_of(d) != own);
+                bool edge = (!open_water(l) && l != id && owner_of(l) != own)
+                    || (!open_water(u) && u != id && owner_of(u) != own)
+                    || (!open_water(r) && r != id && owner_of(r) != own)
+                    || (!open_water(d) && d != id && owner_of(d) != own);
                 if (edge) {
                     col = border;
                 }
@@ -51,9 +58,9 @@ public sealed class CampaignMapArt
     private readonly int[] _regionOfId;
     private readonly Image _owners;
     private readonly ImageTexture _ownersTexture;
-    private readonly Color[] _lastColors = new Color[256];
+    private readonly Color[] _lastColors;
 
-    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, int[] regionOfId)
+    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, int[] regionOfId, bool[] seaOfId)
     {
         Picture = picture;
         Ids = ids;
@@ -62,8 +69,18 @@ public sealed class CampaignMapArt
         PixelsPerUnit = (float)side.PixelsPerUnit;
         OriginUnits = new Vector2((float)side.OriginX, (float)side.OriginY);
         Size = new Vector2I(side.Width, side.Height);
-        _owners = Image.CreateEmpty(256, 1, false, Image.Format.Rgba8);
+        int width = Math.Max(256, regionOfId.Length + 1);
+        _lastColors = new Color[width];
+        _owners = Image.CreateEmpty(width, 2, false, Image.Format.Rgba8);
         _owners.Fill(Colors.Transparent);
+        for (int i = 0; i < seaOfId.Length; i++)
+        {
+            if (seaOfId[i])
+            {
+                _owners.SetPixel(i + 1, 1, Colors.White);
+            }
+        }
+
         _ownersTexture = ImageTexture.CreateFromImage(_owners);
         var material = new ShaderMaterial { Shader = new Shader { Code = OverlayShader } };
         material.SetShaderParameter("owners", _ownersTexture);
@@ -74,7 +91,7 @@ public sealed class CampaignMapArt
     /// <summary>The terrain picture.</summary>
     public ImageTexture Picture { get; }
 
-    /// <summary>One texel per picture texel: 0 at sea, otherwise the region's id in the sidecar order plus one.</summary>
+    /// <summary>One texel per picture texel: 0 where no region is, otherwise the region's place in the sidecar order plus one, split over red (low byte) and green (high byte).</summary>
     public ImageTexture Ids { get; }
 
     /// <summary>Draws <see cref="Ids"/> as owner colours with a dark line between different owners.</summary>
@@ -140,7 +157,8 @@ public sealed class CampaignMapArt
                 continue;
             }
 
-            return new CampaignMapArt(side, picture, ids, regionOfId);
+            bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
+            return new CampaignMapArt(side, picture, ids, regionOfId, seaOfId);
         }
 
         return null;
@@ -151,7 +169,7 @@ public sealed class CampaignMapArt
     {
         ArgumentNullException.ThrowIfNull(colourOf);
         bool changed = false;
-        for (int i = 0; i < _regionOfId.Length && i < 255; i++)
+        for (int i = 0; i < _regionOfId.Length; i++)
         {
             Color colour = colourOf(_regionOfId[i]) ?? Colors.Transparent;
             if (colour == _lastColors[i + 1])

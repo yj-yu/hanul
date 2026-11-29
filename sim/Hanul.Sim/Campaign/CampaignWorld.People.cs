@@ -1205,6 +1205,8 @@ public sealed partial class CampaignWorld
             gl.ChangeRelation(gw.Id, -10);
         }
 
+        BattleScars(gw, gl, region);
+
         if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
         {
             FateOfBeatenGeneral(gl, loser.Id, SideOf(winner), region, gw, winner.Free);
@@ -1544,11 +1546,12 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (other.Faction != f && IsHero(other.Id))
+        if (IsHero(a.Id) || IsHero(b.Id))
         {
-            // A hero on the road or in another court marries by their own choice, not a court's envoys.
-            other.LastApproach = Day;
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, LocationOf(other), -1, -1, f, other == b ? a.Id : b.Id, other.Id));
+            // A played hero, on the road or sworn to this very court, marries by their own choice, not a court's envoys.
+            Character hero = IsHero(b.Id) ? b : a;
+            hero.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, Math.Max(0, LocationOf(hero)), -1, -1, f, hero == b ? a.Id : b.Id, hero.Id));
             return;
         }
 

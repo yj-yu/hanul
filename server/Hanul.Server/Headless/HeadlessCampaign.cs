@@ -325,6 +325,11 @@ public static class HeadlessCampaign
             CampaignEventKind.VictoryWon => $"*** {FactionName(world, e.Faction)} wins the campaign: {(VictoryKind)e.Value} ***",
             CampaignEventKind.TurnedOutlaw => $"{PersonName(world, e.CharacterA)} takes to the hills at {where} with {e.Amount} men",
             CampaignEventKind.Pardoned => $"{FactionName(world, e.Faction)} pardons the outlaw chief {PersonName(world, e.CharacterA)} for {e.Amount} silver before {PersonName(world, e.CharacterB)}; the band marches under its flag now",
+            CampaignEventKind.Scarred => $"{PersonName(world, e.CharacterA)} is wounded for good at {where} ({(Hanul.Sim.Campaign.People.Scar)e.Value})",
+            CampaignEventKind.MarkEarned => $"{PersonName(world, e.CharacterA)} earns the mark {(Hanul.Sim.Campaign.People.BattleMark)e.Value} at {where}",
+            CampaignEventKind.TournamentAnnounced => string.Create(CultureInfo.InvariantCulture, $"{FactionName(world, e.Faction)} calls a tournament at {where} for day {e.Value + 1}, purse {e.Amount} silver"),
+            CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
+            CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
