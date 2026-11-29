@@ -21,6 +21,7 @@ public partial class BattleResultPanel : CanvasLayer
 
     private Label? _banner;
     private Label? _subtitle;
+    private Label? _grade;
     private Label? _footer;
     private Panel? _panel;
     private HFlowContainer? _squads;
@@ -45,7 +46,13 @@ public partial class BattleResultPanel : CanvasLayer
         _banner.Scale = new Vector2(2, 2);
         _banner.AddThemeConstantOverride("outline_size", 2);
         _panel.AddChild(_banner);
-        _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 50), new Vector2(Width - 160, 24), UiPalette.CreamLo, HorizontalAlignment.Center);
+        // The grade of the battle, S to D, stamped beside the banner.
+        _grade = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(Width / 2f + 86, 8), new Vector2(24, 18), align: HorizontalAlignment.Center);
+        _grade.Scale = new Vector2(2, 2);
+        _grade.AddThemeConstantOverride("outline_size", 2);
+        _panel.AddChild(_grade);
+        _panel.AddChild(Widgets.Text("등급", TextStyle.Small, new Vector2(Width / 2f + 96, 46), new Vector2(30, 10), UiPalette.CreamLo, HorizontalAlignment.Center));
+        _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 48), new Vector2(Width - 160, 30), UiPalette.CreamLo, HorizontalAlignment.Center);
         _subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _panel.AddChild(_subtitle);
 
@@ -91,7 +98,20 @@ public partial class BattleResultPanel : CanvasLayer
         }
 
         string keeper = draw ? "어느 쪽도 전장을 지키지 못했다" : $"{NameOf(world.Winner)}이 전장을 지켰다";
-        _subtitle!.Text = $"{keeper}\n전투 {seconds / 60}분 {seconds % 60}초 · 재집결 {rallies}회";
+        int reportSide = localSide >= 0 ? localSide : System.Math.Max(0, world.Winner == 2 ? 0 : world.Winner);
+        BattleReport report = BattleReport.For(world, reportSide);
+        string stratagems = report.Stratagems.Count == 0
+            ? "쓴 계책 없음"
+            : "계책: " + string.Join(" · ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
+        _subtitle!.Text = $"{keeper}\n전투 {seconds / 60}분 {seconds % 60}초 · 재집결 {rallies}회\n{stratagems}";
+        _grade!.Text = report.Grade.ToString();
+        _grade.AddThemeColorOverride("font_color", report.Grade switch
+        {
+            'S' => UiPalette.GoldHi,
+            'A' => UiPalette.Gold,
+            'B' => UiPalette.Cream,
+            _ => UiPalette.CreamLo,
+        });
 
         foreach (Control old in _portraits)
         {
@@ -198,6 +218,18 @@ public partial class BattleResultPanel : CanvasLayer
         UiFx.PopIn(_panel!);
         UiFx.Punch(_banner, 0.3f);
     }
+
+    /// <summary>Korean name of a stratagem for the report line.</summary>
+    public static string StratagemName(StratagemKind kind) => kind switch
+    {
+        StratagemKind.Flank => "측면 공격",
+        StratagemKind.Rear => "배후 공격",
+        StratagemKind.Ambush => "매복",
+        StratagemKind.Encirclement => "포위",
+        StratagemKind.FeignedRetreat => "유인 역습",
+        StratagemKind.Duel => "일기토 승",
+        _ => "성문 돌파",
+    };
 
     private static string StateName(SquadState state) => state switch
     {
