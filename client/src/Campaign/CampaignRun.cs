@@ -314,7 +314,7 @@ public sealed partial class CampaignRun
             if (toFight.Count > 0)
             {
                 // Battles the player is not in are fought side by side, one per core; results keep the pending order.
-                HeadlessBatch batch = HeadlessBatch.Prepare(world, toFight, BattleTickLimit);
+                HeadlessBatch batch = HeadlessBatch.Prepare(world, toFight, BattleTickLimit, DivisorOf);
                 if (wait)
                 {
                     batch.Fight();
@@ -451,6 +451,18 @@ public sealed partial class CampaignRun
     {
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
     }
+
+    /// <summary>
+    /// Battles between courts the player has no part in are fought as quarter-size fields (same rules, losses scaled
+    /// back; about 94% the same winner and 6% loss error against the full fight, see ScaledBattleTests); the
+    /// player's own and their court's battles are always fought in full.
+    /// </summary>
+    public bool QuickDistantBattles { get; set; } = true;
+
+    private const int DistantBattleDivisor = 4;
+
+    private int DivisorOf(PendingBattle battle) =>
+        !QuickDistantBattles || InvolvesPlayer(battle) || (ViewFaction >= 0 && Involves(battle, ViewFaction)) ? 1 : DistantBattleDivisor;
 
     public bool Involves(PendingBattle battle, int faction)
     {

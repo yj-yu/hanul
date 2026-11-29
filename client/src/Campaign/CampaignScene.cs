@@ -56,6 +56,11 @@ public partial class CampaignScene : Node2D
     private readonly MapWeather _weather = new();
     private CampaignMapArt? _art;
     private MapLife? _life;
+    private MapMarks? _marks;
+    private WeatherFronts? _fronts;
+    private bool _stormOverride;
+    private bool _marksSample;
+    private int _marksTick = -1;
     private float _seasonSpring = -1f;
     private string? _seasonOverride;
     private float _hourOverride = -1f;
@@ -240,6 +245,16 @@ public partial class CampaignScene : Node2D
             {
                 _hourOverride = float.Parse(arg["--map-hour=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--map-storm")
+            {
+                // Screenshot tooling: a full-grown weather front over the middle of the map.
+                _stormOverride = true;
+            }
+            else if (arg == "--map-marks")
+            {
+                // Screenshot tooling: a few months of war already written on the land.
+                _marksSample = true;
+            }
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 look = arg["--look=".Length..];
@@ -366,7 +381,14 @@ public partial class CampaignScene : Node2D
 
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
-        _life = new MapLife(World, _art?.RoadBends(World, FitOf));
+        IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
+        _life = new MapLife(World, bends);
+        _marks = new MapMarks(World, bends);
+        if (_marksSample)
+        {
+            _marks.Sample();
+        }
+        _marksTick = World.Tick;
         BuildMapLayer();
         BuildTownView();
         PostFx.Attach(this, vignette: 0.30f);
@@ -510,7 +532,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        PlayCampaignSounds(_run.TakeFreshEvents());
+        IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
+        PlayCampaignSounds(fresh);
+        if (_marks is not null)
+        {
+            _marks.Note(fresh);
+            _marks.Update(Math.Clamp(World.Tick - _marksTick, 0, CampaignWorld.TicksPerDay));
+            _marksTick = World.Tick;
+        }
         bool inTown = _townView is { Active: true };
         if (_clip is not null)
         {
@@ -1048,7 +1077,10 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
+        _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
+        _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
+        _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawArmies(canvas);
@@ -1235,6 +1267,17 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
         _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+        if (_fronts is null)
+        {
+            _fronts = new WeatherFronts(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit);
+            if (_stormOverride)
+            {
+                _fronts.Force(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit * 0.5f);
+            }
+        }
+
+        _fronts.Update((float)GetProcessDeltaTime(), new Vector2(0.9f, 0.35f), _seasonSpring, _seasonAutumn, _seasonWinter);
+        _art.SetStorms(_fronts.Packed, _seasonWinter > 0.5f);
     }
 
     /// <summary>A map-unit point in fitted coordinates (zoom 1, before the camera).</summary>
