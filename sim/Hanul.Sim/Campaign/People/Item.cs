@@ -135,6 +135,33 @@ public enum DeedKind : byte
 
     /// <summary>Led the house onto a legacy (the track).</summary>
     TookLegacy,
+
+    /// <summary>Took to the hills as an outlaw at the region.</summary>
+    TurnedOutlaw,
+
+    /// <summary>Bought the faction's pardon and entered its service.</summary>
+    Pardoned,
+
+    /// <summary>Took a lasting wound in battle (the scar).</summary>
+    Scarred,
+
+    /// <summary>Earned a battle mark (the mark).</summary>
+    EarnedMark,
+
+    /// <summary>Won the tournament held by the faction.</summary>
+    WonTournament,
+
+    /// <summary>Joined the company of the hero (the person).</summary>
+    JoinedCompany,
+
+    /// <summary>Parted from the hero (the person) they rode with.</summary>
+    PartedWays,
+
+    /// <summary>Took the person into their company as a companion.</summary>
+    TookCompanion,
+
+    /// <summary>Swore kinship with the person.</summary>
+    SworeKinship,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

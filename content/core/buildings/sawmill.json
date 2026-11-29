@@ -1,0 +1,24 @@
+{
+  "id": "core:building/sawmill",
+  "names": {
+    "ko": "제재소",
+    "en": "Sawmill"
+  },
+  "description": {
+    "ko": "나무를 켜서 집과 배를 짓는다. 다른 공사가 싸진다.",
+    "en": "Saws timber for houses and hulls; every other work comes cheaper."
+  },
+  "cost": 120,
+  "days": 8,
+  "good": "core:good/timber",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "build_cost",
+      "value": 5
+    }
+  ]
+}

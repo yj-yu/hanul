@@ -1,0 +1,44 @@
+{
+  "id": "core:region/mistterrace",
+  "names": {
+    "ko": "안개계단",
+    "en": "Mistterrace"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1832,
+    "y": 1087
+  },
+  "city": {
+    "names": {
+      "ko": "안개계단",
+      "en": "Mistterrace"
+    },
+    "walls": 1
+  },
+  "food": 42,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/farcape"
+    },
+    {
+      "region": "core:region/kitolake"
+    },
+    {
+      "region": "core:region/lanterncol"
+    },
+    {
+      "region": "core:region/sea_eastern_dawn_sea_2"
+    }
+  ]
+}

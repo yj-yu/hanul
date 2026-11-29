@@ -243,6 +243,9 @@ public enum CampaignEventKind
     /// <summary>War, a lost harbour or a shut lane cut the faction's trade with faction Value.</summary>
     TradeCut,
 
+    /// <summary>The court (Faction) raised a fleet, ArmyA, afloat on the sea region off one of its harbours.</summary>
+    FleetRaised,
+
     BattleOpened,
     BattleResolved,
     RegionCaptured,
@@ -485,6 +488,100 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA answered a court event with option Value (Amount the event's index).</summary>
     CourtEventChosen,
+    /// <summary>A court began raising a building (Value) in the region; Amount is the silver paid.</summary>
+    BuildingStarted,
+
+    /// <summary>A building (Value) stands finished in the region.</summary>
+    BuildingCompleted,
+
+    /// <summary>The region grew to development level Value.</summary>
+    RegionDeveloped,
+
+    /// <summary>The court learned the doctrine Value.</summary>
+    DoctrineLearned,
+
+    /// <summary>The court proclaimed the edict Value.</summary>
+    EdictEnacted,
+
+    /// <summary>The court revoked the edict Value.</summary>
+    EdictRevoked,
+
+    /// <summary>The court could not pay for the edict Value and it lapsed.</summary>
+    EdictLapsed,
+
+    /// <summary>The court set its tax to the level Value.</summary>
+    TaxChanged,
+
+    /// <summary>The affair Value came before the court; Amount is the pending affair's id.</summary>
+    AffairRaised,
+
+    /// <summary>The court answered the affair Value; Amount is the option, plus 100 when the answer went wrong.</summary>
+    AffairAnswered,
+
+    /// <summary>Rebels rose in the region (ArmyA is their band, Amount its men).</summary>
+    RebelsRose,
+
+    /// <summary>The region threw off the court Value and went over to Faction, the court of its own people.</summary>
+    RegionDefected,
+
+    /// <summary>Faction won the campaign; Value is the <see cref="VictoryKind"/>.</summary>
+    VictoryWon,
+
+    /// <summary>The court could not pay its soldiers (Amount is the silver short); morale falls and men walk home until it can.</summary>
+    WagesUnpaid,
+
+    /// <summary>The court raised a new army (ArmyA) of Amount men in the region.</summary>
+    ArmyRaised,
+
+    /// <summary>CharacterA took to the hills at the region as chief of the outlaw band ArmyA, Amount men strong.</summary>
+    TurnedOutlaw,
+
+    /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
+    Pardoned,
+
+    /// <summary>The court paid Amount silver to finish the building Value in the region by the next day.</summary>
+    BuildingHurried,
+    /// <summary>CharacterA took a lasting wound (Value, a <see cref="People.Scar"/>) in the battle at the region.</summary>
+    Scarred,
+
+    /// <summary>CharacterA earned a battle mark (Value, a <see cref="People.BattleMark"/>) at the region.</summary>
+    MarkEarned,
+
+    /// <summary>Faction will hold a tournament at its seat (the region) on day Value for a purse of Amount silver.</summary>
+    TournamentAnnounced,
+
+    /// <summary>Faction held a tournament at the region: CharacterA won Amount silver over CharacterB among Value entrants.</summary>
+    TournamentHeld,
+
+    /// <summary>Faction called off its tournament at the region; its treasury or its ruler failed it.</summary>
+    TournamentCancelled,
+
+    /// <summary>The storyteller broke a long calm at the faction's court: outlaws ArmyA (Amount strong) rose in the region at tension Value.</summary>
+    CalmBroken,
+
+    /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
+    CompanionJoined,
+
+    /// <summary>CharacterA would not ride with the hero CharacterB.</summary>
+    CompanionRefused,
+
+    /// <summary>CharacterA left the company of the hero CharacterB at the region (Value a <see cref="CompanionParting"/>).</summary>
+    CompanionLeft,
+
+    /// <summary>The court set the region's focus to Value (an index into the focus list, -1 for none).</summary>
+    FocusSet,
+
+    /// <summary>The lone rider CharacterA arrived at the region.</summary>
+    Arrived,
+
+    /// <summary>The hero CharacterA and their companion CharacterB swore kinship at the region.</summary>
+    SwornKinship,
+
+    /// <summary>CharacterA and CharacterB were born twins to the mother (People is her id).</summary>
+    TwinsBorn,
+
+    /// <summary>CharacterA was born with the rare blood trait Value (an index into the blood trait list).</summary>
+    BloodTraitBorn,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -501,6 +598,9 @@ public enum ContractEnd
 
     /// <summary>The captain swore to the court and the band became its army.</summary>
     Enlisted,
+
+    /// <summary>The band was destroyed or scattered without its captain; there is nobody left to pay.</summary>
+    Lost,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

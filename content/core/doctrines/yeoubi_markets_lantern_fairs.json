@@ -1,0 +1,28 @@
+{
+  "id": "core:doctrine/yeoubi_markets_lantern_fairs",
+  "names": {
+    "ko": "등불 장",
+    "en": "Lantern Fairs"
+  },
+  "description": {
+    "ko": "밤에도 장이 선다.",
+    "en": "The market opens even at night."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/yeoubi_markets",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

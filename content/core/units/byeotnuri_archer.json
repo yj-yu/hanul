@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/byeotnuri_archer",
+  "culture": "core:culture/byeotnuri",
+  "role": "archer",
+  "names": {
+    "ko": "햇살 사수",
+    "en": "Sunray Archers"
+  },
+  "description": {
+    "ko": "놋쇠 화살촉이 햇빛에 번쩍인다.",
+    "en": "Brass arrowheads flash in the sun."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "7",
+    "ammo": 26,
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "hanmoe_hood",
+    "weapon": "recurve_bow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

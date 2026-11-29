@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Serialization;
 
@@ -131,7 +132,11 @@ public sealed partial class CampaignWorld
         return total;
     }
 
-    /// <summary>Why the person cannot take the mission: "state", "side", "army", "busy"; null when they can.</summary>
+    /// <summary>
+    /// Why the person cannot take the mission: "state", "side" (not the court's own, or, for a quest, a prisoner, a child,
+    /// a companion or an enemy's), "self" (the person an introduction is after), "army", "men" (too few for an escort),
+    /// "here" (standing at a courier's or escort's destination already), "busy"; null when they can.
+    /// </summary>
     public string? TakeObstacle(Character person, Mission mission)
     {
         ArgumentNullException.ThrowIfNull(person);
@@ -141,18 +146,59 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
-        if (!person.IsAlive || person.Post == CharacterPost.Prisoner || ServiceOf(person) != mission.Faction)
+        if (mission.OfferedTo >= 0 && mission.OfferedTo != person.Id)
+        {
+            return "other";
+        }
+
+        if (!person.IsAlive || person.Post == CharacterPost.Prisoner || !MayCarry(person, mission))
         {
             return "side";
         }
 
+        if (mission.Kind == MissionKind.Introduce && person.Id == mission.TargetCharacter)
+        {
+            return "self";
+        }
+
         Army? army = ArmyById(person.Army);
-        if (army is null || !army.IsAlive)
+        bool leads = army is { IsAlive: true };
+        if (NeedsArmy(mission) && !leads)
         {
             return "army";
         }
 
+        if (mission.Needs > 0 && army!.Strength < mission.Needs)
+        {
+            return "men";
+        }
+
+        if (mission.Kind is MissionKind.Courier or MissionKind.Escort && LocationOf(person) == mission.Region)
+        {
+            return "here";
+        }
+
         return MissionOf(person.Id) is null ? null : "busy";
+    }
+
+    /// <summary>
+    /// Whether the person may carry the errand for the court: the court's own errands only by those who act for it, a quest
+    /// by anyone grown of the road or a court, except a companion (who follows) and the people of a court at war with it.
+    /// </summary>
+    private bool MayCarry(Character person, Mission mission)
+    {
+        if (!mission.Public)
+        {
+            return ServiceOf(person) == mission.Faction;
+        }
+
+        if (person.Post is CharacterPost.Child or CharacterPost.Companion or CharacterPost.Prisoner)
+        {
+            return false;
+        }
+
+        int side = ServiceOf(person);
+        return side < 0 || side == mission.Faction || !AtWar(side, mission.Faction);
     }
 
     /// <summary>Why the court cannot grant the region to the person: "region", "seat", "held", "court", "rank", "own"; null when it can.</summary>
@@ -175,7 +221,7 @@ public sealed partial class CampaignWorld
         }
 
         if (!person.IsAlive || person.Faction != faction
-            || person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Prisoner)
+            || person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Prisoner)
         {
             return "court";
         }
@@ -356,7 +402,7 @@ public sealed partial class CampaignWorld
     {
         bool Fits(Character? p) =>
             p is not null && p.IsAlive && p.Id != late.Id && p.Faction == late.Faction && p.Fief < 0
-            && p.Post is not (CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Ruler);
+            && p.Post is not (CharacterPost.Child or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Ruler);
 
         House? house = HouseOf(late);
         Character? named = house is null ? null : CharacterById(house.Heir);
@@ -445,7 +491,7 @@ public sealed partial class CampaignWorld
     private void Post(Mission mission)
     {
         _missions.Add(mission);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionPosted, mission.Region, mission.TargetArmy, -1, mission.Faction, Value: (int)mission.Kind, Amount: mission.RewardSilver));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionPosted, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.OfferedTo, mission.TargetCharacter, Value: (int)mission.Kind, Amount: mission.RewardSilver));
     }
 
     /// <summary>
@@ -485,7 +531,9 @@ public sealed partial class CampaignWorld
             Army band = _armies[i];
             if (band.IsAlive && band.Outlaw && band.Node >= 0 && _regions[band.Node].Owner == f && !Targeted(f, band.Id))
             {
-                Post(new Mission(_nextMissionId++, MissionKind.HuntOutlaws, f, band.Node, band.Id, Day, Day + HuntDays, 8 + band.Strength / 4, 3, 10));
+                // A named chief is worth more to the court than their men: half their name in silver and a little more renown.
+                int head = (CharacterById(band.General)?.Fame ?? 0) / 2;
+                Post(new Mission(_nextMissionId++, MissionKind.HuntOutlaws, f, band.Node, band.Id, Day, Day + HuntDays, 8 + band.Strength / 4 + head, head > 0 ? 4 : 3, 10));
                 open++;
             }
         }
@@ -556,7 +604,8 @@ public sealed partial class CampaignWorld
         Record(person, DeedKind.DidMission, mission.Region);
         mission.State = MissionState.Done;
         mission.ClosedDay = Day;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionDone, mission.Region, mission.TargetArmy, -1, f, person.Id, Value: (int)mission.Kind, Amount: pay));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionDone, mission.Region, mission.TargetArmy, -1, f, person.Id, mission.TargetCharacter, Value: (int)mission.Kind, Amount: pay));
+        OfferFollowUps(mission, person);
     }
 
     private void FailMission(Mission mission, Character? person, bool quit)
@@ -576,14 +625,14 @@ public sealed partial class CampaignWorld
 
         mission.State = MissionState.Failed;
         mission.ClosedDay = Day;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionFailed, mission.Region, mission.TargetArmy, -1, f, person?.Id ?? -1, Value: (int)mission.Kind, Amount: quit ? 1 : 0));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionFailed, mission.Region, mission.TargetArmy, -1, f, person?.Id ?? -1, mission.TargetCharacter, Value: (int)mission.Kind, Amount: quit ? 1 : 0));
     }
 
     private void WithdrawMission(Mission mission)
     {
         mission.State = MissionState.Withdrawn;
         mission.ClosedDay = Day;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionWithdrawn, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.Assignee, Value: (int)mission.Kind));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionWithdrawn, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.Assignee, mission.TargetCharacter, Value: (int)mission.Kind));
     }
 
     /// <summary>
@@ -614,18 +663,34 @@ public sealed partial class CampaignWorld
                 return;
             }
 
-            if (ServiceOf(who) != f || who.Post == CharacterPost.Prisoner)
+            if (who.Post == CharacterPost.Prisoner || !MayCarry(who, mission))
             {
                 FailMission(mission, who, quit: false);
                 return;
             }
 
-            if (ArmyById(who.Army) is not { IsAlive: true })
+            if (NeedsArmy(mission) && ArmyById(who.Army) is not { IsAlive: true })
             {
-                // Reassigned or dismounted by the court itself: nobody is blamed.
-                WithdrawMission(mission);
+                if (mission.Public)
+                {
+                    // The party they were to bring through is lost with the men.
+                    FailMission(mission, who, quit: false);
+                }
+                else
+                {
+                    // Reassigned or dismounted by the court itself: nobody is blamed.
+                    WithdrawMission(mission);
+                }
+
                 return;
             }
+        }
+
+        if (who is null && mission.OfferedTo >= 0 && CharacterById(mission.OfferedTo) is not { IsAlive: true })
+        {
+            // The one it was offered to is gone; the court does not open it to the road.
+            WithdrawMission(mission);
+            return;
         }
 
         switch (mission.Kind)
@@ -680,6 +745,67 @@ public sealed partial class CampaignWorld
                 break;
             }
 
+            case MissionKind.Courier:
+            {
+                if (who is not null && LocationOf(who) == mission.Region)
+                {
+                    CompleteMission(mission, who);
+                    return;
+                }
+
+                if (_regions[mission.Region].Owner != f)
+                {
+                    // The destination is no longer the court's: the errand is moot, and nobody is blamed.
+                    WithdrawMission(mission);
+                    return;
+                }
+
+                break;
+            }
+
+            case MissionKind.Escort:
+            {
+                if (who is not null && ArmyById(who.Army) is { IsAlive: true } band && band.Node == mission.Region && band.Strength >= mission.Needs)
+                {
+                    CompleteMission(mission, who);
+                    return;
+                }
+
+                if (_regions[mission.Region].Owner != f)
+                {
+                    WithdrawMission(mission);
+                    return;
+                }
+
+                break;
+            }
+
+            case MissionKind.Introduce:
+            {
+                Character? target = CharacterById(mission.TargetCharacter);
+                if (target is null || !target.IsAlive || IsHero(target.Id) || target.Post is not (CharacterPost.Drifter or CharacterPost.Companion))
+                {
+                    // Dead, taken in elsewhere or gone their own way: the court looks no further.
+                    WithdrawMission(mission);
+                    return;
+                }
+
+                if (who is not null && target.Post == CharacterPost.Companion && target.Follows == who.Id && LocationOf(who) == CapitalOf(f))
+                {
+                    IntroduceToCourt(target, who, f);
+                    CompleteMission(mission, who);
+                    return;
+                }
+
+                int at = LocationOf(target);
+                if (at >= 0)
+                {
+                    mission.Region = at;
+                }
+
+                break;
+            }
+
             default:
             {
                 int owner = _regions[mission.Region].Owner;
@@ -712,6 +838,7 @@ public sealed partial class CampaignWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             PostMissions(f);
+            PostQuests(f);
         }
 
         for (int i = 0; i < _missions.Count; i++)
@@ -748,6 +875,19 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The outlaws of a hunt are gone: whoever was sent and did it is credited, anyone else sent is let off; a court's general earns merit either way.</summary>
+    /// <summary>A band that leaves the outlaw life is nobody's quarry any more: every hunt after it is withdrawn.</summary>
+    private void OnOutlawsPardoned(Army band)
+    {
+        for (int i = 0; i < _missions.Count; i++)
+        {
+            Mission mission = _missions[i];
+            if (!mission.Closed && mission.Kind == MissionKind.HuntOutlaws && mission.TargetArmy == band.Id)
+            {
+                WithdrawMission(mission);
+            }
+        }
+    }
+
     private void OnOutlawsScattered(Army outlaws, Army victor, Character? general)
     {
         for (int i = 0; i < _missions.Count; i++)
@@ -855,6 +995,11 @@ public sealed partial class CampaignWorld
             hasher.Add(mission.RewardSilver);
             hasher.Add(mission.RewardFame);
             hasher.Add(mission.Merit);
+            hasher.Add(mission.TargetCharacter);
+            hasher.Add(mission.Needs);
+            hasher.Add(mission.Public);
+            hasher.Add(mission.OfferedTo);
+            hasher.Add(mission.Quest?.Value ?? string.Empty);
         }
 
         hasher.Add(_nextMissionId);
@@ -879,6 +1024,11 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(mission.RewardSilver);
             writer.WriteInt32(mission.RewardFame);
             writer.WriteInt32(mission.Merit);
+            writer.WriteInt32(mission.TargetCharacter);
+            writer.WriteInt32(mission.Needs);
+            writer.WriteBool(mission.Public);
+            writer.WriteInt32(mission.OfferedTo);
+            writer.WriteString(mission.Quest?.Value ?? string.Empty);
         }
 
         writer.WriteInt32(_nextMissionId);
@@ -903,7 +1053,17 @@ public sealed partial class CampaignWorld
             int silver = reader.ReadInt32();
             int fame = reader.ReadInt32();
             int merit = reader.ReadInt32();
-            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit) { State = state, Assignee = assignee, ClosedDay = closed });
+            int targetCharacter = reader.ReadInt32();
+            int needs = reader.ReadInt32();
+            bool isPublic = reader.ReadBool();
+            int offeredTo = reader.ReadInt32();
+            string quest = reader.ReadString();
+            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit, quest.Length == 0 ? null : ContentId.Parse(quest), targetCharacter, needs, isPublic, offeredTo)
+            {
+                State = state,
+                Assignee = assignee,
+                ClosedDay = closed,
+            });
         }
 
         _nextMissionId = reader.ReadInt32();

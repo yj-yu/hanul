@@ -189,3 +189,56 @@ public sealed record GrantFiefCommand : SimCommand
 
     public required int Region { get; init; }
 }
+
+/// <summary>
+/// A hero takes to the hills (player id the hero's): a drifter gathers an outlaw band where they stand, a captain turns
+/// the band they lead outlaw. Every court remembers it.
+/// </summary>
+public sealed record TurnOutlawCommand : SimCommand
+{
+}
+
+/// <summary>
+/// A hero asks for someone's hand themselves (player id the hero's), where the two stand, with a gift of silver that
+/// sweetens the answer and is paid only when it is yes. The spouse follows the hero into their court or onto the road.
+/// </summary>
+public sealed record HeroProposeCommand : SimCommand
+{
+    public required int SpouseId { get; init; }
+
+    public int Gift { get; init; }
+}
+
+/// <summary>
+/// A hero asks a drifter standing where they stand to ride with them as a companion: paid a joining gift on a yes and a
+/// daily wage from the hero's purse after, sharing the hero's road and battles. A refusal closes the door for ten days.
+/// </summary>
+public sealed record HireCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>A hero sends one of their companions away; they stay behind on the road where the company stands.</summary>
+public sealed record DismissCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>
+/// A hero of the road who leads no band rides to a neighbouring region on their own (player id the hero's). A lone rider
+/// is quicker than a column but goes a link at a time, the company rides along, and naming the region they stand in
+/// turns them back.
+/// </summary>
+public sealed record TravelCommand : SimCommand
+{
+    public required int Region { get; init; }
+}
+
+/// <summary>
+/// A hero swears kinship (의형제) with one of their companions (player id the hero's): sworn kin draw no wage, never walk
+/// out over a grudge and lend the hero their blade on top of their role.
+/// </summary>
+public sealed record SwearKinshipCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}

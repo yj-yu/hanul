@@ -8,11 +8,12 @@
     "ko": "남쪽 강의 큰 다리 마을. 긴 길이 사막으로 내려가기 전 마지막 숲이다.",
     "en": "Bridge town on the southern river, the last forest before the long road drops into the desert."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "forest",
   "position": {
-    "x": 65,
-    "y": 190
+    "x": 765,
+    "y": 590
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 70,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/bulholm"

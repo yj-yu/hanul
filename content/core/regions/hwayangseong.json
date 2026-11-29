@@ -8,11 +8,12 @@
     "ko": "동쪽 평원의 성곽 도시. 한뫼 솔벌로 가는 길목이라 장이 크고 첩자도 많다.",
     "en": "Walled city of the eastern plain on the way to Hanmoe's Solbeol; its market is large and so is its share of spies."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 320,
-    "y": 195
+    "x": 1020,
+    "y": 595
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 2
   },
   "food": 90,
+  "goods": [
+    "core:good/silk",
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/beomgol"

@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/moraeiri_pack_cavalry",
+  "culture": "core:culture/moraeiri_pack",
+  "role": "cavalry",
+  "names": {
+    "ko": "낙타 이리",
+    "en": "Camel Jackals"
+  },
+  "description": {
+    "ko": "낙타를 탄 이리 창기병. 물 없이 오래 달린다.",
+    "en": "Jackal lancers on camels who ride long without water."
+  },
+  "stats": {
+    "hp": 195,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.7",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "head": "jackal_head",
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "lance",
+    "mount": "camel"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

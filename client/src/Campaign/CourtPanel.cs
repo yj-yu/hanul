@@ -36,6 +36,11 @@ public partial class CourtPanel : Panel
         (Loc.T("이름"), 10), (Loc.T("나이"), 104), (Loc.T("성별"), 128), (Loc.T("능력"), 162), (Loc.T("성격"), 300), (Loc.T("자리"), 360), (Loc.T("값"), 470), (Loc.T("가망"), 510),
     };
 
+    private static (string Title, int X)[] RoadColumns => new[]
+    {
+        (Loc.T("이름"), 10), (Loc.T("나이"), 104), (Loc.T("성별"), 128), (Loc.T("능력"), 162), (Loc.T("성격"), 300), (Loc.T("자리"), 360), (Loc.T("사이"), 470), (Loc.T("청혼/길벗"), 510),
+    };
+
     private static (string Title, int X)[] PrisonerColumns => new[]
     {
         (Loc.T("이름"), 10), (Loc.T("나이"), 104), (Loc.T("세력"), 128), (Loc.T("능력"), 190), (Loc.T("충성"), 330), (Loc.T("성격"), 360), (Loc.T("잡힌 지"), 420), (Loc.T("가망"), 510),
@@ -103,6 +108,7 @@ public partial class CourtPanel : Panel
         Treasury,
         Diplomacy,
         Missions,
+        Intrigue,
     }
 
     /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
@@ -132,14 +138,14 @@ public partial class CourtPanel : Panel
         _highlight.Visible = false;
         AddChild(_highlight);
 
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(330, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(PanelWidth - 18 - 9 * 38, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
 
         _tabs = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
-        foreach (string name in new[] { Loc.C("tab", "궁정"), Loc.C("tab", "유랑객"), Loc.C("tab", "포로"), Loc.C("tab", "용병"), Loc.C("tab", "가문"), Loc.C("tab", "보물고"), Loc.C("tab", "외교"), Loc.C("tab", "임무") })
+        foreach (string name in new[] { Loc.C("tab", "궁정"), Loc.C("tab", "유랑객"), Loc.C("tab", "포로"), Loc.C("tab", "용병"), Loc.C("tab", "가문"), Loc.C("tab", "보물고"), Loc.C("tab", "외교"), Loc.C("tab", "임무"), Loc.C("tab", "음모") })
         {
             var tab = new Label { Text = name, CustomMinimumSize = new Vector2(36, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             Widgets.Style(tab, TextStyle.Small);
@@ -149,10 +155,10 @@ public partial class CourtPanel : Panel
             _tabs.AddChild(box);
         }
 
-        // Tabs hug the right edge at their natural width; the page title takes what is left.
+        // Tabs take their natural width (English words run longer), and the title gets what is left.
         float tabsWidth = _tabs.GetCombinedMinimumSize().X;
         _tabs.Position = new Vector2(PanelWidth - 8 - tabsWidth, 5);
-        _title.Size = new Vector2(Math.Max(120, PanelWidth - 26 - tabsWidth), 14);
+        _title.Size = new Vector2(Math.Max(60, PanelWidth - 26 - tabsWidth), 14);
 
         _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), new Vector2(PanelWidth - PortraitSize - 32, 74));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -230,9 +236,23 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
+    /// <summary>Screenshot tooling: the page name may end in ":row" to pick a row.</summary>
     public void Show(string page)
     {
-        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, _ => Page.Court };
+        int row = 0;
+        if (page.IndexOf(':') is var colon and > 0)
+        {
+            row = int.Parse(page[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+            page = page[..colon];
+        }
+
+        ShowPage(page);
+        Move(row);
+    }
+
+    private void ShowPage(string page)
+    {
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, "intrigue" => Page.Intrigue, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
         Refresh();
@@ -248,6 +268,12 @@ public partial class CourtPanel : Panel
 
         CampaignWorld world = _run.World;
         int f = _run.ViewFaction;
+        if (f < 0 && _page != Page.Missions)
+        {
+            // A hero on the road has no court to look at: only the people standing where they stand, and the board of the land they stand in.
+            _page = Page.Drifters;
+        }
+
         Character? keep = Selected;
         _rows.Clear();
         switch (_page)
@@ -262,6 +288,9 @@ public partial class CourtPanel : Panel
                 }
 
                 _rows.Sort((a, b) => Rank(a.Post) != Rank(b.Post) ? Rank(a.Post).CompareTo(Rank(b.Post)) : a.Id.CompareTo(b.Id));
+                break;
+            case Page.Drifters when f < 0:
+                CollectRoad(world);
                 break;
             case Page.Drifters:
                 foreach (Character person in world.People)
@@ -288,7 +317,10 @@ public partial class CourtPanel : Panel
                 CollectCourts(world, f);
                 break;
             case Page.Missions:
-                CollectMissions(world, f);
+                CollectMissions(world, Board(world, f));
+                break;
+            case Page.Intrigue:
+                CollectIntrigue(world, f);
                 break;
             default:
                 foreach (Character person in world.People)
@@ -303,7 +335,7 @@ public partial class CourtPanel : Panel
         }
 
         int count = RowCount;
-        if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions)
+        if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
         {
             _selected = Math.Min(_selected, Math.Max(0, count - 1));
         }
@@ -328,11 +360,14 @@ public partial class CourtPanel : Panel
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, count - VisibleRows));
 
-        Faction faction = world.Factions[f];
         Character? ruler = world.RulerOf(f);
         string page = _page switch { Page.Court => Loc.T("궁정"), Page.Drifters => Loc.T("유랑객"), Page.Prisoners => Loc.C("page", "포로"), Page.House => Loc.T("가문"), Page.Treasury => Loc.T("보물고"), Page.Diplomacy => Loc.T("외교"), Page.Missions => Loc.T("임무"), _ => Loc.T("용병") };
-        _title!.Text = _page switch
+        Faction? faction = f >= 0 ? world.Factions[f] : null;
+        Character? hero = _run.Hero;
+        _title!.Size = new Vector2(faction is null ? PanelWidth - 20 : PanelWidth - 18 - 9 * 38, 14); // no tabs on the road, so the title takes the width
+        _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
+            Page.Intrigue => IntrigueTitle(world, f),
             Page.Missions => Loc.F("{0} 임무 · 열림 {1} · 진행 {2} · {3}", _run.FactionName(f), _missions.Count(m => m.State == MissionState.Open), _missions.Count(m => m.State == MissionState.Taken), ServiceLine(world, f)),
             Page.Mercenaries => Loc.F("{0} 용병 · {1} · 은 {2}", _run.FactionName(f), (ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : Loc.T("부대를 고르지 않음")), faction.Silver),
             Page.House => Loc.F("{0} 가문 · 계승법 {1} · {2}가문 · 은 {3}", _run.FactionName(f), PeopleText.LawName(world.SuccessionLawOf(f)), _houses.Count, faction.Silver),
@@ -340,6 +375,7 @@ public partial class CourtPanel : Panel
             Page.Diplomacy => Loc.F("{0} 외교 · 전쟁 {1} · 동맹 {2} · 피로 {3} · 은 {4}", _run.FactionName(f), _courts.Count(g => world.AtWar(f, g)), _courts.Count(g => world.Allied(f, g)), world.WearinessOf(f), faction.Silver),
             _ => Loc.F("{0} {1} · 군주 {2} · 은 {3} · {4}명", _run.FactionName(f), page, (ruler is null ? Loc.T("공석") : ruler.Shown()), faction.Silver, _rows.Count),
         };
+        _tabs!.Visible = f >= 0;
         LayColumns(world, f);
         int detailX = 10 + PortraitSize + 12 + (_page == Page.Mercenaries ? SpriteSize + 8 : 0);
         _detail!.Position = new Vector2(detailX, _detail.Position.Y);
@@ -350,12 +386,17 @@ public partial class CourtPanel : Panel
         Describe(world, f);
         _footer!.Text = _page switch
         {
-            Page.Court => Loc.T("↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Tab 다음 쪽 · C/Esc 닫기"),
+            Page.Court when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab) · C/Esc 닫기"),
+            Page.Court => Loc.T("↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Treasury => Loc.T("E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.House => Loc.T("가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기"),
+            Page.Drifters when f < 0 => Loc.T("↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기"),
+            Page.Drifters when _run.HeroMode && !_run.RulesCourt => Loc.T("↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Drifters => Loc.T("↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Prisoners => Loc.T("↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기"),
             Page.Diplomacy => Loc.T("D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽"),
+            Page.Intrigue => Loc.T("표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab"),
+            Page.Missions when f < 0 => Loc.T("E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기"),
             Page.Missions => _run.RulesCourt
                 ? Loc.T("E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽")
                 : Loc.T("E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽"),
@@ -388,7 +429,18 @@ public partial class CourtPanel : Panel
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
-                _page = (Page)(((int)_page + 1) % 8);
+                if (f < 0)
+                {
+                    // On the road there are two pages: the people standing here, and the board of the land they stand in.
+                    _page = _page == Page.Missions ? Page.Drifters : Page.Missions;
+                    _selected = 0;
+                    _scroll = 0;
+                    GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
+                    Refresh();
+                    return true;
+                }
+
+                _page = (Page)(((int)_page + 1) % 9);
                 _selected = 0;
                 _scroll = 0;
                 GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
@@ -406,20 +458,53 @@ public partial class CourtPanel : Panel
             case Key.Pagedown:
                 Move(VisibleRows);
                 return true;
+            case Key.Q:
+                PinBlood(world);
+                return true;
             default:
                 break;
         }
 
         if (_page == Page.Missions)
         {
-            return HandleMissionKey(key, world, f, selectedArmy);
+            return HandleMissionKey(key, world, Board(world, f), selectedArmy);
+        }
+
+        if (_page == Page.Intrigue)
+        {
+            return HandleIntrigueKey(key, world, f, hoverRegion);
         }
 
         if (_run.HeroMode && !_run.RulesCourt)
         {
+            if (key.Keycode == Key.W && _page is Page.Drifters or Page.Court)
+            {
+                return ProposeAsHero(world, person, key.ShiftPressed ? 100 : 0);
+            }
+
+            if (_page == Page.Drifters && key.Keycode == Key.E)
+            {
+                return HireAsHero(world, person);
+            }
+
+            if (_page == Page.Drifters && key.Keycode == Key.X)
+            {
+                return DismissAsHero(world, person);
+            }
+
+            if (_page == Page.Drifters && key.Keycode == Key.S)
+            {
+                return SwearAsHero(world, person);
+            }
+
+            if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key4)
+            {
+                return AnswerRoadEvent(world, (int)(key.Keycode - Key.Key1));
+            }
+
             if (key.Keycode is >= Key.A and <= Key.Z or >= Key.Key0 and <= Key.Key9)
             {
-                Notice(Loc.T("군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다"));
+                Notice(f < 0 ? Loc.T("길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · W 청혼 · 1~4 사건 답") : Loc.T("군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다"));
                 return true;
             }
 
@@ -492,7 +577,7 @@ public partial class CourtPanel : Panel
                         Notice(Loc.T("도읍은 군주의 것이다"));
                         break;
                     case "held":
-                        Notice(Loc.F("{0}에는 이미 봉토의 주인({1})이 있다", _run.RegionName(hoverRegion), world.FiefHolderOf(hoverRegion)?.Shown()));
+                        Notice(Loc.F("{0}에는 이미 봉토의 주인({1})이 있다", _run.RegionName(hoverRegion), world.FiefHolderOf(hoverRegion)?.Name));
                         break;
                     case "court":
                         Notice(Loc.F("{0} 봉토를 받을 수 없다", PeopleText.Topic(PeopleText.Post(person.Post))));
@@ -690,7 +775,7 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Lines on the open page: people, bands or houses.</summary>
-    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, Page.Treasury => _treasury.Count, Page.Diplomacy => _courts.Count, Page.Missions => _missions.Count, _ => _rows.Count };
+    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, Page.Treasury => _treasury.Count, Page.Diplomacy => _courts.Count, Page.Missions => _missions.Count, Page.Intrigue => _intrigue.Count, _ => _rows.Count };
 
     private void Move(int delta)
     {
@@ -1026,7 +1111,18 @@ public partial class CourtPanel : Panel
 
     private void LayColumns(CampaignWorld world, int f)
     {
-        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, Page.Treasury => TreasuryColumns, Page.Diplomacy => DiplomacyColumns, Page.Missions => MissionColumns, _ => BandColumns };
+        (string Title, int X)[] columns = _page switch
+        {
+            Page.Court => CourtColumns,
+            Page.Drifters => RoadView ? RoadColumns : DrifterColumns,
+            Page.Prisoners => PrisonerColumns,
+            Page.House => HouseColumns,
+            Page.Treasury => TreasuryColumns,
+            Page.Diplomacy => DiplomacyColumns,
+            Page.Missions => MissionColumns,
+            Page.Intrigue => IntrigueColumns,
+            _ => BandColumns,
+        };
         // One label per cell, each on its own row, so rows sit exactly RowHeight apart and line up with the highlight.
         while (_columns.Count < columns.Length * (VisibleRows + 1))
         {
@@ -1081,13 +1177,17 @@ public partial class CourtPanel : Panel
             {
                 cells = MissionCells(world, _missions[i]);
             }
+            else if (_page == Page.Intrigue)
+            {
+                cells = _intrigue[i].Cells;
+            }
             else
             {
                 Character person = _rows[i];
                 cells = _page switch
                 {
                     Page.Court => CourtCells(world, f, person),
-                    Page.Drifters => DrifterCells(world, f, person),
+                    Page.Drifters => RoadView ? RoadCells(world, person) : DrifterCells(world, f, person),
                     _ => PrisonerCells(world, f, person),
                 };
             }
@@ -1148,6 +1248,270 @@ public partial class CourtPanel : Panel
         };
     }
 
+    /// <summary>Whether the drifters page shows the hero's company rather than a court's recruits: a hero who rules no court.</summary>
+    private bool RoadView => _run is { HeroMode: true, RulesCourt: false };
+
+    /// <summary>Everybody grown and free standing where the hero stands, the hero's friends first.</summary>
+    private void CollectRoad(CampaignWorld world)
+    {
+        Character? hero = _run!.Hero;
+        int at = hero is null ? -1 : world.LocationOf(hero);
+        if (hero is null || at < 0)
+        {
+            return;
+        }
+
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && person.Id != hero.Id && person.Post is not (CharacterPost.Child or CharacterPost.Prisoner) && world.LocationOf(person) == at)
+            {
+                _rows.Add(person);
+            }
+        }
+
+        _rows.Sort((a, b) => hero.RelationWith(b.Id) != hero.RelationWith(a.Id) ? hero.RelationWith(b.Id).CompareTo(hero.RelationWith(a.Id)) : a.Id.CompareTo(b.Id));
+    }
+
+    /// <summary>The court whose board is read: the player's own, or on the road the owner of the land the hero stands in; -1 on nobody's land.</summary>
+    private int Board(CampaignWorld world, int f)
+    {
+        if (f >= 0)
+        {
+            return f;
+        }
+
+        int at = _run!.Hero is { } hero ? world.LocationOf(hero) : -1;
+        return at >= 0 ? world.Regions[at].Owner : -1;
+    }
+
+    private string RoadBoardTitle(CampaignWorld world)
+    {
+        Character? hero = _run!.Hero;
+        int at = hero is null ? -1 : world.LocationOf(hero);
+        string where = at >= 0 ? _run.RegionName(at) : Loc.T("길 위");
+        int board = Board(world, -1);
+        if (board < 0)
+        {
+            return Loc.F("임무판 · {0} · 주인 없는 땅에는 임무가 걸리지 않는다", where);
+        }
+
+        return Loc.F("{0} 임무판 · {1} · 열림 {2} · 진행 {3} · 심부름·호위·천거는 길손도 맡는다", _run.FactionName(board), where, _missions.Count(m => m.State == MissionState.Open), _missions.Count(m => m.State == MissionState.Taken));
+    }
+
+    private string RoadTitle(CampaignWorld world, Character? hero)
+    {
+        if (hero is null)
+        {
+            return Loc.T("길 위");
+        }
+
+        int at = world.LocationOf(hero);
+        string where = at >= 0 ? _run!.RegionName(at) : Loc.T("길 위");
+        string spouse = hero.Spouse >= 0 ? Loc.F(" · 배우자 {0}", _run!.PersonName(hero.Spouse)) : Loc.T(" · 미혼");
+        string company = Loc.F(" · 길벗 {0}/{1}", world.CompanionCount(hero.Id), CampaignWorld.CompanionSlots(hero));
+        return Loc.F("{0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6}", hero.Shown(), PeopleText.Post(hero.Post), where, _rows.Count, hero.Silver, spouse, company);
+    }
+
+    private string[] RoadCells(CampaignWorld world, Character person)
+    {
+        Character? hero = _run!.Hero;
+        string relation = hero is null ? "-" : (hero.RelationWith(person.Id) >= 0 ? "+" : string.Empty) + hero.RelationWith(person.Id).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string chance = hero is null ? "-" : world.ProposeObstacle(hero, person, 0) switch
+        {
+            null => $"{world.ProposalChance(hero, person, 0)}%",
+            "wait" => Loc.F("거절 {0}일", CampaignWorld.RefusalDays - (world.Day - person.LastApproach)),
+            "wed" => Loc.T("나는 기혼"),
+            "taken" => Loc.T("기혼"),
+            "age" => Loc.T("어림"),
+            "kin" => Loc.T("혈육"),
+            "state" => Loc.T("군주"),
+            "hero" => Loc.T("영웅"),
+            "place" => Loc.T("다른 곳"),
+            _ => "-",
+        };
+        string ride = hero is null ? "-" : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? (hero.IsSwornTo(person.Id) ? Loc.T("의형제") : Loc.T("길벗")) : world.CompanionObstacle(hero, person) switch
+        {
+            null => $"{world.CompanionChance(hero, person)}%",
+            "wait" => Loc.T("거절"),
+            "full" => Loc.T("자리 없음"),
+            "silver" => Loc.T("은 부족"),
+            "hero" => Loc.T("영웅"),
+            "place" => Loc.T("다른 곳"),
+            _ => "-",
+        };
+        return new[]
+        {
+            Trim(person.Shown(), 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Sex(person.Sex), PeopleText.Abilities(person),
+            PeopleText.Traits(person),
+            Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : person.Post == CharacterPost.Companion ? $"{(hero is not null && hero.IsSwornTo(person.Id) ? Loc.T("의형제") : Loc.T("길벗"))}·{PeopleText.Role(CampaignWorld.RoleOf(person))}" : PeopleText.Post(person.Post), 14),
+            relation, $"{chance}/{ride}",
+        };
+    }
+
+    /// <summary>E on the road: the hero asks the selected drifter to ride along; the gift is paid only on a yes.</summary>
+    private bool HireAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice(Loc.T("길벗으로 삼을 사람을 고른다"));
+            return true;
+        }
+
+        string? obstacle = world.CompanionObstacle(hero, person);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => Loc.T("자기 자신은 길벗이 될 수 없다"),
+                "state" => Loc.T("아이나 포로는 길벗을 두지 못한다"),
+                "post" => person.Post == CharacterPost.Companion && person.Follows == hero.Id ? Loc.T("이미 내 길벗이다 (X로 보낸다)") : Loc.T("길 위의 떠돌이만 길벗으로 삼을 수 있다"),
+                "hero" => Loc.T("다른 영웅은 스스로 길을 간다"),
+                "age" => Loc.T("아직 어리다"),
+                "full" => Loc.F("길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다", CampaignWorld.CompanionSlots(hero)),
+                "place" => Loc.T("같은 땅에 서 있어야 길벗으로 삼을 수 있다"),
+                "silver" => Loc.F("길벗으로 맞을 은이 모자란다 (필요 {0})", CampaignWorld.CompanionFee(hero, person)),
+                "wait" => Loc.F("거절당한 뒤 열흘은 기다려야 한다 ({0}일)", CampaignWorld.RefusalDays - (world.Day - person.LastApproach)),
+                _ => Loc.T("지금은 길벗으로 삼을 수 없다"),
+            });
+            return true;
+        }
+
+        _run.HireCompanion(person.Id);
+        Notice(Loc.F("{0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3}", PeopleText.Topic(person.Shown()), world.CompanionChance(hero, person), CampaignWorld.CompanionFee(hero, person), CampaignWorld.CompanionWage));
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>S on the road: the hero swears kinship with the selected companion.</summary>
+    private bool SwearAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice(Loc.T("의형제를 맺을 길벗을 고른다"));
+            return true;
+        }
+
+        string? obstacle = world.SwearObstacle(hero, person);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => Loc.T("자기 자신하고는 의형제를 맺지 못한다"),
+                "state" => Loc.T("아이나 포로는 의형제를 맺지 못한다"),
+                "post" => Loc.T("내 길벗만 의형제로 맺을 수 있다"),
+                "sworn" => Loc.T("이미 의형제다"),
+                "full" => Loc.F("의형제는 {0}명까지다", CampaignWorld.SwornLimit),
+                "bond" => Loc.F("서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})", CampaignWorld.SwornRelation, hero.RelationWith(person.Id), person.RelationWith(hero.Id)),
+                _ => Loc.T("지금은 의형제를 맺을 수 없다"),
+            });
+            return true;
+        }
+
+        _run.SwearKinship(person.Id);
+        Notice(Loc.F("{0} 의형제로 맺었다 · 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다", PeopleText.Topic(person.Shown())));
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>X on the road: the hero sends the selected companion away.</summary>
+    private bool DismissAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null || person.Post != CharacterPost.Companion || person.Follows != hero.Id)
+        {
+            Notice(Loc.T("내 길벗을 골라야 보낼 수 있다"));
+            return true;
+        }
+
+        _run.DismissCompanion(person.Id);
+        Notice(Loc.F("{0} 보냈다 · {1}에 남는다", PeopleText.Object(person.Shown()), _run.RegionName(Math.Max(0, world.LocationOf(hero)))));
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>1~4 on the road: the hero answers the event of the road waiting on them.</summary>
+    private bool AnswerRoadEvent(CampaignWorld world, int option)
+    {
+        PendingCourtEvent? pending = _run!.HeroPendingEvent();
+        if (pending is null)
+        {
+            Notice(Loc.T("답할 사건이 없다"));
+            return true;
+        }
+
+        CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+        if (option < 0 || option >= def.Options.Count)
+        {
+            Notice(Loc.F("이 사건의 답은 1~{0}", def.Options.Count));
+            return true;
+        }
+
+        _run.ChooseCourtEvent(pending.Id, option);
+        Notice(Loc.F("{0}: {1} 쪽을 택했다", def.Names.Local(), def.Options[option].Names.Local()));
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>W: the hero asks the selected person for their hand, with a gift paid only on a yes.</summary>
+    private bool ProposeAsHero(CampaignWorld world, Character? person, int gift)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice(Loc.T("청혼할 사람을 고른다"));
+            return true;
+        }
+
+        string? obstacle = world.ProposeObstacle(hero, person, gift);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => Loc.T("자기 자신에게는 청혼하지 않는다"),
+                "post" => Loc.T("아이나 포로와는 혼인하지 않는다"),
+                "state" => Loc.T("군주의 혼인은 나라의 일이다"),
+                "hero" => Loc.T("다른 영웅은 스스로 짝을 고른다"),
+                "wed" => Loc.T("이미 배우자가 있다"),
+                "taken" => Loc.F("{0} 이미 혼인한 몸이다", PeopleText.Topic(person.Shown())),
+                "sex" => Loc.T("짝이 될 수 없는 사이다"),
+                "age" => Loc.T("아직 어리다"),
+                "kin" => Loc.T("혈육과는 혼인하지 않는다"),
+                "silver" => Loc.F("선물할 은이 모자란다 (필요 {0})", gift),
+                "place" => Loc.T("같은 땅에 서 있어야 청혼할 수 있다"),
+                "wait" => Loc.F("거절당한 뒤 열흘은 기다려야 한다 ({0}일)", CampaignWorld.RefusalDays - (world.Day - person.LastApproach)),
+                _ => Loc.T("지금은 청혼할 수 없다"),
+            });
+            return true;
+        }
+
+        _run.ProposeAsHero(person.Id, gift);
+        Notice(Loc.F("{0} 청혼했다{1} · 가망 {2}%", PeopleText.Topic(person.Shown()), (gift > 0 ? Loc.F(" (은 {0}을 얹어)", gift) : string.Empty), world.ProposalChance(hero, person, gift)));
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
     private string[] PrisonerCells(CampaignWorld world, int f, Character person)
     {
         int wait = CampaignWorld.RefusalDays - (world.Day - person.LastApproach);
@@ -1203,7 +1567,13 @@ public partial class CourtPanel : Panel
 
         if (_page == Page.Missions)
         {
-            DescribeMission(world, f);
+            DescribeMission(world, Board(world, f));
+            return;
+        }
+
+        if (_page == Page.Intrigue)
+        {
+            DescribeIntrigue(world, f);
             return;
         }
 
@@ -1213,6 +1583,7 @@ public partial class CourtPanel : Panel
             _detail!.Text = _page switch
             {
                 Page.Court => Loc.T("궁정이 비었다."),
+                Page.Drifters when f < 0 => Loc.T("곁에 아무도 없다. 마을이나 궁정이 있는 땅으로 가면 사람을 만난다."),
                 Page.Drifters => Loc.T("내 땅이나 내 부대가 머무는 땅에 유랑객이 없다. 부대를 움직이면 새 얼굴을 만난다."),
                 _ => Loc.T("잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다."),
             };
@@ -1228,13 +1599,32 @@ public partial class CourtPanel : Panel
             _portraitOf = person.Id;
         }
 
+        _mark = person.Id;
         var text = new StringBuilder();
+        if (RoadView && _run!.HeroPendingEvent() is { } pending)
+        {
+            CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+            text.Append("⚑ ").Append(def.Names.Local()).Append(" — ").Append(_run.CourtEventText(pending)).Append(' ');
+            for (int o = 0; o < def.Options.Count; o++)
+            {
+                text.Append(o + 1).Append(' ').Append(def.Options[o].Names.Local()).Append(o + 1 < def.Options.Count ? " · " : string.Empty);
+            }
+
+            text.Append(" (").Append(Math.Max(0, pending.ExpiresDay - world.Day)).Append(Loc.T("일 남음)\n"));
+        }
+
         text.Append(Loc.F("{0} ({1}, {2}세, {3}) ", person.Shown(), PeopleText.Sex(person.Sex), world.AgeOf(person), _run!.CultureName(person.Culture)));
         Character? spouse = world.CharacterById(person.Spouse);
         text.Append(spouse is null ? Loc.T("미혼") : Loc.F("배우자 {0}", spouse.Shown())).Append(" · ").Append(Loc.F("자녀 {0}명", person.Children));
         if (person.Battles > 0)
         {
             text.Append(" · ").Append(Loc.F("{0}전 {1}승", person.Battles, person.Victories));
+        }
+
+        if (person.Post == CharacterPost.Companion && person.Follows == _run.HeroId)
+        {
+            CompanionRole role = CampaignWorld.RoleOf(person);
+            text.Append(Loc.T(" · 길벗 ")).Append(PeopleText.Role(role)).Append(": ").Append(PeopleText.RoleRule(role));
         }
 
         Character? ruler = world.RulerOf(f);
@@ -1244,9 +1634,28 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(Loc.F("군주와의 사이 {0:+0;-0;+0}", relation));
         }
 
-        if (person.Post == CharacterPost.Drifter)
+        if (person.Stress > 0 || person.Afflictions != Affliction.None)
+        {
+            text.Append(Loc.T(" · 스트레스 ")).Append(person.Stress).Append('(').Append(IntrigueText.StressBand(person.Stress)).Append(')');
+            if (person.Afflictions != Affliction.None)
+            {
+                text.Append(' ').Append(IntrigueText.Afflictions(person.Afflictions));
+            }
+        }
+
+        if (world.CourtFactionOf(person.Id) is { } faction)
+        {
+            text.Append(" · ").Append(IntrigueText.Faction(faction.Kind));
+        }
+
+
+        if (person.Post == CharacterPost.Drifter && f >= 0 && !RoadView)
         {
             text.Append(" · ").Append(Loc.F("등용 값 {0} / 가망 {1}%", CampaignWorld.RecruitCost(person), world.RecruitChance(f, person)));
+        }
+        else if (RoadView && _run!.Hero is { } suitor && world.ProposeObstacle(suitor, person, 0) is null)
+        {
+            text.Append(Loc.T(" · 청혼 가망 ")).Append(world.ProposalChance(suitor, person, 0)).Append(Loc.T("% (은 100 선물이면 ")).Append(world.ProposalChance(suitor, person, 100)).Append("%)");
         }
 
         var held = new List<Item>();
@@ -1262,6 +1671,7 @@ public partial class CourtPanel : Panel
             text.Append(Loc.T(" · 지님: ")).Append(string.Join(", ", gear));
         }
 
+        AppendBlood(text, world, person);
         text.Append('\n').Append(Hint(person));
         if (person.Deeds.Count > 0)
         {
@@ -1447,6 +1857,10 @@ public partial class CourtPanel : Panel
         {
             who = Loc.T("나");
         }
+        else if (mission.State == MissionState.Open && mission.OfferedTo >= 0)
+        {
+            who = mission.OfferedTo == _run.HeroId ? Loc.T("나에게") : Loc.F("{0}에게", Trim(_run.PersonName(mission.OfferedTo), 8));
+        }
 
         return new[]
         {
@@ -1458,20 +1872,26 @@ public partial class CourtPanel : Panel
     private void DescribeMission(CampaignWorld world, int f)
     {
         RemovePortrait();
+        if (f < 0)
+        {
+            _detail!.Text = Loc.T("주인 없는 땅에는 임무판이 없다. 궁정이 다스리는 고을로 가면 그 조정의 임무판이 열린다.");
+            return;
+        }
+
         if (_selected < 0 || _selected >= _missions.Count)
         {
-            _detail!.Text = Loc.T("내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내건다.");
+            _detail!.Text = Loc.T("내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.");
             return;
         }
 
         Mission mission = _missions[_selected];
         var text = new StringBuilder();
         text.Append(PeopleText.MissionName(mission.Kind)).Append(": ").Append(_run!.MissionTarget(mission));
-        text.Append(" · ").Append(Loc.F("보상 은 {0}, 명망 {1}, 공적 {2}", mission.RewardSilver, mission.RewardFame, mission.Merit));
-        text.Append(" · ").Append(Loc.F("{0}일 전에 내걸림", world.Day - mission.IssuedDay));
+        text.Append(Loc.T(" · 보상 은 ")).Append(mission.RewardSilver).Append(Loc.T(", 명망 ")).Append(mission.RewardFame).Append(Loc.T(", 공적 ")).Append(mission.Merit);
+        text.Append(" · ").Append(world.Day - mission.IssuedDay).Append(Loc.T("일 전에 내걸림"));
         if (!mission.Closed)
         {
-            text.Append(" · ").Append(Loc.F("기한 {0}일", Math.Max(0, mission.DueDay - world.Day)));
+            text.Append(Loc.T(" · 기한 ")).Append(Math.Max(0, mission.DueDay - world.Day)).Append(Loc.T("일"));
         }
 
         if (mission.Assignee >= 0)
@@ -1479,10 +1899,18 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(_run.PersonName(mission.Assignee)).Append(mission.State == MissionState.Taken ? Loc.T(" 진행 중") : $" ({PeopleText.MissionStateName(mission.State)})");
         }
 
+        if (_run.QuestText(mission) is { } story)
+        {
+            text.Append('\n').Append(story);
+        }
+
         text.Append('\n').Append(mission.Kind switch
         {
             MissionKind.HuntOutlaws => Loc.T("그 도적떼를 쫓아가 흩으면 완수. 현상금과 노획물은 따로 받는다."),
             MissionKind.DriveOut => Loc.T("침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패."),
+            MissionKind.Courier => Loc.T("다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다."),
+            MissionKind.Escort => Loc.T("사람을 그만큼 거느린 부대로 그 땅에 닿으면 완수. 부대를 잃으면 실패. 길손도 맡을 수 있다."),
+            MissionKind.Introduce => Loc.T("그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다."),
             _ => Loc.T("그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다."),
         });
         Character? hero = _run.Hero;
@@ -1490,9 +1918,15 @@ public partial class CourtPanel : Panel
         {
             text.Append(' ').Append(world.TakeObstacle(hero, mission) switch
             {
+                null when mission.OfferedTo == hero.Id => Loc.T("지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다."),
                 null => Loc.T("E로 맡을 수 있다."),
+                "other" => Loc.T("지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다."),
                 "busy" => Loc.T("이미 맡은 임무가 있다."),
                 "army" => Loc.T("부대를 이끌어야 맡을 수 있다."),
+                "men" => Loc.F("사람이 모자란다 ({0}명 이상).", mission.Needs),
+                "here" => Loc.T("이미 그 땅에 서 있다. 다른 곳에서 떠나야 한다."),
+                "self" => Loc.T("내가 바로 그 사람이다."),
+                "side" when mission.Public => Loc.T("포로·아이·길벗은 맡지 못하고, 이 궁정과 싸우는 쪽의 사람도 안 된다."),
                 "side" => Loc.T("이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다."),
                 _ => string.Empty,
             });
@@ -1530,6 +1964,9 @@ public partial class CourtPanel : Panel
                 case "state":
                     Notice(Loc.T("이미 닫혔거나 다른 이가 맡은 임무다"));
                     break;
+                case "other":
+                    Notice(Loc.T("다른 사람에게 이어진 임무다"));
+                    break;
                 case "side":
                     Notice(_run.RulesCourt ? Loc.T("내 궁정의 장수만 보낼 수 있다") : Loc.T("이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다"));
                     break;
@@ -1538,6 +1975,15 @@ public partial class CourtPanel : Panel
                     break;
                 case "busy":
                     Notice(Loc.F("{0} 이미 임무를 맡고 있다", PeopleText.Topic(actor.Shown())));
+                    break;
+                case "men":
+                    Notice(Loc.F("사람이 모자란다 · {0}명 이상 거느려야 한다", mission.Needs));
+                    break;
+                case "here":
+                    Notice(Loc.T("이미 그 땅에 서 있다 · 다른 곳에서 떠나야 심부름이 된다"));
+                    break;
+                case "self":
+                    Notice(Loc.T("내가 바로 그 사람이다 · 천거는 다른 이가 한다"));
                     break;
                 default:
                     _run.TakeMission(actor.Id, mission.Id);

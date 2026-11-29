@@ -10,12 +10,14 @@
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$" },
     "names": { "$ref": "#/$defs/localized" },
     "text": { "$ref": "#/$defs/localized", "description": "What happened; {subject} and {other} stand for the people's names." },
-    "subject": { "type": "string", "enum": ["ruler", "courtier", "anyone"] },
+    "subject": { "type": "string", "enum": ["ruler", "courtier", "anyone", "road"], "description": "Whom it befalls: the ruler, a courtier, anyone at court, or someone of the road (a hero on their own, a captain, an outlaw chief), whose other person is a companion or fellow traveller." },
     "weight": { "type": "integer", "minimum": 1, "maximum": 100 },
     "minStress": { "type": "integer", "minimum": 0, "maximum": 100 },
     "requiresTraits": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
-    "other": { "type": "string", "enum": ["rival", "friend"], "description": "A second member of the court: the one the subject likes least, or best." },
+    "other": { "type": "string", "enum": ["rival", "friend"], "description": "A second person: the member of the court (or, on the road, the companion or fellow traveller) the subject likes least, or best." },
     "married": { "type": "boolean" },
+    "chainOnly": { "type": "boolean", "description": "Happens only as the next step of another event, never drawn on its own." },
+    "tone": { "type": "string", "enum": ["neutral", "trouble", "relief"], "description": "What the event does to a court's story; the storyteller offers relief under strain and trouble in a calm." },
     "options": {
       "type": "array",
       "minItems": 1,
@@ -43,7 +45,18 @@
             "additionalProperties": { "type": "integer", "minimum": -10, "maximum": 10 },
             "propertyNames": { "$ref": "#/$defs/trait" }
           },
-          "against": { "type": "array", "items": { "$ref": "#/$defs/trait" } }
+          "against": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
+          "next": {
+            "type": "object",
+            "description": "The next step of a chain: an event that comes back to the same person some days later.",
+            "required": ["event"],
+            "additionalProperties": false,
+            "properties": {
+              "event": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 60 },
+              "odds": { "type": "integer", "minimum": 1, "maximum": 100 }
+            }
+          }
         }
       }
     }

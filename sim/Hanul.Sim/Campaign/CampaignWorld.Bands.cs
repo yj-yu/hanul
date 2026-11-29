@@ -49,6 +49,12 @@ public sealed partial class CampaignWorld
     /// <summary>Silver a drifter earns a day by their sword or their letters.</summary>
     public const int DrifterWage = 1;
 
+    /// <summary>Silver a court asks of an outlaw chief for a pardon, before their name is added.</summary>
+    public const int PardonFeeBase = 50;
+
+    /// <summary>How much every ruler thinks less of a hero who takes to the hills.</summary>
+    public const int OutlawGrudge = 10;
+
     private static readonly Fix64 UnpaidMorale = Fix64.FromInt(10);
     private static readonly Fix64 OutlawMorale = Fix64.FromInt(60);
     private static readonly Fix64 BandStartingFood = Fix64.FromInt(3);
@@ -405,6 +411,15 @@ public sealed partial class CampaignWorld
         Record(captain, DeedKind.TookContract, f);
     }
 
+    /// <summary>A hired band that is destroyed or scattered leaves its court's service with it; the court hears of it once.</summary>
+    private void ReleaseContract(Army band, Character? captain)
+    {
+        if (band.Employer >= 0)
+        {
+            EndContract(band, captain, ContractEnd.Lost);
+        }
+    }
+
     private void EndContract(Army band, Character? captain, ContractEnd why)
     {
         int f = band.Employer;
@@ -418,41 +433,82 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ContractEnded, RegionOf(band), band.Id, -1, f, captain?.Id ?? -1, Value: (int)why));
     }
 
+    /// <summary>Why a hero cannot swear to a court now: "post", "court", "place", "ruler", "battle", "silver" (a chief short of the pardon fee) or null when they can.</summary>
+    public string? ServiceObstacle(Character person, int faction)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!person.IsAlive || person.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
+        {
+            return "post";
+        }
+
+        if (!ValidFaction(faction))
+        {
+            return "court";
+        }
+
+        int where = LocationOf(person);
+        if (where < 0 || (_regions[where].Owner != faction && !FactionArmyAt(where, faction)))
+        {
+            return "place";
+        }
+
+        if (RulerOf(faction) is null)
+        {
+            return "ruler";
+        }
+
+        if (person.Post != CharacterPost.Drifter && ArmyById(person.Army) is { IsAlive: true, State: ArmyState.InBattle })
+        {
+            return "battle";
+        }
+
+        if (person.Post == CharacterPost.Chief && person.Silver < PardonFee(person))
+        {
+            return "silver";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A drifter or captain swears to the court whose land they stand in and a chief buys its pardon: the band becomes
+    /// the court's army and hands over its plunder, the fee goes to the treasury, and a pardoned man is trusted less.
+    /// </summary>
     private void EnterService(EnterServiceCommand command)
     {
         Character? person = CharacterById(HeroOf(command.PlayerId));
         int f = command.Faction;
-        if (person is null || !person.IsAlive || !ValidFaction(f) || person.Post is not (CharacterPost.Drifter or CharacterPost.Captain))
+        if (person is null || ServiceObstacle(person, f) is not null)
         {
             return;
         }
 
         int where = LocationOf(person);
-        if (where < 0 || (_regions[where].Owner != f && !FactionArmyAt(where, f)))
-        {
-            return;
-        }
-
-        Character? ruler = RulerOf(f);
-        if (ruler is null)
-        {
-            return;
-        }
-
-        Army? band = person.Post == CharacterPost.Captain ? ArmyById(person.Army) : null;
+        Character ruler = RulerOf(f)!;
+        Army? band = person.Post == CharacterPost.Drifter ? null : ArmyById(person.Army);
+        int fee = person.Post == CharacterPost.Chief ? PardonFee(person) : 0;
         if (band is not null && band.IsAlive)
         {
-            if (band.State == ArmyState.InBattle)
-            {
-                return;
-            }
-
             if (band.Employer >= 0)
             {
                 EndContract(band, person, ContractEnd.Enlisted);
             }
 
+            if (band.Outlaw)
+            {
+                band.Outlaw = false;
+                _factions[f].Silver += band.Loot;
+                band.Loot = 0;
+                OnOutlawsPardoned(band);
+            }
+
             band.Faction = f;
+            if (band.Raiding && band.Node >= 0 && !HostileToLand(band, _regions[band.Node].Owner))
+            {
+                band.Raiding = false;
+            }
+
             person.Post = CharacterPost.General;
         }
         else
@@ -464,11 +520,22 @@ public sealed partial class CampaignWorld
 
         ResetService(person, FiefLoss.Left);
         person.Faction = f;
-        person.Loyalty = 70;
+        person.Silver -= fee;
+        _factions[f].Silver += fee;
+        person.Loyalty = fee > 0 ? 50 : 70;
         person.LastApproach = Day;
         person.ChangeRelation(ruler.Id, 10);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.EnteredService, where, band is not null && band.IsAlive ? band.Id : -1, -1, f, person.Id, ruler.Id));
-        Record(person, DeedKind.SworeService, f);
+        int armyId = band is { IsAlive: true } ? band.Id : -1;
+        if (fee > 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Pardoned, where, armyId, -1, f, person.Id, ruler.Id, Amount: fee));
+            Record(person, DeedKind.Pardoned, f);
+        }
+        else
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.EnteredService, where, armyId, -1, f, person.Id, ruler.Id));
+            Record(person, DeedKind.SworeService, f);
+        }
     }
 
     private void LeaveService(LeaveServiceCommand command)
@@ -607,8 +674,22 @@ public sealed partial class CampaignWorld
     private void OutlawDaily(Army band)
     {
         band.Food = Fix64.FromInt(MaxFoodDays);
-        if (band.State != ArmyState.Idle || band.Node < 0)
+        Character? chief = CharacterById(band.General);
+        if (chief is { IsAlive: true })
         {
+            // The chief keeps half of what the band takes, and every day of raiding adds to their name.
+            int take = band.Loot / 2;
+            band.Loot -= take;
+            chief.Silver += take;
+            if (band.Raiding)
+            {
+                chief.Fame++;
+            }
+        }
+
+        if (band.State != ArmyState.Idle || band.Node < 0 || IsHero(band.General))
+        {
+            // A hero's band raids and moves on its player's word alone.
             return;
         }
 
@@ -662,7 +743,7 @@ public sealed partial class CampaignWorld
         for (int k = 0; k < links.Length; k++)
         {
             int to = links[(start + k) % links.Length];
-            if (!ArmyStandsAt(to))
+            if (!ArmyStandsAt(to) && !_sea[to])
             {
                 pick = to;
                 break;
@@ -671,8 +752,9 @@ public sealed partial class CampaignWorld
 
         if (pick < 0)
         {
-            if (flee)
+            if (flee || _sea[links[start]])
             {
+                // Outlaws have no ships: the shore is as far as they run.
                 return;
             }
 
@@ -722,8 +804,44 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>An outlaw band of the land's culture takes shape in a region: a dozen to two dozen foot, a third of them archers when the culture has any.</summary>
+    /// <summary>
+    /// An outlaw band of the land's culture takes shape in a region, under a chief when one rises: a drifter standing
+    /// there with a greedy, cruel or ambitious streak takes to the hills, or half the time a nobody the world did not
+    /// know yet makes a name there. The rest stay nameless.
+    /// </summary>
     internal Army? SpawnOutlaws(int region)
+    {
+        Army? band = OutlawBand(region);
+        if (band is null)
+        {
+            return null;
+        }
+
+        _armies.Add(band);
+        Character? chief = DrifterTurningOutlaw(region);
+        bool turned = chief is not null;
+        if (chief is null && Random.NextInt(2) == 0)
+        {
+            chief = NewPerson(_content.GetCulture(band.Culture), -1, 20 + Random.NextInt(20), CharacterPost.Drifter, region, bias: new[] { Ability.Valour });
+        }
+
+        if (chief is not null)
+        {
+            LeadOutlaws(chief, band);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsGathered, region, band.Id, -1, -1, chief?.Id ?? -1, Amount: band.Strength));
+        if (turned)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedOutlaw, region, band.Id, -1, -1, chief!.Id, Amount: band.Strength));
+            Record(chief!, DeedKind.TurnedOutlaw, region);
+        }
+
+        return band;
+    }
+
+    /// <summary>A dozen to two dozen foot of the land's culture, a third of them archers when the culture has any; null where it fields nobody.</summary>
+    private Army? OutlawBand(int region)
     {
         ContentId culture = _regionData[region].Culture;
         IReadOnlyList<UnitType> units = _content.UnitsOf(culture);
@@ -750,7 +868,7 @@ public sealed partial class CampaignWorld
             squads.Add(new ArmySquad((foot ?? bows)!.Id, men));
         }
 
-        var band = new Army(_nextArmyId++, -1, culture, squads)
+        return new Army(_nextArmyId++, -1, culture, squads)
         {
             Node = region,
             EdgeFrom = region,
@@ -758,9 +876,134 @@ public sealed partial class CampaignWorld
             Morale = OutlawMorale,
             Outlaw = true,
         };
-        _armies.Add(band);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsGathered, region, band.Id, -1, -1, Amount: men));
-        return band;
+    }
+
+    /// <summary>Whether the land's culture has foot or bows for a band to be made of.</summary>
+    private bool OutlawUnitsAt(int region)
+    {
+        IReadOnlyList<UnitType> units = _content.UnitsOf(_regionData[region].Culture);
+        return (Cheapest(units, UnitRole.Infantry) ?? Cheapest(units, UnitRole.Spear) ?? Cheapest(units, UnitRole.Archer)) is not null;
+    }
+
+    /// <summary>The first grown drifter standing in the region with a greedy, cruel or ambitious streak; heroes and a hero's spouse choose for themselves.</summary>
+    private Character? DrifterTurningOutlaw(int region)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Drifter && person.Region == region && !IsHero(person.Id)
+                && !(person.Spouse >= 0 && IsHero(person.Spouse)) && person.IsAdultAt(Day, DaysPerYear)
+                && (person.HasTrait(CharacterTrait.Greedy) || person.HasTrait(CharacterTrait.Cruel) || person.HasTrait(CharacterTrait.Ambitious)))
+            {
+                return person;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The person takes the band as its chief, cutting whatever ties they had.</summary>
+    private void LeadOutlaws(Character chief, Army band)
+    {
+        Unseat(chief);
+        chief.Faction = -1;
+        chief.Post = CharacterPost.Chief;
+        chief.Army = band.Id;
+        chief.Region = -1;
+        band.General = chief.Id;
+    }
+
+    /// <summary>The bounty a land's holder pays for the band's end as it stands now: a base, half a silver a head and half the chief's name.</summary>
+    public int BountyOf(Army outlaws)
+    {
+        ArgumentNullException.ThrowIfNull(outlaws);
+        return OutlawBountyBase + outlaws.Strength / 2 + (CharacterById(outlaws.General)?.Fame ?? 0) / 2;
+    }
+
+    /// <summary>What a court asks of an outlaw chief to pardon them: a base and a silver for every point of their name.</summary>
+    public static int PardonFee(Character chief)
+    {
+        ArgumentNullException.ThrowIfNull(chief);
+        return PardonFeeBase + Math.Max(0, chief.Fame);
+    }
+
+    /// <summary>Why a hero cannot take to the hills now: "dead", "post", "age", "place", "guarded", "unit", "band" or null when they can.</summary>
+    public string? OutlawObstacle(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!person.IsAlive)
+        {
+            return "dead";
+        }
+
+        switch (person.Post)
+        {
+            case CharacterPost.Drifter:
+                if (!person.IsAdultAt(Day, DaysPerYear))
+                {
+                    return "age";
+                }
+
+                if (person.Region < 0)
+                {
+                    return "place";
+                }
+
+                if (ArmyStandsAt(person.Region))
+                {
+                    return "guarded";
+                }
+
+                return OutlawUnitsAt(person.Region) ? null : "unit";
+            case CharacterPost.Captain:
+                return ArmyById(person.Army) is { IsAlive: true, State: ArmyState.Idle, Node: >= 0 } ? null : "band";
+            default:
+                return "post";
+        }
+    }
+
+    private void TurnOutlaw(TurnOutlawCommand command)
+    {
+        Character? person = CharacterById(HeroOf(command.PlayerId));
+        if (person is null || OutlawObstacle(person) is not null)
+        {
+            return;
+        }
+
+        Army? band;
+        int region;
+        if (person.Post == CharacterPost.Drifter)
+        {
+            region = person.Region;
+            band = OutlawBand(region);
+            if (band is null)
+            {
+                return;
+            }
+
+            _armies.Add(band);
+        }
+        else
+        {
+            band = ArmyById(person.Army)!;
+            region = band.Node;
+            if (band.Employer >= 0)
+            {
+                EndContract(band, person, ContractEnd.Quit);
+            }
+
+            band.Outlaw = true;
+        }
+
+        LeadOutlaws(person, band);
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            // Every court remembers who took to the hills.
+            RulerOf(f)?.ChangeRelation(person.Id, -OutlawGrudge);
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedOutlaw, region, band.Id, -1, -1, person.Id, Amount: band.Strength));
+        Record(person, DeedKind.TurnedOutlaw, region);
     }
 
     private static UnitType? Cheapest(IReadOnlyList<UnitType> units, UnitRole role)
@@ -783,10 +1026,10 @@ public sealed partial class CampaignWorld
     /// An outlaw band wiped out: the land's holder pays a bounty, the band's loot changes hands, and the general who did
     /// it is talked about; a band or a court without a general takes the silver into its treasury.
     /// </summary>
-    private void ScatterOutlaws(Army outlaws, int outlawMen, Army victor, int victorGeneral, int region)
+    private void ScatterOutlaws(Army outlaws, int outlawMen, Army victor, int victorGeneral, int chiefId, int region)
     {
         int owner = region >= 0 ? _regions[region].Owner : -1;
-        int bounty = OutlawBountyBase + outlawMen / 2;
+        int bounty = OutlawBountyBase + outlawMen / 2 + (CharacterById(chiefId)?.Fame ?? 0) / 2;
         int paid = ValidFaction(owner) ? Math.Min(bounty, _factions[owner].Silver) : 0;
         if (paid > 0)
         {
@@ -815,7 +1058,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsScattered, region, outlaws.Id, victor.Id, SideOf(victor), general?.Id ?? -1, Amount: prize));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsScattered, region, outlaws.Id, victor.Id, SideOf(victor), general?.Id ?? -1, chiefId, Amount: prize));
         OnOutlawsScattered(outlaws, victor, general is { IsAlive: true } ? general : null);
     }
 

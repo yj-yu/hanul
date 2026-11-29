@@ -1,0 +1,24 @@
+{
+  "id": "core:building/silk_house",
+  "names": {
+    "ko": "비단 공방",
+    "en": "Silk Workshop"
+  },
+  "description": {
+    "ko": "누에를 쳐서 비단을 짠다.",
+    "en": "Raises silkworms and weaves silk."
+  },
+  "cost": 180,
+  "days": 12,
+  "good": "core:good/silk",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 30
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

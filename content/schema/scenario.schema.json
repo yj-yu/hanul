@@ -76,6 +76,35 @@
         "none"
       ],
       "description": "How the campaign opens: at war with everyone, with the factions whose borders touch, or at peace."
+    },
+    "victory": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "When the campaign is won; omitted numbers keep their defaults.",
+      "properties": {
+        "conquestPercent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "prosperity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prosperityOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "wonderDays": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minDay": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   },
   "$defs": {

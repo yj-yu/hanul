@@ -1,0 +1,52 @@
+{
+  "id": "core:region/northstone",
+  "names": {
+    "ko": "북녘바위",
+    "en": "Northstone"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 목재·모피가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding timber and furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 376,
+    "y": 280
+  },
+  "city": {
+    "names": {
+      "ko": "북녘바위",
+      "en": "Northstone"
+    },
+    "walls": 2
+  },
+  "food": 67,
+  "goods": [
+    "core:good/timber",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurofjord",
+      "road": true
+    },
+    {
+      "region": "core:region/aurostone"
+    },
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/holmhaven"
+    },
+    {
+      "region": "core:region/skabay",
+      "road": true
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

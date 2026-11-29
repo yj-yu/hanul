@@ -9,6 +9,7 @@
     "en": "A merchant presses an envelope of silver on {subject}, asking only that a toll gate look the other way."
   },
   "subject": "courtier",
+  "tone": "trouble",
   "weight": 7,
   "options": [
     {

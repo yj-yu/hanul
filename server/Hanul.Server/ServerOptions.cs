@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
 namespace Hanul.Server;
@@ -43,6 +44,12 @@ public sealed class ServerOptions
 
     /// <summary>Region terrain the battlefield is drawn from (plain, river, coast, forest, hills, mountain, steppe, desert, jungle); null is the flat benchmark field.</summary>
     public Terrain? Terrain { get; private set; }
+
+    /// <summary>Sky over the battle (--weather clear|rain|fog|snow); clear by default.</summary>
+    public BattleWeather Weather { get; private set; }
+
+    /// <summary>Fight an assault on a walled town (--siege): the left side besieges, the right side holds the wall.</summary>
+    public bool Siege { get; private set; }
 
     /// <summary>Ticks between a client's command arriving and it executing (lockstep input delay).</summary>
     public int InputDelayTicks { get; private set; } = 2;
@@ -102,6 +109,12 @@ public sealed class ServerOptions
                     break;
                 case "--terrain":
                     options.Terrain = Enum.Parse<Terrain>(Next(args, ref i, arg), ignoreCase: true);
+                    break;
+                case "--siege":
+                    options.Siege = true;
+                    break;
+                case "--weather":
+                    options.Weather = Enum.Parse<BattleWeather>(Next(args, ref i, arg), ignoreCase: true);
                     break;
                 case "--input-delay":
                     options.InputDelayTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);

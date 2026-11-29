@@ -1,0 +1,29 @@
+{
+  "id": "core:focus/garrison",
+  "names": {
+    "ko": "수비",
+    "en": "Garrison"
+  },
+  "description": {
+    "ko": "성을 보수하고 순찰을 늘린다. 고을이 조용해지지만 돈이 든다.",
+    "en": "Walls are mended and watches doubled; the land quiets, at a cost."
+  },
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "income",
+      "value": -15
+    }
+  ]
+}

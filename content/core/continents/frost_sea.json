@@ -1,0 +1,12 @@
+{
+  "id": "core:continent/frost_sea",
+  "names": {
+    "ko": "서리바다",
+    "en": "The Frost Sea"
+  },
+  "description": {
+    "ko": "한울 서북쪽의 차가운 바다. 겨울이면 언다.",
+    "en": "The cold sea north-west of Hanul, frozen in winter."
+  },
+  "ocean": true
+}

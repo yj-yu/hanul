@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/misttower_archer",
+  "culture": "core:culture/misttower",
+  "role": "archer",
+  "names": {
+    "ko": "등불 쇠뇌수",
+    "en": "Lantern Crossbows"
+  },
+  "description": {
+    "ko": "등불 아래서 겨누는 쇠뇌.",
+    "en": "Crossbows aimed by lantern light."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 13,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "7",
+    "ammo": 26,
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "spired_helm",
+    "weapon": "heavy_crossbow"
+  },
+  "tags": [
+    "ranged",
+    "armor_piercing"
+  ]
+}

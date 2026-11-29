@@ -1,0 +1,23 @@
+{
+  "id": "core:doctrine/conscription",
+  "names": {
+    "ko": "징병제",
+    "en": "Conscription"
+  },
+  "description": {
+    "ko": "장정의 명부를 만들고 해마다 부른다. 연병장이 열린다.",
+    "en": "Rolls of every able man, called each year; opens drill fields."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20
+    }
+  ]
+}

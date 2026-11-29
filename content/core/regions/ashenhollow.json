@@ -1,0 +1,42 @@
+{
+  "id": "core:region/ashenhollow",
+  "names": {
+    "ko": "잿빛골",
+    "en": "Ashenhollow"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 철·상아가 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields iron and ivory."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 899,
+    "y": 1427
+  },
+  "city": {
+    "names": {
+      "ko": "잿빛골",
+      "en": "Ashenhollow"
+    },
+    "walls": 0
+  },
+  "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/iron",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/silentpeak"
+    },
+    {
+      "region": "core:region/wolfridge"
+    },
+    {
+      "region": "core:region/sea_northern_ice_sea"
+    }
+  ]
+}

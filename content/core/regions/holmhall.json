@@ -1,0 +1,50 @@
+{
+  "id": "core:region/holmhall",
+  "names": {
+    "ko": "홀름홀",
+    "en": "Holmhall"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Frosthall Compact in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "hills",
+  "position": {
+    "x": 639,
+    "y": 303
+  },
+  "city": {
+    "names": {
+      "ko": "홀름홀",
+      "en": "Holmhall"
+    },
+    "walls": 2
+  },
+  "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/icehall"
+    },
+    {
+      "region": "core:region/longshipbay"
+    },
+    {
+      "region": "core:region/skahaven"
+    },
+    {
+      "region": "core:region/skastone"
+    },
+    {
+      "region": "core:region/sea_still_frost_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dolme"
+  ]
+}

@@ -55,7 +55,7 @@ if (options.HeadlessDays > 0)
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds} battle_ms={result.BattleMilliseconds} map_us_per_tick={result.MapMicrosecondsPerTick}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }
@@ -72,18 +72,20 @@ if (options.HeadlessTicks > 0)
         options.Scale,
         options.TraceSeconds,
         traceSoldiers: options.TraceSoldiers,
-        terrain: options.Terrain);
+        terrain: options.Terrain,
+        weather: options.Weather,
+        siege: options.Siege);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} flank={result.FlankHits} rear={result.RearHits} duels={result.Duels} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }
 
 if (options.Role is ServerRole.Battle or ServerRole.All)
 {
-    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale, options.Terrain);
+    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale, options.Terrain, options.Weather, options.Siege);
     using var server = new BattleServer(content, descriptor, new BattleServerOptions(options.Port, options.InputDelayTicks, options.MaxPlayers));
     server.Log += line => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{DateTime.UtcNow:HH:mm:ss}] {line}"));
     using var cancellation = new CancellationTokenSource();

@@ -1,0 +1,43 @@
+{
+  "id": "core:region/eltower",
+  "names": {
+    "ko": "엘탑",
+    "en": "Eltower"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1676,
+    "y": 191
+  },
+  "city": {
+    "names": {
+      "ko": "엘탑",
+      "en": "Eltower"
+    },
+    "walls": 1
+  },
+  "food": 54,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchwood"
+    },
+    {
+      "region": "core:region/dawnbough"
+    },
+    {
+      "region": "core:region/greenwood"
+    },
+    {
+      "region": "core:region/pineglade"
+    }
+  ]
+}

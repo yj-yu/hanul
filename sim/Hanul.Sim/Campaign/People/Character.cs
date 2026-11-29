@@ -77,10 +77,60 @@ public enum CharacterPost : byte
 
     /// <summary>Leads a free band outside every court, paid from their own purse and hired out by contract.</summary>
     Captain,
+
+    /// <summary>Leads an outlaw band: a name on the bounty boards, outside every court until one pardons them.</summary>
+    Chief,
+
+    /// <summary>Rides with a hero (<see cref="Character.Follows"/>): shares their road, their battles and their purse, and serves no court.</summary>
+    Companion,
+}
+
+/// <summary>Why a companion and the hero they rode with parted.</summary>
+public enum CompanionParting : byte
+{
+    /// <summary>The hero sent them away.</summary>
+    Dismissed,
+
+    /// <summary>Days without pay wore their goodwill out.</summary>
+    Unpaid,
+
+    /// <summary>The hero died or was taken, and the company broke up where it stood.</summary>
+    LeaderLost,
+
+    /// <summary>A wanderer's feet, or a grudge against the hero, took them elsewhere.</summary>
+    Restless,
+
+    /// <summary>The hero presented them to a court, which took them in as one of its own.</summary>
+    Introduced,
+}
+
+/// <summary>
+/// What a companion is to the company, by the ability they are best at; each role lends the hero something of its own
+/// (a blade's attack, a lieutenant's defence, a counsel's calm, a steward's thrift, a bard's renown).
+/// </summary>
+public enum CompanionRole : byte
+{
+    /// <summary>Valour: fights beside the hero and sharpens the company's attack.</summary>
+    Blade,
+
+    /// <summary>Wisdom: counsel that eases the hero's mind as the days pass.</summary>
+    Counsel,
+
+    /// <summary>Command: drills the company and stiffens its defence.</summary>
+    Lieutenant,
+
+    /// <summary>Governance: keeps the purse, so the company costs less to feed.</summary>
+    Steward,
+
+    /// <summary>Charm: carries the hero's name from inn to inn.</summary>
+    Bard,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
 public readonly record struct Relation(int Other, int Value);
+
+/// <summary>Copies (1 or 2) of a blood trait (an index into the campaign's blood trait list) a person carries.</summary>
+public readonly record struct Gene(int Trait, int Copies);
 
 /// <summary>
 /// One person of the campaign world: a ruler, a general, a governor, a courtier, a child, a drifter in a tavern or a
@@ -212,13 +262,97 @@ public sealed class Character
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
 
+    /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
+    public int Follows { get; set; } = -1;
+
+    /// <summary>Region a lone rider of the road is on the way to, or -1; only a hero who is a <see cref="CharacterPost.Drifter"/> travels without a band.</summary>
+    public int TravelTo { get; set; } = -1;
+
+    /// <summary>Tick the rider arrives, or -1 when not on the way anywhere.</summary>
+    public int ArriveTick { get; set; } = -1;
+
+    /// <summary>People this one has sworn kinship with (의형제), in ascending id order; the bond outlives the road and the grave.</summary>
+    public List<int> Sworn { get; } = new();
+
+    public bool IsSwornTo(int other) => Sworn.Contains(other);
+
     /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
     public int Stress { get; set; }
 
     /// <summary>Scars of past breaks.</summary>
     public Affliction Afflictions { get; set; }
 
+    /// <summary>자질: the inborn gift for each ability, 1..10, before blood traits; passed down to children and sets how fast a child grows.</summary>
+    public int[] Aptitudes { get; } = { 5, 5, 5, 5, 5 };
+
+    /// <summary>The blood traits the person carries, one or two copies each, in ascending trait index order.</summary>
+    public List<Gene> Genes { get; } = new();
+
+    /// <summary>Copies (0, 1 or 2) of the blood trait at the index.</summary>
+    public int CopiesOf(int trait)
+    {
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                return Genes[i].Copies;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Sets the copies of a blood trait, keeping <see cref="Genes"/> in order; 0 removes it.</summary>
+    public void SetCopies(int trait, int copies)
+    {
+        copies = Math.Clamp(copies, 0, 2);
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                if (copies == 0)
+                {
+                    Genes.RemoveAt(i);
+                }
+                else
+                {
+                    Genes[i] = new Gene(trait, copies);
+                }
+
+                return;
+            }
+
+            if (Genes[i].Trait > trait)
+            {
+                if (copies > 0)
+                {
+                    Genes.Insert(i, new Gene(trait, copies));
+                }
+
+                return;
+            }
+        }
+
+        if (copies > 0)
+        {
+            Genes.Add(new Gene(trait, copies));
+        }
+    }
+
     public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
+
+    /// <summary>Wounds carried out of battle.</summary>
+    public Scar Scars { get; set; }
+
+    /// <summary>Honours earned in the field and the lists.</summary>
+    public BattleMark Marks { get; set; }
+
+    /// <summary>Victories in a row since the last defeat.</summary>
+    public int WinStreak { get; set; }
+
+    public bool Has(Scar scar) => (Scars & scar) != 0;
+
+    public bool Has(BattleMark mark) => (Marks & mark) != 0;
 
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();

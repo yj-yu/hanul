@@ -30,7 +30,9 @@ public sealed class CampaignWorldTests
     public void TheContinentLoadsSixtyRegionsWithSymmetricLinksAndOneCapitalPerCulture()
     {
         ContentDatabase content = Content.Value;
-        Assert.Equal(60, content.Regions.Count());
+        var hanul = content.RegionsOf(content.GetScenario(CampaignSetup.WorldWarScenario));
+        Assert.Equal(60, hanul.Count);
+        Assert.Equal(300, content.Regions.Count());
         foreach (Region region in content.Regions)
         {
             Assert.NotEmpty(region.Neighbours);
@@ -44,9 +46,13 @@ public sealed class CampaignWorldTests
 
         foreach (Culture culture in content.Cultures)
         {
-            Assert.Single(content.Regions, r => r.Capital && r.Culture == culture.Id);
+            if (culture.Id != ContentId.Parse("core:culture/untamed"))
+            {
+                Assert.Single(content.Regions, r => r.Capital && r.Culture == culture.Id);
+            }
         }
 
+        Assert.DoesNotContain(content.Regions, r => r.Capital && r.Culture == ContentId.Parse("core:culture/untamed"));
         Assert.Equal(14, content.Regions.Count(r => r.Culture == Cheonwon));
         Assert.Equal(8, content.Regions.Count(r => r.Culture == Hanmoe));
     }
@@ -113,7 +119,12 @@ public sealed class CampaignWorldTests
             int at = queue.Dequeue();
             foreach (RegionLink link in world.RegionData(at).Neighbours)
             {
-                int next = world.RegionIndexOf(link.Region);
+                if (!world.TryGetRegionIndex(link.Region, out int next))
+                {
+                    // A sea lane off the continent: no road.
+                    continue;
+                }
+
                 if (link.Road && reached.Add(next))
                 {
                     queue.Enqueue(next);

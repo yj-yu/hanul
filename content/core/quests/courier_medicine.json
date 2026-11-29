@@ -1,0 +1,23 @@
+{
+  "id": "core:quest/courier_medicine",
+  "names": {
+    "ko": "약재 전달",
+    "en": "Medicine for the fever"
+  },
+  "text": {
+    "ko": "{court}의 의원이 {region}에 번지는 열병에 쓸 약재를 보냅니다. 발 빠른 사람이 서둘러 전해야 합니다.",
+    "en": "{court}'s physician sends medicine for the fever spreading in {region}; somebody quick must carry it."
+  },
+  "kind": "courier",
+  "weight": 8,
+  "days": 10,
+  "rewardSilver": 30,
+  "rewardFame": 3,
+  "merit": 5,
+  "followUps": [
+    {
+      "quest": "core:quest/introduce_scholar",
+      "odds": 40
+    }
+  ]
+}

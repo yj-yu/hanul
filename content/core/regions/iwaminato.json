@@ -8,11 +8,12 @@
     "ko": "바위 절벽 아래 깊은 항구. 본토에서 오는 나룻배가 닿는 열도의 서쪽 문이며, 섬주들의 수군이 모인다.",
     "en": "Deep harbour beneath rock cliffs, the isles' western door where the mainland ferries land and the island lords muster their fleets."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",
   "terrain": "coast",
   "position": {
-    "x": 440,
-    "y": 150
+    "x": 1140,
+    "y": 550
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 2
   },
   "food": 70,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
   "neighbours": [
     {
       "region": "core:region/hanahara"
@@ -36,6 +41,9 @@
     {
       "region": "core:region/maenaru",
       "road": true
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
     }
   ],
   "peoples": [

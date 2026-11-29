@@ -1,0 +1,21 @@
+{
+  "id": "core:focus/commerce",
+  "names": {
+    "ko": "상업",
+    "en": "Commerce"
+  },
+  "description": {
+    "ko": "장터와 길을 먼저 돌본다. 젊은이들이 칼보다 저울을 든다.",
+    "en": "Markets and roads come first; the young take up scales, not swords."
+  },
+  "effects": [
+    {
+      "stat": "income",
+      "value": 25
+    },
+    {
+      "stat": "recruits",
+      "value": -25
+    }
+  ]
+}

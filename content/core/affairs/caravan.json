@@ -1,0 +1,41 @@
+{
+  "id": "core:affair/caravan",
+  "names": {
+    "ko": "대상단 도착",
+    "en": "Caravan Arrives"
+  },
+  "description": {
+    "ko": "먼 길을 온 대상단이 성 밖에 짐을 풀었다.",
+    "en": "A caravan from far away unpacks outside the walls."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 5,
+    "developmentAtLeast": 3,
+    "atWar": false
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "통행세를 걷는다",
+        "en": "Collect the toll"
+      },
+      "effect": {
+        "silver": 60,
+        "order": -2
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "장을 크게 연다",
+        "en": "Open a great market"
+      },
+      "effect": {
+        "order": 4,
+        "development": 1
+      },
+      "ai": 2
+    }
+  ]
+}

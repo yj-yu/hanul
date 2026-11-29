@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/dueok_fireisles_infantry",
+  "culture": "core:culture/dueok_fireisles",
+  "role": "infantry",
+  "names": {
+    "ko": "불섬 몽둥이패",
+    "en": "Fire-Isle Clubs"
+  },
+  "description": {
+    "ko": "맞붙은 적의 사기를 빨리 꺾는 뿔겨레.",
+    "en": "Horned folk who break the nerve of anyone they close with."
+  },
+  "stats": {
+    "hp": 205,
+    "attack": 15,
+    "defense": 5,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 52,
+    "cost": 65,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "dueok_head",
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "great_club"
+  },
+  "tags": [
+    "melee",
+    "terrifying"
+  ]
+}

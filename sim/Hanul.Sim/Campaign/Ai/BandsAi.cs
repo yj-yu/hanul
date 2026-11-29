@@ -229,8 +229,10 @@ public sealed class BandsAi
         for (int i = 0; i < missions.Count; i++)
         {
             Mission mission = missions[i];
-            if (mission.Faction != employer || mission.State != MissionState.Open)
+            if (mission.Faction != employer || mission.State != MissionState.Open || mission.Kind == MissionKind.Introduce || band.Strength < mission.Needs
+                || band.General < 0 || world.TakeObstacle(world.People[band.General], mission) is not null)
             {
+                // An introduction wants a companion, not a column; the rest a contracted band takes when it may.
                 continue;
             }
 

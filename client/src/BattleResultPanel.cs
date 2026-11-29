@@ -81,7 +81,7 @@ public partial class BattleResultPanel : CanvasLayer
 
         bool draw = world.Winner == 2;
         bool won = !draw && (localSide < 0 || world.Winner == localSide);
-        _banner!.Text = Loc.T(draw ? "무승부" : localSide < 0 ? "승부" : won ? "승리" : "패배");
+        _banner!.Text = Loc.T(draw ? Loc.T("무승부") : localSide < 0 ? Loc.T("승부") : won ? Loc.T("승리") : Loc.T("패배"));
         _banner.AddThemeColorOverride("font_color", draw ? UiPalette.Cream : won ? UiPalette.GoldHi : UiPalette.Vermilion);
         int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
         int rallies = 0;
@@ -155,7 +155,7 @@ public partial class BattleResultPanel : CanvasLayer
                 kills += general.Kills;
                 shouts += general.RallyShouts;
                 casts += general.SkillCasts;
-                generals.Append(Loc.T(general.IsAlive ? "건재" : "전사")).Append(' ');
+                generals.Append(Loc.T(general.IsAlive ? Loc.T("건재") : Loc.T("전사"))).Append(' ');
             }
 
             Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;

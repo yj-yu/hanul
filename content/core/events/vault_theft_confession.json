@@ -1,0 +1,102 @@
+{
+  "id": "core:event/vault_theft_confession",
+  "names": {
+    "ko": "늙은 시종의 자백",
+    "en": "The old servant's confession"
+  },
+  "text": {
+    "ko": "늙은 시종이 {subject} 앞에 엎드려 모든 것을 털어놓습니다. 손자의 약값이었다고, 은은 절반도 남지 않았다고 합니다.",
+    "en": "The old servant kneels before {subject} and confesses everything: it went on medicine for his grandson, and less than half the silver is left."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 1,
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "용서하고 약값을 보태 준다",
+        "en": "Forgive him and pay for the medicine"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -20
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "prestige",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 3,
+        "charming": 1
+      },
+      "against": [
+        "cruel",
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "남은 은을 거두고 궁에서 내보낸다",
+        "en": "Take back what is left and send him away"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 15
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "stubborn": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "본보기로 엄히 벌한다",
+        "en": "Punish him as an example"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 15
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "stubborn": 2
+      },
+      "against": [
+        "kind",
+        "pious"
+      ]
+    }
+  ]
+}

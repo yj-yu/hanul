@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/misttower_spear",
+  "culture": "core:culture/misttower",
+  "role": "spear",
+  "names": {
+    "ko": "호수창",
+    "en": "Lake Pikes"
+  },
+  "description": {
+    "ko": "고원의 좁은 길을 막는 창.",
+    "en": "Pikes that shut the narrow highland roads."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 7,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "brigandine",
+    "helmet": "spired_helm",
+    "weapon": "long_spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

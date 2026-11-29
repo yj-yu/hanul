@@ -8,11 +8,12 @@
     "ko": "열도에서 가장 넓은 들. 쌀과 비단이 나고, 섬주들의 영지 다툼이 늘 여기서 시작된다.",
     "en": "The widest fields in the isles, giving rice and silk; the island lords' quarrels over land always begin here."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",
   "terrain": "plain",
   "position": {
-    "x": 470,
-    "y": 170
+    "x": 1170,
+    "y": 570
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 80,
+  "goods": [
+    "core:good/iron"
+  ],
   "neighbours": [
     {
       "region": "core:region/fujigama"

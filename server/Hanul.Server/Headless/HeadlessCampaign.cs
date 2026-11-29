@@ -49,14 +49,20 @@ public static class HeadlessCampaign
         int battles = 0;
         int captures = 0;
         int ticks = days * CampaignWorld.TicksPerDay;
+        var battleClock = new System.Diagnostics.Stopwatch();
+        var mapClock = new System.Diagnostics.Stopwatch();
         for (int ran = 0; ran < ticks; ran++)
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+            battleClock.Start();
             for (int i = 0; i < pending.Count; i++)
             {
                 simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, sequence++));
                 battles++;
             }
+
+            battleClock.Stop();
+            mapClock.Start();
 
             foreach (CampaignAi ai in commanders)
             {
@@ -72,6 +78,7 @@ public static class HeadlessCampaign
             }
 
             simulation.Step();
+            mapClock.Stop();
             foreach (CampaignEvent e in world.Events)
             {
                 if (e.Kind == CampaignEventKind.RegionCaptured)
@@ -105,12 +112,17 @@ public static class HeadlessCampaign
         }
 
         int outlawBands = 0;
+        int namedBands = 0;
         int freeBands = 0;
         foreach (Army army in world.Armies)
         {
             if (army.IsAlive && army.Outlaw)
             {
                 outlawBands++;
+                if (army.General >= 0)
+                {
+                    namedBands++;
+                }
             }
             else if (army.IsAlive && army.Free)
             {
@@ -118,7 +130,22 @@ public static class HeadlessCampaign
             }
         }
 
-        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands"));
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands ({namedBands} under a named chief)"));
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            FactionRealm realm = world.RealmOfFaction(f);
+            int buildings = 0;
+            for (int r = 0; r < world.RegionCount; r++)
+            {
+                buildings += world.Regions[r].Owner == f ? world.RealmOf(r).Buildings.Count : 0;
+            }
+
+            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  realm {world.Factions[f].Names.En}: {world.RegionsHeld(f)} regions, prosperity {world.ProsperityOf(f)}/{world.ProsperityTarget}, order {world.AverageOrder(f)}, {buildings} buildings, {realm.Doctrines.Count} doctrines, edicts {realm.Edicts.Count}, tax {realm.Tax}, income {realm.LastIncome} upkeep {realm.LastUpkeep} wages {realm.LastWages}, {world.Factions[f].Silver} silver"));
+        }
+
+        log.WriteLine(world.Victor >= 0
+            ? string.Create(CultureInfo.InvariantCulture, $"final  victory: {world.Factions[world.Victor].Names.En} by {world.VictoryKind} on day {world.VictoryDay}")
+            : "final  victory: none yet");
         int done = 0;
         int failed = 0;
         int running = 0;
@@ -184,7 +211,11 @@ public static class HeadlessCampaign
             }
         }
 
-        return new HeadlessCampaignResult(simulation.LastHash, world.Tick, battles, captures, owned, alive);
+        return new HeadlessCampaignResult(simulation.LastHash, world.Tick, battles, captures, owned, alive)
+        {
+            BattleMilliseconds = battleClock.ElapsedMilliseconds,
+            MapMicrosecondsPerTick = ticks > 0 ? mapClock.Elapsed.Ticks / 10 / ticks : 0,
+        };
     }
 
     /// <summary>One chronicle line: when, where, who.</summary>
@@ -198,6 +229,17 @@ public static class HeadlessCampaign
         string where = e.Region >= 0 ? world.RegionData(e.Region).Names.En : "the field";
         string what = e.Kind switch
         {
+            CampaignEventKind.FleetSailed => $"{ArmyName(world, e.ArmyA)} puts to sea from {where} on {e.Amount} ships, bound into {world.RegionData(e.Value).Names.En}",
+            CampaignEventKind.FleetHeld => $"{ArmyName(world, e.ArmyA)} cannot sail from {where} into {world.RegionData(e.Value).Names.En} ({e.Amount} ships needed, {(e.Faction >= 0 ? world.Factions[e.Faction].Ships : 0)} in harbour)",
+            CampaignEventKind.FleetLanded => $"{ArmyName(world, e.ArmyA)} comes ashore at {where}",
+            CampaignEventKind.NavalBattle => $"sea fight off {where}: {ArmyName(world, e.ArmyA)} beats {ArmyName(world, e.ArmyB)} ({e.Value} lost against {e.Amount})",
+            CampaignEventKind.Storm => $"a storm catches {ArmyName(world, e.ArmyA)} in {where}; {e.Amount} men drown",
+            CampaignEventKind.SeaLaneOpened => $"the lanes of {where} open to ships",
+            CampaignEventKind.SeaExplored => $"{FactionName(world, e.Faction)} sends navigators over {where}; {e.Amount} regions charted",
+            CampaignEventKind.ContinentSighted => $"{FactionName(world, e.Faction)} sights {world.Content.GetContinent(world.ContinentList[e.Value]).Names.En} at {where}",
+            CampaignEventKind.TradeOpened => $"{FactionName(world, e.Faction)} opens trade with {FactionName(world, e.Value)}",
+            CampaignEventKind.FleetRaised => $"{FactionName(world, e.Faction)} raises a fleet, {ArmyName(world, e.ArmyA)}, on {where} ({e.Amount} ships)",
+            CampaignEventKind.TradeCut => $"{FactionName(world, e.Faction)} loses its trade with {FactionName(world, e.Value)}",
             CampaignEventKind.BattleOpened => $"battle at {where}: {ArmyName(world, e.ArmyA)} ({Where(world, e.ArmyA)}) meets {ArmyName(world, e.ArmyB)} ({Where(world, e.ArmyB)})",
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? $"battle at {where} won by {world.Factions[e.Faction].Names.En}: {ArmyName(world, e.ArmyA)} vs {ArmyName(world, e.ArmyB)}"
@@ -248,8 +290,8 @@ public static class HeadlessCampaign
             CampaignEventKind.RansomPaid => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to bring {PersonName(world, e.CharacterA)} home",
             CampaignEventKind.OfferRefused => $"{FactionName(world, e.Faction)} refuses the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)}",
             CampaignEventKind.OfferLapsed => $"the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)} to {FactionName(world, e.Faction)} lapses unanswered",
-            CampaignEventKind.OutlawsGathered => $"{e.Amount} outlaws gather in {world.RegionData(e.Region).Names.En}",
-            CampaignEventKind.OutlawsScattered => $"{ArmyName(world, e.ArmyB)} scatters the outlaws of {ArmyLabel(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}; {(e.CharacterA >= 0 ? PersonName(world, e.CharacterA) : FactionName(world, e.Faction))} takes {e.Amount} silver",
+            CampaignEventKind.OutlawsGathered => $"{e.Amount} outlaws gather in {world.RegionData(e.Region).Names.En}{(e.CharacterA >= 0 ? $" under {PersonName(world, e.CharacterA)}" : string.Empty)}",
+            CampaignEventKind.OutlawsScattered => $"{ArmyName(world, e.ArmyB)} scatters the outlaws of {ArmyLabel(world, e.ArmyA)}{(e.CharacterB >= 0 ? $" ({PersonName(world, e.CharacterB)}'s gang)" : string.Empty)} in {world.RegionData(e.Region).Names.En}; {(e.CharacterA >= 0 ? PersonName(world, e.CharacterA) : FactionName(world, e.Faction))} takes {e.Amount} silver",
             CampaignEventKind.BandRaised => $"{PersonName(world, e.CharacterA)} raises a band of {e.Amount} in {world.RegionData(e.Region).Names.En}",
             CampaignEventKind.BandGrew => $"{PersonName(world, e.CharacterA)} takes {e.Amount} more men into their band in {world.RegionData(e.Region).Names.En}",
             CampaignEventKind.ContractSigned => $"{FactionName(world, e.Faction)} hires {PersonName(world, e.CharacterA)}'s band for {e.Value} days at {e.Amount} silver a day",
@@ -257,7 +299,7 @@ public static class HeadlessCampaign
             CampaignEventKind.Deserted => $"{e.Amount} unpaid men desert {PersonName(world, e.CharacterA)}'s band",
             CampaignEventKind.FieldRansom => $"{FactionName(world, e.Faction)} pays {PersonName(world, e.CharacterB)} {e.Amount} silver on the field for {PersonName(world, e.CharacterA)}",
             CampaignEventKind.EnteredService => $"{PersonName(world, e.CharacterA)} swears to {FactionName(world, e.Faction)} before {PersonName(world, e.CharacterB)}{(e.ArmyA >= 0 ? " with their band" : string.Empty)}",
-            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver",
+            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver{(e.CharacterA >= 0 ? $", offered to {PersonName(world, e.CharacterA)}" : string.Empty)}",
             CampaignEventKind.MissionTaken => $"{PersonName(world, e.CharacterA)} takes {FactionName(world, e.Faction)}'s errand: {MissionText(world, e)}",
             CampaignEventKind.MissionDone => $"{PersonName(world, e.CharacterA)} carries out {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)}) and is paid {e.Amount} silver",
             CampaignEventKind.MissionFailed => $"{PersonName(world, e.CharacterA)} {(e.Amount > 0 ? "gives up" : "fails")} {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)})",
@@ -266,6 +308,36 @@ public static class HeadlessCampaign
             CampaignEventKind.FiefGranted => $"{FactionName(world, e.Faction)} grants {world.RegionData(e.Region).Names.En} in fief to {PersonName(world, e.CharacterA)}",
             CampaignEventKind.FiefLost => $"{PersonName(world, e.CharacterA)} loses the fief of {world.RegionData(e.Region).Names.En} ({(FiefLoss)e.Value})",
             CampaignEventKind.FiefInherited => $"{PersonName(world, e.CharacterA)} inherits the fief of {world.RegionData(e.Region).Names.En} from the late {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.BuildingStarted => $"{FactionName(world, e.Faction)} begins {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En} ({e.Amount} silver)",
+            CampaignEventKind.BuildingCompleted => $"{world.BuildingList[e.Value].Names.En} stands in {world.RegionData(e.Region).Names.En} ({FactionName(world, e.Faction)})",
+            CampaignEventKind.BuildingHurried => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to hurry {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.FocusSet => $"{FactionName(world, e.Faction)} turns {world.RegionData(e.Region).Names.En} to {(e.Value >= 0 ? world.FocusList[e.Value].Names.En : "no focus")}",
+            CampaignEventKind.RegionDeveloped => $"{world.RegionData(e.Region).Names.En} grows to development {e.Value}",
+            CampaignEventKind.DoctrineLearned => $"{FactionName(world, e.Faction)} adopts the doctrine {world.DoctrineList[e.Value].Names.En}",
+            CampaignEventKind.EdictEnacted => $"{FactionName(world, e.Faction)} proclaims {world.EdictList[e.Value].Names.En}",
+            CampaignEventKind.EdictRevoked => $"{FactionName(world, e.Faction)} revokes {world.EdictList[e.Value].Names.En}",
+            CampaignEventKind.EdictLapsed => $"{FactionName(world, e.Faction)} cannot pay for {world.EdictList[e.Value].Names.En}; it lapses",
+            CampaignEventKind.TaxChanged => $"{FactionName(world, e.Faction)} sets taxes {(TaxLevel)e.Value}",
+            CampaignEventKind.AffairRaised => $"before {FactionName(world, e.Faction)}: {world.AffairList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.AffairAnswered => $"{FactionName(world, e.Faction)} answers {world.AffairList[e.Value].Names.En}: {world.AffairList[e.Value].Options[e.Amount % 100].Names.En}{(e.Amount >= 100 ? " (it goes wrong)" : string.Empty)}",
+            CampaignEventKind.RebelsRose => $"rebels rise in {world.RegionData(e.Region).Names.En} against {FactionName(world, e.Faction)} ({e.Amount} men)",
+            CampaignEventKind.RegionDefected => $"{world.RegionData(e.Region).Names.En} throws off {FactionName(world, e.Value)} and goes over to {FactionName(world, e.Faction)}",
+            CampaignEventKind.ArmyRaised => $"{FactionName(world, e.Faction)} raises {ArmyName(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.WagesUnpaid => $"{FactionName(world, e.Faction)} cannot pay its soldiers ({e.Amount} silver short)",
+            CampaignEventKind.VictoryWon => $"*** {FactionName(world, e.Faction)} wins the campaign: {(VictoryKind)e.Value} ***",
+            CampaignEventKind.TurnedOutlaw => $"{PersonName(world, e.CharacterA)} takes to the hills at {where} with {e.Amount} men",
+            CampaignEventKind.Pardoned => $"{FactionName(world, e.Faction)} pardons the outlaw chief {PersonName(world, e.CharacterA)} for {e.Amount} silver before {PersonName(world, e.CharacterB)}; the band marches under its flag now",
+            CampaignEventKind.Scarred => $"{PersonName(world, e.CharacterA)} is wounded for good at {where} ({(Hanul.Sim.Campaign.People.Scar)e.Value})",
+            CampaignEventKind.MarkEarned => $"{PersonName(world, e.CharacterA)} earns the mark {(Hanul.Sim.Campaign.People.BattleMark)e.Value} at {where}",
+            CampaignEventKind.TournamentAnnounced => string.Create(CultureInfo.InvariantCulture, $"{FactionName(world, e.Faction)} calls a tournament at {where} for day {e.Value + 1}, purse {e.Amount} silver"),
+            CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
+            CampaignEventKind.CalmBroken => string.Create(CultureInfo.InvariantCulture, $"the long calm of {FactionName(world, e.Faction)} breaks: {e.Amount} outlaws rise in {where} (tension {e.Value})"),
+            CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
+            CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
+            CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
+            CampaignEventKind.SwornKinship => $"{PersonName(world, e.CharacterA)} swears kinship with {PersonName(world, e.CharacterB)} at {where}",
+            CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -277,6 +349,9 @@ public static class HeadlessCampaign
     {
         MissionKind.HuntOutlaws => $"scatter {ArmyLabel(world, e.ArmyA)} near {world.RegionData(e.Region).Names.En}",
         MissionKind.DriveOut => $"drive the invaders out of {world.RegionData(e.Region).Names.En}",
+        MissionKind.Courier => $"carry word to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Escort => $"escort a party to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Introduce => $"bring {PersonName(world, e.CharacterB)} to court",
         _ => $"take {world.RegionData(e.Region).Names.En}",
     };
 
@@ -315,7 +390,7 @@ public static class HeadlessCampaign
     {
         if (army.Outlaw)
         {
-            return "outlaw";
+            return army.General >= 0 ? $"{PersonName(world, army.General)}'s outlaw" : "outlaw";
         }
 
         if (army.Free)
@@ -343,4 +418,11 @@ public static class HeadlessCampaign
 }
 
 /// <summary>What a headless campaign ended with: the hash, how long it ran and what each faction holds.</summary>
-public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, int Captures, IReadOnlyList<int> RegionsOwned, int ArmiesAlive);
+public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, int Captures, IReadOnlyList<int> RegionsOwned, int ArmiesAlive)
+{
+    /// <summary>Wall-clock time spent fighting the battles headless.</summary>
+    public long BattleMilliseconds { get; init; }
+
+    /// <summary>Average wall-clock cost of one map tick (the AI thinking plus the campaign step), in microseconds.</summary>
+    public long MapMicrosecondsPerTick { get; init; }
+}

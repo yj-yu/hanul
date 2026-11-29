@@ -1,0 +1,47 @@
+{
+  "id": "core:region/toothpeak",
+  "names": {
+    "ko": "이빨봉",
+    "en": "Toothpeak"
+  },
+  "description": {
+    "ko": "새벽땅의 너른 들. 아직 어느 깃발도 꽂히지 않았고, 차·말이 난다.",
+    "en": "Broad fields of Saebyeokttang, the Dawnlands where no banner flies yet; it yields tea and horses."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1643,
+    "y": 1185
+  },
+  "city": {
+    "names": {
+      "ko": "이빨봉",
+      "en": "Toothpeak"
+    },
+    "walls": 0
+  },
+  "food": 98,
+  "goods": [
+    "core:good/tea",
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/fogwilds"
+    },
+    {
+      "region": "core:region/glacierfen"
+    },
+    {
+      "region": "core:region/panyalake"
+    },
+    {
+      "region": "core:region/veinfen"
+    },
+    {
+      "region": "core:region/wolfden"
+    }
+  ]
+}

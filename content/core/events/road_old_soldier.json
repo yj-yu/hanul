@@ -1,0 +1,75 @@
+{
+  "id": "core:event/road_old_soldier",
+  "names": {
+    "ko": "늙은 병사",
+    "en": "The old soldier"
+  },
+  "text": {
+    "ko": "길가 주막에서 한쪽 눈을 잃은 늙은 병사가 옛 전쟁 이야기를 풉니다. 귀를 기울이면 배울 것이 있을 듯합니다.",
+    "en": "In a roadside inn a one-eyed old soldier tells of wars long past. There may be something in it for {subject}."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "술을 사고 귀를 기울인다",
+        "en": "Buy him a drink and listen"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -12
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "command"
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "kind": 2,
+        "brave": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "창술 한 수를 청한다",
+        "en": "Ask for a lesson with the spear"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "자리를 뜬다",
+        "en": "Leave him to it"
+      },
+      "effects": [],
+      "traits": {
+        "greedy": 2,
+        "stubborn": 1,
+        "cautious": 1
+      }
+    }
+  ]
+}

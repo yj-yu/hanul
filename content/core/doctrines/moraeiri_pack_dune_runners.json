@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/moraeiri_pack_dune_runners",
+  "names": {
+    "ko": "모래 달음",
+    "en": "Dune Runners"
+  },
+  "description": {
+    "ko": "무리는 모래 위에서 지치지 않는다.",
+    "en": "The pack does not tire on the sand."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/moraeiri_pack",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    },
+    {
+      "stat": "recruits",
+      "value": 10,
+      "terrain": "desert"
+    }
+  ]
+}

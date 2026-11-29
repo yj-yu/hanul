@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/hornwind_wind_herds",
+  "names": {
+    "ko": "바람 떼",
+    "en": "Wind Herds"
+  },
+  "description": {
+    "ko": "떼는 바람을 따라 풀을 찾는다.",
+    "en": "The herds follow the wind to the grass."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/hornwind",
+  "requires": [
+    "core:doctrine/hornwind_horn_relays",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 15
+    },
+    {
+      "stat": "recruits",
+      "value": 15,
+      "terrain": "steppe"
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "id": "core:culture/solbaram_greatwood",
+  "names": {
+    "ko": "솔바람 큰숲",
+    "en": "Solbaram Greatwood"
+  },
+  "adjective": {
+    "ko": "큰숲",
+    "en": "Greatwood"
+  },
+  "tagline": {
+    "ko": "나무가 노래를 멈추지 않는 한, 숲은 무너지지 않는다.",
+    "en": "While the trees keep singing, the forest does not fall."
+  },
+  "palette": {
+    "base": "#3E7A4E",
+    "accent1": "#C9D98A",
+    "accent2": "#7A4E2E",
+    "dark": "#16281C",
+    "light": "#E8F2DC"
+  },
+  "banner": "lotus",
+  "generalSprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "tachi",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "tree_song",
+        "kind": "fervour",
+        "names": {
+          "ko": "나무의 노래",
+          "en": "Song of the Trees"
+        },
+        "description": {
+          "ko": "나무의 노래: 둘레 아군 부대의 사기가 오르고 모두가 곧장 내리친다.",
+          "en": "Song of the Trees: Nearby friendly squads take heart and every one of them strikes at once."
+        },
+        "cooldown": 35,
+        "stamina": 30,
+        "radius": "9",
+        "power": 16
+      },
+      {
+        "id": "green_veil",
+        "kind": "fog",
+        "names": {
+          "ko": "푸른 장막",
+          "en": "Green Veil"
+        },
+        "description": {
+          "ko": "푸른 장막: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Green Veil: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "elective",
+  "ranks": [
+    {
+      "ko": "잎지기",
+      "en": "Leaf Warden"
+    },
+    {
+      "ko": "가지장",
+      "en": "Branch Leader"
+    },
+    {
+      "ko": "나무지기",
+      "en": "Tree Keeper"
+    },
+    {
+      "ko": "숲의 목소리",
+      "en": "Voice of the Wood"
+    },
+    {
+      "ko": "큰숲의 노래",
+      "en": "Song of the Greatwood"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "엘",
+        "리",
+        "솔",
+        "나",
+        "에",
+        "린",
+        "아",
+        "로",
+        "벨",
+        "미",
+        "사",
+        "온"
+      ],
+      "partsEn": [
+        "el",
+        "li",
+        "sol",
+        "na",
+        "e",
+        "rin",
+        "a",
+        "ro",
+        "bel",
+        "mi",
+        "sa",
+        "on"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "솔",
+        "이끼",
+        "푸른",
+        "엘",
+        "자작",
+        "새벽",
+        "긴뿌리"
+      ],
+      "partsEn": [
+        "Pine",
+        "Moss",
+        "Green",
+        "El",
+        "Birch",
+        "Dawn",
+        "Deeproot"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "숲",
+        "골",
+        "샘",
+        "탑",
+        "가지"
+      ],
+      "suffixesEn": [
+        "wood",
+        "glade",
+        "spring",
+        "tower",
+        "bough"
+      ]
+    },
+    "family": {
+      "parts": [
+        "푸른잎",
+        "긴뿌리",
+        "이끼노래",
+        "솔바늘",
+        "흰자작",
+        "새벽이슬"
+      ],
+      "partsEn": [
+        "Greenleaf",
+        "Longroot",
+        "Mosssong",
+        "Pineneedle",
+        "Whitebirch",
+        "Dawndew"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/solbaram_greatwood_infantry",
+    "core:unit/solbaram_greatwood_spear",
+    "core:unit/solbaram_greatwood_archer",
+    "core:unit/solbaram_greatwood_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "wooden flute",
+      "harp",
+      "choir"
+    ],
+    "meter": "flowing 3/4",
+    "mood": {
+      "ko": "나무 사이로 흐르는 합창",
+      "en": "A choir drifting between the trees"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "살아 있는 나무 울타리",
+      "en": "Fences of living trees"
+    },
+    "roofs": {
+      "ko": "잎으로 엮은 지붕",
+      "en": "Roofs woven of leaves"
+    },
+    "landmark": {
+      "ko": "숲에 숨긴 옛탑",
+      "en": "An old tower hidden in the wood"
+    },
+    "layout": {
+      "ko": "나무 위의 다리 마을",
+      "en": "Villages of bridges in the canopy"
+    }
+  }
+}

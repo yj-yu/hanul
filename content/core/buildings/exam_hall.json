@@ -1,0 +1,24 @@
+{
+  "id": "core:building/exam_hall",
+  "names": {
+    "ko": "과거 시험장",
+    "en": "Examination Hall"
+  },
+  "description": {
+    "ko": "글로 사람을 뽑는다. 천원의 관리는 여기서 난다.",
+    "en": "Officials chosen by the written word; Cheonwon's magistrates come from here."
+  },
+  "cost": 200,
+  "days": 12,
+  "culture": "core:culture/cheonwon",
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "core:region/greenwood",
+  "names": {
+    "ko": "푸른숲",
+    "en": "Greenwood"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피·목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs and timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1735,
+    "y": 193
+  },
+  "city": {
+    "names": {
+      "ko": "푸른숲",
+      "en": "Greenwood"
+    },
+    "walls": 2
+  },
+  "food": 61,
+  "goods": [
+    "core:good/furs",
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dawnbough"
+    },
+    {
+      "region": "core:region/dawntower"
+    },
+    {
+      "region": "core:region/eltower"
+    },
+    {
+      "region": "core:region/pinebough"
+    },
+    {
+      "region": "core:region/pineglade"
+    }
+  ]
+}

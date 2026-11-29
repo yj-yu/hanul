@@ -9,6 +9,7 @@
     "en": "They say {other} is spreading slander about {subject}."
   },
   "subject": "courtier",
+  "tone": "trouble",
   "weight": 9,
   "other": "rival",
   "options": [

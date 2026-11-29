@@ -1,0 +1,54 @@
+{
+  "id": "core:region/longnightfield",
+  "names": {
+    "ko": "긴밤벌",
+    "en": "Longnightfield"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Barga Snow Clans in the Frostlands, yielding timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "forest",
+  "position": {
+    "x": 441,
+    "y": 138
+  },
+  "city": {
+    "names": {
+      "ko": "긴밤벌",
+      "en": "Longnightfield"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurohall",
+      "road": true
+    },
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/berness"
+    },
+    {
+      "region": "core:region/reindeerbarrow"
+    },
+    {
+      "region": "core:region/rimeknoll",
+      "road": true
+    },
+    {
+      "region": "core:region/snowfireplace"
+    },
+    {
+      "region": "core:region/urfield"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "core:affair/golden_age",
+  "names": {
+    "ko": "태평성대",
+    "en": "Golden Age"
+  },
+  "description": {
+    "ko": "전쟁이 없고 곳간이 찼다. 사람들이 노래를 부른다.",
+    "en": "No war, full granaries; the people sing."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 5,
+    "atWar": false,
+    "minDay": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "은을 모아둔다",
+        "en": "Save the silver"
+      },
+      "effect": {
+        "silver": 100
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "큰 공사를 일으킨다",
+        "en": "Begin great works"
+      },
+      "effect": {
+        "silver": -60,
+        "modifiers": [
+          {
+            "stat": "growth",
+            "value": 1
+          }
+        ],
+        "days": 48
+      },
+      "ai": 2
+    }
+  ]
+}

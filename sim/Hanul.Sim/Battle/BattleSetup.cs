@@ -22,7 +22,8 @@ public sealed class BattleSetup
         ArmySetup right,
         IReadOnlyList<GeneralSetup>? generals = null,
         int fieldSize = 200,
-        Battlefield? field = null)
+        Battlefield? field = null,
+        BattleWeather weather = BattleWeather.Clear)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(left);
@@ -55,6 +56,7 @@ public sealed class BattleSetup
         Armies = new[] { left, right };
         FieldSize = fieldSize;
         Field = field ?? Battlefield.Flat(fieldSize);
+        Weather = weather;
     }
 
     public ContentDatabase Content { get; }
@@ -70,12 +72,16 @@ public sealed class BattleSetup
     /// <summary>The ground under the battle; flat unless the setup was given a terrain to draw it from.</summary>
     public Battlefield Field { get; }
 
+    /// <summary>The sky over the battle; clear unless the setup was given one.</summary>
+    public BattleWeather Weather { get; }
+
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
     /// With a <paramref name="terrain"/> the field gets that terrain's woods, hills and water; without one it is flat.
+    /// <paramref name="weather"/> sets the sky; the benchmark is clear.
     /// </summary>
-    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null)
+    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (scale <= 0)
@@ -95,7 +101,66 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale)),
             new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale)),
             generals,
-            field: FieldFor(seed, terrain));
+            field: FieldFor(seed, terrain),
+            weather: weather);
+    }
+
+    /// <summary>
+    /// An assault on a walled town: the besiegers (left, side 0) form up as in a skirmish; the town's wall runs the
+    /// field's height at <see cref="SiegeWallX"/> with a gate in the middle, the defenders' archers man the wall either
+    /// side of the gate and their foot and horse wait behind it.
+    /// </summary>
+    public static BattleSetup Siege(ContentDatabase content, ulong seed, ContentId besiegers, ContentId defenders, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (scale <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(scale), "Scale must be positive.");
+        }
+
+        var generals = new[]
+        {
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(66, 100), Fix64.Zero, GeneralStatsOf(content, besiegers)),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(SiegeWallX + 14, 100), Fix64.Pi, GeneralStatsOf(content, defenders)),
+        };
+
+        Battlefield field = Battlefield.WithWall(FieldFor(seed, terrain) ?? Battlefield.Flat(200), SiegeWallX);
+        return new BattleSetup(
+            content,
+            seed,
+            new ArmySetup(0, besiegers, StandardArmy(content, besiegers, side: 0, scale)),
+            new ArmySetup(1, defenders, Garrison(content, defenders, scale)),
+            generals,
+            field: field,
+            weather: weather);
+    }
+
+    /// <summary>Column of the town wall's outer face in a siege.</summary>
+    public const int SiegeWallX = 136;
+
+    private static List<SquadSetup> Garrison(ContentDatabase content, ContentId culture, int scale)
+    {
+        IReadOnlyList<UnitType> units = content.UnitsOf(culture);
+        if (units.Count == 0)
+        {
+            throw new ArgumentException($"Culture {culture} has no units.", nameof(culture));
+        }
+
+        var squads = new List<SquadSetup>();
+        void Add(UnitRole role, int count, int x, int y)
+        {
+            UnitType? unit = units.FirstOrDefault(u => u.Role == role);
+            if (unit is not null)
+            {
+                squads.Add(new SquadSetup(unit.Id, count * scale, FixVec2.FromInts(x, y), Fix64.Pi));
+            }
+        }
+
+        Add(UnitRole.Infantry, 60, SiegeWallX + 8, 100);
+        Add(UnitRole.Spear, 60, SiegeWallX + 8, 78);
+        Add(UnitRole.Archer, 40, SiegeWallX, 82);
+        Add(UnitRole.Cavalry, 30, SiegeWallX + 20, 118);
+        return squads;
     }
 
     /// <summary>
@@ -112,7 +177,8 @@ public sealed class BattleSetup
         IReadOnlyList<(ContentId Unit, int Count)> right,
         Terrain? terrain = null,
         GeneralStats? leftGeneral = null,
-        GeneralStats? rightGeneral = null)
+        GeneralStats? rightGeneral = null,
+        BattleWeather weather = BattleWeather.Clear)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
@@ -129,7 +195,8 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, LayOut(content, left, side: 0)),
             new ArmySetup(1, rightCulture, LayOut(content, right, side: 1)),
             generals,
-            field: FieldFor(seed, terrain));
+            field: FieldFor(seed, terrain),
+            weather: weather);
     }
 
     /// <summary>The 200-tile field a terrain draws for this seed, or null for the flat benchmark field.</summary>

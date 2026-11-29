@@ -8,11 +8,12 @@
     "ko": "동쪽 변경의 숲. 장궁병의 고향이며 천원 확운관과 길을 다툰다.",
     "en": "Forest of the eastern march, home of the longbowmen, disputing the road with Cheonwon's Hwagungwan."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "forest",
   "position": {
-    "x": 110,
-    "y": 150
+    "x": 810,
+    "y": 550
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 60,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/black_vale"

@@ -22,6 +22,21 @@ public sealed record Season
 
     /// <summary>Map colour clients paint the season with, as #rrggbb; the simulation ignores it.</summary>
     public string? Tint { get; init; }
+
+    /// <summary>Relative odds of each sky over a battle fought in this season; none means always clear.</summary>
+    public WeatherOdds? Weather { get; init; }
+}
+
+/// <summary>Relative weights of the battle weathers a season brings; only their ratio matters.</summary>
+public sealed record WeatherOdds
+{
+    public int Clear { get; init; }
+
+    public int Rain { get; init; }
+
+    public int Fog { get; init; }
+
+    public int Snow { get; init; }
 }
 
 /// <summary>

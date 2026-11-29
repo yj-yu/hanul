@@ -1,0 +1,52 @@
+{
+  "id": "core:region/toothhollow",
+  "names": {
+    "ko": "이빨골",
+    "en": "Toothhollow"
+  },
+  "description": {
+    "ko": "볕땅의 정글. 아직 어느 깃발도 꽂히지 않았고, 향료가 난다.",
+    "en": "Jungle of Byeotttang, the Sunlands where no banner flies yet; it yields spice."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/untamed",
+  "terrain": "jungle",
+  "position": {
+    "x": 292,
+    "y": 1196
+  },
+  "city": {
+    "names": {
+      "ko": "이빨골",
+      "en": "Toothhollow"
+    },
+    "walls": 0
+  },
+  "food": 68,
+  "goods": [
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashenpeak"
+    },
+    {
+      "region": "core:region/korekraal"
+    },
+    {
+      "region": "core:region/oldridge"
+    },
+    {
+      "region": "core:region/threehornplain"
+    },
+    {
+      "region": "core:region/toothridge"
+    },
+    {
+      "region": "core:region/wildridge"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

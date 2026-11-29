@@ -1,0 +1,24 @@
+{
+  "id": "core:building/dojo",
+  "names": {
+    "ko": "검술 도장",
+    "en": "Sword Hall"
+  },
+  "description": {
+    "ko": "칼을 뽑기 전에 이기는 법을 배운다.",
+    "en": "Where one learns to win before the blade is drawn."
+  },
+  "cost": 180,
+  "days": 10,
+  "culture": "core:culture/amanagi",
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    },
+    {
+      "stat": "recruits",
+      "value": 20
+    }
+  ]
+}

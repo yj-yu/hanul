@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hornwind_archer",
+  "culture": "core:culture/hornwind",
+  "role": "archer",
+  "names": {
+    "ko": "풀숲 투창수",
+    "en": "Grass Javelins"
+  },
+  "description": {
+    "ko": "풀숲에 숨어 쏘는 사냥꾼.",
+    "en": "Hunters who shoot from the tall grass."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.8",
+    "range": "6",
+    "ammo": 26,
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "horn_bow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

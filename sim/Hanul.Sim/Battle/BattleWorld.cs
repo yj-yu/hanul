@@ -54,6 +54,15 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 FleeSearchRadius = Fix64.FromInt(12);
     private static readonly Fix64 TrampleRadius = Fix64.FromFraction(4, 5);
 
+    /// <summary>Enemies this close find a hidden squad.</summary>
+    public static readonly Fix64 SpotRadius = Fix64.FromInt(3);
+    private static readonly Fix64 SpotRadiusSquared = SpotRadius * SpotRadius;
+    private static readonly Fix64 HideClearRadius = Fix64.FromInt(10);
+    private static readonly Fix64 AmbushContactRadius = Fix64.FromInt(6);
+
+    /// <summary>How long, once in contact, a sprung ambush keeps landing its blows as if from behind.</summary>
+    public const int AmbushWindowTicks = SimClock.BattleTicksPerSecond * 5;
+
     /// <summary>Extra damage a pike (anti-cavalry) soldier deals to a mounted one, horse or elephant.</summary>
     internal const int AntiCavalryBonus = 4;
     private static readonly Fix64 PanicRadius = Fix64.FromInt(12);
@@ -91,11 +100,35 @@ public sealed class BattleWorld : SimWorld
     public const int DashCooldownTicks = 40;
     public const int MaxSwingTargets = 6;
 
+    /// <summary>Blows a town gate takes before it gives; a war beast or giant lands four times its attack, like a ram.</summary>
+    public const int GateMaxHp = 12000;
+    private const int RamFactor = 4;
+
+    /// <summary>How close an enemy general must be to be challenged.</summary>
+    public static readonly Fix64 DuelChallengeRadius = Fix64.FromInt(10);
+    private static readonly Fix64 DuelChallengeRadiusSquared = DuelChallengeRadius * DuelChallengeRadius;
+
+    /// <summary>A duellist at or under this share of his health (percent) yields.</summary>
+    public const int DuelYieldPercent = 25;
+
+    /// <summary>A duel with no yield by then ends with honours even.</summary>
+    public const int DuelMaxTicks = SimClock.BattleTicksPerSecond * 30;
+
+    /// <summary>Morale the winner's squads gain, and the loser's squads lose, within sight of a duel.</summary>
+    public static readonly Fix64 DuelMorale = Fix64.FromInt(20);
+    private static readonly Fix64 DuelWitnessRadiusSquared = Fix64.FromInt(25 * 25);
+    public const int DuelLoserCooldownTicks = SimClock.BattleTicksPerSecond * 90;
+    public const int DuelWinnerCooldownTicks = SimClock.BattleTicksPerSecond * 30;
+
     private readonly ContentDatabase _content;
     private readonly UnitType[] _unitTypes;
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
+    private readonly BattleWeather _weather;
+    private int _gateHp;
+    private int _pendingGateDamage;
+    private readonly int _wallInnerX;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
@@ -120,6 +153,20 @@ public sealed class BattleWorld : SimWorld
         _fieldSize = setup.FieldSize;
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
+        _weather = setup.Weather;
+        _gateHp = _field.Count(Ground.Gate) > 0 ? GateMaxHp : 0;
+        IsSiege = _field.HasWalls;
+        for (int x = 0; x < _fieldSize && IsSiege; x++)
+        {
+            for (int y = 0; y < _fieldSize; y++)
+            {
+                if (_field.At(x, y) is Ground.Wall or Ground.Gate)
+                {
+                    _wallInnerX = x + 1;
+                    break;
+                }
+            }
+        }
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
         _squads = squads;
@@ -133,6 +180,33 @@ public sealed class BattleWorld : SimWorld
 
     /// <summary>The ground under the battle: woods, hills, water and road per tile.</summary>
     public Battlefield Field => _field;
+
+    /// <summary>The sky over the battle.</summary>
+    public BattleWeather Weather => _weather;
+
+    /// <summary>True when the field has a town wall: the left side besieges it and the right side holds it.</summary>
+    public bool IsSiege { get; }
+
+    /// <summary>True when a point lies inside the town, behind the wall's inner face; never true without walls.</summary>
+    public bool InsideWalls(FixVec2 position) => IsSiege && position.X.FloorToInt() >= _wallInnerX;
+
+    /// <summary>The middle of the gate (between its two leaves); the field's centre when there are no walls.</summary>
+    public FixVec2 GateCentre => IsSiege
+        ? new FixVec2(Fix64.FromInt(_wallInnerX - 1), Fix64.FromInt(_field.Size / 2))
+        : new FixVec2(Fix64.FromInt(_field.Size / 2), Fix64.FromInt(_field.Size / 2));
+
+    /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
+    public int GateHp => _gateHp;
+
+    /// <summary>True when the field has a gate and it still stands.</summary>
+    public bool GateStands => _gateHp > 0;
+
+    /// <summary>The ground under a point as it is now: a battered-down gate is open road.</summary>
+    public Ground GroundAt(FixVec2 position)
+    {
+        Ground ground = _field.At(position);
+        return ground == Ground.Gate && _gateHp <= 0 ? Ground.Road : ground;
+    }
 
     public ReadOnlySpan<Soldier> Soldiers => _soldiers;
 
@@ -317,6 +391,8 @@ public sealed class BattleWorld : SimWorld
         hasher.Add(_content.Fingerprint);
         hasher.Add(_fieldSize);
         hasher.Add(_field.Checksum);
+        hasher.Add((byte)_weather);
+        hasher.Add(_gateHp);
         hasher.Add(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -336,7 +412,13 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
             hasher.Add(q.Fled);
-            hasher.Add(q.TerrorLosses);
+            hasher.Add(q.ShockLosses);
+            hasher.Add(q.FlankHits);
+            hasher.Add(q.RearHits);
+            hasher.Add(q.Hidden ? 1 : 0);
+            hasher.Add(q.Springing ? 1 : 0);
+            hasher.Add(q.AmbushTicks);
+            hasher.Add(q.Ambushes);
             hasher.Add(q.Skirmishing ? 1 : 0);
             hasher.Add(q.BoundTicks);
             hasher.Add(q.BlindTicks);
@@ -403,6 +485,11 @@ public sealed class BattleWorld : SimWorld
             }
 
             hasher.Add(g.SkillCasts);
+            hasher.Add(g.DuelWith);
+            hasher.Add(g.DuelTicks);
+            hasher.Add(g.DuelCooldown);
+            hasher.Add(g.DuelsWon);
+            hasher.Add(g.DuelsLost);
             hasher.Add(g.PendingMove);
             hasher.Add(g.PendingAim);
             hasher.Add((byte)g.PendingButtons);
@@ -495,6 +582,8 @@ public sealed class BattleWorld : SimWorld
         writer.WriteUInt64(_content.Fingerprint);
         writer.WriteInt32(_fieldSize);
         _field.Write(writer);
+        writer.WriteByte((byte)_weather);
+        writer.WriteInt32(_gateHp);
         writer.WriteInt32(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -514,7 +603,13 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
             writer.WriteInt32(q.Fled);
-            writer.WriteInt32(q.TerrorLosses);
+            writer.WriteInt32(q.ShockLosses);
+            writer.WriteInt32(q.FlankHits);
+            writer.WriteInt32(q.RearHits);
+            writer.WriteBool(q.Hidden);
+            writer.WriteBool(q.Springing);
+            writer.WriteInt32(q.AmbushTicks);
+            writer.WriteInt32(q.Ambushes);
             writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
             writer.WriteInt32(q.BoundTicks);
             writer.WriteInt32(q.BlindTicks);
@@ -570,6 +665,11 @@ public sealed class BattleWorld : SimWorld
             }
 
             writer.WriteInt32(g.SkillCasts);
+            writer.WriteInt32(g.DuelWith);
+            writer.WriteInt32(g.DuelTicks);
+            writer.WriteInt32(g.DuelCooldown);
+            writer.WriteInt32(g.DuelsWon);
+            writer.WriteInt32(g.DuelsLost);
             writer.WriteFixVec2(g.PendingMove);
             writer.WriteFixVec2(g.PendingAim);
             writer.WriteByte((byte)g.PendingButtons);
@@ -633,6 +733,14 @@ public sealed class BattleWorld : SimWorld
             throw new InvalidDataException("Snapshot was recorded on a different battlefield.");
         }
 
+        var weather = (BattleWeather)reader.ReadByte();
+        if (weather != _weather)
+        {
+            throw new InvalidDataException($"Snapshot was recorded under {weather}, not {_weather}.");
+        }
+
+        int gateHp = reader.ReadInt32();
+
         int unitCount = reader.ReadInt32();
         if (unitCount != _unitTypes.Length)
         {
@@ -664,7 +772,13 @@ public sealed class BattleWorld : SimWorld
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
             q.Fled = reader.ReadInt32();
-            q.TerrorLosses = reader.ReadInt32();
+            q.ShockLosses = reader.ReadInt32();
+            q.FlankHits = reader.ReadInt32();
+            q.RearHits = reader.ReadInt32();
+            q.Hidden = reader.ReadBool();
+            q.Springing = reader.ReadBool();
+            q.AmbushTicks = reader.ReadInt32();
+            q.Ambushes = reader.ReadInt32();
             q.Skirmishing = reader.ReadByte() != 0;
             q.BoundTicks = reader.ReadInt32();
             q.BlindTicks = reader.ReadInt32();
@@ -731,6 +845,11 @@ public sealed class BattleWorld : SimWorld
             }
 
             g.SkillCasts = reader.ReadInt32();
+            g.DuelWith = reader.ReadInt32();
+            g.DuelTicks = reader.ReadInt32();
+            g.DuelCooldown = reader.ReadInt32();
+            g.DuelsWon = reader.ReadInt32();
+            g.DuelsLost = reader.ReadInt32();
             g.PendingMove = reader.ReadFixVec2();
             g.PendingAim = reader.ReadFixVec2();
             g.PendingButtons = (GeneralButtons)reader.ReadByte();
@@ -778,6 +897,7 @@ public sealed class BattleWorld : SimWorld
         _generals = generals;
         _soldiers = soldiers;
         _projectiles = projectiles;
+        _gateHp = gateHp;
         _winner = reader.ReadInt32();
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
@@ -835,6 +955,7 @@ public sealed class BattleWorld : SimWorld
 
         _grid.Rebuild(_soldiers);
         SnapshotPositions();
+        UpdateCover();
 
         for (int i = 0; i < _squads.Length; i++)
         {
@@ -855,6 +976,7 @@ public sealed class BattleWorld : SimWorld
 
         UpdateProjectiles();
         ApplyPendingHits();
+        UpdateDuels();
 
         if ((Tick + 1) % MoraleCheckInterval == 0)
         {
@@ -863,6 +985,61 @@ public sealed class BattleWorld : SimWorld
 
         CheckWinner();
     }
+
+    /// <summary>
+    /// Who lies hidden this tick, judged for every squad before anyone moves so neither side reads the other's change
+    /// first. A squad holding still in woods with no enemy close drops out of sight; an enemy that walks within
+    /// <see cref="SpotRadius"/> finds it. A hidden squad ordered to attack, or one whose men struck last tick, springs
+    /// its ambush: for the first <see cref="AmbushWindowTicks"/> of contact its blows land as if from behind.
+    /// </summary>
+    private void UpdateCover()
+    {
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            Squad squad = _squads[i];
+            if (squad.AmbushTicks > 0)
+            {
+                // The surprise lasts for the first seconds of contact, however long the rush out of the trees takes;
+                // a squad called back loses it.
+                if (squad.Order != SquadOrderKind.Attack || !squad.IsFighting)
+                {
+                    squad.AmbushTicks = 0;
+                }
+                else if (NearestEnemySoldier(squad.Anchor, squad.Side, AmbushContactRadius) >= 0)
+                {
+                    squad.AmbushTicks--;
+                }
+            }
+
+            if (squad.Hidden && (squad.Order == SquadOrderKind.Attack || squad.Springing))
+            {
+                squad.Hidden = false;
+                squad.Springing = false;
+                squad.AmbushTicks = AmbushWindowTicks;
+                squad.Ambushes++;
+                continue;
+            }
+
+            squad.Springing = false;
+            bool coverable = squad.IsFighting && squad.Order == SquadOrderKind.Hold && GroundAt(squad.Anchor) == Ground.Forest;
+            if (!coverable)
+            {
+                squad.Hidden = false;
+            }
+            else if (squad.Hidden)
+            {
+                squad.Hidden = NearestEnemySoldier(squad.Anchor, squad.Side, SpotRadius) < 0;
+            }
+            else
+            {
+                squad.Hidden = squad.AmbushTicks == 0 && NearestEnemySoldier(squad.Anchor, squad.Side, HideClearRadius) < 0;
+            }
+        }
+    }
+
+    /// <summary>Whether soldiers of <paramref name="side"/> can see this soldier from <paramref name="distanceSquared"/> away.</summary>
+    private bool CanSee(int soldier, Fix64 distanceSquared) =>
+        !_squads[_soldiers[soldier].SquadId].Hidden || distanceSquared <= SpotRadiusSquared;
 
     private void SnapshotPositions()
     {
@@ -930,7 +1107,8 @@ public sealed class BattleWorld : SimWorld
 
         UnitType unit = _unitTypes[squad.UnitIndex];
         bool mounted = IsMounted(unit);
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), unit.Traits, mounted);
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(squad.Anchor), unit.Traits, mounted)
+            * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
 
         switch (squad.Order)
         {
@@ -951,8 +1129,13 @@ public sealed class BattleWorld : SimWorld
                     if (leg.Raw > 0)
                     {
                         Fix64 step = Fix64.Min(speed, leg);
-                        squad.Anchor = ClampToField(squad.Anchor + heading * (step / leg));
+                        FixVec2 next = ClampToField(squad.Anchor + heading * (step / leg));
                         squad.Facing = heading.Angle();
+                        if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
+                        {
+                            // A shut gate stops the squad's line at its face; the men at the front hack at it.
+                            squad.Anchor = next;
+                        }
                     }
                 }
 
@@ -1130,7 +1313,7 @@ public sealed class BattleWorld : SimWorld
         for (int i = 0; i < _squads.Length; i++)
         {
             Squad other = _squads[i];
-            if (other.Side == squad.Side || other.Alive == 0)
+            if (other.Side == squad.Side || other.Alive == 0 || other.Hidden)
             {
                 continue;
             }
@@ -1168,20 +1351,20 @@ public sealed class BattleWorld : SimWorld
             s.Cooldown--;
         }
 
-        Ground footing = _field.At(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit));
+        Ground footing = GroundAt(s.Position);
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit));
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
             Flee(ref s, squad, unit, pace);
             return;
         }
 
-        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing);
+        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
         Fix64 searchRadius = Fix64.Max(EngageRadius, range + Fix64.One);
         bool targetInvalid = s.TargetId < 0 || !_soldiers[s.TargetId].IsAlive;
         if (targetInvalid || (Tick + s.Id) % RetargetInterval == 0)
         {
-            s.TargetId = NearestEnemySoldier(s.Position, s.Side, searchRadius);
+            s.TargetId = NearestEnemySoldier(s.Position, s.Side, searchRadius, visibleOnly: true);
         }
 
         FixVec2 slot = squad.SlotPosition(s.SlotIndex);
@@ -1226,11 +1409,22 @@ public sealed class BattleWorld : SimWorld
 
                 acted = true;
             }
+            else if (AtGate(in s, squad))
+            {
+                BatterGate(ref s, unit);
+                acted = true;
+            }
             else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
                 acted = true;
             }
+        }
+
+        if (!acted && AtGate(in s, squad))
+        {
+            BatterGate(ref s, unit);
+            acted = true;
         }
 
         if (!acted)
@@ -1244,6 +1438,58 @@ public sealed class BattleWorld : SimWorld
         Fix64 moved = FixVec2.DistanceSquared(before, s.Position);
         Fix64 half = pace / 2;
         s.MovingTicks = moved >= half * half ? s.MovingTicks + 1 : 0;
+    }
+
+    /// <summary>
+    /// A besieger (the left side) on the move beside a standing gate, with nobody to fight in reach, sets about the gate
+    /// instead of pressing against it.
+    /// </summary>
+    private bool AtGate(in Soldier s, Squad squad)
+    {
+        if (_gateHp <= 0 || s.Side != 0 || squad.Order is not (SquadOrderKind.Attack or SquadOrderKind.MoveTo))
+        {
+            return false;
+        }
+
+        int x = s.Position.X.FloorToInt();
+        int y = s.Position.Y.FloorToInt();
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (_field.At(x + dx, y + dy) == Ground.Gate)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>One blow at the gate on the melee cooldown; riders cannot hack at it, war beasts and giants ram it at four times their attack.</summary>
+    private void BatterGate(ref Soldier s, UnitType unit)
+    {
+        if (s.Cooldown > 0)
+        {
+            return;
+        }
+
+        bool ram = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
+        if ((unit.Traits & UnitTraits.Mounted) != 0 && !ram)
+        {
+            return;
+        }
+
+        int blow = unit.Stats.Attack + Random.NextInt(0, 4);
+        if (ram)
+        {
+            blow *= RamFactor;
+        }
+
+        _pendingGateDamage += blow;
+        s.Cooldown = MeleeCooldownTicks;
+        s.MovingTicks = 0;
     }
 
     private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed)
@@ -1299,11 +1545,39 @@ public sealed class BattleWorld : SimWorld
     private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
-        Ground footing = _field.At(attacker.Position);
+        Ground footing = GroundAt(attacker.Position);
         bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
-        int footingBonus = Battlefield.MeleeBonus(footing, _field.At(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
-        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus);
-        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1, Terror: (unit.Traits & UnitTraits.Terrifying) != 0));
+        int footingBonus = Battlefield.MeleeBonus(footing, GroundAt(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
+        Squad struck = _squads[target.SquadId];
+        Squad striker = _squads[attacker.SquadId];
+        StrikeAspect aspect = struck.IsFighting
+            ? Flanking.AspectOf(attacker.Position, target.Position, struck.FacingCos, struck.FacingSin, struck.Formation)
+            : StrikeAspect.Front;
+        if (striker.Hidden || striker.AmbushTicks > 0)
+        {
+            // Out of the trees: nobody was facing that way.
+            striker.Springing |= striker.Hidden;
+            aspect = struck.IsFighting ? StrikeAspect.Rear : StrikeAspect.Front;
+        }
+
+        if (aspect == StrikeAspect.Flank)
+        {
+            struck.FlankHits++;
+        }
+        else if (aspect == StrikeAspect.Rear)
+        {
+            struck.RearHits++;
+        }
+
+        int chargeDivisor = WeatherRules.ChargeDivisor(_weather) * Flanking.ChargeDivisor(struck.Formation);
+        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus, aspect, struck.Formation, chargeDivisor);
+        _pendingHits.Add(new PendingHit(
+            target.Id,
+            damage,
+            TargetIsGeneral: false,
+            SourceGeneralId: -1,
+            Terror: (unit.Traits & UnitTraits.Terrifying) != 0,
+            Rear: aspect == StrikeAspect.Rear));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
     }
@@ -1311,14 +1585,24 @@ public sealed class BattleWorld : SimWorld
     /// <summary>
     /// Damage of one melee blow between soldiers: attack less half the defence plus the roll, the charge bonus when the
     /// attacker is charging (halved into a pike wall), the pike bonus when an anti-cavalry soldier hits a mount, and the
-    /// <paramref name="footing"/> bonus of the ground (downhill, uphill, wading).
+    /// <paramref name="footing"/> bonus of the ground (downhill, uphill, wading), the flank or rear bonus of the
+    /// <paramref name="aspect"/> the blow lands on, the open-order penalty of the target's formation, and a charge
+    /// divided by <paramref name="chargeDivisor"/> when mud, snow or a square takes the weight out of it.
     /// </summary>
-    internal static int MeleeDamage(UnitType attacker, UnitType target, bool charging, int roll, int footing = 0)
+    internal static int MeleeDamage(
+        UnitType attacker,
+        UnitType target,
+        bool charging,
+        int roll,
+        int footing = 0,
+        StrikeAspect aspect = StrikeAspect.Front,
+        FormationKind targetFormation = FormationKind.Line,
+        int chargeDivisor = 1)
     {
-        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll + footing;
+        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll + footing + Flanking.MeleeBonus(aspect, targetFormation);
         if (charging)
         {
-            int charge = attacker.Stats.Charge;
+            int charge = attacker.Stats.Charge / System.Math.Max(1, chargeDivisor);
             if ((target.Traits & UnitTraits.AntiCavalry) != 0)
             {
                 charge /= 2;
@@ -1350,6 +1634,8 @@ public sealed class BattleWorld : SimWorld
 
     private void Fire(ref Soldier shooter, FixVec2 targetPosition, UnitType unit)
     {
+        Squad volley = _squads[shooter.SquadId];
+        volley.Springing |= volley.Hidden;
         Fix64 distance = FixVec2.Distance(shooter.Position, targetPosition);
         int ticks = System.Math.Max(1, Fix64.Ceiling(distance / ProjectileSpeedPerTick).FloorToInt());
         _projectiles.Add(new Projectile
@@ -1387,7 +1673,9 @@ public sealed class BattleWorld : SimWorld
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared)
             {
                 UnitType victimUnit = _unitTypes[_soldiers[victim].UnitIndex];
-                if (Random.Chance(HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target), victimUnit.Traits)))
+                Fix64 chance = HitChance * Battlefield.CoverFactor(GroundAt(p.Origin), GroundAt(p.Target), victimUnit.Traits)
+                    * WeatherRules.HitFactor(_weather) * Flanking.ShotFactor(_squads[_soldiers[victim].SquadId].Formation);
+                if (Random.Chance(chance))
                 {
                     UnitType shooterUnit = _unitTypes[_soldiers[p.ShooterId].UnitIndex];
                     int damage = ShotDamage(shooterUnit, victimUnit, Random.NextInt(0, 4));
@@ -1480,8 +1768,8 @@ public sealed class BattleWorld : SimWorld
             Fix64 maxMorale = Fix64.FromInt(unit.Stats.Morale);
             int lost = squad.AliveAtLastCheck - squad.Alive;
             squad.AliveAtLastCheck = squad.Alive;
-            int shock = lost + squad.TerrorLosses;
-            squad.TerrorLosses = 0;
+            int shock = lost + squad.ShockLosses;
+            squad.ShockLosses = 0;
             if (lost > 0)
             {
                 CloseRanks(squad);
@@ -1489,7 +1777,7 @@ public sealed class BattleWorld : SimWorld
                 // The shock of a loss is measured against the squad's full strength; the strain and pressure
                 // penalties below are what make a shrinking squad break sooner. Weighing losses against the
                 // survivors instead made whichever front rank fell first dissolve the whole squad at once.
-                // Soldiers killed by terrifying enemies count twice.
+                // Soldiers killed by terrifying enemies or struck down from behind count twice.
                 squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * shock, squad.SoldierCount);
             }
 
@@ -1856,7 +2144,7 @@ public sealed class BattleWorld : SimWorld
     /// positions from the start of the tick; after the moves (<paramref name="current"/>) it uses live ones.
     /// The grid is built from tick-start positions, so a live search widens the query by one tick of movement.
     /// </summary>
-    private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false)
+    private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false, bool visibleOnly = false)
     {
         _queryBuffer.Clear();
         _grid.Query(position, current ? radius + MaxMovePerTick : radius, _queryBuffer);
@@ -1872,6 +2160,11 @@ public sealed class BattleWorld : SimWorld
             }
 
             Fix64 d = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
+            if (visibleOnly && !CanSee(j, d))
+            {
+                continue;
+            }
+
             if (d <= bestDistance && (best < 0 || d < bestDistance))
             {
                 bestDistance = d;
@@ -1931,6 +2224,11 @@ public sealed class BattleWorld : SimWorld
             g.RallyCooldown--;
         }
 
+        if (g.DuelCooldown > 0)
+        {
+            g.DuelCooldown--;
+        }
+
         for (int k = 0; k < General.MaxSkills; k++)
         {
             if (g.SkillCooldowns[k] > 0)
@@ -1945,6 +2243,20 @@ public sealed class BattleWorld : SimWorld
         g.PendingButtons = GeneralButtons.None;
         g.PendingMove = FixVec2.Zero;
         g.PendingAim = FixVec2.Zero;
+
+        if ((buttons & GeneralButtons.Duel) != 0 && !g.InDuel && g.DuelCooldown == 0)
+        {
+            Challenge(g);
+        }
+
+        if (g.InDuel)
+        {
+            // In single combat the two close on each other and nobody else matters.
+            FixVec2 toFoe = _generals[g.DuelWith].Position - g.Position;
+            aim = toFoe;
+            Fix64 closeEnough = g.Stats.Reach * 4 / 5;
+            move = toFoe.LengthSquared > closeEnough * closeEnough ? toFoe : FixVec2.Zero;
+        }
 
         if (!aim.IsZero)
         {
@@ -1983,7 +2295,7 @@ public sealed class BattleWorld : SimWorld
             }
         }
 
-        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(_field.At(g.Position), mounted: false);
+        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(g.Position), mounted: false) * WeatherRules.SpeedFactor(_weather, mounted: false);
         if (g.DashTicks > 0)
         {
             speed *= 3;
@@ -2011,9 +2323,126 @@ public sealed class BattleWorld : SimWorld
 
         if ((buttons & GeneralButtons.Attack) != 0 && g.AttackCooldown == 0 && !g.Blocking && g.Stamina >= SwingCost)
         {
-            Swing(g);
+            if (g.InDuel)
+            {
+                DuelStrike(g);
+            }
+            else
+            {
+                Swing(g);
+            }
+
             g.AttackCooldown = SwingCooldownTicks;
             g.Stamina -= SwingCost;
+        }
+    }
+
+    /// <summary>Calls out the nearest enemy general within reach of a challenge who is free to fight; both are bound until one yields.</summary>
+    private void Challenge(General g)
+    {
+        General? foe = null;
+        Fix64 best = DuelChallengeRadiusSquared;
+        for (int i = 0; i < _generals.Length; i++)
+        {
+            General other = _generals[i];
+            if (other.Side == g.Side || !other.IsAlive || other.InDuel || other.DuelCooldown > 0)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(other.Position, g.Position);
+            if (d <= best)
+            {
+                best = d;
+                foe = other;
+            }
+        }
+
+        if (foe is null)
+        {
+            return;
+        }
+
+        g.DuelWith = foe.Id;
+        foe.DuelWith = g.Id;
+        g.DuelTicks = 0;
+        foe.DuelTicks = 0;
+    }
+
+    /// <summary>A duellist's blow at his opponent: attack less half the defence and a wide roll, cut by a raised shield.</summary>
+    private void DuelStrike(General g)
+    {
+        General foe = _generals[g.DuelWith];
+        Fix64 reach = g.Stats.Reach + GeneralReachSlack;
+        if (FixVec2.DistanceSquared(foe.Position, g.Position) > reach * reach)
+        {
+            return;
+        }
+
+        int damage = g.Stats.Attack - foe.Stats.Defense / 2 + Random.NextInt(0, 9);
+        if (foe.Blocking)
+        {
+            damage = (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt();
+        }
+
+        _pendingHits.Add(new PendingHit(foe.Id, System.Math.Max(1, damage), TargetIsGeneral: true, SourceGeneralId: -1));
+    }
+
+    /// <summary>
+    /// Settles duels after the blows land: a fallen or beaten duellist (at <see cref="DuelYieldPercent"/> of his health)
+    /// loses, and the squads that saw it take heart or lose it; a duel that runs <see cref="DuelMaxTicks"/> ends even.
+    /// Each pair is judged once, from the lower id.
+    /// </summary>
+    private void UpdateDuels()
+    {
+        for (int i = 0; i < _generals.Length; i++)
+        {
+            General a = _generals[i];
+            if (!a.InDuel || a.DuelWith < a.Id)
+            {
+                continue;
+            }
+
+            General b = _generals[a.DuelWith];
+            a.DuelTicks++;
+            b.DuelTicks++;
+            bool aBeaten = !a.IsAlive || a.Hp * 100 <= a.Stats.Hp * DuelYieldPercent;
+            bool bBeaten = !b.IsAlive || b.Hp * 100 <= b.Stats.Hp * DuelYieldPercent;
+            if (aBeaten == bBeaten && a.DuelTicks < DuelMaxTicks)
+            {
+                continue;
+            }
+
+            if (aBeaten != bBeaten)
+            {
+                General winner = aBeaten ? b : a;
+                General loser = aBeaten ? a : b;
+                winner.DuelsWon++;
+                loser.DuelsLost++;
+                winner.DuelCooldown = DuelWinnerCooldownTicks;
+                loser.DuelCooldown = DuelLoserCooldownTicks;
+                for (int q = 0; q < _squads.Length; q++)
+                {
+                    Squad squad = _squads[q];
+                    if (!squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, winner.Position) > DuelWitnessRadiusSquared)
+                    {
+                        continue;
+                    }
+
+                    Fix64 max = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                    squad.Morale = squad.Side == winner.Side
+                        ? Fix64.Min(max, squad.Morale + DuelMorale)
+                        : Fix64.Max(Fix64.Zero, squad.Morale - DuelMorale);
+                }
+            }
+            else
+            {
+                a.DuelCooldown = DuelWinnerCooldownTicks;
+                b.DuelCooldown = DuelWinnerCooldownTicks;
+            }
+
+            a.DuelWith = -1;
+            b.DuelWith = -1;
         }
     }
 
@@ -2110,9 +2539,9 @@ public sealed class BattleWorld : SimWorld
 
                 if (s.Hp <= 0)
                 {
-                    if (hit.Terror)
+                    if (hit.Terror || hit.Rear)
                     {
-                        _squads[s.SquadId].TerrorLosses++;
+                        _squads[s.SquadId].ShockLosses++;
                     }
 
                     Kill(ref s);
@@ -2125,10 +2554,16 @@ public sealed class BattleWorld : SimWorld
         }
 
         _pendingHits.Clear();
+        if (_pendingGateDamage > 0)
+        {
+            _gateHp = System.Math.Max(0, _gateHp - _pendingGateDamage);
+            _pendingGateDamage = 0;
+            _lastHurtTick = Tick;
+        }
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
-    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false);
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false);
 
     private void KillGeneral(General g)
     {
@@ -2154,8 +2589,9 @@ public sealed class BattleWorld : SimWorld
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
-            if (g.Side == side || !g.IsAlive)
+            if (g.Side == side || !g.IsAlive || g.InDuel)
             {
+                // Soldiers stand back from single combat.
                 continue;
             }
 

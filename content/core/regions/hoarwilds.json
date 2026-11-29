@@ -1,0 +1,44 @@
+{
+  "id": "core:region/hoarwilds",
+  "names": {
+    "ko": "서리숲",
+    "en": "Hoarwilds"
+  },
+  "description": {
+    "ko": "끝땅의 거친 벌판. 아직 어느 깃발도 꽂히지 않았고, 모피·말이 난다.",
+    "en": "Open grassland of Kkeutttang, the Last Land where no banner flies yet; it yields furs and horses."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "steppe",
+  "position": {
+    "x": 1427,
+    "y": 1412
+  },
+  "city": {
+    "names": {
+      "ko": "서리숲",
+      "en": "Hoarwilds"
+    },
+    "walls": 0
+  },
+  "food": 60,
+  "goods": [
+    "core:good/furs",
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/farfen"
+    },
+    {
+      "region": "core:region/fogpeak"
+    },
+    {
+      "region": "core:region/icefen"
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

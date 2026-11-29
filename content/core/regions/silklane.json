@@ -1,0 +1,50 @@
+{
+  "id": "core:region/silklane",
+  "names": {
+    "ko": "비단골목",
+    "en": "Silklane"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "hills",
+  "position": {
+    "x": 1755,
+    "y": 806
+  },
+  "city": {
+    "names": {
+      "ko": "비단골목",
+      "en": "Silklane"
+    },
+    "walls": 2
+  },
+  "food": 62,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxmarket"
+    },
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/moonlane"
+    },
+    {
+      "region": "core:region/yukiquay"
+    },
+    {
+      "region": "core:region/sea_inner_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

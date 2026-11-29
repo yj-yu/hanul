@@ -1,0 +1,52 @@
+{
+  "id": "core:region/reedferry",
+  "names": {
+    "ko": "갈대나루",
+    "en": "Reedferry"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 강가의 들. 비단·진주가 난다.",
+    "en": "River meadows of the Garam River Thrones in Byeotttang, the Sunlands, yielding silk and pearls."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "river",
+  "position": {
+    "x": 497,
+    "y": 1041
+  },
+  "city": {
+    "names": {
+      "ko": "갈대나루",
+      "en": "Reedferry"
+    },
+    "walls": 2
+  },
+  "food": 94,
+  "goods": [
+    "core:good/silk",
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterferry"
+    },
+    {
+      "region": "core:region/bigwaterisle"
+    },
+    {
+      "region": "core:region/bigwaterlevee"
+    },
+    {
+      "region": "core:region/bluepool",
+      "road": true
+    },
+    {
+      "region": "core:region/redwaterhole"
+    },
+    {
+      "region": "core:region/windkraal",
+      "road": true
+    }
+  ]
+}

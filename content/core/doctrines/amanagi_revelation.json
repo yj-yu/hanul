@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/amanagi_revelation",
+  "names": {
+    "ko": "신궁의 계시",
+    "en": "Revelation of the Shrine"
+  },
+  "description": {
+    "ko": "파도 위의 신이 길을 보인다. 파도 신궁을 세울 수 있다.",
+    "en": "The god upon the waves shows the way; the Wave Shrine may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/amanagi",
+  "requires": [
+    "core:doctrine/amanagi_wave_merchants",
+    "core:doctrine/coinage_reform"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

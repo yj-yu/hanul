@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/yeoubi_markets_archer",
+  "culture": "core:culture/yeoubi_markets",
+  "role": "archer",
+  "names": {
+    "ko": "환술 부채",
+    "en": "Illusion Fans"
+  },
+  "description": {
+    "ko": "부채에서 날리는 여우불.",
+    "en": "Foxfire flung from painted fans."
+  },
+  "stats": {
+    "hp": 115,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "5",
+    "ammo": 26,
+    "morale": 55,
+    "cost": 70,
+    "upkeep": 3
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "fox_fan"
+  },
+  "tags": [
+    "ranged",
+    "elusive"
+  ]
+}

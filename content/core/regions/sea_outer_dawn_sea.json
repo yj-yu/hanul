@@ -1,0 +1,54 @@
+{
+  "id": "core:region/sea_outer_dawn_sea",
+  "names": {
+    "ko": "먼 새벽바다",
+    "en": "Outer Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "kind": "sea",
+  "continent": "core:continent/dawn_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1322,
+    "y": 1252
+  },
+  "city": {
+    "names": {
+      "ko": "먼 새벽바다",
+      "en": "Outer Dawn Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_black_spice_sea"
+    },
+    {
+      "region": "core:region/sea_deep_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_eastern_ice_sea"
+    },
+    {
+      "region": "core:region/sea_inner_ice_sea"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_still_spice_sea"
+    },
+    {
+      "region": "core:region/blackfen"
+    },
+    {
+      "region": "core:region/fogpeak"
+    }
+  ],
+  "opensDay": 55
+}

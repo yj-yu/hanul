@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/cheonwon_mandate",
+  "names": {
+    "ko": "천명 사상",
+    "en": "Doctrine of the Mandate"
+  },
+  "description": {
+    "ko": "하늘은 덕 있는 자에게 나라를 맡긴다.",
+    "en": "Heaven gives the realm to the virtuous."
+  },
+  "branch": "statecraft",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/cheonwon",
+  "requires": [
+    "core:doctrine/codified_law"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    }
+  ]
+}

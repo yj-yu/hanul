@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/untamed_spear",
+  "culture": "core:culture/untamed",
+  "role": "spear",
+  "names": {
+    "ko": "사냥 창꾼",
+    "en": "Hunting Spears"
+  },
+  "description": {
+    "ko": "맥짐승을 사냥하던 창.",
+    "en": "Spears once turned on vein beasts."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 30,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "fur_hat",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

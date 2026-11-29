@@ -1,0 +1,29 @@
+{
+  "id": "core:building/sealight_palace",
+  "names": {
+    "ko": "물빛 궁전",
+    "en": "Palace of Sea-Light"
+  },
+  "description": {
+    "ko": "썰물에만 드러나는 바위 위에 세운 궁전. 밀물이면 바다 위에 뜬다.",
+    "en": "A palace on rocks bared only at ebb tide; at flood it floats upon the sea."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/haein_tidecourt",
+  "doctrine": "core:doctrine/haein_tidecourt_deep_court",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "income",
+      "value": 10,
+      "terrain": "coast"
+    }
+  ]
+}

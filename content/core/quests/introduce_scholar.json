@@ -1,0 +1,19 @@
+{
+  "id": "core:quest/introduce_scholar",
+  "names": {
+    "ko": "학자 천거",
+    "en": "A scholar for the court"
+  },
+  "text": {
+    "ko": "{court} 조정이 글 아는 이를 찾습니다. {target}의 이름이 오르내리니, 그 사람을 길벗으로 삼아 세자리 {region}까지 데려오면 조정이 거두겠답니다.",
+    "en": "{court} is short of learned heads. {target} is spoken of; bring them to the seat at {region} as your companion and the court takes them in."
+  },
+  "kind": "introduce",
+  "weight": 6,
+  "days": 40,
+  "rewardSilver": 40,
+  "rewardFame": 5,
+  "merit": 8,
+  "minAbility": 45,
+  "ability": "wisdom"
+}

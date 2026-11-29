@@ -1,0 +1,50 @@
+{
+  "id": "core:affair/bumper_harvest",
+  "names": {
+    "ko": "대풍",
+    "en": "Bumper Harvest"
+  },
+  "description": {
+    "ko": "올가을 곡식이 곳간에 다 들지 않는다.",
+    "en": "This autumn the grain will not fit in the granaries."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 8,
+    "seasons": [
+      "autumn"
+    ],
+    "orderAbove": 45
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "곳간을 채운다",
+        "en": "Fill the granaries"
+      },
+      "effect": {
+        "food": 40
+      }
+    },
+    {
+      "names": {
+        "ko": "잔치를 연다",
+        "en": "Hold a feast"
+      },
+      "effect": {
+        "order": 10
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "곡식을 판다",
+        "en": "Sell the grain"
+      },
+      "effect": {
+        "silver": 80
+      },
+      "ai": 2
+    }
+  ]
+}

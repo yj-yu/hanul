@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/barga_clans_infantry",
+  "culture": "core:culture/barga_clans",
+  "role": "infantry",
+  "names": {
+    "ko": "털옷 도끼꾼",
+    "en": "Fur-Clad Axemen"
+  },
+  "description": {
+    "ko": "두꺼운 털옷에 큰 몽둥이를 든 툰드라 전사.",
+    "en": "Tundra warriors in thick furs swinging great clubs."
+  },
+  "stats": {
+    "hp": 180,
+    "attack": 13,
+    "defense": 4,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "fur_hat",
+    "weapon": "great_club"
+  },
+  "tags": [
+    "melee"
+  ]
+}

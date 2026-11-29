@@ -8,11 +8,12 @@
     "ko": "한 해의 반을 눈에 덮인 봉우리. 얼음강을 내려다보는 산성이 초원 기병을 막는 한뫼의 북쪽 문이다.",
     "en": "Peak under snow half the year; its mountain fort above the Ice River is Hanmoe's northern door against the steppe riders."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "mountain",
   "position": {
-    "x": 335,
-    "y": 70
+    "x": 1035,
+    "y": 470
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 30,
+  "goods": [
+    "core:good/timber",
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/baeksugwan"

@@ -1,0 +1,24 @@
+{
+  "id": "core:building/post_station",
+  "names": {
+    "ko": "역참",
+    "en": "Post Station"
+  },
+  "description": {
+    "ko": "말을 갈아타는 역. 명령과 소식이 빨라진다.",
+    "en": "Fresh horses for couriers; orders and news travel faster."
+  },
+  "cost": 90,
+  "days": 6,
+  "doctrine": "core:doctrine/bureaucracy",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 3
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

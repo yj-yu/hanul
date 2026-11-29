@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/escort_envoy",
+  "names": {
+    "ko": "사신 호위",
+    "en": "Escort the envoy"
+  },
+  "text": {
+    "ko": "{court}의 사신이 {region}까지 갑니다. 스무 사람의 창검으로 사신을 그 땅까지 지켜 보내면 조정이 후히 갚습니다.",
+    "en": "{court}'s envoy travels to {region}; see them there behind twenty spears and the court pays well."
+  },
+  "kind": "escort",
+  "weight": 5,
+  "days": 25,
+  "needsMen": 20,
+  "rewardSilver": 80,
+  "rewardFame": 7,
+  "merit": 10
+}

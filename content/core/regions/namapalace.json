@@ -1,0 +1,45 @@
+{
+  "id": "core:region/namapalace",
+  "names": {
+    "ko": "나마궁",
+    "en": "Namapalace"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 바닷가. 진주·소금이 난다.",
+    "en": "A stretch of coast of the Haein Tide Court in the Windward Isles, yielding pearls and salt."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "coast",
+  "position": {
+    "x": 1310,
+    "y": 646
+  },
+  "city": {
+    "names": {
+      "ko": "나마궁",
+      "en": "Namapalace"
+    },
+    "walls": 1
+  },
+  "food": 68,
+  "port": true,
+  "goods": [
+    "core:good/pearls",
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bluepoint"
+    },
+    {
+      "region": "core:region/deepisle"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/haein"
+  ]
+}

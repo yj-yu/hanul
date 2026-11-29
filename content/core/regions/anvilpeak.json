@@ -1,0 +1,48 @@
+{
+  "id": "core:region/anvilpeak",
+  "names": {
+    "ko": "모루봉",
+    "en": "Anvilpeak"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 깊은 숲. 모피·철이 난다.",
+    "en": "Deep forest of the Dolme Deephold in the Frostlands, yielding furs and iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "forest",
+  "position": {
+    "x": 153,
+    "y": 146
+  },
+  "city": {
+    "names": {
+      "ko": "모루봉",
+      "en": "Anvilpeak"
+    },
+    "walls": 2
+  },
+  "food": 60,
+  "port": true,
+  "goods": [
+    "core:good/furs",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bardelve"
+    },
+    {
+      "region": "core:region/deeppeak"
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/stonegate"
+    },
+    {
+      "region": "core:region/sea_northern_frost_sea"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "core:region/aurostone",
+  "names": {
+    "ko": "오로바위",
+    "en": "Aurostone"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 407,
+    "y": 337
+  },
+  "city": {
+    "names": {
+      "ko": "오로바위",
+      "en": "Aurostone"
+    },
+    "walls": 1
+  },
+  "food": 61,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurofjord"
+    },
+    {
+      "region": "core:region/holmhaven"
+    },
+    {
+      "region": "core:region/northstone"
+    },
+    {
+      "region": "core:region/runecliff"
+    },
+    {
+      "region": "core:region/sea_inner_frost_sea"
+    }
+  ]
+}

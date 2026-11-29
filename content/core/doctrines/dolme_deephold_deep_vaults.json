@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/dolme_deephold_deep_vaults",
+  "names": {
+    "ko": "깊은 굴방",
+    "en": "Deep Vaults"
+  },
+  "description": {
+    "ko": "산 속 굴방은 포위를 모른다.",
+    "en": "A vault inside the mountain knows no siege."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/dolme_deephold",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "mountain"
+    },
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "hills"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:quest/introduce_swordsman",
+  "names": {
+    "ko": "장사 천거",
+    "en": "A swordsman for the court"
+  },
+  "text": {
+    "ko": "{court} 조정이 창검에 밝은 장사를 구합니다. 길 위의 {target}을 길벗으로 삼아 세자리 {region}까지 데려오면 조정이 거두겠답니다.",
+    "en": "{court} wants a strong arm. Bring {target} of the road to the seat at {region} as your companion and the court takes them in."
+  },
+  "kind": "introduce",
+  "weight": 6,
+  "days": 40,
+  "rewardSilver": 40,
+  "rewardFame": 5,
+  "merit": 8,
+  "minAbility": 50,
+  "ability": "valour"
+}

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul region focus",
+  "description": "What a court tells a region to put first: fields, markets, levies, schools or walls.",
+  "type": "object",
+  "required": [
+    "id",
+    "names"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:focus/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "doctrine": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:doctrine/[a-z][a-z0-9_-]*$"
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost"
+          ],
+          "description": "income/recruits/food/build_cost are percents; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:building/tea_house",
+  "names": {
+    "ko": "찻집 거리",
+    "en": "Tea Street"
+  },
+  "description": {
+    "ko": "찻잎을 말리고 사람들이 모여 앉는다.",
+    "en": "Tea leaves dry and people sit together."
+  },
+  "cost": 120,
+  "days": 8,
+  "good": "core:good/tea",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 6
+    },
+    {
+      "stat": "income",
+      "value": 10
+    }
+  ]
+}

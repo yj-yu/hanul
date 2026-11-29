@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/karamsar_star_map",
+  "names": {
+    "ko": "별의 지도",
+    "en": "Map of the Stars"
+  },
+  "description": {
+    "ko": "하늘 전체를 지도에 담는다. 별의 천문대를 세울 수 있다.",
+    "en": "The whole sky drawn on one map; the Star Observatory may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/karamsar",
+  "requires": [
+    "core:doctrine/karamsar_astronomy",
+    "core:doctrine/natural_philosophy"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

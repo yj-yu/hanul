@@ -1,0 +1,20 @@
+{
+  "id": "core:doctrine/scholarship",
+  "names": {
+    "ko": "서원 학풍",
+    "en": "Scholarship"
+  },
+  "description": {
+    "ko": "선비를 아끼는 풍습이 선다.",
+    "en": "A custom of honouring scholars takes root."
+  },
+  "branch": "learning",
+  "tier": 1,
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ]
+}

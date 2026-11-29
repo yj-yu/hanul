@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/misttower_infantry",
+  "culture": "core:culture/misttower",
+  "role": "infantry",
+  "names": {
+    "ko": "탑 수비대",
+    "en": "Tower Guard"
+  },
+  "description": {
+    "ko": "탑 계단을 지키는 방패병.",
+    "en": "Shield-bearers who hold the tower stairs."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 6,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 66,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "brigandine",
+    "helmet": "spired_helm",
+    "weapon": "dao",
+    "shield": "square_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

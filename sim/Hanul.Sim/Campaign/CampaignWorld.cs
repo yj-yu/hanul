@@ -216,6 +216,8 @@ public sealed partial class CampaignWorld : SimWorld
         world.SeedSea();
         world.CreatePeople(setup);
         world.SeedStanding();
+        world.InitRealm(setup);
+        world.SetStoryteller(setup.Storyteller);
         return world;
     }
 
@@ -489,7 +491,7 @@ public sealed partial class CampaignWorld : SimWorld
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
-            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, battle.Region);
+            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);
         }
     }
 
@@ -577,8 +579,13 @@ public sealed partial class CampaignWorld : SimWorld
         WriteDiplomacyHash(hasher);
         WriteBandsHash(hasher);
         WriteServiceHash(hasher);
+        WriteRealmHash(hasher);
         WriteSeaHash(hasher);
         WriteIntrigueHash(hasher);
+        WriteScarHash(hasher);
+        WriteStoryHash(hasher);
+        WriteBloodHash(hasher);
+        WriteChainHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -660,8 +667,13 @@ public sealed partial class CampaignWorld : SimWorld
         SaveDiplomacy(writer);
         SaveBands(writer);
         SaveService(writer);
+        SaveRealm(writer);
         SaveSea(writer);
         SaveIntrigue(writer);
+        SaveScars(writer);
+        SaveStory(writer);
+        SaveBlood(writer);
+        SaveChains(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -754,8 +766,13 @@ public sealed partial class CampaignWorld : SimWorld
         LoadDiplomacy(reader);
         LoadBands(reader);
         LoadService(reader);
+        LoadRealm(reader);
         LoadSea(reader);
         LoadIntrigue(reader);
+        LoadScars(reader);
+        LoadStory(reader);
+        LoadBlood(reader);
+        LoadChains(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -953,8 +970,57 @@ public sealed partial class CampaignWorld : SimWorld
             case GrantFiefCommand grant:
                 GrantFief(grant);
                 break;
+            case BuildCommand build:
+                Build(build);
+                break;
+            case CancelBuildCommand cancel:
+                CancelBuild(cancel);
+                break;
+            case HurryBuildCommand hurry:
+                HurryBuild(hurry);
+                break;
+            case SetFocusCommand focus:
+                SetFocus(focus);
+                break;
+            case ResearchCommand research:
+                Research(research);
+                break;
+            case EdictCommand edict:
+                Edict(edict);
+                break;
+            case TaxCommand tax:
+                SetTax(tax);
+                break;
+            case AnswerAffairCommand answer:
+                AnswerAffair(answer);
+                break;
+            case RaiseArmyCommand raise:
+                RaiseArmy(raise);
+                break;
             case ExploreCommand explore:
                 Explore(explore);
+                break;
+            case RaiseFleetCommand fleet:
+                RaiseFleet(fleet);
+                break;
+            case TurnOutlawCommand outlaw:
+                TurnOutlaw(outlaw);
+                break;
+            case HireCompanionCommand hireCompanion:
+                HireCompanion(hireCompanion);
+                break;
+            case DismissCompanionCommand dismissCompanion:
+                DismissCompanion(dismissCompanion);
+                break;
+            case HeroProposeCommand propose:
+                HeroPropose(propose);
+                break;
+            case TravelCommand travel:
+                Travel(travel);
+                break;
+
+            case SwearKinshipCommand swear:
+                SwearKinship(swear);
                 break;
 
             default:
@@ -988,6 +1054,7 @@ public sealed partial class CampaignWorld : SimWorld
             if (_anySea)
             {
                 RevealAroundArmies();
+                SeaIntercepts();
             }
 
             HourlyUpkeep();
@@ -1005,8 +1072,10 @@ public sealed partial class CampaignWorld : SimWorld
             RaiseMilitia(r);
         }
 
+        DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
+        TravellersStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -1153,6 +1222,7 @@ public sealed partial class CampaignWorld : SimWorld
     /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
     private void Disband(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         int region = RegionOf(army);
         if (region >= 0)
@@ -1166,6 +1236,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Pursuing = -1;
         army.Raiding = false;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     private void DailyUpkeep()
@@ -1175,7 +1246,7 @@ public sealed partial class CampaignWorld : SimWorld
         Fix64 ration = season?.FoodUse ?? Fix64.One;
         for (int i = 0; i < _regions.Length; i++)
         {
-            int max = _regionData[i].Food;
+            int max = FoodCap(i);
             int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt());
             _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
@@ -1204,11 +1275,13 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
-            if (AtHome(army) && army.State != ArmyState.InBattle)
+            int larder = AtHome(army) && army.State != ArmyState.InBattle ? army.Node : _anySea ? SupplyPort(army) : -1;
+            if (larder >= 0)
             {
+                // At home, or keeping station off an own harbour that sends out the victuals.
                 int need = MaxFoodDays - army.Food.FloorToInt();
-                int taken = Math.Clamp(Math.Min(need, _regions[army.Node].Food), 0, MaxFoodDays);
-                _regions[army.Node].Food -= taken;
+                int taken = Math.Clamp(Math.Min(need, _regions[larder].Food), 0, MaxFoodDays);
+                _regions[larder].Food -= taken;
                 army.Food += Fix64.FromInt(taken);
             }
 
@@ -1248,7 +1321,42 @@ public sealed partial class CampaignWorld : SimWorld
         DiplomacyDaily(Day);
         BandsDaily();
         ServiceDaily();
+        CompanionsDaily();
+        StorytellerDaily();
+        ChainsDaily();
         IntrigueDaily(Day);
+        RealmDaily();
+        TournamentDaily(Day);
+        RoadEventsDaily();
+    }
+
+    /// <summary>
+    /// A battle whose army starved, deserted or sank before it could be fought is a walkover: it is dropped and the side
+    /// still standing is free to move again.
+    /// </summary>
+    private void DropLostBattles()
+    {
+        for (int i = _battles.Count - 1; i >= 0; i--)
+        {
+            PendingBattle battle = _battles[i];
+            Army? a = ArmyById(battle.ArmyA);
+            Army? b = ArmyById(battle.ArmyB);
+            bool aStands = a is not null && a.IsAlive && a.Squads.Count > 0;
+            bool bStands = b is not null && b.IsAlive && b.Squads.Count > 0;
+            if (aStands && bStands)
+            {
+                continue;
+            }
+
+            _battles.RemoveAt(i);
+            Army? standing = aStands ? a : bStands ? b : null;
+            if (standing is not null && standing.State == ArmyState.InBattle)
+            {
+                standing.State = standing.Node >= 0 ? ArmyState.Idle : ArmyState.Marching;
+            }
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, battle.ArmyA, battle.ArmyB, standing is null ? -1 : SideOf(standing)));
+        }
     }
 
     private void DetectEncounters()
@@ -1401,7 +1509,7 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     /// <summary>Men a held region raises a day: one per thirty food, and a governor adds one per twenty points of governance.</summary>
-    public int RecruitsPerDay(int region) => Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay) + (GovernorOf(region)?.Governance ?? 0) / 20;
+    public int RecruitsPerDay(int region) => RealmRecruits(region, Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay) + (GovernorOf(region)?.Governance ?? 0) / 20);
 
     public int RecruitCap(int region) => Math.Max(RecruitsPerDay(region), _regionData[region].Food / 2);
 
@@ -1505,7 +1613,7 @@ public sealed partial class CampaignWorld : SimWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MilitiaRaised, r, militia.Id, -1, owner));
     }
 
-    public int CaptureTicksRequired(int region) => Math.Max(1, _regionData[region].City.Walls) * CaptureHoursPerWall * TicksPerHour;
+    public int CaptureTicksRequired(int region) => Math.Max(1, WallsOf(region)) * CaptureHoursPerWall * TicksPerHour;
 
     private void ApplySurvivors(Army army, IReadOnlyList<int> survivors)
     {
@@ -1540,6 +1648,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void Destroy(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
@@ -1547,6 +1656,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Raiding = false;
         AddWeariness(SideOf(army), 8);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     /// <summary>A beaten army turns back along its link, or leaves for the nearest friendly neighbour.</summary>

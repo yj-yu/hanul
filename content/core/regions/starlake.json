@@ -1,0 +1,47 @@
+{
+  "id": "core:region/starlake",
+  "names": {
+    "ko": "별호수",
+    "en": "Starlake"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 너른 들. 비단·차가 난다.",
+    "en": "Broad fields of the Misttower League in Saebyeokttang, the Dawnlands, yielding silk and tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "plain",
+  "position": {
+    "x": 1632,
+    "y": 1000
+  },
+  "city": {
+    "names": {
+      "ko": "별호수",
+      "en": "Starlake"
+    },
+    "walls": 1
+  },
+  "food": 97,
+  "goods": [
+    "core:good/silk",
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/lanterncity"
+    },
+    {
+      "region": "core:region/lanternterrace"
+    },
+    {
+      "region": "core:region/lanterntower"
+    },
+    {
+      "region": "core:region/misttower"
+    },
+    {
+      "region": "core:region/startower"
+    }
+  ]
+}

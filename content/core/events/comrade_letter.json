@@ -1,0 +1,78 @@
+{
+  "id": "core:event/comrade_letter",
+  "names": {
+    "ko": "옛 전우의 편지",
+    "en": "A letter from an old comrade"
+  },
+  "text": {
+    "ko": "함께 칼을 들었던 옛 전우가 {subject}에게 편지를 보냈습니다. 먼 변방의 소식과 젊은 날의 농담이 적혀 있습니다.",
+    "en": "An old comrade who once fought beside {subject} has sent a letter: news from a far frontier and the jokes of younger days."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "밤새 답장을 쓴다",
+        "en": "Write back through the night"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -15
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "charm"
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "loyal": 2,
+        "kind": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "술 한 병과 함께 은을 보낸다",
+        "en": "Send silver with a jar of wine"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 2,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "읽고 서랍에 넣어 둔다",
+        "en": "Read it and put it away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "stubborn": 2
+      }
+    }
+  ]
+}

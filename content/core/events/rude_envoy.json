@@ -1,0 +1,90 @@
+{
+  "id": "core:event/rude_envoy",
+  "names": {
+    "ko": "무례한 사신",
+    "en": "An insolent envoy"
+  },
+  "text": {
+    "ko": "이웃 나라의 사신이 {subject} 앞에서 절도 하지 않고 조공을 요구했습니다. 신하들의 눈이 군주에게 쏠립니다.",
+    "en": "A neighbour's envoy stands before {subject} without bowing and demands tribute. Every eye at court turns to the throne."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "사신의 수염을 잘라 돌려보낸다",
+        "en": "Cut the envoy's beard and send him home"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 2
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "cruel": 2,
+        "stubborn": 2
+      },
+      "against": [
+        "kind",
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "웃으며 술을 권하고 말을 돌린다",
+        "en": "Laugh, pour wine and change the subject"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "charm"
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "작은 선물로 달래 보낸다",
+        "en": "Soothe him with a small gift"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -30
+        },
+        {
+          "kind": "prestige",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "kind": 2,
+        "cautious": 3
+      },
+      "against": [
+        "ambitious",
+        "brave"
+      ]
+    }
+  ]
+}

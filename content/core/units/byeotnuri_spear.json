@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/byeotnuri_spear",
+  "culture": "core:culture/byeotnuri",
+  "role": "spear",
+  "names": {
+    "ko": "긴풀 창병",
+    "en": "Longgrass Spears"
+  },
+  "description": {
+    "ko": "사바나 마을에서 모은 창병.",
+    "en": "Spearmen gathered from the savanna villages."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 5,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 32,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "hanmoe_hood",
+    "weapon": "long_spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

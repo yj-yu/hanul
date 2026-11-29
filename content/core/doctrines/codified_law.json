@@ -1,0 +1,20 @@
+{
+  "id": "core:doctrine/codified_law",
+  "names": {
+    "ko": "법전 편찬",
+    "en": "Codified Law"
+  },
+  "description": {
+    "ko": "법을 글로 적어 고을마다 내건다.",
+    "en": "Law written down and hung in every town."
+  },
+  "branch": "statecraft",
+  "tier": 1,
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

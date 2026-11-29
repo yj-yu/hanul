@@ -1,0 +1,47 @@
+{
+  "id": "core:region/icehall",
+  "names": {
+    "ko": "얼음홀",
+    "en": "Icehall"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 600,
+    "y": 245
+  },
+  "city": {
+    "names": {
+      "ko": "얼음홀",
+      "en": "Icehall"
+    },
+    "walls": 2
+  },
+  "food": 64,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/holmhall"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/longnightknoll"
+    },
+    {
+      "region": "core:region/skahaven"
+    },
+    {
+      "region": "core:region/sea_southern_frost_sea"
+    }
+  ]
+}

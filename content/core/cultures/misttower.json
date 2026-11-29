@@ -1,0 +1,224 @@
+{
+  "id": "core:culture/misttower",
+  "names": {
+    "ko": "안개탑 도시연맹",
+    "en": "Misttower League"
+  },
+  "adjective": {
+    "ko": "안개탑",
+    "en": "Misttower"
+  },
+  "tagline": {
+    "ko": "탑은 옛사람의 것이지만, 등불은 우리의 것이다.",
+    "en": "The towers belong to the old ones, but the lanterns are ours."
+  },
+  "palette": {
+    "base": "#7A6AA8",
+    "accent1": "#E0C66A",
+    "accent2": "#3A8A8A",
+    "dark": "#221E33",
+    "light": "#F1EEF7"
+  },
+  "banner": "cloud",
+  "generalSprite": {
+    "body": "brigandine",
+    "helmet": "spired_helm",
+    "weapon": "dao",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "lantern_chorus",
+        "kind": "bind",
+        "names": {
+          "ko": "등불 합창",
+          "en": "Lantern Chorus"
+        },
+        "description": {
+          "ko": "등불 합창: 둘레 아군 부대가 마음을 굳혀 잠시 무너지지 않는다.",
+          "en": "Lantern Chorus: Nearby friendly squads steady and cannot break for a while."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 14,
+        "duration": 5
+      },
+      {
+        "id": "tower_mist",
+        "kind": "fog",
+        "names": {
+          "ko": "탑의 안개",
+          "en": "Tower Mist"
+        },
+        "description": {
+          "ko": "탑의 안개: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Tower Mist: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "elective",
+  "ranks": [
+    {
+      "ko": "계단지기",
+      "en": "Terrace Keeper"
+    },
+    {
+      "ko": "등불지기",
+      "en": "Lamplighter"
+    },
+    {
+      "ko": "탑지기",
+      "en": "Tower Keeper"
+    },
+    {
+      "ko": "별읽는 이",
+      "en": "Star Reader"
+    },
+    {
+      "ko": "안개탑의 의장",
+      "en": "Speaker of the Misttowers"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "이",
+        "카",
+        "츠",
+        "로",
+        "아",
+        "키",
+        "파",
+        "냐",
+        "우",
+        "테",
+        "마",
+        "샤"
+      ],
+      "partsEn": [
+        "i",
+        "ka",
+        "tsu",
+        "ro",
+        "a",
+        "ki",
+        "pa",
+        "nya",
+        "u",
+        "te",
+        "ma",
+        "sha"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "안개",
+        "구름",
+        "등불",
+        "별",
+        "파냐",
+        "키토",
+        "호수"
+      ],
+      "partsEn": [
+        "Mist",
+        "Cloud",
+        "Lantern",
+        "Star",
+        "Panya",
+        "Kito",
+        "Lake"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "탑",
+        "계단",
+        "호수",
+        "고개",
+        "도시"
+      ],
+      "suffixesEn": [
+        "tower",
+        "terrace",
+        "lake",
+        "col",
+        "city"
+      ]
+    },
+    "family": {
+      "parts": [
+        "구름계단",
+        "등불눈",
+        "별줄",
+        "호수돌",
+        "안개깃",
+        "옛탑"
+      ],
+      "partsEn": [
+        "Cloudstair",
+        "Lanterneye",
+        "Starline",
+        "Lakestone",
+        "Mistfeather",
+        "Oldtower"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/misttower_infantry",
+    "core:unit/misttower_spear",
+    "core:unit/misttower_archer",
+    "core:unit/misttower_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "pan flute",
+      "lantern bells",
+      "frame drum"
+    ],
+    "meter": "airy 6/8",
+    "mood": {
+      "ko": "호수 위로 퍼지는 팬플루트",
+      "en": "Pan flutes carried over the lake"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "돌 계단밭의 석축",
+      "en": "Stone terraces"
+    },
+    "roofs": {
+      "ko": "가파른 갈대 지붕",
+      "en": "Steep reed roofs"
+    },
+    "landmark": {
+      "ko": "등불을 단 옛탑",
+      "en": "An old tower hung with lanterns"
+    },
+    "layout": {
+      "ko": "호숫가를 따라 오르는 계단 도시",
+      "en": "Stair cities climbing from the lakeshore"
+    }
+  }
+}

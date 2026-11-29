@@ -1,0 +1,51 @@
+{
+  "id": "core:region/sea_rough_spice_sea",
+  "names": {
+    "ko": "거친 향료바다",
+    "en": "Rough Spice Sea"
+  },
+  "description": {
+    "ko": "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.",
+    "en": "The warm southern sea of the merchant lanes and the monsoon."
+  },
+  "kind": "sea",
+  "continent": "core:continent/spice_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 734,
+    "y": 748
+  },
+  "city": {
+    "names": {
+      "ko": "거친 향료바다",
+      "en": "Rough Spice Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_blue_spice_sea"
+    },
+    {
+      "region": "core:region/sea_northern_spice_sea"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
+    },
+    {
+      "region": "core:region/bigwaterpool"
+    },
+    {
+      "region": "core:region/jackalwarren"
+    },
+    {
+      "region": "core:region/rajavan"
+    },
+    {
+      "region": "core:region/sarothrone"
+    }
+  ],
+  "opensDay": 12
+}

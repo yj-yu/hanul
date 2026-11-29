@@ -1,0 +1,24 @@
+{
+  "id": "core:building/chapterhouse",
+  "names": {
+    "ko": "맹약 기사단 지부",
+    "en": "Oath Chapterhouse"
+  },
+  "description": {
+    "ko": "등불을 든 기사들이 길과 성을 지킨다.",
+    "en": "Lantern-bearing knights keep the roads and the walls."
+  },
+  "cost": 200,
+  "days": 12,
+  "culture": "core:culture/eldmark",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 6
+    },
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ]
+}

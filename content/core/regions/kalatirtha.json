@@ -8,11 +8,12 @@
     "ko": "강가의 성지. 순례자가 모이고, 북쪽 다리 남교진으로 가는 길이 시작된다.",
     "en": "Riverside holy site where pilgrims gather and the road to the northern bridge at Namgyojin begins."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "river",
   "position": {
-    "x": 245,
-    "y": 250
+    "x": 945,
+    "y": 650
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 90,
+  "goods": [
+    "core:good/spice"
+  ],
   "neighbours": [
     {
       "region": "core:region/chandrapura"

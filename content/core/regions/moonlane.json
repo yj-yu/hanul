@@ -1,0 +1,54 @@
+{
+  "id": "core:region/moonlane",
+  "names": {
+    "ko": "달골목",
+    "en": "Moonlane"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 너른 들. 비단이 난다.",
+    "en": "Broad fields of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding silk."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "plain",
+  "position": {
+    "x": 1703,
+    "y": 839
+  },
+  "city": {
+    "names": {
+      "ko": "달골목",
+      "en": "Moonlane"
+    },
+    "walls": 2
+  },
+  "food": 85,
+  "goods": [
+    "core:good/silk"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxquay"
+    },
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/panyatower",
+      "road": true
+    },
+    {
+      "region": "core:region/silklane"
+    },
+    {
+      "region": "core:region/yukiquay",
+      "road": true
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

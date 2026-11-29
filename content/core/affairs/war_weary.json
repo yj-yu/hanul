@@ -1,0 +1,57 @@
+{
+  "id": "core:affair/war_weary",
+  "names": {
+    "ko": "전쟁에 지친 백성",
+    "en": "War-Weary People"
+  },
+  "description": {
+    "ko": "징발과 장례가 끊이지 않는다. 백성이 지쳤다.",
+    "en": "Requisitions and funerals without end; the people are worn out."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 6,
+    "atWar": true,
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "버틴다",
+        "en": "Hold on"
+      },
+      "effect": {
+        "realmOrder": -4
+      }
+    },
+    {
+      "names": {
+        "ko": "위로 잔치를 연다",
+        "en": "Hold a feast of consolation"
+      },
+      "effect": {
+        "silver": -120,
+        "realmOrder": 5,
+        "weariness": -10
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "승전 기원제를 올린다",
+        "en": "Hold rites for victory"
+      },
+      "effect": {
+        "silver": -40,
+        "modifiers": [
+          {
+            "stat": "rest",
+            "value": 2
+          }
+        ],
+        "days": 24
+      },
+      "ai": 1
+    }
+  ]
+}

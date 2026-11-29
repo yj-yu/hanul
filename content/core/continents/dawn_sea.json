@@ -1,0 +1,12 @@
+{
+  "id": "core:continent/dawn_sea",
+  "names": {
+    "ko": "새벽바다",
+    "en": "The Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "ocean": true
+}

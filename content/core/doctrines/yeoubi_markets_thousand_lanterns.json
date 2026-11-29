@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/yeoubi_markets_thousand_lanterns",
+  "names": {
+    "ko": "천 개의 등불",
+    "en": "A Thousand Lanterns"
+  },
+  "description": {
+    "ko": "모든 장터가 한 밤에 불을 켠다. 천등 장터를 세울 수 있다.",
+    "en": "Every market lights up on one night; the Market of a Thousand Lanterns may be raised."
+  },
+  "branch": "economy",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/yeoubi_markets",
+  "requires": [
+    "core:doctrine/yeoubi_markets_fox_bargains",
+    "core:doctrine/coinage_reform"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

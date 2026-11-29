@@ -1,0 +1,47 @@
+{
+  "id": "core:region/runecliff",
+  "names": {
+    "ko": "룬벼랑",
+    "en": "Runecliff"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Frosthall Compact in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "mountain",
+  "position": {
+    "x": 482,
+    "y": 348
+  },
+  "city": {
+    "names": {
+      "ko": "룬벼랑",
+      "en": "Runecliff"
+    },
+    "walls": 1
+  },
+  "food": 46,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurobay"
+    },
+    {
+      "region": "core:region/aurofjord"
+    },
+    {
+      "region": "core:region/aurostone"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/sea_inner_frost_sea"
+    }
+  ]
+}

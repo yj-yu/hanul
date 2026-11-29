@@ -8,11 +8,12 @@
     "ko": "향료바다의 섬. 정향과 육두구가 나고 함대가 쉰다.",
     "en": "Island in the Spice Sea, growing cloves and nutmeg, where the fleets rest."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "coast",
   "position": {
-    "x": 270,
-    "y": 305
+    "x": 970,
+    "y": 705
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/nagadvipa"
@@ -31,6 +36,9 @@
     },
     {
       "region": "core:region/tarapura"
+    },
+    {
+      "region": "core:region/sea_northern_spice_sea"
     }
   ]
 }

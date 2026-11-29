@@ -623,6 +623,11 @@ public sealed partial class CampaignWorld
             amount -= amount / 4;
         }
 
+        if (amount > 0)
+        {
+            amount = BloodStress(person, amount);
+        }
+
         person.Stress = Math.Clamp(person.Stress + amount, 0, MaxStress);
         if (person.Stress >= MaxStress)
         {
@@ -2120,7 +2125,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        IReadOnlyList<CourtEventDef> defs = CourtEventDefs;
+        IReadOnlyList<CourtEventDef> defs = CourtOnlyEventDefs;
         if (defs.Count == 0)
         {
             return;
@@ -2129,7 +2134,7 @@ public sealed partial class CampaignWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             Character? ruler = RulerOf(f);
-            if (ruler is null || !ruler.IsAlive || Random.NextInt(CourtEventOdds) != 0)
+            if (ruler is null || !ruler.IsAlive || Random.NextInt(StoryOdds(f)) != 0)
             {
                 continue;
             }
@@ -2143,20 +2148,21 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int d = 0; d < defs.Count; d++)
         {
-            total += defs[d].Weight;
+            total += StoryWeight(f, defs[d]);
         }
 
         int roll = Random.NextInt(total);
         CourtEventDef def = defs[0];
         for (int d = 0; d < defs.Count; d++)
         {
-            if (roll < defs[d].Weight)
+            int weight = StoryWeight(f, defs[d]);
+            if (roll < weight)
             {
                 def = defs[d];
                 break;
             }
 
-            roll -= defs[d].Weight;
+            roll -= weight;
         }
 
         var candidates = new List<Character>();
@@ -2167,6 +2173,7 @@ public sealed partial class CampaignWorld
             {
                 CourtEventSubject.Ruler => person.Id == ruler.Id,
                 CourtEventSubject.Courtier => Eligible(person, f),
+                CourtEventSubject.Road => false,
                 _ => person.Id == ruler.Id || Eligible(person, f),
             };
             if (fits && person.IsAlive && person.Stress >= def.MinStress && (!def.Married || person.Spouse >= 0) && HasAnyTrait(person, def.RequiresTraits) && !Awaiting(person.Id))
@@ -2276,7 +2283,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        bool allowed = HeroOf(command.PlayerId) == subject.Id || (command.PlayerId == pending.Court && !IsHero(subject.Id));
+        bool allowed = HeroOf(command.PlayerId) == subject.Id || (command.PlayerId == pending.Court && (!IsHero(subject.Id) || subject.Post == CharacterPost.Ruler));
         if (!allowed || !_content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def) || command.Option < 0 || command.Option >= def!.Options.Count)
         {
             return;
@@ -2374,6 +2381,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventChosen, LocationOf(subject), -1, -1, f, subject.Id, pending.Other, Value: option, Amount: IndexOfEvent(def.Id)));
+        ScheduleFollowUp(chosen, subject, pending);
     }
 
     // ---------------------------------------------------------------- deaths

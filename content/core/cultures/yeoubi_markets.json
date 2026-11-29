@@ -1,0 +1,223 @@
+{
+  "id": "core:culture/yeoubi_markets",
+  "names": {
+    "ko": "여우비 등불장터",
+    "en": "Yeoubi Lantern Markets"
+  },
+  "adjective": {
+    "ko": "등불장터",
+    "en": "Lantern Market"
+  },
+  "tagline": {
+    "ko": "값은 깎되, 약속은 깎지 않는다.",
+    "en": "Haggle the price, never the promise."
+  },
+  "palette": {
+    "base": "#D96A3A",
+    "accent1": "#F2D16B",
+    "accent2": "#4A3A7A",
+    "dark": "#2A1A16",
+    "light": "#FBEDE2"
+  },
+  "banner": "cloud",
+  "generalSprite": {
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "dao",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "foxfire",
+        "kind": "terror",
+        "names": {
+          "ko": "여우불",
+          "en": "Foxfire"
+        },
+        "description": {
+          "ko": "여우불: 둘레 적 부대의 사기가 꺾인다.",
+          "en": "Foxfire: Nearby enemy squads lose heart."
+        },
+        "cooldown": 40,
+        "stamina": 35,
+        "radius": "7",
+        "power": 12
+      },
+      {
+        "id": "mirage",
+        "kind": "fog",
+        "names": {
+          "ko": "신기루",
+          "en": "Mirage"
+        },
+        "description": {
+          "ko": "신기루: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Mirage: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "chosen",
+  "ranks": [
+    {
+      "ko": "등불잡이",
+      "en": "Lantern Bearer"
+    },
+    {
+      "ko": "흥정꾼",
+      "en": "Haggler"
+    },
+    {
+      "ko": "장터지기",
+      "en": "Market Warden"
+    },
+    {
+      "ko": "큰 상주",
+      "en": "Merchant Prince"
+    },
+    {
+      "ko": "아홉 꼬리 의장",
+      "en": "Speaker of Nine Tails"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "유",
+        "키",
+        "나",
+        "하",
+        "리",
+        "코",
+        "미",
+        "아",
+        "소",
+        "타",
+        "레",
+        "후"
+      ],
+      "partsEn": [
+        "yu",
+        "ki",
+        "na",
+        "ha",
+        "ri",
+        "ko",
+        "mi",
+        "a",
+        "so",
+        "ta",
+        "re",
+        "fu"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "등불",
+        "여우",
+        "붉은",
+        "달",
+        "비단",
+        "유키",
+        "운하"
+      ],
+      "partsEn": [
+        "Lantern",
+        "Fox",
+        "Red",
+        "Moon",
+        "Silk",
+        "Yuki",
+        "Canal"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "장터",
+        "다리",
+        "나루",
+        "골목",
+        "극장"
+      ],
+      "suffixesEn": [
+        "market",
+        "bridge",
+        "quay",
+        "lane",
+        "theatre"
+      ]
+    },
+    "family": {
+      "parts": [
+        "붉은꼬리",
+        "등불귀",
+        "아홉꼬리",
+        "달여우",
+        "비단발",
+        "안개꼬리"
+      ],
+      "partsEn": [
+        "Redtail",
+        "Lanternear",
+        "Ninetail",
+        "Moonfox",
+        "Silkfoot",
+        "Misttail"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/yeoubi_markets_infantry",
+    "core:unit/yeoubi_markets_spear",
+    "core:unit/yeoubi_markets_archer",
+    "core:unit/yeoubi_markets_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "shamisen-like lute",
+      "bells",
+      "clappers"
+    ],
+    "meter": "playful 2/4",
+    "mood": {
+      "ko": "등불 축제의 방울과 박수",
+      "en": "Bells and clapping at the lantern festival"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "칠한 나무 담",
+      "en": "Painted wooden walls"
+    },
+    "roofs": {
+      "ko": "붉은 기와와 등불 줄",
+      "en": "Red tiles and strings of lanterns"
+    },
+    "landmark": {
+      "ko": "환술 극장",
+      "en": "The illusion theatre"
+    },
+    "layout": {
+      "ko": "운하를 따라 늘어선 장터 골목",
+      "en": "Market lanes along the canals"
+    }
+  }
+}

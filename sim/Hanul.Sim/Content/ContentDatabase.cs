@@ -24,7 +24,7 @@ public sealed class ContentException : Exception
 /// files; <see cref="Fingerprint"/> lets them check that cheaply before a battle starts, and
 /// <see cref="Version"/> is written into replays so an old replay can name the content it needs.
 /// </summary>
-public sealed class ContentDatabase
+public sealed partial class ContentDatabase
 {
     private readonly SortedDictionary<ContentId, UnitType> _units = new();
     private readonly SortedDictionary<ContentId, Culture> _cultures = new();
@@ -36,6 +36,8 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
+    private readonly SortedDictionary<ContentId, BloodTraitDef> _bloodTraits = new();
+    private readonly SortedDictionary<ContentId, QuestDef> _quests = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -147,6 +149,17 @@ public sealed class ContentDatabase
         _courtEvents.TryGetValue(id, out CourtEventDef? def) ? def : throw new KeyNotFoundException($"Unknown court event {id}.");
 
     public bool TryGetCourtEvent(ContentId id, out CourtEventDef? def) => _courtEvents.TryGetValue(id, out def);
+
+    /// <summary>Blood traits in id order.</summary>
+    public IEnumerable<BloodTraitDef> BloodTraits => _bloodTraits.Values;
+
+    /// <summary>Quests of the road in id order.</summary>
+    public IEnumerable<QuestDef> Quests => _quests.Values;
+
+    public QuestDef GetQuest(ContentId id) =>
+        _quests.TryGetValue(id, out QuestDef? def) ? def : throw new KeyNotFoundException($"Unknown quest {id}.");
+
+    public bool TryGetQuest(ContentId id, out QuestDef? def) => _quests.TryGetValue(id, out def);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -342,6 +355,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "bloodlines":
+                {
+                    BloodTraitDef blood = Parse<BloodTraitDef>(file);
+                    CheckId(file, blood.Id, pack.Namespace, "blood", fileName);
+                    if (!db._bloodTraits.TryAdd(blood.Id, blood))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate blood trait id {blood.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "events":
                 {
                     CourtEventDef courtEvent = Parse<CourtEventDef>(file);
@@ -354,7 +379,20 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "quests":
+                {
+                    QuestDef quest = Parse<QuestDef>(file);
+                    CheckId(file, quest.Id, pack.Namespace, "quest", fileName);
+                    if (!db._quests.TryAdd(quest.Id, quest))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate quest id {quest.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
+                    db.LoadRealm(file, parts[1], pack.Namespace, fileName);
                     break;
             }
         }
@@ -401,9 +439,73 @@ public sealed class ContentDatabase
 
     private void Validate()
     {
+        foreach (BloodTraitDef blood in _bloodTraits.Values)
+        {
+            ValidateBloodTrait(blood);
+        }
+
         foreach (CourtEventDef courtEvent in _courtEvents.Values)
         {
             ValidateCourtEvent(courtEvent);
+            foreach (CourtEventOption option in courtEvent.Options)
+            {
+                if (option.Next is not { } next)
+                {
+                    continue;
+                }
+
+                if (!_courtEvents.TryGetValue(next.Event, out CourtEventDef? step))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"leads on to unknown event {next.Event}.");
+                }
+
+                if (next.Event == courtEvent.Id || next.Days < 1 || next.Odds is < 1 or > 100)
+                {
+                    throw new ContentException(courtEvent.Id.Value, "a follow-up must be another event, at least a day on, at odds 1..100.");
+                }
+
+                if ((step.Subject == CourtEventSubject.Road) != (courtEvent.Subject == CourtEventSubject.Road))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
+                }
+            }
+        }
+
+        ValidateRealm();
+        foreach (QuestDef quest in _quests.Values)
+        {
+            if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)
+            {
+                throw new ContentException(quest.Id.Value, "an escort needs men; set needsMen.");
+            }
+
+            if (quest.Kind != QuestKind.Escort && quest.NeedsMen > 0)
+            {
+                throw new ContentException(quest.Id.Value, "only an escort needs men.");
+            }
+
+            if (quest.Ability is { } ability && ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+            {
+                throw new ContentException(quest.Id.Value, $"unknown ability '{ability}'.");
+            }
+
+            foreach (QuestFollowUp next in quest.FollowUps)
+            {
+                if (next.Quest == quest.Id)
+                {
+                    throw new ContentException(quest.Id.Value, "a quest cannot follow itself.");
+                }
+
+                if (!_quests.ContainsKey(next.Quest))
+                {
+                    throw new ContentException(quest.Id.Value, $"follows unknown quest {next.Quest}.");
+                }
+
+                if (next.Odds < 1 || next.Odds > 100)
+                {
+                    throw new ContentException(quest.Id.Value, $"follow-up odds {next.Odds} are not in 1..100.");
+                }
+            }
         }
 
         foreach (ItemDef item in _items.Values)
@@ -546,6 +648,11 @@ public sealed class ContentDatabase
                 throw new ContentException(calendar.Id.Value, $"season {season.Id} needs a positive march factor and no negative food use or harvest.");
             }
 
+            if (season.Weather is { } odds && (odds.Clear < 0 || odds.Rain < 0 || odds.Fog < 0 || odds.Snow < 0))
+            {
+                throw new ContentException(calendar.Id.Value, $"season {season.Id} has negative weather odds.");
+            }
+
             for (int j = 0; j < i; j++)
             {
                 if (calendar.Seasons[j].Id == season.Id)
@@ -598,6 +705,27 @@ public sealed class ContentDatabase
                     throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
                 }
             }
+        }
+    }
+
+    private void ValidateBloodTrait(BloodTraitDef def)
+    {
+        foreach (string ability in def.Abilities.Keys.Concat(def.Aptitudes.Keys))
+        {
+            if (!Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(ability, ignoreCase: true, out _) || int.TryParse(ability, out _))
+            {
+                throw new ContentException(def.Id.Value, $"unknown ability '{ability}'.");
+            }
+        }
+
+        if (def.Upgrade is { } upgrade && (!_bloodTraits.TryGetValue(upgrade, out BloodTraitDef? higher) || higher.Group != def.Group || higher.Tier <= def.Tier))
+        {
+            throw new ContentException(def.Id.Value, $"the upgrade {upgrade} must be a higher blood trait of the same group.");
+        }
+
+        if (def.BirthOdds is < 0 or > 1000 || def.CarrierOdds is < 0 or > 1000 || def.MutationOdds is < 0 or > 10000 || def.UpgradeOdds is < 0 or > 100 || def.Twins is < 0 or > 100)
+        {
+            throw new ContentException(def.Id.Value, "odds out of range.");
         }
     }
 

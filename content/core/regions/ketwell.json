@@ -1,0 +1,44 @@
+{
+  "id": "core:region/ketwell",
+  "names": {
+    "ko": "케트우물",
+    "en": "Ketwell"
+  },
+  "description": {
+    "ko": "볕땅 모래이리 큰무리의 사막. 보석이 난다.",
+    "en": "Desert of the Moraeiri Great Pack in Byeotttang, the Sunlands, yielding gems."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/moraeiri_pack",
+  "terrain": "desert",
+  "position": {
+    "x": 374,
+    "y": 783
+  },
+  "city": {
+    "names": {
+      "ko": "케트우물",
+      "en": "Ketwell"
+    },
+    "walls": 2
+  },
+  "food": 35,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ketwarren"
+    },
+    {
+      "region": "core:region/redwarren"
+    },
+    {
+      "region": "core:region/sandcairn"
+    },
+    {
+      "region": "core:region/sea_western_spice_sea"
+    }
+  ]
+}

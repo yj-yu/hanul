@@ -8,11 +8,12 @@
     "ko": "산 위의 성채. 초원과 마주 보는 변경이라 맹약 기사단이 주둔한다.",
     "en": "Mountain citadel on the march facing the steppe, garrisoned by the Oath Knights."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "mountain",
   "position": {
-    "x": 90,
-    "y": 85
+    "x": 790,
+    "y": 485
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 3
   },
   "food": 40,
+  "goods": [
+    "core:good/iron"
+  ],
   "neighbours": [
     {
       "region": "core:region/black_vale"

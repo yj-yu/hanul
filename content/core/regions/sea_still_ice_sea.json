@@ -1,0 +1,55 @@
+{
+  "id": "core:region/sea_still_ice_sea",
+  "names": {
+    "ko": "고요한 얼음바다",
+    "en": "Still Ice Sea"
+  },
+  "description": {
+    "ko": "끝땅을 두른 얼음 바다. 가을과 겨울에는 배가 들지 못한다.",
+    "en": "The icy sea round the Last Land; no ship enters it in autumn or winter."
+  },
+  "kind": "sea",
+  "continent": "core:continent/ice_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 258,
+    "y": 1336
+  },
+  "city": {
+    "names": {
+      "ko": "고요한 얼음바다",
+      "en": "Still Ice Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_southern_ice_sea"
+    },
+    {
+      "region": "core:region/sea_southern_spice_sea"
+    },
+    {
+      "region": "core:region/sea_white_spice_sea"
+    },
+    {
+      "region": "core:region/ashenpeak"
+    },
+    {
+      "region": "core:region/toothridge"
+    },
+    {
+      "region": "core:region/wildridge"
+    },
+    {
+      "region": "core:region/windtrail"
+    }
+  ],
+  "closed": [
+    "autumn",
+    "winter"
+  ],
+  "opensDay": 12
+}

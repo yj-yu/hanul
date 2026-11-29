@@ -1,0 +1,45 @@
+{
+  "id": "core:region/crimsonpeak",
+  "names": {
+    "ko": "붉은봉",
+    "en": "Crimsonpeak"
+  },
+  "description": {
+    "ko": "새벽땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석·모피가 난다.",
+    "en": "Steep mountains of Saebyeokttang, the Dawnlands where no banner flies yet; it yields gems and furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 1760,
+    "y": 1191
+  },
+  "city": {
+    "names": {
+      "ko": "붉은봉",
+      "en": "Crimsonpeak"
+    },
+    "walls": 0
+  },
+  "food": 46,
+  "port": true,
+  "goods": [
+    "core:good/gems",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/farcape"
+    },
+    {
+      "region": "core:region/fogwilds"
+    },
+    {
+      "region": "core:region/wolfden"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea"
+    }
+  ]
+}

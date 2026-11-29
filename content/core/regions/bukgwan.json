@@ -8,11 +8,12 @@
     "ko": "천원의 변경 도시. 한뫼와 맞닿은 언덕 위에 성을 쌓고 긴 길의 통행세를 거둔다.",
     "en": "The frontier city of Cheonwon, walled on the hills facing Hanmoe and taxing the long road."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "hills",
   "position": {
-    "x": 300,
-    "y": 145
+    "x": 1000,
+    "y": 545
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 60,
+  "goods": [
+    "core:good/iron"
+  ],
   "neighbours": [
     {
       "region": "core:region/baeksugwan"

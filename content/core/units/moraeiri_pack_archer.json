@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/moraeiri_pack_archer",
+  "culture": "core:culture/moraeiri_pack",
+  "role": "archer",
+  "names": {
+    "ko": "밤눈 사수",
+    "en": "Nighteye Archers"
+  },
+  "description": {
+    "ko": "밤에도 과녁을 보는 이리 사수.",
+    "en": "Jackal archers who see their mark even at night."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "2",
+    "range": "7",
+    "ammo": 26,
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "head": "jackal_head",
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "recurve_bow"
+  },
+  "tags": [
+    "ranged",
+    "swift"
+  ]
+}

@@ -9,6 +9,7 @@
     "en": "Before the whole court, {other} has challenged {subject} to a duel."
   },
   "subject": "courtier",
+  "tone": "trouble",
   "weight": 8,
   "other": "rival",
   "options": [

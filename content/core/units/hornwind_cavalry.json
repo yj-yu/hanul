@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/hornwind_cavalry",
+  "culture": "core:culture/hornwind",
+  "role": "cavalry",
+  "names": {
+    "ko": "세뿔소 기수",
+    "en": "Threehorn Riders"
+  },
+  "description": {
+    "ko": "세뿔소를 탄 돌격대. 들이받으면 줄이 갈라진다.",
+    "en": "Riders on three-horned oxen whose charge splits any line."
+  },
+  "stats": {
+    "hp": 220,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.5",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 135,
+    "upkeep": 5,
+    "charge": 9
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "lance",
+    "mount": "steppe_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "elite"
+  ]
+}

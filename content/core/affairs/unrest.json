@@ -1,0 +1,55 @@
+{
+  "id": "core:affair/unrest",
+  "names": {
+    "ko": "반란의 기운",
+    "en": "Stirrings of Revolt"
+  },
+  "description": {
+    "ko": "고을에 격문이 나붙었다. 사람들이 밤에 모인다.",
+    "en": "Broadsheets on the walls; people gather at night."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 15,
+    "orderBelow": 25,
+    "cooldown": 48
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "모른 척한다",
+        "en": "Look away"
+      },
+      "effect": {
+        "order": -5
+      }
+    },
+    {
+      "names": {
+        "ko": "무력으로 누른다",
+        "en": "Crush it by force"
+      },
+      "effect": {
+        "chance": 70,
+        "order": 12,
+        "recruits": -20,
+        "weariness": 3,
+        "otherwise": {
+          "rebels": true
+        }
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "요구를 들어준다",
+        "en": "Grant their demands"
+      },
+      "effect": {
+        "silver": -100,
+        "order": 20
+      },
+      "ai": 2
+    }
+  ]
+}

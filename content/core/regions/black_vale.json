@@ -8,11 +8,12 @@
     "ko": "초원이 사막으로 바뀌는 검은 흙의 골짜기. 검은말부가 지킨다.",
     "en": "Valley of black earth where the steppe turns to desert, held by the Black Horse clan."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/jargai",
   "terrain": "steppe",
   "position": {
-    "x": 120,
-    "y": 115
+    "x": 820,
+    "y": 515
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 40,
+  "goods": [
+    "core:good/horses",
+    "core:good/salt"
+  ],
   "neighbours": [
     {
       "region": "core:region/bergenburg"

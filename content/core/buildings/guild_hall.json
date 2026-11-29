@@ -1,0 +1,26 @@
+{
+  "id": "core:building/guild_hall",
+  "names": {
+    "ko": "상단 회관",
+    "en": "Merchant Hall"
+  },
+  "description": {
+    "ko": "상단이 모여 값을 정하고 어음을 돌린다.",
+    "en": "Where the merchant houses meet, set prices and pass notes."
+  },
+  "cost": 260,
+  "days": 14,
+  "upgrades": "core:building/market",
+  "doctrine": "core:doctrine/commerce",
+  "development": 4,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 40
+    },
+    {
+      "stat": "silver",
+      "value": 2
+    }
+  ]
+}

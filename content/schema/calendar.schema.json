@@ -23,7 +23,18 @@
           "march": { "$ref": "#/$defs/fixed", "description": "Factor on march speed (default \"1\")." },
           "foodUse": { "$ref": "#/$defs/fixed", "description": "Days of food an army eats per day (default \"1\")." },
           "harvest": { "$ref": "#/$defs/fixed", "description": "Factor on the food a region regrows each day (default \"1\")." },
-          "tint": { "type": "string", "pattern": "^#[0-9a-f]{6}$", "description": "Map colour clients paint the season with; the simulation ignores it." }
+          "tint": { "type": "string", "pattern": "^#[0-9a-f]{6}$", "description": "Map colour clients paint the season with; the simulation ignores it." },
+          "weather": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Relative odds of each sky over a battle fought in this season (only the ratio matters). Without it battles are clear.",
+            "properties": {
+              "clear": { "type": "integer", "minimum": 0 },
+              "rain": { "type": "integer", "minimum": 0 },
+              "fog": { "type": "integer", "minimum": 0 },
+              "snow": { "type": "integer", "minimum": 0 }
+            }
+          }
         }
       }
     }

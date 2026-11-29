@@ -43,6 +43,7 @@ public sealed partial class CampaignAi
         IReadOnlyList<Army> armies = world.Armies;
         int guard = Guard(world);
         int capital = Capital(world);
+        Admiralty(world, commands);
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
@@ -129,6 +130,139 @@ public sealed partial class CampaignAi
         return commands;
     }
 
+    /// <summary>Silver a court keeps in hand before it pays navigators to chart the sea.</summary>
+    public const int ExploreReserve = 250;
+
+    /// <summary>
+    /// Every third day a court with silver to spare sends navigators over the known, open sea region that borders the
+    /// most unseen water and land (ties to the lower index).
+    /// </summary>
+    private void Navigators(CampaignWorld world, List<SimCommand> commands)
+    {
+        if (!world.HasSea || (world.Day + Faction) % 3 != 0 || world.Factions[Faction].Silver < ExploreReserve + CampaignWorld.ExploreCost)
+        {
+            return;
+        }
+
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.WorthExploring(Faction, r))
+            {
+                commands.Add(new ExploreCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = world.RegionData(r).Id });
+                return;
+            }
+        }
+    }
+
+    /// <summary>Silver a court keeps in hand beyond the price of a fleet before it raises one.</summary>
+    public const int FleetReserve = 400;
+
+    /// <summary>
+    /// Once a day, at war, a court with harbours keeps one fleet on station (two with four harbours or more) on the sea
+    /// off its own coast that borders the most enemy harbours and hostile fleets, raising it there when the treasury
+    /// and the shipyards allow; no field army is taken from the war on land.
+    /// </summary>
+    private void Admiralty(CampaignWorld world, List<SimCommand> commands)
+    {
+        if (!world.HasSea || world.Tick % CampaignWorld.TicksPerDay != CampaignWorld.TicksPerHour * (CourtHour + 1)
+            || world.Factions[Faction].Silver < CampaignWorld.FleetCost + FleetReserve || !world.AtWarWithAnyone(Faction))
+        {
+            return;
+        }
+
+        int ports = world.PortsHeld(Faction);
+        IReadOnlyList<Army> armies = world.Armies;
+        int stations = 0;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction == Faction && world.OnStation(army))
+            {
+                stations++;
+            }
+        }
+
+        if (ports == 0 || stations >= (ports >= 4 ? 2 : 1))
+        {
+            return;
+        }
+
+        int sea = -1;
+        int bestScore = 0;
+        for (int s = 0; s < world.RegionCount; s++)
+        {
+            if (!world.IsSea(s) || !world.CanRaiseFleet(Faction, s) || Stationed(world, s))
+            {
+                continue;
+            }
+
+            int score = 2 * EnemyHarbours(world, s);
+            foreach (int r in world.LinksOf(s))
+            {
+                if (world.IsSea(r))
+                {
+                    // An enemy harbour one sea further on still sends its fleets past.
+                    score += EnemyHarbours(world, r);
+                }
+            }
+
+            for (int i = 0; i < armies.Count; i++)
+            {
+                Army other = armies[i];
+                int zone = other.IsAlive && other.Faction >= 0 && world.AtWar(other.Faction, Faction) ? world.SeaZone(other) : -1;
+                if (zone == s)
+                {
+                    score += 3;
+                }
+                else if (zone >= 0 && world.LinksOf(s).Contains(zone))
+                {
+                    score += 1;
+                }
+            }
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                sea = s;
+            }
+        }
+
+        if (sea >= 0)
+        {
+            commands.Add(new RaiseFleetCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = world.RegionData(sea).Id });
+        }
+    }
+
+    private int EnemyHarbours(CampaignWorld world, int sea)
+    {
+        int count = 0;
+        foreach (int r in world.LinksOf(sea))
+        {
+            int owner = world.IsSea(r) ? -1 : world.Regions[r].Owner;
+            if (owner >= 0 && owner != Faction && world.AtWar(owner, Faction) && world.RegionData(r).Port)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private bool Stationed(CampaignWorld world, int sea)
+    {
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction == Faction && army.IsAlive && (army.Node == sea || (army.Path.Count > 0 && army.Path[^1] == sea)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Hour of the day at which the court sits.</summary>
     public const int CourtHour = 6;
 
@@ -145,8 +279,10 @@ public sealed partial class CampaignAi
         }
 
         HireBands(world, commands);
+        Navigators(world, commands);
         Missions(world, commands);
         Fiefs(world, commands);
+        Realm(world, commands);
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);
@@ -292,8 +428,9 @@ public sealed partial class CampaignAi
         for (int i = 0; i < missions.Count; i++)
         {
             Mission mission = missions[i];
-            if (mission.Faction != Faction || mission.State != MissionState.Open)
+            if (mission.Faction != Faction || mission.State != MissionState.Open || mission.Public)
             {
+                // Quests of the road are for the road; the court's generals have wars to fight.
                 continue;
             }
 
@@ -683,6 +820,8 @@ public sealed partial class CampaignAi
     {
         IReadOnlyList<Character> people = world.People;
         Character? drifter = null;
+        Character? best = null;
+        int bestScore = int.MinValue;
         for (int i = 0; i < people.Count; i++)
         {
             Character person = people[i];
@@ -695,7 +834,15 @@ public sealed partial class CampaignAi
 
             if (person.Faction == Faction && Grown(person))
             {
-                return person;
+                // A court weds for the children: the best blood for the next generation, with youth breaking ties.
+                int score = world.BloodScore(single, person) - world.AgeOf(person);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = person;
+                }
+
+                continue;
             }
 
             if (drifter is null && person.Post == CharacterPost.Drifter && person.Region >= 0 && world.Regions[person.Region].Owner == Faction
@@ -705,7 +852,7 @@ public sealed partial class CampaignAi
             }
         }
 
-        return drifter;
+        return best ?? drifter;
     }
 
     /// <summary>
@@ -818,8 +965,9 @@ public sealed partial class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
-            if (army.Faction != Faction || !army.IsAlive || army.Militia)
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || world.OnStation(army))
             {
+                // A fleet on station keeps the sea, not the capital.
                 continue;
             }
 
@@ -935,7 +1083,8 @@ public sealed partial class CampaignAi
         for (int r = 0; r < world.RegionCount; r++)
         {
             int owner = world.Regions[r].Owner;
-            bool matches = friendly ? owner == Faction : owner >= 0 && world.Hostile(owner, Faction);
+            bool unclaimed = world.HasSea && owner < 0 && !world.IsSea(r);
+            bool matches = friendly ? owner == Faction : (owner >= 0 && world.Hostile(owner, Faction)) || unclaimed;
             if (!matches || r == army.Node || !table.Reaches(r))
             {
                 continue;

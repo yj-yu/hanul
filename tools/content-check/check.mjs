@@ -23,6 +23,13 @@ const schemas = {
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
+  blood: readJson(path.join(schemaDir, "blood_trait.schema.json")),
+  building: readJson(path.join(schemaDir, "building.schema.json")),
+  doctrine: readJson(path.join(schemaDir, "doctrine.schema.json")),
+  edict: readJson(path.join(schemaDir, "edict.schema.json")),
+  affair: readJson(path.join(schemaDir, "affair.schema.json")),
+  focus: readJson(path.join(schemaDir, "focus.schema.json")),
+  quest: readJson(path.join(schemaDir, "quest.schema.json")),
 };
 
 const errors = [];
@@ -36,6 +43,9 @@ const items = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
+const bloods = new Map();
+const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
+const quests = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -109,12 +119,28 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (peoples.has(people.id)) errors.push(`${file}: duplicate people id ${people.id}`);
     peoples.set(people.id, { file, people });
   }
+  for (const [category, folder] of [["building", "buildings"], ["doctrine", "doctrines"], ["edict", "edicts"], ["affair", "affairs"], ["focus", "focuses"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (realm[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      realm[category].set(entry.id, { file, entry });
+    }
+  }
   for (const file of listJson(path.join(dir, "items"))) {
     const item = validateFile(file, schemas.item);
     if (!item) continue;
     checkId(file, item.id, ns, "item");
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
+  }
+  for (const file of listJson(path.join(dir, "bloodlines"))) {
+    const blood = validateFile(file, schemas.blood);
+    if (!blood) continue;
+    checkId(file, blood.id, ns, "blood");
+    if (bloods.has(blood.id)) errors.push(`${file}: duplicate blood trait id ${blood.id}`);
+    bloods.set(blood.id, { file, blood });
   }
   for (const file of listJson(path.join(dir, "events"))) {
     const courtEvent = validateFile(file, schemas.event);
@@ -123,6 +149,36 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
     events.set(courtEvent.id, { file, courtEvent });
   }
+  for (const file of listJson(path.join(dir, "quests"))) {
+    const quest = validateFile(file, schemas.quest);
+    if (!quest) continue;
+    checkId(file, quest.id, ns, "quest");
+    if (quests.has(quest.id)) errors.push(`${file}: duplicate quest id ${quest.id}`);
+    quests.set(quest.id, { file, quest });
+  }
+}
+
+// Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
+for (const [id, { file, quest }] of quests) {
+  if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
+  if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
+  if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
+  if (quest.kind !== "introduce" && (quest.ability || quest.minAbility !== undefined)) errors.push(`${file}: only an introduction asks for an ability (${id})`);
+  for (const next of quest.followUps ?? []) {
+    if (next.quest === id) errors.push(`${file}: quest ${id} follows itself`);
+    else if (!quests.has(next.quest)) errors.push(`${file}: quest ${id} follows unknown quest ${next.quest}`);
+  }
+  if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
+    errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
+  }
+}
+
+// Blood traits: an upgrade is a higher trait of the same group.
+for (const [id, { file, blood }] of bloods) {
+  if (!blood.upgrade) continue;
+  const higher = bloods.get(blood.upgrade);
+  if (!higher) errors.push(`${file}: ${id} upgrades to unknown ${blood.upgrade}`);
+  else if (higher.blood.group !== blood.group || (higher.blood.tier ?? 0) <= (blood.tier ?? 0)) errors.push(`${file}: ${id} must upgrade to a higher trait of its group`);
 }
 
 // Court events: a relation with "the other" needs the event to name one.
@@ -143,6 +199,43 @@ for (const [id, { file, item }] of items) {
   }
 }
 
+// Realm content: the cultures, doctrines, buildings and goods named exist; doctrine rows only look back.
+const known = (map, id, file, what) => { if (id && !map.has(id)) errors.push(`${file}: names unknown ${what} ${id}`); };
+for (const [, { file, entry }] of realm.building) {
+  known(cultures, entry.culture, file, "culture");
+  known(realm.doctrine, entry.doctrine, file, "doctrine");
+  known(realm.building, entry.upgrades, file, "building");
+  known(goods, entry.good, file, "good");
+  if (entry.wonder && !entry.seat) errors.push(`${file}: a great work stands in the seat`);
+}
+for (const [id, { file, entry }] of realm.doctrine) {
+  known(cultures, entry.culture, file, "culture");
+  for (const need of entry.requires ?? []) {
+    const before = realm.doctrine.get(need);
+    if (!before) errors.push(`${file}: doctrine ${id} requires unknown doctrine ${need}`);
+    else if (before.entry.tier >= entry.tier) errors.push(`${file}: doctrine ${id} requires ${need}, which is not on an earlier row`);
+  }
+}
+for (const [, { file, entry }] of realm.edict) {
+  known(cultures, entry.culture, file, "culture");
+  known(realm.doctrine, entry.doctrine, file, "doctrine");
+}
+for (const [, { file, entry }] of realm.focus) {
+  known(realm.doctrine, entry.doctrine, file, "doctrine");
+}
+for (const [, { file, entry }] of realm.affair) {
+  known(cultures, entry.trigger.culture, file, "culture");
+  known(realm.building, entry.trigger.building, file, "building");
+  known(goods, entry.trigger.good, file, "good");
+  if (entry.options.length > 4) errors.push(`${file}: an affair offers at most four answers`);
+  for (const option of entry.options) {
+    for (let e = option.effect; e; e = e.otherwise) {
+      known(realm.building, e.building, file, "building");
+      if ((e.chance ?? 100) < 100 && !e.otherwise) errors.push(`${file}: an answer that may fail says what happens otherwise`);
+    }
+  }
+}
+
 // Calendars: every season has an id of its own.
 for (const [id, { file, calendar }] of calendars) {
   const ids = calendar.seasons.map((s) => s.id);
@@ -151,6 +244,11 @@ for (const [id, { file, calendar }] of calendars) {
 
 // Cross-references: units point at existing cultures or peoples and cultures list existing units.
 for (const [id, { file, unit }] of units) {
+  // A unit only shoots when it carries ammunition; without it a long range turns into a melee reach across the field.
+  const ranged = (unit.tags ?? []).includes("ranged");
+  const ammo = unit.stats?.ammo ?? 0;
+  if (ranged && ammo <= 0) errors.push(`${file}: ranged unit ${id} has no ammo, so it would fight in melee at its range`);
+  if (!ranged && ammo > 0) errors.push(`${file}: unit ${id} carries ammo but is not tagged ranged`);
   if (!cultures.has(unit.culture) && !peoples.has(unit.culture)) errors.push(`${file}: unit ${id} references unknown culture or people ${unit.culture}`);
 }
 
@@ -249,7 +347,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

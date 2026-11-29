@@ -1,0 +1,47 @@
+{
+  "id": "core:region/rimeknoll",
+  "names": {
+    "ko": "얼음언덕",
+    "en": "Rimeknoll"
+  },
+  "description": {
+    "ko": "바르가 눈부족의 도읍. 서리땅 바르가 눈부족의 험한 산. 보석이 난다.",
+    "en": "Seat of the Barga Snow Clans. Steep mountains of the Barga Snow Clans in the Frostlands, yielding gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "mountain",
+  "position": {
+    "x": 484,
+    "y": 80
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "얼음언덕",
+      "en": "Rimeknoll"
+    },
+    "walls": 3
+  },
+  "food": 38,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/longnightfield",
+      "road": true
+    },
+    {
+      "region": "core:region/snowfireplace",
+      "road": true
+    },
+    {
+      "region": "core:region/urfield"
+    },
+    {
+      "region": "core:region/sea_rough_frost_sea"
+    }
+  ]
+}

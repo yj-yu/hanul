@@ -1,0 +1,46 @@
+{
+  "id": "core:region/canalmarket",
+  "names": {
+    "ko": "운하장터",
+    "en": "Canalmarket"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 정글. 상아가 난다.",
+    "en": "Jungle of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding ivory."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "jungle",
+  "position": {
+    "x": 1724,
+    "y": 617
+  },
+  "city": {
+    "names": {
+      "ko": "운하장터",
+      "en": "Canalmarket"
+    },
+    "walls": 1
+  },
+  "food": 64,
+  "port": true,
+  "goods": [
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/veinden",
+      "road": true
+    },
+    {
+      "region": "core:region/yukimarket",
+      "road": true
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_red_dawn_sea"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "서쪽 모래 위의 옛 요새. 맹서병이 길러지는 곳이다.",
     "en": "Old fortress on the western sands where the oath-soldiers are raised."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "desert",
   "position": {
-    "x": 70,
-    "y": 250
+    "x": 770,
+    "y": 650
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 3
   },
   "food": 50,
+  "goods": [
+    "core:good/salt",
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/mirzavan"

@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/introduce_talent",
+  "names": {
+    "ko": "재사 천거",
+    "en": "A talent for the court"
+  },
+  "text": {
+    "ko": "{court} 조정이 쓸 만한 재사를 찾습니다. {target}이라면 어디에 내놓아도 모자람이 없다 하니, 길벗으로 삼아 세자리 {region}까지 데려오십시오.",
+    "en": "{court} is looking for talent of any kind. {target} is said to be worth any court's while; bring them to the seat at {region} as your companion."
+  },
+  "kind": "introduce",
+  "weight": 4,
+  "days": 45,
+  "rewardSilver": 50,
+  "rewardFame": 6,
+  "merit": 10,
+  "minAbility": 55
+}

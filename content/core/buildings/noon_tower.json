@@ -1,0 +1,28 @@
+{
+  "id": "core:building/noon_tower",
+  "names": {
+    "ko": "정오의 금탑",
+    "en": "Noon Gold Tower"
+  },
+  "description": {
+    "ko": "그림자가 지지 않는 금빛 탑. 볕누리의 모든 길이 이곳에서 시작한다.",
+    "en": "A golden tower that casts no shadow at noon; every road of Byeotnuri begins here."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/byeotnuri",
+  "doctrine": "core:doctrine/byeotnuri_noon_mandate",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

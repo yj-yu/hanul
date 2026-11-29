@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/yeoubi_markets_infantry",
+  "culture": "core:culture/yeoubi_markets",
+  "role": "infantry",
+  "names": {
+    "ko": "그림자칼",
+    "en": "Shadow Blades"
+  },
+  "description": {
+    "ko": "환술로 흐릿해지는 여우 칼잡이. 화살이 덜 맞는다.",
+    "en": "Fox blades blurred by illusion; arrows find them less."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 14,
+    "defense": 5,
+    "speed": "1.9",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "dao"
+  },
+  "tags": [
+    "melee",
+    "elusive"
+  ]
+}

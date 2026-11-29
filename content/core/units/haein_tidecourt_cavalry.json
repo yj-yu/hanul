@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/haein_tidecourt_cavalry",
+  "culture": "core:culture/haein_tidecourt",
+  "role": "cavalry",
+  "names": {
+    "ko": "물말 기수",
+    "en": "Sea Steed Riders"
+  },
+  "description": {
+    "ko": "해마를 닮은 물말을 탄 해인 기병.",
+    "en": "Haein riders on sea steeds like great seahorses."
+  },
+  "stats": {
+    "hp": 195,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.6",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "harpoon",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "amphibious"
+  ]
+}

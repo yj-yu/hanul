@@ -5,7 +5,7 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>Words for the people system's enums, for the court screen and the chronicle, in the current language.</summary>
+/// <summary>Korean words for the people system's enums, for the court screen and the chronicle.</summary>
 public static class PeopleText
 {
     /// <summary>Korean name of a people's battle trait tag.</summary>
@@ -65,7 +65,20 @@ public static class PeopleText
         CharacterPost.Ruler => Loc.T("군주"),
         CharacterPost.Prisoner => Loc.T("포로"),
         CharacterPost.Captain => Loc.T("부대장"),
+        CharacterPost.Chief => Loc.T("두목"),
+        CharacterPost.Companion => Loc.T("길벗"),
         _ => post.ToString(),
+    };
+
+    /// <summary>Why a companion and their hero parted, as the chronicle says it.</summary>
+    public static string Parting(CompanionParting why) => why switch
+    {
+        CompanionParting.Dismissed => Loc.T("보냄"),
+        CompanionParting.Unpaid => Loc.T("급료가 밀림"),
+        CompanionParting.LeaderLost => Loc.T("주인을 잃음"),
+        CompanionParting.Restless => Loc.T("발길 따라"),
+        CompanionParting.Introduced => Loc.T("천거되어 입조"),
+        _ => why.ToString(),
     };
 
     public static string Trait(CharacterTrait trait) => trait switch
@@ -113,7 +126,30 @@ public static class PeopleText
     {
         MissionKind.HuntOutlaws => Loc.T("도적 토벌"),
         MissionKind.DriveOut => Loc.T("침입자 축출"),
+        MissionKind.Courier => Loc.T("심부름"),
+        MissionKind.Escort => Loc.T("호위"),
+        MissionKind.Introduce => Loc.T("천거"),
         _ => Loc.T("공략"),
+    };
+
+    /// <summary>Korean name of a companion's role in the company.</summary>
+    public static string Role(CompanionRole role) => role switch
+    {
+        CompanionRole.Blade => Loc.T("검객"),
+        CompanionRole.Counsel => Loc.T("책사"),
+        CompanionRole.Lieutenant => Loc.T("부장"),
+        CompanionRole.Steward => Loc.T("살림꾼"),
+        _ => Loc.T("이야기꾼"),
+    };
+
+    /// <summary>What a companion's role does for the hero, in a line.</summary>
+    public static string RoleRule(CompanionRole role) => role switch
+    {
+        CompanionRole.Blade => Loc.F("싸움에서 공격 +{0}%", CampaignWorld.BladeAttack),
+        CompanionRole.Counsel => Loc.F("{0}일마다 스트레스 -1", CampaignWorld.CounselDays),
+        CompanionRole.Lieutenant => Loc.F("싸움에서 방어 +{0}", CampaignWorld.LieutenantDefense),
+        CompanionRole.Steward => Loc.F("길벗마다 하루 급료 -{0}", CampaignWorld.StewardSaving),
+        _ => Loc.F("{0}일마다 명망 +1", CampaignWorld.BardDays),
     };
 
     public static string MissionStateName(MissionState state) => state switch
@@ -175,16 +211,13 @@ public static class PeopleText
         return $"{afterFinal}({afterVowel})";
     }
 
-    // The particle helpers return the word untouched in English, so one template call serves both languages:
-    // Loc.F("{0} {1} 얻었다", Subject(who), Object(what)) reads "{0} found {1}" through the English table.
+    public static string Object(string word) => word + Josa(word, "을", "를");
 
-    public static string Object(string word) => Loc.IsEnglish ? word : word + Josa(word, "을", "를");
+    public static string Subject(string word) => word + Josa(word, "이", "가");
 
-    public static string Subject(string word) => Loc.IsEnglish ? word : word + Josa(word, "이", "가");
+    public static string With(string word) => word + Josa(word, "과", "와");
 
-    public static string With(string word) => Loc.IsEnglish ? word : word + Josa(word, "과", "와");
-
-    public static string Topic(string word) => Loc.IsEnglish ? word : word + Josa(word, "은", "는");
+    public static string Topic(string word) => word + Josa(word, "은", "는");
 
     public static string StanceName(Stance stance) => stance switch
     {

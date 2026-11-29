@@ -1,0 +1,34 @@
+{
+  "id": "core:building/fortress",
+  "names": {
+    "ko": "산성",
+    "en": "Mountain Fortress"
+  },
+  "description": {
+    "ko": "골짜기를 끼고 쌓은 산성. 지키는 자의 땅.",
+    "en": "A fortress folded into the valley; the land of those who hold it."
+  },
+  "cost": 300,
+  "days": 18,
+  "upgrades": "core:building/walls",
+  "doctrine": "core:doctrine/fortification",
+  "terrain": [
+    "hills",
+    "mountain",
+    "forest"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

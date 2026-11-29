@@ -1,0 +1,115 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>The realm commands and words of a campaign run: works, doctrines, edicts, taxes, affairs and victory.</summary>
+public sealed partial class CampaignRun
+{
+    public void Build(int region, ContentId building) =>
+        _simulation.Submit(new BuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Building = building });
+
+    public void CancelBuild(int region) =>
+        _simulation.Submit(new CancelBuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
+
+    public void HurryBuild(int region) =>
+        _simulation.Submit(new HurryBuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
+
+    public void SetFocus(int region, ContentId? focus) =>
+        _simulation.Submit(new SetFocusCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Focus = focus });
+
+    public void Research(ContentId doctrine) =>
+        _simulation.Submit(new ResearchCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Doctrine = doctrine });
+
+    public void Edict(ContentId edict, bool enact) =>
+        _simulation.Submit(new EdictCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Edict = edict, Enact = enact });
+
+    public void RaiseArmy(int region) =>
+        _simulation.Submit(new RaiseArmyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
+
+    public void Tax(TaxLevel level) =>
+        _simulation.Submit(new TaxCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Level = level });
+
+    public void AnswerAffair(int affairId, int option) =>
+        _simulation.Submit(new AnswerAffairCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, AffairId = affairId, Option = option });
+
+    public static string VictoryName(VictoryKind kind) => kind switch
+    {
+        VictoryKind.Conquest => Loc.T("정복 승리"),
+        VictoryKind.Prosperity => Loc.T("번영 승리"),
+        VictoryKind.Heavenspire => Loc.T("천추 승리"),
+        _ => string.Empty,
+    };
+
+    public static string TaxName(TaxLevel tax) => tax switch
+    {
+        TaxLevel.Low => Loc.T("가벼운 세"),
+        TaxLevel.High => Loc.T("무거운 세"),
+        _ => Loc.T("보통 세"),
+    };
+
+    /// <summary>The player's realm in a few words for the top bar: the day's balance, average order and affairs waiting.</summary>
+    public string RealmChip()
+    {
+        int f = ViewFaction;
+        if (HeroMode || f < 0 || f >= World.Factions.Count || World.RegionsHeld(f) == 0)
+        {
+            return string.Empty;
+        }
+
+        FactionRealm realm = World.RealmOfFaction(f);
+        int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
+        int waiting = 0;
+        foreach (PendingAffair affair in World.PendingAffairs)
+        {
+            waiting += affair.Faction == f ? 1 : 0;
+        }
+
+        string sign = balance >= 0 ? "+" : string.Empty;
+        return Loc.F("하루 {0}{1} · 질서 {2}{3} (N)", sign, balance, World.AverageOrder(f), (waiting > 0 ? Loc.F(" · 나랏일 {0}", waiting) : string.Empty));
+    }
+
+    /// <summary>Realm events of other courts stay out of the chronicle; the player's own and the great ones stay in.</summary>
+    private bool QuietRealmEvent(CampaignEvent e)
+    {
+        bool mine = e.Faction == ViewFaction;
+        return e.Kind switch
+        {
+            CampaignEventKind.BuildingStarted or CampaignEventKind.BuildingHurried or CampaignEventKind.FocusSet or CampaignEventKind.TaxChanged or CampaignEventKind.AffairRaised or CampaignEventKind.EdictEnacted
+                or CampaignEventKind.EdictRevoked or CampaignEventKind.EdictLapsed or CampaignEventKind.RegionDeveloped => !mine,
+            CampaignEventKind.BuildingCompleted => !mine && !World.BuildingList[e.Value].Wonder,
+            CampaignEventKind.DoctrineLearned => !mine && !World.DoctrineList[e.Value].Apex,
+            CampaignEventKind.AffairAnswered or CampaignEventKind.WagesUnpaid or CampaignEventKind.ArmyRaised => !mine,
+            _ => false,
+        };
+    }
+
+    private string? DescribeRealm(CampaignEvent e, string when)
+    {
+        string where = RegionName(e.Region);
+        string court = FactionName(e.Faction);
+        return e.Kind switch
+        {
+            CampaignEventKind.BuildingStarted => Loc.F("{0} {1}에서 {2} 공사를 시작했다 (은 {3})", when, where, PeopleText.Subject(World.BuildingList[e.Value].Names.Local()), e.Amount),
+            CampaignEventKind.BuildingCompleted => World.BuildingList[e.Value].Wonder
+                ? Loc.F("{0} ★ {1} {2}에 대업 {3} 완성했다", when, PeopleText.Subject(court), where, PeopleText.Object(World.BuildingList[e.Value].Names.Local()))
+                : Loc.F("{0} {1}에 {2} 들어섰다", when, where, PeopleText.Subject(World.BuildingList[e.Value].Names.Local())),
+            CampaignEventKind.BuildingHurried => Loc.F("{0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다", when, e.Amount, where, PeopleText.Object(World.BuildingList[e.Value].Names.Local())),
+            CampaignEventKind.FocusSet => e.Value >= 0 ? Loc.F("{0} {1}의 방침을 {2} 정했다", when, where, PeopleText.Object(World.FocusList[e.Value].Names.Local())) : Loc.F("{0} {1}의 방침을 거두었다", when, where),
+            CampaignEventKind.RegionDeveloped => Loc.F("{0} {1}의 개발도가 {2}에 이르렀다", when, where, e.Value),
+            CampaignEventKind.DoctrineLearned => Loc.F("{0} {1} 교리 {2} 세웠다", when, PeopleText.Subject(court), PeopleText.Object(World.DoctrineList[e.Value].Names.Local())),
+            CampaignEventKind.EdictEnacted => Loc.F("{0} {1} {2} 반포했다", when, PeopleText.Subject(court), PeopleText.Object(World.EdictList[e.Value].Names.Local())),
+            CampaignEventKind.EdictRevoked => Loc.F("{0} {1} {2} 거두었다", when, PeopleText.Subject(court), PeopleText.Object(World.EdictList[e.Value].Names.Local())),
+            CampaignEventKind.EdictLapsed => Loc.F("{0} 곳간이 비어 {1} 멈췄다", when, PeopleText.Subject(World.EdictList[e.Value].Names.Local())),
+            CampaignEventKind.TaxChanged => Loc.F("{0} {1} {2} 정했다", when, PeopleText.Subject(court), PeopleText.Object(TaxName((TaxLevel)e.Value))),
+            CampaignEventKind.AffairRaised => Loc.F("{0} 나랏일: {1}의 「{2}」 (N 으로 답하기)", when, where, World.AffairList[e.Value].Names.Local()),
+            CampaignEventKind.AffairAnswered => Loc.F("{0} 「{1}」에 답했다: {2}{3}", when, World.AffairList[e.Value].Names.Local(), World.AffairList[e.Value].Options[e.Amount % 100].Names.Local(), (e.Amount >= 100 ? Loc.T(" · 뜻대로 되지 않았다") : string.Empty)),
+            CampaignEventKind.RebelsRose => Loc.F("{0} {1}에서 {2} 거스르는 반란이 일어났다 ({3}명)", when, where, PeopleText.Object(court), e.Amount),
+            CampaignEventKind.RegionDefected => Loc.F("{0} {1} {2} 버리고 {3}에 돌아섰다", when, PeopleText.Subject(where), PeopleText.Object(FactionName(e.Value)), court),
+            CampaignEventKind.ArmyRaised => Loc.F("{0} {1} {2}에서 새 군대를 일으켰다 ({3}명)", when, PeopleText.Subject(court), where, e.Amount),
+            CampaignEventKind.WagesUnpaid => Loc.F("{0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다", when, PeopleText.Subject(court), e.Amount),
+            CampaignEventKind.VictoryWon => Loc.F("{0} ★★ {1} {2}를 거두었다 ★★", when, PeopleText.Subject(court), VictoryName((VictoryKind)e.Value)),
+            _ => null,
+        };
+    }
+}

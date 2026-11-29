@@ -8,11 +8,12 @@
     "ko": "북쪽 길의 우물 마을. 지하 수로가 사막 아래로 물을 끌어오고, 초원으로 가는 상단이 여기서 물을 채운다.",
     "en": "Well town on the north road, fed by underground channels; caravans bound for the steppe fill their skins here."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "desert",
   "position": {
-    "x": 105,
-    "y": 185
+    "x": 805,
+    "y": 585
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 30,
+  "goods": [
+    "core:good/gems"
+  ],
   "neighbours": [
     {
       "region": "core:region/beltasar"

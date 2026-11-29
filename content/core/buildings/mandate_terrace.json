@@ -1,0 +1,28 @@
+{
+  "id": "core:building/mandate_terrace",
+  "names": {
+    "ko": "천명대",
+    "en": "Mandate Terrace"
+  },
+  "description": {
+    "ko": "하늘에 천명을 다시 묻는 아홉 층 단. 이것이 서면 천하가 고개를 든다.",
+    "en": "A nine-tiered terrace to ask Heaven's mandate anew; when it stands, all under heaven looks up."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/cheonwon",
+  "doctrine": "core:doctrine/cheonwon_orthodoxy",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 10
+    },
+    {
+      "stat": "learning",
+      "value": 4
+    }
+  ]
+}

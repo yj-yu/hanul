@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/haein_tidecourt_deep_court",
+  "names": {
+    "ko": "깊은 궁정",
+    "en": "The Deep Court"
+  },
+  "description": {
+    "ko": "바다 밑의 왕이 물 위의 왕을 정한다. 물빛 궁전을 세울 수 있다.",
+    "en": "The king beneath the sea chooses the king above it; the Palace of Sea-Light may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/haein_tidecourt",
+  "requires": [
+    "core:doctrine/haein_tidecourt_pearl_tribute",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

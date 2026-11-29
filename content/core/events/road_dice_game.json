@@ -1,0 +1,85 @@
+{
+  "id": "core:event/road_dice_game",
+  "names": {
+    "ko": "주막의 판",
+    "en": "The dice at the inn"
+  },
+  "text": {
+    "ko": "주막 뒷방에서 떠돌이들이 주사위 판을 벌였습니다. 은이 오가고 눈빛이 날카롭습니다.",
+    "en": "In the inn's back room drifters have a dice game going; silver changes hands and eyes are sharp. {subject} is invited."
+  },
+  "subject": "road",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "판에 끼어든다",
+        "en": "Sit in"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "wanderer": 3,
+        "brave": 1
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "속임수를 잡아낸다",
+        "en": "Catch the cheat"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "cautious": 2,
+        "stubborn": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "구경만 한다",
+        "en": "Only watch"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "pious": 2
+      }
+    }
+  ]
+}

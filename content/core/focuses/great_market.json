@@ -1,0 +1,22 @@
+{
+  "id": "core:focus/great_market",
+  "names": {
+    "ko": "대시장",
+    "en": "Great Market"
+  },
+  "description": {
+    "ko": "먼 곳의 상단까지 불러 모은다. 낯선 이들로 소란스럽다.",
+    "en": "Caravans from afar are drawn in; strangers make the streets loud."
+  },
+  "doctrine": "core:doctrine/commerce",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 40
+    },
+    {
+      "stat": "order",
+      "value": -4
+    }
+  ]
+}

@@ -8,7 +8,7 @@ namespace Hanul.Sim.Battle.Ai;
 /// Deterministic commander for one side. It reads the world at the start of a tick and emits ordinary
 /// commands for that tick, so the host that runs it (server, headless runner, single-player client) logs
 /// them like any player's input and replays stay exact. Behaviour is deliberately plain: squads attack
-/// the nearest enemy, the general follows the infantry line, fights what reaches it and blocks when hurt.
+/// the nearest enemy (riders swing round a pinned enemy's open side first), the general follows the infantry line, fights what reaches it and blocks when hurt.
 /// </summary>
 public sealed class BattleAi
 {
@@ -21,6 +21,21 @@ public sealed class BattleAi
     private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
     private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
     private const int SkillStaminaReserve = 10;
+    private static readonly Fix64 MeleeLockRadiusSquared = Fix64.FromInt(9);
+    private static readonly Fix64 HorseThreatSquared = Fix64.FromInt(15 * 15);
+    private static readonly Fix64 PinRadiusSquared = Fix64.FromInt(7 * 7);
+    private static readonly Fix64 FlankSearchSquared = Fix64.FromInt(70 * 70);
+    private static readonly Fix64 FlankStrikeSquared = Fix64.FromInt(16 * 16);
+    private static readonly Fix64 FlankBehind = Fix64.FromInt(4);
+    private static readonly Fix64 FlankClearance = Fix64.FromInt(6);
+    private static readonly Fix64 WingDriftSquared = Fix64.FromInt(9);
+    private static readonly Fix64 GarrisonSallySquared = Fix64.FromInt(12 * 12);
+    private static readonly Fix64 GarrisonInsideSquared = Fix64.FromInt(24 * 24);
+    private static readonly Fix64 DuelGuardFraction = Fix64.FromFraction(2, 5);
+    private static readonly Fix64 DuelFreshFraction = Fix64.FromFraction(3, 5);
+    private static readonly Fix64 SquareAlarmSquared = Fix64.FromInt(12 * 12);
+    private static readonly Fix64 SquareAllClearSquared = Fix64.FromInt(18 * 18);
+    private static readonly Fix64 SquareBusySquared = Fix64.FromInt(5 * 5);
     private const int SweepWorthwhileTargets = 3;
 
     /// <summary>Longest wait before a squad's first attack order, so the flanks do not all clash in the same second.</summary>
@@ -67,7 +82,35 @@ public sealed class BattleAi
                     _firstOrderTick[squad.Id] = firstOrderTick;
                 }
 
-                if (squad.Order != SquadOrderKind.Attack && tick >= firstOrderTick)
+                if (FormationOrder(world, squad, tick) is { } formation)
+                {
+                    commands.Add(formation);
+                }
+
+                if (tick < firstOrderTick)
+                {
+                    continue;
+                }
+
+                if (world.IsSiege && _side == 1 && !GarrisonEngages(world, squad))
+                {
+                    // The garrison keeps to its wall and gate until the enemy is through or over them.
+                    continue;
+                }
+
+                if (RamOrder(world, squad, tick) is { } ram)
+                {
+                    commands.Add(ram);
+                    continue;
+                }
+
+                if (FlankOrder(world, squad, tick) is { } flank)
+                {
+                    commands.Add(flank);
+                    continue;
+                }
+
+                if (squad.Order != SquadOrderKind.Attack || (squad.TargetSquadId >= 0 && !Flanking(world, squad)))
                 {
                     commands.Add(new SquadOrderCommand
                     {
@@ -94,8 +137,318 @@ public sealed class BattleAi
         return commands;
     }
 
+    /// <summary>
+    /// At a town wall the besiegers send one squad against the gate while the rest go over the wall on ladders: war
+    /// beasts or giants if they have any, otherwise their strongest foot. It marches on a point just inside the gate,
+    /// so its front stops at the shut leaves and hacks at them. Returns null for every other squad, or once the gate is down.
+    /// </summary>
+    private SimCommand? RamOrder(BattleWorld world, Squad squad, int tick)
+    {
+        if (!world.IsSiege || _side != 0 || !world.GateStands || RamSquad(world) != squad.Id)
+        {
+            return null;
+        }
+
+        FixVec2 inside = world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
+        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == inside)
+        {
+            return null;
+        }
+
+        return new SquadOrderCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            SquadId = squad.Id,
+            Order = SquadOrderKind.MoveTo,
+            TargetPosition = inside,
+        };
+    }
+
+    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad with the most men (lowest id on ties).</summary>
+    private int RamSquad(BattleWorld world)
+    {
+        int best = -1;
+        int bestScore = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != _side || squad.Alive == 0 || squad.State == SquadState.Routing)
+            {
+                continue;
+            }
+
+            UnitType unit = world.UnitTypeOf(squad);
+            if (unit.Stats.IsRanged)
+            {
+                continue;
+            }
+
+            bool ram = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
+            if ((unit.Traits & UnitTraits.Mounted) != 0 && !ram)
+            {
+                continue;
+            }
+
+            int score = squad.Alive + (ram ? 100000 : 0);
+            if (score > bestScore)
+            {
+                best = squad.Id;
+                bestScore = score;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Riders do not spend themselves on a shield wall's face. A mounted melee squad that is not yet locked in a fight
+    /// and has no enemy horse near looks for an enemy squad pinned by friendly foot, rides wide round its open side to a
+    /// point behind its line, and only then charges it, so the blow lands on its flank or back. Returns null when the
+    /// squad should fight as usual or already has the order it needs.
+    /// </summary>
+    private SimCommand? FlankOrder(BattleWorld world, Squad squad, int tick)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        // War beasts and giants are rams for the enemy's face, too slow to ride round anything.
+        if ((unit.Traits & UnitTraits.Mounted) == 0 || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0 || unit.Stats.IsRanged)
+        {
+            return null;
+        }
+
+        if (EnemyWithin(world, squad.Anchor, MeleeLockRadiusSquared) || EnemyHorseWithin(world, squad.Anchor))
+        {
+            return null;
+        }
+
+        Squad? pinned = PinnedEnemy(world, squad);
+        if (pinned is null)
+        {
+            return null;
+        }
+
+        FixVec2 facing = FixVec2.FromAngle(pinned.Facing);
+        FixVec2 from = squad.Anchor - pinned.Anchor;
+        Fix64 along = FixVec2.Dot(from, facing);
+        if (along < -FlankBehind || (along.Sign < 0 && from.LengthSquared <= FlankStrikeSquared))
+        {
+            if (squad.Order == SquadOrderKind.Attack && squad.TargetSquadId == pinned.Id)
+            {
+                return null;
+            }
+
+            return new SquadOrderCommand
+            {
+                Tick = tick,
+                PlayerId = _playerId,
+                Sequence = _sequence++,
+                SquadId = squad.Id,
+                Order = SquadOrderKind.Attack,
+                TargetSquadId = pinned.Id,
+            };
+        }
+
+        // Swing round the side the riders are already on, wide of the pinned squad's line.
+        FixVec2 right = new(-facing.Y, facing.X);
+        Fix64 across = FixVec2.Dot(from, right);
+        int halfWidth = (pinned.Width + 1) / 2;
+        Fix64 wide = Fix64.FromInt(halfWidth) + FlankClearance;
+        FixVec2 wing = pinned.Anchor + right * (across.Sign >= 0 ? wide : -wide) - facing * FlankBehind;
+        wing = new FixVec2(
+            Fix64.Clamp(wing.X, Fix64.One, Fix64.FromInt(world.FieldSize - 1)),
+            Fix64.Clamp(wing.Y, Fix64.One, Fix64.FromInt(world.FieldSize - 1)));
+        if (squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, wing) <= WingDriftSquared)
+        {
+            return null;
+        }
+
+        return new SquadOrderCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            SquadId = squad.Id,
+            Order = SquadOrderKind.MoveTo,
+            TargetPosition = wing,
+        };
+    }
+
+    /// <summary>
+    /// Foot that sees horsemen coming forms a square, which has no flank or rear and blunts the charge, and opens back
+    /// into a line once no rider is near. Shooters and riders keep their order.
+    /// </summary>
+    private SimCommand? FormationOrder(BattleWorld world, Squad squad, int tick)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        if ((unit.Traits & UnitTraits.Mounted) != 0 || unit.Stats.IsRanged)
+        {
+            return null;
+        }
+
+        FormationKind wanted = squad.Formation;
+        if (squad.Formation != FormationKind.Square && ChargingHorse(world, squad, SquareAlarmSquared) && !EnemyFootWithin(world, squad.Anchor, SquareBusySquared))
+        {
+            wanted = FormationKind.Square;
+        }
+        else if (squad.Formation == FormationKind.Square && !ChargingHorse(world, squad, SquareAllClearSquared))
+        {
+            wanted = FormationKind.Line;
+        }
+
+        if (wanted == squad.Formation)
+        {
+            return null;
+        }
+
+        return new SquadFormationCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            SquadId = squad.Id,
+            Formation = wanted,
+        };
+    }
+
+    /// <summary>An enemy mounted melee squad within the radius that is heading this way.</summary>
+    private bool ChargingHorse(BattleWorld world, Squad squad, Fix64 radiusSquared)
+    {
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side == _side || !enemy.IsFighting || enemy.Hidden)
+            {
+                continue;
+            }
+
+            UnitType unit = world.UnitTypeOf(enemy);
+            if ((unit.Traits & UnitTraits.Mounted) == 0 || unit.Stats.IsRanged)
+            {
+                continue;
+            }
+
+            FixVec2 towards = squad.Anchor - enemy.Anchor;
+            if (towards.LengthSquared <= radiusSquared && FixVec2.Dot(towards, FixVec2.FromAngle(enemy.Facing)).Sign > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool EnemyFootWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)
+    {
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side != _side && enemy.IsFighting && !enemy.Hidden && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) == 0
+                && FixVec2.DistanceSquared(enemy.Anchor, position) <= radiusSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a squad of the town's garrison leaves its post: archers hold the wall and shoot from it while the gate
+    /// stands; foot and horse go for enemies who are inside the town near them, or for any close enemy once the gate is down.
+    /// </summary>
+    private static bool GarrisonEngages(BattleWorld world, Squad squad)
+    {
+        if (world.UnitTypeOf(squad).Stats.IsRanged && world.GateStands)
+        {
+            return false;
+        }
+
+        foreach (Soldier soldier in world.Soldiers)
+        {
+            if (soldier.Side == squad.Side || !soldier.IsAlive)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(soldier.Position, squad.Anchor);
+            if ((world.InsideWalls(soldier.Position) && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True while the squad's explicit target is still a squad worth flanking; otherwise it goes back to the nearest enemy.</summary>
+    private static bool Flanking(BattleWorld world, Squad squad)
+    {
+        Squad target = world.Squads[squad.TargetSquadId];
+        return target.IsFighting;
+    }
+
+    /// <summary>The nearest enemy squad still fighting with a friendly foot squad on its face, within riding range.</summary>
+    private Squad? PinnedEnemy(BattleWorld world, Squad riders)
+    {
+        Squad? best = null;
+        Fix64 bestDistance = FlankSearchSquared;
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side == _side || !enemy.IsFighting || enemy.Hidden)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(enemy.Anchor, riders.Anchor);
+            if (d >= bestDistance)
+            {
+                continue;
+            }
+
+            bool pinned = false;
+            foreach (Squad friend in world.Squads)
+            {
+                if (friend.Side != _side || !friend.IsFighting || (world.UnitTypeOf(friend).Traits & UnitTraits.Mounted) != 0)
+                {
+                    continue;
+                }
+
+                if (FixVec2.DistanceSquared(friend.Anchor, enemy.Anchor) <= PinRadiusSquared)
+                {
+                    pinned = true;
+                    break;
+                }
+            }
+
+            if (pinned)
+            {
+                best = enemy;
+                bestDistance = d;
+            }
+        }
+
+        return best;
+    }
+
+    private bool EnemyHorseWithin(BattleWorld world, FixVec2 position)
+    {
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side != _side && enemy.IsFighting && !enemy.Hidden && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) != 0
+                && FixVec2.DistanceSquared(enemy.Anchor, position) <= HorseThreatSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private GeneralInputCommand GeneralInput(BattleWorld world, General general, int tick)
     {
+        if (general.InDuel)
+        {
+            return DuelInput(world, general, tick);
+        }
+
         // Stay a few tiles behind the biggest fighting squad's anchor.
         Squad? follow = null;
         foreach (Squad squad in world.Squads)
@@ -188,6 +541,10 @@ public sealed class BattleAi
         }
 
         buttons |= SkillButtons(world, general);
+        if (WorthChallenging(world, general))
+        {
+            buttons |= GeneralButtons.Duel;
+        }
 
         return new GeneralInputCommand
         {
@@ -199,6 +556,56 @@ public sealed class BattleAi
             Aim = aim,
             Buttons = buttons,
         };
+    }
+
+    /// <summary>In single combat: keep swinging, and raise the shield now and then once badly hurt.</summary>
+    private GeneralInputCommand DuelInput(BattleWorld world, General general, int tick)
+    {
+        General foe = world.Generals[general.DuelWith];
+        bool hurt = Fix64.FromInt(general.Hp) < Fix64.FromInt(general.Stats.Hp) * DuelGuardFraction;
+        GeneralButtons buttons = hurt && general.Stamina > Fix64.FromInt(20) && _random.NextInt(3) == 0
+            ? GeneralButtons.Block
+            : GeneralButtons.Attack;
+        return new GeneralInputCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            GeneralId = general.Id,
+            Aim = foe.Position - general.Position,
+            Buttons = buttons,
+        };
+    }
+
+    /// <summary>
+    /// A general calls out an enemy general in reach only when fresh and clearly the stronger: health times the damage
+    /// each lands on the other, with a margin of a tenth.
+    /// </summary>
+    private bool WorthChallenging(BattleWorld world, General general)
+    {
+        if (general.DuelCooldown > 0 || Fix64.FromInt(general.Hp) < Fix64.FromInt(general.Stats.Hp) * DuelFreshFraction)
+        {
+            return false;
+        }
+
+        Fix64 radiusSquared = BattleWorld.DuelChallengeRadius * BattleWorld.DuelChallengeRadius;
+        foreach (General foe in world.Generals)
+        {
+            if (foe.Side == _side || !foe.IsAlive || foe.InDuel || foe.DuelCooldown > 0
+                || FixVec2.DistanceSquared(foe.Position, general.Position) > radiusSquared)
+            {
+                continue;
+            }
+
+            long ours = (long)general.Hp * System.Math.Max(1, general.Stats.Attack - foe.Stats.Defense / 2);
+            long theirs = (long)foe.Hp * System.Math.Max(1, foe.Stats.Attack - general.Stats.Defense / 2);
+            if (ours * 10 >= theirs * 11)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Uses a culture skill as soon as it is ready, affordable and has something worth reaching.</summary>

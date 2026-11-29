@@ -1,0 +1,49 @@
+{
+  "id": "core:region/dawntower",
+  "names": {
+    "ko": "새벽탑",
+    "en": "Dawntower"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1779,
+    "y": 231
+  },
+  "city": {
+    "names": {
+      "ko": "새벽탑",
+      "en": "Dawntower"
+    },
+    "walls": 2
+  },
+  "food": 68,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchbough"
+    },
+    {
+      "region": "core:region/dawnbough"
+    },
+    {
+      "region": "core:region/dawnspring"
+    },
+    {
+      "region": "core:region/elbough"
+    },
+    {
+      "region": "core:region/greenwood"
+    },
+    {
+      "region": "core:region/pinebough"
+    }
+  ]
+}
