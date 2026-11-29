@@ -1,0 +1,44 @@
+{
+  "id": "core:activity/forge_blade",
+  "names": {
+    "ko": "칼 벼리기",
+    "en": "Forge a blade"
+  },
+  "text": {
+    "ko": "쇠를 달구고 접어 두드려 칼 한 자루를 벼린다.",
+    "en": "Heat, fold and hammer iron into a blade."
+  },
+  "venue": "smithy",
+  "hours": 12,
+  "cost": 15,
+  "requires": {
+    "skill": "core:skill/smithing",
+    "skillLevel": 3
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/iron_sword"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "쨍! 맑은 소리가 난다. 좋은 칼이다.",
+    "en": "It rings clear; a good blade."
+  },
+  "failureText": {
+    "ko": "담금질에 금이 갔다.",
+    "en": "It cracks in the quench."
+  },
+  "practice": 3
+}

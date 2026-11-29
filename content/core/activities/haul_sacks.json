@@ -1,0 +1,29 @@
+{
+  "id": "core:activity/haul_sacks",
+  "names": {
+    "ko": "짐꾼 일",
+    "en": "Haul sacks"
+  },
+  "text": {
+    "ko": "장터의 쌀가마와 소금섬을 져 나른다.",
+    "en": "Carry rice sacks and salt bales across the market."
+  },
+  "venue": "market",
+  "hours": 8,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 7
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "어깨는 쑤셔도 주머니는 묵직하다.",
+    "en": "Sore shoulders, heavier purse."
+  },
+  "encounterOdds": 10
+}

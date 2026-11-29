@@ -1,0 +1,31 @@
+{
+  "id": "core:activity/pray",
+  "names": {
+    "ko": "참배",
+    "en": "Pray"
+  },
+  "text": {
+    "ko": "향을 사르고 조용히 머리를 숙인다.",
+    "en": "Light incense and bow your head in silence."
+  },
+  "venue": "temple",
+  "hours": 2,
+  "cost": 1,
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -12,
+      "max": -7
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "successText": {
+    "ko": "마음이 고요해진다.",
+    "en": "Your mind grows still."
+  },
+  "encounterOdds": 15
+}

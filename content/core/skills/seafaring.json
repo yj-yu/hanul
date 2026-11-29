@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/seafaring",
+  "names": {
+    "ko": "뱃일",
+    "en": "Seafaring"
+  },
+  "text": {
+    "ko": "노와 돛, 물때. 나루와 항구의 일거리가 열린다.",
+    "en": "Oar, sail and tide; the work of ferries and harbours opens up."
+  },
+  "ability": "command"
+}

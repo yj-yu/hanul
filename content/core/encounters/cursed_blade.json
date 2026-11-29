@@ -1,0 +1,147 @@
+{
+  "id": "core:encounter/cursed_blade",
+  "names": {
+    "ko": "울음 우는 칼",
+    "en": "The weeping blade"
+  },
+  "venues": [
+    "smithy",
+    "market"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "대장간 구석에서 녹슨 칼 한 자루가 밤마다 운다고 한다. 대장장이는 공짜로라도 치워 달라 한다.",
+        "en": "In the smithy's corner lies a rusted blade that weeps at night, they say. The smith will pay you to take it."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "칼을 집어 든다",
+            "en": "Pick it up"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/iron_sword"
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "칼이 손에서 떤다. 그리고 조용해졌다. 주인을 찾은 것이다.",
+            "en": "It trembles in your hand, then falls silent. It has found its master."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "손이 얼어붙는 듯하다. 칼을 놓쳤다.",
+            "en": "Your hand goes cold; you drop it."
+          },
+          "failNext": "spirit"
+        },
+        {
+          "names": {
+            "ko": "무당을 부르자 한다",
+            "en": "Suggest calling a shaman"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/faith"
+            }
+          ],
+          "text": {
+            "ko": "굿판이 벌어졌다. 칼은 절에 맡겨졌다.",
+            "en": "A rite is held; the blade goes to a temple."
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "spirit",
+      "text": {
+        "ko": "칼에서 희미한 그림자가 일어선다. \"내 원수를 갚아 다오...\"",
+        "en": "A faint shadow rises from the blade. \"Avenge me...\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "약속한다",
+            "en": "Promise"
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/iron_sword"
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "그림자가 원수의 이름과 행방을 속삭이고 사라진다.",
+            "en": "It whispers a name and a place, then fades."
+          }
+        },
+        {
+          "names": {
+            "ko": "경을 외워 달랜다",
+            "en": "Chant a sutra to calm it"
+          },
+          "requires": {
+            "skill": "core:skill/faith",
+            "skillLevel": 2
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/faith"
+            }
+          ],
+          "text": {
+            "ko": "그림자가 고개를 숙이고 흩어졌다.",
+            "en": "The shadow bows its head and disperses."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/run_errands_gang",
+  "names": {
+    "ko": "왈패 심부름",
+    "en": "Run errands for a gang"
+  },
+  "text": {
+    "ko": "뒷골목 왈패 두목의 심부름을 한다.",
+    "en": "Run errands for the boss of a street gang."
+  },
+  "venue": "alley",
+  "hours": 6,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 14
+    },
+    {
+      "kind": "heat",
+      "amount": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/thievery"
+    }
+  ],
+  "successText": {
+    "ko": "두목이 어깨를 두드린다. \"쓸 만하군.\"",
+    "en": "The boss claps your shoulder. \"You'll do.\""
+  },
+  "encounterOdds": 25
+}

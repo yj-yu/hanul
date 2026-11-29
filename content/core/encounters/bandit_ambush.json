@@ -1,0 +1,143 @@
+{
+  "id": "core:encounter/bandit_ambush",
+  "names": {
+    "ko": "산적의 길막",
+    "en": "Bandits on the road"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "land": "wild"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "\"멈춰라! 이 길은 우리 길이다. 통행세를 내라!\" 산적 대여섯이 칼을 들고 나선다.",
+        "en": "\"Halt! This road is ours. Pay the toll!\" Five or six bandits step out, blades drawn."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "칼을 뽑는다",
+            "en": "Draw steel"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 30
+            }
+          ],
+          "text": {
+            "ko": "산적들이 혼비백산 달아났다. 놈들이 버린 짐에 은자가 있다.",
+            "en": "They flee in terror, dropping silver as they go."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30,
+              "max": -10
+            },
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "수가 너무 많았다. 짐을 빼앗겼다.",
+            "en": "Too many; they take your pack."
+          }
+        },
+        {
+          "names": {
+            "ko": "통행세를 낸다",
+            "en": "Pay the toll"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "두목에게 담판을 청한다",
+            "en": "Ask to parley with the chief"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "rumor"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "두목과 술을 나눴다. 산적들이 길과 소문을 일러 준다.",
+            "en": "You share wine with the chief; they tell you of roads and rumours."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -15
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "\"말이 많군!\" 짐을 털렸다.",
+            "en": "\"Too much talk!\" They rob you."
+          }
+        },
+        {
+          "names": {
+            "ko": "샛길로 달아난다",
+            "en": "Bolt down a side path"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "wisdom",
+            "skill": "core:skill/hunting"
+          },
+          "text": {
+            "ko": "따돌렸다.",
+            "en": "You lose them."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -5
+            }
+          ],
+          "failText": {
+            "ko": "붙잡혀 털렸다.",
+            "en": "Caught and robbed."
+          }
+        }
+      ]
+    }
+  ]
+}

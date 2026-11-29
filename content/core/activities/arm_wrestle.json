@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/arm_wrestle",
+  "names": {
+    "ko": "팔씨름 내기",
+    "en": "Arm-wrestling wager"
+  },
+  "text": {
+    "ko": "엽전 다섯 닢을 걸고 장정과 팔씨름을 한다.",
+    "en": "Wager five coins on an arm-wrestle with a burly drover."
+  },
+  "venue": "tavern",
+  "hours": 1,
+  "cost": 5,
+  "check": {
+    "difficulty": 45,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 16
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "상대의 팔이 상에 붙었다.",
+    "en": "His knuckles hit the table."
+  },
+  "failureText": {
+    "ko": "팔이 꺾이고 판돈도 날렸다.",
+    "en": "Your arm folds and the stake is gone."
+  },
+  "encounterOdds": 15
+}

@@ -1,0 +1,41 @@
+{
+  "id": "core:activity/forage",
+  "names": {
+    "ko": "약초 캐기",
+    "en": "Gather herbs"
+  },
+  "text": {
+    "ko": "산을 타며 약초를 캔다.",
+    "en": "Climb the slopes gathering herbs."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "check": {
+    "difficulty": 30,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 3,
+      "max": 9
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "망태가 그득하다.",
+    "en": "The basket is full."
+  },
+  "failureText": {
+    "ko": "독초만 잔뜩 캤다.",
+    "en": "Mostly poison weeds."
+  },
+  "practice": 2,
+  "encounterOdds": 20
+}

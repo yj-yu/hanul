@@ -1,0 +1,63 @@
+{
+  "id": "core:activity/sit_exam",
+  "names": {
+    "ko": "과거 응시",
+    "en": "Sit the examination"
+  },
+  "text": {
+    "ko": "고을 시험장에서 글재주를 겨룬다.",
+    "en": "Compete in letters at the examination hall."
+  },
+  "venue": "school",
+  "hours": 24,
+  "cost": 20,
+  "requires": {
+    "skill": "core:skill/letters",
+    "skillLevel": 6,
+    "minDevelopment": 4,
+    "buildings": [
+      "core:building/exam_hall",
+      "core:building/academy",
+      "core:building/great_library"
+    ]
+  },
+  "check": {
+    "difficulty": 70,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 15
+    },
+    {
+      "kind": "silver",
+      "amount": 60
+    },
+    {
+      "kind": "ability",
+      "amount": 2,
+      "ability": "wisdom"
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 15
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 10
+    }
+  ],
+  "successText": {
+    "ko": "장원이다! 방이 붙고 고을이 들썩인다.",
+    "en": "First place! The notice goes up and the town is in uproar."
+  },
+  "failureText": {
+    "ko": "낙방이다. 다음 시험을 기약한다.",
+    "en": "Failed. There will be another sitting."
+  },
+  "practice": 4
+}

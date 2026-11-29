@@ -1,0 +1,20 @@
+{
+  "id": "core:venture/tea_house",
+  "names": {
+    "ko": "찻집",
+    "en": "Tea house"
+  },
+  "text": {
+    "ko": "풍류객이 모이는 찻집. 시와 노래가 오가고 손님이 끊이지 않는다.",
+    "en": "A tea house where the cultured gather; verse and song go round and guests keep coming."
+  },
+  "cost": 130,
+  "requires": {
+    "minDevelopment": 3
+  },
+  "income": 2,
+  "maxLevel": 3,
+  "perDevelopment": 1,
+  "fame": 2,
+  "skill": "core:skill/performance"
+}

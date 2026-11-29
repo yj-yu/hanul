@@ -1,0 +1,48 @@
+{
+  "id": "core:interaction/ask_loan",
+  "names": {
+    "ko": "돈 빌리기",
+    "en": "Ask for a loan"
+  },
+  "text": {
+    "ko": "{other}에게 은자 서른 냥을 빌려 달라 한다.",
+    "en": "Ask {other} to lend you thirty silver."
+  },
+  "cooldownDays": 30,
+  "minRelation": 30,
+  "ability": "charm",
+  "against": "governance",
+  "bonus": 20,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 30
+    },
+    {
+      "kind": "other_silver",
+      "amount": -30
+    },
+    {
+      "kind": "relation",
+      "amount": -4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "두말없이 전대를 푼다.",
+    "en": "Without a word they open their purse."
+  },
+  "failureText": {
+    "ko": "\"요즘은 나도 어렵네.\"",
+    "en": "\"Times are hard for me too.\""
+  },
+  "traits": {
+    "kind": 15,
+    "greedy": -20
+  }
+}

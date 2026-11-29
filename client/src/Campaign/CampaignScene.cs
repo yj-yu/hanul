@@ -73,6 +73,10 @@ public partial class CampaignScene : Node2D
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
+    private TownPanel? _town;
+    private EncounterDialog? _encounterCard;
+    private int _encounterPaused;
+    private int _openTown = -1;
     private int _openRealm = -1;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
@@ -215,6 +219,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--court=", StringComparison.Ordinal))
             {
                 _openCourt = arg["--court=".Length..];
+            }
+            else if (arg.StartsWith("--town=", StringComparison.Ordinal))
+            {
+                _openTown = int.Parse(arg["--town=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
             {
@@ -395,6 +403,21 @@ public partial class CampaignScene : Node2D
         }
 
         _realm?.Refresh();
+        if (_openTown >= 0 && _town is not null && _run.HeroMode)
+        {
+            // Screenshot tooling: open the town screen on a page (0 deeds .. 4 skills) without a keypress.
+            _town.Open(_run, _openTown);
+            _openTown = -1;
+        }
+
+        if (_encounterCard is not null && _encounterCard.Watch(_run) && _run.Speed > 0)
+        {
+            // A scene of the town life waits for an answer: the map stands still until the card closes.
+            _encounterPaused = _run.Speed;
+            _run.Speed = 0;
+        }
+
+        _town?.Refresh();
         QueueRedraw();
         _map?.QueueRedraw();
 
@@ -500,6 +523,16 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_encounterCard is { Visible: true } card && card.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_town is { Visible: true } town && town.HandleKey(key))
+        {
+            return;
+        }
+
         if (_court is { Visible: true } court && court.HandleKey(key, _selectedArmy, _hoverRegion))
         {
             return;
@@ -573,6 +606,17 @@ public partial class CampaignScene : Node2D
                 else
                 {
                     _run.Note("떠날 궁정이 없다");
+                }
+
+                break;
+            case Key.T when _run.HeroMode:
+                if (_town is not null)
+                {
+                    _court?.Close();
+                    _realm?.Close();
+                    _town.Open(_run);
+                    _encounterCard?.Recall(_run);
+                    GameAudio.Play("bookOpen", -8f, 100);
                 }
 
                 break;
@@ -1302,10 +1346,10 @@ public partial class CampaignScene : Node2D
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
         string hints = _run!.HeroMode
-            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말"
+            ? "T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말"
             : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
         string help = _run.HeroMode
-            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+            ? "T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
             : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
@@ -1329,6 +1373,19 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);
+        _town = new TownPanel();
+        layer.AddChild(_town);
+        _encounterCard = new EncounterDialog();
+        layer.AddChild(_encounterCard);
+        _encounterCard.Closed += () =>
+        {
+            if (_encounterPaused > 0 && _run!.Speed == 0)
+            {
+                _run.Speed = _encounterPaused;
+            }
+
+            _encounterPaused = 0;
+        };
     }
 
     private void UpdateHud()

@@ -1,0 +1,33 @@
+{
+  "id": "core:activity/copy_scrolls",
+  "names": {
+    "ko": "필사 일",
+    "en": "Copy scrolls"
+  },
+  "text": {
+    "ko": "서원에서 맡긴 책을 정갈하게 베껴 쓴다.",
+    "en": "Make fair copies of the academy's books."
+  },
+  "venue": "school",
+  "hours": 6,
+  "requires": {
+    "skill": "core:skill/letters",
+    "skillLevel": 2
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 6,
+      "max": 10
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/letters"
+    }
+  ],
+  "successText": {
+    "ko": "한 권을 다 베꼈다.",
+    "en": "A whole volume copied."
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "id": "core:encounter/merchant_offer",
+  "names": {
+    "ko": "수상한 거래",
+    "en": "A dubious deal"
+  },
+  "venues": [
+    "market",
+    "harbour"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "비단옷 입은 상인이 소매를 끈다. \"이 상자를 이웃 고을까지만 옮겨 주시오. 은자 오십 냥 드리리다. 안은 묻지 마시고.\"",
+        "en": "A merchant in silk tugs your sleeve. \"Carry this box to the next town. Fifty silver. Don't ask what's inside.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "받아들인다",
+            "en": "Accept"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 50
+            },
+            {
+              "kind": "heat",
+              "amount": 10
+            }
+          ],
+          "text": {
+            "ko": "상자는 묵직했고 상인은 약속을 지켰다. 다만 포졸들이 상인을 찾는다는 소문이 돈다.",
+            "en": "The box was heavy and the merchant paid. Word is the watch are looking for him."
+          }
+        },
+        {
+          "names": {
+            "ko": "상자를 열어 본다",
+            "en": "Open the box"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/thievery"
+          },
+          "text": {
+            "ko": "아편이다. 관아에 가져갈 수도, 팔아 치울 수도 있다.",
+            "en": "Opium. You could take it to the magistrate, or sell it."
+          },
+          "next": "opium",
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "상인이 눈치채고 상자를 낚아채 갔다.",
+            "en": "He notices and snatches it back."
+          }
+        },
+        {
+          "names": {
+            "ko": "거절한다",
+            "en": "Refuse"
+          }
+        }
+      ]
+    },
+    {
+      "id": "opium",
+      "text": {
+        "ko": "상자 안에 아편 덩이가 가득하다.",
+        "en": "The box is packed with cakes of opium."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "관아에 고한다",
+            "en": "Report it"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 6
+            },
+            {
+              "kind": "order",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": 15
+            }
+          ],
+          "text": {
+            "ko": "상인은 잡혀가고 포상금이 나왔다.",
+            "en": "The merchant is arrested and you are rewarded."
+          }
+        },
+        {
+          "names": {
+            "ko": "뒷골목에 판다",
+            "en": "Sell it in the back lanes"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 80,
+              "max": 120
+            },
+            {
+              "kind": "heat",
+              "amount": 25
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "text": {
+            "ko": "큰돈을 만졌다. 하지만 잠이 오지 않는다.",
+            "en": "Big money. But sleep won't come."
+          }
+        },
+        {
+          "names": {
+            "ko": "강물에 던진다",
+            "en": "Throw it in the river"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "아무도 모르는 선행이다.",
+            "en": "A good deed nobody will ever know of."
+          }
+        }
+      ]
+    }
+  ]
+}

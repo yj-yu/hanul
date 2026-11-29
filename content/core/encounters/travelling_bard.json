@@ -1,0 +1,97 @@
+{
+  "id": "core:encounter/travelling_bard",
+  "names": {
+    "ko": "떠돌이 소리꾼",
+    "en": "The wandering singer"
+  },
+  "venues": [
+    "tavern",
+    "market",
+    "road"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "북을 멘 소리꾼이 주막 마당에서 판소리 한 대목을 뽑는다. 구성진 가락에 사람들이 모여든다.",
+        "en": "A singer with a drum on his back belts out a stretch of pansori in the yard. A crowd gathers."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "추임새를 넣는다",
+            "en": "Shout encouragement"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "relation"
+            }
+          ],
+          "text": {
+            "ko": "\"얼씨구!\" 소리꾼이 신이 나서 한 대목 더 부른다.",
+            "en": "\"Eolssigu!\" He sings another passage, delighted."
+          }
+        },
+        {
+          "names": {
+            "ko": "함께 부른다",
+            "en": "Sing along"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/performance"
+            }
+          ],
+          "text": {
+            "ko": "소리꾼과 주거니 받거니. 구경꾼이 배로 늘었다.",
+            "en": "You trade verses with him; the crowd doubles."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "음이 엇나갔다. 웃음이 터진다.",
+            "en": "You're off-key; laughter breaks out."
+          }
+        },
+        {
+          "names": {
+            "ko": "내 이야기를 노래로 지어 달라 한다",
+            "en": "Ask for a song about you"
+          },
+          "cost": 15,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3,
+              "max": 6
+            }
+          ],
+          "text": {
+            "ko": "며칠 뒤, 장터마다 {hero}의 노래가 불렸다.",
+            "en": "Days later, every market is singing about {hero}."
+          }
+        }
+      ]
+    }
+  ]
+}

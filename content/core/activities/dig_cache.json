@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/dig_cache",
+  "names": {
+    "ko": "숨은 보물 찾기",
+    "en": "Dig for the cache"
+  },
+  "text": {
+    "ko": "소문의 표식을 따라 땅을 판다.",
+    "en": "Follow the rumoured marks and dig."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "requires": {
+    "cache": true
+  },
+  "check": {
+    "difficulty": 35,
+    "ability": "wisdom"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 120
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "cache",
+      "amount": -1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "cache",
+      "amount": -1
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "녹슨 궤짝에서 은자가 쏟아진다!",
+    "en": "Silver pours out of a rusted chest!"
+  },
+  "failureText": {
+    "ko": "이미 누군가 파 간 자리다.",
+    "en": "Someone has dug here before you."
+  },
+  "encounterOdds": 20
+}

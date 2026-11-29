@@ -1,0 +1,41 @@
+{
+  "id": "core:interaction/flatter",
+  "names": {
+    "ko": "치켜세우기",
+    "en": "Flatter"
+  },
+  "text": {
+    "ko": "{other}의 공을 한껏 추어올린다.",
+    "en": "Heap praise on {other}'s deeds."
+  },
+  "cooldownDays": 5,
+  "ability": "charm",
+  "against": "wisdom",
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 6,
+      "max": 10
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -6
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 흐뭇하게 웃는다.",
+    "en": "{other} smiles, pleased."
+  },
+  "failureText": {
+    "ko": "\"속 보이는 말이로군.\"",
+    "en": "\"I can see right through that.\""
+  },
+  "traits": {
+    "ambitious": 10,
+    "greedy": 5,
+    "cautious": -15,
+    "scholarly": -10
+  }
+}

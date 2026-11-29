@@ -1,0 +1,40 @@
+{
+  "id": "core:activity/read_stars",
+  "names": {
+    "ko": "별점 공부",
+    "en": "Study the stars"
+  },
+  "text": {
+    "ko": "늙은 점쟁이에게 괘와 별자리를 배운다.",
+    "en": "Learn hexagrams and stars from an old diviner."
+  },
+  "venue": "temple",
+  "hours": 6,
+  "cost": 4,
+  "check": {
+    "difficulty": 35,
+    "ability": "wisdom"
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/divination"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/divination"
+    }
+  ],
+  "successText": {
+    "ko": "하늘의 길이 조금 보인다.",
+    "en": "The paths of heaven grow a little clearer."
+  },
+  "failureText": {
+    "ko": "머리만 아프다.",
+    "en": "It only gives you a headache."
+  }
+}

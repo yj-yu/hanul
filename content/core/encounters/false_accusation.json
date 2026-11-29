@@ -1,0 +1,182 @@
+{
+  "id": "core:encounter/false_accusation",
+  "names": {
+    "ko": "억울한 누명",
+    "en": "A false charge"
+  },
+  "venues": [
+    "office",
+    "market"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "포졸들이 {hero}를 에워싼다. \"어젯밤 비단전 도둑이 너와 닮았다!\"",
+        "en": "The watch surround {hero}. \"Last night's silk-shop thief looked just like you!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "결백을 따진다",
+            "en": "Argue your innocence"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "알리바이를 대니 포졸들이 머쓱해한다.",
+            "en": "You give an alibi; the constables look sheepish."
+          },
+          "failEffects": [
+            {
+              "kind": "jail",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "말이 먹히지 않았다. 옥에 갇혔다.",
+            "en": "It doesn't work. Into the cells."
+          }
+        },
+        {
+          "names": {
+            "ko": "엽전을 찔러 준다",
+            "en": "Slip them coins"
+          },
+          "cost": 15,
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "\"사람을 잘못 봤구먼.\"",
+            "en": "\"Must've been someone else.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "진범을 잡아 오겠다 한다",
+            "en": "Promise to catch the real thief"
+          },
+          "next": "hunt"
+        },
+        {
+          "names": {
+            "ko": "도망친다",
+            "en": "Run"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": 15
+            }
+          ],
+          "text": {
+            "ko": "담을 넘어 달아났다. 이제 정말 쫓기는 몸이다.",
+            "en": "Over the wall and away. Now you really are wanted."
+          },
+          "failEffects": [
+            {
+              "kind": "jail",
+              "amount": 3
+            },
+            {
+              "kind": "heat",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "붙잡혔다.",
+            "en": "Caught."
+          }
+        }
+      ]
+    },
+    {
+      "id": "hunt",
+      "text": {
+        "ko": "이틀 말미를 얻었다. 비단전 주변을 뒤진다.",
+        "en": "You have two days. You search around the silk shop."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "발자국을 쫓는다",
+            "en": "Follow the tracks"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 5
+            },
+            {
+              "kind": "silver",
+              "amount": 15
+            }
+          ],
+          "text": {
+            "ko": "진범을 잡아 관아에 넘겼다. 수령이 직접 치하한다.",
+            "en": "You hand the real thief over. The magistrate thanks you himself."
+          },
+          "failEffects": [
+            {
+              "kind": "jail",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "허탕이다. 약속대로 옥에 갇혔다.",
+            "en": "Nothing. As agreed, you go to the cells."
+          }
+        },
+        {
+          "names": {
+            "ko": "뒷골목에 수소문한다",
+            "en": "Ask around the lanes"
+          },
+          "requires": {
+            "minHeat": 5
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "왈패들이 진범을 넘겨줬다. 빚 하나가 생겼다.",
+            "en": "The gang hands him over; now you owe them."
+          }
+        }
+      ]
+    }
+  ]
+}

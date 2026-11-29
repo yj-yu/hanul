@@ -19,7 +19,7 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(person);
         return person.IsAlive && person.Post == CharacterPost.Drifter && person.Faction < 0 && person.Army < 0 && person.Follows < 0 && person.HeldBy < 0
-            && person.Region >= 0 && person.Region < _regions.Length && person.IsAdultAt(Day, DaysPerYear);
+            && person.Region >= 0 && person.Region < _regions.Length && person.IsAdultAt(Day, DaysPerYear) && !IsJailed(person);
     }
 
     /// <summary>Ticks a lone rider needs from one region into a neighbouring one: by distance, the ground entered, the road and the season; a sea link is sailed at the fleet's pace.</summary>

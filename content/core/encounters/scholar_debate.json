@@ -1,0 +1,127 @@
+{
+  "id": "core:encounter/scholar_debate",
+  "names": {
+    "ko": "서원의 논쟁",
+    "en": "A debate at the academy"
+  },
+  "venues": [
+    "school"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "선비들이 \"백성이 먼저냐, 나라가 먼저냐\"를 두고 열띠게 다툰다. 누군가 {hero}에게 의견을 묻는다.",
+        "en": "Scholars argue hotly: does the people come first, or the state? One turns to {hero} for an opinion."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "백성이 근본이오",
+            "en": "The people are the root"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "젊은 선비들이 환호한다.",
+            "en": "The young scholars cheer."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "논리가 꼬였다.",
+            "en": "Your argument tangles."
+          }
+        },
+        {
+          "names": {
+            "ko": "나라가 서야 백성이 사오",
+            "en": "Without the state the people perish"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "늙은 학자들이 고개를 끄덕인다. 이 말이 관아에도 들어갔다.",
+            "en": "The old masters nod; word reaches the magistrate."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "반박당했다.",
+            "en": "You are refuted."
+          }
+        },
+        {
+          "names": {
+            "ko": "둘 다 틀렸다고 한다",
+            "en": "Say both are wrong"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            }
+          ],
+          "text": {
+            "ko": "좌중이 숙연해졌다. 이름이 서원에 남는다.",
+            "en": "The room falls silent. Your name stays at the academy."
+          },
+          "failEffects": [
+            {
+              "kind": "fame",
+              "amount": -1
+            }
+          ],
+          "failText": {
+            "ko": "비웃음만 샀다.",
+            "en": "You earn only sneers."
+          }
+        }
+      ]
+    }
+  ]
+}
