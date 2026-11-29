@@ -1,0 +1,45 @@
+{
+  "id": "core:region/wildcape",
+  "names": {
+    "ko": "거친곶",
+    "en": "Wildcape"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석·상아가 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields gems and ivory."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 663,
+    "y": 1433
+  },
+  "city": {
+    "names": {
+      "ko": "거친곶",
+      "en": "Wildcape"
+    },
+    "walls": 0
+  },
+  "food": 37,
+  "port": true,
+  "goods": [
+    "core:good/gems",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/brimstonewaste"
+    },
+    {
+      "region": "core:region/oldpeak"
+    },
+    {
+      "region": "core:region/sea_outer_ice_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

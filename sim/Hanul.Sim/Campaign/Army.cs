@@ -425,6 +425,72 @@ public enum CampaignEventKind
 
     /// <summary>A fief passed to kin (CharacterA the heir, CharacterB the late holder).</summary>
     FiefInherited,
+
+    /// <summary>CharacterA began a plot (Value the <see cref="People.SchemeKind"/>) against CharacterB, or court Amount for a network, or for region Amount.</summary>
+    SchemeStarted,
+
+    /// <summary>CharacterA's plot (Value the kind) against CharacterB worked; Amount the court or region where it applies.</summary>
+    SchemeSucceeded,
+
+    /// <summary>CharacterA's plot (Value the kind) came to nothing without being found out.</summary>
+    SchemeFailed,
+
+    /// <summary>CharacterA's plot (Value the kind) against CharacterB was found out.</summary>
+    SchemeExposed,
+
+    /// <summary>CharacterA was murdered; who did it is a secret.</summary>
+    Murdered,
+
+    /// <summary>The faction's spymaster (CharacterB) uncovered a secret (Value the <see cref="People.SecretKind"/>, Amount its id) of CharacterA.</summary>
+    SecretUncovered,
+
+    /// <summary>A secret of CharacterA (Value the kind, Amount what it was about) came out; CharacterB told it, or -1.</summary>
+    SecretExposed,
+
+    /// <summary>CharacterA called in a hook on CharacterB (Value the <see cref="People.HookDemand"/>).</summary>
+    HookUsed,
+
+    /// <summary>CharacterA's mind broke under stress (Value the affliction gained, 0 for none).</summary>
+    StressBreak,
+
+    /// <summary>CharacterA (or the faction, when -1) gained a claim (Value the <see cref="People.ClaimKind"/>) on the region, or on a seat.</summary>
+    ClaimGained,
+
+    /// <summary>The faction went to war against faction Value over its claim on the region (CharacterA the claimant, or -1 for the court's own).</summary>
+    ClaimPressed,
+
+    /// <summary>The faction took the region it claimed from faction Value and the war ended (CharacterA the claimant, or -1).</summary>
+    ClaimWon,
+
+    /// <summary>The faction made CharacterA its spymaster.</summary>
+    SpymasterAppointed,
+
+    /// <summary>A faction rose at court (CharacterA its leader, CharacterB its claimant; Value the <see cref="People.CourtFactionKind"/>).</summary>
+    FactionFormed,
+
+    /// <summary>A faction (Amount its id; CharacterA its leader, CharacterB its claimant, Value its kind) put its demand to the ruler.</summary>
+    FactionDemand,
+
+    /// <summary>The ruler (CharacterB) answered the faction led by CharacterA: Value 1 gave way, 0 refused; Amount the kind.</summary>
+    FactionAnswered,
+
+    /// <summary>The faction led by CharacterA rose against the ruler CharacterB: Value 1 it won, 0 it was broken; Amount the kind.</summary>
+    Revolt,
+
+    /// <summary>The house headed by CharacterA took a step (Amount the level) on legacy track Value.</summary>
+    LegacyUnlocked,
+
+    /// <summary>A court event (Value its index in <see cref="CampaignWorld.CourtEventDefs"/>, Amount the pending id) befell CharacterA, with CharacterB.</summary>
+    CourtEventFired,
+
+    /// <summary>CharacterA answered a court event with option Value (Amount the event's index).</summary>
+    CourtEventChosen,
+
+    /// <summary>CharacterA took to the hills at the region as chief of the outlaw band ArmyA, Amount men strong.</summary>
+    TurnedOutlaw,
+
+    /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
+    Pardoned,
 }
 
 /// <summary>Why a band's contract ended.</summary>

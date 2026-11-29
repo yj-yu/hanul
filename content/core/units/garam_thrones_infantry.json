@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/garam_thrones_infantry",
+  "culture": "core:culture/garam_thrones",
+  "role": "infantry",
+  "names": {
+    "ko": "비늘 근위",
+    "en": "Scale Guard"
+  },
+  "description": {
+    "ko": "늪과 여울에서 속도를 잃지 않는 비늘 전사.",
+    "en": "Scaled warriors who lose no pace in marsh and ford."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 6,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "khanda",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee",
+    "marsh_born"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "core:region/threehornplain",
+  "names": {
+    "ko": "세뿔벌",
+    "en": "Threehornplain"
+  },
+  "description": {
+    "ko": "볕땅 뿔바람 부족연맹의 강가의 들. 책이 난다.",
+    "en": "River meadows of the Hornwind Tribes in Byeotttang, the Sunlands, yielding books."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "river",
+  "position": {
+    "x": 370,
+    "y": 1202
+  },
+  "city": {
+    "names": {
+      "ko": "세뿔벌",
+      "en": "Threehornplain"
+    },
+    "walls": 2
+  },
+  "food": 94,
+  "goods": [
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dustwaterhole"
+    },
+    {
+      "region": "core:region/korekraal"
+    },
+    {
+      "region": "core:region/korewaterhole"
+    },
+    {
+      "region": "core:region/toothhollow"
+    },
+    {
+      "region": "core:region/wildridge"
+    },
+    {
+      "region": "core:region/windtrail"
+    }
+  ]
+}

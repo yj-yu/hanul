@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/solbaram_greatwood_spear",
+  "culture": "core:culture/solbaram_greatwood",
+  "role": "spear",
+  "names": {
+    "ko": "가시창",
+    "en": "Thorn Spears"
+  },
+  "description": {
+    "ko": "가시나무 창. 숲 엄폐 속에서 버틴다.",
+    "en": "Thornwood spears that hold in the cover of the wood."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "forest_born"
+  ]
+}

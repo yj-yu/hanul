@@ -1,0 +1,188 @@
+{
+  "id": "core:culture/byeotnuri",
+  "names": {
+    "ko": "볕누리 왕국",
+    "en": "Byeotnuri Sun Kingdom"
+  },
+  "adjective": {
+    "ko": "볕누리",
+    "en": "Byeotnuri"
+  },
+  "tagline": {
+    "ko": "해는 우리 왕의 가면에 먼저 뜬다.",
+    "en": "The sun rises first on our king's mask."
+  },
+  "palette": {
+    "base": "#D9A440",
+    "accent1": "#2E6B5A",
+    "accent2": "#A33A2A",
+    "dark": "#2B2015",
+    "light": "#FBF1D6"
+  },
+  "banner": "star",
+  "generalSprite": {
+    "body": "karamsar_mail",
+    "helmet": "spired_helm",
+    "weapon": "khanda",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "sun_mask",
+        "kind": "bind",
+        "names": {
+          "ko": "해가면의 위엄",
+          "en": "Majesty of the Sun Mask"
+        },
+        "description": {
+          "ko": "해가면의 위엄: 둘레 아군 부대가 마음을 굳혀 잠시 무너지지 않는다.",
+          "en": "Majesty of the Sun Mask: Nearby friendly squads steady and cannot break for a while."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 14,
+        "duration": 5
+      },
+      {
+        "id": "brass_glare",
+        "kind": "fog",
+        "names": {
+          "ko": "놋쇠 햇빛",
+          "en": "Brass Glare"
+        },
+        "description": {
+          "ko": "놋쇠 햇빛: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Brass Glare: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "chosen",
+  "ranks": [
+    {
+      "ko": "노래꾼",
+      "en": "Singer"
+    },
+    {
+      "ko": "금빛 창",
+      "en": "Gold Spear"
+    },
+    {
+      "ko": "가면지기",
+      "en": "Mask Bearer"
+    },
+    {
+      "ko": "해의 대신",
+      "en": "Minister of the Sun"
+    },
+    {
+      "ko": "해가면 대장",
+      "en": "Marshal of the Sun Mask"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "아",
+        "말",
+        "카",
+        "도",
+        "냐",
+        "루",
+        "세",
+        "부",
+        "타",
+        "이",
+        "온",
+        "베"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "금빛",
+        "해",
+        "놋쇠",
+        "긴풀",
+        "카도",
+        "말루",
+        "세부",
+        "붉은"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "들",
+        "궁",
+        "나무",
+        "샘",
+        "탑"
+      ]
+    },
+    "family": {
+      "parts": [
+        "금가면",
+        "해노래",
+        "놋쇠",
+        "긴풀",
+        "사자갈기",
+        "붉은흙"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/byeotnuri_infantry",
+    "core:unit/byeotnuri_spear",
+    "core:unit/byeotnuri_archer",
+    "core:unit/byeotnuri_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "talking drum",
+      "kora harp",
+      "brass horn",
+      "call and response"
+    ],
+    "meter": "bright 12/8",
+    "mood": {
+      "ko": "해를 부르는 노래와 북",
+      "en": "Songs and drums that call up the sun"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "붉은 흙벽",
+      "en": "Red earth walls"
+    },
+    "roofs": {
+      "ko": "둥근 초가 지붕과 놋쇠 꼭대기",
+      "en": "Round thatch topped with brass"
+    },
+    "landmark": {
+      "ko": "해의 놋쇠 거상",
+      "en": "The brass colossus of the sun"
+    },
+    "layout": {
+      "ko": "왕궁을 둘러싼 원형 마을",
+      "en": "Ring villages around the palace"
+    }
+  }
+}

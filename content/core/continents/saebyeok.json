@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/saebyeok",
+  "names": {
+    "ko": "새벽땅",
+    "en": "Saebyeokttang, the Dawnlands"
+  },
+  "description": {
+    "ko": "새벽바다 건너 동쪽, 남북으로 긴 두 땅. 안개 산맥과 큰숲과 고원 호수, 옛탑이 가장 많은 곳.",
+    "en": "East across the Dawn Sea, two long lands: mist mountains, the great forest and highland lakes, where the old towers stand thickest."
+  }
+}

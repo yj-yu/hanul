@@ -1,0 +1,186 @@
+{
+  "id": "core:culture/garam_thrones",
+  "names": {
+    "ko": "가람 강왕좌",
+    "en": "Garam River Thrones"
+  },
+  "adjective": {
+    "ko": "강왕좌",
+    "en": "River Throne"
+  },
+  "tagline": {
+    "ko": "강은 서두르지 않는다. 그래도 바다에 닿는다.",
+    "en": "The river never hurries, and still it reaches the sea."
+  },
+  "palette": {
+    "base": "#4F7A55",
+    "accent1": "#C9B36B",
+    "accent2": "#2E5A73",
+    "dark": "#1C2A22",
+    "light": "#E9EFE3"
+  },
+  "banner": "lotus",
+  "generalSprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "khanda",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "marsh_patience",
+        "kind": "bind",
+        "names": {
+          "ko": "늪의 인내",
+          "en": "Patience of the Marsh"
+        },
+        "description": {
+          "ko": "늪의 인내: 둘레 아군 부대가 마음을 굳혀 잠시 무너지지 않는다.",
+          "en": "Patience of the Marsh: Nearby friendly squads steady and cannot break for a while."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 14,
+        "duration": 5
+      },
+      {
+        "id": "river_mist",
+        "kind": "fog",
+        "names": {
+          "ko": "강안개",
+          "en": "River Mist"
+        },
+        "description": {
+          "ko": "강안개: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "River Mist: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "elective",
+  "ranks": [
+    {
+      "ko": "늪지기",
+      "en": "Marsh Warden"
+    },
+    {
+      "ko": "뱃사공",
+      "en": "Boatman"
+    },
+    {
+      "ko": "강장",
+      "en": "River Lord"
+    },
+    {
+      "ko": "왕좌지기",
+      "en": "Throne Keeper"
+    },
+    {
+      "ko": "큰 강의 왕",
+      "en": "King of the Great River"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "사",
+        "로",
+        "구",
+        "마",
+        "타",
+        "느",
+        "하",
+        "에",
+        "무",
+        "오",
+        "라",
+        "키"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "가람",
+        "푸른",
+        "늪",
+        "갈대",
+        "사로",
+        "큰물",
+        "독"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "나루",
+        "못",
+        "섬",
+        "왕좌",
+        "둑"
+      ]
+    },
+    "family": {
+      "parts": [
+        "긴꼬리",
+        "푸른비늘",
+        "늪눈",
+        "강돌",
+        "독이빨",
+        "느린물"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/garam_thrones_infantry",
+    "core:unit/garam_thrones_spear",
+    "core:unit/garam_thrones_archer",
+    "core:unit/garam_thrones_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "water drum",
+      "reed flute",
+      "low hum"
+    ],
+    "meter": "slow 7/8 like a current",
+    "mood": {
+      "ko": "느린 물결 같은 낮은 흥얼거림",
+      "en": "A low hum like a slow current"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "말뚝 위의 갈대벽",
+      "en": "Reed walls on stilts"
+    },
+    "roofs": {
+      "ko": "두꺼운 갈대 지붕",
+      "en": "Deep reed roofs"
+    },
+    "landmark": {
+      "ko": "강 한가운데의 왕좌석",
+      "en": "The throne stone in mid-river"
+    },
+    "layout": {
+      "ko": "물길로 이어진 섬 마을",
+      "en": "Island villages joined by channels"
+    }
+  }
+}

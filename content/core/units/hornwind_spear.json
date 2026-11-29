@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hornwind_spear",
+  "culture": "core:culture/hornwind",
+  "role": "spear",
+  "names": {
+    "ko": "소뿔 창벽",
+    "en": "Ox-Horn Spears"
+  },
+  "description": {
+    "ko": "세뿔소의 돌진을 막던 긴 창.",
+    "en": "Long spears once used to turn the three-horned oxen."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "long_spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

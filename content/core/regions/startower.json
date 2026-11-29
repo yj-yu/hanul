@@ -1,0 +1,46 @@
+{
+  "id": "core:region/startower",
+  "names": {
+    "ko": "별탑",
+    "en": "Startower"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 차가 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1603,
+    "y": 941
+  },
+  "city": {
+    "names": {
+      "ko": "별탑",
+      "en": "Startower"
+    },
+    "walls": 1
+  },
+  "food": 67,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/lakelake"
+    },
+    {
+      "region": "core:region/lanterncity"
+    },
+    {
+      "region": "core:region/lanterntower"
+    },
+    {
+      "region": "core:region/starlake"
+    }
+  ]
+}

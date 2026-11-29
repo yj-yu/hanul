@@ -1,0 +1,38 @@
+{
+  "id": "core:region/redisle",
+  "names": {
+    "ko": "붉은섬",
+    "en": "Redisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 두억 불섬 족장회의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding iron."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "mountain",
+  "position": {
+    "x": 1401,
+    "y": 724
+  },
+  "city": {
+    "names": {
+      "ko": "붉은섬",
+      "en": "Redisle"
+    },
+    "walls": 1
+  },
+  "food": 33,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashpeak"
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea_2"
+    }
+  ]
+}

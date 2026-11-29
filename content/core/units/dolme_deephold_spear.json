@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/dolme_deephold_spear",
+  "culture": "core:culture/dolme_deephold",
+  "role": "spear",
+  "names": {
+    "ko": "깊은홀 창벽",
+    "en": "Deephold Pike Wall"
+  },
+  "description": {
+    "ko": "바위처럼 버티는 긴 창의 벽.",
+    "en": "A wall of pikes that stands like bedrock."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 8,
+    "speed": "1.3",
+    "range": "1.6",
+    "morale": 66,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "pike"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "stone_footed"
+  ]
+}

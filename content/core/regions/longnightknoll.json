@@ -1,0 +1,45 @@
+{
+  "id": "core:region/longnightknoll",
+  "names": {
+    "ko": "긴밤언덕",
+    "en": "Longnightknoll"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 깊은 숲. 목재·상아가 난다.",
+    "en": "Deep forest of the Barga Snow Clans in the Frostlands, yielding timber and ivory."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "forest",
+  "position": {
+    "x": 586,
+    "y": 193
+  },
+  "city": {
+    "names": {
+      "ko": "긴밤언덕",
+      "en": "Longnightknoll"
+    },
+    "walls": 1
+  },
+  "food": 69,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/icehall"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/snowknoll"
+    },
+    {
+      "region": "core:region/sea_southern_frost_sea"
+    }
+  ]
+}

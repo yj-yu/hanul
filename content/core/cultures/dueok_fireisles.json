@@ -1,0 +1,184 @@
+{
+  "id": "core:culture/dueok_fireisles",
+  "names": {
+    "ko": "두억 불섬 족장회",
+    "en": "Dueok Fire-Isle Chieftains"
+  },
+  "adjective": {
+    "ko": "불섬",
+    "en": "Fire-Isle"
+  },
+  "tagline": {
+    "ko": "한번 한 내기는 화산이 터져도 지킨다.",
+    "en": "A wager made is kept, though the volcano burst."
+  },
+  "palette": {
+    "base": "#A8432E",
+    "accent1": "#E3B04A",
+    "accent2": "#3A2A22",
+    "dark": "#20140F",
+    "light": "#F6E6D6"
+  },
+  "banner": "mountain",
+  "generalSprite": {
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "great_club",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "volcano_roar",
+        "kind": "terror",
+        "names": {
+          "ko": "화산의 함성",
+          "en": "Roar of the Volcano"
+        },
+        "description": {
+          "ko": "화산의 함성: 둘레 적 부대의 사기가 꺾인다.",
+          "en": "Roar of the Volcano: Nearby enemy squads lose heart."
+        },
+        "cooldown": 40,
+        "stamina": 35,
+        "radius": "7",
+        "power": 12
+      },
+      {
+        "id": "wrestlers_sweep",
+        "kind": "sweep",
+        "names": {
+          "ko": "씨름 메치기",
+          "en": "Wrestler's Throw"
+        },
+        "description": {
+          "ko": "씨름 메치기: 장군 둘레의 모든 것을 후려친다.",
+          "en": "Wrestler's Throw: Everything around the general is struck."
+        },
+        "cooldown": 30,
+        "stamina": 35,
+        "radius": "3",
+        "power": 68
+      }
+    ]
+  },
+  "succession": "strongest",
+  "ranks": [
+    {
+      "ko": "씨름꾼",
+      "en": "Wrestler"
+    },
+    {
+      "ko": "술동무",
+      "en": "Drinking Mate"
+    },
+    {
+      "ko": "뿔장",
+      "en": "Horn Chief"
+    },
+    {
+      "ko": "불섬 족장",
+      "en": "Fire-Isle Chief"
+    },
+    {
+      "ko": "화산의 큰 뿔",
+      "en": "Great Horn of the Volcano"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "두",
+        "억",
+        "쇠",
+        "몽",
+        "거",
+        "부",
+        "칠",
+        "돌",
+        "만",
+        "범",
+        "판",
+        "울"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "불",
+        "재",
+        "붉은",
+        "뿔",
+        "쇳물",
+        "검은",
+        "화산"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "섬",
+        "봉",
+        "터",
+        "굴",
+        "만"
+      ]
+    },
+    "family": {
+      "parts": [
+        "붉은뿔",
+        "불주먹",
+        "술독",
+        "화산재",
+        "큰씨름",
+        "쇠뿔"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/dueok_fireisles_infantry",
+    "core:unit/dueok_fireisles_spear",
+    "core:unit/dueok_fireisles_archer",
+    "core:unit/dueok_fireisles_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "log drum",
+      "conch",
+      "chant"
+    ],
+    "meter": "stomping 4/4",
+    "mood": {
+      "ko": "발 구르는 씨름판 장단",
+      "en": "Stomping rhythms of the wrestling ring"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "검은 용암돌 담",
+      "en": "Black lava-stone walls"
+    },
+    "roofs": {
+      "ko": "야자잎 지붕",
+      "en": "Palm-leaf roofs"
+    },
+    "landmark": {
+      "ko": "화산 아래의 씨름판",
+      "en": "The wrestling ring below the volcano"
+    },
+    "layout": {
+      "ko": "씨름판을 둘러싼 족장 마을",
+      "en": "Chiefs' villages round the ring"
+    }
+  }
+}

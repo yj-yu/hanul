@@ -8,11 +8,12 @@
     "ko": "북쪽 끝의 눈 덮인 곶. 어부와 유배된 검객이 사는 거친 땅이다.",
     "en": "Snow-covered cape at the northern tip, a hard land of fishermen and exiled swordsmen."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",
   "terrain": "coast",
   "position": {
-    "x": 490,
-    "y": 70
+    "x": 1190,
+    "y": 470
   },
   "city": {
     "names": {
@@ -22,9 +23,19 @@
     "walls": 1
   },
   "food": 40,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
   "neighbours": [
     {
       "region": "core:region/asashima"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_misty_dawn_sea"
     }
   ]
 }

@@ -1,0 +1,51 @@
+{
+  "id": "core:region/anvilmine",
+  "names": {
+    "ko": "모루갱",
+    "en": "Anvilmine"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Dolme Deephold in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "mountain",
+  "position": {
+    "x": 332,
+    "y": 148
+  },
+  "city": {
+    "names": {
+      "ko": "모루갱",
+      "en": "Anvilmine"
+    },
+    "walls": 1
+  },
+  "food": 38,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/dummine",
+      "road": true
+    },
+    {
+      "region": "core:region/irondelve"
+    },
+    {
+      "region": "core:region/reindeerbarrow",
+      "road": true
+    },
+    {
+      "region": "core:region/skabay"
+    }
+  ],
+  "peoples": [
+    "core:people/dolme"
+  ]
+}

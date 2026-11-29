@@ -8,11 +8,12 @@
     "ko": "북쪽 강의 물푸레나무 여울. 왕의 숲과 사냥터가 있다.",
     "en": "Ash-tree ford on the northern river, with the king's forest and hunting grounds."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "river",
   "position": {
-    "x": 45,
-    "y": 70
+    "x": 745,
+    "y": 470
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 70,
+  "goods": [
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/bergenburg"

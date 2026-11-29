@@ -13,6 +13,7 @@ internal static class WorldInvariants
 {
     public static void Check(CampaignWorld world, int day)
     {
+        CheckSea(world);
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
         var fiefs = new Dictionary<int, int>();
@@ -43,7 +44,7 @@ internal static class WorldInvariants
             {
                 Assert.True(person.Fief < world.RegionCount, $"{person.Name} holds a fief that is not on the map");
                 Assert.Equal(person.Faction, world.Regions[person.Fief].Owner);
-                Assert.True(person.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Child or CharacterPost.Ruler), $"{person.Name} holds a fief as {person.Post}");
+                Assert.True(person.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Child or CharacterPost.Ruler), $"{person.Name} holds a fief as {person.Post}");
                 Assert.False(fiefs.ContainsKey(person.Fief), $"two holders of region {person.Fief}");
                 fiefs[person.Fief] = person.Id;
                 Assert.Same(person, world.FiefHolderOf(person.Fief));
@@ -95,12 +96,25 @@ internal static class WorldInvariants
                     Assert.True(band.IsAlive && band.Free && !band.Outlaw, $"captain {person.Name} leads something other than a free band");
                     Assert.Equal(person.Id, band.General);
                     break;
+                case CharacterPost.Chief:
+                    Assert.True(person.Faction < 0 && person.HeldBy < 0 && person.Governs < 0 && person.Fief < 0, $"chief {person.Name} keeps ties to a court");
+                    Assert.True(person.IsAdultAt(day, world.DaysPerYear), $"chief {person.Name} is a child");
+                    Assert.True(person.Army >= 0, $"chief {person.Name} leads no band");
+                    Army gang = world.ArmyById(person.Army)!;
+                    Assert.True(gang.IsAlive && gang.Outlaw, $"chief {person.Name} leads something other than outlaws");
+                    Assert.Equal(person.Id, gang.General);
+                    break;
                 default:
                     Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
                     break;
             }
 
-            if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain))
+            if (person.Post is CharacterPost.Child)
+            {
+                // Children of the road have no court; the rest belong to one that exists.
+                Assert.True(person.Faction < world.Factions.Count, $"child {person.Name} belongs to a court that does not exist");
+            }
+            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
             {
                 Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
             }
@@ -203,7 +217,8 @@ internal static class WorldInvariants
             Assert.True(army.Employer < world.Factions.Count, $"army {army.Id} serves a court that does not exist");
             if (army.Outlaw)
             {
-                Assert.True(army.Faction < 0 && army.General < 0 && army.Employer < 0, $"outlaw band {army.Id} marches under a flag");
+                Assert.True(army.Faction < 0 && army.Employer < 0, $"outlaw band {army.Id} marches under a flag");
+                Assert.True(army.General < 0 || people[army.General].Post == CharacterPost.Chief, $"outlaw band {army.Id} is led by a {people[Math.Max(0, army.General)].Post}");
             }
 
             if (army.Employer >= 0)
@@ -280,6 +295,102 @@ internal static class WorldInvariants
                 Assert.True(worn.Add((item.Owner, def.Slot)), $"{owner.Name} wears two {def.Slot} items");
             }
         }
+
+        CheckIntrigue(world);
+    }
+
+    /// <summary>Plots, secrets, hooks, claims and factions only ever concern the living and agree with each other.</summary>
+    private static void CheckIntrigue(CampaignWorld world)
+    {
+        IReadOnlyList<Character> people = world.People;
+        foreach (Character person in people)
+        {
+            Assert.InRange(person.Stress, 0, CampaignWorld.MaxStress);
+        }
+
+        foreach (House house in world.Houses)
+        {
+            Assert.True(house.Renown >= 0, $"house {house.Name} has negative renown");
+            for (int t = 0; t < House.LegacyTracks; t++)
+            {
+                Assert.InRange(house.Legacy((LegacyTrack)t), 0, House.MaxLegacy);
+            }
+        }
+
+        var plotters = new Dictionary<int, int>();
+        foreach (Scheme scheme in world.Schemes)
+        {
+            Character owner = people[scheme.Owner];
+            Assert.True(owner.IsAlive, $"the late {owner.Name} still plots");
+            plotters[owner.Id] = plotters.GetValueOrDefault(owner.Id) + 1;
+            Assert.True(plotters[owner.Id] <= CampaignWorld.MaxSchemesPerPerson, $"{owner.Name} runs too many plots");
+            Assert.InRange(scheme.Progress, 0, CampaignWorld.SchemeDone);
+            if (scheme.Kind is not (SchemeKind.Network or SchemeKind.Fabricate))
+            {
+                Assert.True(people[scheme.Target].IsAlive, $"{owner.Name} plots against the dead");
+                Assert.NotEqual(owner.Id, scheme.Target);
+            }
+        }
+
+        foreach (Secret secret in world.Secrets)
+        {
+            Assert.True(people[secret.Owner].IsAlive, $"a secret of the late {people[secret.Owner].Name} is still kept");
+            Assert.True(secret.Knows(secret.Owner) || secret.Kind == SecretKind.Treason || secret.Kind == SecretKind.Plot, "a secret its owner does not know");
+            for (int k = 0; k < secret.KnownBy.Count; k++)
+            {
+                Assert.True(people[secret.KnownBy[k]].IsAlive, "the dead know a secret");
+                Assert.True(k == 0 || secret.KnownBy[k - 1] < secret.KnownBy[k], "knowers out of order");
+            }
+        }
+
+        var hooks = new HashSet<(int, int)>();
+        foreach (Hook hook in world.Hooks)
+        {
+            Assert.True(people[hook.Holder].IsAlive && people[hook.Target].IsAlive, "a hook held by or on the dead");
+            Assert.NotEqual(hook.Holder, hook.Target);
+            Assert.True(hooks.Add((hook.Holder, hook.Target)), "two hooks on the same person");
+        }
+
+        foreach (Claim claim in world.Claims)
+        {
+            if (claim.Kind == ClaimKind.Ancestral)
+            {
+                Assert.True(claim.Holder < 0 && claim.Court >= 0 && claim.Region >= 0, "an ancestral claim must belong to a court");
+                continue;
+            }
+
+            Assert.True(people[claim.Holder].IsAlive, $"the late {people[claim.Holder].Name} holds a claim");
+            Assert.True(claim.Kind == ClaimKind.Throne ? claim.Region < 0 && claim.Court >= 0 : claim.Region >= 0, "a claim on nothing");
+        }
+
+        var members = new HashSet<int>();
+        foreach (CourtFaction faction in world.CourtFactions)
+        {
+            Assert.True(faction.Members.Count >= 2, "a faction of one");
+            Assert.True(faction.Has(faction.Leader), "a faction led from outside");
+            Assert.True(faction.Claimant < 0 || faction.Has(faction.Claimant), "a claimant outside their own faction");
+            Assert.InRange(faction.Discontent, 0, 100);
+            for (int m = 0; m < faction.Members.Count; m++)
+            {
+                Character member = people[faction.Members[m]];
+                Assert.True(member.IsAlive, $"the late {member.Name} sits in a faction");
+                Assert.NotEqual(world.Factions[faction.Court].Ruler, member.Id);
+                Assert.True(members.Add(member.Id), $"{member.Name} sits in two factions");
+                Assert.True(m == 0 || faction.Members[m - 1] < faction.Members[m], "faction members out of order");
+            }
+        }
+
+        foreach (PendingCourtEvent pending in world.PendingCourtEvents)
+        {
+            Assert.True(people[pending.Subject].IsAlive, "a court event waits on the dead");
+            Assert.True(world.Content.TryGetCourtEvent(pending.EventId, out _));
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Character? spymaster = world.SpymasterOf(f);
+            Assert.True(spymaster is null || spymaster.Faction == f && spymaster.IsAlive);
+        }
     }
 
     private static void AssertChronicle(Character person)
@@ -288,6 +399,41 @@ internal static class WorldInvariants
         for (int d = 1; d < person.Deeds.Count; d++)
         {
             Assert.True(person.Deeds[d - 1].Day <= person.Deeds[d].Day, $"{person.Name}'s chronicle runs backwards");
+        }
+    }
+
+    /// <summary>Nobody holds the sea, ships are only afloat with the armies at sea, and no court owes ships.</summary>
+    private static void CheckSea(CampaignWorld world)
+    {
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.IsSea(r))
+            {
+                Assert.True(world.Regions[r].Owner < 0, $"someone holds the sea at {world.RegionData(r).Id}");
+            }
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Assert.True(world.Factions[f].Ships >= 0, $"{world.Factions[f].Names.En} owes ships");
+        }
+
+        foreach (Army army in world.Armies)
+        {
+            if (!army.IsAlive)
+            {
+                continue;
+            }
+
+            bool afloat = army.Node >= 0 ? world.IsSea(army.Node) : world.IsSea(army.EdgeFrom) || world.IsSea(army.EdgeTo);
+            if (afloat)
+            {
+                Assert.True(army.Ships > 0, $"army {army.Id} is at sea with no ships");
+            }
+            else
+            {
+                Assert.True(army.Ships == 0, $"army {army.Id} carries {army.Ships} ships ashore");
+            }
         }
     }
 }

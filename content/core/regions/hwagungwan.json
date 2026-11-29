@@ -8,11 +8,12 @@
     "ko": "서쪽 고개의 관문 요새. 사막과 숲 쪽에서 오는 길을 모두 굽어보며, 성문은 해가 지면 닫힌다.",
     "en": "Gate fortress on the western pass, watching every road out of the desert and the forest; its doors close at sundown."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "hills",
   "position": {
-    "x": 140,
-    "y": 165
+    "x": 840,
+    "y": 565
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 3
   },
   "food": 50,
+  "goods": [
+    "core:good/tea",
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/beltasar"

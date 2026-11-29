@@ -8,11 +8,12 @@
     "ko": "오아시스 연합의 수도. 별우물 위에 선 흰 돔의 도시로, 긴 길이 북과 남으로 갈라지는 자리에서 샤가 통행세를 거둔다.",
     "en": "Capital of the oasis league, a city of white domes over the Star Well, where the long road splits north and south and the Shah collects its tolls."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "desert",
   "position": {
-    "x": 105,
-    "y": 235
+    "x": 805,
+    "y": 635
   },
   "capital": true,
   "city": {
@@ -23,6 +24,9 @@
     "walls": 3
   },
   "food": 80,
+  "goods": [
+    "core:good/gems"
+  ],
   "neighbours": [
     {
       "region": "core:region/beltasar"

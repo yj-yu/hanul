@@ -1,0 +1,33 @@
+{
+  "id": "core:region/sea_inner_spice_sea",
+  "names": {
+    "ko": "안쪽 향료바다",
+    "en": "Inner Spice Sea"
+  },
+  "description": {
+    "ko": "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.",
+    "en": "The warm southern sea of the merchant lanes and the monsoon."
+  },
+  "kind": "sea",
+  "continent": "core:continent/spice_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 48,
+    "y": 916
+  },
+  "city": {
+    "names": {
+      "ko": "안쪽 향료바다",
+      "en": "Inner Spice Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_white_spice_sea"
+    }
+  ],
+  "opensDay": 12
+}

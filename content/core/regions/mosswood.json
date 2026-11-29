@@ -1,0 +1,52 @@
+{
+  "id": "core:region/mosswood",
+  "names": {
+    "ko": "이끼숲",
+    "en": "Mosswood"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1668,
+    "y": 348
+  },
+  "city": {
+    "names": {
+      "ko": "이끼숲",
+      "en": "Mosswood"
+    },
+    "walls": 2
+  },
+  "food": 63,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchglade"
+    },
+    {
+      "region": "core:region/bonepeak"
+    },
+    {
+      "region": "core:region/bonewilds"
+    },
+    {
+      "region": "core:region/dawnbough"
+    },
+    {
+      "region": "core:region/dawnglade"
+    },
+    {
+      "region": "core:region/deeprootglade"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

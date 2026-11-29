@@ -1,0 +1,49 @@
+{
+  "id": "core:region/sebuveld",
+  "names": {
+    "ko": "세부들",
+    "en": "Sebuveld"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "steppe",
+  "position": {
+    "x": 282,
+    "y": 1027
+  },
+  "city": {
+    "names": {
+      "ko": "세부들",
+      "en": "Sebuveld"
+    },
+    "walls": 1
+  },
+  "food": 58,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/brasscourt"
+    },
+    {
+      "region": "core:region/goldcourt"
+    },
+    {
+      "region": "core:region/redveld"
+    },
+    {
+      "region": "core:region/sunspring"
+    },
+    {
+      "region": "core:region/windwaterhole"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

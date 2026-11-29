@@ -1,0 +1,44 @@
+{
+  "id": "core:region/foxmarket",
+  "names": {
+    "ko": "여우장터",
+    "en": "Foxmarket"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "hills",
+  "position": {
+    "x": 1803,
+    "y": 847
+  },
+  "city": {
+    "names": {
+      "ko": "여우장터",
+      "en": "Foxmarket"
+    },
+    "walls": 1
+  },
+  "food": 54,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/mistcity"
+    },
+    {
+      "region": "core:region/silklane"
+    },
+    {
+      "region": "core:region/sea_inner_dawn_sea"
+    }
+  ]
+}

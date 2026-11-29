@@ -1,0 +1,108 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>Whom a court event can happen to.</summary>
+public enum CourtEventSubject : byte
+{
+    /// <summary>Only the ruler.</summary>
+    Ruler,
+
+    /// <summary>A grown member of the court who is not the ruler.</summary>
+    Courtier,
+
+    /// <summary>Any grown member, the ruler included.</summary>
+    Anyone,
+}
+
+/// <summary>What choosing an option does.</summary>
+public enum CourtEffectKind : byte
+{
+    /// <summary>The subject's stress.</summary>
+    Stress,
+
+    /// <summary>The subject's own purse.</summary>
+    Silver,
+
+    /// <summary>The court's treasury.</summary>
+    Treasury,
+
+    /// <summary>The subject's house's prestige.</summary>
+    Prestige,
+
+    /// <summary>The subject's renown.</summary>
+    Fame,
+
+    /// <summary>The subject's loyalty to the court (no effect on the ruler).</summary>
+    Loyalty,
+
+    /// <summary>How the subject and the other person feel about each other.</summary>
+    RelationOther,
+
+    /// <summary>How the subject and the ruler feel about each other.</summary>
+    RelationRuler,
+
+    /// <summary>One of the subject's abilities (named by <see cref="CourtEffect.Ability"/>).</summary>
+    Ability,
+
+    /// <summary>Heals the subject of every affliction.</summary>
+    Cure,
+
+    /// <summary>The loyalty of every other member of the court.</summary>
+    CourtLoyalty,
+}
+
+/// <summary>One effect of an option; the amount is a whole number.</summary>
+public sealed record CourtEffect
+{
+    public required CourtEffectKind Kind { get; init; }
+
+    public int Amount { get; init; }
+
+    /// <summary>For <see cref="CourtEffectKind.Ability"/>: valour, wisdom, command, governance or charm.</summary>
+    public string? Ability { get; init; }
+}
+
+/// <summary>One answer to a court event.</summary>
+public sealed record CourtEventOption
+{
+    public required LocalizedText Names { get; init; }
+
+    public IReadOnlyList<CourtEffect> Effects { get; init; } = Array.Empty<CourtEffect>();
+
+    /// <summary>How much each trait (by lowercase name) inclines a person to this answer; the AI and lapsed events go by it.</summary>
+    public IReadOnlyDictionary<string, int> Traits { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>Traits whose bearer suffers stress for choosing this answer: it goes against their nature.</summary>
+    public IReadOnlyList<string> Against { get; init; } = Array.Empty<string>();
+}
+
+/// <summary>
+/// Something that happens at court and asks the person it happens to for a choice: a feast, a duel, a debt, a vision.
+/// Data only; the campaign fires events by weight, offers the options and applies the effects.
+/// </summary>
+public sealed record CourtEventDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>What happened, with {subject} and {other} standing for the people's names.</summary>
+    public required LocalizedText Text { get; init; }
+
+    public CourtEventSubject Subject { get; init; } = CourtEventSubject.Anyone;
+
+    public int Weight { get; init; } = 10;
+
+    /// <summary>The event only happens to someone at least this stressed.</summary>
+    public int MinStress { get; init; }
+
+    /// <summary>The subject must bear one of these traits, when any are listed.</summary>
+    public IReadOnlyList<string> RequiresTraits { get; init; } = Array.Empty<string>();
+
+    /// <summary>The event needs a second grown member of the court, the one the subject likes least or best.</summary>
+    public string? Other { get; init; }
+
+    /// <summary>The event needs the subject to be married.</summary>
+    public bool Married { get; init; }
+
+    public required IReadOnlyList<CourtEventOption> Options { get; init; }
+}

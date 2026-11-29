@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/yeoubi_markets_spear",
+  "culture": "core:culture/yeoubi_markets",
+  "role": "spear",
+  "names": {
+    "ko": "등불창",
+    "en": "Lantern Spears"
+  },
+  "description": {
+    "ko": "등불을 매단 창. 밤에 수가 두 배로 보인다.",
+    "en": "Spears hung with lanterns that look twice as many by night."
+  },
+  "stats": {
+    "hp": 145,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "elusive"
+  ]
+}

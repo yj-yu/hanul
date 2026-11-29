@@ -1,0 +1,50 @@
+{
+  "id": "core:region/jackalwarren",
+  "names": {
+    "ko": "이리굴",
+    "en": "Jackalwarren"
+  },
+  "description": {
+    "ko": "볕땅 모래이리 큰무리의 사막. 소금이 난다.",
+    "en": "Desert of the Moraeiri Great Pack in Byeotttang, the Sunlands, yielding salt."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/moraeiri_pack",
+  "terrain": "desert",
+  "position": {
+    "x": 632,
+    "y": 783
+  },
+  "city": {
+    "names": {
+      "ko": "이리굴",
+      "en": "Jackalwarren"
+    },
+    "walls": 2
+  },
+  "food": 30,
+  "port": true,
+  "goods": [
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterpool"
+    },
+    {
+      "region": "core:region/nightcairn"
+    },
+    {
+      "region": "core:region/redwell"
+    },
+    {
+      "region": "core:region/sarothrone"
+    },
+    {
+      "region": "core:region/venompool"
+    },
+    {
+      "region": "core:region/sea_rough_spice_sea"
+    }
+  ]
+}

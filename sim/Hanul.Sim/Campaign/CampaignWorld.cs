@@ -489,7 +489,7 @@ public sealed partial class CampaignWorld : SimWorld
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
-            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, battle.Region);
+            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);
         }
     }
 
@@ -578,6 +578,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteBandsHash(hasher);
         WriteServiceHash(hasher);
         WriteSeaHash(hasher);
+        WriteIntrigueHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -660,6 +661,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveBands(writer);
         SaveService(writer);
         SaveSea(writer);
+        SaveIntrigue(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -753,6 +755,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadBands(reader);
         LoadService(reader);
         LoadSea(reader);
+        LoadIntrigue(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -920,11 +923,44 @@ public sealed partial class CampaignWorld : SimWorld
             case AbandonMissionCommand abandon:
                 AbandonMission(abandon);
                 break;
+            case StartSchemeCommand scheme:
+                StartScheme(scheme);
+                break;
+            case AbandonSchemeCommand abandonScheme:
+                AbandonScheme(abandonScheme);
+                break;
+            case AppointSpymasterCommand spymaster:
+                AppointSpymaster(spymaster);
+                break;
+            case UseHookCommand hook:
+                UseHook(hook);
+                break;
+            case ExposeSecretCommand expose:
+                ExposeSecret(expose);
+                break;
+            case PressClaimCommand press:
+                PressClaim(press);
+                break;
+            case AnswerFactionCommand answerFaction:
+                AnswerFaction(answerFaction);
+                break;
+            case UnlockLegacyCommand legacy:
+                UnlockLegacy(legacy);
+                break;
+            case ChooseCourtEventCommand courtEvent:
+                ChooseCourtEvent(courtEvent);
+                break;
             case GrantFiefCommand grant:
                 GrantFief(grant);
                 break;
             case ExploreCommand explore:
                 Explore(explore);
+                break;
+            case TurnOutlawCommand outlaw:
+                TurnOutlaw(outlaw);
+                break;
+            case HeroProposeCommand propose:
+                HeroPropose(propose);
                 break;
 
             default:
@@ -1218,6 +1254,7 @@ public sealed partial class CampaignWorld : SimWorld
         DiplomacyDaily(Day);
         BandsDaily();
         ServiceDaily();
+        IntrigueDaily(Day);
     }
 
     private void DetectEncounters()

@@ -8,11 +8,12 @@
     "ko": "남쪽 길의 오아시스 시장. 마하디파의 향료와 천원의 비단이 여기서 손을 바꾼다.",
     "en": "Oasis market on the south road where Mahadipa's spices and Cheonwon's silk change hands."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "desert",
   "position": {
-    "x": 155,
-    "y": 275
+    "x": 855,
+    "y": 675
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 50,
+  "goods": [
+    "core:good/salt",
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/karandos"

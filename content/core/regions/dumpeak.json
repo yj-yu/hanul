@@ -1,0 +1,47 @@
+{
+  "id": "core:region/dumpeak",
+  "names": {
+    "ko": "둠봉",
+    "en": "Dumpeak"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 구릉. 차가 난다.",
+    "en": "Rolling hills of the Dolme Deephold in the Frostlands, yielding tea."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "hills",
+  "position": {
+    "x": 222,
+    "y": 306
+  },
+  "city": {
+    "names": {
+      "ko": "둠봉",
+      "en": "Dumpeak"
+    },
+    "walls": 1
+  },
+  "food": 59,
+  "port": true,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/barpeak"
+    },
+    {
+      "region": "core:region/greyfjord"
+    },
+    {
+      "region": "core:region/irongate"
+    },
+    {
+      "region": "core:region/stonemine"
+    },
+    {
+      "region": "core:region/sea_eastern_frost_sea"
+    }
+  ]
+}

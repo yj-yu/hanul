@@ -77,6 +77,9 @@ public enum CharacterPost : byte
 
     /// <summary>Leads a free band outside every court, paid from their own purse and hired out by contract.</summary>
     Captain,
+
+    /// <summary>Leads an outlaw band: a name on the bounty boards, outside every court until one pardons them.</summary>
+    Chief,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
@@ -211,6 +214,14 @@ public sealed class Character
 
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
+
+    /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
+    public int Stress { get; set; }
+
+    /// <summary>Scars of past breaks.</summary>
+    public Affliction Afflictions { get; set; }
+
+    public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
 
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();

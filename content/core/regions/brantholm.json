@@ -8,11 +8,12 @@
     "ko": "바위 해안의 섬 언덕. 등대와 수도원이 있고 겨울 비가 그치지 않는다.",
     "en": "Island hill on the rocky coast, with a lighthouse and an abbey, where the winter rain never stops."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "coast",
   "position": {
-    "x": 20,
-    "y": 95
+    "x": 720,
+    "y": 495
   },
   "city": {
     "names": {
@@ -22,12 +23,20 @@
     "walls": 1
   },
   "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/eshford"
     },
     {
       "region": "core:region/loengard"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
     }
   ]
 }

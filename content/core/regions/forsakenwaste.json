@@ -1,0 +1,47 @@
+{
+  "id": "core:region/forsakenwaste",
+  "names": {
+    "ko": "버려진벌",
+    "en": "Forsakenwaste"
+  },
+  "description": {
+    "ko": "새벽땅의 깊은 숲. 아직 어느 깃발도 꽂히지 않았고, 모피가 난다.",
+    "en": "Deep forest of Saebyeokttang, the Dawnlands where no banner flies yet; it yields furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "forest",
+  "position": {
+    "x": 1663,
+    "y": 472
+  },
+  "city": {
+    "names": {
+      "ko": "버려진벌",
+      "en": "Forsakenwaste"
+    },
+    "walls": 0
+  },
+  "food": 65,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonepeak"
+    },
+    {
+      "region": "core:region/bonewaste"
+    },
+    {
+      "region": "core:region/brimstonewilds"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

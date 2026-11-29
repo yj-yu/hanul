@@ -1,0 +1,47 @@
+{
+  "id": "core:region/pinebough",
+  "names": {
+    "ko": "솔가지",
+    "en": "Pinebough"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1779,
+    "y": 153
+  },
+  "city": {
+    "names": {
+      "ko": "솔가지",
+      "en": "Pinebough"
+    },
+    "walls": 1
+  },
+  "food": 52,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dawntower"
+    },
+    {
+      "region": "core:region/elbough"
+    },
+    {
+      "region": "core:region/greenwood"
+    },
+    {
+      "region": "core:region/pineglade"
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea"
+    }
+  ]
+}

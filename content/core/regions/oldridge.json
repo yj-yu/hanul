@@ -1,0 +1,46 @@
+{
+  "id": "core:region/oldridge",
+  "names": {
+    "ko": "옛등",
+    "en": "Oldridge"
+  },
+  "description": {
+    "ko": "볕땅의 강가의 들. 아직 어느 깃발도 꽂히지 않았고, 진주가 난다.",
+    "en": "River meadows of Byeotttang, the Sunlands where no banner flies yet; it yields pearls."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/untamed",
+  "terrain": "river",
+  "position": {
+    "x": 258,
+    "y": 1139
+  },
+  "city": {
+    "names": {
+      "ko": "옛등",
+      "en": "Oldridge"
+    },
+    "walls": 0
+  },
+  "food": 99,
+  "goods": [
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/blackcape"
+    },
+    {
+      "region": "core:region/korekraal"
+    },
+    {
+      "region": "core:region/redveld"
+    },
+    {
+      "region": "core:region/toothhollow"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

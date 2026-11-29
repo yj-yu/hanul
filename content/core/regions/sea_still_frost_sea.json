@@ -1,0 +1,48 @@
+{
+  "id": "core:region/sea_still_frost_sea",
+  "names": {
+    "ko": "고요한 서리바다",
+    "en": "Still Frost Sea"
+  },
+  "description": {
+    "ko": "한울 서북쪽의 차가운 바다. 겨울이면 언다.",
+    "en": "The cold sea north-west of Hanul, frozen in winter."
+  },
+  "kind": "sea",
+  "continent": "core:continent/frost_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 790,
+    "y": 328
+  },
+  "city": {
+    "names": {
+      "ko": "고요한 서리바다",
+      "en": "Still Frost Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_outer_spice_sea"
+    },
+    {
+      "region": "core:region/sea_southern_frost_sea"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
+    },
+    {
+      "region": "core:region/holmhall"
+    },
+    {
+      "region": "core:region/skastone"
+    }
+  ],
+  "closed": [
+    "winter"
+  ],
+  "opensDay": 12
+}

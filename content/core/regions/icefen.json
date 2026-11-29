@@ -1,0 +1,43 @@
+{
+  "id": "core:region/icefen",
+  "names": {
+    "ko": "얼음늪",
+    "en": "Icefen"
+  },
+  "description": {
+    "ko": "끝땅의 거친 벌판. 아직 어느 깃발도 꽂히지 않았고, 모피가 난다.",
+    "en": "Open grassland of Kkeutttang, the Last Land where no banner flies yet; it yields furs."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "steppe",
+  "position": {
+    "x": 1346,
+    "y": 1412
+  },
+  "city": {
+    "names": {
+      "ko": "얼음늪",
+      "en": "Icefen"
+    },
+    "walls": 0
+  },
+  "food": 58,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/blackfen"
+    },
+    {
+      "region": "core:region/crimsonhollow"
+    },
+    {
+      "region": "core:region/fogpeak"
+    },
+    {
+      "region": "core:region/hoarwilds"
+    }
+  ]
+}

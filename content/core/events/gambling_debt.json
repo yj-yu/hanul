@@ -1,0 +1,87 @@
+{
+  "id": "core:event/gambling_debt",
+  "names": {
+    "ko": "노름빚",
+    "en": "A gambling debt"
+  },
+  "text": {
+    "ko": "{subject}이(가) 객주에서 진 노름빚 소문이 궁정에 돌고 있습니다.",
+    "en": "Talk of the debt {subject} ran up at the gambling house has reached the court."
+  },
+  "subject": "courtier",
+  "weight": 6,
+  "requiresTraits": [
+    "greedy",
+    "wanderer",
+    "ambitious"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "제 주머니로 갚는다",
+        "en": "Pay it from the purse"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "loyal": 2,
+        "pious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "군주께 빌린다",
+        "en": "Borrow from the ruler"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "relation_ruler",
+          "amount": -5
+        },
+        {
+          "kind": "loyalty",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "모르는 척한다",
+        "en": "Ignore it"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": -6
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "stubborn": 2
+      },
+      "against": [
+        "pious"
+      ]
+    }
+  ]
+}

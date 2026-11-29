@@ -8,11 +8,12 @@
     "ko": "소금 평원 끝의 외딴 우물. 낙타 기병이 모이는 곳이다.",
     "en": "Lonely well at the edge of the salt flats where the camel riders gather."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "desert",
   "position": {
-    "x": 110,
-    "y": 290
+    "x": 810,
+    "y": 690
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 30,
+  "goods": [
+    "core:good/gems"
+  ],
   "neighbours": [
     {
       "region": "core:region/mirzavan"

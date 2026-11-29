@@ -8,11 +8,12 @@
     "ko": "검은 화산 봉우리. 산기슭의 대장간에서 열도의 칼이 벼려진다.",
     "en": "Black volcanic peak whose foothill forges temper the blades of the isles."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",
   "terrain": "mountain",
   "position": {
-    "x": 435,
-    "y": 105
+    "x": 1135,
+    "y": 505
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 30,
+  "goods": [
+    "core:good/iron"
+  ],
   "neighbours": [
     {
       "region": "core:region/asashima"

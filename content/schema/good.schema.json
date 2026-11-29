@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Hanul trade good",
-  "description": "A good regions produce. A realm earns a third of its worth a day for holding it, and a trade partner that lacks it pays its worth (twice by sea).",
+  "description": "A good regions produce. A realm earns a third of its worth a day for holding it, and a trade partner that lacks it pays half its worth by land and all of it by sea.",
   "type": "object",
   "required": [
     "id",

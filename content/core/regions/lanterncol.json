@@ -1,0 +1,48 @@
+{
+  "id": "core:region/lanterncol",
+  "names": {
+    "ko": "등불고개",
+    "en": "Lanterncol"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 강가의 들. 비단·책이 난다.",
+    "en": "River meadows of the Misttower League in Saebyeokttang, the Dawnlands, yielding silk and books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "river",
+  "position": {
+    "x": 1843,
+    "y": 1026
+  },
+  "city": {
+    "names": {
+      "ko": "등불고개",
+      "en": "Lanterncol"
+    },
+    "walls": 1
+  },
+  "food": 110,
+  "port": true,
+  "goods": [
+    "core:good/silk",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitolake"
+    },
+    {
+      "region": "core:region/laketower"
+    },
+    {
+      "region": "core:region/lanternlake"
+    },
+    {
+      "region": "core:region/mistterrace"
+    },
+    {
+      "region": "core:region/sea_eastern_dawn_sea_2"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/barga_clans_spear",
+  "culture": "core:culture/barga_clans",
+  "role": "spear",
+  "names": {
+    "ko": "순록 작살꾼",
+    "en": "Reindeer Harpooners"
+  },
+  "description": {
+    "ko": "순록 사냥 작살로 말을 멈춰 세운다.",
+    "en": "Reindeer harpoons that stop a horse dead."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "fur_hat",
+    "weapon": "harpoon"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

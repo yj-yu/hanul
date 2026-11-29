@@ -531,6 +531,7 @@ public sealed partial class CampaignWorld
                 if (!AtWar(f, t) && !AtTruce(f, t))
                 {
                     DeclareWar(f, t);
+                    UnjustWar(f);
                 }
 
                 break;

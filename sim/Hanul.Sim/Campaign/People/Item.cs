@@ -117,6 +117,30 @@ public enum DeedKind : byte
 
     /// <summary>Inherited a fief from kin (the region).</summary>
     InheritedFief,
+
+    /// <summary>Carried a plot through (the person, region or -1 by kind).</summary>
+    SchemeDone,
+
+    /// <summary>Was found out plotting (the person, or -1).</summary>
+    PlotExposed,
+
+    /// <summary>Broke under stress (the affliction).</summary>
+    BrokeDown,
+
+    /// <summary>Lost the seat of the faction to a faction at court.</summary>
+    Deposed,
+
+    /// <summary>Won the claimed region in war.</summary>
+    WonClaim,
+
+    /// <summary>Led the house onto a legacy (the track).</summary>
+    TookLegacy,
+
+    /// <summary>Took to the hills as an outlaw at the region.</summary>
+    TurnedOutlaw,
+
+    /// <summary>Bought the faction's pardon and entered its service.</summary>
+    Pardoned,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

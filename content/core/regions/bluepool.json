@@ -1,0 +1,49 @@
+{
+  "id": "core:region/bluepool",
+  "names": {
+    "ko": "푸른못",
+    "en": "Bluepool"
+  },
+  "description": {
+    "ko": "가람 강왕좌의 도읍. 볕땅 가람 강왕좌의 거친 벌판. 말이 난다.",
+    "en": "Seat of the Garam River Thrones. Open grassland of the Garam River Thrones in Byeotttang, the Sunlands, yielding horses."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "steppe",
+  "position": {
+    "x": 553,
+    "y": 994
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "푸른못",
+      "en": "Bluepool"
+    },
+    "walls": 3
+  },
+  "food": 70,
+  "goods": [
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterisle"
+    },
+    {
+      "region": "core:region/bigwaterlevee",
+      "road": true
+    },
+    {
+      "region": "core:region/blueferry"
+    },
+    {
+      "region": "core:region/reedferry",
+      "road": true
+    },
+    {
+      "region": "core:region/venomferry"
+    }
+  ]
+}

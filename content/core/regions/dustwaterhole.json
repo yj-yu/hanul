@@ -1,0 +1,53 @@
+{
+  "id": "core:region/dustwaterhole",
+  "names": {
+    "ko": "먼지물웅덩이",
+    "en": "Dustwaterhole"
+  },
+  "description": {
+    "ko": "뿔바람 부족연맹의 도읍. 볕땅 뿔바람 부족연맹의 정글. 향료·상아가 난다.",
+    "en": "Seat of the Hornwind Tribes. Jungle of the Hornwind Tribes in Byeotttang, the Sunlands, yielding spice and ivory."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "jungle",
+  "position": {
+    "x": 400,
+    "y": 1138
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "먼지물웅덩이",
+      "en": "Dustwaterhole"
+    },
+    "walls": 3
+  },
+  "food": 62,
+  "goods": [
+    "core:good/spice",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dusttrail"
+    },
+    {
+      "region": "core:region/korekraal"
+    },
+    {
+      "region": "core:region/korewaterhole"
+    },
+    {
+      "region": "core:region/threehornplain"
+    },
+    {
+      "region": "core:region/windkraal",
+      "road": true
+    },
+    {
+      "region": "core:region/windwaterhole",
+      "road": true
+    }
+  ]
+}

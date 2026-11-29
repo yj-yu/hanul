@@ -8,11 +8,12 @@
     "ko": "태경 서쪽의 곡창. 두 강 사이의 기름진 평원으로, 제국 징집병의 절반이 여기서 나온다.",
     "en": "The granary west of Taegyeong: rich plain between the two rivers that raises half the empire's levies."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 180,
-    "y": 150
+    "x": 880,
+    "y": 550
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 2
   },
   "food": 100,
+  "goods": [
+    "core:good/silk",
+    "core:good/tea"
+  ],
   "neighbours": [
     {
       "region": "core:region/ansupo"

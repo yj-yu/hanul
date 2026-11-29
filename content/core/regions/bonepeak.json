@@ -1,0 +1,46 @@
+{
+  "id": "core:region/bonepeak",
+  "names": {
+    "ko": "뼈봉",
+    "en": "Bonepeak"
+  },
+  "description": {
+    "ko": "새벽땅의 구릉. 아직 어느 깃발도 꽂히지 않았고, 차가 난다.",
+    "en": "Rolling hills of Saebyeokttang, the Dawnlands where no banner flies yet; it yields tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "hills",
+  "position": {
+    "x": 1673,
+    "y": 425
+  },
+  "city": {
+    "names": {
+      "ko": "뼈봉",
+      "en": "Bonepeak"
+    },
+    "walls": 0
+  },
+  "food": 51,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonewilds"
+    },
+    {
+      "region": "core:region/brimstonewilds"
+    },
+    {
+      "region": "core:region/deeprootglade"
+    },
+    {
+      "region": "core:region/forsakenwaste"
+    },
+    {
+      "region": "core:region/mosswood"
+    }
+  ]
+}

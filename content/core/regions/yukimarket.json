@@ -1,0 +1,43 @@
+{
+  "id": "core:region/yukimarket",
+  "names": {
+    "ko": "유키장터",
+    "en": "Yukimarket"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 정글. 상아·향료가 난다.",
+    "en": "Jungle of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding ivory and spice."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "jungle",
+  "position": {
+    "x": 1699,
+    "y": 664
+  },
+  "city": {
+    "names": {
+      "ko": "유키장터",
+      "en": "Yukimarket"
+    },
+    "walls": 2
+  },
+  "food": 52,
+  "goods": [
+    "core:good/ivory",
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/canalmarket",
+      "road": true
+    },
+    {
+      "region": "core:region/silkmarket",
+      "road": true
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

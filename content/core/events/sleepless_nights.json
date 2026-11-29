@@ -1,0 +1,83 @@
+{
+  "id": "core:event/sleepless_nights",
+  "names": {
+    "ko": "잠 못 드는 밤",
+    "en": "Sleepless nights"
+  },
+  "text": {
+    "ko": "{subject}은(는) 며칠째 잠을 이루지 못합니다. 마음이 무겁습니다.",
+    "en": "For days now {subject} has not slept. The weight on the mind grows."
+  },
+  "subject": "anyone",
+  "weight": 12,
+  "minStress": 40,
+  "options": [
+    {
+      "names": {
+        "ko": "명상과 기도로 다스린다",
+        "en": "Meditate and pray"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -20
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "scholarly": 2,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "술로 잊는다",
+        "en": "Drown it in wine"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -30
+        },
+        {
+          "kind": "ability",
+          "amount": -2,
+          "ability": "governance"
+        }
+      ],
+      "traits": {
+        "wanderer": 3,
+        "greedy": 1
+      },
+      "against": [
+        "pious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "일에 몰두한다",
+        "en": "Bury it in work"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        },
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "governance"
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "stubborn": 2
+      }
+    }
+  ]
+}

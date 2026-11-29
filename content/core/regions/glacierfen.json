@@ -1,0 +1,42 @@
+{
+  "id": "core:region/glacierfen",
+  "names": {
+    "ko": "빙하늪",
+    "en": "Glacierfen"
+  },
+  "description": {
+    "ko": "새벽땅의 너른 들. 아직 어느 깃발도 꽂히지 않았고, 비단·차가 난다.",
+    "en": "Broad fields of Saebyeokttang, the Dawnlands where no banner flies yet; it yields silk and tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1678,
+    "y": 1229
+  },
+  "city": {
+    "names": {
+      "ko": "빙하늪",
+      "en": "Glacierfen"
+    },
+    "walls": 0
+  },
+  "food": 82,
+  "port": true,
+  "goods": [
+    "core:good/silk",
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/fogwilds"
+    },
+    {
+      "region": "core:region/toothpeak"
+    },
+    {
+      "region": "core:region/sea_deep_dawn_sea"
+    }
+  ]
+}

@@ -22,6 +22,7 @@ const schemas = {
   item: readJson(path.join(schemaDir, "item.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
+  event: readJson(path.join(schemaDir, "court_event.schema.json")),
 };
 
 const errors = [];
@@ -34,6 +35,7 @@ const peoples = new Map();
 const items = new Map();
 const continents = new Map();
 const goods = new Map();
+const events = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -113,6 +115,23 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, item.id, ns, "item");
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
+  }
+  for (const file of listJson(path.join(dir, "events"))) {
+    const courtEvent = validateFile(file, schemas.event);
+    if (!courtEvent) continue;
+    checkId(file, courtEvent.id, ns, "event");
+    if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
+    events.set(courtEvent.id, { file, courtEvent });
+  }
+}
+
+// Court events: a relation with "the other" needs the event to name one.
+for (const [id, { file, courtEvent }] of events) {
+  for (const option of courtEvent.options) {
+    for (const effect of option.effects ?? []) {
+      if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
+      if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);
+    }
   }
 }
 
@@ -224,7 +243,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

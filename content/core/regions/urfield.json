@@ -1,0 +1,48 @@
+{
+  "id": "core:region/urfield",
+  "names": {
+    "ko": "우르벌",
+    "en": "Urfield"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 구릉. 철·차가 난다.",
+    "en": "Rolling hills of the Barga Snow Clans in the Frostlands, yielding iron and tea."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "hills",
+  "position": {
+    "x": 500,
+    "y": 133
+  },
+  "city": {
+    "names": {
+      "ko": "우르벌",
+      "en": "Urfield"
+    },
+    "walls": 1
+  },
+  "food": 57,
+  "port": true,
+  "goods": [
+    "core:good/iron",
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/berness"
+    },
+    {
+      "region": "core:region/longnightfield"
+    },
+    {
+      "region": "core:region/rimeknoll"
+    },
+    {
+      "region": "core:region/snowknoll"
+    },
+    {
+      "region": "core:region/sea_rough_frost_sea"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "core:region/berness",
+  "names": {
+    "ko": "베르곶",
+    "en": "Berness"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 목재·철이 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding timber and iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 495,
+    "y": 211
+  },
+  "city": {
+    "names": {
+      "ko": "베르곶",
+      "en": "Berness"
+    },
+    "walls": 2
+  },
+  "food": 53,
+  "goods": [
+    "core:good/timber",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurohall"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/longnightfield"
+    },
+    {
+      "region": "core:region/snowknoll"
+    },
+    {
+      "region": "core:region/urfield"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

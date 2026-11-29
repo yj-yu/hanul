@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/dueok_fireisles_spear",
+  "culture": "core:culture/dueok_fireisles",
+  "role": "spear",
+  "names": {
+    "ko": "뿔창",
+    "en": "Horn Spears"
+  },
+  "description": {
+    "ko": "뿔 달린 창을 든 두억.",
+    "en": "Dueok with horn-tipped spears."
+  },
+  "stats": {
+    "hp": 190,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 50,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "dueok_head",
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "terrifying"
+  ]
+}

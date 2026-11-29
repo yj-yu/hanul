@@ -1,0 +1,49 @@
+{
+  "id": "core:region/skabay",
+  "names": {
+    "ko": "스카만",
+    "en": "Skabay"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 구릉. 철·목재가 난다.",
+    "en": "Rolling hills of the Frosthall Compact in the Frostlands, yielding iron and timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "hills",
+  "position": {
+    "x": 331,
+    "y": 239
+  },
+  "city": {
+    "names": {
+      "ko": "스카만",
+      "en": "Skabay"
+    },
+    "walls": 1
+  },
+  "food": 57,
+  "goods": [
+    "core:good/iron",
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilmine"
+    },
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/irondelve",
+      "road": true
+    },
+    {
+      "region": "core:region/northstone",
+      "road": true
+    },
+    {
+      "region": "core:region/stonemine"
+    }
+  ]
+}

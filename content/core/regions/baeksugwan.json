@@ -8,11 +8,12 @@
     "ko": "북쪽 고개를 지키는 관문. 돌골로 넘어가는 유일한 산길이 여기서 시작한다.",
     "en": "The gate fortress of the northern pass; the only mountain track into Dolgol begins here."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "hills",
   "position": {
-    "x": 290,
-    "y": 105
+    "x": 990,
+    "y": 505
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 40,
+  "goods": [
+    "core:good/tea"
+  ],
   "neighbours": [
     {
       "region": "core:region/bukgwan"

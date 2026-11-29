@@ -1,0 +1,66 @@
+{
+  "id": "core:event/border_refugees",
+  "names": {
+    "ko": "국경의 유민",
+    "en": "Refugees at the border"
+  },
+  "text": {
+    "ko": "전란을 피해 온 유민들이 국경에 모여 {subject}의 처분만 기다립니다.",
+    "en": "Refugees fleeing the wars gather at the border and wait on {subject}'s word."
+  },
+  "subject": "ruler",
+  "weight": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "받아들인다",
+        "en": "Take them in"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "pious": 3
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Turn them back"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cruel": 3,
+        "greedy": 3,
+        "cautious": 1
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

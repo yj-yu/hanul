@@ -1,0 +1,50 @@
+{
+  "id": "core:region/dumhall",
+  "names": {
+    "ko": "둠홀",
+    "en": "Dumhall"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 험한 산. 보석·철이 난다.",
+    "en": "Steep mountains of the Dolme Deephold in the Frostlands, yielding gems and iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "mountain",
+  "position": {
+    "x": 206,
+    "y": 119
+  },
+  "city": {
+    "names": {
+      "ko": "둠홀",
+      "en": "Dumhall"
+    },
+    "walls": 2
+  },
+  "food": 30,
+  "goods": [
+    "core:good/gems",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilpeak"
+    },
+    {
+      "region": "core:region/barmine"
+    },
+    {
+      "region": "core:region/deepgate"
+    },
+    {
+      "region": "core:region/deeppeak"
+    },
+    {
+      "region": "core:region/dummine"
+    },
+    {
+      "region": "core:region/stonegate"
+    }
+  ]
+}

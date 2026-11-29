@@ -1,0 +1,82 @@
+{
+  "id": "core:event/strange_omen",
+  "names": {
+    "ko": "기이한 징조",
+    "en": "A strange omen"
+  },
+  "text": {
+    "ko": "밤하늘에 꼬리별이 나타나자 백성들이 술렁입니다. 모두 {subject}의 뜻을 묻습니다.",
+    "en": "A tailed star hangs in the night sky and the people are uneasy. All look to {subject}."
+  },
+  "subject": "ruler",
+  "weight": 6,
+  "options": [
+    {
+      "names": {
+        "ko": "제사로 하늘을 달랜다",
+        "en": "Appease heaven with offerings"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -30
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "하늘이 나를 택했다 선포한다",
+        "en": "Proclaim heaven's favour"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 8
+        },
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "ambitious": 4,
+        "charming": 2
+      },
+      "against": [
+        "pious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "한낱 별일 뿐이다",
+        "en": "It is only a star"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "stubborn": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "core:continent/ice_sea",
+  "names": {
+    "ko": "얼음바다",
+    "en": "The Ice Sea"
+  },
+  "description": {
+    "ko": "끝땅을 두른 얼음 바다. 가을과 겨울에는 배가 들지 못한다.",
+    "en": "The icy sea round the Last Land; no ship enters it in autumn or winter."
+  },
+  "ocean": true
+}

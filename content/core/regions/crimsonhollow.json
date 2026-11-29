@@ -1,0 +1,44 @@
+{
+  "id": "core:region/crimsonhollow",
+  "names": {
+    "ko": "붉은골",
+    "en": "Crimsonhollow"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 철이 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields iron."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 1267,
+    "y": 1418
+  },
+  "city": {
+    "names": {
+      "ko": "붉은골",
+      "en": "Crimsonhollow"
+    },
+    "walls": 0
+  },
+  "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/blackfen"
+    },
+    {
+      "region": "core:region/icefen"
+    },
+    {
+      "region": "core:region/wolfwilds"
+    },
+    {
+      "region": "core:region/sea_inner_ice_sea"
+    }
+  ]
+}

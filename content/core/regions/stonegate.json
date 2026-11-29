@@ -1,0 +1,44 @@
+{
+  "id": "core:region/stonegate",
+  "names": {
+    "ko": "돌문",
+    "en": "Stonegate"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 거친 벌판. 말이 난다.",
+    "en": "Open grassland of the Dolme Deephold in the Frostlands, yielding horses."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "steppe",
+  "position": {
+    "x": 135,
+    "y": 104
+  },
+  "city": {
+    "names": {
+      "ko": "돌문",
+      "en": "Stonegate"
+    },
+    "walls": 2
+  },
+  "food": 65,
+  "port": true,
+  "goods": [
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilpeak"
+    },
+    {
+      "region": "core:region/deepgate"
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/sea_northern_frost_sea"
+    }
+  ]
+}

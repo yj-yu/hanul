@@ -1,0 +1,50 @@
+{
+  "id": "core:region/kitotower",
+  "names": {
+    "ko": "키토탑",
+    "en": "Kitotower"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 철·책이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron and books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1750,
+    "y": 950
+  },
+  "city": {
+    "names": {
+      "ko": "키토탑",
+      "en": "Kitotower"
+    },
+    "walls": 1
+  },
+  "food": 36,
+  "goods": [
+    "core:good/iron",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/laketower"
+    },
+    {
+      "region": "core:region/lanterncity"
+    },
+    {
+      "region": "core:region/mistcity"
+    },
+    {
+      "region": "core:region/misttower"
+    },
+    {
+      "region": "core:region/panyatower"
+    }
+  ]
+}

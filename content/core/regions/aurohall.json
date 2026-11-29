@@ -1,0 +1,48 @@
+{
+  "id": "core:region/aurohall",
+  "names": {
+    "ko": "오로홀",
+    "en": "Aurohall"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 445,
+    "y": 226
+  },
+  "city": {
+    "names": {
+      "ko": "오로홀",
+      "en": "Aurohall"
+    },
+    "walls": 1
+  },
+  "food": 51,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurofjord",
+      "road": true
+    },
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/berness"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/longnightfield",
+      "road": true
+    }
+  ]
+}

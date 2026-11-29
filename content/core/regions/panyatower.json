@@ -1,0 +1,51 @@
+{
+  "id": "core:region/panyatower",
+  "names": {
+    "ko": "파냐탑",
+    "en": "Panyatower"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1709,
+    "y": 912
+  },
+  "city": {
+    "names": {
+      "ko": "파냐탑",
+      "en": "Panyatower"
+    },
+    "walls": 1
+  },
+  "food": 58,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/kitotower"
+    },
+    {
+      "region": "core:region/lanterncity",
+      "road": true
+    },
+    {
+      "region": "core:region/moonlane",
+      "road": true
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

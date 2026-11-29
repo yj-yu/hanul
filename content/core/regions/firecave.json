@@ -1,0 +1,41 @@
+{
+  "id": "core:region/firecave",
+  "names": {
+    "ko": "불굴",
+    "en": "Firecave"
+  },
+  "description": {
+    "ko": "바람섬 열도 두억 불섬 족장회의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding iron."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "mountain",
+  "position": {
+    "x": 1315,
+    "y": 802
+  },
+  "city": {
+    "names": {
+      "ko": "불굴",
+      "en": "Firecave"
+    },
+    "walls": 1
+  },
+  "food": 42,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/hornbay"
+    },
+    {
+      "region": "core:region/volcanopeak"
+    },
+    {
+      "region": "core:region/sea_rough_dawn_sea"
+    }
+  ]
+}

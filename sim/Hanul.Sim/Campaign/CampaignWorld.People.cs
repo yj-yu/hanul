@@ -217,7 +217,11 @@ public sealed partial class CampaignWorld
     }
 
     private static bool AdultPost(CharacterPost post) =>
-        post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
+        post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain or CharacterPost.Chief;
+
+    /// <summary>The posts of grown people outside every court.</summary>
+    private static bool RoadPost(CharacterPost post) =>
+        post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief;
 
     private bool ValidFaction(int faction) => faction >= 0 && faction < _factions.Length;
 
@@ -591,7 +595,12 @@ public sealed partial class CampaignWorld
                     break;
                 case CharacterPost.Drifter:
                     person.Silver += DrifterWage;
-                    Wander(person);
+                    if (person.Spouse < 0 || !IsHero(person.Spouse))
+                    {
+                        // A hero's spouse keeps the house where they wed.
+                        Wander(person);
+                    }
+
                     break;
                 default:
                     break;
@@ -602,8 +611,9 @@ public sealed partial class CampaignWorld
                 Courtship(person, day);
             }
 
-            if (person.IsAlive && person.Sex == Sex.Female && person.Spouse >= 0 && person.Faction >= 0 && AdultPost(person.Post))
+            if (person.IsAlive && person.Sex == Sex.Female && person.Spouse >= 0 && (person.Faction >= 0 ? AdultPost(person.Post) : RoadPost(person.Post)))
             {
+                // Children come to court families and to families of the road alike.
                 TryBirth(person, day);
             }
         }
@@ -616,8 +626,9 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void Courtship(Character single, int day)
     {
-        if (single.Post == CharacterPost.Ruler)
+        if (single.Post == CharacterPost.Ruler || IsHero(single.Id))
         {
+            // A hero's heart is their player's to give.
             return;
         }
 
@@ -633,7 +644,7 @@ public sealed partial class CampaignWorld
         {
             Character other = _people[i];
             if (!other.IsAlive || other.Id == single.Id || other.Faction != single.Faction || other.Sex == single.Sex || other.Spouse >= 0
-                || !AdultPost(other.Post) || other.Post == CharacterPost.Ruler || AreKin(single, other))
+                || !AdultPost(other.Post) || other.Post == CharacterPost.Ruler || AreKin(single, other) || IsHero(other.Id))
             {
                 continue;
             }
@@ -757,6 +768,7 @@ public sealed partial class CampaignWorld
         person.Post = person.Faction >= 0 ? CharacterPost.Courtier : CharacterPost.Drifter;
         person.Loyalty = 70;
         person.Education = -1;
+        ApplyLegacy(person);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ComingOfAge, LocationOf(person), -1, -1, person.Faction, person.Id));
     }
 
@@ -769,6 +781,7 @@ public sealed partial class CampaignWorld
         DropMissions(person, blame: false);
         InheritFief(person);
         PassHeadship(person);
+        IntrigueOnDeath(person);
         InheritItems(person, where);
         if (person.Spouse >= 0)
         {
@@ -884,6 +897,15 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        Enthrone(f, heir, old, house);
+    }
+
+    /// <summary>
+    /// Seats the heir: posts, fame and house are set, the court's ambitious and the late (or deposed) ruler's
+    /// passed-over children resent it, and claims and factions take note.
+    /// </summary>
+    private void Enthrone(int f, Character heir, Character? old, House? house)
+    {
         heir.Governs = -1;
         heir.Post = CharacterPost.Ruler;
         heir.Loyalty = Character.MaxLoyalty;
@@ -933,6 +955,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
+        IntrigueAfterSuccession(f, heir, old);
     }
 
     private bool Eligible(Character person, int f) =>
@@ -1028,6 +1051,7 @@ public sealed partial class CampaignWorld
 
         // Rank and land are what a court has to give: those who hold them are the harder to pry loose.
         target += person.Rank * 2 + (person.Fief >= 0 ? 10 : 0);
+        target += IntrigueLoyaltyShift(person);
         target = Math.Clamp(target, 0, Character.MaxLoyalty);
         int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
         person.Loyalty = target > person.Loyalty
@@ -1089,7 +1113,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void TryBirth(Character mother, int day)
+    internal void TryBirth(Character mother, int day)
     {
         Character? father = CharacterById(mother.Spouse);
         if (father is null || !father.IsAlive)
@@ -1111,6 +1135,11 @@ public sealed partial class CampaignWorld
 
         int where = LocationOf(mother);
         if (where < 0)
+        {
+            where = LocationOf(father);
+        }
+
+        if (where < 0 && ValidFaction(mother.Faction))
         {
             where = CapitalOf(mother.Faction);
         }
@@ -1157,6 +1186,7 @@ public sealed partial class CampaignWorld
             }
 
             Record(gw, DeedKind.Victory, region);
+            AddStress(gw, gw.HasTrait(CharacterTrait.Brave) ? -10 : -5);
             LootAfterVictory(gw, gl, loser.Culture, region);
             if (!loser.Outlaw && gw.Faction >= 0 && gw.Faction == SideOf(winner))
             {
@@ -1169,6 +1199,7 @@ public sealed partial class CampaignWorld
             gl.Fame = Math.Max(0, gl.Fame - 3);
             AddPrestige(HouseOf(gl), -1);
             Record(gl, DeedKind.Defeat, region);
+            AddStress(gl, gl.HasTrait(CharacterTrait.Brave) || gl.HasTrait(CharacterTrait.Ambitious) ? 12 : 8);
         }
 
         if (gw is not null && gl is not null && gw.IsAlive && gl.IsAlive)
@@ -1262,7 +1293,7 @@ public sealed partial class CampaignWorld
         {
             general.Post = CharacterPost.Courtier;
         }
-        else if (general.Post == CharacterPost.Captain)
+        else if (general.Post is CharacterPost.Captain or CharacterPost.Chief)
         {
             general.Post = CharacterPost.Drifter;
             general.Faction = -1;
@@ -1294,6 +1325,7 @@ public sealed partial class CampaignWorld
         }
 
         OnRegionCapturedForService(region, captor, _regions[region].Owner);
+        IntrigueRegionCaptured(region, captor, _regions[region].Owner);
         RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 
@@ -1590,6 +1622,173 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>
+    /// Why a hero cannot ask for this hand now: "self", "post", "state" (a ruler marries by treaty), "hero" (another
+    /// player's), "wed", "taken", "sex", "age", "kin", "silver" (the gift), "place" (not standing together), "wait"
+    /// (refused lately) or null when they can.
+    /// </summary>
+    public string? ProposeObstacle(Character hero, Character other, int gift)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(other);
+        if (!hero.IsAlive || !other.IsAlive || hero.Id == other.Id)
+        {
+            return "self";
+        }
+
+        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner || other.Post is CharacterPost.Child or CharacterPost.Prisoner)
+        {
+            return "post";
+        }
+
+        if (other.Post == CharacterPost.Ruler)
+        {
+            return "state";
+        }
+
+        if (IsHero(other.Id))
+        {
+            return "hero";
+        }
+
+        if (hero.Spouse >= 0)
+        {
+            return "wed";
+        }
+
+        if (other.Spouse >= 0)
+        {
+            return "taken";
+        }
+
+        if (hero.Sex == other.Sex)
+        {
+            return "sex";
+        }
+
+        if (!hero.IsAdultAt(Day, DaysPerYear) || !other.IsAdultAt(Day, DaysPerYear))
+        {
+            return "age";
+        }
+
+        if (AreKin(hero, other))
+        {
+            return "kin";
+        }
+
+        if (gift < 0 || gift > hero.Silver)
+        {
+            return "silver";
+        }
+
+        int where = LocationOf(hero);
+        if (where < 0 || where != LocationOf(other))
+        {
+            return "place";
+        }
+
+        return Day - other.LastApproach < RefusalDays ? "wait" : null;
+    }
+
+    /// <summary>
+    /// The odds in a hundred that a hero's suit is accepted: charm, friendship, the hero's name and the gift speak for
+    /// it; a suit from the road is weaker and a bandit's weaker still, the loyal do not leave their court, and the
+    /// ambitious want a bigger name than their own.
+    /// </summary>
+    public int ProposalChance(Character hero, Character other, int gift)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(other);
+        int chance = 40 + (hero.Charm + other.Charm) / 4 + hero.RelationWith(other.Id) / 4 + other.RelationWith(hero.Id) / 2
+            + Math.Min(20, hero.Fame / 10) + Math.Min(20, Math.Max(0, gift) / 10);
+        chance += hero.Post switch
+        {
+            CharacterPost.Drifter => -10,
+            CharacterPost.Captain => -5,
+            CharacterPost.Chief => -25,
+            _ => 0,
+        };
+        if (other.Faction >= 0 && other.Faction != hero.Faction)
+        {
+            chance -= 5;
+            if (other.HasTrait(CharacterTrait.Loyal))
+            {
+                chance -= 20;
+            }
+
+            if (other.HasTrait(CharacterTrait.Ambitious) && hero.Fame < other.Fame)
+            {
+                chance -= 15;
+            }
+        }
+
+        if (other.HasTrait(CharacterTrait.Greedy))
+        {
+            chance += Math.Min(15, Math.Max(0, gift) / 20);
+        }
+
+        if (other.HasTrait(CharacterTrait.Charming) || hero.HasTrait(CharacterTrait.Charming))
+        {
+            chance += 5;
+        }
+
+        return Math.Clamp(chance, 5, 95);
+    }
+
+    /// <summary>
+    /// A hero asks for someone's hand where the two stand. On a yes the gift changes hands and the spouse follows the
+    /// hero: into the hero's court as a courtier, or out of their own court onto the road, keeping house where they
+    /// wed. A ruling hero's marriage into another court is a pact between the two courts as any ruler's is.
+    /// </summary>
+    private void HeroPropose(HeroProposeCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        Character? other = CharacterById(command.SpouseId);
+        if (hero is null || other is null || ProposeObstacle(hero, other, command.Gift) is not null)
+        {
+            return;
+        }
+
+        int where = LocationOf(hero);
+        other.LastApproach = Day;
+        if (Random.NextInt(100) >= ProposalChance(hero, other, command.Gift))
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, where, -1, -1, hero.Faction, hero.Id, other.Id));
+            return;
+        }
+
+        hero.Silver -= command.Gift;
+        other.Silver += command.Gift;
+        int oldFaction = other.Faction;
+        Marry(hero, other);
+        if (hero.Faction >= 0 && other.Faction != hero.Faction)
+        {
+            Unseat(other);
+            ResetService(other, FiefLoss.Left);
+            other.Faction = hero.Faction;
+            other.Post = CharacterPost.Courtier;
+            other.Loyalty = 60;
+            other.Region = where;
+        }
+        else if (hero.Faction < 0 && other.Faction >= 0)
+        {
+            Unseat(other);
+            ResetService(other, FiefLoss.Left);
+            other.Faction = -1;
+            other.Post = CharacterPost.Drifter;
+            other.Loyalty = 0;
+            other.Region = where;
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Marriage, where, -1, -1, hero.Faction, hero.Id, other.Id));
+        if (hero.Post == CharacterPost.Ruler && oldFaction >= 0 && oldFaction != hero.Faction)
+        {
+            SignTruce(hero.Faction, oldFaction, Day + MarriageTruceDays);
+            CourtsWed(hero.Faction, oldFaction);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.TruceSigned, where, -1, -1, hero.Faction, hero.Id, other.Id, -1, oldFaction));
+        }
+    }
+
     private static bool Marriageable(Character other) =>
         other.Post is CharacterPost.Drifter or CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor;
 
@@ -1688,6 +1887,11 @@ public sealed partial class CampaignWorld
                 PrisonerKilled(person.Faction, f);
                 Die(person, Day, CampaignEventKind.CharacterExecuted, f);
                 bool cruel = ruler is not null && ruler.HasTrait(CharacterTrait.Cruel);
+                if (ruler is not null && (ruler.HasTrait(CharacterTrait.Kind) || ruler.HasTrait(CharacterTrait.Pious)))
+                {
+                    // Putting a captive to death goes against a gentle nature.
+                    AddStress(ruler, AgainstNatureStress);
+                }
                 if (ruler is not null)
                 {
                     ruler.Fame += 5;
