@@ -147,6 +147,8 @@ public sealed partial class CampaignRun
 
     public CampaignSetup Setup { get; }
 
+    private Task<IReadOnlyList<BattleResultCommand>>? _inFlight;
+
     public CampaignWorld World => _simulation.World;
 
     public int PlayerFaction { get; }
@@ -253,7 +255,7 @@ public sealed partial class CampaignRun
             _accumulator -= TickSeconds;
             for (int i = 0; i < Speed; i++)
             {
-                if (!StepOnce())
+                if (!StepOnce(background: true))
                 {
                     _accumulator = 0;
                     return;
@@ -262,13 +264,55 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Runs one map tick, fighting AI battles headless first; false when a battle waits for the player.</summary>
-    public bool StepOnce()
+    /// <summary>
+    /// Battles between courts the player has no part in are fought as quarter-size fields (same rules, losses scaled
+    /// back; about 94% the same winner and 6% loss error against the full fight, see ScaledBattleTests); the
+    /// player's own and their court's battles are always fought in full.
+    /// </summary>
+    public bool QuickDistantBattles { get; set; } = true;
+
+    private const int DistantBattleDivisor = 4;
+
+    private int DivisorOf(PendingBattle battle)
+    {
+        if (!QuickDistantBattles || InvolvesPlayer(battle) || (ViewFaction >= 0 && Involves(battle, ViewFaction)))
+        {
+            return 1;
+        }
+
+        return DistantBattleDivisor;
+    }
+
+    /// <summary>True while AI battles are being fought on worker threads and the map clock waits for them.</summary>
+    public bool FightingInBackground => _inFlight is not null;
+
+    /// <summary>
+    /// Runs one map tick, fighting AI battles headless first; false when a battle waits for the player, or (with
+    /// <paramref name="background"/>) while the tick's AI battles are still being fought on worker threads. The
+    /// frame loop passes true so the map keeps drawing and taking orders during a long fight; the world is not
+    /// touched until the results are in, and they apply on the same tick in the same order as a fight in place,
+    /// so the outcome and the hash are those of the synchronous path.
+    /// </summary>
+    public bool StepOnce(bool background = false)
     {
         CampaignWorld world = World;
         if (AwaitingBattle is not null)
         {
             return false;
+        }
+
+        if (_inFlight is { } fighting)
+        {
+            if (!fighting.IsCompleted)
+            {
+                return false;
+            }
+
+            _inFlight = null;
+            foreach (BattleResultCommand result in fighting.Result)
+            {
+                _simulation.Submit(result);
+            }
         }
 
         IReadOnlyList<PendingBattle> pending = world.PendingBattles;
@@ -293,12 +337,18 @@ public sealed partial class CampaignRun
         if (fresh.Count > 0)
         {
             // battles that start on the same tick are separate fields: fight them on all cores, apply them in order
-            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, _hostSequence))
+            int first = _hostSequence;
+            _hostSequence += fresh.Count;
+            if (background)
+            {
+                _inFlight = Task.Run(() => CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, first, divisorOf: DivisorOf));
+                return false;
+            }
+
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, first, divisorOf: DivisorOf))
             {
                 _simulation.Submit(result);
             }
-
-            _hostSequence += fresh.Count;
         }
 
         int heroSeat = HeroMode && Hero is { Post: CharacterPost.Ruler } lord ? lord.Faction : -1;
