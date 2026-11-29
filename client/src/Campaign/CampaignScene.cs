@@ -1068,6 +1068,8 @@ public partial class CampaignScene : Node2D
         var scale = new Vector2(factor, factor);
         _picture.Position = topLeft;
         _picture.Scale = scale;
+        // whole texels on screen stay crisp; a world shrunk below a pixel a texel is averaged, not aliased
+        _picture.TextureFilter = factor >= 1f ? TextureFilterEnum.Nearest : TextureFilterEnum.LinearWithMipmaps;
         _territory.Position = topLeft;
         _territory.Scale = scale;
         UpdateTerrainLife();

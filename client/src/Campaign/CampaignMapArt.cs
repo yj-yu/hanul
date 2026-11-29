@@ -107,12 +107,15 @@ public sealed class CampaignMapArt
         void fragment() {
             vec2 tx = floor(UV * size);
             vec2 uv = (tx + 0.5) / size;
-            vec3 col = texture(TEXTURE, uv).rgb;
+            // texel-exact when zoomed in; zoomed far out the mipmaps average the lanes and borders instead of sparkling
+            vec3 col = texel_px >= 1.0 ? texture(TEXTURE, uv).rgb : texture(TEXTURE, UV).rgb;
             vec3 d = texture(data, uv).rgb * 255.0;
             float elev = d.r / 255.0;
             float water = d.g;
             float veg = d.b;
-            float b = bayer(tx);
+            // dither on picture texels while they are big enough to see; zoomed far out, blend smoothly instead
+            float b = texel_px >= 1.0 ? bayer(tx) : 0.5;
+            float fine = step(1.0, texel_px);
             vec2 units = tx / texels_per_unit;
             float lat = uv.y;
             float cold = (1.0 - lat) * 0.6 + elev;
@@ -133,8 +136,9 @@ public sealed class CampaignMapArt
                     float foam = step(band, 0.16) * shore;
                     col = mix(col, vec3(0.86, 0.94, 0.94), foam * step(b, 0.6) * 0.6);
                 }
-                if (winter > 0.0 && cold > 0.48) {
-                    col = mix(col, vec3(0.80, 0.88, 0.94), step(b, winter * smoothstep(0.48, 0.56, cold)) * 0.8);
+                float floe = cold + (n1 - 0.5) * 0.12;
+                if (winter > 0.0 && floe > 0.46) {
+                    col = mix(col, vec3(0.80, 0.88, 0.94), step(b, winter * smoothstep(0.46, 0.56, floe)) * 0.8);
                 }
             } else if (water > 2.5) {
                 // rivers and lakes: a slow ripple, ice in a cold winter
@@ -171,21 +175,19 @@ public sealed class CampaignMapArt
                 }
                 // snow settles from the cold north and the heights downward as winter deepens
                 float cover = smoothstep(1.25 - winter * 0.75, 1.37 - winter * 0.75, cold);
-                if (cover > b) {
-                    vec3 snow = vec3(0.92, 0.94, 0.99) * clamp(0.62 + l * 1.15, 0.62, 1.04);
-                    col = mix(col, snow, 0.9);
-                }
+                vec3 snow = vec3(0.92, 0.94, 0.99) * clamp(0.62 + l * 1.15, 0.62, 1.04);
+                col = mix(col, snow, 0.9 * mix(cover, step(b, cover), fine));
             }
 
             // cloud shadows drift over land and sea by day; zoomed out the clouds themselves show
-            vec2 cuv = units / 160.0 + wind * t * 0.0012;
+            vec2 cuv = units / 420.0 + wind * t * 0.0006;
             float c = texture(noise, cuv).r * 0.65 + texture(noise, cuv * 2.3 + 0.5).r * 0.35;
             float shadow = smoothstep(cloud_cover, cloud_cover + 0.06, c);
-            col *= 1.0 - 0.12 * step(b, shadow) * daylight;
+            col *= 1.0 - 0.12 * mix(shadow, step(b, shadow), fine) * daylight;
             vec2 top_uv = cuv + vec2(-0.018, -0.026);
-            float ct = texture(noise, top_uv).r * 0.65 + texture(noise, top_uv * 2.3 + 0.5).r * 0.35;
-            float cloud = smoothstep(cloud_cover + 0.02, cloud_cover + 0.14, ct) * cloud_tops;
-            col = mix(col, vec3(0.97, 0.97, 1.0), step(b, cloud) * 0.85);
+            float ct = texture(noise, top_uv).r * 0.82 + texture(noise, top_uv * 2.3 + 0.5).r * 0.18;
+            float cloud = smoothstep(cloud_cover + 0.08, cloud_cover + 0.2, ct) * cloud_tops;
+            col = mix(col, vec3(0.97, 0.97, 1.0), mix(cloud, step(b, cloud), fine) * 0.85);
             COLOR = vec4(col, 1.0) * modulate;
         }
         """;
@@ -332,7 +334,7 @@ public sealed class CampaignMapArt
             }
 
             string name = file[..^".json".Length];
-            ImageTexture? picture = LoadPng(Root + name + ".png");
+            ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
             ImageTexture? ids = LoadPng(Root + name + "_ids.png");
             if (picture is null || ids is null)
             {
@@ -390,7 +392,7 @@ public sealed class CampaignMapArt
         }
     }
 
-    private static ImageTexture? LoadPng(string path)
+    private static ImageTexture? LoadPng(string path, bool mipmaps = false)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0)
@@ -404,6 +406,11 @@ public sealed class CampaignMapArt
         {
             GD.PushError($"Could not decode map picture {path}: {error}");
             return null;
+        }
+
+        if (mipmaps)
+        {
+            image.GenerateMipmaps();
         }
 
         return ImageTexture.CreateFromImage(image);
