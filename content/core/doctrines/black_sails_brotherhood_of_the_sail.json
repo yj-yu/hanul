@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/black_sails_brotherhood_of_the_sail",
+  "names": {
+    "ko": "돛의 형제단",
+    "en": "Brotherhood of the Sail"
+  },
+  "description": {
+    "ko": "모든 선장이 한 깃발 아래 모인다. 검은 돛 요새를 세울 수 있다.",
+    "en": "Every captain gathers under one flag; the Black Sail Haven may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/black_sails",
+  "requires": [
+    "core:doctrine/black_sails_prize_law",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "recruits",
+      "value": 15
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/misttower_league_charter",
+  "names": {
+    "ko": "연맹 헌장",
+    "en": "The League Charter"
+  },
+  "description": {
+    "ko": "모든 탑이 한 헌장 아래 선다. 안개 대등대를 세울 수 있다.",
+    "en": "Every tower stands under one charter; the Great Mist Beacon may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/misttower",
+  "requires": [
+    "core:doctrine/misttower_mist_scholars",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

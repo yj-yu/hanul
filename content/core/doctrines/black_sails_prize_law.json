@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/black_sails_prize_law",
+  "names": {
+    "ko": "노획법",
+    "en": "Prize Law"
+  },
+  "description": {
+    "ko": "빼앗은 것은 나누되 선장이 먼저다.",
+    "en": "Plunder is shared, but the captain chooses first."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/black_sails",
+  "requires": [
+    "core:doctrine/black_sails_boarding_crews",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "silver",
+      "value": 5
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

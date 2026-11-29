@@ -1,0 +1,28 @@
+{
+  "id": "core:building/black_haven",
+  "names": {
+    "ko": "검은 돛 요새",
+    "en": "Black Sail Haven"
+  },
+  "description": {
+    "ko": "암초 사이 숨은 만에 세운 요새. 어떤 함대도 그 물길을 모른다.",
+    "en": "A fortress in a cove hidden among the reefs; no fleet knows the way in."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/black_sails",
+  "doctrine": "core:doctrine/black_sails_brotherhood_of_the_sail",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

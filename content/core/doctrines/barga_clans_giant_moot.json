@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/barga_clans_giant_moot",
+  "names": {
+    "ko": "거인 회합",
+    "en": "Moot of Giants"
+  },
+  "description": {
+    "ko": "가장 큰 자가 아니라 가장 오래 버틴 자가 말한다.",
+    "en": "Not the tallest but the longest-standing speaks."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/barga_clans",
+  "requires": [
+    "core:doctrine/barga_clans_snow_raiders",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "edict_slots",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ]
+}

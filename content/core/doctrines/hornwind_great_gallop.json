@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/hornwind_great_gallop",
+  "names": {
+    "ko": "큰 달음",
+    "en": "The Great Gallop"
+  },
+  "description": {
+    "ko": "모든 부족이 한 방향으로 달린다. 바람뿔 제단을 세울 수 있다.",
+    "en": "Every tribe rides one way; the Windhorn Altar may be raised."
+  },
+  "branch": "war",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/hornwind",
+  "requires": [
+    "core:doctrine/hornwind_wind_herds",
+    "core:doctrine/logistics"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "recruits",
+      "value": 15
+    }
+  ]
+}

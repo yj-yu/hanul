@@ -1,0 +1,28 @@
+{
+  "id": "core:building/ageless_hall",
+  "names": {
+    "ko": "만대의 굴전",
+    "en": "Hall of Ten Thousand Ages"
+  },
+  "description": {
+    "ko": "산뿌리까지 파 내려간 굴전에 조상의 이름을 모두 새긴다.",
+    "en": "A hall dug to the mountain's root holds every ancestor's name."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/dolme_deephold",
+  "doctrine": "core:doctrine/dolme_deephold_stone_memory",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

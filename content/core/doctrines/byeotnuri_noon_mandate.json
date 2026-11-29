@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/byeotnuri_noon_mandate",
+  "names": {
+    "ko": "정오의 위임",
+    "en": "The Noon Mandate"
+  },
+  "description": {
+    "ko": "해가 가장 높을 때 왕이 말한다. 정오의 금탑을 세울 수 있다.",
+    "en": "The king speaks when the sun stands highest; the Noon Gold Tower may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/byeotnuri",
+  "requires": [
+    "core:doctrine/byeotnuri_gilded_roads",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

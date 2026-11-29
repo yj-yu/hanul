@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/yeoubi_markets_fox_bargains",
+  "names": {
+    "ko": "여우 흥정",
+    "en": "Fox Bargains"
+  },
+  "description": {
+    "ko": "웃으며 흥정하고 웃으며 이긴다.",
+    "en": "Bargain smiling, win smiling."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/yeoubi_markets",
+  "requires": [
+    "core:doctrine/yeoubi_markets_lantern_fairs",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 3
+    },
+    {
+      "stat": "silver",
+      "value": 4
+    }
+  ]
+}

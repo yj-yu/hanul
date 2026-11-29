@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/seorihol_longship_levy",
+  "names": {
+    "ko": "긴배 징집",
+    "en": "Longship Levy"
+  },
+  "description": {
+    "ko": "노 젓는 자리마다 창 한 자루.",
+    "en": "A spear for every oar bench."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/seorihol",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20,
+      "terrain": "coast"
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

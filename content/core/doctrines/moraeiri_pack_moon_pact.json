@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/moraeiri_pack_moon_pact",
+  "names": {
+    "ko": "달의 계약",
+    "en": "The Moon Pact"
+  },
+  "description": {
+    "ko": "모든 무리가 한 달 아래 짖는다. 달울음 바위를 세울 수 있다.",
+    "en": "Every pack howls under one moon; the Moonhowl Rock may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/moraeiri_pack",
+  "requires": [
+    "core:doctrine/moraeiri_pack_howl_council",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "food",
+      "value": 10
+    }
+  ]
+}

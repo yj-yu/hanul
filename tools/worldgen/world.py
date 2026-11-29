@@ -26,6 +26,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from cultures import CULTURES, ROLE_BASE, ROLE_TAGS, SKILL_NUMBERS, SKILL_TEXT, UNTAMED  # noqa: E402
+from paths import COST, PATHS, TIER1, TIER2, TIER3  # noqa: E402
 
 SEED = 20261129
 HANUL_SHIFT = (700, 400)
@@ -588,6 +589,7 @@ class World:
                 id=f"core:continent/{key}", names=dict(ko=ko, en=en), description=dict(ko=dko, en=den), ocean=True))
 
         self.write_cultures()
+        self.write_paths()
 
         def sea_link(s):
             return OrderedDict(region=seas[s]["id"])
@@ -703,6 +705,38 @@ class World:
                 ko="한울 대륙의 일곱 세력과 바다 너머 열세 세력. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
                 en="The seven realms of Hanul and thirteen beyond the sea. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."),
             frontierArmies=1, levy=50, calendar="core:calendar/hanul", season="spring", wars="neighbours"))
+
+    def write_paths(self) -> None:
+        """Each new culture's doctrine path and wonder, once the realm layer's doctrines are in the content."""
+        doctrines, buildings = self.core / "doctrines", self.core / "buildings"
+        if not doctrines.is_dir() or not buildings.is_dir():
+            return
+
+        def effects(rows):
+            out = []
+            for row in rows:
+                e = OrderedDict(stat=row[0], value=row[1])
+                if len(row) > 2:
+                    e["terrain"] = row[2]
+                out.append(e)
+            return out
+
+        for key, path in PATHS.items():
+            ids = [f"core:doctrine/{key}_{d[0]}" for d in path["doctrines"]]
+            for tier, (d, did) in enumerate(zip(path["doctrines"], ids), start=2):
+                name, branch, ko, en, dko, den, rows = d
+                generic = {2: TIER1, 3: TIER2, 4: TIER3}[tier][branch]
+                requires = [f"core:doctrine/{generic}"] if tier == 2 else [ids[tier - 3], f"core:doctrine/{generic}"]
+                data = OrderedDict(id=did, names=dict(ko=ko, en=en), description=dict(ko=dko, en=den), branch=branch,
+                                   tier=tier, cost=COST[tier], culture=f"core:culture/{key}", requires=requires)
+                if tier == 4:
+                    data["apex"] = True
+                data["effects"] = effects(rows)
+                dump(doctrines / f"{key}_{name}.json", data)
+            wid, ko, en, dko, den, rows = path["wonder"]
+            dump(buildings / f"{wid}.json", OrderedDict(
+                id=f"core:building/{wid}", names=dict(ko=ko, en=en), description=dict(ko=dko, en=den), cost=900, days=40,
+                culture=f"core:culture/{key}", doctrine=ids[-1], seat=True, wonder=True, upkeep=4, effects=effects(rows)))
 
     def write_cultures(self) -> None:
         self.good_names = {}

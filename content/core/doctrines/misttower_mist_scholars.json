@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/misttower_mist_scholars",
+  "names": {
+    "ko": "안개 학자",
+    "en": "Mist Scholars"
+  },
+  "description": {
+    "ko": "안개 속에서 별을 읽는 법.",
+    "en": "The art of reading stars through the mist."
+  },
+  "branch": "learning",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/misttower",
+  "requires": [
+    "core:doctrine/misttower_tower_guilds",
+    "core:doctrine/state_schools"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

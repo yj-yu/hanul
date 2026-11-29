@@ -1,0 +1,28 @@
+{
+  "id": "core:building/moonhowl_rock",
+  "names": {
+    "ko": "달울음 바위",
+    "en": "Moonhowl Rock"
+  },
+  "description": {
+    "ko": "사막 한가운데 붉은 바위에 무리의 발자국을 새긴다.",
+    "en": "On a red rock amid the desert the packs press their pawprints."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/moraeiri_pack",
+  "doctrine": "core:doctrine/moraeiri_pack_moon_pact",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "recruits",
+      "value": 15
+    }
+  ]
+}
