@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
@@ -33,7 +34,7 @@ public sealed partial class CampaignHud : Control
     private Label? _promptTitle;
     private Label? _promptText;
     private Panel? _helpSheet;
-    private HFlowContainer? _actions;
+    private CommandDock? _dock;
     private Panel? _log;
 
     /// <summary>Raised with a chip's key when the player clicks it (the speed chip cycles the clock).</summary>
@@ -49,7 +50,7 @@ public sealed partial class CampaignHud : Control
     public event Action? AutoPressed;
 
     /// <summary>Builds every piece; <paramref name="hints"/> is the key hint strip, <paramref name="help"/> the F1 sheet.</summary>
-    public void Build(string hints, string help)
+    public void Build(HotkeyScope[] scopes, string help)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         Size = new Vector2(ViewWidth, ViewHeight);
@@ -103,17 +104,9 @@ public sealed partial class CampaignHud : Control
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(ViewWidth - 140, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
-        _actions = new HFlowContainer { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17), MouseFilter = MouseFilterEnum.Ignore };
-        _actions.AddThemeConstantOverride("h_separation", 3);
-        _actions.AddThemeConstantOverride("v_separation", 2);
-        AddChild(_actions);
-        foreach (string entry in hints.Split('|', StringSplitOptions.RemoveEmptyEntries))
-        {
-            int colon = entry.IndexOf(':', StringComparison.Ordinal);
-            string key = colon > 0 ? entry[..colon] : entry;
-            string words = colon > 0 ? entry[(colon + 1)..] : entry;
-            AddKeyAction(key, words);
-        }
+        _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
+        AddChild(_dock);
+        _dock.Build(scopes);
 
         _helpSheet = Widgets.Panel("panel_title", new Vector2(70, 70), new Vector2(500, 120));
         _helpSheet.Visible = false;
@@ -127,39 +120,20 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>
-    /// Appends a button to the bottom action bar. Other features (the codex, the saga) use this to sit beside the
-    /// built-in actions without editing the bar.
+    /// Puts a command under one of the dock's big menus. Other features (the codex, the saga) use this to sit beside
+    /// the built-in commands without editing the dock.
     /// </summary>
-    public Button AddAction(string label, string icon, string tooltip, Action onPress)
+    public Button AddAction(string label, string icon, string tooltip, Action onPress, MenuGroup group = MenuGroup.Life)
     {
         ArgumentNullException.ThrowIfNull(onPress);
-        Button button = HotkeyButtons.Make(label, icon);
-        button.TooltipText = tooltip;
-        button.Pressed += onPress;
-        _actions!.AddChild(button);
-        return button;
+        return _dock!.Add(group, label, null, onPress, tooltip);
     }
 
-    /// <summary>
-    /// Lets the button bar wrap onto a second row when it is long (the hero's road has many verbs) and gives the
-    /// chronicle above it the room that is left.
-    /// </summary>
-    public override void _Process(double delta)
-    {
-        if (_actions is null || _log is null)
-        {
-            return;
-        }
+    /// <summary>Closes an open dock menu; true when one was open, so Esc stops there.</summary>
+    public bool CloseMenu() => _dock?.Close() ?? false;
 
-        float height = _actions.GetCombinedMinimumSize().Y;
-        float top = 357 - height;
-        if (!Mathf.IsEqualApprox(_actions.Position.Y, top))
-        {
-            _actions.Position = new Vector2(_actions.Position.X, top);
-            _actions.Size = new Vector2(ViewWidth - 12, height);
-            _log.Size = new Vector2(_log.Size.X, Math.Max(30, top - 3 - _log.Position.Y));
-        }
-    }
+    /// <summary>Opens one of the dock's menus.</summary>
+    public void ShowMenu(MenuGroup group) => _dock?.Show(group);
 
     /// <summary>The one-line hint under the info card that says what the player can do next.</summary>
     public void NextStep(string text)
@@ -168,29 +142,6 @@ public sealed partial class CampaignHud : Control
         {
             _nextStep.Text = text;
         }
-    }
-
-    /// <summary>
-    /// A bar button for a hotkey: pressing it feeds the same key to the scene, so the mouse and the keyboard can
-    /// never drift apart. Mouse-only entries (clicks) become a quiet label.
-    /// </summary>
-    private void AddKeyAction(string key, string words)
-    {
-        Key code = HotkeyButtons.Parse(key, out bool shift);
-        if (code == Key.None)
-        {
-            Label hint = Widgets.Text(words, TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
-            hint.TooltipText = $"{key}: {words}";
-            hint.MouseFilter = MouseFilterEnum.Pass;
-            hint.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            _actions!.AddChild(hint);
-            return;
-        }
-
-        Button button = HotkeyButtons.Make(words, null, key);
-        button.TooltipText = $"{words}  [{key}]";
-        button.Pressed += () => HotkeyButtons.Send(code, shift);
-        _actions!.AddChild(button);
     }
 
     /// <summary>Sets a chip of the top bar; chips appear in the order first set and hide when text is empty.</summary>
