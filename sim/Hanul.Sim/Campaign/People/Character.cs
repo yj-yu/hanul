@@ -223,6 +223,19 @@ public sealed class Character
 
     public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
 
+    /// <summary>Wounds carried out of battle.</summary>
+    public Scar Scars { get; set; }
+
+    /// <summary>Honours earned in the field and the lists.</summary>
+    public BattleMark Marks { get; set; }
+
+    /// <summary>Victories in a row since the last defeat.</summary>
+    public int WinStreak { get; set; }
+
+    public bool Has(Scar scar) => (Scars & scar) != 0;
+
+    public bool Has(BattleMark mark) => (Marks & mark) != 0;
+
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();
 

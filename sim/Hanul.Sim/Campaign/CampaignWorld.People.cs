@@ -1208,6 +1208,8 @@ public sealed partial class CampaignWorld
             gl.ChangeRelation(gw.Id, -10);
         }
 
+        BattleScars(gw, gl, region);
+
         if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
         {
             FateOfBeatenGeneral(gl, loser.Id, SideOf(winner), region, gw, winner.Free);
