@@ -1,0 +1,17 @@
+{
+  "id": "core:item/iris_hairpin",
+  "names": {
+    "ko": "창포 비녀",
+    "en": "Iris Hairpin"
+  },
+  "description": {
+    "ko": "창포 씨름 잔치의 우승자에게 주던 비녀. 단정한 차림이 사람을 끈다.",
+    "en": "A hairpin once given to the winner of the iris wrestling; a neat look draws people in."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "charm": 1
+  },
+  "value": 30
+}
