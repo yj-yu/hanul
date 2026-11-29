@@ -30,6 +30,7 @@ public sealed partial class CampaignWorld
     /// <summary>Counts the streaks, may wound either general and hands out the marks a career has earned.</summary>
     private void BattleScars(Character? winner, Character? loser, int region)
     {
+        Feud(winner, loser, region);
         if (winner is not null && winner.IsAlive)
         {
             winner.WinStreak++;

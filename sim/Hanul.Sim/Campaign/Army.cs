@@ -559,6 +559,15 @@ public enum CampaignEventKind
     /// <summary>The storyteller broke a long calm at the faction's court: outlaws ArmyA (Amount strong) rose in the region at tension Value.</summary>
     CalmBroken,
 
+    /// <summary>CharacterA, beaten twice running by CharacterB, swore them their nemesis at the region.</summary>
+    NemesisSworn,
+
+    /// <summary>CharacterA beat their nemesis CharacterB at last, at the region.</summary>
+    NemesisAvenged,
+
+    /// <summary>CharacterA's nemesis CharacterB is dead; the feud is over.</summary>
+    NemesisGone,
+
     /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
     CompanionJoined,
 
