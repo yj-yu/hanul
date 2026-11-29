@@ -8,11 +8,12 @@
     "ko": "강을 건너는 푸른 여울의 자유도시. 창병과 돈을 낸다.",
     "en": "Free city at the green ford over the river, paying the crown in pikes and coin."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "river",
   "position": {
-    "x": 80,
-    "y": 140
+    "x": 780,
+    "y": 540
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 90,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/bergenburg"

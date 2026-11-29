@@ -55,7 +55,7 @@ if (options.HeadlessDays > 0)
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"scenario={options.Scenario} days={options.HeadlessDays} ticks={result.Ticks} seed={options.Seed} battles={result.Battles} captures={result.Captures} regions={string.Join('/', result.RegionsOwned)} armies_alive={result.ArmiesAlive} elapsed_ms={stopwatch.ElapsedMilliseconds} battle_ms={result.BattleMilliseconds} map_us_per_tick={result.MapMicrosecondsPerTick}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }

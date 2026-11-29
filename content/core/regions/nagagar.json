@@ -8,11 +8,12 @@
     "ko": "정글 속 요새. 남쪽 길이 사막에서 내려와 처음 만나는 왕국의 문이다.",
     "en": "Fortress in the jungle, the kingdom's gate where the south road first arrives out of the desert."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "jungle",
   "position": {
-    "x": 195,
-    "y": 285
+    "x": 895,
+    "y": 685
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 3
   },
   "food": 60,
+  "goods": [
+    "core:good/spice",
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/safigan",

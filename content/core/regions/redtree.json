@@ -1,0 +1,43 @@
+{
+  "id": "core:region/redtree",
+  "names": {
+    "ko": "붉은나무",
+    "en": "Redtree"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 사막. 보석이 난다.",
+    "en": "Desert of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding gems."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "desert",
+  "position": {
+    "x": 277,
+    "y": 841
+  },
+  "city": {
+    "names": {
+      "ko": "붉은나무",
+      "en": "Redtree"
+    },
+    "walls": 1
+  },
+  "food": 39,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kadotree"
+    },
+    {
+      "region": "core:region/kadoveld"
+    },
+    {
+      "region": "core:region/ketwarren"
+    }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
+  ]
+}

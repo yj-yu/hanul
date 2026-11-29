@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/garam_thrones_spear",
+  "culture": "core:culture/garam_thrones",
+  "role": "spear",
+  "names": {
+    "ko": "늪창",
+    "en": "Marsh Spears"
+  },
+  "description": {
+    "ko": "갈대숲에서 솟는 창.",
+    "en": "Spears that rise out of the reeds."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "marsh_born"
+  ]
+}

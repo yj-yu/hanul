@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/byeotnuri_cavalry",
+  "culture": "core:culture/byeotnuri",
+  "role": "cavalry",
+  "names": {
+    "ko": "사자갈기 기병",
+    "en": "Lionmane Riders"
+  },
+  "description": {
+    "ko": "사자갈기 투구장식을 단 귀족 창기병.",
+    "en": "Noble lancers crested with lion manes."
+  },
+  "stats": {
+    "hp": 195,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.8",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 8
+  },
+  "sprite": {
+    "body": "lamellar",
+    "helmet": "spired_helm",
+    "weapon": "lance",
+    "mount": "war_horse",
+    "cape": "banner_cape"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

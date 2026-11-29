@@ -1,0 +1,52 @@
+{
+  "id": "core:region/deeppeak",
+  "names": {
+    "ko": "깊은봉",
+    "en": "Deeppeak"
+  },
+  "description": {
+    "ko": "돌메 깊은홀의 도읍. 서리땅 돌메 깊은홀의 험한 산. 철이 난다.",
+    "en": "Seat of the Dolme Deephold. Steep mountains of the Dolme Deephold in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "mountain",
+  "position": {
+    "x": 212,
+    "y": 183
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "깊은봉",
+      "en": "Deeppeak"
+    },
+    "walls": 3
+  },
+  "food": 30,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilpeak"
+    },
+    {
+      "region": "core:region/bardelve"
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/dummine",
+      "road": true
+    },
+    {
+      "region": "core:region/irondelve",
+      "road": true
+    },
+    {
+      "region": "core:region/irongate"
+    }
+  ]
+}

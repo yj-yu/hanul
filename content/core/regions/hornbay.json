@@ -1,0 +1,44 @@
+{
+  "id": "core:region/hornbay",
+  "names": {
+    "ko": "뿔만",
+    "en": "Hornbay"
+  },
+  "description": {
+    "ko": "바람섬 열도 두억 불섬 족장회의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding iron."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "mountain",
+  "position": {
+    "x": 1340,
+    "y": 810
+  },
+  "city": {
+    "names": {
+      "ko": "뿔만",
+      "en": "Hornbay"
+    },
+    "walls": 1
+  },
+  "food": 38,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/firecave"
+    },
+    {
+      "region": "core:region/volcanopeak"
+    },
+    {
+      "region": "core:region/sea_rough_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

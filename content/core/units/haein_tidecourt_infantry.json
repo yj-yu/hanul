@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/haein_tidecourt_infantry",
+  "culture": "core:culture/haein_tidecourt",
+  "role": "infantry",
+  "names": {
+    "ko": "산호칼",
+    "en": "Coral Blades"
+  },
+  "description": {
+    "ko": "물속에서 더 강한 해인 칼잡이.",
+    "en": "Haein swordsmen, stronger still in the water."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 5,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "tachi"
+  },
+  "tags": [
+    "melee",
+    "amphibious"
+  ]
+}

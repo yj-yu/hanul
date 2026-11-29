@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/moraeiri_pack_infantry",
+  "culture": "core:culture/moraeiri_pack",
+  "role": "infantry",
+  "names": {
+    "ko": "큰무리 송곳니",
+    "en": "Pack Fangs"
+  },
+  "description": {
+    "ko": "굽은 칼을 든 이리 전사. 빈 땅에서 더 빠르다.",
+    "en": "Jackal warriors with curved blades, faster still on open ground."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 4,
+    "speed": "2.2",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "jackal_head",
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "scimitar"
+  },
+  "tags": [
+    "melee",
+    "swift"
+  ]
+}

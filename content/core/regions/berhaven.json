@@ -1,0 +1,52 @@
+{
+  "id": "core:region/berhaven",
+  "names": {
+    "ko": "베르나루",
+    "en": "Berhaven"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 392,
+    "y": 190
+  },
+  "city": {
+    "names": {
+      "ko": "베르나루",
+      "en": "Berhaven"
+    },
+    "walls": 1
+  },
+  "food": 59,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilmine"
+    },
+    {
+      "region": "core:region/aurohall"
+    },
+    {
+      "region": "core:region/longnightfield"
+    },
+    {
+      "region": "core:region/northstone"
+    },
+    {
+      "region": "core:region/reindeerbarrow"
+    },
+    {
+      "region": "core:region/skabay"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

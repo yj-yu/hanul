@@ -1,0 +1,44 @@
+{
+  "id": "core:region/ashenden",
+  "names": {
+    "ko": "잿빛굴",
+    "en": "Ashenden"
+  },
+  "description": {
+    "ko": "새벽땅의 깊은 숲. 아직 어느 깃발도 꽂히지 않았고, 목재가 난다.",
+    "en": "Deep forest of Saebyeokttang, the Dawnlands where no banner flies yet; it yields timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "forest",
+  "position": {
+    "x": 1800,
+    "y": 455
+  },
+  "city": {
+    "names": {
+      "ko": "잿빛굴",
+      "en": "Ashenden"
+    },
+    "walls": 0
+  },
+  "food": 55,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonewaste"
+    },
+    {
+      "region": "core:region/brimstonewilds"
+    },
+    {
+      "region": "core:region/wildwellspring"
+    },
+    {
+      "region": "core:region/sea_still_dawn_sea"
+    }
+  ]
+}

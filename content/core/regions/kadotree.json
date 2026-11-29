@@ -1,0 +1,55 @@
+{
+  "id": "core:region/kadotree",
+  "names": {
+    "ko": "카도나무",
+    "en": "Kadotree"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 거친 벌판. 말·모피가 난다.",
+    "en": "Open grassland of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding horses and furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "steppe",
+  "position": {
+    "x": 319,
+    "y": 901
+  },
+  "city": {
+    "names": {
+      "ko": "카도나무",
+      "en": "Kadotree"
+    },
+    "walls": 1
+  },
+  "food": 52,
+  "goods": [
+    "core:good/horses",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/goldcourt",
+      "road": true
+    },
+    {
+      "region": "core:region/kadoveld"
+    },
+    {
+      "region": "core:region/ketwarren"
+    },
+    {
+      "region": "core:region/maluspire"
+    },
+    {
+      "region": "core:region/redtree"
+    },
+    {
+      "region": "core:region/redwarren",
+      "road": true
+    },
+    {
+      "region": "core:region/sunspring"
+    }
+  ]
+}

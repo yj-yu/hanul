@@ -1,0 +1,44 @@
+{
+  "id": "core:region/fogwilds",
+  "names": {
+    "ko": "안개숲",
+    "en": "Fogwilds"
+  },
+  "description": {
+    "ko": "새벽땅의 구릉. 아직 어느 깃발도 꽂히지 않았고, 차·철이 난다.",
+    "en": "Rolling hills of Saebyeokttang, the Dawnlands where no banner flies yet; it yields tea and iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "hills",
+  "position": {
+    "x": 1707,
+    "y": 1199
+  },
+  "city": {
+    "names": {
+      "ko": "안개숲",
+      "en": "Fogwilds"
+    },
+    "walls": 0
+  },
+  "food": 68,
+  "goods": [
+    "core:good/tea",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/crimsonpeak"
+    },
+    {
+      "region": "core:region/glacierfen"
+    },
+    {
+      "region": "core:region/toothpeak"
+    },
+    {
+      "region": "core:region/wolfden"
+    }
+  ]
+}

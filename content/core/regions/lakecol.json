@@ -1,0 +1,47 @@
+{
+  "id": "core:region/lakecol",
+  "names": {
+    "ko": "호수고개",
+    "en": "Lakecol"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 철·보석이 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron and gems."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1746,
+    "y": 1092
+  },
+  "city": {
+    "names": {
+      "ko": "호수고개",
+      "en": "Lakecol"
+    },
+    "walls": 2
+  },
+  "food": 67,
+  "goods": [
+    "core:good/iron",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/farcape"
+    },
+    {
+      "region": "core:region/kitolake"
+    },
+    {
+      "region": "core:region/misttower"
+    },
+    {
+      "region": "core:region/panyalake"
+    },
+    {
+      "region": "core:region/wolfden"
+    }
+  ]
+}

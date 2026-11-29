@@ -1,0 +1,52 @@
+{
+  "id": "core:region/marshpool",
+  "names": {
+    "ko": "늪못",
+    "en": "Marshpool"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Garam River Thrones in Byeotttang, the Sunlands, yielding furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "steppe",
+  "position": {
+    "x": 572,
+    "y": 884
+  },
+  "city": {
+    "names": {
+      "ko": "늪못",
+      "en": "Marshpool"
+    },
+    "walls": 1
+  },
+  "food": 67,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/drywarren"
+    },
+    {
+      "region": "core:region/garamlevee"
+    },
+    {
+      "region": "core:region/redwell"
+    },
+    {
+      "region": "core:region/saroisle"
+    },
+    {
+      "region": "core:region/venomferry"
+    },
+    {
+      "region": "core:region/venompool"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

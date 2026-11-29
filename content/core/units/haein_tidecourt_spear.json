@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/haein_tidecourt_spear",
+  "culture": "core:culture/haein_tidecourt",
+  "role": "spear",
+  "names": {
+    "ko": "작살 수비대",
+    "en": "Harpoon Guard"
+  },
+  "description": {
+    "ko": "산호 궁전을 지키는 작살병.",
+    "en": "Harpooners who guard the coral palaces."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 7,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "harpoon"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "amphibious"
+  ]
+}

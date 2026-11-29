@@ -1,0 +1,52 @@
+{
+  "id": "core:region/bigwaterlevee",
+  "names": {
+    "ko": "큰물둑",
+    "en": "Bigwaterlevee"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 강가의 들. 비단이 난다.",
+    "en": "River meadows of the Garam River Thrones in Byeotttang, the Sunlands, yielding silk."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "river",
+  "position": {
+    "x": 500,
+    "y": 975
+  },
+  "city": {
+    "names": {
+      "ko": "큰물둑",
+      "en": "Bigwaterlevee"
+    },
+    "walls": 2
+  },
+  "food": 103,
+  "goods": [
+    "core:good/silk"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterferry",
+      "road": true
+    },
+    {
+      "region": "core:region/bluepool",
+      "road": true
+    },
+    {
+      "region": "core:region/garamlevee",
+      "road": true
+    },
+    {
+      "region": "core:region/reedferry"
+    },
+    {
+      "region": "core:region/saropool"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

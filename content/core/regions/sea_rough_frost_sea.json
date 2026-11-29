@@ -1,0 +1,48 @@
+{
+  "id": "core:region/sea_rough_frost_sea",
+  "names": {
+    "ko": "거친 서리바다",
+    "en": "Rough Frost Sea"
+  },
+  "description": {
+    "ko": "한울 서북쪽의 차가운 바다. 겨울이면 언다.",
+    "en": "The cold sea north-west of Hanul, frozen in winter."
+  },
+  "kind": "sea",
+  "continent": "core:continent/frost_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 538,
+    "y": 20
+  },
+  "city": {
+    "names": {
+      "ko": "거친 서리바다",
+      "en": "Rough Frost Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_outer_frost_sea"
+    },
+    {
+      "region": "core:region/sea_southern_frost_sea"
+    },
+    {
+      "region": "core:region/rimeknoll"
+    },
+    {
+      "region": "core:region/snowfireplace"
+    },
+    {
+      "region": "core:region/urfield"
+    }
+  ],
+  "closed": [
+    "winter"
+  ],
+  "opensDay": 12
+}

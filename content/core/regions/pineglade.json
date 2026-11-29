@@ -1,0 +1,48 @@
+{
+  "id": "core:region/pineglade",
+  "names": {
+    "ko": "솔골",
+    "en": "Pineglade"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 구릉. 차·철이 난다.",
+    "en": "Rolling hills of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding tea and iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "hills",
+  "position": {
+    "x": 1695,
+    "y": 142
+  },
+  "city": {
+    "names": {
+      "ko": "솔골",
+      "en": "Pineglade"
+    },
+    "walls": 1
+  },
+  "food": 70,
+  "port": true,
+  "goods": [
+    "core:good/tea",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/eltower"
+    },
+    {
+      "region": "core:region/greenwood"
+    },
+    {
+      "region": "core:region/pinebough"
+    },
+    {
+      "region": "core:region/sea_white_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

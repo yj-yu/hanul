@@ -1,0 +1,36 @@
+{
+  "id": "core:unit/barga_clans_cavalry",
+  "culture": "core:culture/barga_clans",
+  "role": "cavalry",
+  "names": {
+    "ko": "거인 동무",
+    "en": "Giant Kin"
+  },
+  "description": {
+    "ko": "부족과 함께 싸우는 젊은 바르가. 돌격에 끄떡없고 짓밟는다.",
+    "en": "Young Barga who fight beside the clans: unmoved by any charge, they trample."
+  },
+  "stats": {
+    "hp": 335,
+    "attack": 16,
+    "defense": 6,
+    "speed": "2",
+    "range": "1.4",
+    "morale": 75,
+    "cost": 180,
+    "upkeep": 8,
+    "charge": 6
+  },
+  "sprite": {
+    "head": "giant_head",
+    "body": "giant_hide",
+    "helmet": "giant_mane",
+    "weapon": "great_club"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "giant",
+    "elite"
+  ]
+}

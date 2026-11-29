@@ -1,0 +1,51 @@
+{
+  "id": "core:region/bardelve",
+  "names": {
+    "ko": "바르굴",
+    "en": "Bardelve"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 구릉. 철·보석이 난다.",
+    "en": "Rolling hills of the Dolme Deephold in the Frostlands, yielding iron and gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "hills",
+  "position": {
+    "x": 177,
+    "y": 213
+  },
+  "city": {
+    "names": {
+      "ko": "바르굴",
+      "en": "Bardelve"
+    },
+    "walls": 1
+  },
+  "food": 62,
+  "port": true,
+  "goods": [
+    "core:good/iron",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilpeak"
+    },
+    {
+      "region": "core:region/barpeak"
+    },
+    {
+      "region": "core:region/deeppeak"
+    },
+    {
+      "region": "core:region/irongate"
+    },
+    {
+      "region": "core:region/sea_eastern_frost_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dolme"
+  ]
+}

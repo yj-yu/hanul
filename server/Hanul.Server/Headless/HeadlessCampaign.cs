@@ -49,14 +49,20 @@ public static class HeadlessCampaign
         int battles = 0;
         int captures = 0;
         int ticks = days * CampaignWorld.TicksPerDay;
+        var battleClock = new System.Diagnostics.Stopwatch();
+        var mapClock = new System.Diagnostics.Stopwatch();
         for (int ran = 0; ran < ticks; ran++)
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+            battleClock.Start();
             for (int i = 0; i < pending.Count; i++)
             {
                 simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, sequence++));
                 battles++;
             }
+
+            battleClock.Stop();
+            mapClock.Start();
 
             foreach (CampaignAi ai in commanders)
             {
@@ -72,6 +78,7 @@ public static class HeadlessCampaign
             }
 
             simulation.Step();
+            mapClock.Stop();
             foreach (CampaignEvent e in world.Events)
             {
                 if (e.Kind == CampaignEventKind.RegionCaptured)
@@ -189,7 +196,11 @@ public static class HeadlessCampaign
             }
         }
 
-        return new HeadlessCampaignResult(simulation.LastHash, world.Tick, battles, captures, owned, alive);
+        return new HeadlessCampaignResult(simulation.LastHash, world.Tick, battles, captures, owned, alive)
+        {
+            BattleMilliseconds = battleClock.ElapsedMilliseconds,
+            MapMicrosecondsPerTick = ticks > 0 ? mapClock.Elapsed.Ticks / 10 / ticks : 0,
+        };
     }
 
     /// <summary>One chronicle line: when, where, who.</summary>
@@ -203,6 +214,16 @@ public static class HeadlessCampaign
         string where = e.Region >= 0 ? world.RegionData(e.Region).Names.En : "the field";
         string what = e.Kind switch
         {
+            CampaignEventKind.FleetSailed => $"{ArmyName(world, e.ArmyA)} puts to sea from {where} on {e.Amount} ships, bound into {world.RegionData(e.Value).Names.En}",
+            CampaignEventKind.FleetHeld => $"{ArmyName(world, e.ArmyA)} cannot sail from {where} into {world.RegionData(e.Value).Names.En} ({e.Amount} ships needed, {(e.Faction >= 0 ? world.Factions[e.Faction].Ships : 0)} in harbour)",
+            CampaignEventKind.FleetLanded => $"{ArmyName(world, e.ArmyA)} comes ashore at {where}",
+            CampaignEventKind.NavalBattle => $"sea fight off {where}: {ArmyName(world, e.ArmyA)} beats {ArmyName(world, e.ArmyB)} ({e.Value} lost against {e.Amount})",
+            CampaignEventKind.Storm => $"a storm catches {ArmyName(world, e.ArmyA)} in {where}; {e.Amount} men drown",
+            CampaignEventKind.SeaLaneOpened => $"the lanes of {where} open to ships",
+            CampaignEventKind.SeaExplored => $"{FactionName(world, e.Faction)} sends navigators over {where}; {e.Amount} regions charted",
+            CampaignEventKind.ContinentSighted => $"{FactionName(world, e.Faction)} sights {world.Content.GetContinent(world.ContinentList[e.Value]).Names.En} at {where}",
+            CampaignEventKind.TradeOpened => $"{FactionName(world, e.Faction)} opens trade with {FactionName(world, e.Value)}",
+            CampaignEventKind.TradeCut => $"{FactionName(world, e.Faction)} loses its trade with {FactionName(world, e.Value)}",
             CampaignEventKind.BattleOpened => $"battle at {where}: {ArmyName(world, e.ArmyA)} ({Where(world, e.ArmyA)}) meets {ArmyName(world, e.ArmyB)} ({Where(world, e.ArmyB)})",
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? $"battle at {where} won by {world.Factions[e.Faction].Names.En}: {ArmyName(world, e.ArmyA)} vs {ArmyName(world, e.ArmyB)}"
@@ -350,4 +371,11 @@ public static class HeadlessCampaign
 }
 
 /// <summary>What a headless campaign ended with: the hash, how long it ran and what each faction holds.</summary>
-public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, int Captures, IReadOnlyList<int> RegionsOwned, int ArmiesAlive);
+public sealed record HeadlessCampaignResult(ulong Hash, int Ticks, int Battles, int Captures, IReadOnlyList<int> RegionsOwned, int ArmiesAlive)
+{
+    /// <summary>Wall-clock time spent fighting the battles headless.</summary>
+    public long BattleMilliseconds { get; init; }
+
+    /// <summary>Average wall-clock cost of one map tick (the AI thinking plus the campaign step), in microseconds.</summary>
+    public long MapMicrosecondsPerTick { get; init; }
+}

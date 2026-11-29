@@ -8,11 +8,12 @@
     "ko": "동쪽 구릉의 요새. 천원의 확운관과 마주 보며 두 세기 동안 서쪽 고개를 나눠 지켰다.",
     "en": "Fortress of the eastern hills, facing Cheonwon's Hwagungwan across the pass they have shared for two centuries."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/karamsar",
   "terrain": "hills",
   "position": {
-    "x": 150,
-    "y": 215
+    "x": 850,
+    "y": 615
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 3
   },
   "food": 40,
+  "goods": [
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/hwagungwan"

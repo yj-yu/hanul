@@ -1,0 +1,43 @@
+{
+  "id": "core:region/snowknoll",
+  "names": {
+    "ko": "눈언덕",
+    "en": "Snowknoll"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Barga Snow Clans in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "mountain",
+  "position": {
+    "x": 539,
+    "y": 179
+  },
+  "city": {
+    "names": {
+      "ko": "눈언덕",
+      "en": "Snowknoll"
+    },
+    "walls": 2
+  },
+  "food": 35,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/berness"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/longnightknoll"
+    },
+    {
+      "region": "core:region/urfield"
+    }
+  ]
+}

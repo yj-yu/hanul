@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/black_sails_infantry",
+  "culture": "core:culture/black_sails",
+  "role": "infantry",
+  "names": {
+    "ko": "도선 칼잡이",
+    "en": "Boarding Cutlasses"
+  },
+  "description": {
+    "ko": "배에서 배로 뛰어드는 칼잡이.",
+    "en": "Cutlasses who leap from ship to ship."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 13,
+    "defense": 4,
+    "speed": "1.8",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "jingasa",
+    "weapon": "scimitar",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

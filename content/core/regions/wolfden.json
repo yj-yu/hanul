@@ -1,0 +1,50 @@
+{
+  "id": "core:region/wolfden",
+  "names": {
+    "ko": "늑대굴",
+    "en": "Wolfden"
+  },
+  "description": {
+    "ko": "새벽땅의 너른 들. 아직 어느 깃발도 꽂히지 않았고, 비단·차가 난다.",
+    "en": "Broad fields of Saebyeokttang, the Dawnlands where no banner flies yet; it yields silk and tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1714,
+    "y": 1144
+  },
+  "city": {
+    "names": {
+      "ko": "늑대굴",
+      "en": "Wolfden"
+    },
+    "walls": 0
+  },
+  "food": 89,
+  "goods": [
+    "core:good/silk",
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/crimsonpeak"
+    },
+    {
+      "region": "core:region/farcape"
+    },
+    {
+      "region": "core:region/fogwilds"
+    },
+    {
+      "region": "core:region/lakecol"
+    },
+    {
+      "region": "core:region/panyalake"
+    },
+    {
+      "region": "core:region/toothpeak"
+    }
+  ]
+}

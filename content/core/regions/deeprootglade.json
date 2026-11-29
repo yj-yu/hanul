@@ -1,0 +1,44 @@
+{
+  "id": "core:region/deeprootglade",
+  "names": {
+    "ko": "긴뿌리골",
+    "en": "Deeprootglade"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 구릉. 차가 난다.",
+    "en": "Rolling hills of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "hills",
+  "position": {
+    "x": 1622,
+    "y": 400
+  },
+  "city": {
+    "names": {
+      "ko": "긴뿌리골",
+      "en": "Deeprootglade"
+    },
+    "walls": 1
+  },
+  "food": 64,
+  "port": true,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonepeak"
+    },
+    {
+      "region": "core:region/dawnglade"
+    },
+    {
+      "region": "core:region/mosswood"
+    },
+    {
+      "region": "core:region/sea_black_dawn_sea"
+    }
+  ]
+}

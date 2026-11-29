@@ -1,0 +1,48 @@
+{
+  "id": "core:region/dawnspring",
+  "names": {
+    "ko": "새벽샘",
+    "en": "Dawnspring"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피·책이 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs and books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1837,
+    "y": 254
+  },
+  "city": {
+    "names": {
+      "ko": "새벽샘",
+      "en": "Dawnspring"
+    },
+    "walls": 2
+  },
+  "food": 53,
+  "port": true,
+  "goods": [
+    "core:good/furs",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchbough"
+    },
+    {
+      "region": "core:region/dawntower"
+    },
+    {
+      "region": "core:region/elbough"
+    },
+    {
+      "region": "core:region/mosstower"
+    },
+    {
+      "region": "core:region/sea_still_dawn_sea"
+    }
+  ]
+}

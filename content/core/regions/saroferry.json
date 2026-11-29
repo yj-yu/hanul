@@ -1,0 +1,45 @@
+{
+  "id": "core:region/saroferry",
+  "names": {
+    "ko": "사로나루",
+    "en": "Saroferry"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 강가의 들. 진주·금이 난다.",
+    "en": "River meadows of the Garam River Thrones in Byeotttang, the Sunlands, yielding pearls and gold."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "river",
+  "position": {
+    "x": 574,
+    "y": 1111
+  },
+  "city": {
+    "names": {
+      "ko": "사로나루",
+      "en": "Saroferry"
+    },
+    "walls": 1
+  },
+  "food": 103,
+  "port": true,
+  "goods": [
+    "core:good/pearls",
+    "core:good/gold"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterisle"
+    },
+    {
+      "region": "core:region/redwaterhole"
+    },
+    {
+      "region": "core:region/sarolevee"
+    },
+    {
+      "region": "core:region/sea_eastern_spice_sea"
+    }
+  ]
+}

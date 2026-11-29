@@ -1,0 +1,44 @@
+{
+  "id": "core:region/greenglade",
+  "names": {
+    "ko": "푸른골",
+    "en": "Greenglade"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1824,
+    "y": 372
+  },
+  "city": {
+    "names": {
+      "ko": "푸른골",
+      "en": "Greenglade"
+    },
+    "walls": 2
+  },
+  "food": 57,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchglade"
+    },
+    {
+      "region": "core:region/mosstower"
+    },
+    {
+      "region": "core:region/wildwellspring"
+    },
+    {
+      "region": "core:region/sea_still_dawn_sea"
+    }
+  ]
+}

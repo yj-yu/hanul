@@ -1,0 +1,49 @@
+{
+  "id": "core:region/korekraal",
+  "names": {
+    "ko": "코레목장",
+    "en": "Korekraal"
+  },
+  "description": {
+    "ko": "볕땅 뿔바람 부족연맹의 정글. 향료가 난다.",
+    "en": "Jungle of the Hornwind Tribes in Byeotttang, the Sunlands, yielding spice."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "jungle",
+  "position": {
+    "x": 333,
+    "y": 1141
+  },
+  "city": {
+    "names": {
+      "ko": "코레목장",
+      "en": "Korekraal"
+    },
+    "walls": 1
+  },
+  "food": 69,
+  "goods": [
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dustwaterhole"
+    },
+    {
+      "region": "core:region/oldridge"
+    },
+    {
+      "region": "core:region/redveld"
+    },
+    {
+      "region": "core:region/threehornplain"
+    },
+    {
+      "region": "core:region/toothhollow"
+    },
+    {
+      "region": "core:region/windwaterhole"
+    }
+  ]
+}

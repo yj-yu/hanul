@@ -8,11 +8,12 @@
     "ko": "큰 강가의 연합왕국 수도. 수레바퀴 사원이 서 있고 왕들의 회의가 열린다.",
     "en": "Capital of the united kingdoms on the great river, seat of the Wheel Temple and the kings' council."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "river",
   "position": {
-    "x": 245,
-    "y": 285
+    "x": 945,
+    "y": 685
   },
   "capital": true,
   "city": {
@@ -23,6 +24,9 @@
     "walls": 3
   },
   "food": 110,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/chandrapura"

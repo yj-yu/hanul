@@ -8,11 +8,12 @@
     "ko": "갯벌 해안의 포구. 여기서 배를 타면 바다 건너 아마나기 카스미노에 닿는다.",
     "en": "The tidal-flat harbour; ships from here cross to Kasumino in the Amanagi isles."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "coast",
   "position": {
-    "x": 395,
-    "y": 145
+    "x": 1095,
+    "y": 545
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 60,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/baramjae",

@@ -1,0 +1,41 @@
+{
+  "id": "core:region/glacierridge",
+  "names": {
+    "ko": "빙하등",
+    "en": "Glacierridge"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석이 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields gems."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 756,
+    "y": 1427
+  },
+  "city": {
+    "names": {
+      "ko": "빙하등",
+      "en": "Glacierridge"
+    },
+    "walls": 0
+  },
+  "food": 49,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/brimstonewaste"
+    },
+    {
+      "region": "core:region/icepeak"
+    },
+    {
+      "region": "core:region/sea_northern_ice_sea"
+    }
+  ]
+}

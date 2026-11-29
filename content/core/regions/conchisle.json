@@ -1,0 +1,41 @@
+{
+  "id": "core:region/conchisle",
+  "names": {
+    "ko": "소라섬",
+    "en": "Conchisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 바닷가. 목재가 난다.",
+    "en": "A stretch of coast of the Haein Tide Court in the Windward Isles, yielding timber."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "coast",
+  "position": {
+    "x": 1295,
+    "y": 453
+  },
+  "city": {
+    "names": {
+      "ko": "소라섬",
+      "en": "Conchisle"
+    },
+    "walls": 2
+  },
+  "food": 68,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/coralpoint"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/haein"
+  ]
+}

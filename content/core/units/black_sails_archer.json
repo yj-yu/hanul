@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/black_sails_archer",
+  "culture": "core:culture/black_sails",
+  "role": "archer",
+  "names": {
+    "ko": "갑판 활수",
+    "en": "Deck Archers"
+  },
+  "description": {
+    "ko": "흔들리는 갑판에서도 맞히는 사수.",
+    "en": "Archers who hit their mark from a pitching deck."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "7",
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "jingasa",
+    "weapon": "yumi"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "core:region/panyalake",
+  "names": {
+    "ko": "파냐호수",
+    "en": "Panyalake"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1663,
+    "y": 1111
+  },
+  "city": {
+    "names": {
+      "ko": "파냐호수",
+      "en": "Panyalake"
+    },
+    "walls": 1
+  },
+  "food": 45,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/lakecol"
+    },
+    {
+      "region": "core:region/lanternterrace"
+    },
+    {
+      "region": "core:region/misttower"
+    },
+    {
+      "region": "core:region/toothpeak"
+    },
+    {
+      "region": "core:region/veinfen"
+    },
+    {
+      "region": "core:region/wolfden"
+    }
+  ]
+}

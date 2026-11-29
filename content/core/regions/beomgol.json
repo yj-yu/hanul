@@ -8,11 +8,12 @@
     "ko": "범이 산다는 깊은 골짜기 숲. 사냥꾼과 승병이 살며, 솔벌이 뚫리면 바람재로 오르는 뒷길이 된다.",
     "en": "Deep forest valley said to shelter tigers, home to hunters and warrior monks; if Solbeol falls it is the back way up to Baramjae."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "forest",
   "position": {
-    "x": 360,
-    "y": 170
+    "x": 1060,
+    "y": 570
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 60,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/baramjae"

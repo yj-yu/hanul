@@ -1,0 +1,47 @@
+{
+  "id": "core:region/birchbough",
+  "names": {
+    "ko": "자작가지",
+    "en": "Birchbough"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피·책이 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs and books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1791,
+    "y": 290
+  },
+  "city": {
+    "names": {
+      "ko": "자작가지",
+      "en": "Birchbough"
+    },
+    "walls": 1
+  },
+  "food": 56,
+  "goods": [
+    "core:good/furs",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchglade"
+    },
+    {
+      "region": "core:region/dawnbough"
+    },
+    {
+      "region": "core:region/dawnspring"
+    },
+    {
+      "region": "core:region/dawntower"
+    },
+    {
+      "region": "core:region/mosstower"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:region/venompool",
+  "names": {
+    "ko": "독못",
+    "en": "Venompool"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 사막. 소금·진주가 난다.",
+    "en": "Desert of the Garam River Thrones in Byeotttang, the Sunlands, yielding salt and pearls."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "desert",
+  "position": {
+    "x": 615,
+    "y": 841
+  },
+  "city": {
+    "names": {
+      "ko": "독못",
+      "en": "Venompool"
+    },
+    "walls": 1
+  },
+  "food": 39,
+  "goods": [
+    "core:good/salt",
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/jackalwarren"
+    },
+    {
+      "region": "core:region/marshpool"
+    },
+    {
+      "region": "core:region/redwell"
+    },
+    {
+      "region": "core:region/saroisle"
+    },
+    {
+      "region": "core:region/sarothrone"
+    }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
+  ]
+}

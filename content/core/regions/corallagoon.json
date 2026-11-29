@@ -1,0 +1,42 @@
+{
+  "id": "core:region/corallagoon",
+  "names": {
+    "ko": "산호만",
+    "en": "Corallagoon"
+  },
+  "description": {
+    "ko": "해인 물궁정의 도읍. 바람섬 열도 해인 물궁정의 바닷가. 진주가 난다.",
+    "en": "Seat of the Haein Tide Court. A stretch of coast of the Haein Tide Court in the Windward Isles, yielding pearls."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "coast",
+  "position": {
+    "x": 1364,
+    "y": 535
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "산호만",
+      "en": "Corallagoon"
+    },
+    "walls": 3
+  },
+  "food": 63,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/deeppalace"
+    },
+    {
+      "region": "core:region/namapoint"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ]
+}

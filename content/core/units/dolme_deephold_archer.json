@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/dolme_deephold_archer",
+  "culture": "core:culture/dolme_deephold",
+  "role": "archer",
+  "names": {
+    "ko": "깊은홀 쇠뇌수",
+    "en": "Deephold Arbalests"
+  },
+  "description": {
+    "ko": "갑옷을 뚫는 무거운 쇠뇌. 느리지만 한 발이 무겁다.",
+    "en": "Heavy armour-piercing crossbows: slow, but every bolt tells."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 13,
+    "defense": 5,
+    "speed": "1.2",
+    "range": "7",
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "heavy_crossbow"
+  },
+  "tags": [
+    "ranged",
+    "armor_piercing",
+    "stone_footed"
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "남서쪽 바위 해안의 어촌 섬. 서리바다로 나가는 배가 여기서 떠난다.",
     "en": "Fishing island on the south-western rock coast where ships put out into the Frost Sea."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "coast",
   "position": {
-    "x": 30,
-    "y": 195
+    "x": 730,
+    "y": 595
   },
   "city": {
     "names": {
@@ -22,12 +23,20 @@
     "walls": 1
   },
   "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/loengard"
     },
     {
       "region": "core:region/ridbruck"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
     }
   ]
 }

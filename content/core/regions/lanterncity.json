@@ -1,0 +1,51 @@
+{
+  "id": "core:region/lanterncity",
+  "names": {
+    "ko": "등불도시",
+    "en": "Lanterncity"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1671,
+    "y": 961
+  },
+  "city": {
+    "names": {
+      "ko": "등불도시",
+      "en": "Lanterncity"
+    },
+    "walls": 1
+  },
+  "food": 66,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/kitotower"
+    },
+    {
+      "region": "core:region/misttower",
+      "road": true
+    },
+    {
+      "region": "core:region/panyatower",
+      "road": true
+    },
+    {
+      "region": "core:region/starlake"
+    },
+    {
+      "region": "core:region/startower"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/seori",
+  "names": {
+    "ko": "서리땅",
+    "en": "The Frostlands"
+  },
+  "description": {
+    "ko": "서리바다 건너 북서쪽. 피오르와 침엽수림, 빙하와 긴 밤의 땅.",
+    "en": "North-west across the Frost Sea: fjords, taiga, glaciers and the long night."
+  }
+}

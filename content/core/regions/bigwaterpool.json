@@ -1,0 +1,41 @@
+{
+  "id": "core:region/bigwaterpool",
+  "names": {
+    "ko": "큰물못",
+    "en": "Bigwaterpool"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 구릉. 차가 난다.",
+    "en": "Rolling hills of the Garam River Thrones in Byeotttang, the Sunlands, yielding tea."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "hills",
+  "position": {
+    "x": 679,
+    "y": 796
+  },
+  "city": {
+    "names": {
+      "ko": "큰물못",
+      "en": "Bigwaterpool"
+    },
+    "walls": 1
+  },
+  "food": 65,
+  "port": true,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/jackalwarren"
+    },
+    {
+      "region": "core:region/sarothrone"
+    },
+    {
+      "region": "core:region/sea_rough_spice_sea"
+    }
+  ]
+}

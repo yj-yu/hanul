@@ -1,0 +1,38 @@
+{
+  "id": "core:region/hookisle",
+  "names": {
+    "ko": "갈고리섬",
+    "en": "Hookisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 검은 돛의 정글. 향료가 난다.",
+    "en": "Jungle of the Black Sails in the Windward Isles, yielding spice."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/black_sails",
+  "terrain": "jungle",
+  "position": {
+    "x": 1360,
+    "y": 347
+  },
+  "city": {
+    "names": {
+      "ko": "갈고리섬",
+      "en": "Hookisle"
+    },
+    "walls": 1
+  },
+  "food": 61,
+  "port": true,
+  "goods": [
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashisle"
+    },
+    {
+      "region": "core:region/sea_misty_dawn_sea"
+    }
+  ]
+}

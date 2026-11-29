@@ -1,0 +1,40 @@
+{
+  "id": "core:region/tidecove",
+  "names": {
+    "ko": "밀물만",
+    "en": "Tidecove"
+  },
+  "description": {
+    "ko": "검은 돛의 도읍. 바람섬 열도 검은 돛의 바닷가. 목재·소금이 난다.",
+    "en": "Seat of the Black Sails. A stretch of coast of the Black Sails in the Windward Isles, yielding timber and salt."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/black_sails",
+  "terrain": "coast",
+  "position": {
+    "x": 1329,
+    "y": 270
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "밀물만",
+      "en": "Tidecove"
+    },
+    "walls": 3
+  },
+  "food": 64,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashpoint"
+    },
+    {
+      "region": "core:region/sea_misty_dawn_sea"
+    }
+  ]
+}

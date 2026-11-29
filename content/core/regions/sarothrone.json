@@ -1,0 +1,50 @@
+{
+  "id": "core:region/sarothrone",
+  "names": {
+    "ko": "사로왕좌",
+    "en": "Sarothrone"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 사막. 소금이 난다.",
+    "en": "Desert of the Garam River Thrones in Byeotttang, the Sunlands, yielding salt."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "desert",
+  "position": {
+    "x": 664,
+    "y": 845
+  },
+  "city": {
+    "names": {
+      "ko": "사로왕좌",
+      "en": "Sarothrone"
+    },
+    "walls": 1
+  },
+  "food": 43,
+  "port": true,
+  "goods": [
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterpool"
+    },
+    {
+      "region": "core:region/jackalwarren"
+    },
+    {
+      "region": "core:region/saroisle"
+    },
+    {
+      "region": "core:region/venompool"
+    },
+    {
+      "region": "core:region/sea_rough_spice_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
+  ]
+}

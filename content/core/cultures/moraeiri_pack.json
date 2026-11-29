@@ -1,0 +1,186 @@
+{
+  "id": "core:culture/moraeiri_pack",
+  "names": {
+    "ko": "모래이리 큰무리",
+    "en": "Moraeiri Great Pack"
+  },
+  "adjective": {
+    "ko": "큰무리",
+    "en": "Great Pack"
+  },
+  "tagline": {
+    "ko": "길은 모래가 기억하고, 우리는 모래를 기억한다.",
+    "en": "The sand remembers the roads, and we remember the sand."
+  },
+  "palette": {
+    "base": "#C9A15A",
+    "accent1": "#7A3B2E",
+    "accent2": "#E8D9A8",
+    "dark": "#3A2A1C",
+    "light": "#F7EFD9"
+  },
+  "banner": "star",
+  "generalSprite": {
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "scimitar",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "howl_of_the_pack",
+        "kind": "fervour",
+        "names": {
+          "ko": "무리의 울음",
+          "en": "Howl of the Pack"
+        },
+        "description": {
+          "ko": "무리의 울음: 둘레 아군 부대의 사기가 오르고 모두가 곧장 내리친다.",
+          "en": "Howl of the Pack: Nearby friendly squads take heart and every one of them strikes at once."
+        },
+        "cooldown": 35,
+        "stamina": 30,
+        "radius": "9",
+        "power": 16
+      },
+      {
+        "id": "sandstorm",
+        "kind": "fog",
+        "names": {
+          "ko": "모래 폭풍",
+          "en": "Sandstorm"
+        },
+        "description": {
+          "ko": "모래 폭풍: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Sandstorm: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "strongest",
+  "ranks": [
+    {
+      "ko": "길잡이",
+      "en": "Pathfinder"
+    },
+    {
+      "ko": "우물지기",
+      "en": "Well Warden"
+    },
+    {
+      "ko": "송곳니",
+      "en": "Fang"
+    },
+    {
+      "ko": "무리장",
+      "en": "Pack Leader"
+    },
+    {
+      "ko": "큰무리의 이빨",
+      "en": "Fang of the Great Pack"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "사",
+        "라",
+        "케",
+        "트",
+        "아",
+        "누",
+        "르",
+        "하",
+        "미",
+        "즈",
+        "얀",
+        "쿠"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "모래",
+        "붉은",
+        "마른",
+        "밤",
+        "이리",
+        "소금",
+        "사라",
+        "케트"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "우물",
+        "언덕",
+        "굴",
+        "길목",
+        "돌탑"
+      ]
+    },
+    "family": {
+      "parts": [
+        "모래발",
+        "밤눈",
+        "긴꼬리",
+        "마른바람",
+        "우물뼈",
+        "붉은귀"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/moraeiri_pack_infantry",
+    "core:unit/moraeiri_pack_spear",
+    "core:unit/moraeiri_pack_archer",
+    "core:unit/moraeiri_pack_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "reed pipe",
+      "hand drum",
+      "howl choir"
+    ],
+    "meter": "loping 5/8",
+    "mood": {
+      "ko": "모래 위의 긴 울음",
+      "en": "A long howl over the sand"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "모래벽과 돌탑",
+      "en": "Sand walls and cairns"
+    },
+    "roofs": {
+      "ko": "굴 위의 천 지붕",
+      "en": "Cloth awnings over burrows"
+    },
+    "landmark": {
+      "ko": "가장 깊은 우물",
+      "en": "The deepest well"
+    },
+    "layout": {
+      "ko": "우물을 둘러싼 굴 마을",
+      "en": "Burrow villages round a well"
+    }
+  }
+}

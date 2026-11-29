@@ -1,0 +1,38 @@
+{
+  "id": "core:region/ashpoint",
+  "names": {
+    "ko": "재곶",
+    "en": "Ashpoint"
+  },
+  "description": {
+    "ko": "바람섬 열도 검은 돛의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Black Sails in the Windward Isles, yielding gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/black_sails",
+  "terrain": "mountain",
+  "position": {
+    "x": 1303,
+    "y": 270
+  },
+  "city": {
+    "names": {
+      "ko": "재곶",
+      "en": "Ashpoint"
+    },
+    "walls": 1
+  },
+  "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/tidecove"
+    },
+    {
+      "region": "core:region/sea_misty_dawn_sea"
+    }
+  ]
+}

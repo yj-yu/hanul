@@ -1,0 +1,45 @@
+{
+  "id": "core:region/windtrail",
+  "names": {
+    "ko": "바람길",
+    "en": "Windtrail"
+  },
+  "description": {
+    "ko": "볕땅 뿔바람 부족연맹의 정글. 향료·상아가 난다.",
+    "en": "Jungle of the Hornwind Tribes in Byeotttang, the Sunlands, yielding spice and ivory."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "jungle",
+  "position": {
+    "x": 389,
+    "y": 1252
+  },
+  "city": {
+    "names": {
+      "ko": "바람길",
+      "en": "Windtrail"
+    },
+    "walls": 1
+  },
+  "food": 54,
+  "port": true,
+  "goods": [
+    "core:good/spice",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/korewaterhole"
+    },
+    {
+      "region": "core:region/threehornplain"
+    },
+    {
+      "region": "core:region/wildridge"
+    },
+    {
+      "region": "core:region/sea_still_ice_sea"
+    }
+  ]
+}

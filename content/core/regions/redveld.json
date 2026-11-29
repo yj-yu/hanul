@@ -1,0 +1,46 @@
+{
+  "id": "core:region/redveld",
+  "names": {
+    "ko": "붉은들",
+    "en": "Redveld"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 정글. 상아가 난다.",
+    "en": "Jungle of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding ivory."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "jungle",
+  "position": {
+    "x": 287,
+    "y": 1085
+  },
+  "city": {
+    "names": {
+      "ko": "붉은들",
+      "en": "Redveld"
+    },
+    "walls": 1
+  },
+  "food": 65,
+  "goods": [
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/korekraal"
+    },
+    {
+      "region": "core:region/oldridge"
+    },
+    {
+      "region": "core:region/sebuveld"
+    },
+    {
+      "region": "core:region/windwaterhole"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

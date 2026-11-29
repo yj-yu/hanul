@@ -1,0 +1,45 @@
+{
+  "id": "core:region/sea_still_spice_sea",
+  "names": {
+    "ko": "고요한 향료바다",
+    "en": "Still Spice Sea"
+  },
+  "description": {
+    "ko": "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.",
+    "en": "The warm southern sea of the merchant lanes and the monsoon."
+  },
+  "kind": "sea",
+  "continent": "core:continent/spice_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1000,
+    "y": 1224
+  },
+  "city": {
+    "names": {
+      "ko": "고요한 향료바다",
+      "en": "Still Spice Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_black_spice_sea"
+    },
+    {
+      "region": "core:region/sea_deep_spice_sea"
+    },
+    {
+      "region": "core:region/sea_eastern_ice_sea"
+    },
+    {
+      "region": "core:region/sea_outer_dawn_sea"
+    }
+  ],
+  "closed": [
+    "summer"
+  ],
+  "opensDay": 12
+}

@@ -1,0 +1,38 @@
+{
+  "id": "core:region/ashisle",
+  "names": {
+    "ko": "재섬",
+    "en": "Ashisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 검은 돛의 바닷가. 목재가 난다.",
+    "en": "A stretch of coast of the Black Sails in the Windward Isles, yielding timber."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/black_sails",
+  "terrain": "coast",
+  "position": {
+    "x": 1358,
+    "y": 376
+  },
+  "city": {
+    "names": {
+      "ko": "재섬",
+      "en": "Ashisle"
+    },
+    "walls": 1
+  },
+  "food": 73,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/hookisle"
+    },
+    {
+      "region": "core:region/sea_misty_dawn_sea"
+    }
+  ]
+}

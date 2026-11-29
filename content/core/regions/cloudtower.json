@@ -1,0 +1,44 @@
+{
+  "id": "core:region/cloudtower",
+  "names": {
+    "ko": "구름탑",
+    "en": "Cloudtower"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1583,
+    "y": 1069
+  },
+  "city": {
+    "names": {
+      "ko": "구름탑",
+      "en": "Cloudtower"
+    },
+    "walls": 1
+  },
+  "food": 52,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/lanternterrace"
+    },
+    {
+      "region": "core:region/lanterntower"
+    },
+    {
+      "region": "core:region/veinfen"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "창강을 건너는 큰 돌다리와 그것을 지키는 진영. 남쪽 길이 제국으로 들어오는 유일한 다리다.",
     "en": "The great stone bridge over the Changgang and the garrison that guards it, the only crossing by which the south road enters the empire."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "river",
   "position": {
-    "x": 235,
-    "y": 210
+    "x": 935,
+    "y": 610
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 80,
+  "goods": [
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/ansupo",

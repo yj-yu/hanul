@@ -1,0 +1,74 @@
+{
+  "id": "core:region/sea_blue_dawn_sea",
+  "names": {
+    "ko": "푸른 새벽바다",
+    "en": "Blue Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "kind": "sea",
+  "continent": "core:continent/dawn_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1294,
+    "y": 552
+  },
+  "city": {
+    "names": {
+      "ko": "푸른 새벽바다",
+      "en": "Blue Dawn Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_misty_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea_2"
+    },
+    {
+      "region": "core:region/asashima"
+    },
+    {
+      "region": "core:region/bluepoint"
+    },
+    {
+      "region": "core:region/conchisle"
+    },
+    {
+      "region": "core:region/corallagoon"
+    },
+    {
+      "region": "core:region/coralpoint"
+    },
+    {
+      "region": "core:region/deepisle"
+    },
+    {
+      "region": "core:region/deeppalace"
+    },
+    {
+      "region": "core:region/iwaminato"
+    },
+    {
+      "region": "core:region/kasumino"
+    },
+    {
+      "region": "core:region/namapalace"
+    },
+    {
+      "region": "core:region/namapoint"
+    },
+    {
+      "region": "core:region/yukisaki"
+    }
+  ]
+}

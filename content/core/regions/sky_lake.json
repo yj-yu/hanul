@@ -8,11 +8,12 @@
     "ko": "초원 한가운데의 큰 호수. 칸의 모임불이 열리는 야영지가 호숫가를 따라 움직인다.",
     "en": "Great lake at the heart of the steppe; the khan's gathering camp moves along its shore."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/jargai",
   "terrain": "steppe",
   "position": {
-    "x": 235,
-    "y": 40
+    "x": 935,
+    "y": 440
   },
   "capital": true,
   "city": {
@@ -23,6 +24,10 @@
     "walls": 1
   },
   "food": 60,
+  "goods": [
+    "core:good/horses",
+    "core:good/furs"
+  ],
   "neighbours": [
     {
       "region": "core:region/white_barrow"

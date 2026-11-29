@@ -1,0 +1,50 @@
+{
+  "id": "core:region/wildwellspring",
+  "names": {
+    "ko": "거친혈",
+    "en": "Wildwellspring"
+  },
+  "description": {
+    "ko": "새벽땅의 깊은 숲. 아직 어느 깃발도 꽂히지 않았고, 목재·모피가 난다.",
+    "en": "Deep forest of Saebyeokttang, the Dawnlands where no banner flies yet; it yields timber and furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "forest",
+  "position": {
+    "x": 1785,
+    "y": 397
+  },
+  "city": {
+    "names": {
+      "ko": "거친혈",
+      "en": "Wildwellspring"
+    },
+    "walls": 0
+  },
+  "food": 55,
+  "goods": [
+    "core:good/timber",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashenden"
+    },
+    {
+      "region": "core:region/birchglade"
+    },
+    {
+      "region": "core:region/bonewilds"
+    },
+    {
+      "region": "core:region/brimstonewilds"
+    },
+    {
+      "region": "core:region/greenglade"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

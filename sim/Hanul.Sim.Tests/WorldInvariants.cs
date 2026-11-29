@@ -13,6 +13,7 @@ internal static class WorldInvariants
 {
     public static void Check(CampaignWorld world, int day)
     {
+        CheckSea(world);
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
         var fiefs = new Dictionary<int, int>();
@@ -398,6 +399,41 @@ internal static class WorldInvariants
         for (int d = 1; d < person.Deeds.Count; d++)
         {
             Assert.True(person.Deeds[d - 1].Day <= person.Deeds[d].Day, $"{person.Name}'s chronicle runs backwards");
+        }
+    }
+
+    /// <summary>Nobody holds the sea, ships are only afloat with the armies at sea, and no court owes ships.</summary>
+    private static void CheckSea(CampaignWorld world)
+    {
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.IsSea(r))
+            {
+                Assert.True(world.Regions[r].Owner < 0, $"someone holds the sea at {world.RegionData(r).Id}");
+            }
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Assert.True(world.Factions[f].Ships >= 0, $"{world.Factions[f].Names.En} owes ships");
+        }
+
+        foreach (Army army in world.Armies)
+        {
+            if (!army.IsAlive)
+            {
+                continue;
+            }
+
+            bool afloat = army.Node >= 0 ? world.IsSea(army.Node) : world.IsSea(army.EdgeFrom) || world.IsSea(army.EdgeTo);
+            if (afloat)
+            {
+                Assert.True(army.Ships > 0, $"army {army.Id} is at sea with no ships");
+            }
+            else
+            {
+                Assert.True(army.Ships == 0, $"army {army.Id} carries {army.Ships} ships ashore");
+            }
         }
     }
 }

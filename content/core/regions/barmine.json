@@ -1,0 +1,48 @@
+{
+  "id": "core:region/barmine",
+  "names": {
+    "ko": "바르갱",
+    "en": "Barmine"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 거친 벌판. 말·보석이 난다.",
+    "en": "Open grassland of the Dolme Deephold in the Frostlands, yielding horses and gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "steppe",
+  "position": {
+    "x": 264,
+    "y": 82
+  },
+  "city": {
+    "names": {
+      "ko": "바르갱",
+      "en": "Barmine"
+    },
+    "walls": 1
+  },
+  "food": 57,
+  "port": true,
+  "goods": [
+    "core:good/horses",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/deepgate"
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/dummine"
+    },
+    {
+      "region": "core:region/reindeerbarrow"
+    },
+    {
+      "region": "core:region/sea_outer_frost_sea"
+    }
+  ]
+}

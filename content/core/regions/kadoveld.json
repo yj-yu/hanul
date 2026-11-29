@@ -1,0 +1,43 @@
+{
+  "id": "core:region/kadoveld",
+  "names": {
+    "ko": "카도들",
+    "en": "Kadoveld"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding iron."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "hills",
+  "position": {
+    "x": 239,
+    "y": 892
+  },
+  "city": {
+    "names": {
+      "ko": "카도들",
+      "en": "Kadoveld"
+    },
+    "walls": 1
+  },
+  "food": 60,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kadotree"
+    },
+    {
+      "region": "core:region/maluspring"
+    },
+    {
+      "region": "core:region/redtree"
+    },
+    {
+      "region": "core:region/sunspring"
+    }
+  ]
+}
