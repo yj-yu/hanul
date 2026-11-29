@@ -1,0 +1,22 @@
+{
+  "id": "core:structure/smithy",
+  "names": {
+    "ko": "대장간",
+    "en": "Smithy"
+  },
+  "shape": "workshop",
+  "district": "craft",
+  "width": 3,
+  "depth": 3,
+  "venue": "smithy",
+  "unique": true,
+  "cost": 140,
+  "buildings": [
+    "core:building/smithy"
+  ],
+  "workshops": [
+    "core:workshop/smithy",
+    "core:workshop/smelter",
+    "core:workshop/arsenal"
+  ]
+}

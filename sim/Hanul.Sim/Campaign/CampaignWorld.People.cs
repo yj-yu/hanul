@@ -107,12 +107,21 @@ public sealed partial class CampaignWorld
         return count;
     }
 
-    /// <summary>The faction's seat: its culture's capital while it holds it, else its best-fed region, or -1 when it holds no ground.</summary>
+    /// <summary>
+    /// The faction's seat: a minor lord's own seat while it holds it, else its culture's capital while it holds it,
+    /// else its best-fed region, or -1 when it holds no ground.
+    /// </summary>
     public int CapitalOf(int faction)
     {
         if (faction < 0 || faction >= _factions.Length)
         {
             return -1;
+        }
+
+        int own = _factions[faction].Seat;
+        if (own >= 0 && _regions[own].Owner == faction)
+        {
+            return own;
         }
 
         ContentId culture = _factions[faction].Culture;

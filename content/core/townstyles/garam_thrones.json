@@ -1,0 +1,22 @@
+{
+  "id": "core:townstyle/garam_thrones",
+  "culture": "core:culture/garam_thrones",
+  "layout": "canal",
+  "wall": "reed",
+  "roof": "reed",
+  "dwelling": "stilt",
+  "street": "plank",
+  "landmark": "throne_rock",
+  "colors": {
+    "wall": "#a88a5a",
+    "roof": "#c8b070",
+    "trim": "#5a4630",
+    "accent": "#4aa08a"
+  },
+  "trees": [
+    "willow",
+    "mangrove",
+    "palm"
+  ],
+  "canals": true
+}

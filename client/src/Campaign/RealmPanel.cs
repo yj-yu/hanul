@@ -61,6 +61,7 @@ public partial class RealmPanel : Panel
     private readonly List<Label> _cells = new();
     private readonly List<int> _rows = new();
     private readonly List<string[]> _text = new();
+    private LineEdit? _filter;
     private readonly List<Color> _tint = new();
     private double _noticeLeft;
 
@@ -114,6 +115,14 @@ public partial class RealmPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "realm");
         AddChild(PanelChrome.CloseButton(PanelWidth, "N / Esc", () =>
         {
             Close();
@@ -202,6 +211,11 @@ public partial class RealmPanel : Panel
         if (_run is null || !Visible)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -586,6 +600,11 @@ public partial class RealmPanel : Panel
 
     private void Row(int id, Color tint, params string[] cells)
     {
+        if (!PanelChrome.Matches(_filter?.Text, cells))
+        {
+            return;
+        }
+
         _rows.Add(id);
         _text.Add(cells);
         _tint.Add(tint);
@@ -948,6 +967,15 @@ public partial class RealmPanel : Panel
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;

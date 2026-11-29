@@ -49,6 +49,12 @@ public sealed class Faction
 
     public LocalizedText Names { get; }
 
+    /// <summary>A minor lord's seat region index, or -1 for a culture's main court (which rules from the culture's capital).</summary>
+    public int Seat { get; internal set; } = -1;
+
+    /// <summary>True for a lesser lord or free city rather than a culture's main court.</summary>
+    public bool Minor => Seat >= 0;
+
     /// <summary>Id of the person on the seat, or -1 while the court has nobody grown to take it.</summary>
     public int Ruler { get; set; } = -1;
 

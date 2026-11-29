@@ -1,0 +1,15 @@
+{
+  "id": "core:structure/mansion",
+  "names": {
+    "ko": "대갓집",
+    "en": "Mansion"
+  },
+  "shape": "mansion",
+  "district": "noble",
+  "width": 5,
+  "depth": 4,
+  "cost": 160,
+  "weight": 1,
+  "development": 5,
+  "storeys": 2
+}

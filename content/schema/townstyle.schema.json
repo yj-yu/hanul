@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul town style",
+  "description": "How a culture builds its towns: the shape of the street plan, the wall, the roofs, the homes, the paving, the landmark and the colours. The plan generator reads the layout; tools/townpaint paints every structure in these materials.",
+  "type": "object",
+  "required": ["id", "culture", "layout", "wall", "roof", "dwelling", "street", "landmark", "colors"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:townstyle/[a-z][a-z0-9_-]*$" },
+    "culture": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" },
+    "layout": { "enum": ["grid", "ring", "organic", "terraced", "linear", "canal", "scattered"] },
+    "wall": { "enum": ["stone", "brick", "plaster", "palisade", "thorn", "snow", "wagon", "coral", "reed", "lava", "rock", "wreck", "mud", "hedge"] },
+    "roof": { "enum": ["curved_tile", "slate", "thatch", "dome", "felt", "hide", "reed", "leaf", "sail", "palm", "turf", "flat", "shell"] },
+    "dwelling": { "enum": ["house", "tent", "round_hut", "longhouse", "stilt", "mound", "cabin", "timber"] },
+    "street": { "enum": ["cobble", "flagstone", "dirt", "sand", "plank", "snow", "moss", "red_earth"] },
+    "landmark": { "enum": ["keep", "pagoda", "cathedral", "great_tent", "fire_ring", "sun_statue", "great_tree", "dome", "oath_stone", "beacon", "mast", "throne_rock", "temple_tower", "theatre", "star_well", "drum_rock", "volcano_ring", "deep_hall", "spring", "tide_palace", "bone_arch"] },
+    "colors": {
+      "type": "object",
+      "required": ["wall", "roof", "trim", "accent"],
+      "additionalProperties": false,
+      "properties": {
+        "wall": { "$ref": "#/$defs/hex" },
+        "roof": { "$ref": "#/$defs/hex" },
+        "trim": { "$ref": "#/$defs/hex" },
+        "accent": { "$ref": "#/$defs/hex" },
+        "ground": { "$ref": "#/$defs/hex" }
+      }
+    },
+    "trees": { "type": "array", "items": { "enum": ["pine", "cherry", "maple", "willow", "palm", "birch", "acacia", "baobab", "bamboo", "oak", "fir", "cactus", "mangrove", "giant", "fern", "coral"] } },
+    "canals": { "description": "Water runs along some streets, crossed by bridges.", "type": "boolean" }
+  },
+  "$defs": { "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }
+}

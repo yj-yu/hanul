@@ -1,0 +1,20 @@
+{
+  "id": "core:structure/warehouse",
+  "names": {
+    "ko": "창고",
+    "en": "Warehouse"
+  },
+  "shape": "warehouse",
+  "district": "market",
+  "width": 4,
+  "depth": 2,
+  "cost": 60,
+  "weight": 1,
+  "development": 3,
+  "buildings": [
+    "core:building/caravanserai"
+  ],
+  "workshops": [
+    "core:workshop/warehouse"
+  ]
+}

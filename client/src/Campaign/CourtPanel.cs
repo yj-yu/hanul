@@ -77,6 +77,7 @@ public partial class CourtPanel : Panel
     private readonly List<House> _houses = new();
     private readonly List<Item> _treasury = new();
     private readonly List<int> _courts = new();
+    private LineEdit? _filter;
     private UnitSprites? _sprites;
     private TextureRect? _sprite;
     private int _spriteOf = -1;
@@ -179,10 +180,16 @@ public partial class CourtPanel : Panel
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _footer.Visible = false;
         AddChild(_footer);
-        _actions = new HFlowContainer { Position = new Vector2(8, PanelHeight - 27), Size = new Vector2(PanelWidth - 16, 26), MouseFilter = MouseFilterEnum.Ignore };
-        _actions.AddThemeConstantOverride("h_separation", 3);
-        _actions.AddThemeConstantOverride("v_separation", 2);
+        _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "court");
 
         Button close = Widgets.Button("✕", new Vector2(PanelWidth - 12, -6), new Vector2(18, 17), small: true);
         close.TooltipText = Loc.T("닫기") + "  [C / Esc]";
@@ -361,6 +368,7 @@ public partial class CourtPanel : Panel
                 break;
         }
 
+        DropUnmatched(world, f);
         int count = RowCount;
         if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
         {
@@ -449,6 +457,11 @@ public partial class CourtPanel : Panel
         if (_run is null)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -797,6 +810,15 @@ public partial class CourtPanel : Panel
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
@@ -1204,41 +1226,7 @@ public partial class CourtPanel : Panel
 
         for (int i = _scroll; i < last; i++)
         {
-            string[] cells;
-            if (_page == Page.Mercenaries)
-            {
-                cells = BandCells(world, f, _bands[i]);
-            }
-            else if (_page == Page.House)
-            {
-                cells = HouseCells(world, _houses[i]);
-            }
-            else if (_page == Page.Treasury)
-            {
-                cells = TreasuryCells(world, _treasury[i]);
-            }
-            else if (_page == Page.Diplomacy)
-            {
-                cells = DiplomacyCells(world, f, _courts[i]);
-            }
-            else if (_page == Page.Missions)
-            {
-                cells = MissionCells(world, _missions[i]);
-            }
-            else if (_page == Page.Intrigue)
-            {
-                cells = _intrigue[i].Cells;
-            }
-            else
-            {
-                Character person = _rows[i];
-                cells = _page switch
-                {
-                    Page.Court => CourtCells(world, f, person),
-                    Page.Drifters => RoadView ? RoadCells(world, person) : DrifterCells(world, f, person),
-                    _ => PrisonerCells(world, f, person),
-                };
-            }
+            string[] cells = CellsAt(world, f, i);
 
             for (int c = 0; c < columns.Length; c++)
             {
@@ -1250,6 +1238,49 @@ public partial class CourtPanel : Panel
                 }
 
                 cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : UiPalette.Cream);
+            }
+        }
+    }
+
+    /// <summary>The cells of row <paramref name="i"/> on the current page.</summary>
+    private string[] CellsAt(CampaignWorld world, int f, int i) => _page switch
+    {
+        Page.Mercenaries => BandCells(world, f, _bands[i]),
+        Page.House => HouseCells(world, _houses[i]),
+        Page.Treasury => TreasuryCells(world, _treasury[i]),
+        Page.Diplomacy => DiplomacyCells(world, f, _courts[i]),
+        Page.Missions => MissionCells(world, _missions[i]),
+        Page.Intrigue => _intrigue[i].Cells,
+        Page.Court => CourtCells(world, f, _rows[i]),
+        Page.Drifters => RoadView ? RoadCells(world, _rows[i]) : DrifterCells(world, f, _rows[i]),
+        _ => PrisonerCells(world, f, _rows[i]),
+    };
+
+    /// <summary>Removes the rows the filter field does not match, so every page searches the same way.</summary>
+    private void DropUnmatched(CampaignWorld world, int f)
+    {
+        string? filter = _filter?.Text;
+        if (string.IsNullOrWhiteSpace(filter))
+        {
+            return;
+        }
+
+        for (int i = RowCount - 1; i >= 0; i--)
+        {
+            if (PanelChrome.Matches(filter, CellsAt(world, f, i)))
+            {
+                continue;
+            }
+
+            switch (_page)
+            {
+                case Page.Mercenaries: _bands.RemoveAt(i); break;
+                case Page.House: _houses.RemoveAt(i); break;
+                case Page.Treasury: _treasury.RemoveAt(i); break;
+                case Page.Diplomacy: _courts.RemoveAt(i); break;
+                case Page.Missions: _missions.RemoveAt(i); break;
+                case Page.Intrigue: _intrigue.RemoveAt(i); break;
+                default: _rows.RemoveAt(i); break;
             }
         }
     }

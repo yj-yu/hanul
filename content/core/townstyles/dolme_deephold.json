@@ -1,0 +1,19 @@
+{
+  "id": "core:townstyle/dolme_deephold",
+  "culture": "core:culture/dolme_deephold",
+  "layout": "terraced",
+  "wall": "rock",
+  "roof": "flat",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "deep_hall",
+  "colors": {
+    "wall": "#8a8478",
+    "roof": "#5e5a54",
+    "trim": "#c08a3a",
+    "accent": "#e0a040"
+  },
+  "trees": [
+    "fir"
+  ]
+}

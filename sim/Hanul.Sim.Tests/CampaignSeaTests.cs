@@ -22,7 +22,7 @@ public sealed class CampaignSeaTests
     {
         CampaignWorld world = CampaignWorld.Create(Setup(1));
         Assert.Equal(300, world.RegionCount);
-        Assert.Equal(20, world.Factions.Count);
+        Assert.Equal(20, world.Factions.Count(f => !f.Minor));
         Assert.True(world.HasSea);
         int sea = Enumerable.Range(0, world.RegionCount).Count(world.IsSea);
         Assert.InRange(sea, 30, 60);

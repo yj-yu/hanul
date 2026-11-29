@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/haein_tidecourt",
+  "culture": "core:culture/haein_tidecourt",
+  "layout": "canal",
+  "wall": "coral",
+  "roof": "shell",
+  "dwelling": "round_hut",
+  "street": "sand",
+  "landmark": "tide_palace",
+  "colors": {
+    "wall": "#e8a898",
+    "roof": "#ece4d4",
+    "trim": "#3ab0b0",
+    "accent": "#f4e8c0"
+  },
+  "trees": [
+    "coral",
+    "palm"
+  ],
+  "canals": true
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:structure/house_large",
+  "names": {
+    "ko": "큰 집",
+    "en": "Large house"
+  },
+  "shape": "house",
+  "district": "residential",
+  "width": 4,
+  "depth": 3,
+  "cost": 60,
+  "weight": 3,
+  "development": 3
+}

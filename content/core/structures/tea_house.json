@@ -1,0 +1,19 @@
+{
+  "id": "core:structure/tea_house",
+  "names": {
+    "ko": "찻집",
+    "en": "Tea house"
+  },
+  "shape": "shop",
+  "district": "market",
+  "width": 3,
+  "depth": 2,
+  "cost": 60,
+  "development": 3,
+  "buildings": [
+    "core:building/tea_house"
+  ],
+  "workshops": [
+    "core:workshop/teahouse"
+  ]
+}

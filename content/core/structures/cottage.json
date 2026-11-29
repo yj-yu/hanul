@@ -1,0 +1,17 @@
+{
+  "id": "core:structure/cottage",
+  "names": {
+    "ko": "오두막",
+    "en": "Cottage"
+  },
+  "description": {
+    "ko": "한 칸짜리 작은 집.",
+    "en": "A one-room home."
+  },
+  "shape": "house",
+  "district": "residential",
+  "width": 2,
+  "depth": 2,
+  "cost": 20,
+  "weight": 6
+}
