@@ -19,6 +19,7 @@ public sealed partial class GameMenu : CanvasLayer
         Save,
         Load,
         Options,
+        Keys,
         DemoEnd,
     }
 
@@ -28,12 +29,14 @@ public sealed partial class GameMenu : CanvasLayer
     private Label? _footnote;
     private Label? _toast;
     private VBoxContainer? _list;
+    private ScrollContainer? _scroll;
     private Page _page;
     private string? _armed;
     private readonly List<Button> _buttons = new();
     private readonly HashSet<Button> _primary = new();
     private readonly Dictionary<Button, (Func<string> Text, Action<int> Change)> _options = new();
     private int _selected;
+    private readonly List<GeneralKey> _capture = new();
 
     /// <summary>Writes the game into a slot and returns an error message, or null when it worked. Null hides saving.</summary>
     public Func<string, string?>? SaveTo { get; set; }
@@ -64,9 +67,18 @@ public sealed partial class GameMenu : CanvasLayer
         _root.AddChild(_panel);
         _heading = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(0, 10), new Vector2(PanelWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _panel.AddChild(_heading);
-        _list = new VBoxContainer { Position = new Vector2(16, 44), Size = new Vector2(PanelWidth - 32, 230) };
+        // The rows scroll when a page holds more than fit (settings, key bindings); the selected row is kept in view.
+        _scroll = new ScrollContainer
+        {
+            Position = new Vector2(16, 44),
+            Size = new Vector2(PanelWidth - 26, 248),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            ProcessMode = ProcessModeEnum.Always,
+        };
+        _panel.AddChild(_scroll);
+        _list = new VBoxContainer { CustomMinimumSize = new Vector2(PanelWidth - 32, 0) };
         _list.AddThemeConstantOverride("separation", 3);
-        _panel.AddChild(_list);
+        _scroll.AddChild(_list);
         _footnote = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, 298), new Vector2(PanelWidth - 24, 14), align: HorizontalAlignment.Center);
         _footnote.ClipText = true;
         _panel.AddChild(_footnote);
@@ -163,6 +175,12 @@ public sealed partial class GameMenu : CanvasLayer
             return false;
         }
 
+        if (_capture.Count > 0)
+        {
+            CaptureKey(key.Keycode);
+            return true;
+        }
+
         switch (key.Keycode)
         {
             case Key.Escape when _page == Page.DemoEnd:
@@ -217,6 +235,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         _page = page;
         _armed = null;
+        _capture.Clear();
         Clear();
         if (_heading is null || _footnote is null)
         {
@@ -250,6 +269,7 @@ public sealed partial class GameMenu : CanvasLayer
                 AddOption(() => Loc.F("전체 음량 · {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
                 AddOption(() => Loc.F("음악 · {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
                 AddOption(() => Loc.F("효과음 · {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                AddEntry(Loc.T("조작 키 · 전장의 장수"), null, () => Show(Page.Keys), small: true);
                 AddEntry(Loc.T("돌아가기"), null, () =>
                 {
                     if (LoadOnly)
@@ -261,6 +281,29 @@ public sealed partial class GameMenu : CanvasLayer
                         Show(Page.Main);
                     }
                 }, small: true);
+                break;
+            case Page.Keys:
+                _heading.Text = Loc.T("조작 키");
+                _footnote.Text = Loc.T("고르고 Enter, 새 키를 누른다 · Esc 취소");
+                AddEntry(Loc.F("이동 · {0}", KeyBinds.MoveLabel()), null, () => StartCapture(GeneralKey.Up, GeneralKey.Left, GeneralKey.Down, GeneralKey.Right), small: true);
+                foreach (GeneralKey control in KeyBinds.All)
+                {
+                    if (control is GeneralKey.Up or GeneralKey.Left or GeneralKey.Down or GeneralKey.Right)
+                    {
+                        continue;
+                    }
+
+                    GeneralKey bound = control;
+                    AddEntry($"{KeyBinds.Name(control)} · {KeyBinds.Label(KeyBinds.Of(control))}", null, () => StartCapture(bound), small: true);
+                }
+
+                AddEntry(Loc.T("기본값으로"), null, () =>
+                {
+                    KeyBinds.Reset();
+                    Show(Page.Keys);
+                    Toast(Loc.T("기본 키로 돌렸다"));
+                }, small: true);
+                AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Options), small: true);
                 break;
             case Page.Save:
             case Page.Load:
@@ -390,6 +433,52 @@ public sealed partial class GameMenu : CanvasLayer
         GameAudio.Play("tick_001", -8f, 30);
     }
 
+    private void StartCapture(params GeneralKey[] controls)
+    {
+        _capture.Clear();
+        _capture.AddRange(controls);
+        PromptCapture();
+    }
+
+    private void PromptCapture()
+    {
+        if (_selected < _buttons.Count && _capture.Count > 0)
+        {
+            _buttons[_selected].Text = Loc.F("{0}: 새 키를 누르세요…", KeyBinds.Name(_capture[0]));
+            UiFx.Punch(_buttons[_selected], 0.06f);
+        }
+    }
+
+    private void CaptureKey(Key key)
+    {
+        if (key == Key.Escape)
+        {
+            _capture.Clear();
+            int keep = _selected;
+            Show(Page.Keys);
+            Select(keep);
+            return;
+        }
+
+        if (KeyBinds.Assign(_capture[0], key) is { } problem)
+        {
+            Toast(problem, bad: true);
+            return;
+        }
+
+        GameAudio.Play("tick_001", -6f, 40);
+        _capture.RemoveAt(0);
+        if (_capture.Count > 0)
+        {
+            PromptCapture();
+            return;
+        }
+
+        int row = _selected;
+        Show(Page.Keys);
+        Select(row);
+    }
+
     private static string Meter(int level) => new string('■', level) + new string('□', 10 - level);
 
     private static int Wrap(int value, int count) => ((value % count) + count) % count;
@@ -406,6 +495,13 @@ public sealed partial class GameMenu : CanvasLayer
     {
         Open();
         Show(Page.Options);
+    }
+
+    /// <summary>Opens straight onto the key bindings (screenshot tooling).</summary>
+    public void OpenKeys()
+    {
+        Open();
+        Show(Page.Keys);
     }
 
     private Button AddEntry(string text, string? icon, Action pressed, bool primary = false, bool disabled = false, bool small = false)
@@ -443,6 +539,19 @@ public sealed partial class GameMenu : CanvasLayer
         }
 
         _selected = Math.Clamp(index, 0, Math.Max(0, _buttons.Count - 1));
+        if (_scroll is not null && _selected < _buttons.Count)
+        {
+            Button shown = _buttons[_selected];
+            Callable.From(() =>
+            {
+                // The page may have been rebuilt before this runs; a freed row is simply skipped.
+                if (GodotObject.IsInstanceValid(shown) && shown.IsInsideTree() && GodotObject.IsInstanceValid(_scroll))
+                {
+                    _scroll.EnsureControlVisible(shown);
+                }
+            }).CallDeferred();
+        }
+
         for (int i = 0; i < _buttons.Count; i++)
         {
             Button button = _buttons[i];

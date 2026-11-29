@@ -24,6 +24,8 @@ public sealed partial class CampaignRun
     private readonly List<string> _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
+    private Task? _fighting;
+    private HeadlessBatch? _fightingBatch;
     private double _accumulator;
     private int _sequence;
     private int _hostSequence;
@@ -103,7 +105,8 @@ public sealed partial class CampaignRun
         var answered = new List<int>();
         foreach (PendingBattle battle in World.PendingBattles)
         {
-            if (_answeredBattles.Contains(battle.Id))
+            // A battle still being fought elsewhere is left unanswered: the loaded war fights it again, to the same end.
+            if (_answeredBattles.Contains(battle.Id) && !(_fightingBatch?.Battles.Any(b => b.Id == battle.Id) ?? false))
             {
                 answered.Add(battle.Id);
             }
@@ -146,8 +149,6 @@ public sealed partial class CampaignRun
     public ContentDatabase Content { get; }
 
     public CampaignSetup Setup { get; }
-
-    private Task<IReadOnlyList<BattleResultCommand>>? _inFlight;
 
     public CampaignWorld World => _simulation.World;
 
@@ -255,7 +256,7 @@ public sealed partial class CampaignRun
             _accumulator -= TickSeconds;
             for (int i = 0; i < Speed; i++)
             {
-                if (!StepOnce(background: true))
+                if (!StepOnce(wait: false))
                 {
                     _accumulator = 0;
                     return;
@@ -265,35 +266,11 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>
-    /// Battles between courts the player has no part in are fought as quarter-size fields (same rules, losses scaled
-    /// back; about 94% the same winner and 6% loss error against the full fight, see ScaledBattleTests); the
-    /// player's own and their court's battles are always fought in full.
-    /// </summary>
-    public bool QuickDistantBattles { get; set; } = true;
-
-    private const int DistantBattleDivisor = 4;
-
-    private int DivisorOf(PendingBattle battle)
-    {
-        if (!QuickDistantBattles || InvolvesPlayer(battle) || (ViewFaction >= 0 && Involves(battle, ViewFaction)))
-        {
-            return 1;
-        }
-
-        return DistantBattleDivisor;
-    }
-
-    /// <summary>True while AI battles are being fought on worker threads and the map clock waits for them.</summary>
-    public bool FightingInBackground => _inFlight is not null;
-
-    /// <summary>
     /// Runs one map tick, fighting AI battles headless first; false when a battle waits for the player, or (with
-    /// <paramref name="background"/>) while the tick's AI battles are still being fought on worker threads. The
-    /// frame loop passes true so the map keeps drawing and taking orders during a long fight; the world is not
-    /// touched until the results are in, and they apply on the same tick in the same order as a fight in place,
-    /// so the outcome and the hash are those of the synchronous path.
+    /// <paramref name="wait"/> false) while AI battles are still being fought off the main thread, so the frame keeps
+    /// drawing and the map simply holds still until their results are in.
     /// </summary>
-    public bool StepOnce(bool background = false)
+    public bool StepOnce(bool wait = true)
     {
         CampaignWorld world = World;
         if (AwaitingBattle is not null)
@@ -301,53 +278,54 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        if (_inFlight is { } fighting)
+        if (_fighting is not null)
         {
-            if (!fighting.IsCompleted)
+            if (!wait && !_fighting.IsCompleted)
             {
                 return false;
             }
 
-            _inFlight = null;
-            foreach (BattleResultCommand result in fighting.Result)
-            {
-                _simulation.Submit(result);
-            }
+            _fighting.GetAwaiter().GetResult();
+            SubmitResults(_fightingBatch!);
+            _fighting = null;
+            _fightingBatch = null;
         }
-
-        IReadOnlyList<PendingBattle> pending = world.PendingBattles;
-        for (int i = 0; i < pending.Count; i++)
+        else
         {
-            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+            IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+            for (int i = 0; i < pending.Count; i++)
             {
-                AwaitingBattle = pending[i];
-                return false;
-            }
-        }
-
-        var fresh = new List<PendingBattle>();
-        for (int i = 0; i < pending.Count; i++)
-        {
-            if (_answeredBattles.Add(pending[i].Id))
-            {
-                fresh.Add(pending[i]);
-            }
-        }
-
-        if (fresh.Count > 0)
-        {
-            // battles that start on the same tick are separate fields: fight them on all cores, apply them in order
-            int first = _hostSequence;
-            _hostSequence += fresh.Count;
-            if (background)
-            {
-                _inFlight = Task.Run(() => CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, first, divisorOf: DivisorOf));
-                return false;
+                if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+                {
+                    AwaitingBattle = pending[i];
+                    return false;
+                }
             }
 
-            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, first, divisorOf: DivisorOf))
+            var toFight = new List<PendingBattle>();
+            for (int i = 0; i < pending.Count; i++)
             {
-                _simulation.Submit(result);
+                if (_answeredBattles.Add(pending[i].Id))
+                {
+                    toFight.Add(pending[i]);
+                }
+            }
+
+            if (toFight.Count > 0)
+            {
+                // Battles the player is not in are fought side by side, one per core; results keep the pending order.
+                HeadlessBatch batch = HeadlessBatch.Prepare(world, toFight, BattleTickLimit, DivisorOf);
+                if (wait)
+                {
+                    batch.Fight();
+                    SubmitResults(batch);
+                }
+                else
+                {
+                    _fightingBatch = batch;
+                    _fighting = Task.Run(batch.Fight);
+                    return false;
+                }
             }
         }
 
@@ -371,7 +349,6 @@ public sealed partial class CampaignRun
             _simulation.Submit(command);
         }
 
-        // the hash is only read for the HUD and screenshots, so it is worked out when asked for
         _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
@@ -395,6 +372,18 @@ public sealed partial class CampaignRun
         }
 
         return true;
+    }
+
+    /// <summary>True while AI battles are being fought off the main thread and the map waits for them.</summary>
+    public bool FightingElsewhere => _fighting is not null;
+
+    private void SubmitResults(HeadlessBatch batch)
+    {
+        foreach (BattleResultCommand result in batch.Commands(World, HostPlayerId, _hostSequence))
+        {
+            _simulation.Submit(result);
+            _hostSequence++;
+        }
     }
 
     /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
@@ -462,6 +451,18 @@ public sealed partial class CampaignRun
     {
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
     }
+
+    /// <summary>
+    /// Battles between courts the player has no part in are fought as quarter-size fields (same rules, losses scaled
+    /// back; about 94% the same winner and 6% loss error against the full fight, see ScaledBattleTests); the
+    /// player's own and their court's battles are always fought in full.
+    /// </summary>
+    public bool QuickDistantBattles { get; set; } = true;
+
+    private const int DistantBattleDivisor = 4;
+
+    private int DivisorOf(PendingBattle battle) =>
+        !QuickDistantBattles || InvolvesPlayer(battle) || (ViewFaction >= 0 && Involves(battle, ViewFaction)) ? 1 : DistantBattleDivisor;
 
     public bool Involves(PendingBattle battle, int faction)
     {

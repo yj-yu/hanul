@@ -95,21 +95,18 @@ public static class CampaignBattles
     /// commands in the order given with sequences counting up from <paramref name="firstSequence"/>. Each field is
     /// its own world with its own seed and touches nothing shared (setups are read from the map first, on the
     /// calling thread), so the answers are exactly those of <see cref="FightHeadless"/> one after another.
-    /// <paramref name="divisorOf"/> may name battles to fight as smaller fields (see <see cref="FightScaledHeadless"/>).
     /// </summary>
-    public static IReadOnlyList<BattleResultCommand> FightAllHeadless(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, int playerId, int firstSequence, bool parallel = true, Func<PendingBattle, int>? divisorOf = null)
+    public static IReadOnlyList<BattleResultCommand> FightAllHeadless(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, int playerId, int firstSequence, bool parallel = true)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battles);
         int n = battles.Count;
         var setups = new BattleSetup[n];
         var seeds = new ulong[n];
-        var divisors = new int[n];
         for (int i = 0; i < n; i++)
         {
             seeds[i] = SeedFor(world.Seed, battles[i]);
-            divisors[i] = Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
-            setups[i] = divisors[i] > 1 ? ScaledSetup(world, battles[i], seeds[i], divisors[i]) : Setup(world, battles[i], seeds[i]);
+            setups[i] = Setup(world, battles[i], seeds[i]);
         }
 
         var outcomes = new BattleOutcome[n];
@@ -128,8 +125,7 @@ public static class CampaignBattles
         var commands = new BattleResultCommand[n];
         for (int i = 0; i < n; i++)
         {
-            BattleOutcome outcome = divisors[i] > 1 ? Unscaled(world, battles[i], outcomes[i], divisors[i]) : outcomes[i];
-            commands[i] = ResultCommand(world, battles[i], outcome, playerId, firstSequence + i);
+            commands[i] = ResultCommand(world, battles[i], outcomes[i], playerId, firstSequence + i);
         }
 
         return commands;
@@ -155,8 +151,13 @@ public static class CampaignBattles
         return ResultCommand(world, battle, Unscaled(world, battle, small, divisor), playerId, sequence);
     }
 
-    private static BattleSetup ScaledSetup(CampaignWorld world, PendingBattle battle, ulong seed, int divisor)
+    internal static BattleSetup ScaledSetup(CampaignWorld world, PendingBattle battle, ulong seed, int divisor)
     {
+        if (divisor <= 1)
+        {
+            return Setup(world, battle, seed);
+        }
+
         Army a = world.ArmyById(battle.ArmyA) ?? throw new ArgumentException($"Army {battle.ArmyA} does not exist.", nameof(battle));
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
         return BattleSetup.FromArmies(
@@ -172,10 +173,12 @@ public static class CampaignBattles
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
     }
 
-    private static BattleOutcome Unscaled(CampaignWorld world, PendingBattle battle, BattleOutcome small, int divisor) => new(
-        small.Winner,
-        Unscaled(world.ArmyById(battle.ArmyA)!, small.SurvivorsA, divisor),
-        Unscaled(world.ArmyById(battle.ArmyB)!, small.SurvivorsB, divisor));
+    internal static BattleOutcome Unscaled(CampaignWorld world, PendingBattle battle, BattleOutcome small, int divisor) => divisor <= 1
+        ? small
+        : new(
+            small.Winner,
+            Unscaled(world.ArmyById(battle.ArmyA)!, small.SurvivorsA, divisor),
+            Unscaled(world.ArmyById(battle.ArmyB)!, small.SurvivorsB, divisor));
 
     private static List<(ContentId Unit, int Count)> Scaled(Army army, int divisor)
     {
@@ -202,7 +205,7 @@ public static class CampaignBattles
         return full;
     }
 
-    private static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
+    internal static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
     {
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
@@ -223,7 +226,7 @@ public static class CampaignBattles
         return Outcome(field, setup.Armies[0].Squads.Count);
     }
 
-    private static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
+    internal static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
     {
         Tick = world.Tick,
         PlayerId = playerId,
@@ -243,5 +246,83 @@ public static class CampaignBattles
         }
 
         return blocks;
+    }
+}
+
+/// <summary>
+/// AI battles split so their fields can run off the map's thread: <see cref="Prepare"/> reads the armies from the
+/// world (on the thread that steps it), <see cref="Fight"/> plays every field side by side touching only its own
+/// fields and the read-only content, and <see cref="Commands"/> hands back the results in the order given, exactly
+/// as <see cref="CampaignBattles.FightAllHeadless"/> would. The map must not step between Prepare and submitting.
+/// </summary>
+public sealed class HeadlessBatch
+{
+    private readonly PendingBattle[] _battles;
+    private readonly BattleSetup[] _setups;
+    private readonly ulong[] _seeds;
+    private readonly int[] _divisors;
+    private readonly BattleOutcome?[] _outcomes;
+    private readonly int _maxTicks;
+
+    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, ulong[] seeds, int[] divisors, int maxTicks)
+    {
+        _battles = battles;
+        _setups = setups;
+        _seeds = seeds;
+        _divisors = divisors;
+        _outcomes = new BattleOutcome?[battles.Length];
+        _maxTicks = maxTicks;
+    }
+
+    public IReadOnlyList<PendingBattle> Battles => _battles;
+
+    /// <param name="divisorOf">
+    /// Optional: how much smaller to field each battle (1 = full size); see <see cref="CampaignBattles.FightScaledHeadless"/>.
+    /// The result is the same command that call would give.
+    /// </param>
+    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, Func<PendingBattle, int>? divisorOf = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battles);
+        var list = new PendingBattle[battles.Count];
+        var setups = new BattleSetup[battles.Count];
+        var seeds = new ulong[battles.Count];
+        var divisors = new int[battles.Count];
+        for (int i = 0; i < battles.Count; i++)
+        {
+            list[i] = battles[i];
+            seeds[i] = CampaignBattles.SeedFor(world.Seed, battles[i]);
+            divisors[i] = Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
+            setups[i] = CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i]);
+        }
+
+        return new HeadlessBatch(list, setups, seeds, divisors, maxTicks);
+    }
+
+    /// <summary>Plays every field to its end, one per core. Safe to call off the map's thread.</summary>
+    public void Fight()
+    {
+        if (_setups.Length == 1)
+        {
+            _outcomes[0] = CampaignBattles.Fight(_setups[0], _seeds[0], _maxTicks);
+        }
+        else if (_setups.Length > 1)
+        {
+            Parallel.For(0, _setups.Length, i => _outcomes[i] = CampaignBattles.Fight(_setups[i], _seeds[i], _maxTicks));
+        }
+    }
+
+    public IReadOnlyList<BattleResultCommand> Commands(CampaignWorld world, int playerId, int firstSequence)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        var commands = new BattleResultCommand[_battles.Length];
+        for (int i = 0; i < _battles.Length; i++)
+        {
+            BattleOutcome outcome = _outcomes[i] ?? throw new InvalidOperationException("The batch has not been fought yet.");
+            outcome = CampaignBattles.Unscaled(world, _battles[i], outcome, _divisors[i]);
+            commands[i] = CampaignBattles.ResultCommand(world, _battles[i], outcome, playerId, firstSequence + i);
+        }
+
+        return commands;
     }
 }
