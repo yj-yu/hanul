@@ -3,14 +3,28 @@ using Hanul.Sim.Content;
 namespace Hanul.SpriteGen;
 
 /// <summary>
-/// Builds the eight animation frames of one unit from its parts: idle, four walk frames, two attack
-/// frames and a dead frame. Animation is procedural (leg swing, bob, lunge, fall) so a part only has to
-/// be drawn once.
+/// Builds the animation frames of one unit from its parts: idle, four walk frames, wind-up and strike, a dead
+/// frame, then a follow-through, a flinch and a half-fallen frame. Animation is procedural (leg swing, bob,
+/// weapon arcs turned about the hand, thrusts, bow draws, the fall) so a part only has to be drawn once. The
+/// first eight frames keep their old meaning so every reader of the sheets still works.
 /// </summary>
 public static class SpriteComposer
 {
     public const int FrameSize = SpritePart.Canvas;
-    public static readonly string[] FrameNames = { "idle", "walk0", "walk1", "walk2", "walk3", "attack0", "attack1", "dead" };
+    public static readonly string[] FrameNames = { "idle", "walk0", "walk1", "walk2", "walk3", "attack0", "attack1", "dead", "attack2", "hit", "fall" };
+
+    private const int Dead = 7;
+    private const int Windup = 5;
+    private const int Strike = 6;
+    private const int Follow = 8;
+    private const int Hit = 9;
+    private const int Fall = 10;
+
+    /// <summary>Weapons that are thrust straight out rather than swung.</summary>
+    private static readonly HashSet<string> Thrust = new(StringComparer.Ordinal) { "spear", "long_spear", "pike", "lance", "naginata", "harpoon" };
+
+    /// <summary>Weapons that are drawn, aimed or blown: they recoil a pixel instead of swinging.</summary>
+    private static readonly HashSet<string> Shot = new(StringComparer.Ordinal) { "horn_bow", "longbow", "recurve_bow", "yumi", "heavy_crossbow", "sling", "blowgun", "conch", "boulder" };
 
     private static readonly int[] LegSwing = { 1, 0, -1, 0 };
     private static readonly int[] Bob = { 0, -1, 0, -1 };
@@ -30,7 +44,7 @@ public static class SpriteComposer
                 for (int x = 0; x < FrameSize; x++)
                 {
                     Rgba color = palette[canvas[y, x]];
-                    if (frame == FrameNames.Length - 1 && color.A > 0)
+                    if (frame == Dead && color.A > 0)
                     {
                         color = color.Shade(-0.3);
                     }
@@ -75,11 +89,30 @@ public static class SpriteComposer
 
         int walk = frame is >= 1 and <= 4 ? frame - 1 : -1;
         int bob = walk >= 0 ? Bob[walk] : 0;
-        int lunge = frame == 6 ? 1 : 0;
+        bool thrust = Thrust.Contains(kit.Weapon);
+        bool shot = Shot.Contains(kit.Weapon);
+        int lunge = frame switch
+        {
+            Windup => thrust ? -1 : 0,
+            Strike or Follow => shot ? 0 : 1,
+            Hit => -1,
+            _ => 0,
+        };
         int bodyDx = riderDx + lunge;
         int bodyDy = riderDy + bob;
 
-        if (frame == FrameNames.Length - 1)
+        if (frame == Fall)
+        {
+            // Half-way down: the flinching pose tipping forward about the feet, towards where the dead frame lies.
+            char[,] standing = Frame(kit, parts, Hit);
+            char[,] tipped = Rotate(standing, 12, FrameSize - 1, 35);
+            var fallen = new char[FrameSize, FrameSize];
+            Fill(fallen, '.');
+            Overlay(fallen, tipped, -6, 0);
+            return fallen;
+        }
+
+        if (frame == Dead)
         {
             // Dead: the idle pose on its back, lying along the ground.
             char[,] standing = Frame(kit, parts, 0);
@@ -132,10 +165,106 @@ public static class SpriteComposer
             Blit(canvas, parts.Get(kit.Shield), bodyDx, bodyDy, false);
         }
 
-        int weaponDx = frame switch { 5 => -1, 6 => 3, _ => 0 };
-        int weaponDy = frame == 5 ? -1 : 0;
-        Blit(canvas, parts.Get(kit.Weapon), bodyDx + weaponDx, bodyDy + weaponDy, false);
+        // The weapon is drawn on its own layer so it can be turned about the hand or pushed out.
+        var weapon = new char[FrameSize, FrameSize];
+        Fill(weapon, '.');
+        Blit(weapon, parts.Get(kit.Weapon), 0, 0, false);
+        double angle = 0;
+        int weaponDx = 0;
+        int weaponDy = 0;
+        if (thrust)
+        {
+            (weaponDx, weaponDy) = frame switch { Windup => (-2, 0), Strike => (3, 0), Follow => (2, 1), Hit => (-1, 1), _ => (0, 0) };
+        }
+        else if (shot)
+        {
+            (weaponDx, weaponDy) = frame switch { Windup => (-1, -1), Strike => (0, -1), Follow => (1, 0), Hit => (0, 1), _ => (0, 0) };
+        }
+        else
+        {
+            angle = frame switch { Windup => -40, Strike => 45, Follow => 85, Hit => 20, _ => 0 };
+        }
+
+        if (angle != 0)
+        {
+            weapon = Rotate(weapon, 16.5, 18.5, angle);
+        }
+
+        Overlay(canvas, weapon, bodyDx + weaponDx, bodyDy + weaponDy);
         return canvas;
+    }
+
+    /// <summary>
+    /// Turns a frame layer about a pivot by some degrees (clockwise on screen). Each target pixel takes the
+    /// commonest role of nine samples taken back through the turn, which keeps thin shafts and outlines whole.
+    /// </summary>
+    private static char[,] Rotate(char[,] source, double pivotX, double pivotY, double degrees)
+    {
+        var target = new char[FrameSize, FrameSize];
+        double radians = degrees * Math.PI / 180.0;
+        double cos = Math.Cos(radians);
+        double sin = Math.Sin(radians);
+        Span<int> counts = stackalloc int[128];
+        for (int y = 0; y < FrameSize; y++)
+        {
+            for (int x = 0; x < FrameSize; x++)
+            {
+                counts.Clear();
+                char best = '.';
+                int bestCount = 0;
+                for (int sy = 0; sy < 3; sy++)
+                {
+                    for (int sx = 0; sx < 3; sx++)
+                    {
+                        double dx = x + (sx + 0.5) / 3.0 - pivotX;
+                        double dy = y + (sy + 0.5) / 3.0 - pivotY;
+                        int ux = (int)Math.Floor(pivotX + dx * cos + dy * sin);
+                        int uy = (int)Math.Floor(pivotY - dx * sin + dy * cos);
+                        if (ux < 0 || uy < 0 || ux >= FrameSize || uy >= FrameSize)
+                        {
+                            continue;
+                        }
+
+                        char c = source[uy, ux];
+                        if (c == '.')
+                        {
+                            continue;
+                        }
+
+                        int n = ++counts[c];
+                        if (n > bestCount)
+                        {
+                            bestCount = n;
+                            best = c;
+                        }
+                    }
+                }
+
+                int filled = 0;
+                foreach (int n in counts)
+                {
+                    filled += n;
+                }
+
+                target[y, x] = filled >= 3 ? best : '.';
+            }
+        }
+
+        return target;
+    }
+
+    private static void Overlay(char[,] canvas, char[,] layer, int dx, int dy)
+    {
+        for (int y = 0; y < FrameSize; y++)
+        {
+            for (int x = 0; x < FrameSize; x++)
+            {
+                if (layer[y, x] != '.')
+                {
+                    Set(canvas, x + dx, y + dy, layer[y, x]);
+                }
+            }
+        }
     }
 
     private static void BlitBody(char[,] canvas, SpritePart body, int dx, int dy, bool hideLegs, int legSwing)

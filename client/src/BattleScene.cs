@@ -739,7 +739,7 @@ public partial class BattleScene : Node2D
                 ImageTexture? sheet = _sprites.ForUnit(unit.Id);
                 Vector2 p = _fx.SoldierAt(index, alpha).Round();
                 bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
-                int frame = SoldierFrame(in soldier, unit);
+                int frame = SoldierFrame(in soldier, unit, index);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1, 1, 1, 0.8f) : Colors.White;
                 if (squad.Hidden && soldier.IsAlive)
                 {
@@ -760,7 +760,7 @@ public partial class BattleScene : Node2D
                 ImageTexture? sheet = _sprites.ForGeneral(_sideCulture[general.Side]);
                 Vector2 p = _fx.GeneralAt(index, alpha).Round();
                 bool faceRight = Fix64.Cos(general.Facing).Sign >= 0;
-                int frame = GeneralFrame(general, p);
+                int frame = GeneralFrame(general, p, index);
                 Color generalTint = general.Blocking ? new Color(1.3f, 1.3f, 1.3f) : Colors.White;
                 float generalFlash = _fx.GeneralFlash(index);
                 if (generalFlash > 0)
@@ -877,22 +877,45 @@ public partial class BattleScene : Node2D
         DrawTextureRectRegion(sheet, dst, src, modulate);
     }
 
-    private int SoldierFrame(in Soldier soldier, UnitType unit)
+    // Frames of the generated sheets: see tools/Hanul.SpriteGen/SpriteComposer.FrameNames.
+    private const int FrameWindup = 5;
+    private const int FrameStrike = 6;
+    private const int FrameDead = 7;
+    private const int FrameFollow = 8;
+    private const int FrameHit = 9;
+    private const int FrameFall = 10;
+
+    private int SoldierFrame(in Soldier soldier, UnitType unit, int index)
     {
         if (soldier.State == SoldierState.Dead)
         {
-            return 7;
+            // A quarter second toppling, then on the ground.
+            return HasFrame(FrameFall) && _fx.SinceDeath(index) < 0.25f ? FrameFall : FrameDead;
         }
 
         int cooldown = unit.Stats.IsRanged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
-        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 6)
+        if (soldier.TargetId >= 0)
         {
-            return 6;
+            // Strike on the blow, follow through, rest, and wind up again just before the next one.
+            if (soldier.Cooldown > cooldown - 3)
+            {
+                return FrameStrike;
+            }
+
+            if (soldier.Cooldown > cooldown - 7)
+            {
+                return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
+            }
+
+            if (soldier.Cooldown is > 0 and <= 4)
+            {
+                return FrameWindup;
+            }
         }
 
-        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 12)
+        if (HasFrame(FrameHit) && _fx.Flash(index) > 0.45f)
         {
-            return 5;
+            return FrameHit;
         }
 
         if (soldier.MovingTicks > 0 || soldier.State == SoldierState.Routing)
@@ -903,23 +926,31 @@ public partial class BattleScene : Node2D
         return 0;
     }
 
-    private int GeneralFrame(General general, Vector2 p)
+    /// <summary>True when the loaded sheets carry the frame (older sheets stop at the dead frame).</summary>
+    private bool HasFrame(int frame) => _sprites is not null && frame < _sprites.Frames.Count;
+
+    private int GeneralFrame(General general, Vector2 p, int index)
     {
         if (!general.IsAlive)
         {
-            return 7;
+            return FrameDead;
         }
 
         bool moved = _generalLastDrawn.TryGetValue(general.Id, out Vector2 last) && last != p;
         _generalLastDrawn[general.Id] = p;
-        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 5)
+        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 4)
         {
-            return 6;
+            return FrameStrike;
         }
 
         if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 9)
         {
-            return 5;
+            return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
+        }
+
+        if (HasFrame(FrameHit) && _fx.GeneralFlash(index) > 0.45f)
+        {
+            return FrameHit;
         }
 
         return moved ? 1 + (World.Tick / 3) % 4 : 0;

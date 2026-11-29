@@ -33,7 +33,7 @@ Proportions are cute: on the usual `@offset 4,4` grid the head fills rows 2-10 a
 17-19. A helmet's brim sits on row 4, just above the eyes; a hood's sides run down to row 8. A weapon is
 drawn on the full canvas with its grip at the hand on canvas row 18.
 
-Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, attack 0-1, dead.
+Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, wind-up, strike, dead, follow-through, flinch, falling (the first eight keep their old order). Swords and clubs turn about the hand, spears and lances thrust, bows and slings recoil.
 Add a new look by adding a part file and naming it in a unit's `sprite` block; no code changes needed.
 
 ## Townsfolk

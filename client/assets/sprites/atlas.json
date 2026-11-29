@@ -8,7 +8,10 @@
     "walk3",
     "attack0",
     "attack1",
-    "dead"
+    "dead",
+    "attack2",
+    "hit",
+    "fall"
   ],
   "sheets": {
     "core:culture/amanagi#general": "units/general_amanagi.png",
