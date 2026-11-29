@@ -426,6 +426,28 @@ public sealed partial class ContentDatabase
         foreach (CourtEventDef courtEvent in _courtEvents.Values)
         {
             ValidateCourtEvent(courtEvent);
+            foreach (CourtEventOption option in courtEvent.Options)
+            {
+                if (option.Next is not { } next)
+                {
+                    continue;
+                }
+
+                if (!_courtEvents.TryGetValue(next.Event, out CourtEventDef? step))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"leads on to unknown event {next.Event}.");
+                }
+
+                if (next.Event == courtEvent.Id || next.Days < 1 || next.Odds is < 1 or > 100)
+                {
+                    throw new ContentException(courtEvent.Id.Value, "a follow-up must be another event, at least a day on, at odds 1..100.");
+                }
+
+                if ((step.Subject == CourtEventSubject.Road) != (courtEvent.Subject == CourtEventSubject.Road))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
+                }
+            }
         }
 
         ValidateRealm();

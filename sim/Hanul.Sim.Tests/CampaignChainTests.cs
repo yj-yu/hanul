@@ -1,0 +1,174 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// Event chains: an answer schedules the next step for the same person, chain-only steps are never drawn alone, a
+/// step waits on its day and is dropped when its person dies, and the schedule survives save, load and hashing.
+/// </summary>
+public sealed class CampaignChainTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId Theft = ContentId.Parse("core:event/vault_theft");
+    private static readonly ContentId Trail = ContentId.Parse("core:event/vault_theft_trail");
+    private static readonly ContentId Confession = ContentId.Parse("core:event/vault_theft_confession");
+
+    [Fact]
+    public void ChainOnlyStepsAreNeverDrawnAndEveryOneIsReachable()
+    {
+        CampaignWorld world = Border(61).World;
+        IReadOnlyList<CourtEventDef> all = world.CourtEventDefs;
+        Assert.Contains(all, d => d.ChainOnly);
+        Assert.DoesNotContain(world.CourtOnlyEventDefs, d => d.ChainOnly);
+        Assert.DoesNotContain(world.RoadEventDefs, d => d.ChainOnly);
+        foreach (CourtEventDef step in all.Where(d => d.ChainOnly))
+        {
+            Assert.Contains(all, d => d.Options.Any(o => o.Next?.Event == step.Id));
+        }
+    }
+
+    [Fact]
+    public void ARulerWhoLooksIntoATheftFollowsTheTrailToAConfession()
+    {
+        Simulation<CampaignWorld> simulation = Border(62);
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        int sequence = 0;
+        world.FireChainStep(Content.Value.GetCourtEvent(Theft), ruler, new ScheduledCourtEvent(Theft, ruler.Id, -1, 0, world.Day));
+        Choose(simulation, Theft, 0, ref sequence);
+        ScheduledCourtEvent next = Assert.Single(world.ScheduledCourtEvents);
+        Assert.Equal(Trail, next.EventId);
+        Assert.Equal(ruler.Id, next.Subject);
+        Assert.Equal(world.Day + 4, next.Day);
+
+        StepDays(simulation, 2);
+        Assert.DoesNotContain(world.PendingCourtEvents, p => p.EventId == Trail);
+        StepDays(simulation, 3);
+        Assert.Contains(world.PendingCourtEvents, p => p.EventId == Trail && p.Subject == ruler.Id);
+        Assert.Empty(world.ScheduledCourtEvents);
+
+        Choose(simulation, Trail, 0, ref sequence);
+        StepDays(simulation, 3);
+        Assert.Contains(world.PendingCourtEvents, p => p.EventId == Confession && p.Subject == ruler.Id);
+        int treasury = world.Factions[0].Silver;
+        Choose(simulation, Confession, 0, ref sequence);
+        Assert.True(world.Factions[0].Silver <= treasury, "forgiveness paid the court");
+        Assert.Empty(world.ScheduledCourtEvents);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AStepForSomeoneWhoDiedIsDroppedAndOneForAnUnansweredPersonWaits()
+    {
+        Simulation<CampaignWorld> simulation = Border(63);
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        int sequence = 0;
+        world.FireChainStep(Content.Value.GetCourtEvent(Theft), ruler, new ScheduledCourtEvent(Theft, ruler.Id, -1, 0, world.Day));
+        Choose(simulation, Theft, 1, ref sequence);
+        Assert.Single(world.ScheduledCourtEvents);
+
+        // An open event keeps the step waiting past its day.
+        world.FireChainStep(Content.Value.GetCourtEvent(Confession), ruler, new ScheduledCourtEvent(Confession, ruler.Id, -1, 0, world.Day));
+        StepDays(simulation, 3);
+        Assert.Single(world.ScheduledCourtEvents);
+        Assert.DoesNotContain(world.PendingCourtEvents, p => p.EventId == Trail);
+
+        world.Die(ruler, world.Day, CampaignEventKind.CharacterDied, 0);
+        StepDays(simulation, 1);
+        Assert.Empty(world.ScheduledCourtEvents);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AScheduledStepSurvivesSaveLoadAndHashing()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 64, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(1)!;
+        int sequence = 0;
+        world.FireChainStep(Content.Value.GetCourtEvent(Theft), ruler, new ScheduledCourtEvent(Theft, ruler.Id, -1, 1, world.Day));
+        Choose(simulation, Theft, 0, ref sequence, player: 1);
+        Assert.Single(world.ScheduledCourtEvents);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.ScheduledCourtEvents[0], restored.ScheduledCourtEvents[0]);
+    }
+
+    [Fact]
+    public void FortyDaysOfBorderWarWithChainsLeaveNoContradictions()
+    {
+        Simulation<CampaignWorld> simulation = Border(65);
+        CampaignWorld world = simulation.World;
+        var commanders = new List<CampaignAi> { new(0, 0), new(1, 1) };
+        int sequence = 0;
+        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay; ran++)
+        {
+            foreach (PendingBattle pending in world.PendingBattles.ToList())
+            {
+                simulation.Submit(CampaignBattles.FightHeadless(world, pending, maxTicks: 6000, playerId: -1, sequence++));
+            }
+
+            foreach (CampaignAi ai in commanders)
+            {
+                foreach (SimCommand command in ai.Think(world))
+                {
+                    simulation.Submit(command);
+                }
+            }
+
+            simulation.Step();
+            if (ran % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
+            {
+                WorldInvariants.Check(world, world.Day);
+                foreach (ScheduledCourtEvent step in world.ScheduledCourtEvents)
+                {
+                    Assert.True(world.People[step.Subject].IsAlive, "a step waits for the dead");
+                    Assert.True(Content.Value.GetCourtEvent(step.EventId).ChainOnly || step.EventId.Value.StartsWith("core:event/", StringComparison.Ordinal));
+                }
+            }
+        }
+    }
+
+    private static void Choose(Simulation<CampaignWorld> simulation, ContentId eventId, int option, ref int sequence, int player = 0)
+    {
+        CampaignWorld world = simulation.World;
+        PendingCourtEvent pending = world.PendingCourtEvents.Single(p => p.EventId == eventId);
+        simulation.Submit(new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, EventId = pending.Id, Option = option });
+        simulation.Step();
+        Assert.DoesNotContain(world.PendingCourtEvents, p => p.Id == pending.Id);
+    }
+
+    private static Simulation<CampaignWorld> Border(ulong seed) =>
+        new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+
+    private static void StepDays(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int i = 0; i < days * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}
