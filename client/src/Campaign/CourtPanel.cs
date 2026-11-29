@@ -103,6 +103,7 @@ public partial class CourtPanel : Panel
         Treasury,
         Diplomacy,
         Missions,
+        Intrigue,
     }
 
     /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
@@ -132,14 +133,14 @@ public partial class CourtPanel : Panel
         _highlight.Visible = false;
         AddChild(_highlight);
 
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(330, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(PanelWidth - 18 - 9 * 38, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
 
-        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - 8 * 38, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - 9 * 38, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
-        foreach (string name in new[] { "궁정", "유랑객", "포로", "용병", "가문", "보물고", "외교", "임무" })
+        foreach (string name in new[] { "궁정", "유랑객", "포로", "용병", "가문", "보물고", "외교", "임무", "음모" })
         {
             var tab = new Label { Text = name, CustomMinimumSize = new Vector2(36, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             Widgets.Style(tab, TextStyle.Small);
@@ -227,7 +228,7 @@ public partial class CourtPanel : Panel
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
     public void Show(string page)
     {
-        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, _ => Page.Court };
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, "intrigue" => Page.Intrigue, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
         Refresh();
@@ -285,6 +286,9 @@ public partial class CourtPanel : Panel
             case Page.Missions:
                 CollectMissions(world, f);
                 break;
+            case Page.Intrigue:
+                CollectIntrigue(world, f);
+                break;
             default:
                 foreach (Character person in world.People)
                 {
@@ -298,7 +302,7 @@ public partial class CourtPanel : Panel
         }
 
         int count = RowCount;
-        if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions)
+        if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
         {
             _selected = Math.Min(_selected, Math.Max(0, count - 1));
         }
@@ -328,6 +332,7 @@ public partial class CourtPanel : Panel
         string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", Page.House => "가문", Page.Treasury => "보물고", Page.Diplomacy => "외교", Page.Missions => "임무", _ => "용병" };
         _title!.Text = _page switch
         {
+            Page.Intrigue => IntrigueTitle(world, f),
             Page.Missions => $"{_run.FactionName(f)} 임무 · 열림 {_missions.Count(m => m.State == MissionState.Open)} · 진행 {_missions.Count(m => m.State == MissionState.Taken)} · {ServiceLine(world, f)}",
             Page.Mercenaries => $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}",
             Page.House => $"{_run.FactionName(f)} 가문 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))} · {_houses.Count}가문 · 은 {faction.Silver}",
@@ -351,6 +356,7 @@ public partial class CourtPanel : Panel
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Diplomacy => "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽",
+            Page.Intrigue => "표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab",
             Page.Missions => _run.RulesCourt
                 ? "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽"
                 : "E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽",
@@ -383,7 +389,7 @@ public partial class CourtPanel : Panel
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
-                _page = (Page)(((int)_page + 1) % 8);
+                _page = (Page)(((int)_page + 1) % 9);
                 _selected = 0;
                 _scroll = 0;
                 GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
@@ -408,6 +414,11 @@ public partial class CourtPanel : Panel
         if (_page == Page.Missions)
         {
             return HandleMissionKey(key, world, f, selectedArmy);
+        }
+
+        if (_page == Page.Intrigue)
+        {
+            return HandleIntrigueKey(key, world, f, hoverRegion);
         }
 
         if (_run.HeroMode && !_run.RulesCourt)
@@ -685,7 +696,7 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Lines on the open page: people, bands or houses.</summary>
-    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, Page.Treasury => _treasury.Count, Page.Diplomacy => _courts.Count, Page.Missions => _missions.Count, _ => _rows.Count };
+    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, Page.Treasury => _treasury.Count, Page.Diplomacy => _courts.Count, Page.Missions => _missions.Count, Page.Intrigue => _intrigue.Count, _ => _rows.Count };
 
     private void Move(int delta)
     {
@@ -1017,7 +1028,7 @@ public partial class CourtPanel : Panel
 
     private void LayColumns(CampaignWorld world, int f)
     {
-        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, Page.Treasury => TreasuryColumns, Page.Diplomacy => DiplomacyColumns, Page.Missions => MissionColumns, _ => BandColumns };
+        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, Page.Treasury => TreasuryColumns, Page.Diplomacy => DiplomacyColumns, Page.Missions => MissionColumns, Page.Intrigue => IntrigueColumns, _ => BandColumns };
         // One label per cell, each on its own row, so rows sit exactly RowHeight apart and line up with the highlight.
         while (_columns.Count < columns.Length * (VisibleRows + 1))
         {
@@ -1071,6 +1082,10 @@ public partial class CourtPanel : Panel
             else if (_page == Page.Missions)
             {
                 cells = MissionCells(world, _missions[i]);
+            }
+            else if (_page == Page.Intrigue)
+            {
+                cells = _intrigue[i].Cells;
             }
             else
             {
@@ -1198,6 +1213,12 @@ public partial class CourtPanel : Panel
             return;
         }
 
+        if (_page == Page.Intrigue)
+        {
+            DescribeIntrigue(world, f);
+            return;
+        }
+
         Character? person = Selected;
         if (person is null)
         {
@@ -1219,6 +1240,7 @@ public partial class CourtPanel : Panel
             _portraitOf = person.Id;
         }
 
+        _mark = person.Id;
         var text = new StringBuilder();
         text.Append(person.Name).Append(" (").Append(PeopleText.Sex(person.Sex)).Append(", ").Append(world.AgeOf(person)).Append("세, ").Append(_run!.CultureName(person.Culture)).Append(") ");
         Character? spouse = world.CharacterById(person.Spouse);
@@ -1233,6 +1255,20 @@ public partial class CourtPanel : Panel
         {
             int relation = person.RelationWith(ruler.Id);
             text.Append(" · 군주와의 사이 ").Append(relation >= 0 ? "+" : string.Empty).Append(relation);
+        }
+
+        if (person.Stress > 0 || person.Afflictions != Affliction.None)
+        {
+            text.Append(" · 스트레스 ").Append(person.Stress).Append('(').Append(IntrigueText.StressBand(person.Stress)).Append(')');
+            if (person.Afflictions != Affliction.None)
+            {
+                text.Append(' ').Append(IntrigueText.Afflictions(person.Afflictions));
+            }
+        }
+
+        if (world.CourtFactionOf(person.Id) is { } faction)
+        {
+            text.Append(" · ").Append(IntrigueText.Faction(faction.Kind));
         }
 
         if (person.Post == CharacterPost.Drifter)

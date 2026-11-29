@@ -250,7 +250,11 @@ public sealed class CampaignRun
         _simulation.Step();
         foreach (CampaignEvent e in world.Events)
         {
-            _chronicle.Add(Describe(e));
+            if (!Hidden(e))
+            {
+                _chronicle.Add(Describe(e));
+            }
+
             _fresh.Add(e);
         }
 
@@ -409,6 +413,64 @@ public sealed class CampaignRun
         _simulation.Submit(new AbandonMissionCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, MissionId = missionId });
     }
 
+    /// <summary>The person the player plots as: their hero, or the ruler of their court.</summary>
+    public Character? Schemer => HeroMode ? Hero : World.RulerOf(PlayerFaction);
+
+    public void StartScheme(int ownerId, SchemeKind kind, int target, int region = -1) =>
+        _simulation.Submit(new StartSchemeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, OwnerId = ownerId, Kind = kind, Target = target, Region = region });
+
+    public void AbandonScheme(int schemeId) =>
+        _simulation.Submit(new AbandonSchemeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, SchemeId = schemeId });
+
+    public void AppointSpymaster(int characterId) =>
+        _simulation.Submit(new AppointSpymasterCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId });
+
+    public void UseHook(int holderId, int targetId, HookDemand demand) =>
+        _simulation.Submit(new UseHookCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, HolderId = holderId, TargetId = targetId, Demand = demand });
+
+    public void ExposeSecret(int holderId, int secretId) =>
+        _simulation.Submit(new ExposeSecretCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, HolderId = holderId, SecretId = secretId });
+
+    public void PressClaim(int region) =>
+        _simulation.Submit(new PressClaimCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
+
+    public void AnswerFaction(int courtFactionId, bool accept) =>
+        _simulation.Submit(new AnswerFactionCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CourtFactionId = courtFactionId, Accept = accept });
+
+    public void UnlockLegacy(int houseId, LegacyTrack track) =>
+        _simulation.Submit(new UnlockLegacyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, HouseId = houseId, Track = track });
+
+    public void ChooseCourtEvent(int eventId, int option) =>
+        _simulation.Submit(new ChooseCourtEventCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, EventId = eventId, Option = option });
+
+    /// <summary>A court event's text with the people's names filled in.</summary>
+    public string CourtEventText(PendingCourtEvent pending)
+    {
+        CourtEventDef def = Content.GetCourtEvent(pending.EventId);
+        return def.Text.Ko.Replace("{subject}", PersonName(pending.Subject)).Replace("{other}", PersonName(pending.Other));
+    }
+
+    /// <summary>Whether the chronicle keeps quiet about the event: other people's plots and choices are nobody's business.</summary>
+    private bool Hidden(CampaignEvent e)
+    {
+        int me = Schemer?.Id ?? -1;
+        return e.Kind switch
+        {
+            CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
+            CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
+            CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen => e.CharacterA != me,
+            CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
+            _ => false,
+        };
+    }
+
+    private string SchemeLine(CampaignEvent e) => (SchemeKind)e.Value switch
+    {
+        SchemeKind.Network => $"{FactionName(e.Amount)} 궁정에 {IntrigueText.Scheme(SchemeKind.Network)}",
+        SchemeKind.Fabricate => $"{RegionName(e.Amount)}에 대한 {IntrigueText.Scheme(SchemeKind.Fabricate)}",
+        var kind => $"{PersonName(e.CharacterB)} {IntrigueText.Scheme(kind)}",
+    };
+
     /// <summary>The court grants one of its regions in fief.</summary>
     public void GrantFief(int characterId, int region)
     {
@@ -546,6 +608,12 @@ public sealed class CampaignRun
         DeedKind.GotFief => $"{PeopleText.Object(RegionName(deed.Subject))} 봉토로 받았다",
         DeedKind.LostFief => $"봉토 {PeopleText.Object(RegionName(deed.Subject))} 잃었다",
         DeedKind.InheritedFief => $"봉토 {PeopleText.Object(RegionName(deed.Subject))} 물려받았다",
+        DeedKind.SchemeDone => "꾸미던 일을 이루었다",
+        DeedKind.PlotExposed => "음모가 드러났다",
+        DeedKind.BrokeDown => $"마음이 무너졌다({IntrigueText.Afflictions((Affliction)deed.Subject)})",
+        DeedKind.Deposed => $"{FactionName(deed.Subject)}의 옥좌에서 밀려났다",
+        DeedKind.WonClaim => $"명분대로 {PeopleText.Object(RegionName(deed.Subject))} 되찾았다",
+        DeedKind.TookLegacy => $"가문에 {IntrigueText.Legacy((LegacyTrack)deed.Subject)} 유산을 세웠다",
         _ => "가문을 세웠다",
     };
 
@@ -711,6 +779,26 @@ public sealed class CampaignRun
                 _ => $"{when} {PersonName(e.CharacterA)}의 봉토 {PeopleText.Subject(RegionName(e.Region))} 이을 사람 없이 조정에 돌아갔다",
             },
             CampaignEventKind.FiefInherited => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 세상을 떠난 {PersonName(e.CharacterB)}의 봉토 {PeopleText.Object(RegionName(e.Region))} 물려받았다",
+            CampaignEventKind.SchemeStarted => $"{when} 음모를 꾸미기 시작했다: {SchemeLine(e)}",
+            CampaignEventKind.SchemeSucceeded => $"{when} 음모가 이루어졌다: {SchemeLine(e)}",
+            CampaignEventKind.SchemeFailed => $"{when} 음모가 수포로 돌아갔다: {SchemeLine(e)}",
+            CampaignEventKind.SchemeExposed => $"{when} {PersonName(e.CharacterA)}의 음모가 드러났다: {SchemeLine(e)}",
+            CampaignEventKind.Murdered => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 의문의 죽음을 맞았다",
+            CampaignEventKind.SecretUncovered => $"{when} 첩보 담당 {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}의 비밀({IntrigueText.Secret((SecretKind)e.Value)})을 캐냈다",
+            CampaignEventKind.SecretExposed => $"{when} {PersonName(e.CharacterA)}의 비밀이 세상에 드러났다: {IntrigueText.Secret((SecretKind)e.Value)}",
+            CampaignEventKind.HookUsed => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 약점을 쥐고 {IntrigueText.Demand((HookDemand)e.Value)}했다",
+            CampaignEventKind.StressBreak => $"{when} {PersonName(e.CharacterA)}의 마음이 무너졌다{(e.Value != 0 ? $" ({IntrigueText.Afflictions((Affliction)e.Value)})" : string.Empty)}",
+            CampaignEventKind.ClaimGained => $"{when} {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} {(e.Value == (int)ClaimKind.Throne ? FactionName(e.Faction) + "의 옥좌" : where)}에 대한 {IntrigueText.Claim((ClaimKind)e.Value)} 명분을 얻었다",
+            CampaignEventKind.ClaimPressed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(where)} 내세워 {FactionName(e.Value)}에 명분 전쟁을 일으켰다",
+            CampaignEventKind.ClaimWon => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 명분대로 {PeopleText.Object(where)} 되찾고 {FactionName(e.Value)}과의 전쟁을 끝냈다",
+            CampaignEventKind.SpymasterAppointed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(PersonName(e.CharacterA))} 첩보 담당으로 세웠다",
+            CampaignEventKind.FactionFormed => $"{when} {FactionName(e.Faction)} 궁정에 {IntrigueText.Faction((CourtFactionKind)e.Value)}가 생겼다 (우두머리 {PersonName(e.CharacterA)})",
+            CampaignEventKind.FactionDemand => $"{when} {FactionName(e.Faction)}의 {IntrigueText.Faction((CourtFactionKind)e.Value)}가 군주에게 요구를 들이밀었다",
+            CampaignEventKind.FactionAnswered => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {IntrigueText.Faction((CourtFactionKind)e.Amount)}의 요구를 {(e.Value == 1 ? "받아들였다" : "물리쳤다")}",
+            CampaignEventKind.Revolt => $"{when} {FactionName(e.Faction)}에서 {IntrigueText.Faction((CourtFactionKind)e.Amount)}가 들고일어났다: {(e.Value == 1 ? "반란 성공" : "진압됨")}",
+            CampaignEventKind.LegacyUnlocked => $"{when} {PersonName(e.CharacterA)}의 가문이 {IntrigueText.Legacy((LegacyTrack)e.Value)} {e.Amount}단계 유산을 세웠다",
+            CampaignEventKind.CourtEventFired => $"{when} 궁정 사건: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Ko : "?")}",
+            CampaignEventKind.CourtEventChosen => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {(e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Ko : "?")} 쪽을 택했다",
             _ => $"{when} {e.Kind}",
         };
     }
