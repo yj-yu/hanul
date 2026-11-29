@@ -220,6 +220,9 @@ public sealed class Manor
 
     public int LastLevy { get; set; }
 
+    /// <summary>Net silver the manor paid into (or took from) its purse today; derived, not saved.</summary>
+    public int LastSilver { get; set; }
+
     public int LastEaten { get; set; }
 
     public int LastNeed { get; set; }

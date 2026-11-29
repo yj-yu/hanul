@@ -415,8 +415,25 @@ public sealed partial class CampaignWorld
         return CharacterById(manor.Lord)?.Silver ?? 0;
     }
 
+    /// <summary>Net silver the seat and crown manors of a court paid into its treasury today.</summary>
+    public int ManorSilverOf(int faction)
+    {
+        int net = 0;
+        for (int m = 0; m < _manors.Count; m++)
+        {
+            Manor manor = _manors[m];
+            if (manor.Kind is ManorKind.Seat or ManorKind.Crown && _regions[manor.Region].Owner == faction)
+            {
+                net += manor.LastSilver;
+            }
+        }
+
+        return net;
+    }
+
     private void Pay(Manor manor, int silver)
     {
+        manor.LastSilver += silver;
         if (manor.Kind is ManorKind.Seat or ManorKind.Crown)
         {
             int owner = _regions[manor.Region].Owner;
@@ -1333,6 +1350,7 @@ public sealed partial class CampaignWorld
         for (int m = 0; m < _manors.Count; m++)
         {
             Manor manor = _manors[m];
+            manor.LastSilver = 0;
             manor.Lord = ResolveLord(manor);
             if (manor.Lord < 0 && _regions[manor.Region].Owner < 0)
             {
