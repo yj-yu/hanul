@@ -13,5 +13,6 @@
   "culture": "core:culture/eldmark",
   "hpPercent": 5,
   "speedPercent": 15,
-  "value": 180
+  "value": 180,
+  "set": "core:itemset/winter_knight_gear"
 }

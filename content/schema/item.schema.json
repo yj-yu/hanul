@@ -36,7 +36,8 @@
         "landmarks": { "type": "boolean" },
         "sold": { "type": "boolean" }
       }
-    }
+    },
+    "set": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:itemset/[a-z][a-z0-9_-]*$", "description": "The item set it belongs to; worn treasures only, never a kept treasure." }
   },
   "$defs": {
     "localized": {

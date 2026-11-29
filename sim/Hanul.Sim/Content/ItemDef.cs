@@ -60,4 +60,7 @@ public sealed record ItemDef
 
     /// <summary>For a chart or guidebook: the lands and sites it shows whoever holds it; such items are bought, found in delves and never drawn as loot.</summary>
     public ItemChart? Chart { get; init; }
+
+    /// <summary>The set the item belongs to, whose bonuses come with enough of its pieces worn; null for none.</summary>
+    public ContentId? Set { get; init; }
 }

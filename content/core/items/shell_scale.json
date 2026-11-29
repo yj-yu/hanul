@@ -13,5 +13,6 @@
   "culture": "core:culture/amanagi",
   "hpPercent": 6,
   "defense": 3,
-  "value": 140
+  "value": 140,
+  "set": "core:itemset/tide_warrior_gear"
 }
