@@ -81,6 +81,9 @@ public sealed class CampaignMapArt
         uniform float cloud_tops = 0.0;
         uniform float texel_px = 1.0;
         uniform vec2 wind = vec2(0.9, 0.35);
+        // weather fronts: centre (picture units), radius (units) and strength; snow instead of rain in winter
+        uniform vec4 storms[4];
+        uniform float storm_snow = 0.0;
 
         float hash(vec2 p) {
             return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -188,6 +191,37 @@ public sealed class CampaignMapArt
             float ct = texture(noise, top_uv).r * 0.82 + texture(noise, top_uv * 2.3 + 0.5).r * 0.18;
             float cloud = smoothstep(cloud_cover + 0.08, cloud_cover + 0.2, ct) * cloud_tops;
             col = mix(col, vec3(0.97, 0.97, 1.0), mix(cloud, step(b, cloud), fine) * 0.85);
+
+            // weather fronts: a ragged dark mass that dims the land under it, with rain or snow falling through it
+            float storm = 0.0;
+            float flash = 0.0;
+            for (int i = 0; i < 4; i++) {
+                vec4 s = storms[i];
+                if (s.w <= 0.0) {
+                    continue;
+                }
+                float edge = texture(noise, units / 90.0 + float(i) * 0.31 + wind * t * 0.0015).r - 0.5;
+                float f = (1.0 - smoothstep(0.35, 1.0, length(units - s.xy) / s.z + edge * 0.6)) * s.w;
+                storm = max(storm, f);
+                flash = max(flash, f * step(0.985, hash(vec2(floor(t * 6.0), float(i)))) * (1.0 - storm_snow));
+            }
+            if (storm > 0.0) {
+                // rain greys the land under a heavy sky; a snowstorm whites it out
+                float mass = mix(storm, step(b, storm), fine);
+                vec3 sky = storm_snow > 0.5 ? vec3(0.80, 0.83, 0.90) : vec3(0.30, 0.34, 0.40);
+                col = mix(col * (1.0 - 0.22 * mass), sky, mass * (storm_snow > 0.5 ? 0.42 : 0.3));
+                if (texel_px > 0.6) {
+                    float fall = storm_snow > 0.5
+                        ? step(0.986, hash(tx + floor(vec2(-t * 3.0, -t * 9.0))))
+                        : step(0.955, hash(vec2(floor(tx.x + tx.y * 0.35), floor((tx.y - t * 46.0) / 3.0))));
+                    vec3 drop = storm_snow > 0.5 ? vec3(0.96, 0.97, 1.0) : vec3(0.70, 0.78, 0.88);
+                    col = mix(col, drop, fall * smoothstep(0.25, 0.6, storm) * 0.75);
+                }
+                // zoomed out the front reads as its own heavy cloud
+                float top = smoothstep(0.3, 0.7, storm) * cloud_tops;
+                col = mix(col, storm_snow > 0.5 ? vec3(0.78, 0.80, 0.86) : vec3(0.40, 0.43, 0.50), mix(top, step(b, top), fine) * 0.8);
+                col += vec3(0.5, 0.52, 0.6) * flash;
+            }
             COLOR = vec4(col, 1.0) * modulate;
         }
         """;
@@ -264,6 +298,24 @@ public sealed class CampaignMapArt
         Terrain.SetShaderParameter("daylight", daylight);
         Terrain.SetShaderParameter("cloud_tops", cloudTops);
         Terrain.SetShaderParameter("texel_px", texelPixels);
+    }
+
+    /// <summary>Hands the terrain shader the weather fronts now crossing the map and whether they carry snow.</summary>
+    public void SetStorms(ReadOnlySpan<Vector4> storms, bool snow)
+    {
+        if (Terrain is null)
+        {
+            return;
+        }
+
+        var packed = new Vector4[4];
+        for (int i = 0; i < packed.Length && i < storms.Length; i++)
+        {
+            packed[i] = storms[i];
+        }
+
+        Terrain.SetShaderParameter("storms", packed);
+        Terrain.SetShaderParameter("storm_snow", snow ? 1f : 0f);
     }
 
     /// <summary>A tileable cloudy noise the terrain shader samples for swell, ripples and clouds.</summary>
