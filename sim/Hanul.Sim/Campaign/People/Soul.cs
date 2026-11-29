@@ -64,6 +64,12 @@ public enum MemoryKind : byte
 
     /// <summary>Walked out of the court of the other (its ruler); Value is the court.</summary>
     LeftCourt,
+
+    /// <summary>Fought beside the other (general or fellow officer) in the region; Value 1 for a victory, 0 for a defeat.</summary>
+    FoughtBeside,
+
+    /// <summary>Rode to war at the other's side as their officer.</summary>
+    RodeWith,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -118,6 +124,12 @@ public sealed class Soul
 
     /// <summary>Remembered moments, oldest first, at most <see cref="MaxMemories"/>.</summary>
     public List<Memory> Memories { get; } = new();
+
+    /// <summary>The army they ride in as an officer beside its general, or -1.</summary>
+    public int Officer { get; set; } = -1;
+
+    /// <summary>Day they joined that army.</summary>
+    public int OfficerSince { get; set; }
 
     public bool HasAim => Aim >= 0;
 
@@ -248,6 +260,9 @@ public enum OpinionReason : byte
 
     /// <summary>The lord they serve, by how loyal they are.</summary>
     Lord,
+
+    /// <summary>Fought side by side.</summary>
+    Comrades,
 }
 
 /// <summary>A reason and what it weighs.</summary>
@@ -262,6 +277,7 @@ public enum BondKind : byte
     Kin,
     Lover,
     Mentor,
+    Comrade,
     Friend,
     Nemesis,
     Rival,

@@ -224,6 +224,10 @@ public sealed partial class CampaignWorld
         int command = EffectiveAbility(general, Ability.Command);
         (int gearHp, int gearAttack, int gearDefense, int gearSpeed) = GearBonus(general, stats);
         (int companyHp, int companyAttack, int companyDefense) = CompanionBonus(general);
+        (int officerHp, int officerAttack, int officerDefense) = OfficerBonus(army);
+        companyHp += officerHp;
+        companyAttack += officerAttack;
+        companyDefense += officerDefense;
         int hp = (stats.Hp * (30 + valour) / 100 + gearHp) * (100 + companyHp) / 100;
         int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100;
         int defense = stats.Defense + (command - 50) / 10 + gearDefense + companyDefense;
@@ -1245,6 +1249,7 @@ public sealed partial class CampaignWorld
 
         BattleScars(gw, gl, region);
         SoulsAfterBattle(gw, gl, region);
+        OfficersAfterBattle(a, b, winner, loser, region);
 
         if (gw is not null && gw.IsAlive)
         {
