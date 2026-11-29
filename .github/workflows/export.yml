@@ -134,3 +134,35 @@ jobs:
           else
             gh release create latest build/Hanul-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
           fi
+
+  # The exports are built on Linux; this boots the Windows one on a real Windows machine so a build that
+  # crashes there (as the first releases did) is caught, and its log is kept as an artifact.
+  smoke-windows:
+    name: smoke test (windows)
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hanul-windows-x86_64
+      - name: Boot the campaign headless
+        shell: pwsh
+        run: |
+          Expand-Archive Hanul-windows-x86_64.zip -DestinationPath game
+          Get-ChildItem game | Format-Table Name, Length
+          Get-ChildItem game/data_* -Recurse | Select-Object -First 15 | Format-Table FullName, Length
+          $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300' -NoNewWindow -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Write-Host "exit code: $($p.ExitCode)"
+          Get-Content out.txt -Tail 120
+          Get-Content err.txt -Tail 60
+          New-Item -ItemType Directory -Force logs | Out-Null
+          Copy-Item out.txt, err.txt logs/
+          if (Test-Path "$env:APPDATA/Godot/app_userdata/Hanul/logs") { Copy-Item "$env:APPDATA/Godot/app_userdata/Hanul/logs/*" logs/ }
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (Select-String -Path out.txt, err.txt -Pattern 'Unhandled exception|Exception:|Missing (UI picture|sound)' -Quiet) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke-logs
+          path: logs
