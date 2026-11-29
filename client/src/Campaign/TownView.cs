@@ -280,6 +280,7 @@ public partial class TownView : Node2D
                 int look = _rng.Next(sprites.FolkLooks.Count);
                 var folk = new Npc(-1, data.Culture, look) { Position = RandomStreetPoint(), Wait = (float)_rng.NextDouble() * 3f };
                 folk.Target = folk.Position;
+                folk.Door = RandomDoor();
                 _npcs.Add(folk);
             }
         }
@@ -412,10 +413,51 @@ public partial class TownView : Node2D
         return false;
     }
 
+    /// <summary>The doorstep of a house or venue, where townsfolk go in for the night and come out at dawn.</summary>
+    private Vector2? RandomDoor()
+    {
+        List<Placed> homes = _placed.Where(p => p.Venue is not ("exit" or "wilds") && (p.Venue is not null || p.Piece.Name.StartsWith("house", StringComparison.Ordinal))).ToList();
+        if (homes.Count == 0)
+        {
+            return null;
+        }
+
+        Rect2 zone = homes[_rng.Next(homes.Count)].DoorZone;
+        return new Vector2(zone.GetCenter().X, zone.End.Y - 2);
+    }
+
     private void MoveNpcs(float delta)
     {
+        float hour = _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        bool night = Daylight.IsNight(hour);
         foreach (Npc npc in _npcs)
         {
+            // Townsfolk go home at dusk and come back out at dawn; the people with names keep their own hours.
+            if (npc.Id < 0 && npc.Door is { } door)
+            {
+                if (night && !npc.Indoors)
+                {
+                    npc.Target = door;
+                    npc.Wait = 0;
+                    if (npc.Position.DistanceTo(door) < 2f)
+                    {
+                        npc.Indoors = true;
+                        continue;
+                    }
+                }
+                else if (night && npc.Indoors)
+                {
+                    continue;
+                }
+                else if (!night && npc.Indoors)
+                {
+                    npc.Indoors = false;
+                    npc.Position = door;
+                    npc.Target = RandomStreetPoint();
+                    npc.Wait = (float)_rng.NextDouble() * 2f;
+                }
+            }
+
             if (npc.Wait > 0)
             {
                 npc.Wait -= delta;
@@ -423,6 +465,7 @@ public partial class TownView : Node2D
             }
 
             Vector2 to = npc.Target - npc.Position;
+            bool homeward = night && npc.Id < 0 && npc.Door is not null;
             if (to.Length() < 1.5f)
             {
                 npc.Target = RandomStreetPoint();
@@ -432,7 +475,7 @@ public partial class TownView : Node2D
 
             Vector2 step = to.Normalized() * NpcSpeed * delta;
             Vector2 next = npc.Position + step;
-            if (Blocked(next))
+            if (Blocked(next) && !homeward)
             {
                 npc.Target = RandomStreetPoint();
                 continue;
@@ -660,6 +703,11 @@ public partial class TownView : Node2D
 
         foreach (Npc npc in _npcs)
         {
+            if (npc.Indoors)
+            {
+                continue;
+            }
+
             Npc n = npc;
             order.Add((n.Position.Y, () => DrawPerson(n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0, look: n.Look)));
         }
@@ -835,6 +883,12 @@ public partial class TownView : Node2D
         public bool FaceLeft { get; set; }
 
         public float Walked { get; set; }
+
+        /// <summary>The doorstep a townsperson goes in at for the night, if the town gave them one.</summary>
+        public Vector2? Door { get; set; }
+
+        /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
+        public bool Indoors { get; set; }
     }
 }
 
