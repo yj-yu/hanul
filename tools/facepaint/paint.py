@@ -581,8 +581,9 @@ def scar(kind: str) -> Grid:
             g.set(19 + i, 15 + i, "k")
         g.set(20, 15, "p"); g.set(23, 19, "p")
     elif kind == "wrinkles":
-        g.put(8, 18, ["S..", ".S."], mirror=True)
-        g.put(13, 10, ["S....S"])
+        # crow's feet at the eye corners and lines from nose to mouth
+        g.put(7, 14, ["S", ".", "S"], mirror=True)
+        g.put(12, 19, ["S", "S"], mirror=True)
     elif kind == "shadows":
         g.put(9, 18, [".SS."], mirror=True)
     elif kind == "sparkle":

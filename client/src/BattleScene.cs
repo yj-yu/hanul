@@ -1321,7 +1321,7 @@ public partial class BattleScene : Node2D
 
         _portraitShown = true;
         Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
-        _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
+        _hudLayer!.AddChild(PortraitArt.Framed(FaceArt.BattleSide(LocalSide, culture), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
     private void UpdateHud()

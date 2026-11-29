@@ -11,7 +11,7 @@
     "eyes": {
       "dark": "#2B1E1A", "brown": "#5A3A24", "amber": "#B07A2A", "hazel": "#7A6A2E", "green": "#3E7A44",
       "blue": "#3A6AB0", "grey": "#6E7A8C", "violet": "#6A4A9A", "gold": "#E0B030", "red": "#B03030",
-      "sea": "#2A9A9A", "ice": "#8CC8E8"
+      "sea": "#2A9A9A", "ice": "#8CC8E8", "jade": "#3E8A66"
     }
   },
   "default": {

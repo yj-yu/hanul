@@ -105,6 +105,10 @@ public sealed class FaceBook
         return null;
     }
 
+    public bool HasHairColour(string name) => _hairColours.ContainsKey(name);
+
+    public bool HasEyeColour(string name) => _eyeColours.ContainsKey(name);
+
     public string HairColour(string name) => _hairColours.TryGetValue(name, out string? hex) ? hex : "#4A3428";
 
     public string EyeColour(string name) => _eyeColours.TryGetValue(name, out string? hex) ? hex : "#2B1E1A";
