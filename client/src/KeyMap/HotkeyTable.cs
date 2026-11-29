@@ -26,13 +26,46 @@ public enum HotkeyScope
     BattleGeneral,
 }
 
+/// <summary>
+/// The big menus of the map's command dock. Every map command sits under one, so the bottom of the screen shows a
+/// handful of menus that open into their commands instead of one long row of buttons. The first six follow the
+/// action menu's six groups (대화·관계, 일·생계, 전쟁·군사, 내정·경영, 여행·탐험, 생활); the last holds the game itself.
+/// </summary>
+public enum MenuGroup
+{
+    /// <summary>Not on the dock (battlefield keys).</summary>
+    None,
+
+    /// <summary>대화·관계: the court, the people beside you, oaths and service.</summary>
+    Talk,
+
+    /// <summary>일·생계: contracts and ways to earn.</summary>
+    Work,
+
+    /// <summary>전쟁·군사: armies, bands and their orders.</summary>
+    War,
+
+    /// <summary>내정·경영: the realm and its manors.</summary>
+    Realm,
+
+    /// <summary>여행·탐험: towns, fields and the journal of the road.</summary>
+    Travel,
+
+    /// <summary>생활: the market and everyday life.</summary>
+    Life,
+
+    /// <summary>시스템: time, saving, help and the game menu.</summary>
+    System,
+}
+
 /// <summary>One key binding: a stable id the code matches on, its key(s), and the words its button shows.</summary>
 /// <param name="Id">Stable id the handlers switch on ("map.halt").</param>
 /// <param name="Scope">Where the key is answered.</param>
 /// <param name="Keys">Key names separated by "/" for alternatives ("Enter/KpEnter"); "Shift+O" needs Shift.</param>
 /// <param name="Label">Korean words for the button and help (a translation key).</param>
 /// <param name="OnBar">True when the key gets a button on the scope's bottom bar.</param>
-public sealed record HotkeyDef(string Id, HotkeyScope Scope, string Keys, string Label, bool OnBar = true);
+/// <param name="Group">The dock menu the command sits under on the map (none on the battlefield).</param>
+public sealed record HotkeyDef(string Id, HotkeyScope Scope, string Keys, string Label, bool OnBar = true, MenuGroup Group = MenuGroup.None);
 
 /// <summary>
 /// The one table of keyboard commands for the map and the battlefield. Handlers match keys through it
@@ -46,44 +79,44 @@ public static class HotkeyTable
     public static IReadOnlyList<HotkeyDef> All { get; } = new HotkeyDef[]
     {
         // Hero's road first: these are the hero's main verbs.
-        new("hero.town", HotkeyScope.HeroMap, "Enter/KpEnter", "마을로"),
-        new("hero.fields", HotkeyScope.HeroMap, "V", "들판 걷기"),
-        new("hero.journal", HotkeyScope.HeroMap, "U", "여행 일지"),
-        new("hero.market", HotkeyScope.HeroMap, "T", "저잣거리"),
-        new("hero.recruit", HotkeyScope.HeroMap, "B", "사람 모으기"),
-        new("hero.contract", HotkeyScope.HeroMap, "K", "의뢰"),
-        new("hero.serve", HotkeyScope.HeroMap, "J", "입조"),
-        new("hero.leave", HotkeyScope.HeroMap, "L", "퇴조"),
-        new("hero.outlaw", HotkeyScope.HeroMap, "Shift+O", "산적행"),
-        new("hero.outlaw_hint", HotkeyScope.HeroMap, "O", "산적행 안내", OnBar: false),
-        new("hero.oath", HotkeyScope.HeroMap, "Y", "서약"),
-        new("hero.oath_swear", HotkeyScope.HeroMap, "Shift+Y", "서약하기", OnBar: false),
+        new("hero.town", HotkeyScope.HeroMap, "Enter/KpEnter", "마을로", Group: MenuGroup.Travel),
+        new("hero.fields", HotkeyScope.HeroMap, "V", "들판 걷기", Group: MenuGroup.Travel),
+        new("hero.journal", HotkeyScope.HeroMap, "U", "여행 일지", Group: MenuGroup.Travel),
+        new("hero.market", HotkeyScope.HeroMap, "T", "저잣거리", Group: MenuGroup.Life),
+        new("hero.recruit", HotkeyScope.HeroMap, "B", "사람 모으기", Group: MenuGroup.War),
+        new("hero.contract", HotkeyScope.HeroMap, "K", "의뢰", Group: MenuGroup.Work),
+        new("hero.serve", HotkeyScope.HeroMap, "J", "입조", Group: MenuGroup.Talk),
+        new("hero.leave", HotkeyScope.HeroMap, "L", "퇴조", Group: MenuGroup.Talk),
+        new("hero.outlaw", HotkeyScope.HeroMap, "Shift+O", "산적행", Group: MenuGroup.Work),
+        new("hero.outlaw_hint", HotkeyScope.HeroMap, "O", "산적행 안내", OnBar: false, Group: MenuGroup.Work),
+        new("hero.oath", HotkeyScope.HeroMap, "Y", "서약", Group: MenuGroup.Talk),
+        new("hero.oath_swear", HotkeyScope.HeroMap, "Shift+Y", "서약하기", Group: MenuGroup.Talk),
 
 
-        // Both ways of playing. Pause and the speeds live on the clickable speed chip at the top instead of the bar.
-        new("map.halt", HotkeyScope.Map, "H", "정지"),
-        new("map.raid", HotkeyScope.Map, "R", "약탈"),
-        new("map.merge", HotkeyScope.Map, "M", "합류"),
-        new("map.next_army", HotkeyScope.Map, "Tab", "다음 부대"),
-        new("map.follow", HotkeyScope.Map, "F", "따라가기"),
-        new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람"),
-        new("map.realm", HotkeyScope.Map, "N", "나라"),
-        new("map.manor", HotkeyScope.Map, "P", "장원"),
-        new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", OnBar: false),
+        // Both ways of playing. "OnBar" puts a command in its dock menu; the speeds live on the clickable speed chip.
+        new("map.halt", HotkeyScope.Map, "H", "정지", Group: MenuGroup.War),
+        new("map.raid", HotkeyScope.Map, "R", "약탈", Group: MenuGroup.War),
+        new("map.merge", HotkeyScope.Map, "M", "합류", Group: MenuGroup.War),
+        new("map.next_army", HotkeyScope.Map, "Tab", "다음 부대", Group: MenuGroup.War),
+        new("map.follow", HotkeyScope.Map, "F", "따라가기", Group: MenuGroup.War),
+        new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),
+        new("map.realm", HotkeyScope.Map, "N", "나라", Group: MenuGroup.Realm),
+        new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
+        new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 
         // Reserved for the codex of the world's lore and people.
-        new("map.codex", HotkeyScope.Map, "G", "사전", OnBar: false),
-        new("map.pause", HotkeyScope.Map, "Space", "멈춤", OnBar: false),
-        new("map.speed1", HotkeyScope.Map, "1", "느리게", OnBar: false),
-        new("map.speed2", HotkeyScope.Map, "2", "보통", OnBar: false),
-        new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false),
-        new("map.save", HotkeyScope.Map, "F5", "저장"),
-        new("map.load", HotkeyScope.Map, "F9", "불러오기", OnBar: false),
-        new("map.help", HotkeyScope.Map, "F1", "도움말"),
-        new("map.home", HotkeyScope.Map, "Home", "지도 처음 보기", OnBar: false),
-        new("map.zoom_in", HotkeyScope.Map, "Equal/KpAdd", "가까이", OnBar: false),
-        new("map.zoom_out", HotkeyScope.Map, "Minus/KpSubtract", "멀리", OnBar: false),
-        new("map.menu", HotkeyScope.Map, "Esc", "메뉴"),
+        new("map.codex", HotkeyScope.Map, "G", "사전", OnBar: false, Group: MenuGroup.System),
+        new("map.pause", HotkeyScope.Map, "Space", "멈춤", Group: MenuGroup.System),
+        new("map.speed1", HotkeyScope.Map, "1", "느리게", OnBar: false, Group: MenuGroup.System),
+        new("map.speed2", HotkeyScope.Map, "2", "보통", OnBar: false, Group: MenuGroup.System),
+        new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false, Group: MenuGroup.System),
+        new("map.save", HotkeyScope.Map, "F5", "저장", Group: MenuGroup.System),
+        new("map.load", HotkeyScope.Map, "F9", "불러오기", Group: MenuGroup.System),
+        new("map.help", HotkeyScope.Map, "F1", "도움말", Group: MenuGroup.System),
+        new("map.home", HotkeyScope.Map, "Home", "지도 처음 보기", Group: MenuGroup.System),
+        new("map.zoom_in", HotkeyScope.Map, "Equal/KpAdd", "가까이", OnBar: false, Group: MenuGroup.System),
+        new("map.zoom_out", HotkeyScope.Map, "Minus/KpSubtract", "멀리", OnBar: false, Group: MenuGroup.System),
+        new("map.menu", HotkeyScope.Map, "Esc", "메뉴", Group: MenuGroup.System),
 
         new("call.fight", HotkeyScope.BattleCall, "Enter/KpEnter", "직접 싸운다"),
         new("call.auto", HotkeyScope.BattleCall, "A", "자동 결판"),

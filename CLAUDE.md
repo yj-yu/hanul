@@ -50,9 +50,13 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   styles of `content/<pack>/sprites/faces.json` into `client/assets/faces/faces.json`; `Hanul.Shared.Faces` picks and
   composes them; the client draws portraits with `FaceArt`. Never hand-edit faces.json; a new culture only needs a style.
 - Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
-  words, whether it gets a bar button). Handlers switch on `Hotkeys.Match(key, scope…)`, the bottom bars are built from
-  the table, and `HotkeyTableTests` fails when two commands share a key in one active set. Add a row before adding a case.
-- UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`.
+  words, whether it is listed, and on the map which big dock menu it sits under: `MenuGroup` Talk/Work/War/Realm/Travel/
+  Life/System). Handlers switch on `Hotkeys.Match(key, scope…)`, the map's `CommandDock` and the battle bar are built from
+  the table, and `HotkeyTableTests` fails when two commands share a key in one active set or a map command has no menu.
+  Add a row before adding a case.
+- UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`; sizes, radii, colours and
+  motion timings come from the tokens in `UiTheme` (which also draws the kit's pieces in the modern flat/glass look).
+  List panels get `PanelChrome.MakeDraggable`, `FilterField` (Ctrl+F) and a right-click `QuickMenu`.
 - Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
 - The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.
 - Every player-facing string is bilingual (Korean default, English in Settings). Client code writes the Korean
