@@ -8,8 +8,8 @@ namespace Hanul.Client;
 
 /// <summary>
 /// Portraits composed from a person's face genome (용모) with the painted parts in assets/faces: kin look alike and
-/// no two strangers share a face. Pictures are 32 pixels a side, cached by what they show, and drawn scaled up with
-/// nearest filtering so the pixels stay crisp at 64 and 128.
+/// no two strangers share a face. Children are 32-pixel round faces and grown people 64-pixel busts, cached by what
+/// they show and drawn with nearest filtering so the pixels stay crisp; small frames show a bust's face close up.
 /// </summary>
 public static class FaceArt
 {
@@ -17,6 +17,7 @@ public static class FaceArt
     private const int MaxCached = 512;
 
     private static readonly Dictionary<string, ImageTexture> Cache = new();
+    private static readonly HashSet<Texture2D> Busts = new();
     private static FaceBook? _book;
     private static bool _loaded;
 
@@ -71,13 +72,35 @@ public static class FaceArt
         if (Cache.Count >= MaxCached)
         {
             Cache.Clear();
+            Busts.Clear();
         }
 
         byte[] rgba = FaceComposer.Compose(book, choice);
-        Image image = Image.CreateFromData(book.Size, book.Size, false, Image.Format.Rgba8, rgba);
+        int size = FaceComposer.SizeOf(book, choice);
+        Image image = Image.CreateFromData(size, size, false, Image.Format.Rgba8, rgba);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         Cache[key] = texture;
+        if (size > book.Size)
+        {
+            Busts.Add(texture);
+        }
+
         return texture;
+    }
+
+    /// <summary>
+    /// The picture as it should fill a frame of the given size: a grown person's bust in a small frame shows the face
+    /// close up at its own pixel size (brow to chin) instead of shrinking the whole bust; anything else as it is.
+    /// </summary>
+    public static Texture2D? Fit(Texture2D? picture, int size)
+    {
+        if (picture is null || !Busts.Contains(picture) || picture.GetWidth() < size * 2)
+        {
+            return picture;
+        }
+
+        int w = picture.GetWidth();
+        return new AtlasTexture { Atlas = picture, Region = new Rect2(w / 4, w * 7 / 32, w / 2, w / 2) };
     }
 
     /// <summary>
