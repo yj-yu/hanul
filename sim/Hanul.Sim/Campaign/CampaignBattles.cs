@@ -86,6 +86,53 @@ public static class CampaignBattles
         ArgumentNullException.ThrowIfNull(battle);
         ulong seed = SeedFor(world.Seed, battle);
         BattleSetup setup = Setup(world, battle, seed);
+        BattleOutcome outcome = Fight(setup, seed, maxTicks);
+        return ResultCommand(world, battle, outcome, playerId, sequence);
+    }
+
+    /// <summary>
+    /// Fights several pending battles headless at once, one field per worker thread, and returns their result
+    /// commands in the order given with sequences counting up from <paramref name="firstSequence"/>. Each field is
+    /// its own world with its own seed and touches nothing shared (setups are read from the map first, on the
+    /// calling thread), so the answers are exactly those of <see cref="FightHeadless"/> one after another.
+    /// </summary>
+    public static IReadOnlyList<BattleResultCommand> FightAllHeadless(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, int playerId, int firstSequence, bool parallel = true)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battles);
+        int n = battles.Count;
+        var setups = new BattleSetup[n];
+        var seeds = new ulong[n];
+        for (int i = 0; i < n; i++)
+        {
+            seeds[i] = SeedFor(world.Seed, battles[i]);
+            setups[i] = Setup(world, battles[i], seeds[i]);
+        }
+
+        var outcomes = new BattleOutcome[n];
+        if (!parallel || n == 1 || Environment.ProcessorCount == 1)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                outcomes[i] = Fight(setups[i], seeds[i], maxTicks);
+            }
+        }
+        else
+        {
+            Parallel.For(0, n, i => outcomes[i] = Fight(setups[i], seeds[i], maxTicks));
+        }
+
+        var commands = new BattleResultCommand[n];
+        for (int i = 0; i < n; i++)
+        {
+            commands[i] = ResultCommand(world, battles[i], outcomes[i], playerId, firstSequence + i);
+        }
+
+        return commands;
+    }
+
+    private static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
+    {
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
@@ -99,21 +146,22 @@ public static class CampaignBattles
                 }
             }
 
-            simulation.Step();
+            simulation.Advance();
         }
 
-        BattleOutcome outcome = Outcome(field, setup.Armies[0].Squads.Count);
-        return new BattleResultCommand
-        {
-            Tick = world.Tick,
-            PlayerId = playerId,
-            Sequence = sequence,
-            BattleId = battle.Id,
-            Winner = outcome.Winner,
-            SurvivorsA = outcome.SurvivorsA,
-            SurvivorsB = outcome.SurvivorsB,
-        };
+        return Outcome(field, setup.Armies[0].Squads.Count);
     }
+
+    private static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
+    {
+        Tick = world.Tick,
+        PlayerId = playerId,
+        Sequence = sequence,
+        BattleId = battle.Id,
+        Winner = outcome.Winner,
+        SurvivorsA = outcome.SurvivorsA,
+        SurvivorsB = outcome.SurvivorsB,
+    };
 
     private static List<(ContentId Unit, int Count)> Blocks(Army army)
     {

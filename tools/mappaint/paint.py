@@ -6,6 +6,7 @@ For each scenario it writes three files into the output folder:
                    and walled cities
   <name>_ids.png   one texel per picture texel: 0 where no region is, i + 1 for the i-th region of the sidecar's
                    "regions" list, stored as red = low byte and green = high byte; sea regions own their open water
+  <name>_data.png  elevation, water depth and vegetation for the client's terrain shader (see relief.py)
   <name>.json      the sidecar: where the picture lies in map units, its texels per unit, the fitted scale the client
                    must use for region points, and the region order of the id picture
 
@@ -197,15 +198,11 @@ CAPITAL = """
 """
 
 TERRAIN_ICONS = {
-    "mountain": ([MOUNTAIN_BIG, MOUNTAIN_BIG, MOUNTAIN_SMALL], 16, 3),
-    "hills": ([HILL, HILL, HILL, MOUNTAIN_SMALL], 14, 3),
-    "forest": ([TREE, TREE, PINE, BUSH], 34, 2),
-    "jungle": ([PALM, PALM, TREE, BUSH], 30, 2),
-    "desert": ([DUNE, DUNE, DUNE], 14, 4),
-    "steppe": ([TUFT, TUFT, BUSH], 10, 4),
-    "plain": ([TUFT, BUSH], 6, 5),
-    "river": ([TUFT, TREE], 6, 5),
-    "coast": ([TUFT, PINE], 6, 5),
+    # the relief draws ranges, hills and dunes; a few trees keep the forests readable at a glance
+    "forest": ([TREE, PINE, PINE], 22, 3),
+    "jungle": ([PALM, TREE, PALM], 20, 3),
+    "river": ([TREE], 3, 6),
+    "coast": ([PINE], 3, 6),
 }
 
 
@@ -448,30 +445,11 @@ class Painter:
     # ----- painting -----------------------------------------------------------------------------------------------
 
     def paint(self) -> None:
-        h, w = self.height, self.width
-        img = np.zeros((h, w, 3), dtype=np.uint8)
-        checker = ((np.indices((h, w)).sum(axis=0)) % 2).astype(bool)
-        shade = (self.terrain_noise + np.where(checker, 0.06, -0.06)) > 0.5
-        terrain = np.array([r["terrain"] for r in self.regions] + ["plain"])
-        terrain_of = terrain[np.where(self.ids < 0, len(self.regions), self.ids)]
-        for name, shades in PALETTE.items():
-            if not isinstance(shades, list):
-                continue
-            here = (terrain_of == name) & self.land
-            img[here & ~shade] = shades[0]
-            img[here & shade] = shades[1]
-        deep = self.wave_noise > 0.58
-        img[self.sea] = PALETTE["sea"]
-        img[self.sea & deep] = PALETTE["sea_deep"]
-        img[self.shallow2] = PALETTE["shallow"]
-        img[self.shallow1] = PALETTE["shallow2"]
-        waves = self.sea & ~self.shallow2 & (self.wave_noise > 0.5) & (self.wave_noise < 0.515) & checker
-        img[waves] = PALETTE["wave"]
-        img[self.beach & ~shade] = PALETTE["beach"]
-        img[self.beach & shade] = PALETTE["beach2"]
-        self.img = img
+        from relief import Relief
+        relief = Relief(self)
+        self.img, self.data = relief.run()
+        self.relief = relief
         self.paint_borders()
-        self.paint_rivers()
         self.paint_roads()
         self.paint_lanes()
         self.paint_icons()
@@ -484,7 +462,7 @@ class Painter:
         diff[1:, :] |= (ids[1:, :] != ids[:-1, :]) & (ids[1:, :] >= 0) & (ids[:-1, :] >= 0)
         checker = ((np.indices(ids.shape).sum(axis=0)) % 2).astype(bool)
         where = diff & checker & self.land
-        blended = (self.img[where].astype(np.int32) * 6 + np.array(PALETTE["border"]) * 4) // 10
+        blended = (self.img[where].astype(np.int32) * 7 + np.array(PALETTE["border"]) * 3) // 10
         self.img[where] = blended.astype(np.uint8)
 
     def coastline_points(self) -> np.ndarray:
@@ -540,6 +518,7 @@ class Painter:
         self.img = np.array(draw_img)
 
     def paint_roads(self) -> None:
+        self.road_curves = []
         draw_img = Image.fromarray(self.img)
         draw = ImageDraw.Draw(draw_img)
         for a, b, road, sea_lane in self.links():
@@ -553,6 +532,8 @@ class Painter:
             nx, ny = -(by - ay) / length, (bx - ax) / length
             bend = self.rand.uniform(-0.1, 0.1) * length
             mx, my = (ax + bx) / 2 + nx * bend, (ay + by) / 2 + ny * bend
+            if road:
+                self.road_curves.append({"a": a["id"], "b": b["id"], "bend": [round(mx / self.k + self.origin_x, 3), round(my / self.k + self.origin_y, 3)]})
             points = []
             steps = max(8, int(length / 2))
             for i in range(steps + 1):
@@ -561,10 +542,10 @@ class Painter:
                 y = (1 - t) ** 2 * ay + 2 * (1 - t) * t * my + t * t * by
                 points.append((x, y))
             if road:
-                width = max(2, int(round(1.2 * self.k)))
-                dash, gap = int(4 * self.k), int(2 * self.k)
-                self.dashed(draw, points, PALETTE["road"], width, dash, gap)
-                self.dashed(draw, [(x, y - 1) for x, y in points], PALETTE["road_light"], 1, dash, gap)
+                # a worn earth road with a pale crown, unbroken like a real highway seen from above
+                width = max(2, int(round(1.0 * self.k)))
+                draw.line(points, fill=PALETTE["road"], width=width, joint="curve")
+                self.dashed(draw, [(x, y - 0.5) for x, y in points], PALETTE["road_light"], 1, int(3 * self.k), int(1 * self.k))
             else:
                 self.dashed(draw, points, PALETTE["track"], 1, max(1, int(1 * self.k)), int(3 * self.k))
         self.img = np.array(draw_img)
@@ -652,7 +633,9 @@ class Painter:
             return True
 
         for i, r in enumerate(self.regions):
-            icons, count, spacing = TERRAIN_ICONS.get(r["terrain"], ([TUFT], 1, 5))
+            if r["terrain"] not in TERRAIN_ICONS:
+                continue
+            icons, count, spacing = TERRAIN_ICONS[r["terrain"]]
             count = max(1, int(round(count * area_scale)))
             spacing = spacing * f
             cx, cy = self.texel(r["position"]["x"], r["position"]["y"])
@@ -735,8 +718,14 @@ class Painter:
         rgb[..., 0] = ids & 0xFF
         rgb[..., 1] = ids >> 8
         Image.fromarray(rgb, "RGB").save(out / f"{self.name}_ids.png", optimize=True)
+        # elevation, water and vegetation for the client's terrain shader (see relief.py)
+        Image.fromarray(self.data, "RGB").save(out / f"{self.name}_data.png", optimize=True)
+        keep = out / f"{self.name}_data.png.import"
+        if not keep.exists():
+            # the client reads the picture with FileAccess, so Godot must ship it raw
+            keep.write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
         sidecar = {
-            "version": 2,
+            "version": 3,
             "scenario": self.scenario["id"],
             "originX": self.origin_x,
             "originY": self.origin_y,
@@ -745,6 +734,8 @@ class Painter:
             "width": self.width,
             "height": self.height,
             "regions": [r["id"] for r in self.regions],
+            # each road's quadratic control point in map units, so the client's caravans follow the painted road
+            "roads": self.road_curves,
         }
         (out / f"{self.name}.json").write_text(json.dumps(sidecar, indent=2) + "\n", encoding="utf-8")
         print(f"{self.name}: {self.width}x{self.height} texels, {self.k:.3f}/unit, scale {self.scale:.3f}, {len(self.regions)} regions")

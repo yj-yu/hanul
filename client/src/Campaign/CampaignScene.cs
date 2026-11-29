@@ -41,7 +41,7 @@ public partial class CampaignScene : Node2D
     private static readonly Color Selection = new("#fff6dc");
     private static readonly Color BattleColor = new("#c8321e");
     private static readonly Color PathColor = new("#4a3a2a");
-    private static readonly Color Sea = new("#2b4f7f");
+    private static readonly Color Sea = new("#1a3862");
     private static readonly Color LabelHalo = new("#efe6d0");
 
     private readonly Dictionary<int, Color> _factionColor = new();
@@ -55,6 +55,12 @@ public partial class CampaignScene : Node2D
     private Control? _clip;
     private readonly MapWeather _weather = new();
     private CampaignMapArt? _art;
+    private MapLife? _life;
+    private float _seasonSpring = -1f;
+    private string? _seasonOverride;
+    private float _hourOverride = -1f;
+    private float _seasonAutumn = -1f;
+    private float _seasonWinter = -1f;
     private Sprite2D? _picture;
     private Sprite2D? _territory;
     private Vector2 _fitOrigin;
@@ -224,6 +230,15 @@ public partial class CampaignScene : Node2D
             {
                 zoom = float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--map-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: paint the terrain in this season whatever the calendar says.
+                _seasonOverride = arg["--map-season=".Length..];
+            }
+            else if (arg.StartsWith("--map-hour=", StringComparison.Ordinal))
+            {
+                _hourOverride = float.Parse(arg["--map-hour=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 look = arg["--look=".Length..];
@@ -350,6 +365,7 @@ public partial class CampaignScene : Node2D
 
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
+        _life = new MapLife(World, _art?.RoadBends(World, FitOf));
         BuildMapLayer();
         BuildTownView();
         PostFx.Attach(this, vignette: 0.30f);
@@ -501,8 +517,9 @@ public partial class CampaignScene : Node2D
         }
         PlaceArmies();
         UpdateMapArt();
-        float hour = World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        float hour = MapHour;
         _weather.Update(delta, World.CurrentSeason?.Id, hour, MapFrame);
+        _life?.Update(delta, new Rect2(FitFromScreen(MapArea.Position), MapArea.Size / _zoom));
         if (_clip is not null)
         {
             _clip.Modulate = Daylight.MapTint(hour);
@@ -1015,15 +1032,20 @@ public partial class CampaignScene : Node2D
         else if (World.CurrentSeason?.Tint is { } tint)
         {
             var wash = new Color(tint);
-            wash.A = SeasonWash;
+            wash.A = _art.Terrain is null ? SeasonWash : SeasonWash * 0.35f;
             canvas.DrawRect(MapFrame, wash);
         }
 
+        bool night = Daylight.IsNight(MapHour);
+        float unit = _fitScale * _zoom;
+        Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawRegions(canvas);
+        _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
 
@@ -1041,7 +1063,7 @@ public partial class CampaignScene : Node2D
         AddChild(clip);
         if (_art is not null)
         {
-            _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest };
+            _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Terrain };
             _territory = new Sprite2D { Texture = _art.Ids, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Overlay };
             clip.AddChild(_picture);
             clip.AddChild(_territory);
@@ -1172,14 +1194,46 @@ public partial class CampaignScene : Node2D
         var scale = new Vector2(factor, factor);
         _picture.Position = topLeft;
         _picture.Scale = scale;
+        // whole texels on screen stay crisp; a world shrunk below a pixel a texel is averaged, not aliased
+        _picture.TextureFilter = factor >= 1f ? TextureFilterEnum.Nearest : TextureFilterEnum.LinearWithMipmaps;
         _territory.Position = topLeft;
         _territory.Scale = scale;
+        UpdateTerrainLife();
         _art.SetOwners(r =>
         {
             int owner = World.Regions[r].Owner;
             return owner >= 0 && _factionColor.TryGetValue(owner, out Color colour) ? colour : null;
         });
     }
+
+    /// <summary>
+    /// Eases the terrain shader's season weights towards the current season (so a change of season sweeps in over a
+    /// few seconds), dims cloud shadows at night and shows the clouds' tops only while a whole world is in view.
+    /// </summary>
+    private void UpdateTerrainLife()
+    {
+        if (_art?.Terrain is null)
+        {
+            return;
+        }
+
+        string season = _seasonOverride ?? World.CurrentSeason?.Id.ToString() ?? string.Empty;
+        float ease = _seasonSpring < 0f ? 1f : Math.Clamp((float)GetProcessDeltaTime() * 0.8f, 0f, 1f);
+        _seasonSpring = Mathf.Lerp(_seasonSpring, season.EndsWith("spring", StringComparison.Ordinal) ? 1f : 0f, ease);
+        _seasonAutumn = Mathf.Lerp(_seasonAutumn, season.EndsWith("autumn", StringComparison.Ordinal) ? 1f : 0f, ease);
+        _seasonWinter = Mathf.Lerp(_seasonWinter, season.EndsWith("winter", StringComparison.Ordinal) ? 1f : 0f, ease);
+        float hour = MapHour;
+        float daylight = Mathf.Clamp(Mathf.Min(hour - 5f, 20f - hour) / 2f, 0f, 1f);
+        float unit = _fitScale * _zoom;
+        float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
+        _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+    }
+
+    /// <summary>A map-unit point in fitted coordinates (zoom 1, before the camera).</summary>
+    private Vector2 FitOf(Vector2 units) => _fitOrigin + (units - _fitMin) * _fitScale;
+
+    /// <summary>The hour the map is lit for: the world's clock, unless a screenshot fixed it.</summary>
+    private float MapHour => _hourOverride >= 0f ? _hourOverride : World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
 
     /// <summary>Screen position of a point of the fitted picture under the current camera and zoom.</summary>
     private Vector2 Screen(Vector2 fit) => (MapArea.GetCenter() + (fit - _camera) * _zoom).Round();
@@ -1481,7 +1535,7 @@ public partial class CampaignScene : Node2D
             }
             else if (banners && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
-                if (Daylight.IsNight(World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour))
+                if (Daylight.IsNight(MapHour))
                 {
                     DrawLamps(canvas, p, data.Capital, r);
                 }
@@ -1510,6 +1564,36 @@ public partial class CampaignScene : Node2D
             {
                 DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Local(), 80);
             }
+        }
+    }
+
+    /// <summary>A troop ship under an army at sea: a dark hull rocking on the swell with a wake behind.</summary>
+    private static void DrawArmyShip(CanvasItem canvas, Vector2 at, int seed)
+    {
+        float bob = MathF.Sin((float)Time.GetTicksMsec() / 380f + seed) > 0.2f ? -1f : 0f;
+        var wake = new Color(0.86f, 0.94f, 0.96f, 0.7f);
+        for (int w = 1; w <= 4; w++)
+        {
+            canvas.DrawRect(new Rect2(at.X - 10 - w * 3, at.Y + 3 + (w % 2), 2, 1), new Color(wake, wake.A * (1f - w / 5f)));
+        }
+
+        canvas.DrawRect(new Rect2(at.X - 10, at.Y + bob, 20, 3), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X - 11, at.Y - 1 + bob, 3, 2), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X + 8, at.Y - 2 + bob, 3, 3), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X - 9, at.Y + bob, 18, 1), new Color("#8a5c38"));
+        canvas.DrawRect(new Rect2(at.X - 10, at.Y + 3 + bob, 20, 1), Ink);
+    }
+
+    /// <summary>Dust kicked up behind a marching army, a few puffs that fade as they fall back.</summary>
+    private static void DrawMarchDust(CanvasItem canvas, Vector2 at, int seed)
+    {
+        float time = Time.GetTicksMsec() / 1000f;
+        for (int k = 0; k < 3; k++)
+        {
+            float age = (time * 1.2f + k / 3f + seed * 0.21f) % 1f;
+            var c = new Color(0.78f, 0.70f, 0.56f, 0.5f * (1f - age));
+            float size = 1f + MathF.Floor(age * 2.5f);
+            canvas.DrawRect(new Rect2(MathF.Round(at.X - 6 - age * 6 + k * 4), MathF.Round(at.Y + 3 - age * 3), size, size), c);
         }
     }
 
@@ -1641,11 +1725,32 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
+            bool marching = army.Node < 0;
+            bool afloat = army.Node >= 0 ? World.IsSea(army.Node) : World.IsSea(army.EdgeFrom) || World.IsSea(army.EdgeTo);
+            if (afloat)
+            {
+                DrawArmyShip(canvas, at, army.Id);
+            }
+            else if (marching)
+            {
+                DrawMarchDust(canvas, at, army.Id);
+            }
+
             ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
             if (sheet is not null && _sprites is not null)
             {
                 int size = _sprites.FrameSize;
-                canvas.DrawTextureRectRegion(sheet, new Rect2(at.X - size / 2f, at.Y - size + 4, size, size), _sprites.FrameRect(0));
+                // on the road the general walks; at sea they stand on deck
+                int frame = marching && !afloat ? 1 + (int)((Time.GetTicksMsec() / 150 + (ulong)army.Id) % 4) : 0;
+                float lift = afloat ? 3 : 0;
+                bool facingLeft = marching && army.EdgeTo >= 0 && _regionPixels[army.EdgeTo].X < _regionPixels[army.EdgeFrom].X;
+                var rect = new Rect2(at.X - size / 2f, at.Y - size + 4 - lift, facingLeft ? -size : size, size);
+                if (facingLeft)
+                {
+                    rect.Position += new Vector2(size, 0);
+                }
+
+                canvas.DrawTextureRectRegion(sheet, rect, _sprites.FrameRect(frame));
             }
             else if (army.Militia)
             {
