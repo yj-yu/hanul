@@ -1,0 +1,26 @@
+{
+  "id": "core:blood/titan",
+  "names": {
+    "ko": "천하장사",
+    "en": "Titan"
+  },
+  "text": {
+    "ko": "산을 뽑을 힘. 전장에서 홀로 백 명을 막는다.",
+    "en": "Strength to uproot a mountain: holds a hundred men alone."
+  },
+  "group": "body",
+  "tier": 2,
+  "inheritance": "recessive",
+  "abilities": {
+    "valour": 15,
+    "command": 5
+  },
+  "aptitudes": {
+    "valour": 3
+  },
+  "lifespan": 1,
+  "rare": true,
+  "birthOdds": 4,
+  "carrierOdds": 15,
+  "mutationOdds": 2
+}

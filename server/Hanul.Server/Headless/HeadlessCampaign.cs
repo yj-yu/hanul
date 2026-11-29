@@ -336,6 +336,7 @@ public static class HeadlessCampaign
             CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
             CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",
             CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
+            CampaignEventKind.SwornKinship => $"{PersonName(world, e.CharacterA)} swears kinship with {PersonName(world, e.CharacterB)} at {where}",
             CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
             _ => e.Kind.ToString(),
         };

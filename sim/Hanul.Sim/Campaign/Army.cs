@@ -574,6 +574,15 @@ public enum CampaignEventKind
     /// <summary>The lone rider CharacterA arrived at the region.</summary>
     Arrived,
 
+    /// <summary>The hero CharacterA and their companion CharacterB swore kinship at the region.</summary>
+    SwornKinship,
+
+    /// <summary>CharacterA and CharacterB were born twins to the mother (People is her id).</summary>
+    TwinsBorn,
+
+    /// <summary>CharacterA was born with the rare blood trait Value (an index into the blood trait list).</summary>
+    BloodTraitBorn,
+
     /// <summary>The watch of Faction caught CharacterA at the region: Amount silver fined, Value days in the lockup.</summary>
     Arrested,
 

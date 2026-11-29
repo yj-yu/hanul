@@ -1,0 +1,25 @@
+{
+  "id": "core:blood/quick",
+  "names": {
+    "ko": "총명",
+    "en": "Quick"
+  },
+  "text": {
+    "ko": "눈치가 빠르고 배움이 빠르다. 두 부모가 모두 총명하면 천재가 날 수 있다.",
+    "en": "Quick of mind: higher wisdom, learns fast. Two quick parents may have a genius."
+  },
+  "group": "mind",
+  "tier": 1,
+  "inheritance": "recessive",
+  "abilities": {
+    "wisdom": 8
+  },
+  "aptitudes": {
+    "wisdom": 2
+  },
+  "upgrade": "core:blood/genius",
+  "upgradeOdds": 30,
+  "birthOdds": 40,
+  "carrierOdds": 110,
+  "mutationOdds": 20
+}

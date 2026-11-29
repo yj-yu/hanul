@@ -231,7 +231,21 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
+    /// <summary>Screenshot tooling: the page name may end in ":row" to pick a row.</summary>
     public void Show(string page)
+    {
+        int row = 0;
+        if (page.IndexOf(':') is var colon and > 0)
+        {
+            row = int.Parse(page[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+            page = page[..colon];
+        }
+
+        ShowPage(page);
+        Move(row);
+    }
+
+    private void ShowPage(string page)
     {
         _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, "intrigue" => Page.Intrigue, _ => Page.Court };
         _selected = 0;
@@ -368,11 +382,11 @@ public partial class CourtPanel : Panel
         _footer!.Text = _page switch
         {
             Page.Court when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab) · C/Esc 닫기",
-            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Treasury => "E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기",
             Page.House => "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기",
-            Page.Drifters when f < 0 => "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기",
-            Page.Drifters when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Drifters when f < 0 => "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기",
+            Page.Drifters when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Diplomacy => "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽",
@@ -439,6 +453,9 @@ public partial class CourtPanel : Panel
             case Key.Pagedown:
                 Move(VisibleRows);
                 return true;
+            case Key.Q:
+                PinBlood(world);
+                return true;
             default:
                 break;
         }
@@ -470,6 +487,11 @@ public partial class CourtPanel : Panel
                 return DismissAsHero(world, person);
             }
 
+            if (_page == Page.Drifters && key.Keycode == Key.S)
+            {
+                return SwearAsHero(world, person);
+            }
+
             if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key4)
             {
                 return AnswerRoadEvent(world, (int)(key.Keycode - Key.Key1));
@@ -477,7 +499,7 @@ public partial class CourtPanel : Panel
 
             if (key.Keycode is >= Key.A and <= Key.Z or >= Key.Key0 and <= Key.Key9)
             {
-                Notice(f < 0 ? "길 위에서는 E 길벗 삼기 · X 보내기 · W 청혼 · 1~4 사건 답" : "군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다");
+                Notice(f < 0 ? "길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · W 청혼 · 1~4 사건 답" : "군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다");
                 return true;
             }
 
@@ -1298,7 +1320,7 @@ public partial class CourtPanel : Panel
             "place" => "다른 곳",
             _ => "-",
         };
-        string ride = hero is null ? "-" : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? "길벗" : world.CompanionObstacle(hero, person) switch
+        string ride = hero is null ? "-" : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? (hero.IsSwornTo(person.Id) ? "의형제" : "길벗") : world.CompanionObstacle(hero, person) switch
         {
             null => $"{world.CompanionChance(hero, person)}%",
             "wait" => "거절",
@@ -1312,7 +1334,7 @@ public partial class CourtPanel : Panel
         {
             Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Sex(person.Sex), PeopleText.Abilities(person),
             PeopleText.Traits(person),
-            Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : person.Post == CharacterPost.Companion ? $"길벗·{PeopleText.Role(CampaignWorld.RoleOf(person))}" : PeopleText.Post(person.Post), 14),
+            Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : person.Post == CharacterPost.Companion ? $"{(hero is not null && hero.IsSwornTo(person.Id) ? "의형제" : "길벗")}·{PeopleText.Role(CampaignWorld.RoleOf(person))}" : PeopleText.Post(person.Post), 14),
             relation, $"{chance}/{ride}",
         };
     }
@@ -1353,6 +1375,43 @@ public partial class CourtPanel : Panel
 
         _run.HireCompanion(person.Id);
         Notice($"{PeopleText.Topic(person.Name)} 길벗으로 청했다 · 가망 {world.CompanionChance(hero, person)}% · 은 {CampaignWorld.CompanionFee(hero, person)} · 하루 은 {CampaignWorld.CompanionWage}");
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>S on the road: the hero swears kinship with the selected companion.</summary>
+    private bool SwearAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice("의형제를 맺을 길벗을 고른다");
+            return true;
+        }
+
+        string? obstacle = world.SwearObstacle(hero, person);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => "자기 자신하고는 의형제를 맺지 못한다",
+                "state" => "아이나 포로는 의형제를 맺지 못한다",
+                "post" => "내 길벗만 의형제로 맺을 수 있다",
+                "sworn" => "이미 의형제다",
+                "full" => $"의형제는 {CampaignWorld.SwornLimit}명까지다",
+                "bond" => $"서로의 정이 {CampaignWorld.SwornRelation} 넘게 깊어야 한다 (나 {hero.RelationWith(person.Id)}, 상대 {person.RelationWith(hero.Id)})",
+                _ => "지금은 의형제를 맺을 수 없다",
+            });
+            return true;
+        }
+
+        _run.SwearKinship(person.Id);
+        Notice($"{PeopleText.Topic(person.Name)} 의형제로 맺었다 · 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다");
         GameAudio.PlayInterface("click", 3, -8f);
         return true;
     }
@@ -1580,6 +1639,7 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(IntrigueText.Faction(faction.Kind));
         }
 
+
         if (person.Post == CharacterPost.Drifter && f >= 0 && !RoadView)
         {
             text.Append(" · 등용 값 ").Append(CampaignWorld.RecruitCost(person)).Append(" / 가망 ").Append(world.RecruitChance(f, person)).Append('%');
@@ -1602,6 +1662,7 @@ public partial class CourtPanel : Panel
             text.Append(" · 지님: ").Append(string.Join(", ", gear));
         }
 
+        AppendBlood(text, world, person);
         text.Append('\n').Append(Hint(person));
         if (person.Deeds.Count > 0)
         {

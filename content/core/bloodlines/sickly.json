@@ -1,0 +1,22 @@
+{
+  "id": "core:blood/sickly",
+  "names": {
+    "ko": "병약",
+    "en": "Sickly"
+  },
+  "text": {
+    "ko": "잔병이 잦고 명이 짧다.",
+    "en": "Often ill and short-lived."
+  },
+  "group": "life",
+  "tier": -1,
+  "inheritance": "recessive",
+  "abilities": {
+    "valour": -3
+  },
+  "lifespan": -3,
+  "stress": 20,
+  "birthOdds": 30,
+  "carrierOdds": 80,
+  "mutationOdds": 20
+}

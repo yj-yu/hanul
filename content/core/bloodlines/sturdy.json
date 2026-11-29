@@ -1,0 +1,25 @@
+{
+  "id": "core:blood/sturdy",
+  "names": {
+    "ko": "강골",
+    "en": "Sturdy"
+  },
+  "text": {
+    "ko": "뼈가 굵고 힘이 세다. 두 부모가 모두 강골이면 장사가 날 수 있다.",
+    "en": "Big-boned and strong. Two sturdy parents may have a giant."
+  },
+  "group": "body",
+  "tier": 1,
+  "inheritance": "dominant",
+  "abilities": {
+    "valour": 8
+  },
+  "aptitudes": {
+    "valour": 2
+  },
+  "lifespan": 1,
+  "upgrade": "core:blood/titan",
+  "upgradeOdds": 25,
+  "birthOdds": 50,
+  "mutationOdds": 15
+}

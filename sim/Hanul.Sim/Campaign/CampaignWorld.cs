@@ -584,6 +584,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteIntrigueHash(hasher);
         WriteScarHash(hasher);
         WriteStoryHash(hasher);
+        WriteBloodHash(hasher);
         WriteLifeHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
@@ -671,6 +672,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveIntrigue(writer);
         SaveScars(writer);
         SaveStory(writer);
+        SaveBlood(writer);
         SaveLife(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
@@ -769,6 +771,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadIntrigue(reader);
         LoadScars(reader);
         LoadStory(reader);
+        LoadBlood(reader);
         LoadLife(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
@@ -1035,6 +1038,10 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SellVentureCommand sell:
                 SellVenture(sell);
+                break;
+
+            case SwearKinshipCommand swear:
+                SwearKinship(swear);
                 break;
 
             default:

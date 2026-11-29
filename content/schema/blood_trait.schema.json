@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/blood_trait.schema.json",
+  "title": "Blood trait",
+  "description": "A congenital trait carried in the blood. Each parent passes one of two copies; a dominant trait shows with one copy, a recessive one needs both. Parents who both show a trait may have a child with its higher form (upgrade); close kin breed the inbred taints.",
+  "type": "object",
+  "required": ["id", "names", "text", "group"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:blood/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "text": { "$ref": "#/$defs/localized" },
+    "group": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Traits of a group compete; a person shows only the strongest." },
+    "tier": { "type": "integer", "minimum": -3, "maximum": 3 },
+    "inheritance": { "type": "string", "enum": ["dominant", "recessive"] },
+    "abilities": { "$ref": "#/$defs/abilityMap", "description": "Added to the abilities once, at birth." },
+    "aptitudes": { "$ref": "#/$defs/abilityMap", "description": "Added to the aptitudes (1..10) for life." },
+    "lifespan": { "type": "integer", "minimum": -4, "maximum": 4 },
+    "fertility": { "type": "integer", "minimum": -90, "maximum": 200 },
+    "twins": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "stress": { "type": "integer", "minimum": -90, "maximum": 200 },
+    "upgrade": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:blood/[a-z][a-z0-9_-]*$" },
+    "upgradeOdds": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "birthOdds": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "carrierOdds": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "mutationOdds": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "inbred": { "type": "boolean" },
+    "rare": { "type": "boolean" }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    },
+    "abilityMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "valour": { "type": "integer", "minimum": -30, "maximum": 30 },
+        "wisdom": { "type": "integer", "minimum": -30, "maximum": 30 },
+        "command": { "type": "integer", "minimum": -30, "maximum": 30 },
+        "governance": { "type": "integer", "minimum": -30, "maximum": 30 },
+        "charm": { "type": "integer", "minimum": -30, "maximum": 30 }
+      }
+    }
+  }
+}

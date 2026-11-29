@@ -1,0 +1,27 @@
+{
+  "id": "core:blood/spirit_eye",
+  "names": {
+    "ko": "영안",
+    "en": "Spirit eye"
+  },
+  "text": {
+    "ko": "보이지 않는 것을 보는 눈. 지혜와 매력이 깊고 마음이 단단하다.",
+    "en": "Eyes that see the unseen: deeper wisdom and charm, a steadier mind."
+  },
+  "group": "spirit",
+  "tier": 1,
+  "inheritance": "recessive",
+  "abilities": {
+    "wisdom": 6,
+    "charm": 4
+  },
+  "aptitudes": {
+    "wisdom": 1,
+    "charm": 1
+  },
+  "stress": -25,
+  "rare": true,
+  "birthOdds": 6,
+  "carrierOdds": 30,
+  "mutationOdds": 3
+}

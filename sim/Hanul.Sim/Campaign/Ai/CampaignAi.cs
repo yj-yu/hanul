@@ -820,6 +820,8 @@ public sealed partial class CampaignAi
     {
         IReadOnlyList<Character> people = world.People;
         Character? drifter = null;
+        Character? best = null;
+        int bestScore = int.MinValue;
         for (int i = 0; i < people.Count; i++)
         {
             Character person = people[i];
@@ -832,7 +834,15 @@ public sealed partial class CampaignAi
 
             if (person.Faction == Faction && Grown(person))
             {
-                return person;
+                // A court weds for the children: the best blood for the next generation, with youth breaking ties.
+                int score = world.BloodScore(single, person) - world.AgeOf(person);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = person;
+                }
+
+                continue;
             }
 
             if (drifter is null && person.Post == CharacterPost.Drifter && person.Region >= 0 && world.Regions[person.Region].Owner == Faction
@@ -842,7 +852,7 @@ public sealed partial class CampaignAi
             }
         }
 
-        return drifter;
+        return best ?? drifter;
     }
 
     /// <summary>
