@@ -1,0 +1,28 @@
+{
+  "id": "core:building/elder_tree",
+  "names": {
+    "ko": "천년 고목",
+    "en": "Thousand-Year Tree"
+  },
+  "description": {
+    "ko": "큰숲 한가운데 천 년을 자란 나무를 가꾸어 신단으로 삼는다.",
+    "en": "A tree grown for a thousand years at the heart of the Greatwood becomes the shrine."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/solbaram_greatwood",
+  "doctrine": "core:doctrine/solbaram_greatwood_song_of_the_wood",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

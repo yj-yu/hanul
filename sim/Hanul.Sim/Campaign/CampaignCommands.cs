@@ -54,6 +54,12 @@ public sealed record BattleResultCommand : SimCommand
     public required IReadOnlyList<int> SurvivorsB { get; init; }
 }
 
+/// <summary>Raise a fleet of marines on a known, open sea region off one of the court's own harbours; it costs silver and ships and starts on station.</summary>
+public sealed record RaiseFleetCommand : SimCommand
+{
+    public required ContentId Region { get; init; }
+}
+
 /// <summary>Send the court's navigators out over a sea region it knows: the waters next to it come out of the fog, and the far shores of the lanes open today.</summary>
 public sealed record ExploreCommand : SimCommand
 {

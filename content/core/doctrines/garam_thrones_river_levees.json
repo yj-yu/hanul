@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/garam_thrones_river_levees",
+  "names": {
+    "ko": "강둑 쌓기",
+    "en": "River Levees"
+  },
+  "description": {
+    "ko": "강을 다스리는 자가 땅을 다스린다.",
+    "en": "Who rules the river rules the land."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/garam_thrones",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 15,
+      "terrain": "river"
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

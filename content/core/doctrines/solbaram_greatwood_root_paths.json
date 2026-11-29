@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/solbaram_greatwood_root_paths",
+  "names": {
+    "ko": "뿌리 길",
+    "en": "Root Paths"
+  },
+  "description": {
+    "ko": "숲은 제 사람에게만 길을 연다.",
+    "en": "The forest opens its paths only to its own."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/solbaram_greatwood",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "forest"
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

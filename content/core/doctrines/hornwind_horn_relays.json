@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/hornwind_horn_relays",
+  "names": {
+    "ko": "뿔나팔 전령",
+    "en": "Horn Relays"
+  },
+  "description": {
+    "ko": "뿔나팔 소리가 말보다 빠르다.",
+    "en": "The horn's call outruns the horse."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/hornwind",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    }
+  ]
+}

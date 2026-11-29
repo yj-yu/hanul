@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/barga_clans_snow_raiders",
+  "names": {
+    "ko": "눈보라 약탈",
+    "en": "Blizzard Raiders"
+  },
+  "description": {
+    "ko": "눈보라는 바르가의 망토다.",
+    "en": "The blizzard is the Barga's cloak."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/barga_clans",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    }
+  ]
+}

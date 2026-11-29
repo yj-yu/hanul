@@ -767,6 +767,17 @@ public sealed partial class CampaignRun
         string where = RegionName(e.Region);
         return e.Kind switch
         {
+            CampaignEventKind.FleetSailed => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} 배 {e.Amount}척으로 {where}에서 {RegionName(e.Value)}(으)로 출항했다",
+            CampaignEventKind.FleetHeld => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 배가 모자라 출항하지 못했다 (필요 {e.Amount}척)",
+            CampaignEventKind.FleetLanded => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에 상륙했다",
+            CampaignEventKind.NavalBattle => $"{when} {where} 해전: {PeopleText.Subject(ArmyName(e.ArmyA))} {PeopleText.Object(ArmyName(e.ArmyB))} 꺾었다 (이긴 쪽 {e.Value}명, 진 쪽 {e.Amount}명 수장)",
+            CampaignEventKind.Storm => $"{when} {where}에서 {PeopleText.Subject(ArmyName(e.ArmyA))} 폭풍을 만나 {e.Amount}명을 잃었다",
+            CampaignEventKind.SeaLaneOpened => $"{when} {where}의 뱃길이 열렸다",
+            CampaignEventKind.SeaExplored => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에 항해사를 보내 {e.Amount}곳을 새로 알았다",
+            CampaignEventKind.ContinentSighted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(World.Content.GetContinent(World.ContinentList[e.Value]).Names.Ko)} 발견했다",
+            CampaignEventKind.TradeOpened => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}와(과) 교역을 텄다",
+            CampaignEventKind.FleetRaised => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에 함대를 띄웠다: {ArmyName(e.ArmyA)} (배 {e.Amount}척)",
+            CampaignEventKind.TradeCut => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}와(과)의 교역이 끊겼다",
             CampaignEventKind.BattleOpened => $"{when} {where}에서 조우: {ArmyName(e.ArmyA)} 대 {ArmyName(e.ArmyB)}",
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? $"{when} {where} 전투, {FactionName(e.Faction)} 승리: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}"

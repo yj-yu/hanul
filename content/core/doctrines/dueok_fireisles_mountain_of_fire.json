@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/dueok_fireisles_mountain_of_fire",
+  "names": {
+    "ko": "불의 산",
+    "en": "The Mountain of Fire"
+  },
+  "description": {
+    "ko": "모든 족장이 불의 산 앞에 선다. 화산 제단을 세울 수 있다.",
+    "en": "Every chieftain stands before the mountain of fire; the Volcano Altar may be raised."
+  },
+  "branch": "war",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/dueok_fireisles",
+  "requires": [
+    "core:doctrine/dueok_fireisles_fire_forges",
+    "core:doctrine/logistics"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

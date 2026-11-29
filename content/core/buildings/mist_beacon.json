@@ -1,0 +1,29 @@
+{
+  "id": "core:building/mist_beacon",
+  "names": {
+    "ko": "안개 대등대",
+    "en": "Great Mist Beacon"
+  },
+  "description": {
+    "ko": "안개를 꿰뚫는 불빛이 바다의 모든 배를 연맹의 항구로 이끈다.",
+    "en": "A light that pierces the mist guides every ship at sea to the League's harbours."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/misttower",
+  "doctrine": "core:doctrine/misttower_league_charter",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15,
+      "terrain": "coast"
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

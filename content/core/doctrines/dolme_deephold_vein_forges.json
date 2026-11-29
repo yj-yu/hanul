@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/dolme_deephold_vein_forges",
+  "names": {
+    "ko": "맥의 대장간",
+    "en": "Vein Forges"
+  },
+  "description": {
+    "ko": "바위의 맥을 따라 쇠가 흐른다.",
+    "en": "Iron runs along the veins of the rock."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/dolme_deephold",
+  "requires": [
+    "core:doctrine/dolme_deephold_deep_vaults",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15,
+      "terrain": "mountain"
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

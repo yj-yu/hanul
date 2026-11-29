@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/garam_thrones_twin_thrones",
+  "names": {
+    "ko": "두 왕좌",
+    "en": "The Twin Thrones"
+  },
+  "description": {
+    "ko": "위의 강과 아래의 강에 왕좌가 하나씩.",
+    "en": "A throne for the upper river and one for the lower."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/garam_thrones",
+  "requires": [
+    "core:doctrine/garam_thrones_river_levees",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    },
+    {
+      "stat": "edict_slots",
+      "value": 1
+    }
+  ]
+}

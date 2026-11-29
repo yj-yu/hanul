@@ -238,6 +238,7 @@ public static class HeadlessCampaign
             CampaignEventKind.SeaExplored => $"{FactionName(world, e.Faction)} sends navigators over {where}; {e.Amount} regions charted",
             CampaignEventKind.ContinentSighted => $"{FactionName(world, e.Faction)} sights {world.Content.GetContinent(world.ContinentList[e.Value]).Names.En} at {where}",
             CampaignEventKind.TradeOpened => $"{FactionName(world, e.Faction)} opens trade with {FactionName(world, e.Value)}",
+            CampaignEventKind.FleetRaised => $"{FactionName(world, e.Faction)} raises a fleet, {ArmyName(world, e.ArmyA)}, on {where} ({e.Amount} ships)",
             CampaignEventKind.TradeCut => $"{FactionName(world, e.Faction)} loses its trade with {FactionName(world, e.Value)}",
             CampaignEventKind.BattleOpened => $"battle at {where}: {ArmyName(world, e.ArmyA)} ({Where(world, e.ArmyA)}) meets {ArmyName(world, e.ArmyB)} ({Where(world, e.ArmyB)})",
             CampaignEventKind.BattleResolved => e.Faction >= 0

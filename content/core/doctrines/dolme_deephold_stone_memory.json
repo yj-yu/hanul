@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/dolme_deephold_stone_memory",
+  "names": {
+    "ko": "돌의 기억",
+    "en": "Memory of Stone"
+  },
+  "description": {
+    "ko": "돌은 모든 것을 기억한다. 만대의 굴전을 세울 수 있다.",
+    "en": "Stone remembers everything; the Hall of Ten Thousand Ages may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/dolme_deephold",
+  "requires": [
+    "core:doctrine/dolme_deephold_vein_forges",
+    "core:doctrine/natural_philosophy"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ]
+}

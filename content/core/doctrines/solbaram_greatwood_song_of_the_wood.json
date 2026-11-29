@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/solbaram_greatwood_song_of_the_wood",
+  "names": {
+    "ko": "숲의 노래",
+    "en": "Song of the Wood"
+  },
+  "description": {
+    "ko": "모든 잎이 한 노래를 부른다. 천년 고목을 세울 수 있다.",
+    "en": "Every leaf sings one song; the Thousand-Year Tree may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/solbaram_greatwood",
+  "requires": [
+    "core:doctrine/solbaram_greatwood_green_council",
+    "core:doctrine/natural_philosophy"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

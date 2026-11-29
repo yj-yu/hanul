@@ -1,0 +1,28 @@
+{
+  "id": "core:building/flood_temple",
+  "names": {
+    "ko": "범람의 신전",
+    "en": "Flood Temple"
+  },
+  "description": {
+    "ko": "강물이 해마다 닿는 선 위에 세운 거대한 신전.",
+    "en": "A vast temple raised exactly on the line the yearly flood reaches."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/garam_thrones",
+  "doctrine": "core:doctrine/garam_thrones_flood_rites",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 20
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

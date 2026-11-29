@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/black_sails_boarding_crews",
+  "names": {
+    "ko": "배붙이 패",
+    "en": "Boarding Crews"
+  },
+  "description": {
+    "ko": "갈고리 하나에 열 명.",
+    "en": "Ten men to every grapple."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/black_sails",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20,
+      "terrain": "coast"
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

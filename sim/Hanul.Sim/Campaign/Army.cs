@@ -243,6 +243,9 @@ public enum CampaignEventKind
     /// <summary>War, a lost harbour or a shut lane cut the faction's trade with faction Value.</summary>
     TradeCut,
 
+    /// <summary>The court (Faction) raised a fleet, ArmyA, afloat on the sea region off one of its harbours.</summary>
+    FleetRaised,
+
     BattleOpened,
     BattleResolved,
     RegionCaptured,

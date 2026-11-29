@@ -1,0 +1,25 @@
+{
+  "id": "core:doctrine/moraeiri_pack_howl_council",
+  "names": {
+    "ko": "울음 회의",
+    "en": "Council of Howls"
+  },
+  "description": {
+    "ko": "달밤의 울음이 무리의 뜻을 모은다.",
+    "en": "The moonlit howl gathers the will of the pack."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/moraeiri_pack",
+  "requires": [
+    "core:doctrine/moraeiri_pack_dune_runners",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    }
+  ]
+}

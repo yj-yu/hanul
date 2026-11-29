@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/byeotnuri_gilded_roads",
+  "names": {
+    "ko": "금빛 길",
+    "en": "Gilded Roads"
+  },
+  "description": {
+    "ko": "금을 실은 수레가 왕국을 잇는다.",
+    "en": "Gold-laden carts bind the kingdom together."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/byeotnuri",
+  "requires": [
+    "core:doctrine/byeotnuri_sun_granaries",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "silver",
+      "value": 3
+    }
+  ]
+}
