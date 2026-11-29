@@ -1,0 +1,17 @@
+{
+  "id": "core:item/vow_cord",
+  "names": {
+    "ko": "맹세의 붉은 끈",
+    "en": "Red Vow Cord"
+  },
+  "description": {
+    "ko": "맹세한 사람이 손목에 감는 붉은 끈. 마음을 단단히 묶어 준다.",
+    "en": "A red cord the sworn tie round the wrist; it binds the heart firm."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "valour": 1
+  },
+  "value": 25
+}

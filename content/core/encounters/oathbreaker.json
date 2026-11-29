@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/oathbreaker",
+  "names": {
+    "ko": "맹세를 저버린 자",
+    "en": "The oathbreaker"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "구석 자리의 사내가 술에 취해 지키지 못한 맹세를 중얼거린다. 손목의 붉은 끈이 해져 있다.",
+        "en": "A man in the corner mutters drunkenly of a vow he could not keep; the red cord on his wrist is frayed."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "곁에 앉아 이야기를 듣는다",
+            "en": "Sit and listen"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "charm"
+            }
+          ],
+          "text": {
+            "ko": "사내는 새벽까지 울다 웃다 잠들었다.",
+            "en": "He weeps and laughs until dawn, then sleeps."
+          }
+        },
+        {
+          "names": {
+            "ko": "다시 해 보라고 다그친다",
+            "en": "Tell him to try again"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "사내가 눈을 들었다. 내일 길을 떠나겠다고 한다.",
+            "en": "He looks up and says he will set out tomorrow."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "사내가 잔을 던지고 나가 버렸다.",
+            "en": "He throws his cup and storms out."
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 옮긴다",
+            "en": "Move away"
+          }
+        }
+      ]
+    }
+  ]
+}

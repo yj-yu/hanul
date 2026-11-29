@@ -35,6 +35,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
+    private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -145,6 +146,11 @@ public sealed partial class ContentDatabase
     public IEnumerable<BackgroundDef> Backgrounds => _backgrounds.Values;
 
     public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
+
+    /// <summary>Oaths a hero may swear, in id order.</summary>
+    public IEnumerable<OathDef> Oaths => _oaths.Values;
+
+    public bool TryGetOath(ContentId id, out OathDef? oath) => _oaths.TryGetValue(id, out oath);
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -361,6 +367,31 @@ public sealed partial class ContentDatabase
                     if (!db._items.TryAdd(item.Id, item))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate item id {item.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "oaths":
+                {
+                    OathDef oath = Parse<OathDef>(file);
+                    CheckId(file, oath.Id, pack.Namespace, "oath", fileName);
+                    foreach (string key in oath.Abilities.Keys.Concat(oath.Reward.Keys))
+                    {
+                        if (key is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                        {
+                            throw new ContentException(file.RelativePath, $"oath names unknown ability {key}.");
+                        }
+                    }
+
+                    if (oath.Kind is OathKind.Victories or OathKind.Renown && oath.Goal <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "an oath to win or to make a name needs a goal.");
+                    }
+
+                    if (!db._oaths.TryAdd(oath.Id, oath))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate oath id {oath.Id}.");
                     }
 
                     break;

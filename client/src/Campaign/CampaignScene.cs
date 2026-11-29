@@ -62,6 +62,7 @@ public partial class CampaignScene : Node2D
     private bool _stormOverride;
     private bool _marksSample;
     private int _marksTick = -1;
+    private int _oathPick = -1;
     private float _seasonSpring = -1f;
     private string? _seasonOverride;
     private float _hourOverride = -1f;
@@ -898,6 +899,12 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.outlaw_hint":
                 _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
+                break;
+            case "hero.oath":
+                ShowOath(next: true);
+                break;
+            case "hero.oath_swear":
+                SwearPickedOath();
                 break;
             case "map.court":
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -2626,6 +2633,64 @@ public partial class CampaignScene : Node2D
                 run.StepOnce();
                 return;
             }
+        }
+    }
+
+    /// <summary>Y: the hero's standing oath and its days, or (with none) the next oath to consider and whether it can be sworn.</summary>
+    private void ShowOath(bool next)
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        List<OathDef> oaths = World.Content.Oaths.ToList();
+        if (hero is null || oaths.Count == 0)
+        {
+            return;
+        }
+
+        if (World.OathOf(hero.Id) is { } sworn && World.Content.TryGetOath(sworn.Oath, out OathDef? standing))
+        {
+            string where = standing!.Kind == OathKind.Pilgrimage ? Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)) : string.Empty;
+            run.Note(Loc.F("서약 중: {0} · 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
+            return;
+        }
+
+        if (next)
+        {
+            _oathPick = (_oathPick + 1) % oaths.Count;
+        }
+
+        OathDef def = oaths[Math.Max(0, _oathPick) % oaths.Count];
+        string? obstacle = World.OathObstacle(hero, def);
+        string state = obstacle switch
+        {
+            null => Loc.T("Shift+Y 로 맹세한다"),
+            "nemesis" => Loc.T("숙적이 있어야 맹세할 수 있다"),
+            _ => Loc.T("지금은 맹세할 수 없다"),
+        };
+        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), def.Days, def.Description?.Local() ?? string.Empty, state));
+    }
+
+    /// <summary>Shift+Y: the hero swears the oath Y last showed.</summary>
+    private void SwearPickedOath()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        List<OathDef> oaths = World.Content.Oaths.ToList();
+        if (hero is null || oaths.Count == 0)
+        {
+            return;
+        }
+
+        OathDef def = oaths[Math.Max(0, _oathPick) % oaths.Count];
+        if (World.OathObstacle(hero, def) is null)
+        {
+            run.SwearOath(def.Id);
+            run.Note(Loc.F("{0} 맹세했다", PeopleText.Object(def.Names.Local())));
+            GameAudio.PlayInterface("click", 3, -8f);
+        }
+        else
+        {
+            ShowOath(next: false);
         }
     }
 

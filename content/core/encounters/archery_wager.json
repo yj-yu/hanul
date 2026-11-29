@@ -1,0 +1,72 @@
+{
+  "id": "core:encounter/archery_wager",
+  "names": {
+    "ko": "활터의 내기",
+    "en": "The archery wager"
+  },
+  "venues": [
+    "yard"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "연무장에서 한량들이 과녁 맞히기 내기를 하고 있다. 판돈은 은 열 냥.",
+        "en": "Idlers at the practice yard bet on hitting the mark; the stake is ten silver."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "활을 잡는다",
+            "en": "Take up a bow"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "화살이 과녁 한가운데 꽂혔다.",
+            "en": "The arrow strikes dead centre."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -10
+            }
+          ],
+          "failText": {
+            "ko": "화살이 과녁을 넘어갔다.",
+            "en": "The arrow sails past the target."
+          }
+        },
+        {
+          "names": {
+            "ko": "구경만 한다",
+            "en": "Just watch"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "한량들의 허풍에 한참 웃었다.",
+            "en": "You laugh a long while at their boasting."
+          }
+        }
+      ]
+    }
+  ]
+}

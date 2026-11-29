@@ -595,6 +595,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
         WriteBackgroundHash(hasher);
+        WriteOathHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         hasher.Add(_nextArmyId);
@@ -688,6 +689,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveLife(writer);
         SaveNemesis(writer);
         SaveBackgrounds(writer);
+        SaveOaths(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         writer.WriteInt32(_nextArmyId);
@@ -792,6 +794,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadLife(reader);
         LoadNemesis(reader);
         LoadBackgrounds(reader);
+        LoadOaths(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         _nextArmyId = reader.ReadInt32();
@@ -1087,6 +1090,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case SwearKinshipCommand swear:
                 SwearKinship(swear);
+                break;
+
+            case SwearOathCommand oath:
+                SwearOath(oath);
                 break;
 
             default:
@@ -1393,6 +1400,7 @@ public sealed partial class CampaignWorld : SimWorld
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();
+        OathsDaily();
         IntrigueDaily(Day);
         RealmDaily();
         TournamentDaily(Day);
