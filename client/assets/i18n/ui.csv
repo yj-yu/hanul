@@ -240,6 +240,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 {3} 쓰러뜨렸다 (현상금 은 {4}),{0} {1} slew {3} at {2} ({4} silver bounty)
 {0} {1} {2}에서 {3} 얻었다,{0} {1} found {3} at {2}
 {0} {1} {2}에서 {3} 열었다,{0} {1} held {3} at {2}
+{0} {1} {2}에서 {3} 열었다 (은 {4}),{0} {1} threw {3} at {2} ({4} silver)
+{0} {1} {2}에서 {3} 열었다 (은 {4}). 상석에는 {5} 앉았다,{0} {1} threw {3} at {2} ({4} silver); {5} took the seat of honour
 {0} {1} {2}에서 {3} 용병단을 {4}에 들였다,{0} {1} hired a {3} band into {4} at {2}
 {0} {1} {2}에서 {3} 이끌다 전사했다,{0} {1} fell at {2} leading {3}
 {0} {1} {2}에서 {3} 처형했다,{0} {1} executed {3} at {2}
@@ -301,6 +303,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 벗는다,{0} takes off {1}
 {0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다,{0} {1} could not pay its soldiers in full ({2} silver short) · morale falls and men desert
 {0} {1} 봉토 {2} 적에게 잃었다,{0} {1} lost the fief of {2} to the enemy
+{0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
 {0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다,{0} {1} inherited the fief of {3} from the late {2}
@@ -353,6 +356,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 가문이 {2}의 반열에 올랐다,{0} {1}'s house rose to the rank of {2}
 {0} {1}의 가장 깊은 곳에 닿았다! 은 {2},{0} Reached the heart of {1}! {2} silver
 {0} {1}의 개발도가 {2}에 이르렀다,{0} {1} reached development {2}
+"{0} {1}의 건배사가 싸늘하게 식었다: ""{2}""","{0} {1}'s toast fell flat: ""{2}"""
+"{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
@@ -365,6 +370,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
 {0} {1}의 비밀이 세상에 드러났다: {2},{0} {1}'s secret came out: {2}
 {0} {1}의 숙적 {2} 죽어 원한이 끝났다,{0} {1}'s nemesis {2} is dead; the feud is over
+{0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
 {0} {1}의 총독으로,{0} to governor of {1}
@@ -1503,6 +1509,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 여행 일지,Travel journal
 연구 중 {0}/{1},studying {0}/{1}
 연대기,Chronicle
+연회,Feast
 열 수 있다,can open
 열린 땅과 길에서 2할 더 빠르다,A fifth faster on open ground and roads
 열림,Open
@@ -1546,6 +1553,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우리 땅이 아니다,Not our land
 우리 쪽 호감,Our regard
 우리 편,Your side
+우리를 위하여!,To us!
 우울,melancholy
 우호,Friendly
 위로,Up
@@ -1700,6 +1708,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자유 (손수 한다),Free (act by hand)
 자질 ,aptitude 
 자질 {0}/10,Aptitude {0}/10
+작은 소동,A small stir
 "작전 지도 · 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대 · Space 로 시간을 흘린다","War map · pick an army and right-click to march, H halt, R raid, Tab next army · Space lets time run"
 작전 지도를 펼친다,Open the war map
 잔혹,Cruel

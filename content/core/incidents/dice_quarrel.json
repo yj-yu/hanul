@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/dice_quarrel",
+  "names": {
+    "ko": "주사위 다툼",
+    "en": "A Quarrel over Dice"
+  },
+  "description": {
+    "ko": "구석의 주사위 판에서 다투다 은을 잃었다.",
+    "en": "Lost silver in a quarrel over the dice in the corner."
+  },
+  "silver": -12,
+  "stress": 4
+}

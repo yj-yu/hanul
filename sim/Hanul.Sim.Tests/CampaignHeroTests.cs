@@ -499,9 +499,9 @@ public sealed class CampaignHeroTests
             net += realm.LastIncome - realm.LastUpkeep - realm.LastWages + simulation.World.ManorSilverOf(faction);
         }
 
-        // A festival the court kept on one of these days cost it the festival and the contest's purse.
+        // A festival or feast the court held on one of these days cost it the festival, the contest's purse or the feast.
         net -= simulation.World.Events.Skip(seen)
-            .Where(e => e.Faction == faction && e.Kind is CampaignEventKind.FestivalKept or CampaignEventKind.FestivalContestWon)
+            .Where(e => e.Faction == faction && e.Kind is CampaignEventKind.FestivalKept or CampaignEventKind.FestivalContestWon or CampaignEventKind.FeastHeld)
             .Sum(e => e.Amount);
         return net;
     }

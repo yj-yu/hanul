@@ -26,6 +26,8 @@ const schemas = {
   achievement: readJson(path.join(schemaDir, "achievement.schema.json")),
   festival: readJson(path.join(schemaDir, "festival.schema.json")),
   monster: readJson(path.join(schemaDir, "monster.schema.json")),
+  feast: readJson(path.join(schemaDir, "feast.schema.json")),
+  incident: readJson(path.join(schemaDir, "feast_incident.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -64,6 +66,8 @@ const oaths = new Map();
 const achievements = new Map();
 const festivals = new Map();
 const monsters = new Map();
+const feasts = new Map();
+const incidents = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
   const army = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
@@ -175,6 +179,22 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, monster.id, ns, "monster");
     if (monsters.has(monster.id)) errors.push(`${file}: duplicate monster id ${monster.id}`);
     monsters.set(monster.id, { file, monster });
+  }
+
+  for (const file of listJson(path.join(dir, "feasts"))) {
+    const feast = validateFile(file, schemas.feast);
+    if (!feast) continue;
+    checkId(file, feast.id, ns, "feast");
+    if (feasts.has(feast.id)) errors.push(`${file}: duplicate feast id ${feast.id}`);
+    feasts.set(feast.id, { file, feast });
+  }
+
+  for (const file of listJson(path.join(dir, "incidents"))) {
+    const incident = validateFile(file, schemas.incident);
+    if (!incident) continue;
+    checkId(file, incident.id, ns, "incident");
+    if (incidents.has(incident.id)) errors.push(`${file}: duplicate feast incident id ${incident.id}`);
+    incidents.set(incident.id, { file, incident });
   }
 
   for (const file of listJson(path.join(dir, "festivals"))) {
@@ -489,6 +509,13 @@ for (const [id, { file, monster }] of monsters) {
   if (monster.trophy && !items.has(monster.trophy)) errors.push(`${file}: monster ${id} leaves unknown trophy ${monster.trophy}`);
 }
 
+// Feasts are thrown by cultures that exist.
+for (const [id, { file, feast }] of feasts) {
+  for (const culture of feast.cultures ?? []) {
+    if (!cultures.has(culture)) errors.push(`${file}: feast ${id} is thrown by unknown culture ${culture}`);
+  }
+}
+
 // Festivals fall on a day some calendar has and are kept by cultures that exist.
 for (const [id, { file, festival }] of festivals) {
   for (const culture of festival.cultures ?? []) {
@@ -604,7 +631,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];
