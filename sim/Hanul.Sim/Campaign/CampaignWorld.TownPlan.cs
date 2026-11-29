@@ -22,14 +22,15 @@ public sealed partial class CampaignWorld
     private static readonly int[] CompassCos = { 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383, 0, 383, 707, 924 };
     private static readonly int[] CompassSin = { 0, 383, 707, 924, 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383 };
 
-    private static readonly (int W, int H)[] TownSizes = { (38, 26), (48, 32), (58, 38), (68, 44) };
-    private static readonly int[] TownHomes = { 12, 24, 40, 58 };
+    private static readonly (int W, int H)[] TownSizes = { (44, 30), (54, 36), (64, 42), (74, 48) };
+    private static readonly int[] TownHomes = { 10, 20, 34, 50 };
 
     private readonly Dictionary<ContentId, int> _structureIndex = new();
     private StructureDef[] _structureDefs = Array.Empty<StructureDef>();
     private int[] _buildingStructure = Array.Empty<int>();
     private int _wonderStructure = -1;
     private TownPlan?[] _townPlans = Array.Empty<TownPlan?>();
+    private readonly Dictionary<int, (ulong Key, TownPlan Plan)> _drawnTowns = new();
 
     /// <summary>Structures in content order; lots number them by index into this list.</summary>
     public IReadOnlyList<StructureDef> StructureList => _structureDefs;
@@ -40,7 +41,36 @@ public sealed partial class CampaignWorld
     public TownPlan? KeptTownPlan(int region) => region >= 0 && region < _townPlans.Length ? _townPlans[region] : null;
 
     /// <summary>The town as it stands today: the kept plan, or one drawn from the region as it is now.</summary>
-    public TownPlan TownPlanOf(int region) => KeptTownPlan(region) ?? GenerateTown(region);
+    /// <remarks>A drawn plan is remembered (outside the world's state) until the region's size or buildings change.</remarks>
+    public TownPlan TownPlanOf(int region)
+    {
+        if (KeptTownPlan(region) is { } kept)
+        {
+            return kept;
+        }
+
+        ulong key = TownKey(region);
+        if (_drawnTowns.TryGetValue(region, out (ulong Key, TownPlan Plan) drawn) && drawn.Key == key)
+        {
+            return drawn.Plan;
+        }
+
+        TownPlan plan = GenerateTown(region);
+        _drawnTowns[region] = (key, plan);
+        return plan;
+    }
+
+    private ulong TownKey(int region)
+    {
+        RegionRealm realm = _regionRealm[region];
+        ulong key = (ulong)TownTier(region) * 1_000_003UL + (ulong)realm.Development * 7919UL + (IsSeat(region) ? 1UL : 0UL);
+        foreach (int b in realm.Buildings)
+        {
+            key = key * 31UL + (ulong)(b + 1);
+        }
+
+        return key;
+    }
 
     /// <summary>0 a village, 1 a walled town, 2 a city, 3 a great city; a seat counts one size up.</summary>
     public int TownTier(int region)
@@ -326,7 +356,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private TownPlan KeepTown(int region) => _townPlans[region] ??= GenerateTown(region);
+    private TownPlan KeepTown(int region) => _townPlans[region] ??= TownPlanOf(region).Clone();
 
     private static int CountOf(TownPlan plan, int structure)
     {
@@ -399,7 +429,7 @@ public sealed partial class CampaignWorld
                 return TownObstacle.Walls;
             }
 
-            bool walledIn = def.District is TownDistrict.Civic or TownDistrict.Military or TownDistrict.Sacred or TownDistrict.Noble || (def.District == TownDistrict.Market && def.Venue is not null);
+            bool walledIn = def.District is TownDistrict.Civic or TownDistrict.Sacred or TownDistrict.Noble;
             if (walledIn && anyOutside)
             {
                 return TownObstacle.Walls;
@@ -408,9 +438,9 @@ public sealed partial class CampaignWorld
 
         if (def.Port)
         {
-            for (int ty = y - 1; ty <= y + h && !byWater; ty++)
+            for (int ty = y - 2; ty <= y + h + 1 && !byWater; ty++)
             {
-                for (int tx = x - 1; tx <= x + w; tx++)
+                for (int tx = x - 2; tx <= x + w + 1; tx++)
                 {
                     if (plan.InBounds(tx, ty) && plan[tx, ty] is TownTile.Water)
                     {
@@ -456,7 +486,7 @@ public sealed partial class CampaignWorld
         {
             if (CountOf(plan, s) == 0)
             {
-                PlaceBest(plan, occupied, inside, s, region, rng);
+                PlaceOrClear(plan, ref occupied, inside, s, region, rng);
             }
         }
 
@@ -475,7 +505,7 @@ public sealed partial class CampaignWorld
         {
             for (int n = CountOf(plan, s); n < wanted[s]; n++)
             {
-                if (!PlaceBest(plan, occupied, inside, s, region, rng))
+                if (!PlaceOrClear(plan, ref occupied, inside, s, region, rng))
                 {
                     break;
                 }
@@ -595,6 +625,49 @@ public sealed partial class CampaignWorld
         return -1;
     }
 
+    /// <summary>
+    /// Puts a structure the realm has raised on a free lot; when there is none, the old homes nearest its quarter that
+    /// nobody placed by hand are pulled down to make room (up to three).
+    /// </summary>
+    private bool PlaceOrClear(TownPlan plan, ref int[] occupied, bool[] inside, int structure, int region, DeterministicRandom rng)
+    {
+        for (int attempt = 0; attempt < 4; attempt++)
+        {
+            if (PlaceBest(plan, occupied, inside, structure, region, rng))
+            {
+                return true;
+            }
+
+            (int ax, int ay) = DistrictAnchor(plan, _structureDefs[structure], region);
+            TownLot? nearest = null;
+            int best = int.MaxValue;
+            foreach (TownLot lot in plan.Lots)
+            {
+                if (lot.ByHand || _structureDefs[lot.Structure].Weight <= 0)
+                {
+                    continue;
+                }
+
+                int d = Math.Abs(lot.X - ax) + Math.Abs(lot.Y - ay);
+                if (d < best)
+                {
+                    best = d;
+                    nearest = lot;
+                }
+            }
+
+            if (nearest is null)
+            {
+                return false;
+            }
+
+            plan.Lots.Remove(nearest);
+            occupied = plan.Occupancy(_structureDefs);
+        }
+
+        return false;
+    }
+
     /// <summary>Puts the structure on the best free lot for its district; false when none is left.</summary>
     private bool PlaceBest(TownPlan plan, int[] occupied, bool[] inside, int structure, int region, DeterministicRandom rng)
     {
@@ -702,6 +775,24 @@ public sealed partial class CampaignWorld
             score += 40;
         }
 
+        // Wells and statues stand by the street; trees, gardens and fields keep off it and leave the frontage for doors.
+        if (def.Decor)
+        {
+            int touching = 0;
+            for (int ty = y - 1; ty <= y + h; ty++)
+            {
+                for (int tx = x - 1; tx <= x + w; tx++)
+                {
+                    if (plan.InBounds(tx, ty) && TownPlan.IsStreet(plan[tx, ty]))
+                    {
+                        touching++;
+                    }
+                }
+            }
+
+            score += def.Shape is StructureShape.Well or StructureShape.Statue ? Math.Min(touching, 3) * 15 : -touching * 25;
+        }
+
         return score;
     }
 
@@ -794,7 +885,7 @@ public sealed partial class CampaignWorld
             RiverThrough(plan, rng);
         }
 
-        int rx = Math.Min(plan.CenterX - 3, w - plan.CenterX - 4);
+        int rx = Math.Min(plan.CenterX - 3, w - plan.CenterX - 4) - (tier == 0 ? 2 : 0);
         int ry = Math.Min(plan.CenterY - 3, (port ? shore - 2 : h - 3) - plan.CenterY);
         if (plan.Walled)
         {
@@ -829,7 +920,34 @@ public sealed partial class CampaignWorld
             MainStreet(plan, plan.CenterX, plan.CenterY, plan.CenterX + rng.NextInt(-3, 4), 0, straight, rng);
         }
 
-        Lanes(plan, layout, tier, inside, rng, style?.Canals ?? false);
+        // A quay along the shore on either side of where the main street meets the water.
+        if (port)
+        {
+            int reach = w / 3 + tier * 2;
+            for (int x = Math.Max(1, plan.CenterX - reach); x < Math.Min(w - 1, plan.CenterX + reach); x++)
+            {
+                int y = 0;
+                while (y < h - 1 && plan[x, y + 1] != TownTile.Water)
+                {
+                    y++;
+                }
+
+                for (int ty = y; ty >= y - 1 && ty > 0; ty--)
+                {
+                    if (plan[x, ty] is TownTile.Open or TownTile.Lane)
+                    {
+                        plan[x, ty] = ty == y ? TownTile.Road : plan[x, ty];
+                    }
+                }
+
+                // Keep the quay joined where the shore steps up or down a tile.
+                if (x > 0 && plan[x - 1, y] == TownTile.Open && plan[x - 1, y + 1] != TownTile.Water)
+                {
+                    plan[x - 1, y] = TownTile.Road;
+                }
+            }
+        }
+
         for (int y = plan.CenterY - py; y <= plan.CenterY + py; y++)
         {
             for (int x = plan.CenterX - px; x <= plan.CenterX + px; x++)
@@ -841,21 +959,39 @@ public sealed partial class CampaignWorld
             }
         }
 
-        // What stands: the venues and landmarks first, round the square; then homes, trees, wells and fields.
+        // The great buildings take their places round the square and along the main streets before the lanes are
+        // cut, so the hall and the temple are never squeezed out by a grid of little blocks.
         int[] occupied = plan.Occupancy(_structureDefs);
-        inside = plan.Inside();
-        foreach (int s in RequiredStructures(region))
-        {
-            PlaceBest(plan, occupied, inside, s, region, rng);
-        }
-
+        List<int> required = RequiredStructures(region);
         foreach (int b in _regionRealm[region].Buildings)
         {
             int s = StructureForBuilding(b);
-            if (s >= 0 && _structureDefs[s].Wonder && CountOf(plan, s) == 0)
+            if (s >= 0 && _structureDefs[s].Wonder && !required.Contains(s))
             {
-                PlaceBest(plan, occupied, inside, s, region, rng);
+                required.Add(s);
             }
+        }
+
+        required.Sort((a, b) =>
+        {
+            int area = (_structureDefs[b].Width * _structureDefs[b].Depth).CompareTo(_structureDefs[a].Width * _structureDefs[a].Depth);
+            return area != 0 ? area : a.CompareTo(b);
+        });
+        var late = new List<int>();
+        foreach (int s in required)
+        {
+            if (_structureDefs[s].Width * _structureDefs[s].Depth < 12 || !PlaceBest(plan, occupied, inside, s, region, rng))
+            {
+                late.Add(s);
+            }
+        }
+
+        Lanes(plan, layout, tier, inside, occupied, rng, style?.Canals ?? false);
+        JoinLanes(plan, occupied, inside);
+        PruneLanes(plan);
+        foreach (int s in late)
+        {
+            PlaceBest(plan, occupied, inside, s, region, rng);
         }
 
         GrowTown(region, plan, rng, all: true);
@@ -934,7 +1070,7 @@ public sealed partial class CampaignWorld
             (int x1, int y1) = points[(i + 1) % points.Count];
             Line4(x0, y0, x1, y1, (x, y) =>
             {
-                if (plan.InBounds(x, y) && plan[x, y] != TownTile.Water)
+                if (plan.InBounds(x, y))
                 {
                     plan[x, y] = TownTile.Wall;
                 }
@@ -1099,9 +1235,9 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A lane that stops at the wall, the water's edge (unless bridged) and the edge of the plan.</summary>
-    private static bool LaneTile(TownPlan plan, int x, int y, bool bridge)
+    private static bool LaneTile(TownPlan plan, int[] occupied, int x, int y, bool bridge)
     {
-        if (!plan.InBounds(x, y) || x == 0 || y == 0 || x == plan.Width - 1 || y == plan.Height - 1)
+        if (!plan.InBounds(x, y) || occupied[y * plan.Width + x] != 0 || x == 0 || y == 0 || x == plan.Width - 1 || y == plan.Height - 1)
         {
             return false;
         }
@@ -1126,7 +1262,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private static void Lanes(TownPlan plan, TownLayout layout, int tier, bool[] inside, DeterministicRandom rng, bool canals)
+    private static void Lanes(TownPlan plan, TownLayout layout, int tier, bool[] inside, int[] occupied, DeterministicRandom rng, bool canals)
     {
         int w = plan.Width;
         int h = plan.Height;
@@ -1144,7 +1280,7 @@ public sealed partial class CampaignWorld
                     {
                         if (inside[y * w + x] || !plan.Walled)
                         {
-                            LaneTile(plan, x, y, bridge: true);
+                            LaneTile(plan, occupied, x, y, bridge: true);
                         }
                     }
                 }
@@ -1156,8 +1292,8 @@ public sealed partial class CampaignWorld
                     {
                         if (inside[y * w + x] || !plan.Walled)
                         {
-                            LaneTile(plan, x, y, bridge: true);
-                            if (canals && row % 2 == 1 && y + 1 < h - 1 && plan[x, y + 1] == TownTile.Open && inside[(y + 1) * w + x])
+                            LaneTile(plan, occupied, x, y, bridge: true);
+                            if (canals && row % 2 == 1 && y + 1 < h - 1 && plan[x, y + 1] == TownTile.Open && occupied[(y + 1) * w + x] == 0 && inside[(y + 1) * w + x])
                             {
                                 plan[x, y + 1] = TownTile.Water;
                             }
@@ -1184,13 +1320,13 @@ public sealed partial class CampaignWorld
                     {
                         (int x0, int y0) = pts[i];
                         (int x1, int y1) = pts[(i + 1) % pts.Count];
-                        Line4(x0, y0, x1, y1, (x, y) => LaneTile(plan, x, y, bridge: true));
+                        Line4(x0, y0, x1, y1, (x, y) => LaneTile(plan, occupied, x, y, bridge: true));
                     }
                 }
 
                 foreach (int k in new[] { 2, 6, 10, 14 })
                 {
-                    Line4(cx, cy, cx + CompassCos[k] * rx * 800 / 1_000_000, cy + CompassSin[k] * ry * 800 / 1_000_000, (x, y) => LaneTile(plan, x, y, bridge: true));
+                    Line4(cx, cy, cx + CompassCos[k] * rx * 800 / 1_000_000, cy + CompassSin[k] * ry * 800 / 1_000_000, (x, y) => LaneTile(plan, occupied, x, y, bridge: true));
                 }
 
                 break;
@@ -1219,14 +1355,14 @@ public sealed partial class CampaignWorld
                             int ny = Math.Clamp(y + rng.NextInt(-1, 2), y0 - 1, y0 + 1);
                             if (ny != y && (inside[ny * w + x] || !plan.Walled))
                             {
-                                LaneTile(plan, x, ny, bridge: true);
+                                LaneTile(plan, occupied, x, ny, bridge: true);
                                 y = ny;
                             }
                         }
 
                         if (inside[y * w + x] || !plan.Walled)
                         {
-                            LaneTile(plan, x, y, bridge: true);
+                            LaneTile(plan, occupied, x, y, bridge: true);
                         }
                     }
                 }
@@ -1244,7 +1380,7 @@ public sealed partial class CampaignWorld
                         {
                             if (inside[y * w + x] || !plan.Walled)
                             {
-                                LaneTile(plan, x, y, bridge: true);
+                                LaneTile(plan, occupied, x, y, bridge: true);
                             }
                         }
                     }
@@ -1263,7 +1399,7 @@ public sealed partial class CampaignWorld
                     {
                         if (inside[Math.Clamp(y, 0, h - 1) * w + x] || !plan.Walled)
                         {
-                            LaneTile(plan, x, y, bridge: false);
+                            LaneTile(plan, occupied, x, y, bridge: false);
                         }
                     }
                 }
@@ -1272,13 +1408,277 @@ public sealed partial class CampaignWorld
             }
 
             default:
-                Branches(plan, layout == TownLayout.Scattered ? 5 + tier * 3 : 8 + tier * 6, inside, rng);
+                if (layout == TownLayout.Scattered)
+                {
+                    WobblyLanes(plan, inside, occupied, rng, 10, 8, 55);
+                }
+                else
+                {
+                    WobblyLanes(plan, inside, occupied, rng, 7, 6, 70);
+                }
+
+                Branches(plan, layout == TownLayout.Scattered ? 4 + tier * 3 : 6 + tier * 4, inside, occupied, rng);
                 break;
+        }
+
+        // Alleys off the planned streets, so the blocks are not all the same.
+        if (layout is TownLayout.Ring or TownLayout.Terraced or TownLayout.Linear)
+        {
+            Branches(plan, 6 + tier * 5, inside, occupied, rng);
+        }
+    }
+
+    /// <summary>
+    /// A loose net of lanes that wander a tile aside now and then: crossing lines every few tiles each way, each running
+    /// only part of the way (<paramref name="reach"/> percent at most), so blocks come out uneven with dead ends and
+    /// T-crossings, the way an old town grows.
+    /// </summary>
+    private static void WobblyLanes(TownPlan plan, bool[] inside, int[] occupied, DeterministicRandom rng, int stepX, int stepY, int reach)
+    {
+        int w = plan.Width;
+        int h = plan.Height;
+        for (int x0 = 2 + rng.NextInt(stepX); x0 < w - 2; x0 += stepX - 1 + rng.NextInt(3))
+        {
+            int length = h * (reach / 2 + rng.NextInt(reach / 2 + 1)) / 100;
+            int start = rng.NextInt(Math.Max(1, h - length));
+            int x = x0;
+            for (int y = start; y < start + length && y < h - 1; y++)
+            {
+                if (rng.NextInt(7) == 0)
+                {
+                    int nx = Math.Clamp(x + (rng.NextInt(2) == 0 ? -1 : 1), 1, w - 2);
+                    if (inside[y * w + nx] || !plan.Walled)
+                    {
+                        LaneTile(plan, occupied, nx, y, bridge: true);
+                        x = nx;
+                    }
+                }
+
+                if (inside[y * w + x] || !plan.Walled)
+                {
+                    LaneTile(plan, occupied, x, y, bridge: true);
+                }
+            }
+        }
+
+        for (int y0 = 2 + rng.NextInt(stepY); y0 < h - 2; y0 += stepY - 1 + rng.NextInt(3))
+        {
+            int length = w * (reach / 2 + rng.NextInt(reach / 2 + 1)) / 100;
+            int start = rng.NextInt(Math.Max(1, w - length));
+            int y = y0;
+            for (int x = start; x < start + length && x < w - 1; x++)
+            {
+                if (rng.NextInt(8) == 0)
+                {
+                    int ny = Math.Clamp(y + (rng.NextInt(2) == 0 ? -1 : 1), 1, h - 2);
+                    if (inside[ny * w + x] || !plan.Walled)
+                    {
+                        LaneTile(plan, occupied, x, ny, bridge: true);
+                        y = ny;
+                    }
+                }
+
+                if (inside[y * w + x] || !plan.Walled)
+                {
+                    LaneTile(plan, occupied, x, y, bridge: true);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Joins every stretch of street that does not reach the square to the nearest street that does, by the shortest
+    /// way over open ground (a lane), so a hall put down across a lane does not cut the quarter behind it off.
+    /// </summary>
+    private static void JoinLanes(TownPlan plan, int[] occupied, bool[] inside)
+    {
+        int n = plan.Tiles.Length;
+        int w = plan.Width;
+        for (int round = 0; round < 24; round++)
+        {
+            // Mark the streets joined to the square.
+            var joined = new bool[n];
+            var stack = new Stack<int>();
+            stack.Push(plan.CenterY * w + plan.CenterX);
+            while (stack.Count > 0)
+            {
+                int i = stack.Pop();
+                if (joined[i] || !TownPlan.IsStreet(plan.Tiles[i]))
+                {
+                    continue;
+                }
+
+                joined[i] = true;
+                foreach (int j in Neighbours4(plan, i))
+                {
+                    stack.Push(j);
+                }
+            }
+
+            int loose = -1;
+            for (int i = 0; i < n && loose < 0; i++)
+            {
+                if (TownPlan.IsStreet(plan.Tiles[i]) && !joined[i])
+                {
+                    loose = i;
+                }
+            }
+
+            if (loose < 0)
+            {
+                return;
+            }
+
+            // Breadth-first from the whole loose stretch over open, free ground until a joined street is met.
+            var from = new int[n];
+            Array.Fill(from, -2);
+            var queue = new Queue<int>();
+            var piece = new Stack<int>();
+            piece.Push(loose);
+            while (piece.Count > 0)
+            {
+                int i = piece.Pop();
+                if (from[i] != -2 || !TownPlan.IsStreet(plan.Tiles[i]) || joined[i])
+                {
+                    continue;
+                }
+
+                from[i] = -1;
+                queue.Enqueue(i);
+                foreach (int j in Neighbours4(plan, i))
+                {
+                    piece.Push(j);
+                }
+            }
+
+            int met = -1;
+            while (queue.Count > 0 && met < 0)
+            {
+                int i = queue.Dequeue();
+                foreach (int j in Neighbours4(plan, i))
+                {
+                    if (from[j] != -2)
+                    {
+                        continue;
+                    }
+
+                    if (joined[j])
+                    {
+                        from[j] = i;
+                        met = j;
+                        break;
+                    }
+
+                    if (plan.Tiles[j] == TownTile.Open && occupied[j] == 0 && (inside[j] || !plan.Walled || !inside[i]))
+                    {
+                        from[j] = i;
+                        queue.Enqueue(j);
+                    }
+                }
+            }
+
+            if (met < 0)
+            {
+                // Nothing reachable: take the stretch up.
+                for (int i = 0; i < n; i++)
+                {
+                    if (from[i] == -1)
+                    {
+                        plan.Tiles[i] = plan.Tiles[i] == TownTile.Bridge ? TownTile.Water : plan.Tiles[i] is TownTile.Gate ? TownTile.Wall : TownTile.Open;
+                    }
+                }
+
+                continue;
+            }
+
+            for (int i = from[met]; i >= 0 && from[i] != -1; i = from[i])
+            {
+                if (plan.Tiles[i] == TownTile.Open)
+                {
+                    plan.Tiles[i] = TownTile.Lane;
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<int> Neighbours4(TownPlan plan, int i)
+    {
+        int x = i % plan.Width;
+        int y = i / plan.Width;
+        if (x > 0)
+        {
+            yield return i - 1;
+        }
+
+        if (x < plan.Width - 1)
+        {
+            yield return i + 1;
+        }
+
+        if (y > 0)
+        {
+            yield return i - plan.Width;
+        }
+
+        if (y < plan.Height - 1)
+        {
+            yield return i + plan.Width;
+        }
+    }
+
+    /// <summary>Takes up lanes and bridges that do not join the square, so every street leads somewhere.</summary>
+    private static void PruneLanes(TownPlan plan)
+    {
+        var joined = new bool[plan.Tiles.Length];
+        var stack = new Stack<int>();
+        stack.Push(plan.CenterY * plan.Width + plan.CenterX);
+        while (stack.Count > 0)
+        {
+            int i = stack.Pop();
+            if (joined[i] || !TownPlan.IsStreet(plan.Tiles[i]))
+            {
+                continue;
+            }
+
+            joined[i] = true;
+            int x = i % plan.Width;
+            int y = i / plan.Width;
+            if (x > 0)
+            {
+                stack.Push(i - 1);
+            }
+
+            if (x < plan.Width - 1)
+            {
+                stack.Push(i + 1);
+            }
+
+            if (y > 0)
+            {
+                stack.Push(i - plan.Width);
+            }
+
+            if (y < plan.Height - 1)
+            {
+                stack.Push(i + plan.Width);
+            }
+        }
+
+        for (int i = 0; i < plan.Tiles.Length; i++)
+        {
+            if (!joined[i] && plan.Tiles[i] is TownTile.Lane or TownTile.Road)
+            {
+                plan.Tiles[i] = TownTile.Open;
+            }
+            else if (!joined[i] && plan.Tiles[i] == TownTile.Bridge)
+            {
+                plan.Tiles[i] = TownTile.Water;
+            }
         }
     }
 
     /// <summary>Lanes that leave a street sideways, wander a few tiles with a turn or two, and stop at whatever they meet.</summary>
-    private static void Branches(TownPlan plan, int count, bool[] inside, DeterministicRandom rng)
+    private static void Branches(TownPlan plan, int count, bool[] inside, int[] occupied, DeterministicRandom rng)
     {
         int w = plan.Width;
         for (int n = 0; n < count; n++)
@@ -1317,7 +1717,7 @@ public sealed partial class CampaignWorld
                 }
 
                 bool open = plan[nx, ny] == TownTile.Open;
-                if (!LaneTile(plan, nx, ny, bridge: rng.NextInt(3) == 0))
+                if (!LaneTile(plan, occupied, nx, ny, bridge: rng.NextInt(3) == 0))
                 {
                     break;
                 }
