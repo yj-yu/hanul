@@ -46,6 +46,18 @@ public static class Hotkeys
     public static string BarSpec(params HotkeyScope[] scopes) =>
         string.Join("|", HotkeyTable.In(scopes).Where(d => d.OnBar).Select(d => $"{Caption(d)}:{Loc.T(d.Label)}"));
 
+    /// <summary>
+    /// The map's command dock: each big menu that has commands in these scopes, in menu order, with its commands as
+    /// (first key, translated words) in table order.
+    /// </summary>
+    public static IReadOnlyList<(MenuGroup Group, IReadOnlyList<(string Key, string Words)> Items)> Dock(params HotkeyScope[] scopes) =>
+        HotkeyTable.In(scopes)
+            .Where(d => d.OnBar && d.Group != MenuGroup.None)
+            .GroupBy(d => d.Group)
+            .OrderBy(g => g.Key)
+            .Select(g => (g.Key, (IReadOnlyList<(string, string)>)g.Select(d => (Caption(d), Loc.T(d.Label))).ToList()))
+            .ToList();
+
     /// <summary>The first key of a binding as hints print it ("Shift+O", "Enter", "H").</summary>
     public static string Caption(string id) => HotkeyTable.Find(id) is { } def ? Caption(def) : string.Empty;
 

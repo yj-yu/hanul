@@ -120,6 +120,7 @@ public partial class CampaignScene : Node2D
     private bool _openInn;
     private string? _openDoor;
     private int _openRealm = -1;
+    private string? _openDock;
     private string? _openManor;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
@@ -344,6 +345,10 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: open the manor screen as page[:estate to select or place[@x,y]].
                 _openManor = arg["--manor=".Length..];
+            }
+            else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
+            {
+                _openDock = arg["--dock=".Length..];
             }
             else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
             {
@@ -709,6 +714,13 @@ public partial class CampaignScene : Node2D
             _court.Refresh();
         }
 
+        if (_openDock is not null && _hudView is not null && Enum.TryParse(_openDock, true, out MenuGroup openGroup))
+        {
+            // Screenshot tooling: open one of the dock's menus (talk, work, war, realm, travel, life, system).
+            _hudView.ShowMenu(openGroup);
+            _openDock = null;
+        }
+
         if (_openRealm >= 0 && _realm is not null && _run.ViewFaction >= 0)
         {
             // Screenshot tooling: open the realm screen on a page (0 lands .. 5 victory) without a keypress.
@@ -845,6 +857,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        if (key.Keycode == Key.Escape && _hudView is not null && _hudView.CloseMenu())
         {
             return;
         }
@@ -2369,22 +2386,22 @@ public partial class CampaignScene : Node2D
                 _run.Speed = _run.Speed switch { 0 => 1, 1 => 8, 8 => 32, _ => 0 };
             }
         };
-        string hints = _run!.HeroMode
-            ? Hotkeys.BarSpec(HotkeyScope.HeroMap, HotkeyScope.Map)
-            : Hotkeys.BarSpec(HotkeyScope.ArmyMap, HotkeyScope.Map);
+        HotkeyScope[] dock = _run!.HeroMode
+            ? new[] { HotkeyScope.HeroMap, HotkeyScope.Map }
+            : new[] { HotkeyScope.ArmyMap, HotkeyScope.Map };
         string help = _run.HeroMode
             ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
-        _hudView.Build(hints, help);
+        _hudView.Build(dock, help);
         if (_run.HeroMode)
         {
-            // Life verbs without keys of their own: they sit on the bar (and under the 생활 menu once the dock lands).
+            // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
             _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
             _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
-            _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true));
-            _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false));
+            _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
+            _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
         }
 
         _hudView.FightPressed += () =>
