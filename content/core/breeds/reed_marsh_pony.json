@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/reed_marsh_pony",
+  "names": {
+    "ko": "갈대늪 조랑말",
+    "en": "Reed Marsh Pony"
+  },
+  "description": {
+    "ko": "늪지 갈대밭을 헤치며 자라 발이 빠지지 않는 조랑말.",
+    "en": "A pony raised among the marsh reeds whose hooves never sink."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/solbaram_greatwood"
+  ],
+  "speed": 38,
+  "stamina": 60,
+  "price": 85
+}

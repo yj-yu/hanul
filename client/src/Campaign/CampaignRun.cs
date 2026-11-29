@@ -653,6 +653,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero stakes silver on a runner of the next race at the seat where they stand.</summary>
+    public void BetOnRace(int runner, int stake)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BetOnRaceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Runner = runner, Stake = stake });
+        }
+    }
+
     /// <summary>The hero pays the teller where they stand for a fortune.</summary>
     public void AskFortune()
     {

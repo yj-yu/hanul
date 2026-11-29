@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/twin_moons",
+  "names": {
+    "ko": "쌍달",
+    "en": "Twin Moons"
+  },
+  "text": {
+    "ko": "달이 둘로 보인다. 두 마음을 품은 이를 조심하라.",
+    "en": "Two moons in the sky: beware anyone of two minds."
+  },
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/misttower"
+  ],
+  "days": 10,
+  "cardEdge": 1,
+  "race": -4,
+  "story": -4,
+  "stress": 3
+}

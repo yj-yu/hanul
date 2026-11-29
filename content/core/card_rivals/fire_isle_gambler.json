@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/fire_isle_gambler",
+  "names": {
+    "ko": "불섬 도박꾼",
+    "en": "The Fire Isle Gambler"
+  },
+  "description": {
+    "ko": "화산 아래서 자란 성급한 도박꾼. 첫 판부터 불을 지른다.",
+    "en": "A hot-headed gambler raised under the volcano who sets the table alight from the first hand."
+  },
+  "cultures": [
+    "core:culture/dueok_fireisles",
+    "core:culture/black_sails"
+  ],
+  "habit": "bold",
+  "skill": 3,
+  "stake": 35,
+  "fame": 3
+}

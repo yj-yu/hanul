@@ -852,6 +852,15 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA bought a house in region Region for Amount silver; it is their home from now on.</summary>
     HomeBought,
+
+    /// <summary>CharacterA staked Amount silver on runner Value of Faction's next race.</summary>
+    RaceBetPlaced,
+
+    /// <summary>CharacterA's runner Value won Faction's race and the bet paid Amount silver.</summary>
+    RaceBetWon,
+
+    /// <summary>CharacterA's runner Value lost Faction's race and the Amount silver staked with it.</summary>
+    RaceBetLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>
