@@ -299,6 +299,9 @@ public static class HeadlessCampaign
             CampaignEventKind.TournamentAnnounced => string.Create(CultureInfo.InvariantCulture, $"{FactionName(world, e.Faction)} calls a tournament at {where} for day {e.Value + 1}, purse {e.Amount} silver"),
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
             CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
+            CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
+            CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

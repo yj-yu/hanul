@@ -1,0 +1,80 @@
+{
+  "id": "core:event/road_merchant_caravan",
+  "names": {
+    "ko": "길 위의 상단",
+    "en": "A caravan on the road"
+  },
+  "text": {
+    "ko": "비단과 소금을 실은 상단이 길에서 호위를 구합니다. 두령은 은을 내밀며 {subject}의 칼을 사겠다 합니다.",
+    "en": "A caravan of silk and salt wants an escort, and its master holds out silver for {subject}'s sword."
+  },
+  "subject": "road",
+  "weight": 12,
+  "options": [
+    {
+      "names": {
+        "ko": "호위를 맡는다",
+        "en": "Take the escort"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 35
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "brave": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "좋은 물건을 산다",
+        "en": "Buy something fine"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "cautious": 1
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "길을 비켜 준다",
+        "en": "Let them pass"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "wanderer": 2,
+        "cautious": 2
+      }
+    }
+  ]
+}

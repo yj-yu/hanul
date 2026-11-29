@@ -150,6 +150,15 @@ public enum DeedKind : byte
 
     /// <summary>Won the tournament held by the faction.</summary>
     WonTournament,
+
+    /// <summary>Joined the company of the hero (the person).</summary>
+    JoinedCompany,
+
+    /// <summary>Parted from the hero (the person) they rode with.</summary>
+    PartedWays,
+
+    /// <summary>Took the person into their company as a companion.</summary>
+    TookCompanion,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

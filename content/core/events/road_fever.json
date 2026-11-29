@@ -1,0 +1,84 @@
+{
+  "id": "core:event/road_fever",
+  "names": {
+    "ko": "길 위의 열병",
+    "en": "Fever on the road"
+  },
+  "text": {
+    "ko": "며칠째 열이 내리지 않습니다. 길은 멀고, 주머니는 가볍습니다. {subject}, 어찌하겠습니까?",
+    "en": "The fever has not broken in days. The road is long and the purse is light. What does {subject} do?"
+  },
+  "subject": "road",
+  "weight": 8,
+  "minStress": 20,
+  "options": [
+    {
+      "names": {
+        "ko": "주막에 누워 며칠을 쉰다",
+        "en": "Rest at an inn for a few days"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "kind": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "이를 악물고 길을 간다",
+        "en": "Grit the teeth and ride on"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 10
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "stubborn": 4,
+        "ambitious": 2
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "떠돌이 약초꾼에게 은을 건넨다",
+        "en": "Pay a wandering herbalist"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -35
+        },
+        {
+          "kind": "cure"
+        },
+        {
+          "kind": "stress",
+          "amount": -8
+        }
+      ],
+      "traits": {
+        "scholarly": 2,
+        "pious": 1,
+        "greedy": -3
+      }
+    }
+  ]
+}
