@@ -51,6 +51,7 @@ public sealed partial class CampaignAi
         Edicts(world, commands, order, silver, war);
         silver -= Levy(world, commands, silver, war);
         silver -= Hurry(world, commands, silver);
+        Focuses(world, commands, war);
         Works(world, commands, silver, war);
     }
 
@@ -315,6 +316,48 @@ public sealed partial class CampaignAi
         return price;
     }
 
+    /// <summary>Points a new focus must beat the region's present one by before the court turns it.</summary>
+    private const int FocusMargin = 25;
+
+    /// <summary>Turns at most two regions a day to the focus that pays best there now: levies on a threatened frontier, walls where order fails, markets in rich towns.</summary>
+    private void Focuses(CampaignWorld world, List<SimCommand> commands, bool war)
+    {
+        IReadOnlyList<FocusDef> focuses = world.FocusList;
+        int turned = 0;
+        for (int r = 0; r < world.RegionCount && turned < 2; r++)
+        {
+            if (world.Regions[r].Owner != Faction || world.FocusWait(r) > 0)
+            {
+                continue;
+            }
+
+            int current = world.RealmOf(r).Focus;
+            int currentValue = current >= 0 ? EffectsValue(world, r, focuses[current].Effects, war) : 0;
+            int best = current;
+            int bestValue = currentValue + FocusMargin;
+            for (int f = 0; f < focuses.Count; f++)
+            {
+                if (f == current || world.FocusObstacle(Faction, r, f) is not null)
+                {
+                    continue;
+                }
+
+                int value = EffectsValue(world, r, focuses[f].Effects, war);
+                if (value > bestValue)
+                {
+                    best = f;
+                    bestValue = value;
+                }
+            }
+
+            if (best != current)
+            {
+                commands.Add(new SetFocusCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = r, Focus = focuses[best].Id });
+                turned++;
+            }
+        }
+    }
+
     private void Works(CampaignWorld world, List<SimCommand> commands, int silver, bool war)
     {
         int budget = silver - Math.Max(war ? BuildReserve * 2 : BuildReserve, world.WagesOf(Faction) * 10);
@@ -389,6 +432,19 @@ public sealed partial class CampaignAi
     /// <summary>A rough worth, in tenths of silver a day, of what a building would bring to one region.</summary>
     private int WorkValue(CampaignWorld world, int region, BuildingDef def, bool war)
     {
+        int value = -def.Upkeep * 10;
+        if (def.Upgrades is { } from)
+        {
+            // An upgrade replaces what stood; only what it adds counts.
+            value -= WorkValue(world, region, world.BuildingList[world.BuildingIndexOf(from)], war) + world.BuildingList[world.BuildingIndexOf(from)].Upkeep * 10;
+        }
+
+        return value + EffectsValue(world, region, def.Effects, war);
+    }
+
+    /// <summary>What a set of region modifiers is worth to the court here, in rough silver-a-day-times-ten.</summary>
+    private int EffectsValue(CampaignWorld world, int region, IReadOnlyList<RealmModifier> effects, bool war)
+    {
         Region data = world.RegionData(region);
         RegionRealm realm = world.RealmOf(region);
         bool seat = world.IsSeat(region);
@@ -400,14 +456,8 @@ public sealed partial class CampaignAi
             frontier |= owner >= 0 && owner != Faction && world.Hostile(owner, Faction);
         }
 
-        int value = -def.Upkeep * 10;
-        if (def.Upgrades is { } from)
-        {
-            // An upgrade replaces what stood; only what it adds counts.
-            value -= WorkValue(world, region, world.BuildingList[world.BuildingIndexOf(from)], war) + world.BuildingList[world.BuildingIndexOf(from)].Upkeep * 10;
-        }
-
-        foreach (RealmModifier m in def.Effects)
+        int value = 0;
+        foreach (RealmModifier m in effects)
         {
             if ((m.Terrain is { } t && t != data.Terrain) || (m.Seat && !seat))
             {

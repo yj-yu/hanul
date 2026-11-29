@@ -311,6 +311,7 @@ public static class HeadlessCampaign
             CampaignEventKind.BuildingStarted => $"{FactionName(world, e.Faction)} begins {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En} ({e.Amount} silver)",
             CampaignEventKind.BuildingCompleted => $"{world.BuildingList[e.Value].Names.En} stands in {world.RegionData(e.Region).Names.En} ({FactionName(world, e.Faction)})",
             CampaignEventKind.BuildingHurried => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to hurry {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.FocusSet => $"{FactionName(world, e.Faction)} turns {world.RegionData(e.Region).Names.En} to {(e.Value >= 0 ? world.FocusList[e.Value].Names.En : "no focus")}",
             CampaignEventKind.RegionDeveloped => $"{world.RegionData(e.Region).Names.En} grows to development {e.Value}",
             CampaignEventKind.DoctrineLearned => $"{FactionName(world, e.Faction)} adopts the doctrine {world.DoctrineList[e.Value].Names.En}",
             CampaignEventKind.EdictEnacted => $"{FactionName(world, e.Faction)} proclaims {world.EdictList[e.Value].Names.En}",

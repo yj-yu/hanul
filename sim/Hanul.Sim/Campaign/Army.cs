@@ -567,6 +567,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA left the company of the hero CharacterB at the region (Value a <see cref="CompanionParting"/>).</summary>
     CompanionLeft,
+
+    /// <summary>The court set the region's focus to Value (an index into the focus list, -1 for none).</summary>
+    FocusSet,
 }
 
 /// <summary>Why a band's contract ended.</summary>

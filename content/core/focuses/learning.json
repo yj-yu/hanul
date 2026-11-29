@@ -1,0 +1,21 @@
+{
+  "id": "core:focus/learning",
+  "names": {
+    "ko": "학문",
+    "en": "Learning"
+  },
+  "description": {
+    "ko": "서당과 서고에 녹을 준다. 세금 일부가 붓과 종이로 간다.",
+    "en": "Schools and archives are paid; some taxes go to brush and paper."
+  },
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "income",
+      "value": -15
+    }
+  ]
+}

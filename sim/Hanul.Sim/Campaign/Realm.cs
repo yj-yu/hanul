@@ -31,6 +31,12 @@ public sealed class RegionRealm
     /// <summary>Day rebels last rose here.</summary>
     public int RebelDay { get; set; } = -100000;
 
+    /// <summary>Index into <see cref="CampaignWorld.FocusList"/> of what the region puts first, or -1.</summary>
+    public int Focus { get; set; } = -1;
+
+    /// <summary>Day the focus was last changed; a region needs time before it turns again.</summary>
+    public int FocusDay { get; set; } = -100000;
+
     /// <summary>The order the region drifts toward, as reckoned at the last daily update (for the screens).</summary>
     public int OrderTarget { get; set; } = 50;
 }

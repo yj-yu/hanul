@@ -31,6 +31,14 @@ public sealed record HurryBuildCommand : SimCommand
     public required int Region { get; init; }
 }
 
+/// <summary>Tell a region what to put first; an empty focus lets it go its own way.</summary>
+public sealed record SetFocusCommand : SimCommand
+{
+    public required int Region { get; init; }
+
+    public ContentId? Focus { get; init; }
+}
+
 /// <summary>Set the doctrine the court's learning goes to; points already gathered carry over.</summary>
 public sealed record ResearchCommand : SimCommand
 {

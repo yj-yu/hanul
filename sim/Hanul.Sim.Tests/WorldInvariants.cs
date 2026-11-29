@@ -465,6 +465,8 @@ internal static class WorldInvariants
             Assert.InRange(realm.Development, 1, CampaignWorld.MaxDevelopment);
             Assert.InRange(realm.Order, 0, CampaignWorld.MaxOrder);
             Assert.True(realm.Growth >= 0, $"{world.RegionData(r).Id} has negative growth");
+            Assert.InRange(realm.Focus, -1, world.FocusList.Count - 1);
+            Assert.True(realm.Focus < 0 || world.Regions[r].Owner >= 0, $"unheld {world.RegionData(r).Id} keeps a focus");
             Assert.Equal(realm.Buildings.Count, realm.Buildings.Distinct().Count());
             int wonders = 0;
             foreach (int b in realm.Buildings)

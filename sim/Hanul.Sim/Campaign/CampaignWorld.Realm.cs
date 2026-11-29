@@ -21,6 +21,9 @@ public sealed partial class CampaignWorld
     /// <summary>Order at or under which a region may go over to the court of its own culture.</summary>
     public const int DefectOrder = 5;
 
+    /// <summary>Days a region keeps its focus before the court may turn it again.</summary>
+    public const int FocusTurnDays = 30;
+
     /// <summary>The least silver a day of hurried work costs.</summary>
     public const int HurryDayMinimum = 10;
 
@@ -46,6 +49,8 @@ public sealed partial class CampaignWorld
     private DoctrineDef[] _doctrineDefs = Array.Empty<DoctrineDef>();
     private EdictDef[] _edictDefs = Array.Empty<EdictDef>();
     private AffairDef[] _affairDefs = Array.Empty<AffairDef>();
+    private FocusDef[] _focusDefs = Array.Empty<FocusDef>();
+    private readonly Dictionary<ContentId, int> _focusIndex = new();
     private readonly Dictionary<ContentId, int> _buildingIndex = new();
     private readonly Dictionary<ContentId, int> _doctrineIndex = new();
     private readonly Dictionary<ContentId, int> _edictIndex = new();
@@ -66,6 +71,11 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<DoctrineDef> DoctrineList => _doctrineDefs;
 
     public IReadOnlyList<EdictDef> EdictList => _edictDefs;
+
+    /// <summary>The region focuses, in content order; <see cref="RegionRealm.Focus"/> indexes this list.</summary>
+    public IReadOnlyList<FocusDef> FocusList => _focusDefs;
+
+    public int FocusIndexOf(ContentId id) => _focusIndex.TryGetValue(id, out int i) ? i : -1;
 
     public IReadOnlyList<AffairDef> AffairList => _affairDefs;
 
@@ -116,6 +126,12 @@ public sealed partial class CampaignWorld
         _doctrineDefs = _content.Doctrines.ToArray();
         _edictDefs = _content.Edicts.ToArray();
         _affairDefs = _content.Affairs.ToArray();
+        _focusDefs = _content.Focuses.ToArray();
+        for (int i = 0; i < _focusDefs.Length; i++)
+        {
+            _focusIndex[_focusDefs[i].Id] = i;
+        }
+
         for (int i = 0; i < _buildingDefs.Length; i++)
         {
             _buildingIndex[_buildingDefs[i].Id] = i;
@@ -187,6 +203,7 @@ public sealed partial class CampaignWorld
             }
         }
 
+        sum += FocusStat(region, stat, terrain, seat);
         if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost))
         {
             sum += FactionStat(owner, stat, terrain, seat);
@@ -215,6 +232,7 @@ public sealed partial class CampaignWorld
 
                 List<int> buildings = _regionRealm[r].Buildings;
                 bool seat = CapitalOf(faction) == r;
+                sum += FocusStat(r, stat, _regionData[r].Terrain, seat);
                 for (int i = 0; i < buildings.Count; i++)
                 {
                     IReadOnlyList<RealmModifier> effects = _buildingDefs[buildings[i]].Effects;
@@ -226,6 +244,27 @@ public sealed partial class CampaignWorld
                         }
                     }
                 }
+            }
+        }
+
+        return sum;
+    }
+
+    private int FocusStat(int region, RealmStat stat, Terrain terrain, bool seat)
+    {
+        int focus = _regionRealm[region].Focus;
+        if (focus < 0 || _regions[region].Owner < 0)
+        {
+            return 0;
+        }
+
+        int sum = 0;
+        IReadOnlyList<RealmModifier> effects = _focusDefs[focus].Effects;
+        for (int k = 0; k < effects.Count; k++)
+        {
+            if (Applies(effects[k], stat, terrain, seat))
+            {
+                sum += effects[k].Value;
             }
         }
 
@@ -830,6 +869,57 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BuildingHurried, command.Region, -1, -1, f, Value: realm.Project, Amount: price));
     }
 
+    /// <summary>Why the court cannot set this focus (-1 to clear it) in the region now, or null when it can.</summary>
+    public string? FocusObstacle(int faction, int region, int focus)
+    {
+        if (!ValidFaction(faction) || region < 0 || region >= _regions.Length || _regions[region].Owner != faction || _regionData[region].IsSea)
+        {
+            return "held";
+        }
+
+        RegionRealm realm = _regionRealm[region];
+        if (focus < -1 || focus >= _focusDefs.Length || focus == realm.Focus)
+        {
+            return "same";
+        }
+
+        if (Day - realm.FocusDay < FocusTurnDays)
+        {
+            return "turning";
+        }
+
+        if (focus >= 0 && _focusDefs[focus].Doctrine is { } doctrine && !HoldsDoctrine(faction, doctrine))
+        {
+            return "doctrine";
+        }
+
+        return null;
+    }
+
+    /// <summary>Days until the region may change its focus again.</summary>
+    public int FocusWait(int region) => Math.Max(0, FocusTurnDays - (Day - _regionRealm[region].FocusDay));
+
+    private bool HoldsDoctrine(int faction, ContentId doctrine)
+    {
+        int d = DoctrineIndexOf(doctrine);
+        return d >= 0 && _factionRealm[faction].Known[d];
+    }
+
+    private void SetFocus(SetFocusCommand command)
+    {
+        int f = command.PlayerId;
+        int focus = command.Focus is { } id ? FocusIndexOf(id) : -1;
+        if ((command.Focus is not null && focus < 0) || FocusObstacle(f, command.Region, focus) is not null)
+        {
+            return;
+        }
+
+        RegionRealm realm = _regionRealm[command.Region];
+        realm.Focus = focus;
+        realm.FocusDay = Day;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FocusSet, command.Region, -1, -1, f, Value: focus));
+    }
+
     private void Research(ResearchCommand command)
     {
         int f = command.PlayerId;
@@ -1127,6 +1217,8 @@ public sealed partial class CampaignWorld
         RegionRealm realm = _regionRealm[r];
         int previous = _regions[r].Owner;
         _pendingAffairs.RemoveAll(a => a.Region == r);
+        realm.Focus = -1;
+        realm.FocusDay = Day;
         if (_defecting)
         {
             // A region that goes over of its own will keeps what it built; only the work in hand is dropped.
@@ -1713,6 +1805,8 @@ public sealed partial class CampaignWorld
             hasher.Add(realm.ProjectPaid);
             hasher.Add(realm.ConqueredDay);
             hasher.Add(realm.RebelDay);
+            hasher.Add(realm.Focus);
+            hasher.Add(realm.FocusDay);
         }
 
         hasher.Add(_factionRealm.Length);
@@ -1832,6 +1926,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(realm.ProjectPaid);
             writer.WriteInt32(realm.ConqueredDay);
             writer.WriteInt32(realm.RebelDay);
+            writer.WriteString(realm.Focus >= 0 ? _focusDefs[realm.Focus].Id.Value : string.Empty);
+            writer.WriteInt32(realm.FocusDay);
         }
 
         writer.WriteInt32(_factionRealm.Length);
@@ -1925,6 +2021,9 @@ public sealed partial class CampaignWorld
             realm.ProjectPaid = reader.ReadInt32();
             realm.ConqueredDay = reader.ReadInt32();
             realm.RebelDay = reader.ReadInt32();
+            string focus = reader.ReadString();
+            realm.Focus = focus.Length == 0 ? -1 : Lookup(_focusIndex, focus);
+            realm.FocusDay = reader.ReadInt32();
         }
 
         int factions = reader.ReadInt32();

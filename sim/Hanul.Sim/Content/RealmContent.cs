@@ -159,6 +159,21 @@ public sealed record EdictDef
     public IReadOnlyList<RealmModifier> Effects { get; init; } = Array.Empty<RealmModifier>();
 }
 
+/// <summary>What a court tells one region to put first (fields, markets, levies, schools, walls): its effects hold in that region only.</summary>
+public sealed record FocusDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    /// <summary>Doctrine the court must hold before it can set this focus.</summary>
+    public ContentId? Doctrine { get; init; }
+
+    public IReadOnlyList<RealmModifier> Effects { get; init; } = Array.Empty<RealmModifier>();
+}
+
 /// <summary>Whether an affair comes to a court as a whole or to one of its regions.</summary>
 public enum AffairScope
 {

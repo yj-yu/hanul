@@ -1,0 +1,25 @@
+{
+  "id": "core:focus/levy",
+  "names": {
+    "ko": "징병",
+    "en": "Levy"
+  },
+  "description": {
+    "ko": "집집마다 장정을 내게 한다. 원성이 높고 일손이 준다.",
+    "en": "Every house sends a man; grumbling rises and hands grow few."
+  },
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 50
+    },
+    {
+      "stat": "order",
+      "value": -6
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    }
+  ]
+}
