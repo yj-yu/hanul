@@ -231,7 +231,21 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
+    /// <summary>Screenshot tooling: the page name may end in ":row" to pick a row.</summary>
     public void Show(string page)
+    {
+        int row = 0;
+        if (page.IndexOf(':') is var colon and > 0)
+        {
+            row = int.Parse(page[(colon + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+            page = page[..colon];
+        }
+
+        ShowPage(page);
+        Move(row);
+    }
+
+    private void ShowPage(string page)
     {
         _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, "intrigue" => Page.Intrigue, _ => Page.Court };
         _selected = 0;
@@ -368,7 +382,7 @@ public partial class CourtPanel : Panel
         _footer!.Text = _page switch
         {
             Page.Court when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab) · C/Esc 닫기",
-            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Treasury => "E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기",
             Page.House => "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters when f < 0 => "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기",
@@ -438,6 +452,9 @@ public partial class CourtPanel : Panel
                 return true;
             case Key.Pagedown:
                 Move(VisibleRows);
+                return true;
+            case Key.Q:
+                PinBlood(world);
                 return true;
             default:
                 break;
@@ -1622,6 +1639,7 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(IntrigueText.Faction(faction.Kind));
         }
 
+
         if (person.Post == CharacterPost.Drifter && f >= 0 && !RoadView)
         {
             text.Append(" · 등용 값 ").Append(CampaignWorld.RecruitCost(person)).Append(" / 가망 ").Append(world.RecruitChance(f, person)).Append('%');
@@ -1644,6 +1662,7 @@ public partial class CourtPanel : Panel
             text.Append(" · 지님: ").Append(string.Join(", ", gear));
         }
 
+        AppendBlood(text, world, person);
         text.Append('\n').Append(Hint(person));
         if (person.Deeds.Count > 0)
         {

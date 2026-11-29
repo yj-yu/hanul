@@ -846,6 +846,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.MarriageRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}의 청혼을 거절했다",
             CampaignEventKind.Birth => $"{when} {where}에서 {PeopleText.Subject(PersonName(e.CharacterB))} {PeopleText.Object(PersonName(e.CharacterA))} 낳았다",
             CampaignEventKind.ComingOfAge => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 성년이 되어 궁정에 들었다",
+            CampaignEventKind.TwinsBorn => $"{when} {PeopleText.Subject(PersonName(e.People))} 쌍둥이 {PersonName(e.CharacterA)}·{PeopleText.Object(PersonName(e.CharacterB))} 낳았다",
+            CampaignEventKind.BloodTraitBorn => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PeopleText.Object(BloodText.Name(World, e.Value))} 타고 태어났다",
             CampaignEventKind.CharacterDied => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 세상을 떠났다",
             CampaignEventKind.CharacterFell => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PeopleText.Object(ArmyName(e.ArmyA))} 이끌다 전사했다",
             CampaignEventKind.CharacterCaptured => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 사로잡았다",
