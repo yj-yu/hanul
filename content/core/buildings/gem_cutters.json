@@ -1,0 +1,20 @@
+{
+  "id": "core:building/gem_cutters",
+  "names": {
+    "ko": "보석 세공소",
+    "en": "Gem Cutters"
+  },
+  "description": {
+    "ko": "원석을 깎아 빛을 낸다.",
+    "en": "Cuts the rough stone until it shines."
+  },
+  "cost": 180,
+  "days": 12,
+  "good": "core:good/gems",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 30
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/dueok_fireisles_fire_forges",
+  "names": {
+    "ko": "불의 대장간",
+    "en": "Fire Forges"
+  },
+  "description": {
+    "ko": "화산의 불로 쇠를 벼린다.",
+    "en": "Iron forged in the volcano's fire."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/dueok_fireisles",
+  "requires": [
+    "core:doctrine/dueok_fireisles_ash_walls",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "recruits",
+      "value": 10
+    }
+  ]
+}

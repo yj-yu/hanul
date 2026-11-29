@@ -1,0 +1,47 @@
+{
+  "id": "core:affair/drought",
+  "names": {
+    "ko": "가뭄",
+    "en": "Drought"
+  },
+  "description": {
+    "ko": "비가 오지 않는다. 우물이 마른다.",
+    "en": "No rain comes; the wells run dry."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 6,
+    "seasons": [
+      "summer",
+      "spring"
+    ],
+    "terrain": [
+      "desert",
+      "steppe",
+      "plain"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "견딘다",
+        "en": "Endure it"
+      },
+      "effect": {
+        "food": -40,
+        "order": -6
+      }
+    },
+    {
+      "names": {
+        "ko": "관의 곳간을 연다",
+        "en": "Open the court's granaries"
+      },
+      "effect": {
+        "silver": -50,
+        "order": 4
+      },
+      "ai": 2
+    }
+  ]
+}

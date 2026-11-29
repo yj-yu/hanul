@@ -1,0 +1,20 @@
+{
+  "id": "core:building/gold_mine",
+  "names": {
+    "ko": "금광",
+    "en": "Gold Mine"
+  },
+  "description": {
+    "ko": "산을 파고 금을 캔다.",
+    "en": "Digs gold from the mountain."
+  },
+  "cost": 220,
+  "days": 14,
+  "good": "core:good/gold",
+  "effects": [
+    {
+      "stat": "silver",
+      "value": 6
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:building/star_observatory",
+  "names": {
+    "ko": "별의 천문대",
+    "en": "Star Observatory"
+  },
+  "description": {
+    "ko": "모래 위에 세운 별의 탑. 하늘의 값을 잰다.",
+    "en": "A tower of stars on the sand that measures the price of the sky."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/karamsar",
+  "doctrine": "core:doctrine/karamsar_star_map",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 8
+    },
+    {
+      "stat": "income",
+      "value": 10
+    }
+  ]
+}

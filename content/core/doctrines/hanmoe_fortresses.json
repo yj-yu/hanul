@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/hanmoe_fortresses",
+  "names": {
+    "ko": "산성 방어",
+    "en": "Mountain Defence"
+  },
+  "description": {
+    "ko": "골짜기마다 산성, 봉우리마다 봉수.",
+    "en": "A fortress in every valley, a beacon on every peak."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/hanmoe",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "hills"
+    },
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "mountain"
+    }
+  ]
+}

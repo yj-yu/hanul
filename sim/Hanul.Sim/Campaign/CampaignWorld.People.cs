@@ -58,10 +58,15 @@ public sealed partial class CampaignWorld
     public Character? RulerOf(int faction) =>
         faction >= 0 && faction < _factions.Length ? CharacterById(_factions[faction].Ruler) : null;
 
-    /// <summary>The region a person is in: with the army they lead, or where they stand; -1 only for a general whose army is gone.</summary>
+    /// <summary>The region a person is in: with the army they lead, beside the hero they ride with, or where they stand; -1 only for a general whose army is gone.</summary>
     public int LocationOf(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
+        if (person.Follows >= 0 && CharacterById(person.Follows) is { IsAlive: true, Follows: < 0 } leader)
+        {
+            return LocationOf(leader);
+        }
+
         if (person.Army >= 0)
         {
             Army? army = ArmyById(person.Army);
@@ -193,8 +198,8 @@ public sealed partial class CampaignWorld
 
     /// <summary>
     /// Battle numbers for the general of an army: the culture's archetype scaled by the person's valour (70 is the
-    /// archetype itself, each point one percent of hp and attack) and steadied by their command. An army nobody leads
-    /// fights with the plain archetype.
+    /// archetype itself, each point one percent of hp and attack) and steadied by their command, then raised by the
+    /// gear they wear and the companions riding with them. An army nobody leads fights with the plain archetype.
     /// </summary>
     public GeneralStats GeneralStatsFor(Army army)
     {
@@ -209,9 +214,10 @@ public sealed partial class CampaignWorld
         int valour = EffectiveAbility(general, Ability.Valour);
         int command = EffectiveAbility(general, Ability.Command);
         (int gearHp, int gearAttack, int gearDefense, int gearSpeed) = GearBonus(general, stats);
-        int hp = stats.Hp * (30 + valour) / 100 + gearHp;
-        int attack = stats.Attack * (30 + valour) / 100 + gearAttack;
-        int defense = stats.Defense + (command - 50) / 10 + gearDefense;
+        (int companyHp, int companyAttack, int companyDefense) = CompanionBonus(general);
+        int hp = (stats.Hp * (30 + valour) / 100 + gearHp) * (100 + companyHp) / 100;
+        int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100;
+        int defense = stats.Defense + (command - 50) / 10 + gearDefense + companyDefense;
         Fix64 speed = stats.Speed * Fix64.FromFraction(Math.Max(40, 100 + gearSpeed), 100);
         return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense), Speed = speed };
     }
@@ -221,7 +227,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>The posts of grown people outside every court.</summary>
     private static bool RoadPost(CharacterPost post) =>
-        post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief;
+        post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Companion;
 
     private bool ValidFaction(int faction) => faction >= 0 && faction < _factions.Length;
 
@@ -683,6 +689,7 @@ public sealed partial class CampaignWorld
     {
         _fiefHolders ??= new int[_regions.Length];
         IndexFiefs(_fiefHolders);
+        ClearRealmIncome();
         for (int r = 0; r < _regions.Length; r++)
         {
             int owner = _regions[r].Owner;
@@ -691,12 +698,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int income = _regionData[r].Food / 10;
-            Character? governor = GovernorOf(r);
-            if (governor is not null)
-            {
-                income += governor.Governance / 10;
-            }
+            int income = RegionIncome(r);
+            NoteRealmIncome(owner, income);
 
             int share = 0;
             Character? holder = _fiefHolders![r] >= 0 ? _people[_fiefHolders[r]] : null;
@@ -778,6 +781,8 @@ public sealed partial class CampaignWorld
         int where = LocationOf(person);
         person.DeathDay = day;
         Unseat(person);
+        person.Follows = -1;
+        ReleaseCompanions(person, where, CompanionParting.LeaderLost);
         DropMissions(person, blame: false);
         InheritFief(person);
         PassHeadship(person);
@@ -1158,11 +1163,13 @@ public sealed partial class CampaignWorld
         if (ga is not null && ga.IsAlive)
         {
             ga.Battles++;
+            CompanionsFought(ga);
         }
 
         if (gb is not null && gb.IsAlive)
         {
             gb.Battles++;
+            CompanionsFought(gb);
         }
 
         if (winner is null || loser is null)
@@ -1209,6 +1216,17 @@ public sealed partial class CampaignWorld
         }
 
         BattleScars(gw, gl, region);
+
+        if (gw is not null && gw.IsAlive)
+        {
+            CompanionsAfterVictory(gw, region);
+        }
+
+        if (gl is not null && gl.IsAlive)
+        {
+            // The company meets its fate before the general does, so a taken general leaves only the survivors on the road.
+            CompanionsAfterDefeat(gl, !loser.IsAlive, SideOf(winner), loser.Id, region);
+        }
 
         if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
         {
@@ -1265,6 +1283,8 @@ public sealed partial class CampaignWorld
         bool wasRuler = person.Post == CharacterPost.Ruler;
         int faction = person.Faction;
         Unseat(person);
+        person.Follows = -1;
+        ReleaseCompanions(person, region, CompanionParting.LeaderLost);
         DropMissions(person, blame: false);
         person.Post = CharacterPost.Prisoner;
         person.HeldBy = captor;
@@ -1320,6 +1340,7 @@ public sealed partial class CampaignWorld
     /// <summary>The governor of a region that changes hands is taken three times in ten; otherwise they flee to the seat, or to the road if their faction holds nothing.</summary>
     private void OnRegionCaptured(int region, int captor)
     {
+        RealmRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);
@@ -1548,11 +1569,12 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (other.Faction != f && IsHero(other.Id))
+        if (IsHero(a.Id) || IsHero(b.Id))
         {
-            // A hero on the road or in another court marries by their own choice, not a court's envoys.
-            other.LastApproach = Day;
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, LocationOf(other), -1, -1, f, other == b ? a.Id : b.Id, other.Id));
+            // A played hero, on the road or sworn to this very court, marries by their own choice, not a court's envoys.
+            Character hero = IsHero(b.Id) ? b : a;
+            hero.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, Math.Max(0, LocationOf(hero)), -1, -1, f, hero == b ? a.Id : b.Id, hero.Id));
             return;
         }
 
@@ -1638,7 +1660,8 @@ public sealed partial class CampaignWorld
             return "self";
         }
 
-        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner || other.Post is CharacterPost.Child or CharacterPost.Prisoner)
+        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner || other.Post is CharacterPost.Child or CharacterPost.Prisoner
+            || (other.Post == CharacterPost.Companion && other.Follows != hero.Id))
         {
             return "post";
         }
@@ -1763,7 +1786,11 @@ public sealed partial class CampaignWorld
         other.Silver += command.Gift;
         int oldFaction = other.Faction;
         Marry(hero, other);
-        if (hero.Faction >= 0 && other.Faction != hero.Faction)
+        if (other.Post == CharacterPost.Companion)
+        {
+            // A companion wed stays a companion: the road is their home together.
+        }
+        else if (hero.Faction >= 0 && other.Faction != hero.Faction)
         {
             Unseat(other);
             ResetService(other, FiefLoss.Left);
@@ -1968,6 +1995,7 @@ public sealed partial class CampaignWorld
             hasher.Add(person.DeathDay);
             hasher.Add(person.LastApproach);
             hasher.Add(person.House);
+            hasher.Add(person.Follows);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 hasher.Add(person.Get((Ability)a));
@@ -2034,6 +2062,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(person.DeathDay);
             writer.WriteInt32(person.LastApproach);
             writer.WriteInt32(person.House);
+            writer.WriteInt32(person.Follows);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 writer.WriteInt32(person.Get((Ability)a));
@@ -2107,6 +2136,7 @@ public sealed partial class CampaignWorld
                 DeathDay = reader.ReadInt32(),
                 LastApproach = reader.ReadInt32(),
                 House = reader.ReadInt32(),
+                Follows = reader.ReadInt32(),
             };
             for (int a = 0; a < Character.AbilityCount; a++)
             {

@@ -1,0 +1,25 @@
+{
+  "id": "core:doctrine/seorihol_ice_oaths",
+  "names": {
+    "ko": "얼음 맹세",
+    "en": "Ice Oaths"
+  },
+  "description": {
+    "ko": "오로라 아래 맹세는 녹지 않는다.",
+    "en": "An oath sworn under the aurora does not thaw."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/seorihol",
+  "requires": [
+    "core:doctrine/seorihol_longship_levy",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    }
+  ]
+}

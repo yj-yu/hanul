@@ -1,0 +1,28 @@
+{
+  "id": "core:building/thousand_pillars",
+  "names": {
+    "ko": "천 기둥 사원",
+    "en": "Temple of a Thousand Pillars"
+  },
+  "description": {
+    "ko": "기둥마다 다른 신이 새겨진 사원. 바퀴는 여기서 돈다.",
+    "en": "Every pillar carved with a different god; here the wheel turns."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/mahadipa",
+  "doctrine": "core:doctrine/mahadipa_awakening",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 10
+    },
+    {
+      "stat": "growth",
+      "value": 2
+    }
+  ]
+}

@@ -80,6 +80,25 @@ public enum CharacterPost : byte
 
     /// <summary>Leads an outlaw band: a name on the bounty boards, outside every court until one pardons them.</summary>
     Chief,
+
+    /// <summary>Rides with a hero (<see cref="Character.Follows"/>): shares their road, their battles and their purse, and serves no court.</summary>
+    Companion,
+}
+
+/// <summary>Why a companion and the hero they rode with parted.</summary>
+public enum CompanionParting : byte
+{
+    /// <summary>The hero sent them away.</summary>
+    Dismissed,
+
+    /// <summary>Days without pay wore their goodwill out.</summary>
+    Unpaid,
+
+    /// <summary>The hero died or was taken, and the company broke up where it stood.</summary>
+    LeaderLost,
+
+    /// <summary>A wanderer's feet, or a grudge against the hero, took them elsewhere.</summary>
+    Restless,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
@@ -214,6 +233,9 @@ public sealed class Character
 
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
+
+    /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
+    public int Follows { get; set; } = -1;
 
     /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
     public int Stress { get; set; }

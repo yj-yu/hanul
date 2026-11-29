@@ -1,0 +1,28 @@
+{
+  "id": "core:building/windhorn_altar",
+  "names": {
+    "ko": "바람뿔 제단",
+    "en": "Windhorn Altar"
+  },
+  "description": {
+    "ko": "초원 언덕 위 거대한 뿔. 바람이 불면 온 초원이 운다.",
+    "en": "A giant horn on a steppe hill; when the wind blows the whole steppe sings."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/hornwind",
+  "doctrine": "core:doctrine/hornwind_great_gallop",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:building/stud_farm",
+  "names": {
+    "ko": "목장",
+    "en": "Stud Farm"
+  },
+  "description": {
+    "ko": "말을 길러 기병과 역마를 낸다.",
+    "en": "Breeds horses for riders and couriers."
+  },
+  "cost": 140,
+  "days": 10,
+  "good": "core:good/horses",
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20
+    },
+    {
+      "stat": "food",
+      "value": 10
+    }
+  ]
+}

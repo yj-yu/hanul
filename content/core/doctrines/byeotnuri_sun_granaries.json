@@ -1,0 +1,28 @@
+{
+  "id": "core:doctrine/byeotnuri_sun_granaries",
+  "names": {
+    "ko": "햇볕 곳간",
+    "en": "Sun Granaries"
+  },
+  "description": {
+    "ko": "볕이 드는 곳에 곳간이 선다.",
+    "en": "Where the sun falls, a granary rises."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/byeotnuri",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 20
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

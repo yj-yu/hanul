@@ -1,0 +1,18 @@
+{
+  "id": "core:edict/festival",
+  "names": {
+    "ko": "축제령",
+    "en": "Festival"
+  },
+  "description": {
+    "ko": "나라가 잔치를 연다.",
+    "en": "The realm throws a feast."
+  },
+  "upkeep": 8,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 12
+    }
+  ]
+}

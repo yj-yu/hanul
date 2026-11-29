@@ -1,0 +1,25 @@
+{
+  "id": "core:doctrine/solbaram_greatwood_green_council",
+  "names": {
+    "ko": "푸른 회의",
+    "en": "The Green Council"
+  },
+  "description": {
+    "ko": "가장 오래된 나무 아래에서 회의가 열린다.",
+    "en": "The council meets under the oldest tree."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/solbaram_greatwood",
+  "requires": [
+    "core:doctrine/solbaram_greatwood_root_paths",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    }
+  ]
+}

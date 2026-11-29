@@ -40,6 +40,12 @@ public sealed partial class CampaignWorld
     /// <summary>Map units a fleet sails a day, whatever the soldiers aboard would march.</summary>
     private static readonly Fix64 SailUnitsPerDay = Fix64.FromInt(150);
 
+    /// <summary>Chance in a hundred, each hour, that two hostile fleets under way in the same sea find each other.</summary>
+    public const int InterceptChance = 35;
+
+    /// <summary>Chance in a hundred, each hour, that a fleet keeping station catches a hostile fleet in its sea.</summary>
+    public const int StationInterceptChance = 60;
+
     private bool[] _sea = Array.Empty<bool>();
     private int[] _landRegions = Array.Empty<int>();
     private int[][] _regionGoods = Array.Empty<int[]>();
@@ -221,6 +227,186 @@ public sealed partial class CampaignWorld
     /// people have been or seen; only a court's army puts to sea, from a harbour, into a lane open today (once at sea,
     /// a fleet sails on whatever the season).
     /// </summary>
+    /// <summary>
+    /// A fleet keeping station: an army at rest afloat on a sea region. It catches hostile fleets crossing its sea more
+    /// often, shuts that sea to the trade of courts at war with it, and is victualled from an own harbour on its shore.
+    /// </summary>
+    public bool OnStation(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        return army.IsAlive && army.AtSea && army.State == ArmyState.Idle && army.Node >= 0 && _sea[army.Node];
+    }
+
+    /// <summary>The sea region an army afloat is in (the nearer end of its lane, or the sea end of a harbour lane), or -1 ashore.</summary>
+    public int SeaZone(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if (!_anySea || !army.AtSea || !army.IsAlive)
+        {
+            return -1;
+        }
+
+        int region = RegionOf(army);
+        if (_sea[region])
+        {
+            return region;
+        }
+
+        if (army.Node < 0)
+        {
+            int other = region == army.EdgeFrom ? army.EdgeTo : army.EdgeFrom;
+            if (other >= 0 && _sea[other])
+            {
+                return other;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>True when a fleet of a court at war with <paramref name="faction"/> keeps station on <paramref name="sea"/>.</summary>
+    public bool Blockaded(int faction, int sea)
+    {
+        if (!_anySea || sea < 0 || !_sea[sea])
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.Node == sea && army.Faction >= 0 && army.Faction != faction && OnStation(army) && AtWar(army.Faction, faction))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The lowest-index harbour of the army's own court on the shore of the sea it keeps station on, or -1.</summary>
+    public int SupplyPort(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if (!OnStation(army) || army.Faction < 0)
+        {
+            return -1;
+        }
+
+        int best = -1;
+        int[] links = _links[army.Node];
+        for (int k = 0; k < links.Length; k++)
+        {
+            int r = links[k];
+            if (!_sea[r] && _regionData[r].Port && _regions[r].Owner == army.Faction && (best < 0 || r < best))
+            {
+                best = r;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Silver a fleet costs to raise.</summary>
+    public const int FleetCost = 360;
+
+    /// <summary>Marines of each of the two kinds (the culture's infantry and archers) a new fleet carries.</summary>
+    public const int FleetMarines = 40;
+
+    /// <summary>The own harbour a fleet raised on <paramref name="sea"/> would put out from (the lowest index), or -1.</summary>
+    public int FleetHarbour(int faction, int sea)
+    {
+        if (!_anySea || !ValidFaction(faction) || sea < 0 || sea >= _regions.Length || !_sea[sea])
+        {
+            return -1;
+        }
+
+        int[] links = _links[sea];
+        int best = -1;
+        for (int k = 0; k < links.Length; k++)
+        {
+            int r = links[k];
+            if (!_sea[r] && _regionData[r].Port && _regions[r].Owner == faction && (best < 0 || r < best))
+            {
+                best = r;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>True when the court can raise a fleet on the sea now: an own harbour on it, the sea known and open, the silver and the ships in hand.</summary>
+    public bool CanRaiseFleet(int faction, int sea) =>
+        FleetHarbour(faction, sea) >= 0 && Knows(faction, sea) && SeaOpen(sea)
+        && _factions[faction].Silver >= FleetCost && _factions[faction].Ships >= (2 * FleetMarines + MenPerShip - 1) / MenPerShip;
+
+    private void RaiseFleet(RaiseFleetCommand command)
+    {
+        int faction = command.PlayerId;
+        if (!TryGetRegionIndex(command.Region, out int sea) || !CanRaiseFleet(faction, sea))
+        {
+            return;
+        }
+
+        ContentId culture = _factions[faction].Culture;
+        IReadOnlyList<UnitType> units = _content.UnitsOf(culture);
+        UnitType? marine = units.FirstOrDefault(u => u.Role == UnitRole.Infantry) ?? units.FirstOrDefault();
+        UnitType? archer = units.FirstOrDefault(u => u.Role == UnitRole.Archer) ?? marine;
+        if (marine is null || archer is null)
+        {
+            return;
+        }
+
+        var squads = new List<ArmySquad> { new(marine.Id, FleetMarines), new(archer.Id, FleetMarines) };
+        var fleet = new Army(_nextArmyId++, faction, culture, squads)
+        {
+            Node = sea,
+            EdgeFrom = sea,
+            Food = Fix64.FromInt(MaxFoodDays),
+            Morale = StartingMorale,
+        };
+        fleet.Ships = ShipsNeeded(fleet);
+        _factions[faction].Ships -= fleet.Ships;
+        _factions[faction].Silver -= FleetCost;
+        _armies.Add(fleet);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FleetRaised, sea, fleet.Id, -1, faction, Amount: fleet.Ships));
+    }
+
+    /// <summary>Hourly: hostile fleets in the same sea may find each other; a fleet keeping station is the better lookout.</summary>
+    private void SeaIntercepts()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army a = _armies[i];
+            int zone = SeaZone(a);
+            if (zone < 0 || !CanFight(a))
+            {
+                continue;
+            }
+
+            for (int j = i + 1; j < _armies.Count; j++)
+            {
+                Army b = _armies[j];
+                if (SeaZone(b) != zone || !CanFight(b) || !Hostile(a, b))
+                {
+                    continue;
+                }
+
+                int chance = OnStation(a) || OnStation(b) ? StationInterceptChance : InterceptChance;
+                if (Random.NextInt(100) >= chance)
+                {
+                    continue;
+                }
+
+                NavalBattle(a, b, zone);
+                if (!CanFight(a))
+                {
+                    break;
+                }
+            }
+        }
+    }
+
     public bool CanEnter(Army army, int from, int to)
     {
         ArgumentNullException.ThrowIfNull(army);
@@ -648,6 +834,25 @@ public sealed partial class CampaignWorld
             }
         }
 
+        // A fleet on station shuts its sea to every court at war with its own.
+        var blockaded = new bool[factions, _regions.Length];
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.Faction < 0 || !OnStation(army))
+            {
+                continue;
+            }
+
+            for (int f = 0; f < factions; f++)
+            {
+                if (f != army.Faction && AtWar(army.Faction, f))
+                {
+                    blockaded[f, army.Node] = true;
+                }
+            }
+        }
+
         var reached = new bool[_regions.Length];
         var queue = new Queue<int>();
         for (int f = 0; f < factions; f++)
@@ -667,7 +872,7 @@ public sealed partial class CampaignWorld
                 for (int k = 0; k < links.Length; k++)
                 {
                     int s = links[k];
-                    if (_sea[s] && !reached[s] && Knows(f, s) && SeaOpen(s))
+                    if (_sea[s] && !reached[s] && Knows(f, s) && SeaOpen(s) && !blockaded[f, s])
                     {
                         reached[s] = true;
                         queue.Enqueue(s);
@@ -684,7 +889,7 @@ public sealed partial class CampaignWorld
                     int next = links[k];
                     if (_sea[next])
                     {
-                        if (!reached[next] && Knows(f, next) && SeaOpen(next))
+                        if (!reached[next] && Knows(f, next) && SeaOpen(next) && !blockaded[f, next])
                         {
                             reached[next] = true;
                             queue.Enqueue(next);

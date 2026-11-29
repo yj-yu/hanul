@@ -1,0 +1,28 @@
+{
+  "id": "core:building/smithy",
+  "names": {
+    "ko": "대장간",
+    "en": "Smithy"
+  },
+  "description": {
+    "ko": "쇠를 두드려 창끝과 보습을 만든다.",
+    "en": "Hammers iron into spearheads and ploughshares."
+  },
+  "cost": 140,
+  "days": 8,
+  "good": "core:good/iron",
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 15
+    },
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ]
+}

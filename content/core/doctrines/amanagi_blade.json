@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/amanagi_blade",
+  "names": {
+    "ko": "검의 길",
+    "en": "Way of the Blade"
+  },
+  "description": {
+    "ko": "칼은 뽑기 전에 이미 이겨 있어야 한다.",
+    "en": "The blade must have won before it is drawn."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/amanagi",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 3
+    }
+  ]
+}

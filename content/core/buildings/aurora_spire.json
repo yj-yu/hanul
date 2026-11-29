@@ -1,0 +1,28 @@
+{
+  "id": "core:building/aurora_spire",
+  "names": {
+    "ko": "오로라 맹세탑",
+    "en": "Aurora Oath-Spire"
+  },
+  "description": {
+    "ko": "피오르 끝 얼음벼랑 위에 모든 맹세를 새긴 탑을 올린다.",
+    "en": "Atop the ice cliff at the fjord's end rises a spire carved with every oath."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/seorihol",
+  "doctrine": "core:doctrine/seorihol_aurora_compact",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "recruits",
+      "value": 15
+    }
+  ]
+}

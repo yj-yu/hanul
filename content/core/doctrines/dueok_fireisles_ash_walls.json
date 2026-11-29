@@ -1,0 +1,28 @@
+{
+  "id": "core:doctrine/dueok_fireisles_ash_walls",
+  "names": {
+    "ko": "잿빛 성벽",
+    "en": "Ash Walls"
+  },
+  "description": {
+    "ko": "식은 용암은 어느 돌보다 단단하다.",
+    "en": "Cooled lava is harder than any stone."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/dueok_fireisles",
+  "requires": [
+    "core:doctrine/fortification"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

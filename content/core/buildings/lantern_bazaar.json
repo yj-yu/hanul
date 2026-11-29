@@ -1,0 +1,28 @@
+{
+  "id": "core:building/lantern_bazaar",
+  "names": {
+    "ko": "천등 장터",
+    "en": "Market of a Thousand Lanterns"
+  },
+  "description": {
+    "ko": "꺼지지 않는 등불 천 개가 걸린 장터. 대륙의 상인이 모두 모인다.",
+    "en": "A market hung with a thousand undying lanterns, where every merchant of the continent gathers."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/yeoubi_markets",
+  "doctrine": "core:doctrine/yeoubi_markets_thousand_lanterns",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 20
+    },
+    {
+      "stat": "order",
+      "value": 6
+    }
+  ]
+}

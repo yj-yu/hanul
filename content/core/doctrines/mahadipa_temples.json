@@ -1,0 +1,25 @@
+{
+  "id": "core:doctrine/mahadipa_temples",
+  "names": {
+    "ko": "사원 후원",
+    "en": "Temple Patronage"
+  },
+  "description": {
+    "ko": "천 신의 사원에 땅을 바친다.",
+    "en": "Land given to the temples of a thousand gods."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/mahadipa",
+  "requires": [
+    "core:doctrine/mahadipa_waters",
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 6
+    }
+  ]
+}

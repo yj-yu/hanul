@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/knighting",
+  "names": {
+    "ko": "기사 서임",
+    "en": "Knighting"
+  },
+  "description": {
+    "ko": "공 있는 자에게 박차를 준다.",
+    "en": "Spurs for those who earned them."
+  },
+  "upkeep": 5,
+  "culture": "core:culture/eldmark",
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 20
+    }
+  ]
+}

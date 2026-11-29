@@ -1,0 +1,22 @@
+{
+  "id": "core:edict/levy",
+  "names": {
+    "ko": "징병령",
+    "en": "Levy"
+  },
+  "description": {
+    "ko": "장정을 더 불러 모은다. 백성은 싫어한다.",
+    "en": "Calls up more men; the people do not like it."
+  },
+  "upkeep": 3,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 50
+    },
+    {
+      "stat": "order",
+      "value": -8
+    }
+  ]
+}

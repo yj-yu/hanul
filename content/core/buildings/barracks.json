@@ -1,0 +1,20 @@
+{
+  "id": "core:building/barracks",
+  "names": {
+    "ko": "병영",
+    "en": "Barracks"
+  },
+  "description": {
+    "ko": "장정을 모아 창 잡는 법부터 가르친다.",
+    "en": "Gathers young men and teaches them to hold a spear."
+  },
+  "cost": 140,
+  "days": 8,
+  "upkeep": 1,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 30
+    }
+  ]
+}

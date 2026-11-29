@@ -11,6 +11,9 @@ public enum CourtEventSubject : byte
 
     /// <summary>Any grown member, the ruler included.</summary>
     Anyone,
+
+    /// <summary>Someone of the road outside every court: a hero on their own, a captain or an outlaw chief. The other person is a companion or a fellow traveller.</summary>
+    Road,
 }
 
 /// <summary>What choosing an option does.</summary>

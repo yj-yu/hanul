@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/eldmark_oath_orders",
+  "names": {
+    "ko": "맹약 기사단",
+    "en": "Orders of the Oath"
+  },
+  "description": {
+    "ko": "등불의 기사들이 길과 성을 맡는다.",
+    "en": "Knights of the lantern take charge of roads and walls."
+  },
+  "branch": "war",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/eldmark",
+  "requires": [
+    "core:doctrine/codified_law"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "walls",
+      "value": 1,
+      "seat": true
+    }
+  ]
+}

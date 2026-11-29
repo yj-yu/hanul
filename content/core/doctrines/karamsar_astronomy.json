@@ -1,0 +1,25 @@
+{
+  "id": "core:doctrine/karamsar_astronomy",
+  "names": {
+    "ko": "천문학",
+    "en": "Astronomy"
+  },
+  "description": {
+    "ko": "별의 움직임으로 시간과 값을 잰다.",
+    "en": "Time and price measured by the stars."
+  },
+  "branch": "learning",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/karamsar",
+  "requires": [
+    "core:doctrine/karamsar_caravan_law",
+    "core:doctrine/state_schools"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 4
+    }
+  ]
+}

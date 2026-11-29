@@ -243,6 +243,9 @@ public enum CampaignEventKind
     /// <summary>War, a lost harbour or a shut lane cut the faction's trade with faction Value.</summary>
     TradeCut,
 
+    /// <summary>The court (Faction) raised a fleet, ArmyA, afloat on the sea region off one of its harbours.</summary>
+    FleetRaised,
+
     BattleOpened,
     BattleResolved,
     RegionCaptured,
@@ -485,6 +488,50 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA answered a court event with option Value (Amount the event's index).</summary>
     CourtEventChosen,
+    /// <summary>A court began raising a building (Value) in the region; Amount is the silver paid.</summary>
+    BuildingStarted,
+
+    /// <summary>A building (Value) stands finished in the region.</summary>
+    BuildingCompleted,
+
+    /// <summary>The region grew to development level Value.</summary>
+    RegionDeveloped,
+
+    /// <summary>The court learned the doctrine Value.</summary>
+    DoctrineLearned,
+
+    /// <summary>The court proclaimed the edict Value.</summary>
+    EdictEnacted,
+
+    /// <summary>The court revoked the edict Value.</summary>
+    EdictRevoked,
+
+    /// <summary>The court could not pay for the edict Value and it lapsed.</summary>
+    EdictLapsed,
+
+    /// <summary>The court set its tax to the level Value.</summary>
+    TaxChanged,
+
+    /// <summary>The affair Value came before the court; Amount is the pending affair's id.</summary>
+    AffairRaised,
+
+    /// <summary>The court answered the affair Value; Amount is the option, plus 100 when the answer went wrong.</summary>
+    AffairAnswered,
+
+    /// <summary>Rebels rose in the region (ArmyA is their band, Amount its men).</summary>
+    RebelsRose,
+
+    /// <summary>The region threw off the court Value and went over to Faction, the court of its own people.</summary>
+    RegionDefected,
+
+    /// <summary>Faction won the campaign; Value is the <see cref="VictoryKind"/>.</summary>
+    VictoryWon,
+
+    /// <summary>The court could not pay its soldiers (Amount is the silver short); morale falls and men walk home until it can.</summary>
+    WagesUnpaid,
+
+    /// <summary>The court raised a new army (ArmyA) of Amount men in the region.</summary>
+    ArmyRaised,
 
     /// <summary>CharacterA took to the hills at the region as chief of the outlaw band ArmyA, Amount men strong.</summary>
     TurnedOutlaw,
@@ -492,6 +539,8 @@ public enum CampaignEventKind
     /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
     Pardoned,
 
+    /// <summary>The court paid Amount silver to finish the building Value in the region by the next day.</summary>
+    BuildingHurried,
     /// <summary>CharacterA took a lasting wound (Value, a <see cref="People.Scar"/>) in the battle at the region.</summary>
     Scarred,
 
@@ -506,6 +555,15 @@ public enum CampaignEventKind
 
     /// <summary>Faction called off its tournament at the region; its treasury or its ruler failed it.</summary>
     TournamentCancelled,
+
+    /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
+    CompanionJoined,
+
+    /// <summary>CharacterA would not ride with the hero CharacterB.</summary>
+    CompanionRefused,
+
+    /// <summary>CharacterA left the company of the hero CharacterB at the region (Value a <see cref="CompanionParting"/>).</summary>
+    CompanionLeft,
 }
 
 /// <summary>Why a band's contract ended.</summary>

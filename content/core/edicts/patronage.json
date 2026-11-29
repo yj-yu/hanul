@@ -1,0 +1,18 @@
+{
+  "id": "core:edict/patronage",
+  "names": {
+    "ko": "학문 진흥령",
+    "en": "Patronage of Learning"
+  },
+  "description": {
+    "ko": "선비에게 녹을 주고 책을 사들인다.",
+    "en": "Stipends for scholars and books for the realm."
+  },
+  "upkeep": 6,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    }
+  ]
+}

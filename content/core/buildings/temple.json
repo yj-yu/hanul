@@ -1,0 +1,26 @@
+{
+  "id": "core:building/temple",
+  "names": {
+    "ko": "큰 절",
+    "en": "Great Temple"
+  },
+  "description": {
+    "ko": "향이 끊이지 않는 큰 절. 장이 서고 사람이 모인다.",
+    "en": "A great temple where incense never ends; markets and people gather."
+  },
+  "cost": 240,
+  "days": 16,
+  "upkeep": 1,
+  "upgrades": "core:building/shrine",
+  "development": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 12
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

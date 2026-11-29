@@ -1,0 +1,34 @@
+{
+  "id": "core:doctrine/jargai_steppe_ways",
+  "names": {
+    "ko": "초원의 길",
+    "en": "Ways of the Steppe"
+  },
+  "description": {
+    "ko": "말과 양을 따라 움직이는 나라.",
+    "en": "A realm that moves with its horses and flocks."
+  },
+  "branch": "war",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/jargai",
+  "requires": [
+    "core:doctrine/jargai_gathering",
+    "core:doctrine/conscription"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 15
+    },
+    {
+      "stat": "recruits",
+      "value": 20,
+      "terrain": "steppe"
+    },
+    {
+      "stat": "recruits",
+      "value": 10
+    }
+  ]
+}

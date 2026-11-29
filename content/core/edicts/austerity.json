@@ -1,0 +1,26 @@
+{
+  "id": "core:edict/austerity",
+  "names": {
+    "ko": "근검령",
+    "en": "Austerity"
+  },
+  "description": {
+    "ko": "궁의 씀씀이를 줄이고 잔치를 금한다.",
+    "en": "The palace spends less and feasts are forbidden."
+  },
+  "upkeep": 0,
+  "effects": [
+    {
+      "stat": "silver",
+      "value": 8
+    },
+    {
+      "stat": "order",
+      "value": -6
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    }
+  ]
+}

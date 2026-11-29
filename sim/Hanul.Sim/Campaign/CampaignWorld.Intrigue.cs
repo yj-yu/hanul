@@ -2120,7 +2120,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        IReadOnlyList<CourtEventDef> defs = CourtEventDefs;
+        IReadOnlyList<CourtEventDef> defs = CourtOnlyEventDefs;
         if (defs.Count == 0)
         {
             return;
@@ -2167,6 +2167,7 @@ public sealed partial class CampaignWorld
             {
                 CourtEventSubject.Ruler => person.Id == ruler.Id,
                 CourtEventSubject.Courtier => Eligible(person, f),
+                CourtEventSubject.Road => false,
                 _ => person.Id == ruler.Id || Eligible(person, f),
             };
             if (fits && person.IsAlive && person.Stress >= def.MinStress && (!def.Married || person.Spouse >= 0) && HasAnyTrait(person, def.RequiresTraits) && !Awaiting(person.Id))

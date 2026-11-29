@@ -1,0 +1,28 @@
+{
+  "id": "core:building/frost_throne",
+  "names": {
+    "ko": "서리거인의 왕좌",
+    "en": "Frost Giant Throne"
+  },
+  "description": {
+    "ko": "빙하를 깎아 만든 왕좌. 그 앞에서 모든 부족이 무릎을 꿇는다.",
+    "en": "A throne hewn from the glacier, before which every clan kneels."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/barga_clans",
+  "doctrine": "core:doctrine/barga_clans_frost_sagas",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 20
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

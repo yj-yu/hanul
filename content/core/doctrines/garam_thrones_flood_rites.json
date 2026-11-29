@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/garam_thrones_flood_rites",
+  "names": {
+    "ko": "범람의 의례",
+    "en": "Rites of the Flood"
+  },
+  "description": {
+    "ko": "물이 차오르는 날을 셈하는 자가 왕이다. 범람의 신전을 세울 수 있다.",
+    "en": "Who reckons the day of the flood is king; the Flood Temple may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/garam_thrones",
+  "requires": [
+    "core:doctrine/garam_thrones_twin_thrones",
+    "core:doctrine/natural_philosophy"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "food",
+      "value": 10
+    }
+  ]
+}

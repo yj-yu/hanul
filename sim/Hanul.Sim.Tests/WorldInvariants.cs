@@ -14,6 +14,7 @@ internal static class WorldInvariants
     public static void Check(CampaignWorld world, int day)
     {
         CheckSea(world);
+        CheckRealm(world);
         Assert.True(world.TournamentHost < 0 || (world.TournamentHost < world.Factions.Count && world.TournamentDay >= 0), "a tournament is announced by nobody or for no day");
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
@@ -31,6 +32,7 @@ internal static class WorldInvariants
             AssertChronicle(person);
             if (!person.IsAlive)
             {
+                Assert.True(person.Follows < 0, $"the late {person.Name} still rides with someone");
                 Assert.True(person.Army < 0 && person.Governs < 0 && person.Spouse < 0, $"the late {person.Name} still holds a post or a spouse");
                 Assert.True(person.Fief < 0, $"the late {person.Name} still holds a fief");
                 Assert.Null(world.MissionOf(person.Id));
@@ -106,9 +108,24 @@ internal static class WorldInvariants
                     Assert.True(gang.IsAlive && gang.Outlaw, $"chief {person.Name} leads something other than outlaws");
                     Assert.Equal(person.Id, gang.General);
                     break;
+                case CharacterPost.Companion:
+                    Assert.True(person.Faction < 0 && person.HeldBy < 0 && person.Governs < 0 && person.Fief < 0 && person.Army < 0, $"companion {person.Name} keeps ties to a court or leads men");
+                    Assert.True(person.IsAdultAt(day, world.DaysPerYear), $"companion {person.Name} is a child");
+                    Assert.True(person.Follows >= 0 && person.Follows < people.Count, $"companion {person.Name} follows nobody");
+                    Character leader = people[person.Follows];
+                    Assert.True(leader.IsAlive && world.IsHero(leader.Id), $"companion {person.Name} follows {leader.Name}, who is dead or no hero");
+                    Assert.True(leader.Post is not (CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Companion), $"companion {person.Name} follows a {leader.Post}");
+                    Assert.Equal(world.LocationOf(leader), world.LocationOf(person));
+                    Assert.True(world.CompanionCount(leader.Id) <= CampaignWorld.MaxCompanions, $"{leader.Name} rides with too many companions");
+                    break;
                 default:
                     Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
                     break;
+            }
+
+            if (person.Post != CharacterPost.Companion)
+            {
+                Assert.True(person.Follows < 0, $"{person.Name} follows someone without being a companion");
             }
 
             if (person.Post is CharacterPost.Child)
@@ -116,7 +133,7 @@ internal static class WorldInvariants
                 // Children of the road have no court; the rest belong to one that exists.
                 Assert.True(person.Faction < world.Factions.Count, $"child {person.Name} belongs to a court that does not exist");
             }
-            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
+            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Companion))
             {
                 Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
             }
@@ -437,5 +454,80 @@ internal static class WorldInvariants
                 Assert.True(army.Ships == 0, $"army {army.Id} carries {army.Ships} ships ashore");
             }
         }
+    }
+
+    /// <summary>Realm management agrees with the map: levels in range, works only in held land, doctrines learned in order, affairs before the court that holds their region.</summary>
+    private static void CheckRealm(CampaignWorld world)
+    {
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            RegionRealm realm = world.RealmOf(r);
+            Assert.InRange(realm.Development, 1, CampaignWorld.MaxDevelopment);
+            Assert.InRange(realm.Order, 0, CampaignWorld.MaxOrder);
+            Assert.True(realm.Growth >= 0, $"{world.RegionData(r).Id} has negative growth");
+            Assert.Equal(realm.Buildings.Count, realm.Buildings.Distinct().Count());
+            int wonders = 0;
+            foreach (int b in realm.Buildings)
+            {
+                wonders += world.BuildingList[b].Wonder ? 1 : 0;
+                if (world.BuildingList[b].Upgrades is { } from)
+                {
+                    Assert.DoesNotContain(world.BuildingIndexOf(from), realm.Buildings);
+                }
+            }
+
+            Assert.True(wonders <= 1, $"{world.RegionData(r).Id} holds two great works");
+            if (realm.Project >= 0)
+            {
+                Assert.True(world.Regions[r].Owner >= 0, $"work goes on in unheld {world.RegionData(r).Id}");
+                Assert.True(realm.ProjectDays > 0);
+            }
+        }
+
+        for (int b = 0; b < world.BuildingList.Count; b++)
+        {
+            if (world.BuildingList[b].Wonder)
+            {
+                int standing = 0;
+                for (int r = 0; r < world.RegionCount; r++)
+                {
+                    standing += world.RealmOf(r).Buildings.Contains(b) || world.RealmOf(r).Project == b ? 1 : 0;
+                }
+
+                Assert.True(standing <= 1, $"great work {world.BuildingList[b].Id} stands twice");
+            }
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            FactionRealm realm = world.RealmOfFaction(f);
+            Assert.True(realm.Learning >= 0);
+            Assert.True(world.Factions[f].Silver >= 0, $"{world.Factions[f].Names.En} owes silver");
+            var seen = new HashSet<ContentId>();
+            foreach (int d in realm.Doctrines)
+            {
+                DoctrineDef def = world.DoctrineList[d];
+                Assert.True(realm.Known[d]);
+                Assert.True(def.Culture is null || def.Culture == world.Factions[f].Culture, $"{world.Factions[f].Names.En} learned a foreign doctrine");
+                foreach (ContentId need in def.Requires)
+                {
+                    Assert.Contains(need, seen);
+                }
+
+                seen.Add(def.Id);
+            }
+
+            Assert.Equal(realm.Doctrines.Count, realm.Known.Count(k => k));
+            Assert.True(realm.Edicts.Count <= world.EdictSlotsOf(f), $"{world.Factions[f].Names.En} keeps more edicts than it has slots");
+            Assert.Equal(realm.Edicts.Count, realm.Edicts.Distinct().Count());
+        }
+
+        foreach (PendingAffair affair in world.PendingAffairs)
+        {
+            Assert.Equal(affair.Faction, world.Regions[affair.Region].Owner);
+            Assert.True(affair.DueDay >= world.Day);
+        }
+
+        Assert.Equal(world.Victor < 0, world.VictoryKind == VictoryKind.None);
     }
 }

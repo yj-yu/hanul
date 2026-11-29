@@ -1,0 +1,31 @@
+{
+  "id": "core:doctrine/seorihol_aurora_compact",
+  "names": {
+    "ko": "오로라 대맹약",
+    "en": "The Aurora Compact"
+  },
+  "description": {
+    "ko": "모든 홀이 한 맹세 아래 선다. 오로라 맹세탑을 세울 수 있다.",
+    "en": "Every hall stands under one oath; the Aurora Oath-Spire may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/seorihol",
+  "requires": [
+    "core:doctrine/seorihol_ice_oaths",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "coast"
+    }
+  ]
+}
