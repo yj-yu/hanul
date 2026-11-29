@@ -29,6 +29,8 @@ public partial class EncounterDialog : Panel
     private Label? _footer;
     private readonly List<Label> _options = new();
     private Tween? _tween;
+    private Control? _face;
+    private int _faceOf = -1;
 
     /// <summary>Raised when the card closes, so the map may run on.</summary>
     public event Action? Closed;
@@ -233,6 +235,30 @@ public partial class EncounterDialog : Panel
         Watch(run);
     }
 
+    /// <summary>The face of the one the hero meets beside the scene text, or none when the scene has nobody.</summary>
+    private void ShowFace(CampaignWorld world, int other)
+    {
+        if (other == _faceOf && (_face is not null || other < 0))
+        {
+            return;
+        }
+
+        _face?.QueueFree();
+        _face = null;
+        _faceOf = other;
+        Texture2D? picture = FaceArt.Of(world, other);
+        float textWidth = DialogWidth - 28;
+        if (picture is not null && world.CharacterById(other) is { } person)
+        {
+            Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
+            _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));
+            AddChild(_face);
+            textWidth -= 78;
+        }
+
+        _text!.Size = new Vector2(textWidth, _text.Size.Y);
+    }
+
     private void Refresh()
     {
         if (_run is null || _run.Hero is not { } hero)
@@ -257,6 +283,7 @@ public partial class EncounterDialog : Panel
         _title!.Text = def.Names.Local();
         string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()} · " : string.Empty;
         _where!.Text = Loc.F("{0}{1} · {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
+        ShowFace(world, active.Other);
         string said = LatestFresh(world, hero);
         _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
         for (int i = 0; i < _options.Count; i++)

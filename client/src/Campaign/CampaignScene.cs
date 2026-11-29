@@ -2354,7 +2354,8 @@ public partial class CampaignScene : Node2D
             _portraitShown = true;
             ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
             Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
-            _hudView!.Portrait(PortraitArt.General(culture, 64), accent);
+            Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
+            _hudView!.Portrait(FaceArt.Of(World, face) ?? (Texture2D?)PortraitArt.General(culture, 64), accent);
         }
 
         int owned = 0;

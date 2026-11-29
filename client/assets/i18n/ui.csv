@@ -190,6 +190,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} ({1}, {2}세, {3}) ","{0} ({1}, age {2}, {3}) "
 {0} ({1}명 이상),{0} ({1}+ men)
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
+{0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
 {0} {1} {2} 내세워 {3}에 명분 전쟁을 일으켰다,{0} {1} pressed its claim on {2} and went to war with {3}
@@ -877,6 +878,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 누군가 이미 비웠다. 시간이 지나야 다시 찬다.,Someone emptied it already; it fills again in time.
 누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로],Then click the ground to send the chosen squads there · right-click cancels  [G: toward the mouse]
 눈,Snow
+눈동자,Eye colour
+눈매,Eyes
+눈썹,Brows
 눈앞의 일부터,deal with the matter at hand first
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
@@ -1006,6 +1010,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 맨손,bare hands
 맹약,Sworn
 "머리가 좋다: 서당과 관아의 일, 계략과 가르침에 유리하다.","Sharp-minded: good at school and office work, schemes and teaching."
+머리모양,Hair style
+머리색,Hair colour
 머물 곳,Lodging
 먹거리,Food
 먼저 궁정이나 포로 쪽에서 표적을 고른다,First pick a target on the Court or Prisoners page
@@ -1225,6 +1231,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "새 땅, {0} · {1}","A new land, {0} · {1}"
 새 판 짜기,New Game
 샘,Spring
+생김새,Look
 생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
@@ -1299,6 +1306,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수련장,Yard
+수염,Beard
 수입,Income
 수입{0}%,income{0}%
 수직 동기화 · {0},VSync · {0}
@@ -1401,6 +1409,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어림,too young
 언어,언어
 얻는 것,Gains
+얼굴형,Face shape
 얼마 전에 했다,done recently
 업적,Feats
 업적: {0},Feat: {0}
@@ -1452,6 +1461,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "요구를 받아들이면 국고의 절반을 나눠 주고 가문의 명망이 깎인다. 물리치면 들고일어나며, 지면 우두머리는 쫓겨나고 나머지의 약점을 쥔다.","Accepting hands out half the treasury and costs the house prestige. Rejecting makes them rise; if they lose, their leader is banished and you hold hooks on the rest."
 "요구를 받아들이면 군주가 물러나고 옹립된 이가 오른다. 물리치면 들고일어나며, 세력이 클수록 이길 공산이 크다.","Accepting means the ruler steps down and the claimant takes the throne. Rejecting makes them rise, and the stronger they are the likelier they win."
 용맹,Brave
+용모,Feature
 용병,Mercenaries
 용병단,Band
 용병대장,Mercenary captain
@@ -1587,6 +1597,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잃었다,lost
 임무,Errands
 임무판 · {0} · 주인 없는 땅에는 임무가 걸리지 않는다,Task board · {0} · no tasks are posted in unruled land
+입,Mouth
 입구에 섰다. 안쪽은 어둡다.,You stand at the entrance. It is dark inside.
 입조,Enter service
 입조했다,entered service
@@ -1619,6 +1630,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장수,General
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
 장수제 · 한 사람의 일생 (추천),Hero's life · one person's rise (recommended)
+장신구,Trinket
 장원,Manor
 장원 세우기,Found a manor
 장원이 없는 고을이다 · 내 고을 위에서 Shift+P 로 왕실 장원을 세운다,No manor here · Shift+P over your own region founds a crown manor
@@ -1658,6 +1670,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전투 {0}승 {1}패,Battles {0}W {1}L
 전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨,No saving in battle · the map autosaved before it
 절·사당,Temple
+점과 주근깨,Marks
 정,Go
 정 (정치),Governance
 정말 끝낼까? 다시 누르면 종료,Really quit? Press again to quit
@@ -1824,6 +1837,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 침입자 축출,Expulsion
 침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패.,Done when your army stands in the land with no invaders left. Failed if the land falls.
 켬,On
+코,Nose
 콘텐츠가 없다,No content loaded
 콘텐츠를 찾을 수 없습니다: {0},Content not found: {0}
 큰 세력을 좇는다,Drawn to great powers
@@ -1882,6 +1896,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
+피부색,Skin
 하나만 지을 수 있다,Only one allowed
 하는 방식,Mode
 하는 일,Used for

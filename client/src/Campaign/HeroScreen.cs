@@ -438,7 +438,7 @@ public sealed partial class HeroScreen : Panel
         Color trim = _run!.World.ServiceOf(hero) is var court && court >= 0
             ? new Color(_run.Content.GetCulture(_run.World.Factions[court].Culture).Palette.Base)
             : UiPalette.GoldLo;
-        _portrait = Widgets.Portrait(PortraitArt.General(hero.Culture, 64), 52, trim, new Vector2(LeftX, 28));
+        _portrait = Widgets.Portrait(FaceArt.Of(_run.World, hero) ?? (Texture2D?)PortraitArt.General(hero.Culture, 64), 52, trim, new Vector2(LeftX, 28));
         AddChild(_portrait);
     }
 

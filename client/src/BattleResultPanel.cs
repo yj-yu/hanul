@@ -16,7 +16,7 @@ public partial class BattleResultPanel : CanvasLayer
 {
     private const int Width = 456;
     private const int Height = 250;
-    private const int Portrait = 56;
+    private const int Portrait = 64;
     private const int SideWidth = 206;
 
     private Label? _banner;
@@ -132,7 +132,7 @@ public partial class BattleResultPanel : CanvasLayer
 
             Color accent = new Color(content.GetCulture(id).Palette.Accent1);
             float x = side == 0 ? 14 : Width - 14 - Portrait - 4;
-            Control frame = PortraitArt.Framed(PortraitArt.General(id, 64), Portrait, accent, new Vector2(x, 12));
+            Control frame = PortraitArt.Framed(FaceArt.BattleSide(side, id), Portrait, accent, new Vector2(x, 12));
             _panel!.AddChild(frame);
             _portraits.Add(frame);
             if (side == world.Winner)
