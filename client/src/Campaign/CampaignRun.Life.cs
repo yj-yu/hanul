@@ -1,0 +1,67 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>The town-life commands of a campaign run: activities, encounter answers, interactions, games of chance and ventures.</summary>
+public sealed partial class CampaignRun
+{
+    private int HeroPlayer => CampaignWorld.HeroPlayerId(HeroId);
+
+    public void DoActivity(ContentId activity)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DoActivityCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Activity = activity });
+        }
+    }
+
+    public void AnswerEncounter(int option)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AnswerEncounterCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Option = option });
+        }
+    }
+
+    public void Interact(int target, ContentId interaction)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new InteractCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Target = target, Interaction = interaction });
+        }
+    }
+
+    public void Gamble(GambleGame game, int stake, int pick, bool cheat)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new GambleCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Game = game, Stake = stake, Pick = pick, Cheat = cheat });
+        }
+    }
+
+    public void FoundVenture(ContentId venture)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FoundVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Venture = venture });
+        }
+    }
+
+    public void RaiseVenture(int ventureId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new RaiseVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = ventureId });
+        }
+    }
+
+    public void SellVenture(int ventureId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SellVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = ventureId });
+        }
+    }
+}
