@@ -2023,6 +2023,572 @@
      "..gggg..gggg.."
     ]
    }
+  ],
+  "adult_face": [
+   {
+    "name": "round",
+    "x": 4,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkk.....",
+     "...kkssssssssssssSSkk...",
+     "..kssssssssssssssssSSk..",
+     ".kssssssssssssssssssSSk.",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     ".kssssssssssssssssssSSk.",
+     ".ksSssssssssssssssssSSk.",
+     "..kSsssssssssssssssSSk..",
+     "...kSsssssssssssssSSk...",
+     "....kSsssssssssssSSk....",
+     ".....kkSsssssssSSkk.....",
+     ".......kkSSSSSSkk.......",
+     ".........kSSSSk.........",
+     ".........kSSSSk.........",
+     ".........kSSSSk.........",
+     "..........kkkk.........."
+    ]
+   },
+   {
+    "name": "oval",
+    "x": 5,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkk.....",
+     "...kkssssssssssSSkk...",
+     "..kssssssssssssssSSk..",
+     ".kssssssssssssssssSSk.",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     ".ksSssssssssssssssSSk.",
+     ".kSsssssssssssssssSSk.",
+     "..kSsssssssssssssSSk..",
+     "...kkSsssssssssSSkk...",
+     ".....kSsssssssSSk.....",
+     "......kkSSSSSSkk......",
+     "........kSSSSk........",
+     "........kSSSSk........",
+     "........kSSSSk........",
+     ".........kkkk........."
+    ]
+   },
+   {
+    "name": "square",
+    "x": 5,
+    "y": 7,
+    "rows": [
+     "....kkkkkkkkkkkkkk....",
+     "..kkssssssssssssSSkk..",
+     ".kssssssssssssssssSSk.",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "ksSssssssssssssssssSSk",
+     "kSsssssssssssssssssSSk",
+     ".kSsssssssssssssssSSk.",
+     "..kSsssssssssssssSSk..",
+     "...kSsssssssssssSSk...",
+     "....kkSSSSSSSSSSkk....",
+     "......kkkSSSSkkk......",
+     "........kSSSSk........",
+     "........kSSSSk........",
+     ".........kkkk........."
+    ]
+   },
+   {
+    "name": "heart",
+    "x": 5,
+    "y": 7,
+    "rows": [
+     "....kkkkkkkkkkkkkk....",
+     "..kkssssssssssssSSkk..",
+     ".kssssssssssssssssSSk.",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     ".kssssssssssssssssSSk.",
+     "..ksSssssssssssssSSk..",
+     "...kSsssssssssssSSk...",
+     "....kSsssssssssSSk....",
+     ".....kSsssssssSSk.....",
+     "......kSsssssSSk......",
+     ".......kkSSSSkk.......",
+     "........kSSSSk........",
+     "........kSSSSk........",
+     "........kSSSSk........",
+     ".........kkkk........."
+    ]
+   },
+   {
+    "name": "long",
+    "x": 6,
+    "y": 7,
+    "rows": [
+     "....kkkkkkkkkkkk....",
+     "..kkssssssssssSSkk..",
+     ".kssssssssssssssSSk.",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "ksSssssssssssssssSSk",
+     ".kSsssssssssssssSSk.",
+     "..kSsssssssssssSSk..",
+     "...kSsssssssssSSk...",
+     "....kSsssssssSSk....",
+     ".....kkSSSSSSkk.....",
+     ".......kSSSSk.......",
+     ".......kSSSSk.......",
+     ".......kSSSSk.......",
+     "........kkkk........"
+    ]
+   },
+   {
+    "name": "broad",
+    "x": 3,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkkkk.....",
+     "...kkssssssssssssssSSkk...",
+     "..kssssssssssssssssssSSk..",
+     ".kssssssssssssssssssssSSk.",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     ".ksSssssssssssssssssssSSk.",
+     ".kSsssssssssssssssssssSSk.",
+     "..kSsssssssssssssssssSSk..",
+     "...kSsssssssssssssssSSk...",
+     "....kkSsssssssssssSSkk....",
+     "......kkSSSSSSSSSSkk......",
+     "........kkkSSSSkkk........",
+     "..........kSSSSk..........",
+     "..........kSSSSk..........",
+     "...........kkkk..........."
+    ]
+   }
+  ],
+  "adult_ears": [
+   {
+    "name": "human",
+    "x": 3,
+    "y": 14,
+    "rows": [
+     ".kk....................kk.",
+     "kss....................ssk",
+     "kSs....................sSk",
+     "kss....................ssk",
+     ".kk....................kk."
+    ]
+   },
+   {
+    "name": "pointed",
+    "x": 1,
+    "y": 10,
+    "rows": [
+     "k............................k",
+     "sk..........................ks",
+     "ssk........................kss",
+     "kssk......................kssk",
+     ".kSss....................ssSk.",
+     ".ksss....................sssk.",
+     "..kss....................ssk..",
+     "...kk....................kk..."
+    ]
+   },
+   {
+    "name": "fin",
+    "x": 2,
+    "y": 12,
+    "rows": [
+     "kk........................kk",
+     "vvk......................kvv",
+     "kvvs....................svvk",
+     "vvSs....................sSvv",
+     "kvss....................ssvk",
+     ".kks....................skk."
+    ]
+   },
+   {
+    "name": "small",
+    "x": 4,
+    "y": 14,
+    "rows": [
+     ".k....................k.",
+     "ks....................sk",
+     "kS....................Sk",
+     ".k....................k."
+    ]
+   },
+   {
+    "name": "none",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   }
+  ],
+  "adult_eyes": [
+   {
+    "name": "round",
+    "x": 8,
+    "y": 13,
+    "rows": [
+     ".lll........lll.",
+     "lWwEl......lEwWl",
+     ".WeE........EeW."
+    ]
+   },
+   {
+    "name": "bright",
+    "x": 8,
+    "y": 13,
+    "rows": [
+     "lllll......lllll",
+     "lWwEW......WEwWl",
+     ".WeE........EeW."
+    ]
+   },
+   {
+    "name": "gentle",
+    "x": 8,
+    "y": 14,
+    "rows": [
+     ".llll......llll.",
+     "lWwE........EwWl",
+     "l.eE........Ee.l"
+    ]
+   },
+   {
+    "name": "sharp",
+    "x": 8,
+    "y": 13,
+    "rows": [
+     "l..............l",
+     ".llll......llll.",
+     ".WwEl......lEwW.",
+     "..eE........Ee.."
+    ]
+   },
+   {
+    "name": "narrow",
+    "x": 8,
+    "y": 15,
+    "rows": [
+     "lllll......lllll",
+     ".WeE........EeW."
+    ]
+   },
+   {
+    "name": "sleepy",
+    "x": 8,
+    "y": 14,
+    "rows": [
+     "lllll......lllll",
+     ".WeE........EeW."
+    ]
+   },
+   {
+    "name": "wide",
+    "x": 8,
+    "y": 13,
+    "rows": [
+     ".lll........lll.",
+     "lWwEl......lEwWl",
+     "lWeEl......lEeWl",
+     ".lll........lll."
+    ]
+   },
+   {
+    "name": "almond",
+    "x": 8,
+    "y": 14,
+    "rows": [
+     ".llll......llll.",
+     "lWwEl......lEwWl",
+     "..eE........Ee.."
+    ]
+   },
+   {
+    "name": "dot",
+    "x": 9,
+    "y": 14,
+    "rows": [
+     "lll........lll",
+     ".wE........Ew.",
+     ".EE........EE."
+    ]
+   },
+   {
+    "name": "smiling",
+    "x": 8,
+    "y": 15,
+    "rows": [
+     ".lll........lll.",
+     "l...l......l...l"
+    ]
+   }
+  ],
+  "adult_brows": [
+   {
+    "name": "thin",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     ".jjj........jjj.",
+     "j..............j"
+    ]
+   },
+   {
+    "name": "thick",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     "jjjj........jjjj",
+     ".jjjj......jjjj."
+    ]
+   },
+   {
+    "name": "angled",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     "jjj..........jjj",
+     "...jj......jj..."
+    ]
+   },
+   {
+    "name": "soft",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     "...jj......jj...",
+     "jjj..........jjj"
+    ]
+   },
+   {
+    "name": "short",
+    "x": 9,
+    "y": 11,
+    "rows": [
+     "jjj........jjj"
+    ]
+   },
+   {
+    "name": "bushy",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     "jjjjj......jjjjj",
+     "jjjj........jjjj"
+    ]
+   },
+   {
+    "name": "arched",
+    "x": 8,
+    "y": 11,
+    "rows": [
+     ".jjj........jjj.",
+     "j...j......j...j"
+    ]
+   }
+  ],
+  "adult_nose": [
+   {
+    "name": "dot",
+    "x": 16,
+    "y": 18,
+    "rows": [
+     "S.",
+     "SS"
+    ]
+   },
+   {
+    "name": "small",
+    "x": 16,
+    "y": 17,
+    "rows": [
+     "S.",
+     "S.",
+     "SS"
+    ]
+   },
+   {
+    "name": "line",
+    "x": 16,
+    "y": 15,
+    "rows": [
+     "S.",
+     "S.",
+     "S.",
+     "SS"
+    ]
+   },
+   {
+    "name": "button",
+    "x": 14,
+    "y": 18,
+    "rows": [
+     "..S.",
+     "S..S"
+    ]
+   },
+   {
+    "name": "hook",
+    "x": 16,
+    "y": 15,
+    "rows": [
+     "S.",
+     "S.",
+     ".S",
+     "SS"
+    ]
+   },
+   {
+    "name": "snout",
+    "x": 13,
+    "y": 17,
+    "rows": [
+     ".uuuu.",
+     "uuxxuu",
+     ".uuuu."
+    ]
+   },
+   {
+    "name": "slits",
+    "x": 14,
+    "y": 18,
+    "rows": [
+     "k..k"
+    ]
+   }
+  ],
+  "adult_mouth": [
+   {
+    "name": "smile",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "r..r",
+     ".rr."
+    ]
+   },
+   {
+    "name": "small",
+    "x": 15,
+    "y": 21,
+    "rows": [
+     "rr",
+     "pp"
+    ]
+   },
+   {
+    "name": "flat",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "rrrr"
+    ]
+   },
+   {
+    "name": "frown",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     ".rr.",
+     "r..r"
+    ]
+   },
+   {
+    "name": "open",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "rRRr",
+     ".rr."
+    ]
+   },
+   {
+    "name": "smirk",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "...r",
+     "rrr."
+    ]
+   },
+   {
+    "name": "cat",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "r..r",
+     ".rr."
+    ]
+   },
+   {
+    "name": "grin",
+    "x": 13,
+    "y": 21,
+    "rows": [
+     "rXXXXr",
+     ".rrrr."
+    ]
+   },
+   {
+    "name": "fangs",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "rrrr",
+     "X..X"
+    ]
+   },
+   {
+    "name": "pout",
+    "x": 15,
+    "y": 21,
+    "rows": [
+     "rr",
+     "pp"
+    ]
+   }
+  ],
+  "adult_scar": [
+   {
+    "name": "lashes",
+    "x": 7,
+    "y": 13,
+    "rows": [
+     "l................l",
+     "l................l"
+    ]
+   }
   ]
  },
  "colours": {

@@ -130,6 +130,10 @@ public sealed class FaceComposerTests
         Assert.Contains("face_scar", scarred.Scars);
         Assert.Equal("none", child.Beard);
         Assert.Equal(youth.Eyes, child.Eyes);
+        Assert.True(youth.Adult);
+        Assert.False(child.Adult);
+        Assert.NotNull(book.Part("adult_eyes", youth.Eyes));
+        Assert.NotEqual(FaceComposer.Compose(book, child), FaceComposer.Compose(book, child with { Adult = true }));
         Assert.NotEqual(FaceComposer.Compose(book, youth), FaceComposer.Compose(book, scarred));
     }
 }

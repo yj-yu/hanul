@@ -83,8 +83,13 @@ public sealed record FaceChoice
 
     public bool Glow { get; init; }
 
+    /// <summary>Drawn with the grown parts (adult_ layers) rather than a child's round ones.</summary>
+    public bool Adult { get; init; }
+
+    public bool Female { get; init; }
+
     public string Key => string.Join("|", Face, Ears, Eyes, Brows, Nose, Mouth, Hair, Beard, Mark, Trinket, Garb, Crown ?? "-",
-        string.Join(",", Features), string.Join(",", Scars), Skin, HairColour, EyeColour, OtherEye, SlitPupils, string.Join(",", Palette.Select(p => p.ToString())), Vein?.ToString() ?? "-", Glow);
+        string.Join(",", Features), string.Join(",", Scars), Skin, HairColour, EyeColour, OtherEye, SlitPupils, string.Join(",", Palette.Select(p => p.ToString())), Vein?.ToString() ?? "-", Glow, Adult, Female);
 }
 
 /// <summary>An opaque colour, mixed with whole numbers.</summary>
@@ -123,6 +128,9 @@ public static class FaceComposer
     private static readonly Rgb Black = new(24, 18, 26);
     private static readonly Rgb White = new(255, 255, 255);
     private static readonly Rgb Grey = new(200, 200, 206);
+
+    /// <summary>The age from which a person is drawn with the grown parts.</summary>
+    public const int AdultAge = 15;
 
     private static readonly string[] SkinFeatures = { "stone", "veins", "scales", "gills", "frost" };
 
@@ -289,6 +297,8 @@ public static class FaceComposer
             Palette = subject.Palette.Select(Rgb.Hex).ToArray(),
             Vein = style.Vein is { } vein ? Rgb.Hex(vein) : null,
             Glow = Shows("radiant") || Shows("dragon_blood"),
+            Adult = age >= AdultAge,
+            Female = !subject.Male,
         };
     }
 
@@ -328,7 +338,7 @@ public static class FaceComposer
                 'W' => new Rgb(244, 240, 234),
                 'w' => White,
                 'l' => new Rgb(36, 24, 34),
-                'r' => skin.Mix(new Rgb(176, 58, 72), 55),
+                'r' => skin.Mix(new Rgb(176, 58, 72), choice.Adult && !choice.Female ? 38 : 55),
                 'R' => new Rgb(92, 30, 44),
                 'X' => new Rgb(244, 240, 234),
                 'c' => pal[0],
@@ -361,7 +371,7 @@ public static class FaceComposer
                 return;
             }
 
-            FacePart? part = book.Part(layer, name);
+            FacePart? part = (choice.Adult ? book.Part("adult_" + layer, name) : null) ?? book.Part(layer, name);
             if (part is null)
             {
                 return;
@@ -414,6 +424,11 @@ public static class FaceComposer
         }
 
         Draw("eyes", choice.Eyes);
+        if (choice.Adult && choice.Female && choice.Eyes is not ("smiling" or "narrow"))
+        {
+            Draw("scar", "lashes");
+        }
+
         if (choice.Scars.Contains("sparkle") && choice.Eyes != "smiling")
         {
             Draw("scar", "sparkle");
