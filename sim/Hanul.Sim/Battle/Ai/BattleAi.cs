@@ -98,6 +98,12 @@ public sealed class BattleAi
                     continue;
                 }
 
+                if (RamOrder(world, squad, tick) is { } ram)
+                {
+                    commands.Add(ram);
+                    continue;
+                }
+
                 if (FlankOrder(world, squad, tick) is { } flank)
                 {
                     commands.Add(flank);
@@ -129,6 +135,70 @@ public sealed class BattleAi
         }
 
         return commands;
+    }
+
+    /// <summary>
+    /// At a town wall the besiegers send one squad against the gate while the rest go over the wall on ladders: war
+    /// beasts or giants if they have any, otherwise their strongest foot. It marches on a point just inside the gate,
+    /// so its front stops at the shut leaves and hacks at them. Returns null for every other squad, or once the gate is down.
+    /// </summary>
+    private SimCommand? RamOrder(BattleWorld world, Squad squad, int tick)
+    {
+        if (!world.IsSiege || _side != 0 || !world.GateStands || RamSquad(world) != squad.Id)
+        {
+            return null;
+        }
+
+        FixVec2 inside = world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
+        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == inside)
+        {
+            return null;
+        }
+
+        return new SquadOrderCommand
+        {
+            Tick = tick,
+            PlayerId = _playerId,
+            Sequence = _sequence++,
+            SquadId = squad.Id,
+            Order = SquadOrderKind.MoveTo,
+            TargetPosition = inside,
+        };
+    }
+
+    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad with the most men (lowest id on ties).</summary>
+    private int RamSquad(BattleWorld world)
+    {
+        int best = -1;
+        int bestScore = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != _side || squad.Alive == 0 || squad.State == SquadState.Routing)
+            {
+                continue;
+            }
+
+            UnitType unit = world.UnitTypeOf(squad);
+            if (unit.Stats.IsRanged)
+            {
+                continue;
+            }
+
+            bool ram = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
+            if ((unit.Traits & UnitTraits.Mounted) != 0 && !ram)
+            {
+                continue;
+            }
+
+            int score = squad.Alive + (ram ? 100000 : 0);
+            if (score > bestScore)
+            {
+                best = squad.Id;
+                bestScore = score;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>

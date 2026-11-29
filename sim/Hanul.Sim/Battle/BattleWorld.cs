@@ -190,6 +190,11 @@ public sealed class BattleWorld : SimWorld
     /// <summary>True when a point lies inside the town, behind the wall's inner face; never true without walls.</summary>
     public bool InsideWalls(FixVec2 position) => IsSiege && position.X.FloorToInt() >= _wallInnerX;
 
+    /// <summary>The middle of the gate (between its two leaves); the field's centre when there are no walls.</summary>
+    public FixVec2 GateCentre => IsSiege
+        ? new FixVec2(Fix64.FromInt(_wallInnerX - 1), Fix64.FromInt(_field.Size / 2))
+        : new FixVec2(Fix64.FromInt(_field.Size / 2), Fix64.FromInt(_field.Size / 2));
+
     /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
     public int GateHp => _gateHp;
 
@@ -1124,8 +1129,13 @@ public sealed class BattleWorld : SimWorld
                     if (leg.Raw > 0)
                     {
                         Fix64 step = Fix64.Min(speed, leg);
-                        squad.Anchor = ClampToField(squad.Anchor + heading * (step / leg));
+                        FixVec2 next = ClampToField(squad.Anchor + heading * (step / leg));
                         squad.Facing = heading.Angle();
+                        if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
+                        {
+                            // A shut gate stops the squad's line at its face; the men at the front hack at it.
+                            squad.Anchor = next;
+                        }
                     }
                 }
 

@@ -40,6 +40,8 @@ public partial class BattleScene : Node2D
     private List<GroundArt.Decoration>? _decor;
     private string _terrain = "plain";
     private BattleWeather _weather = BattleWeather.Clear;
+    private bool _siege;
+    private readonly BattleWalls _walls = new();
     private BattleWeatherFx? _sky;
     private double _nextLightning = 9;
     private Vector2? _lookAt;
@@ -150,6 +152,11 @@ public partial class BattleScene : Node2D
                 // Sky over a local skirmish: clear, rain, fog or snow. Campaign battles bring the season's draw.
                 _weather = Enum.Parse<BattleWeather>(arg["--weather=".Length..], ignoreCase: true);
             }
+            else if (arg == "--siege")
+            {
+                // A local skirmish at a town wall: the left side storms it, the right side holds it.
+                _siege = true;
+            }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
                 // Pre-selects squads by id for screenshots, e.g. --select=0,1 shows their routes.
@@ -229,7 +236,7 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술", 5));
+        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토", 5));
         _help.AddChild(Widgets.KeyHints("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형", 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
@@ -420,9 +427,10 @@ public partial class BattleScene : Node2D
             }
         }
 
+        _walls.Draw(this, World, _camera!);
         foreach (Squad squad in World.Squads)
         {
-            if (squad.Alive == 0)
+            if (squad.Alive == 0 || Unseen(squad))
             {
                 continue;
             }
@@ -446,6 +454,9 @@ public partial class BattleScene : Node2D
 
         DrawUnits(_session.TickFraction);
     }
+
+    /// <summary>True for an enemy squad lying hidden in the woods: the player sees nothing of it until it is spotted.</summary>
+    private bool Unseen(Squad squad) => squad.Hidden && LocalSide >= 0 && squad.Side != LocalSide;
 
     private static Color MoraleColor(float morale, SquadState state)
     {
@@ -538,12 +549,22 @@ public partial class BattleScene : Node2D
             {
                 ref readonly Soldier soldier = ref soldiers[index];
                 Squad squad = World.Squads[soldier.SquadId];
+                if (soldier.IsAlive && Unseen(squad))
+                {
+                    continue;
+                }
+
                 UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
                 ImageTexture? sheet = _sprites.ForUnit(unit.Id);
                 Vector2 p = _fx.SoldierAt(index, alpha).Round();
                 bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
                 int frame = SoldierFrame(in soldier, unit);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1, 1, 1, 0.8f) : Colors.White;
+                if (squad.Hidden && soldier.IsAlive)
+                {
+                    // Our own men lying in the woods: drawn faint, the way the enemy does not see them at all.
+                    tint = new Color(0.75f, 0.85f, 0.75f, 0.5f);
+                }
                 float flash = _fx.Flash(index);
                 if (flash > 0)
                 {
@@ -564,6 +585,17 @@ public partial class BattleScene : Node2D
                 if (generalFlash > 0)
                 {
                     generalTint = generalTint.Lerp(new Color(2.4f, 1.6f, 1.6f), generalFlash);
+                }
+
+                if (general.IsAlive && general.InDuel && index < general.DuelWith)
+                {
+                    // The ring the soldiers leave around two generals in single combat.
+                    Vector2 foe = _fx.GeneralAt(general.DuelWith, alpha).Round();
+                    Vector2 middle = ((p + foe) / 2f).Round();
+                    float radius = (p - foe).Length() / 2f + 14f;
+                    float beat = 0.55f + 0.25f * MathF.Sin((float)Time.GetTicksMsec() / 140f);
+                    DrawArc(middle, radius, 0, Mathf.Tau, 40, new Color(1f, 0.88f, 0.45f, beat), 2f);
+                    DrawArc(middle, radius + 4f, 0, Mathf.Tau, 40, new Color(1f, 0.88f, 0.45f, beat * 0.35f), 1f);
                 }
 
                 if (general.IsAlive)
@@ -750,6 +782,11 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Skill2;
         }
 
+        if (Input.IsKeyPressed(Key.T))
+        {
+            buttons |= GeneralButtons.Duel;
+        }
+
         return new GeneralInputCommand
         {
             Tick = 0,
@@ -909,7 +946,9 @@ public partial class BattleScene : Node2D
     private LocalBattleSession NewLocalSession()
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
-        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather);
+        BattleSetup setup = _siege
+            ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather)
+            : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
 
