@@ -189,3 +189,22 @@ public sealed record GrantFiefCommand : SimCommand
 
     public required int Region { get; init; }
 }
+
+/// <summary>
+/// A hero takes to the hills (player id the hero's): a drifter gathers an outlaw band where they stand, a captain turns
+/// the band they lead outlaw. Every court remembers it.
+/// </summary>
+public sealed record TurnOutlawCommand : SimCommand
+{
+}
+
+/// <summary>
+/// A hero asks for someone's hand themselves (player id the hero's), where the two stand, with a gift of silver that
+/// sweetens the answer and is paid only when it is yes. The spouse follows the hero into their court or onto the road.
+/// </summary>
+public sealed record HeroProposeCommand : SimCommand
+{
+    public required int SpouseId { get; init; }
+
+    public int Gift { get; init; }
+}

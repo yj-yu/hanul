@@ -13,9 +13,9 @@ public class ContentDatabaseTests
         ContentDatabase db = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
 
         Assert.Equal("core@1", db.Version);
-        Assert.Equal(7, db.Cultures.Count());
+        Assert.Equal(21, db.Cultures.Count());
         Assert.Equal(8, db.Peoples.Count());
-        Assert.Equal(44, db.Units.Count());
+        Assert.Equal(99, db.Units.Count());
         Assert.Equal(16, db.Peoples.Sum(p => db.UnitsOf(p.Id).Count));
 
         UnitType archer = db.GetUnit(ContentId.Parse("core:unit/hanmoe_archer"));

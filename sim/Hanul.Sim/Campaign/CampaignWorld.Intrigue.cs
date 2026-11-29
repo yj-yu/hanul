@@ -2276,7 +2276,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        bool allowed = HeroOf(command.PlayerId) == subject.Id || (command.PlayerId == pending.Court && !IsHero(subject.Id));
+        bool allowed = HeroOf(command.PlayerId) == subject.Id || (command.PlayerId == pending.Court && (!IsHero(subject.Id) || subject.Post == CharacterPost.Ruler));
         if (!allowed || !_content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def) || command.Option < 0 || command.Option >= def!.Options.Count)
         {
             return;

@@ -13,6 +13,7 @@ internal static class WorldInvariants
 {
     public static void Check(CampaignWorld world, int day)
     {
+        CheckSea(world);
         CheckRealm(world);
         IReadOnlyList<Character> people = world.People;
         var governors = new Dictionary<int, int>();
@@ -44,7 +45,7 @@ internal static class WorldInvariants
             {
                 Assert.True(person.Fief < world.RegionCount, $"{person.Name} holds a fief that is not on the map");
                 Assert.Equal(person.Faction, world.Regions[person.Fief].Owner);
-                Assert.True(person.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Child or CharacterPost.Ruler), $"{person.Name} holds a fief as {person.Post}");
+                Assert.True(person.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Child or CharacterPost.Ruler), $"{person.Name} holds a fief as {person.Post}");
                 Assert.False(fiefs.ContainsKey(person.Fief), $"two holders of region {person.Fief}");
                 fiefs[person.Fief] = person.Id;
                 Assert.Same(person, world.FiefHolderOf(person.Fief));
@@ -96,12 +97,25 @@ internal static class WorldInvariants
                     Assert.True(band.IsAlive && band.Free && !band.Outlaw, $"captain {person.Name} leads something other than a free band");
                     Assert.Equal(person.Id, band.General);
                     break;
+                case CharacterPost.Chief:
+                    Assert.True(person.Faction < 0 && person.HeldBy < 0 && person.Governs < 0 && person.Fief < 0, $"chief {person.Name} keeps ties to a court");
+                    Assert.True(person.IsAdultAt(day, world.DaysPerYear), $"chief {person.Name} is a child");
+                    Assert.True(person.Army >= 0, $"chief {person.Name} leads no band");
+                    Army gang = world.ArmyById(person.Army)!;
+                    Assert.True(gang.IsAlive && gang.Outlaw, $"chief {person.Name} leads something other than outlaws");
+                    Assert.Equal(person.Id, gang.General);
+                    break;
                 default:
                     Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
                     break;
             }
 
-            if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain))
+            if (person.Post is CharacterPost.Child)
+            {
+                // Children of the road have no court; the rest belong to one that exists.
+                Assert.True(person.Faction < world.Factions.Count, $"child {person.Name} belongs to a court that does not exist");
+            }
+            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
             {
                 Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
             }
@@ -204,7 +218,8 @@ internal static class WorldInvariants
             Assert.True(army.Employer < world.Factions.Count, $"army {army.Id} serves a court that does not exist");
             if (army.Outlaw)
             {
-                Assert.True(army.Faction < 0 && army.General < 0 && army.Employer < 0, $"outlaw band {army.Id} marches under a flag");
+                Assert.True(army.Faction < 0 && army.Employer < 0, $"outlaw band {army.Id} marches under a flag");
+                Assert.True(army.General < 0 || people[army.General].Post == CharacterPost.Chief, $"outlaw band {army.Id} is led by a {people[Math.Max(0, army.General)].Post}");
             }
 
             if (army.Employer >= 0)
@@ -385,6 +400,41 @@ internal static class WorldInvariants
         for (int d = 1; d < person.Deeds.Count; d++)
         {
             Assert.True(person.Deeds[d - 1].Day <= person.Deeds[d].Day, $"{person.Name}'s chronicle runs backwards");
+        }
+    }
+
+    /// <summary>Nobody holds the sea, ships are only afloat with the armies at sea, and no court owes ships.</summary>
+    private static void CheckSea(CampaignWorld world)
+    {
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.IsSea(r))
+            {
+                Assert.True(world.Regions[r].Owner < 0, $"someone holds the sea at {world.RegionData(r).Id}");
+            }
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Assert.True(world.Factions[f].Ships >= 0, $"{world.Factions[f].Names.En} owes ships");
+        }
+
+        foreach (Army army in world.Armies)
+        {
+            if (!army.IsAlive)
+            {
+                continue;
+            }
+
+            bool afloat = army.Node >= 0 ? world.IsSea(army.Node) : world.IsSea(army.EdgeFrom) || world.IsSea(army.EdgeTo);
+            if (afloat)
+            {
+                Assert.True(army.Ships > 0, $"army {army.Id} is at sea with no ships");
+            }
+            else
+            {
+                Assert.True(army.Ships == 0, $"army {army.Id} carries {army.Ships} ships ashore");
+            }
         }
     }
 

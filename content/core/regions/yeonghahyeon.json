@@ -8,11 +8,12 @@
     "ko": "창강 하류의 물고을. 홍수 때마다 둑이 터지지만 그 진흙이 가장 기름진 논을 만든다.",
     "en": "Water county on the lower Changgang whose dikes burst every flood, leaving behind the richest paddies in the empire."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "river",
   "position": {
-    "x": 280,
-    "y": 190
+    "x": 980,
+    "y": 590
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 90,
+  "goods": [
+    "core:good/books",
+    "core:good/silk"
+  ],
   "neighbours": [
     {
       "region": "core:region/chandrapura"

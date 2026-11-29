@@ -1,0 +1,52 @@
+{
+  "id": "core:region/holmfjord",
+  "names": {
+    "ko": "홀름피오르",
+    "en": "Holmfjord"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Frosthall Compact in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "hills",
+  "position": {
+    "x": 499,
+    "y": 290
+  },
+  "city": {
+    "names": {
+      "ko": "홀름피오르",
+      "en": "Holmfjord"
+    },
+    "walls": 1
+  },
+  "food": 59,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurobay"
+    },
+    {
+      "region": "core:region/aurofjord"
+    },
+    {
+      "region": "core:region/aurohall"
+    },
+    {
+      "region": "core:region/berness"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/runecliff"
+    },
+    {
+      "region": "core:region/skahaven"
+    }
+  ]
+}

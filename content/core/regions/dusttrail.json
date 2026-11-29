@@ -1,0 +1,44 @@
+{
+  "id": "core:region/dusttrail",
+  "names": {
+    "ko": "먼지길",
+    "en": "Dusttrail"
+  },
+  "description": {
+    "ko": "볕땅 뿔바람 부족연맹의 강가의 들. 비단·말이 난다.",
+    "en": "River meadows of the Hornwind Tribes in Byeotttang, the Sunlands, yielding silk and horses."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "river",
+  "position": {
+    "x": 463,
+    "y": 1159
+  },
+  "city": {
+    "names": {
+      "ko": "먼지길",
+      "en": "Dusttrail"
+    },
+    "walls": 1
+  },
+  "food": 100,
+  "goods": [
+    "core:good/silk",
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dustwaterhole"
+    },
+    {
+      "region": "core:region/korewaterhole"
+    },
+    {
+      "region": "core:region/redwaterhole"
+    },
+    {
+      "region": "core:region/windkraal"
+    }
+  ]
+}

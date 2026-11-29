@@ -8,11 +8,12 @@
     "ko": "한뫼 연합의 수도. 고개 위 산성에서 긴 길의 동쪽 끝과 매나루 포구를 내려다본다.",
     "en": "Capital of the Hanmoe Confederacy, a mountain fortress above the eastern end of the long road."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "mountain",
   "position": {
-    "x": 360,
-    "y": 130
+    "x": 1060,
+    "y": 530
   },
   "capital": true,
   "city": {
@@ -23,6 +24,10 @@
     "walls": 3
   },
   "food": 90,
+  "goods": [
+    "core:good/tea",
+    "core:good/horses"
+  ],
   "neighbours": [
     {
       "region": "core:region/beomgol"

@@ -1,0 +1,47 @@
+{
+  "id": "core:region/aurobay",
+  "names": {
+    "ko": "오로만",
+    "en": "Aurobay"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 모피·목재가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding furs and timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 534,
+    "y": 350
+  },
+  "city": {
+    "names": {
+      "ko": "오로만",
+      "en": "Aurobay"
+    },
+    "walls": 2
+  },
+  "food": 69,
+  "goods": [
+    "core:good/furs",
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/frostness"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/runecliff"
+    },
+    {
+      "region": "core:region/skahaven"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

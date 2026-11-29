@@ -8,11 +8,12 @@
     "ko": "태경 동쪽 운하 곁의 성곽 도시. 긴 길이 성문을 지나 북관으로 이어진다.",
     "en": "A walled canal city east of Taegyeong; the long road passes its gate on the way to Bukgwan."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 265,
-    "y": 140
+    "x": 965,
+    "y": 540
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 80,
+  "goods": [
+    "core:good/tea"
+  ],
   "neighbours": [
     {
       "region": "core:region/bukgwan",

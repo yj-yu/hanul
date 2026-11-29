@@ -1,0 +1,52 @@
+{
+  "id": "core:region/kitocol",
+  "names": {
+    "ko": "키토고개",
+    "en": "Kitocol"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1760,
+    "y": 874
+  },
+  "city": {
+    "names": {
+      "ko": "키토고개",
+      "en": "Kitocol"
+    },
+    "walls": 2
+  },
+  "food": 43,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxmarket"
+    },
+    {
+      "region": "core:region/kitotower"
+    },
+    {
+      "region": "core:region/mistcity"
+    },
+    {
+      "region": "core:region/moonlane"
+    },
+    {
+      "region": "core:region/panyatower"
+    },
+    {
+      "region": "core:region/silklane"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

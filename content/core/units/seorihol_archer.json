@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/seorihol_archer",
+  "culture": "core:culture/seorihol",
+  "role": "archer",
+  "names": {
+    "ko": "룬활 사수",
+    "en": "Rune Archers"
+  },
+  "description": {
+    "ko": "활에 룬 같은 맥의 글을 새긴 사수. 화살이 바람을 덜 탄다.",
+    "en": "Archers whose bows bear rune-like vein letters; their arrows ride the wind true."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "8",
+    "morale": 55,
+    "cost": 60,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "fur_hat",
+    "weapon": "longbow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

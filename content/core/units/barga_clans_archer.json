@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/barga_clans_archer",
+  "culture": "core:culture/barga_clans",
+  "role": "archer",
+  "names": {
+    "ko": "눈 돌팔매",
+    "en": "Snow Slingers"
+  },
+  "description": {
+    "ko": "얼음 돌을 던지는 투석수.",
+    "en": "Slingers who hurl stones of ice."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "5",
+    "morale": 55,
+    "cost": 45,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "fur_hat",
+    "weapon": "sling"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

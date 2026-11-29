@@ -1,0 +1,59 @@
+{
+  "id": "core:region/sea_rough_dawn_sea",
+  "names": {
+    "ko": "거친 새벽바다",
+    "en": "Rough Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "kind": "sea",
+  "continent": "core:continent/dawn_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1336,
+    "y": 888
+  },
+  "city": {
+    "names": {
+      "ko": "거친 새벽바다",
+      "en": "Rough Dawn Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_black_spice_sea"
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea_2"
+    },
+    {
+      "region": "core:region/firecave"
+    },
+    {
+      "region": "core:region/hornbay"
+    },
+    {
+      "region": "core:region/moltenbay"
+    },
+    {
+      "region": "core:region/moltencave"
+    },
+    {
+      "region": "core:region/moltenisle"
+    },
+    {
+      "region": "core:region/volcanopeak"
+    }
+  ]
+}

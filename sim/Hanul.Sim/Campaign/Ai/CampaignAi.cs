@@ -129,6 +129,30 @@ public sealed partial class CampaignAi
         return commands;
     }
 
+    /// <summary>Silver a court keeps in hand before it pays navigators to chart the sea.</summary>
+    public const int ExploreReserve = 250;
+
+    /// <summary>
+    /// Every third day a court with silver to spare sends navigators over the known, open sea region that borders the
+    /// most unseen water and land (ties to the lower index).
+    /// </summary>
+    private void Navigators(CampaignWorld world, List<SimCommand> commands)
+    {
+        if (!world.HasSea || (world.Day + Faction) % 3 != 0 || world.Factions[Faction].Silver < ExploreReserve + CampaignWorld.ExploreCost)
+        {
+            return;
+        }
+
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.WorthExploring(Faction, r))
+            {
+                commands.Add(new ExploreCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = world.RegionData(r).Id });
+                return;
+            }
+        }
+    }
+
     /// <summary>Hour of the day at which the court sits.</summary>
     public const int CourtHour = 6;
 
@@ -145,6 +169,7 @@ public sealed partial class CampaignAi
         }
 
         HireBands(world, commands);
+        Navigators(world, commands);
         Missions(world, commands);
         Fiefs(world, commands);
         Realm(world, commands);
@@ -936,7 +961,8 @@ public sealed partial class CampaignAi
         for (int r = 0; r < world.RegionCount; r++)
         {
             int owner = world.Regions[r].Owner;
-            bool matches = friendly ? owner == Faction : owner >= 0 && world.Hostile(owner, Faction);
+            bool unclaimed = world.HasSea && owner < 0 && !world.IsSea(r);
+            bool matches = friendly ? owner == Faction : (owner >= 0 && world.Hostile(owner, Faction)) || unclaimed;
             if (!matches || r == army.Node || !table.Reaches(r))
             {
                 continue;

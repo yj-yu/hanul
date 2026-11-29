@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/solbaram_greatwood_archer",
+  "culture": "core:culture/solbaram_greatwood",
+  "role": "archer",
+  "names": {
+    "ko": "긴활 수",
+    "en": "Greatwood Longbows"
+  },
+  "description": {
+    "ko": "멀리 쏘는 솔바람의 장궁.",
+    "en": "The far-shooting Solbaram longbow."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 15,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "8",
+    "morale": 55,
+    "cost": 70,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "longbow"
+  },
+  "tags": [
+    "ranged",
+    "forest_born"
+  ]
+}

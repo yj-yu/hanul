@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/untamed_archer",
+  "culture": "core:culture/untamed",
+  "role": "archer",
+  "names": {
+    "ko": "변경 사냥꾼",
+    "en": "Frontier Hunters"
+  },
+  "description": {
+    "ko": "숲과 눈밭에서 짐승을 쫓던 사냥꾼.",
+    "en": "Hunters who tracked beasts through forest and snow."
+  },
+  "stats": {
+    "hp": 130,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "7",
+    "morale": 55,
+    "cost": 50,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "fur_hat",
+    "weapon": "horn_bow"
+  },
+  "tags": [
+    "ranged"
+  ]
+}

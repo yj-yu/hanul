@@ -1,0 +1,45 @@
+{
+  "id": "core:region/skastone",
+  "names": {
+    "ko": "스카바위",
+    "en": "Skastone"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 험한 산. 보석·철이 난다.",
+    "en": "Steep mountains of the Frosthall Compact in the Frostlands, yielding gems and iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "mountain",
+  "position": {
+    "x": 652,
+    "y": 356
+  },
+  "city": {
+    "names": {
+      "ko": "스카바위",
+      "en": "Skastone"
+    },
+    "walls": 1
+  },
+  "food": 39,
+  "port": true,
+  "goods": [
+    "core:good/gems",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/holmhall"
+    },
+    {
+      "region": "core:region/longshipbay"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
+    },
+    {
+      "region": "core:region/sea_still_frost_sea"
+    }
+  ]
+}

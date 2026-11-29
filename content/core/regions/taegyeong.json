@@ -8,11 +8,12 @@
     "ko": "두 큰 강 사이 평원의 황도. 긴 길의 북쪽 길과 남쪽 길이 여기서 만나고, 지하에 천추 대혈이 있다.",
     "en": "The imperial capital on the plain between the two great rivers, where the long road rejoins and the great vein lies below."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "plain",
   "position": {
-    "x": 230,
-    "y": 150
+    "x": 930,
+    "y": 550
   },
   "capital": true,
   "city": {
@@ -23,6 +24,9 @@
     "walls": 3
   },
   "food": 120,
+  "goods": [
+    "core:good/silk"
+  ],
   "neighbours": [
     {
       "region": "core:region/cheonghahyeon",

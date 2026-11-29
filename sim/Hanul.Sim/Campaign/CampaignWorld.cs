@@ -490,7 +490,7 @@ public sealed partial class CampaignWorld : SimWorld
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
-            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, battle.Region);
+            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);
         }
     }
 
@@ -980,6 +980,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case ExploreCommand explore:
                 Explore(explore);
+                break;
+            case TurnOutlawCommand outlaw:
+                TurnOutlaw(outlaw);
+                break;
+            case HeroProposeCommand propose:
+                HeroPropose(propose);
                 break;
 
             default:

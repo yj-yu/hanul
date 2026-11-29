@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/dolme_deephold_cavalry",
+  "culture": "core:culture/dolme_deephold",
+  "role": "cavalry",
+  "names": {
+    "ko": "돌산양 기수",
+    "en": "Crag Ram Riders"
+  },
+  "description": {
+    "ko": "벼랑을 타는 돌산양 기병. 험한 길에서도 빠르다.",
+    "en": "Riders on cliff-climbing crag rams, quick even on broken ground."
+  },
+  "stats": {
+    "hp": 195,
+    "attack": 12,
+    "defense": 8,
+    "speed": "2.4",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "lance",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

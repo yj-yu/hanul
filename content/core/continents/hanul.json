@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/hanul",
+  "names": {
+    "ko": "한울 대륙",
+    "en": "The Hanul Continent"
+  },
+  "description": {
+    "ko": "세계의 한가운데, 일곱 문화와 긴 길의 대륙.",
+    "en": "The heart of the world: the continent of the seven cultures and the long road."
+  }
+}

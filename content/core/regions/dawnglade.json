@@ -1,0 +1,47 @@
+{
+  "id": "core:region/dawnglade",
+  "names": {
+    "ko": "새벽골",
+    "en": "Dawnglade"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1619,
+    "y": 319
+  },
+  "city": {
+    "names": {
+      "ko": "새벽골",
+      "en": "Dawnglade"
+    },
+    "walls": 1
+  },
+  "food": 52,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dawnwood"
+    },
+    {
+      "region": "core:region/deeprootglade"
+    },
+    {
+      "region": "core:region/mosswood"
+    },
+    {
+      "region": "core:region/sea_black_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

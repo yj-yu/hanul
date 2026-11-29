@@ -1,0 +1,47 @@
+{
+  "id": "core:region/barpeak",
+  "names": {
+    "ko": "바르봉",
+    "en": "Barpeak"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Dolme Deephold in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "forest",
+  "position": {
+    "x": 181,
+    "y": 265
+  },
+  "city": {
+    "names": {
+      "ko": "바르봉",
+      "en": "Barpeak"
+    },
+    "walls": 1
+  },
+  "food": 53,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bardelve"
+    },
+    {
+      "region": "core:region/dumpeak"
+    },
+    {
+      "region": "core:region/irongate"
+    },
+    {
+      "region": "core:region/sea_eastern_frost_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

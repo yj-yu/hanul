@@ -33,14 +33,23 @@ public sealed class CampaignRealmTests
     public void EveryCultureHasACrowningDoctrineAndAGreatWorkThatNeedsIt()
     {
         ContentDatabase content = Content.Value;
+        int crowned = 0;
         foreach (Culture culture in content.Cultures)
         {
+            // Cultures added for the wider world may not have a doctrine path yet; those that do must end it in a great work.
+            if (!content.Doctrines.Any(d => d.Culture == culture.Id))
+            {
+                continue;
+            }
+
+            crowned++;
             DoctrineDef apex = Assert.Single(content.Doctrines, d => d.Culture == culture.Id && d.Apex);
             BuildingDef wonder = Assert.Single(content.Buildings, b => b.Wonder && b.Culture == culture.Id);
             Assert.Equal(apex.Id, wonder.Doctrine);
             Assert.True(wonder.Seat);
         }
 
+        Assert.True(crowned >= 7, "the seven great cultures each have their own path");
         Assert.True(content.Affairs.Count() >= 16, "the court should meet a good number of different affairs");
     }
 

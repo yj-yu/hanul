@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/solbaram_greatwood_cavalry",
+  "culture": "core:culture/solbaram_greatwood",
+  "role": "cavalry",
+  "names": {
+    "ko": "큰사슴 기수",
+    "en": "Elk Riders"
+  },
+  "description": {
+    "ko": "큰사슴을 탄 숲의 기수.",
+    "en": "Forest riders on great elk."
+  },
+  "stats": {
+    "hp": 185,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.7",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "spear",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "forest_born"
+  ]
+}

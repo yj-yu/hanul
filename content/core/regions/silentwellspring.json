@@ -1,0 +1,38 @@
+{
+  "id": "core:region/silentwellspring",
+  "names": {
+    "ko": "고요혈",
+    "en": "Silentwellspring"
+  },
+  "description": {
+    "ko": "끝땅의 거친 벌판. 아직 어느 깃발도 꽂히지 않았고, 모피가 난다.",
+    "en": "Open grassland of Kkeutttang, the Last Land where no banner flies yet; it yields furs."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "steppe",
+  "position": {
+    "x": 560,
+    "y": 1412
+  },
+  "city": {
+    "names": {
+      "ko": "고요혈",
+      "en": "Silentwellspring"
+    },
+    "walls": 0
+  },
+  "food": 54,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/oldpeak"
+    },
+    {
+      "region": "core:region/sea_outer_ice_sea"
+    }
+  ]
+}

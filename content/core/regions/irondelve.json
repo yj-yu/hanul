@@ -1,0 +1,52 @@
+{
+  "id": "core:region/irondelve",
+  "names": {
+    "ko": "쇠굴",
+    "en": "Irondelve"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 깊은 숲. 모피·보석이 난다.",
+    "en": "Deep forest of the Dolme Deephold in the Frostlands, yielding furs and gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "forest",
+  "position": {
+    "x": 274,
+    "y": 203
+  },
+  "city": {
+    "names": {
+      "ko": "쇠굴",
+      "en": "Irondelve"
+    },
+    "walls": 2
+  },
+  "food": 59,
+  "goods": [
+    "core:good/furs",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilmine"
+    },
+    {
+      "region": "core:region/deeppeak",
+      "road": true
+    },
+    {
+      "region": "core:region/dummine"
+    },
+    {
+      "region": "core:region/irongate"
+    },
+    {
+      "region": "core:region/skabay",
+      "road": true
+    },
+    {
+      "region": "core:region/stonemine"
+    }
+  ]
+}

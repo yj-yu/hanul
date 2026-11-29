@@ -1,0 +1,44 @@
+{
+  "id": "core:region/birchwood",
+  "names": {
+    "ko": "자작숲",
+    "en": "Birchwood"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1633,
+    "y": 211
+  },
+  "city": {
+    "names": {
+      "ko": "자작숲",
+      "en": "Birchwood"
+    },
+    "walls": 2
+  },
+  "food": 59,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dawnwood"
+    },
+    {
+      "region": "core:region/eltower"
+    },
+    {
+      "region": "core:region/sea_black_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:region/foxquay",
+  "names": {
+    "ko": "여우나루",
+    "en": "Foxquay"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 구릉. 차가 난다.",
+    "en": "Rolling hills of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding tea."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "hills",
+  "position": {
+    "x": 1646,
+    "y": 827
+  },
+  "city": {
+    "names": {
+      "ko": "여우나루",
+      "en": "Foxquay"
+    },
+    "walls": 1
+  },
+  "food": 61,
+  "port": true,
+  "goods": [
+    "core:good/tea"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/lakelake"
+    },
+    {
+      "region": "core:region/moonlane"
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea_2"
+    }
+  ]
+}

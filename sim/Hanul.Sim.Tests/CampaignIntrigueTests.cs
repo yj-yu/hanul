@@ -422,6 +422,33 @@ public sealed class CampaignIntrigueTests
     }
 
     [Fact]
+    public void AHeroWhoRulesAnswersTheirCourtsEventsFromTheCourtsSeat()
+    {
+        Simulation<CampaignWorld> simulation = Border(2);
+        CampaignWorld world = simulation.World;
+        PendingCourtEvent? pending = null;
+        for (int day = 0; day < 200 && pending is null; day++)
+        {
+            StepDays(simulation, 1);
+            pending = world.PendingCourtEvents.FirstOrDefault();
+        }
+
+        Assert.NotNull(pending);
+        Character ruler = world.People[pending!.Subject];
+        Assert.Equal(CharacterPost.Ruler, ruler.Post);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerBase + ruler.Id, Sequence = 0, CharacterId = ruler.Id });
+        simulation.Step();
+        Assert.True(world.IsHero(ruler.Id));
+        Assert.Contains(pending, world.PendingCourtEvents);
+
+        world.ClearEvents();
+        simulation.Submit(new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = pending.Court, Sequence = 1, EventId = pending.Id, Option = 0 });
+        simulation.Step();
+        Assert.DoesNotContain(pending, world.PendingCourtEvents);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CourtEventChosen && e.CharacterA == ruler.Id && e.Value == 0);
+    }
+
+    [Fact]
     public void IntrigueStateRoundTripsThroughSaveAndHashesTheSame()
     {
         Simulation<CampaignWorld> simulation = Border(7);

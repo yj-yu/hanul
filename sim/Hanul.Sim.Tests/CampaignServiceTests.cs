@@ -34,7 +34,7 @@ public sealed class CampaignServiceTests
         Assert.Equal(0, hunt.Faction);
         Assert.Equal(MissionState.Open, hunt.State);
         Assert.Equal(world.Day - 1 + CampaignWorld.HuntDays, hunt.DueDay);
-        Assert.Equal(8 + outlaws.Strength / 4, hunt.RewardSilver);
+        Assert.Equal(8 + outlaws.Strength / 4 + (world.CharacterById(outlaws.General)?.Fame ?? 0) / 2, hunt.RewardSilver);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionPosted && e.Faction == 0 && e.ArmyA == outlaws.Id);
         Assert.Equal("side", world.TakeObstacle(world.People.First(p => p.IsAlive && p.Faction == 1 && p.Army >= 0), hunt));
         Assert.Null(world.TakeObstacle(general, hunt));

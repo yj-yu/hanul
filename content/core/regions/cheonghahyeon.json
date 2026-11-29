@@ -8,11 +8,12 @@
     "ko": "한수 강가의 곡창 고을. 나루와 둑길이 많아 봄 홍수 뒤에는 길이 끊긴다.",
     "en": "A granary county on the Hansu river, all ferries and dikes; the spring flood cuts its roads."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "river",
   "position": {
-    "x": 250,
-    "y": 110
+    "x": 950,
+    "y": 510
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 90,
+  "goods": [
+    "core:good/books"
+  ],
   "neighbours": [
     {
       "region": "core:region/baeksugwan"

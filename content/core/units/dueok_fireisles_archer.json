@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/dueok_fireisles_archer",
+  "culture": "core:culture/dueok_fireisles",
+  "role": "archer",
+  "names": {
+    "ko": "화산돌 팔매",
+    "en": "Lava Slingers"
+  },
+  "description": {
+    "ko": "화산돌을 던지는 투석수.",
+    "en": "Slingers who hurl volcanic stones."
+  },
+  "stats": {
+    "hp": 170,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "4.5",
+    "morale": 47,
+    "cost": 50,
+    "upkeep": 3
+  },
+  "sprite": {
+    "head": "dueok_head",
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "sling"
+  },
+  "tags": [
+    "ranged",
+    "terrifying"
+  ]
+}

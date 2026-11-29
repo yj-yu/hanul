@@ -1,0 +1,45 @@
+{
+  "id": "core:region/deepgate",
+  "names": {
+    "ko": "깊은문",
+    "en": "Deepgate"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 거친 벌판. 모피·보석이 난다.",
+    "en": "Open grassland of the Dolme Deephold in the Frostlands, yielding furs and gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "steppe",
+  "position": {
+    "x": 189,
+    "y": 70
+  },
+  "city": {
+    "names": {
+      "ko": "깊은문",
+      "en": "Deepgate"
+    },
+    "walls": 1
+  },
+  "food": 64,
+  "port": true,
+  "goods": [
+    "core:good/furs",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/barmine"
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/stonegate"
+    },
+    {
+      "region": "core:region/sea_outer_frost_sea"
+    }
+  ]
+}

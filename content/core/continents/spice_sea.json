@@ -1,0 +1,12 @@
+{
+  "id": "core:continent/spice_sea",
+  "names": {
+    "ko": "향료바다",
+    "en": "The Spice Sea"
+  },
+  "description": {
+    "ko": "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.",
+    "en": "The warm southern sea of the merchant lanes and the monsoon."
+  },
+  "ocean": true
+}

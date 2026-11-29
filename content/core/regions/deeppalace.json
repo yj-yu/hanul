@@ -1,0 +1,41 @@
+{
+  "id": "core:region/deeppalace",
+  "names": {
+    "ko": "깊은궁",
+    "en": "Deeppalace"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Haein Tide Court in the Windward Isles, yielding gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "mountain",
+  "position": {
+    "x": 1377,
+    "y": 556
+  },
+  "city": {
+    "names": {
+      "ko": "깊은궁",
+      "en": "Deeppalace"
+    },
+    "walls": 2
+  },
+  "food": 38,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/corallagoon"
+    },
+    {
+      "region": "core:region/namapoint"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ]
+}

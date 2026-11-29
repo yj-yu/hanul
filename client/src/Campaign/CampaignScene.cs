@@ -99,11 +99,12 @@ public partial class CampaignScene : Node2D
         string? heroCulture = null;
         int heroBand = 0;
         bool heroServe = false;
+        bool heroOutlaw = false;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
             //   [--left=ID --right=ID] [--autoplay] [--fast-forward=TICKS] [--fight] [--select=ARMY] [--speed=N]
-            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N] [--hero[=CULTURE]] [--hero-band=N] [--hero-serve]
+            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N] [--hero[=CULTURE]] [--hero-band=N] [--hero-serve] [--hero-outlaw]
             // --hero plays one drifter instead of a court: raise a band (B), take contracts (K), swear to a lord (J);
             // --hero-band=N raises N men before the first tick, for screenshots and headless checks.
             // --fight stops the fast-forward at the player's first battle and takes the field; with the battle
@@ -135,6 +136,12 @@ public partial class CampaignScene : Node2D
                 // The hero swears to the court whose land they stand in before the first tick, for screenshots of service.
                 hero = true;
                 heroServe = true;
+            }
+            else if (arg == "--hero-outlaw")
+            {
+                // The hero takes to the hills with whatever band they have and starts raiding, for screenshots of the outlaw life.
+                hero = true;
+                heroOutlaw = true;
             }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
@@ -244,6 +251,17 @@ public partial class CampaignScene : Node2D
             EnterService();
         }
 
+        if (heroOutlaw && _run.HeroMode)
+        {
+            _run.StepOnce();
+            TurnOutlaw();
+            _run.StepOnce();
+            if (_run.Hero is { Post: CharacterPost.Chief, Army: >= 0 } chief)
+            {
+                _run.Raid(chief.Army);
+            }
+        }
+
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
         {
         }
@@ -304,7 +322,7 @@ public partial class CampaignScene : Node2D
 
         UpdateHud();
         UpdatePrompt();
-        if (_openCourt is not null && _court is not null && _run.ViewFaction >= 0)
+        if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
         {
             // Screenshot tooling: open the court on a page without a keypress.
             Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
@@ -492,8 +510,19 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case Key.O when _run.HeroMode:
+                if (key.ShiftPressed)
+                {
+                    TurnOutlaw();
+                }
+                else
+                {
+                    _run.Note("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다");
+                }
+
+                break;
             case Key.C:
-                if (_court is not null && _run.ViewFaction >= 0)
+                if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
                 {
                     Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
                     _court.Open(_run, accent);
@@ -1107,11 +1136,11 @@ public partial class CampaignScene : Node2D
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
         string hints = _run!.HeroMode
-            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말"
+            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말"
             : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
         string help = _run.HeroMode
-            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정(Tab으로 임무 쪽) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
-                + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
+            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정/곁의 사람(W 청혼, Shift+W 은 100 선물) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+                + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
             : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
         _hudView.Build(hints, help);
@@ -1259,12 +1288,27 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case CharacterPost.Chief:
+                Army? gang = World.ArmyById(hero.Army);
+                text.Append("도적 두목 ").Append(gang?.Strength ?? 0).Append("명 · 노획 ").Append(gang?.Loot ?? 0)
+                    .Append(" · 현상금 ").Append(gang is null ? 0 : World.BountyOf(gang)).Append(" · 사면금 ").Append(CampaignWorld.PardonFee(hero));
+                break;
             case CharacterPost.Prisoner:
                 text.Append(run.FactionName(hero.HeldBy)).Append("의 포로");
                 break;
             default:
                 text.Append(run.FactionName(hero.Faction)).Append(' ').Append(PeopleText.Post(hero.Post));
                 break;
+        }
+
+        if (hero.Spouse >= 0)
+        {
+            text.Append(" · 배우자 ").Append(run.PersonName(hero.Spouse));
+        }
+
+        if (hero.Children > 0)
+        {
+            text.Append(" · 자녀 ").Append(hero.Children);
         }
 
         if (hero.Faction >= 0 && hero.Post is not (CharacterPost.Ruler or CharacterPost.Prisoner))
@@ -1385,7 +1429,7 @@ public partial class CampaignScene : Node2D
         run.Contract(owner);
     }
 
-    /// <summary>J: the hero swears to the court whose land they stand in.</summary>
+    /// <summary>J: the hero swears to the court whose land they stand in; a chief buys its pardon first.</summary>
     private void EnterService()
     {
         CampaignRun run = _run!;
@@ -1395,7 +1439,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain))
+        if (hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
         {
             run.Note("이미 궁정에 몸을 담고 있다 (L로 떠날 수 있다)");
             return;
@@ -1409,7 +1453,57 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        string name = run.FactionName(owner);
+        string? obstacle = World.ServiceObstacle(hero, owner);
+        if (obstacle is not null)
+        {
+            run.Note(obstacle switch
+            {
+                "ruler" => $"{name}에는 맹세를 받을 군주가 없다",
+                "battle" => "싸움이 끝난 뒤에 하자",
+                "silver" => $"사면금으로 은 {CampaignWorld.PardonFee(hero)}이 필요하다 (지금 {hero.Silver})",
+                "place" => $"{name}의 땅이나 군대 곁에서만 맹세할 수 있다",
+                _ => "지금은 입조할 수 없다",
+            });
+            return;
+        }
+
+        if (hero.Post == CharacterPost.Chief)
+        {
+            run.Note($"은 {CampaignWorld.PardonFee(hero)}을 내고 {name}의 사면을 받는다 · 패거리는 {name}의 군대가 된다");
+        }
+
         run.EnterService(owner);
+    }
+
+    /// <summary>Shift+O: the hero takes to the hills, gathering outlaws where they stand or turning their band outlaw.</summary>
+    private void TurnOutlaw()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        string? obstacle = World.OutlawObstacle(hero);
+        if (obstacle is not null)
+        {
+            run.Note(obstacle switch
+            {
+                "post" => hero.Post == CharacterPost.Chief ? "이미 산에 들어 있다 (J로 사면금을 내고 귀순한다)" : "길 위의 떠돌이나 부대장만 산으로 들어갈 수 있다 (L로 궁정을 떠난다)",
+                "age" => "아직 어리다",
+                "place" => "어디에도 서 있지 않다",
+                "guarded" => "군대가 지키는 땅에서는 패거리를 모을 수 없다",
+                "unit" => "이 땅에는 따라나설 사람이 없다",
+                "band" => "부대가 한 곳에 쉬고 있을 때만 산으로 들어간다",
+                _ => "지금은 산으로 들어갈 수 없다",
+            });
+            return;
+        }
+
+        run.Note($"{PeopleText.Subject(hero.Name)} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {CampaignWorld.PardonFee(hero)}부터)");
+        run.TurnOutlaw();
     }
 
     private static UnitType? CheapestFoot(IReadOnlyList<UnitType> units)

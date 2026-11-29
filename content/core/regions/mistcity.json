@@ -1,0 +1,47 @@
+{
+  "id": "core:region/mistcity",
+  "names": {
+    "ko": "안개도시",
+    "en": "Mistcity"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 구릉. 차·책이 난다.",
+    "en": "Rolling hills of the Misttower League in Saebyeokttang, the Dawnlands, yielding tea and books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "hills",
+  "position": {
+    "x": 1817,
+    "y": 913
+  },
+  "city": {
+    "names": {
+      "ko": "안개도시",
+      "en": "Mistcity"
+    },
+    "walls": 1
+  },
+  "food": 54,
+  "goods": [
+    "core:good/tea",
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxmarket"
+    },
+    {
+      "region": "core:region/kitocol"
+    },
+    {
+      "region": "core:region/kitotower"
+    },
+    {
+      "region": "core:region/lanternlake"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

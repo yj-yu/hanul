@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/garam_thrones_cavalry",
+  "culture": "core:culture/garam_thrones",
+  "role": "cavalry",
+  "names": {
+    "ko": "늪물소 기수",
+    "en": "Marsh Buffalo Riders"
+  },
+  "description": {
+    "ko": "늪물소를 탄 비늘 기병. 느리지만 무겁다.",
+    "en": "Scaled riders on marsh buffalo: slow, but heavy."
+  },
+  "stats": {
+    "hp": 225,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.2",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 7
+  },
+  "sprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "lance",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

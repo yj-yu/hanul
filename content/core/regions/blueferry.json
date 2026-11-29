@@ -1,0 +1,46 @@
+{
+  "id": "core:region/blueferry",
+  "names": {
+    "ko": "푸른나루",
+    "en": "Blueferry"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Garam River Thrones in Byeotttang, the Sunlands, yielding furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "steppe",
+  "position": {
+    "x": 608,
+    "y": 1017
+  },
+  "city": {
+    "names": {
+      "ko": "푸른나루",
+      "en": "Blueferry"
+    },
+    "walls": 1
+  },
+  "food": 64,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterisle"
+    },
+    {
+      "region": "core:region/bluepool"
+    },
+    {
+      "region": "core:region/bluethrone"
+    },
+    {
+      "region": "core:region/sarolevee"
+    },
+    {
+      "region": "core:region/venomferry"
+    }
+  ]
+}

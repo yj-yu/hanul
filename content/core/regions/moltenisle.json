@@ -1,0 +1,42 @@
+{
+  "id": "core:region/moltenisle",
+  "names": {
+    "ko": "쇳물섬",
+    "en": "Moltenisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 두억 불섬 족장회의 바닷가. 진주·보석이 난다.",
+    "en": "A stretch of coast of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding pearls and gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "coast",
+  "position": {
+    "x": 1401,
+    "y": 896
+  },
+  "city": {
+    "names": {
+      "ko": "쇳물섬",
+      "en": "Moltenisle"
+    },
+    "walls": 1
+  },
+  "food": 75,
+  "port": true,
+  "goods": [
+    "core:good/pearls",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/moltenbay"
+    },
+    {
+      "region": "core:region/sea_rough_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/haein"
+  ]
+}

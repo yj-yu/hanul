@@ -1,0 +1,46 @@
+{
+  "id": "core:region/veinden",
+  "names": {
+    "ko": "맥굴",
+    "en": "Veinden"
+  },
+  "description": {
+    "ko": "새벽땅의 바닷가. 아직 어느 깃발도 꽂히지 않았고, 소금이 난다.",
+    "en": "A stretch of coast of Saebyeokttang, the Dawnlands where no banner flies yet; it yields salt."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1696,
+    "y": 599
+  },
+  "city": {
+    "names": {
+      "ko": "맥굴",
+      "en": "Veinden"
+    },
+    "walls": 0
+  },
+  "food": 76,
+  "port": true,
+  "goods": [
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonewaste",
+      "road": true
+    },
+    {
+      "region": "core:region/canalmarket",
+      "road": true
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

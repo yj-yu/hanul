@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/seorihol_cavalry",
+  "culture": "core:culture/seorihol",
+  "role": "cavalry",
+  "names": {
+    "ko": "서리말 기수",
+    "en": "Frost-Mane Riders"
+  },
+  "description": {
+    "ko": "갈기에 서리가 앉는 북쪽 큰 말을 탄 창기병.",
+    "en": "Lancers on the great northern horses whose manes gather frost."
+  },
+  "stats": {
+    "hp": 205,
+    "attack": 12,
+    "defense": 6,
+    "speed": "2.6",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "body": "lamellar",
+    "helmet": "great_helm",
+    "weapon": "lance",
+    "mount": "war_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee"
+  ]
+}

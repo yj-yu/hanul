@@ -1,0 +1,52 @@
+{
+  "id": "core:region/maluspire",
+  "names": {
+    "ko": "말루탑",
+    "en": "Maluspire"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "steppe",
+  "position": {
+    "x": 382,
+    "y": 938
+  },
+  "city": {
+    "names": {
+      "ko": "말루탑",
+      "en": "Maluspire"
+    },
+    "walls": 1
+  },
+  "food": 51,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterferry"
+    },
+    {
+      "region": "core:region/goldcourt"
+    },
+    {
+      "region": "core:region/goldspring"
+    },
+    {
+      "region": "core:region/kadotree"
+    },
+    {
+      "region": "core:region/saltwell"
+    },
+    {
+      "region": "core:region/saropool"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

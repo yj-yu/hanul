@@ -1,0 +1,44 @@
+{
+  "id": "core:region/frostness",
+  "names": {
+    "ko": "서리곶",
+    "en": "Frostness"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Frosthall Compact in the Frostlands, yielding iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "mountain",
+  "position": {
+    "x": 571,
+    "y": 380
+  },
+  "city": {
+    "names": {
+      "ko": "서리곶",
+      "en": "Frostness"
+    },
+    "walls": 1
+  },
+  "food": 40,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurobay"
+    },
+    {
+      "region": "core:region/longshipbay"
+    },
+    {
+      "region": "core:region/sea_western_frost_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/dolme"
+  ]
+}

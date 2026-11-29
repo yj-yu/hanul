@@ -22,10 +22,10 @@ public static class HeadlessBattle
     /// <param name="traceSeconds">When above zero, prints every squad and general to <paramref name="trace"/> that often (game seconds).</param>
     /// <param name="traceSoldiers">When set, the trace also lists every soldier of the units whose name contains this text.</param>
     /// <param name="terrain">Region terrain to draw the battlefield from; null fights on the flat benchmark field.</param>
-    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null)
+    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
     {
         ArgumentNullException.ThrowIfNull(content);
-        BattleSetup setup = BattleSetup.Skirmish(content, seed, left, right, scale, terrain);
+        BattleSetup setup = BattleSetup.Skirmish(content, seed, left, right, scale, terrain, weather);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
         int traceEvery = traceSeconds > 0 ? traceSeconds * SimClock.BattleTicksPerSecond : 0;
@@ -55,10 +55,14 @@ public static class HeadlessBattle
 
         int rallies = 0;
         int fled = 0;
+        int flank = 0;
+        int rear = 0;
         foreach (Squad squad in simulation.World.Squads)
         {
             rallies += squad.Rallies;
             fled += squad.Fled;
+            flank += squad.FlankHits;
+            rear += squad.RearHits;
         }
 
         return new HeadlessResult(
@@ -70,7 +74,9 @@ public static class HeadlessBattle
             simulation.World.AliveCount(1),
             simulation.World.Soldiers.Length,
             rallies,
-            fled);
+            fled,
+            flank,
+            rear);
     }
 
     /// <summary>One line per squad and general: enough to see why a side collapses without a renderer.</summary>
@@ -93,7 +99,7 @@ public static class HeadlessBattle
             string ammoText = unit.Stats.IsRanged && squad.Alive > 0 ? string.Create(CultureInfo.InvariantCulture, $" ammo={ammo / squad.Alive}") : string.Empty;
             output.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"  S{squad.Side} {unit.Id.Name,-18} {squad.Alive,3}/{squad.SoldierCount,-3} m={squad.Morale.FloorToInt(),3} {squad.State,-9} {squad.Order,-7} r={squad.Rallies} @({squad.Anchor.X.FloorToInt()},{squad.Anchor.Y.FloorToInt()}){ammoText}"));
+                $"  S{squad.Side} {unit.Id.Name,-18} {squad.Alive,3}/{squad.SoldierCount,-3} m={squad.Morale.FloorToInt(),3} {squad.State,-9} {squad.Order,-7} r={squad.Rallies} fl={squad.FlankHits} re={squad.RearHits} @({squad.Anchor.X.FloorToInt()},{squad.Anchor.Y.FloorToInt()}){ammoText}"));
         }
 
         if (!string.IsNullOrEmpty(soldierFilter))
@@ -126,4 +132,4 @@ public static class HeadlessBattle
     }
 }
 
-public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0);
+public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0);

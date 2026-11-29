@@ -1,0 +1,49 @@
+{
+  "id": "core:region/bigwaterisle",
+  "names": {
+    "ko": "큰물섬",
+    "en": "Bigwaterisle"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Garam River Thrones in Byeotttang, the Sunlands, yielding furs."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "steppe",
+  "position": {
+    "x": 560,
+    "y": 1061
+  },
+  "city": {
+    "names": {
+      "ko": "큰물섬",
+      "en": "Bigwaterisle"
+    },
+    "walls": 1
+  },
+  "food": 61,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/blueferry"
+    },
+    {
+      "region": "core:region/bluepool"
+    },
+    {
+      "region": "core:region/redwaterhole"
+    },
+    {
+      "region": "core:region/reedferry"
+    },
+    {
+      "region": "core:region/saroferry"
+    },
+    {
+      "region": "core:region/sarolevee"
+    }
+  ]
+}

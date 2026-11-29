@@ -1,0 +1,44 @@
+{
+  "id": "core:region/mosstower",
+  "names": {
+    "ko": "이끼탑",
+    "en": "Mosstower"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "hills",
+  "position": {
+    "x": 1835,
+    "y": 315
+  },
+  "city": {
+    "names": {
+      "ko": "이끼탑",
+      "en": "Mosstower"
+    },
+    "walls": 1
+  },
+  "food": 66,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchbough"
+    },
+    {
+      "region": "core:region/dawnspring"
+    },
+    {
+      "region": "core:region/greenglade"
+    },
+    {
+      "region": "core:region/sea_still_dawn_sea"
+    }
+  ]
+}

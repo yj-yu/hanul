@@ -1,0 +1,41 @@
+{
+  "id": "core:region/ashpeak",
+  "names": {
+    "ko": "재봉",
+    "en": "Ashpeak"
+  },
+  "description": {
+    "ko": "바람섬 열도 두억 불섬 족장회의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "mountain",
+  "position": {
+    "x": 1388,
+    "y": 715
+  },
+  "city": {
+    "names": {
+      "ko": "재봉",
+      "en": "Ashpeak"
+    },
+    "walls": 1
+  },
+  "food": 34,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/redisle"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea_2"
+    }
+  ],
+  "peoples": [
+    "core:people/dueok"
+  ]
+}

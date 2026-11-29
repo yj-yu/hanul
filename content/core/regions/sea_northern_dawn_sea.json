@@ -1,0 +1,39 @@
+{
+  "id": "core:region/sea_northern_dawn_sea",
+  "names": {
+    "ko": "북쪽 새벽바다",
+    "en": "Northern Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "kind": "sea",
+  "continent": "core:continent/dawn_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1896,
+    "y": 34
+  },
+  "city": {
+    "names": {
+      "ko": "북쪽 새벽바다",
+      "en": "Northern Dawn Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_white_dawn_sea"
+    },
+    {
+      "region": "core:region/elbough"
+    },
+    {
+      "region": "core:region/pinebough"
+    }
+  ],
+  "opensDay": 30
+}

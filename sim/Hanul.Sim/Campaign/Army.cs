@@ -529,6 +529,12 @@ public enum CampaignEventKind
 
     /// <summary>The court raised a new army (ArmyA) of Amount men in the region.</summary>
     ArmyRaised,
+
+    /// <summary>CharacterA took to the hills at the region as chief of the outlaw band ArmyA, Amount men strong.</summary>
+    TurnedOutlaw,
+
+    /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
+    Pardoned,
 }
 
 /// <summary>Why a band's contract ended.</summary>

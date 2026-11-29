@@ -1,0 +1,36 @@
+{
+  "id": "core:unit/yeoubi_markets_cavalry",
+  "culture": "core:culture/yeoubi_markets",
+  "role": "cavalry",
+  "names": {
+    "ko": "여우말 기수",
+    "en": "Fox Steed Riders"
+  },
+  "description": {
+    "ko": "가벼운 말을 탄 여우 척후.",
+    "en": "Fox outriders on light horses."
+  },
+  "stats": {
+    "hp": 170,
+    "attack": 12,
+    "defense": 4,
+    "speed": "3",
+    "range": "1.4",
+    "morale": 70,
+    "cost": 120,
+    "upkeep": 5,
+    "charge": 6
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "spear",
+    "mount": "small_horse"
+  },
+  "tags": [
+    "mounted",
+    "melee",
+    "elusive"
+  ]
+}

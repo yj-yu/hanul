@@ -1,0 +1,40 @@
+{
+  "id": "core:region/holmhaven",
+  "names": {
+    "ko": "홀름나루",
+    "en": "Holmhaven"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Frosthall Compact in the Frostlands, yielding gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "mountain",
+  "position": {
+    "x": 343,
+    "y": 332
+  },
+  "city": {
+    "names": {
+      "ko": "홀름나루",
+      "en": "Holmhaven"
+    },
+    "walls": 2
+  },
+  "food": 39,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurostone"
+    },
+    {
+      "region": "core:region/greyfjord"
+    },
+    {
+      "region": "core:region/northstone"
+    }
+  ]
+}

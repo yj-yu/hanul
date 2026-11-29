@@ -1,0 +1,52 @@
+{
+  "id": "core:region/brimstonewilds",
+  "names": {
+    "ko": "유황숲",
+    "en": "Brimstonewilds"
+  },
+  "description": {
+    "ko": "새벽땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석·상아가 난다.",
+    "en": "Steep mountains of Saebyeokttang, the Dawnlands where no banner flies yet; it yields gems and ivory."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 1741,
+    "y": 446
+  },
+  "city": {
+    "names": {
+      "ko": "유황숲",
+      "en": "Brimstonewilds"
+    },
+    "walls": 0
+  },
+  "food": 35,
+  "goods": [
+    "core:good/gems",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashenden"
+    },
+    {
+      "region": "core:region/bonepeak"
+    },
+    {
+      "region": "core:region/bonewaste",
+      "road": true
+    },
+    {
+      "region": "core:region/bonewilds",
+      "road": true
+    },
+    {
+      "region": "core:region/forsakenwaste"
+    },
+    {
+      "region": "core:region/wildwellspring"
+    }
+  ]
+}

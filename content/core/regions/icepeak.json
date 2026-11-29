@@ -1,0 +1,50 @@
+{
+  "id": "core:region/icepeak",
+  "names": {
+    "ko": "얼음봉",
+    "en": "Icepeak"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석이 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields gems."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 776,
+    "y": 1383
+  },
+  "city": {
+    "names": {
+      "ko": "얼음봉",
+      "en": "Icepeak"
+    },
+    "walls": 0
+  },
+  "food": 32,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/brimstonewaste"
+    },
+    {
+      "region": "core:region/glacierridge"
+    },
+    {
+      "region": "core:region/wolfridge"
+    },
+    {
+      "region": "core:region/sea_deep_spice_sea"
+    },
+    {
+      "region": "core:region/sea_northern_ice_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:region/sea_northern_spice_sea",
+  "names": {
+    "ko": "북쪽 향료바다",
+    "en": "Northern Spice Sea"
+  },
+  "description": {
+    "ko": "남쪽의 따뜻한 바다. 상단의 교역로이자 계절풍의 바다.",
+    "en": "The warm southern sea of the merchant lanes and the monsoon."
+  },
+  "kind": "sea",
+  "continent": "core:continent/spice_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1000,
+    "y": 762
+  },
+  "city": {
+    "names": {
+      "ko": "북쪽 향료바다",
+      "en": "Northern Spice Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_rough_spice_sea"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea_2"
+    },
+    {
+      "region": "core:region/changgangjin"
+    },
+    {
+      "region": "core:region/gamaseom"
+    },
+    {
+      "region": "core:region/nagadvipa"
+    },
+    {
+      "region": "core:region/shakadvipa"
+    },
+    {
+      "region": "core:region/suryanagara"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "태양의 큰 도시. 향료 해안의 상인 여왕이 다스리는 항구다.",
     "en": "Great city of the sun, the port ruled by the merchant queen of the spice coast."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "coast",
   "position": {
-    "x": 305,
-    "y": 265
+    "x": 1005,
+    "y": 665
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 2
   },
   "food": 90,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/chandrapura"
@@ -37,6 +42,9 @@
     },
     {
       "region": "core:region/tarapura"
+    },
+    {
+      "region": "core:region/sea_northern_spice_sea"
     }
   ]
 }
