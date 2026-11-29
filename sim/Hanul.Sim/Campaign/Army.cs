@@ -799,6 +799,12 @@ public enum CampaignEventKind
     /// <summary>A work in the region's town was finished: Value is the workshop or district index, Amount 0 a district, 1 a new workshop, 2 a level.</summary>
     CityWorkDone,
 
+    /// <summary>Hero CharacterA packed Amount meals of road food in region Region before setting out for region Value.</summary>
+    Packed,
+
+    /// <summary>Hero CharacterA made camp on the road for Amount hours (Value 1 when a fire and food made it a fair night, 0 when they lay down hungry).</summary>
+    Camped,
+
     /// <summary>CharacterA rode out as an officer of army ArmyA beside its general CharacterB; Value 1 when called, 0 when they volunteered.</summary>
     OfficerJoined,
 

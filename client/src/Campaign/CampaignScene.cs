@@ -2685,6 +2685,10 @@ public partial class CampaignScene : Node2D
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
             text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty).Append(Loc.F(" · 허기 {0} · 피로 {1}", daily.Hunger, daily.Fatigue));
+            if (daily.Rations > 0)
+            {
+                text.Append(Loc.F(" · 길양식 {0}끼", daily.Rations));
+            }
         }
 
         if (hero.Spouse >= 0)
