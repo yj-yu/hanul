@@ -4,8 +4,8 @@ using Godot;
 namespace Hanul.Client;
 
 /// <summary>
-/// The battle effects sheet painted by tools/fxpaint/paint.py (flames, smoke, dust, sparks, embers, arrows),
-/// loaded straight from the PNG like the unit sprites, with each effect's frames and playback speed.
+/// A sheet painted by tools/fxpaint/paint.py (the effects: flames, smoke, dust, sparks, embers, arrows; or the
+/// siege engines: rams, towers, ladders, wrecks), loaded straight from the PNG like the unit sprites, with each effect's frames and playback speed.
 /// </summary>
 public sealed class FxArt
 {
@@ -20,10 +20,10 @@ public sealed class FxArt
 
     public ImageTexture Sheet { get; }
 
-    /// <summary>Reads the sheet and its atlas, or null when the painter has not been run.</summary>
-    public static FxArt? Load()
+    /// <summary>Reads a sheet and its atlas ("fx" for effects, "siege" for engines), or null when the painter has not been run.</summary>
+    public static FxArt? Load(string name = "fx")
     {
-        string json = Godot.FileAccess.GetFileAsString(Root + "fx.json");
+        string json = Godot.FileAccess.GetFileAsString(Root + name + ".json");
         if (string.IsNullOrEmpty(json))
         {
             return null;
