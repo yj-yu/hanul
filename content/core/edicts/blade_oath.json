@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/blade_oath",
+  "names": {
+    "ko": "칼의 맹세",
+    "en": "Oath of the Blade"
+  },
+  "description": {
+    "ko": "무사들이 주군 앞에 칼을 바친다.",
+    "en": "Warriors lay their blades before their lord."
+  },
+  "upkeep": 5,
+  "culture": "core:culture/amanagi",
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 4
+    },
+    {
+      "stat": "recruits",
+      "value": 20
+    }
+  ]
+}

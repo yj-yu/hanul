@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/eldmark_lantern",
+  "names": {
+    "ko": "맹약의 등불",
+    "en": "Lantern of the Oath"
+  },
+  "description": {
+    "ko": "꺼지지 않는 등불이 왕국을 하나로 잇는다. 맹약의 대성당을 세울 수 있다.",
+    "en": "A lantern that never goes out binds the kingdom; the Cathedral of the Oath may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/eldmark",
+  "requires": [
+    "core:doctrine/eldmark_charters",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

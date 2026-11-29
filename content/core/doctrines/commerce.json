@@ -1,0 +1,23 @@
+{
+  "id": "core:doctrine/commerce",
+  "names": {
+    "ko": "상업 장려",
+    "en": "Commerce"
+  },
+  "description": {
+    "ko": "장터의 세를 가볍게 하고 상단을 부른다. 상단 회관이 열린다.",
+    "en": "Lighter market dues to bring the merchant houses; opens merchant halls."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    }
+  ]
+}

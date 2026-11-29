@@ -1,0 +1,27 @@
+{
+  "id": "core:edict/martial_law",
+  "names": {
+    "ko": "계엄령",
+    "en": "Martial Law"
+  },
+  "description": {
+    "ko": "통금과 검문. 조용하지만 자라지 않는다.",
+    "en": "Curfew and checkpoints: quiet, but nothing grows."
+  },
+  "upkeep": 5,
+  "doctrine": "core:doctrine/codified_law",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 15
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    },
+    {
+      "stat": "income",
+      "value": -10
+    }
+  ]
+}

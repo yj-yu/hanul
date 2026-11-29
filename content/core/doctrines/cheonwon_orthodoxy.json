@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/cheonwon_orthodoxy",
+  "names": {
+    "ko": "천추의 정통",
+    "en": "Orthodoxy of a Thousand Autumns"
+  },
+  "description": {
+    "ko": "잃어버린 천추의 정통을 다시 잇는다. 천명대를 세울 수 있다.",
+    "en": "Takes up again the lost orthodoxy of the Thousand Autumns; the Mandate Terrace may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/cheonwon",
+  "requires": [
+    "core:doctrine/cheonwon_exams",
+    "core:doctrine/centralisation"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

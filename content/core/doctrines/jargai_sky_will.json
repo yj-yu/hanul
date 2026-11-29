@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/jargai_sky_will",
+  "names": {
+    "ko": "푸른 하늘의 뜻",
+    "en": "Will of the Blue Sky"
+  },
+  "description": {
+    "ko": "하늘은 넓고 말은 지치지 않는다. 푸른 하늘 대천막을 세울 수 있다.",
+    "en": "The sky is wide and the horse never tires; the Great Tent of the Blue Sky may be raised."
+  },
+  "branch": "war",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/jargai",
+  "requires": [
+    "core:doctrine/jargai_steppe_ways",
+    "core:doctrine/logistics"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

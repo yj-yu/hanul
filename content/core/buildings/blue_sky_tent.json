@@ -1,0 +1,28 @@
+{
+  "id": "core:building/blue_sky_tent",
+  "names": {
+    "ko": "푸른 하늘 대천막",
+    "en": "Great Tent of the Blue Sky"
+  },
+  "description": {
+    "ko": "일만 기병이 둘러서는 칸의 천막 궁정.",
+    "en": "The khan's tent-palace, ringed by ten thousand riders."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/jargai",
+  "doctrine": "core:doctrine/jargai_sky_will",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 40
+    },
+    {
+      "stat": "rest",
+      "value": 3
+    }
+  ]
+}

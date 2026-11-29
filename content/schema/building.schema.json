@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul building",
+  "description": "A work a court raises in one of its regions; its effects apply to that region (learning, edict slots and build cost to the court).",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "cost",
+    "days"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "upkeep": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "culture": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+    },
+    "doctrine": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:doctrine/[a-z][a-z0-9_-]*$"
+    },
+    "upgrades": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$"
+    },
+    "good": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:good/[a-z][a-z0-9_-]*$"
+    },
+    "terrain": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "development": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "seat": {
+      "type": "boolean"
+    },
+    "wonder": {
+      "type": "boolean"
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost"
+          ],
+          "description": "income/recruits/food/build_cost are percents; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

@@ -680,12 +680,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int income = _regionData[r].Food / 10;
-            Character? governor = GovernorOf(r);
-            if (governor is not null)
-            {
-                income += governor.Governance / 10;
-            }
+            int income = RegionIncome(r);
 
             int share = 0;
             Character? holder = _fiefHolders![r] >= 0 ? _people[_fiefHolders[r]] : null;
@@ -1302,6 +1297,7 @@ public sealed partial class CampaignWorld
     /// <summary>The governor of a region that changes hands is taken three times in ten; otherwise they flee to the seat, or to the road if their faction holds nothing.</summary>
     private void OnRegionCaptured(int region, int captor)
     {
+        RealmRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);

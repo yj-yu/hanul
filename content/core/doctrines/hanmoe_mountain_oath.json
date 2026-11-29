@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/hanmoe_mountain_oath",
+  "names": {
+    "ko": "산의 맹세",
+    "en": "Oath of the Mountain"
+  },
+  "description": {
+    "ko": "연합의 모든 산이 하나의 맹세로 묶인다. 만년송 신단을 세울 수 있다.",
+    "en": "Every mountain of the confederation bound by one oath; the Shrine of the Ageless Pine may be raised."
+  },
+  "branch": "statecraft",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/hanmoe",
+  "requires": [
+    "core:doctrine/hanmoe_militia",
+    "core:doctrine/logistics"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

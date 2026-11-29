@@ -101,6 +101,9 @@ public sealed class CampaignSetup
     /// <summary>How the war opens (see <see cref="Scenario.Wars"/>).</summary>
     public string Wars { get; init; } = "everyone";
 
+    /// <summary>When the campaign is won (see <see cref="VictoryRules"/>).</summary>
+    public VictoryRules Victory { get; init; } = VictoryRules.Default;
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 
@@ -146,7 +149,7 @@ public sealed class CampaignSetup
 
         Calendar? calendar = scenario.Calendar is { } calendarId ? content.GetCalendar(calendarId) : content.Calendars.FirstOrDefault();
         int startSeason = calendar is not null && scenario.Season is { } seasonId ? Math.Max(0, calendar.IndexOf(seasonId)) : 0;
-        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason) { Wars = scenario.Wars };
+        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason) { Wars = scenario.Wars, Victory = scenario.Victory ?? VictoryRules.Default };
     }
 
     /// <summary>The vertical-slice war between two cultures on the border board (both need a capital there).</summary>

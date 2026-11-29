@@ -24,7 +24,7 @@ public sealed class ContentException : Exception
 /// files; <see cref="Fingerprint"/> lets them check that cheaply before a battle starts, and
 /// <see cref="Version"/> is written into replays so an old replay can name the content it needs.
 /// </summary>
-public sealed class ContentDatabase
+public sealed partial class ContentDatabase
 {
     private readonly SortedDictionary<ContentId, UnitType> _units = new();
     private readonly SortedDictionary<ContentId, Culture> _cultures = new();
@@ -355,6 +355,7 @@ public sealed class ContentDatabase
                 }
 
                 default:
+                    db.LoadRealm(file, parts[1], pack.Namespace, fileName);
                     break;
             }
         }
@@ -406,6 +407,7 @@ public sealed class ContentDatabase
             ValidateCourtEvent(courtEvent);
         }
 
+        ValidateRealm();
         foreach (ItemDef item in _items.Values)
         {
             if (item.Culture is { } origin && !_cultures.ContainsKey(origin))

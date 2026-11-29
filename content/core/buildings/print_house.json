@@ -1,0 +1,24 @@
+{
+  "id": "core:building/print_house",
+  "names": {
+    "ko": "책방과 판각소",
+    "en": "Print House"
+  },
+  "description": {
+    "ko": "목판을 새겨 책을 찍는다.",
+    "en": "Carves woodblocks and prints books."
+  },
+  "cost": 160,
+  "days": 10,
+  "good": "core:good/books",
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

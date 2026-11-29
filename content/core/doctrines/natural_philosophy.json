@@ -1,0 +1,27 @@
+{
+  "id": "core:doctrine/natural_philosophy",
+  "names": {
+    "ko": "박물학",
+    "en": "Natural Philosophy"
+  },
+  "description": {
+    "ko": "물과 돌과 바람의 이치를 밝힌다. 공사가 싸고 빨라진다.",
+    "en": "The ways of water, stone and wind; every work comes cheaper."
+  },
+  "branch": "learning",
+  "tier": 3,
+  "cost": 220,
+  "requires": [
+    "core:doctrine/state_schools"
+  ],
+  "effects": [
+    {
+      "stat": "build_cost",
+      "value": 15
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

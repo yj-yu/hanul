@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/jargai_gathering",
+  "names": {
+    "ko": "큰 모임",
+    "en": "Great Gathering"
+  },
+  "description": {
+    "ko": "칸이 부족장들을 모아 하늘 아래 뜻을 정한다.",
+    "en": "The khan gathers the chiefs to settle their will under the sky."
+  },
+  "branch": "statecraft",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/jargai",
+  "requires": [
+    "core:doctrine/codified_law"
+  ],
+  "effects": [
+    {
+      "stat": "edict_slots",
+      "value": 1
+    }
+  ]
+}

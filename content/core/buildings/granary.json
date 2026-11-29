@@ -1,0 +1,23 @@
+{
+  "id": "core:building/granary",
+  "names": {
+    "ko": "곳간",
+    "en": "Granary"
+  },
+  "description": {
+    "ko": "가을걷이를 겨울까지 지키는 곳간.",
+    "en": "Keeps the autumn harvest through the winter."
+  },
+  "cost": 90,
+  "days": 6,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 30
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

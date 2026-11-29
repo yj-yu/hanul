@@ -485,6 +485,50 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA answered a court event with option Value (Amount the event's index).</summary>
     CourtEventChosen,
+    /// <summary>A court began raising a building (Value) in the region; Amount is the silver paid.</summary>
+    BuildingStarted,
+
+    /// <summary>A building (Value) stands finished in the region.</summary>
+    BuildingCompleted,
+
+    /// <summary>The region grew to development level Value.</summary>
+    RegionDeveloped,
+
+    /// <summary>The court learned the doctrine Value.</summary>
+    DoctrineLearned,
+
+    /// <summary>The court proclaimed the edict Value.</summary>
+    EdictEnacted,
+
+    /// <summary>The court revoked the edict Value.</summary>
+    EdictRevoked,
+
+    /// <summary>The court could not pay for the edict Value and it lapsed.</summary>
+    EdictLapsed,
+
+    /// <summary>The court set its tax to the level Value.</summary>
+    TaxChanged,
+
+    /// <summary>The affair Value came before the court; Amount is the pending affair's id.</summary>
+    AffairRaised,
+
+    /// <summary>The court answered the affair Value; Amount is the option, plus 100 when the answer went wrong.</summary>
+    AffairAnswered,
+
+    /// <summary>Rebels rose in the region (ArmyA is their band, Amount its men).</summary>
+    RebelsRose,
+
+    /// <summary>The region threw off the court Value and went over to Faction, the court of its own people.</summary>
+    RegionDefected,
+
+    /// <summary>Faction won the campaign; Value is the <see cref="VictoryKind"/>.</summary>
+    VictoryWon,
+
+    /// <summary>The court could not pay its soldiers (Amount is the silver short); morale falls and men walk home until it can.</summary>
+    WagesUnpaid,
+
+    /// <summary>The court raised a new army (ArmyA) of Amount men in the region.</summary>
+    ArmyRaised,
 }
 
 /// <summary>Why a band's contract ended.</summary>

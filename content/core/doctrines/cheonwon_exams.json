@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/cheonwon_exams",
+  "names": {
+    "ko": "과거제",
+    "en": "Examination System"
+  },
+  "description": {
+    "ko": "글로 관리를 뽑아 온 나라를 다스린다.",
+    "en": "Officials chosen by examination govern the whole realm."
+  },
+  "branch": "learning",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/cheonwon",
+  "requires": [
+    "core:doctrine/cheonwon_mandate",
+    "core:doctrine/state_schools"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

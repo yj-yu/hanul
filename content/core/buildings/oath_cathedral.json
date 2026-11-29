@@ -1,0 +1,28 @@
+{
+  "id": "core:building/oath_cathedral",
+  "names": {
+    "ko": "맹약의 대성당",
+    "en": "Cathedral of the Oath"
+  },
+  "description": {
+    "ko": "천 개의 등불이 꺼지지 않는 대성당.",
+    "en": "A cathedral where a thousand lanterns never go out."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/eldmark",
+  "doctrine": "core:doctrine/eldmark_lantern",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 12
+    },
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ]
+}

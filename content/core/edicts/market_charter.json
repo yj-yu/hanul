@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/market_charter",
+  "names": {
+    "ko": "장시 허가령",
+    "en": "Market Charter"
+  },
+  "description": {
+    "ko": "장을 더 자주 열게 한다. 셈은 늘고 다툼도 는다.",
+    "en": "More market days: more coin, more quarrels."
+  },
+  "upkeep": 0,
+  "doctrine": "core:doctrine/commerce",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "order",
+      "value": -4
+    }
+  ]
+}

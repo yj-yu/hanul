@@ -1,0 +1,19 @@
+{
+  "id": "core:edict/caravan_guard",
+  "names": {
+    "ko": "대상 보호령",
+    "en": "Caravan Protection"
+  },
+  "description": {
+    "ko": "길 위의 대상을 군사가 지킨다.",
+    "en": "Soldiers guard the caravans on the road."
+  },
+  "upkeep": 3,
+  "culture": "core:culture/karamsar",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 20
+    }
+  ]
+}

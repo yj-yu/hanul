@@ -1,0 +1,28 @@
+{
+  "id": "core:building/ageless_pine",
+  "names": {
+    "ko": "만년송 신단",
+    "en": "Shrine of the Ageless Pine"
+  },
+  "description": {
+    "ko": "산꼭대기의 늙은 소나무 아래 연합의 맹세를 새긴다.",
+    "en": "Beneath the old pine on the summit, the confederation carves its oath."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/hanmoe",
+  "doctrine": "core:doctrine/hanmoe_mountain_oath",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

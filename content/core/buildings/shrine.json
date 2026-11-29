@@ -1,0 +1,19 @@
+{
+  "id": "core:building/shrine",
+  "names": {
+    "ko": "사당",
+    "en": "Shrine"
+  },
+  "description": {
+    "ko": "마을의 조상과 산신을 모신다.",
+    "en": "Keeps the village ancestors and the spirit of the hill."
+  },
+  "cost": 80,
+  "days": 5,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 6
+    }
+  ]
+}

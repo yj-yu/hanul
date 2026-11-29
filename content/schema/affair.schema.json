@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul affair",
+  "description": "A matter (나랏일) that comes before a court with two to four answers; the first is taken if none is given in time.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "description",
+    "scope",
+    "trigger",
+    "options"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:affair/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "scope": {
+      "enum": [
+        "realm",
+        "region"
+      ]
+    },
+    "trigger": {
+      "type": "object",
+      "required": [
+        "chance"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "chance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Chances in a thousand a day."
+        },
+        "minDay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orderBelow": {
+          "type": "integer"
+        },
+        "orderAbove": {
+          "type": "integer"
+        },
+        "developmentAtLeast": {
+          "type": "integer"
+        },
+        "atWar": {
+          "type": "boolean"
+        },
+        "silverAtLeast": {
+          "type": "integer"
+        },
+        "silverBelow": {
+          "type": "integer"
+        },
+        "seasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "terrain": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "plain",
+              "river",
+              "coast",
+              "forest",
+              "hills",
+              "mountain",
+              "steppe",
+              "desert",
+              "jungle"
+            ]
+          }
+        },
+        "culture": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+        },
+        "building": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$"
+        },
+        "good": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:good/[a-z][a-z0-9_-]*$"
+        },
+        "conqueredWithin": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "foreign": {
+          "type": "boolean"
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "names",
+          "effect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "description": {
+            "$ref": "#/$defs/localized"
+          },
+          "effect": {
+            "$ref": "#/$defs/effect"
+          },
+          "ai": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost"
+          ],
+          "description": "income/recruits/food/build_cost are percents; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "silver": {
+          "type": "integer"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "realmOrder": {
+          "type": "integer"
+        },
+        "development": {
+          "type": "integer"
+        },
+        "learning": {
+          "type": "integer"
+        },
+        "recruits": {
+          "type": "integer"
+        },
+        "food": {
+          "type": "integer"
+        },
+        "prestige": {
+          "type": "integer"
+        },
+        "weariness": {
+          "type": "integer"
+        },
+        "days": {
+          "type": "integer"
+        },
+        "rebels": {
+          "type": "boolean"
+        },
+        "building": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/modifier"
+          }
+        },
+        "chance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "otherwise": {
+          "$ref": "#/$defs/effect"
+        }
+      }
+    }
+  }
+}
