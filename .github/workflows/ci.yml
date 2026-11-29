@@ -1,9 +1,19 @@
 name: ci
 
+# The full suite takes ~15 minutes, so it runs on the newest push of each ready pull request,
+# on main and by hand, and changes that only touch docs skip it.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -11,9 +21,10 @@ concurrency:
 
 jobs:
   sim:
-    name: sim + server (dotnet)
+    name: sim, server and content checks
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -42,18 +53,7 @@ jobs:
           dotnet run --project tools/Hanul.SpriteGen --configuration Release --no-build -- --content content --out client/assets/sprites
           git diff --exit-code --stat -- client/assets/sprites
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-results
-          path: TestResults
-
-  content:
-    name: content packs (schema check)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
+      # Content checks share the job: each job is billed in whole minutes.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -75,3 +75,9 @@ jobs:
             echo "::error::these assets would be missing from exported builds (set importer=\"keep\" / add a keep .import):"
             echo "$bad"; echo "$missing"; exit 1
           fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
