@@ -53,6 +53,7 @@ public partial class CampaignScene : Node2D
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
+    private ShipArt? _ships;
     private MapLayer? _map;
     private Control? _clip;
     private readonly MapWeather _weather = new();
@@ -385,6 +386,7 @@ public partial class CampaignScene : Node2D
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _tokens = new ArmyTokens(_sprites);
+        _ships = ShipArt.Load();
         bool fresh = CampaignHandoff.Run is null;
         if (CampaignHandoff.Run is { } resumed)
         {
@@ -433,7 +435,7 @@ public partial class CampaignScene : Node2D
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
         IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
-        _life = new MapLife(World, bends);
+        _life = new MapLife(World, bends) { Ships = _ships };
         _marks = new MapMarks(World, bends);
         if (_marksSample)
         {
@@ -1911,6 +1913,21 @@ public partial class CampaignScene : Node2D
         canvas.DrawRect(new Rect2(at.X - 10, at.Y + 3 + bob, 20, 1), Ink);
     }
 
+    /// <summary>A white wake streaming back from a ship's stern.</summary>
+    private static void DrawWake(CanvasItem canvas, Vector2 waterline, bool facingLeft)
+    {
+        float back = facingLeft ? 1f : -1f;
+        float time = Time.GetTicksMsec() / 1000f;
+        var foam = new Color(0.88f, 0.95f, 0.97f);
+        for (int w = 0; w < 6; w++)
+        {
+            float age = (time * 0.8f + w / 6f) % 1f;
+            float x = waterline.X + back * (22 + age * 14);
+            float alpha = 0.75f * (1f - age);
+            canvas.DrawRect(new Rect2(MathF.Round(x), waterline.Y - 1 + (w % 2) * 2, 2 + (w % 2), 1), new Color(foam, alpha));
+        }
+    }
+
     /// <summary>Dust kicked up behind a marching army, a few puffs that fade as they fall back.</summary>
     private static void DrawMarchDust(CanvasItem canvas, Vector2 at, int seed)
     {
@@ -2142,7 +2159,16 @@ public partial class CampaignScene : Node2D
 
             bool marching = army.Node < 0;
             bool afloat = army.Node >= 0 ? World.IsSea(army.Node) : World.IsSea(army.EdgeFrom) || World.IsSea(army.EdgeTo);
-            if (afloat)
+            bool facingLeftAfloat = army.EdgeTo >= 0 && army.EdgeFrom >= 0 && _regionPixels[army.EdgeTo].X < _regionPixels[army.EdgeFrom].X;
+            if (afloat && _ships is not null)
+            {
+                // The army's war ship in its culture's build, the sail dyed in its colours; the general stands on deck.
+                float seconds = Time.GetTicksMsec() / 1000f + army.Id * 0.37f;
+                float bob = MathF.Sin(seconds * 2.6f) > 0.2f ? -1f : 0f;
+                DrawWake(canvas, at + new Vector2(0, 7), facingLeftAfloat);
+                _ships.Draw(canvas, "ship", _ships.FamilyOf(army.Culture), at + new Vector2(0, 8 + bob), color.Lerp(Colors.White, 0.12f), facingLeftAfloat, seconds);
+            }
+            else if (afloat)
             {
                 DrawArmyShip(canvas, at, army.Id);
             }
