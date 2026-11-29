@@ -258,6 +258,36 @@ public sealed class CampaignRun
 
     public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Ko : "무주";
 
+    /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
+    public string CultureName(ContentId culture) => Content.TryGetCulture(culture, out Culture? found) && found is not null ? found.Names.Ko : culture.ToString();
+
+    /// <summary>Sends envoys to a drifter; the world answers with a CharacterRecruited or CharacterRefused event.</summary>
+    public void Recruit(int characterId)
+    {
+        _simulation.Submit(new RecruitCharacterCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId });
+    }
+
+    /// <summary>Makes someone a general of an army, a governor of a region, or a plain courtier again.</summary>
+    public void Appoint(int characterId, CharacterPost post, int target)
+    {
+        _simulation.Submit(new AppointCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, Post = post, Target = target });
+    }
+
+    public void Propose(int characterId, int spouseId)
+    {
+        _simulation.Submit(new ProposeMarriageCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, SpouseId = spouseId });
+    }
+
+    public void Educate(int childId, Ability focus)
+    {
+        _simulation.Submit(new EducateCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = childId, Focus = focus });
+    }
+
+    public void DecidePrisoner(int characterId, PrisonerFate fate)
+    {
+        _simulation.Submit(new PrisonerCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, Fate = fate });
+    }
+
     public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Ko : "들판";
 
     public string ArmyName(int armyId)

@@ -1,0 +1,615 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The court screen of the campaign map: the player's people on one page, drifters within reach on another and
+/// the prisoners they hold on a third, with the keys that hire, appoint, wed, tutor, free or execute them.
+/// Pure presentation: every action becomes a command through <see cref="CampaignRun"/>.
+/// </summary>
+public partial class CourtPanel : Panel
+{
+    private const int PanelWidth = 612;
+    private const int PanelHeight = 318;
+    private const int HeaderHeight = 38;
+    private const int RowHeight = 11;
+    private const int VisibleRows = 15;
+    private const int PortraitSize = 64;
+
+    private static readonly (string Title, int X)[] CourtColumns =
+    {
+        ("이름", 10), ("나이", 104), ("직책", 128), ("능력", 162), ("충성", 300), ("명성", 330), ("성격", 360), ("자리", 420),
+    };
+
+    private static readonly (string Title, int X)[] DrifterColumns =
+    {
+        ("이름", 10), ("나이", 104), ("성별", 128), ("능력", 162), ("성격", 300), ("자리", 360), ("값", 470), ("가망", 510),
+    };
+
+    private static readonly (string Title, int X)[] PrisonerColumns =
+    {
+        ("이름", 10), ("나이", 104), ("세력", 128), ("능력", 190), ("충성", 330), ("성격", 360), ("잡힌 지", 420), ("가망", 510),
+    };
+
+    private readonly List<Character> _rows = new();
+    private readonly List<Label> _columns = new();
+    private CampaignRun? _run;
+    private Page _page;
+    private int _selected;
+    private int _scroll;
+    private int _portraitOf = -1;
+    private Label? _title;
+    private Label? _detail;
+    private Label? _footer;
+    private Label? _notice;
+    private ColorRect? _highlight;
+    private Control? _portrait;
+    private Color _accent = Colors.White;
+    private int _noticeFrames;
+
+    /// <summary>Which list the panel shows.</summary>
+    public enum Page
+    {
+        Court,
+        Drifters,
+        Prisoners,
+    }
+
+    /// <summary>The person under the cursor, if any.</summary>
+    public Character? Selected => _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : null;
+
+    public override void _Ready()
+    {
+        Position = new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 10);
+        Size = new Vector2(PanelWidth, PanelHeight);
+        UiSkin.Skin(this, "brown");
+        Visible = false;
+
+        _highlight = new ColorRect { Color = new Color(1f, 1f, 1f, 0.14f), Size = new Vector2(PanelWidth - 16, RowHeight), Visible = false };
+        AddChild(_highlight);
+
+        _title = new Label { Position = new Vector2(10, 6) };
+        PixelFont.Apply(_title);
+        AddChild(_title);
+
+        _detail = new Label { Position = new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), Size = new Vector2(PanelWidth - PortraitSize - 32, 60), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        PixelFont.Apply(_detail, small: true);
+        AddChild(_detail);
+
+        _footer = new Label { Position = new Vector2(10, PanelHeight - 26), Size = new Vector2(PanelWidth - 20, 24), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        PixelFont.Apply(_footer, small: true);
+        _footer.AddThemeColorOverride("font_color", new Color("#d8c9a3"));
+        AddChild(_footer);
+
+        _notice = new Label { Position = new Vector2(PanelWidth - 250, 6), Size = new Vector2(240, 14), HorizontalAlignment = HorizontalAlignment.Right };
+        PixelFont.Apply(_notice, small: true);
+        _notice.AddThemeColorOverride("font_color", new Color("#ffd27a"));
+        AddChild(_notice);
+    }
+
+    /// <summary>Shows the panel for the run's player faction.</summary>
+    public void Open(CampaignRun run, Color accent)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        _accent = accent;
+        Visible = true;
+        Refresh();
+    }
+
+    public void Close() => Visible = false;
+
+    /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
+    public void Show(string page)
+    {
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, _ => Page.Court };
+        _selected = 0;
+        _scroll = 0;
+        Refresh();
+    }
+
+    /// <summary>Rebuilds the lists from the world; cheap enough to run every frame while open.</summary>
+    public void Refresh()
+    {
+        if (!Visible || _run is null)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        int f = _run.PlayerFaction;
+        Character? keep = Selected;
+        _rows.Clear();
+        switch (_page)
+        {
+            case Page.Court:
+                foreach (Character person in world.People)
+                {
+                    if (person.IsAlive && person.Faction == f)
+                    {
+                        _rows.Add(person);
+                    }
+                }
+
+                _rows.Sort((a, b) => Rank(a.Post) != Rank(b.Post) ? Rank(a.Post).CompareTo(Rank(b.Post)) : a.Id.CompareTo(b.Id));
+                break;
+            case Page.Drifters:
+                foreach (Character person in world.People)
+                {
+                    if (person.IsAlive && person.Post == CharacterPost.Drifter && person.Region >= 0
+                        && (world.Regions[person.Region].Owner == f || world.FactionArmyAt(person.Region, f)))
+                    {
+                        _rows.Add(person);
+                    }
+                }
+
+                _rows.Sort((a, b) => b.AbilitySum != a.AbilitySum ? b.AbilitySum.CompareTo(a.AbilitySum) : a.Id.CompareTo(b.Id));
+                break;
+            default:
+                foreach (Character person in world.People)
+                {
+                    if (person.IsAlive && person.Post == CharacterPost.Prisoner && person.HeldBy == f)
+                    {
+                        _rows.Add(person);
+                    }
+                }
+
+                break;
+        }
+
+        if (keep is not null)
+        {
+            int index = _rows.IndexOf(keep);
+            _selected = index >= 0 ? index : Math.Min(_selected, Math.Max(0, _rows.Count - 1));
+        }
+        else
+        {
+            _selected = Math.Min(_selected, Math.Max(0, _rows.Count - 1));
+        }
+
+        if (_selected < _scroll)
+        {
+            _scroll = _selected;
+        }
+        else if (_selected >= _scroll + VisibleRows)
+        {
+            _scroll = _selected - VisibleRows + 1;
+        }
+
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+
+        Faction faction = world.Factions[f];
+        Character? ruler = world.RulerOf(f);
+        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", _ => "포로" };
+        _title!.Text = $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명";
+        LayColumns(world, f);
+        _highlight!.Visible = _rows.Count > 0;
+        _highlight.Position = new Vector2(8, HeaderHeight + (_selected - _scroll) * RowHeight - 1);
+        Describe(world, f);
+        _footer!.Text = _page switch
+        {
+            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
+            _ => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
+        };
+
+        if (_noticeFrames > 0 && --_noticeFrames == 0)
+        {
+            _notice!.Text = string.Empty;
+        }
+    }
+
+    /// <summary>Handles a key while the panel is open; returns false for keys the map should still see.</summary>
+    public bool HandleKey(InputEventKey key, int selectedArmy, int hoverRegion)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (_run is null)
+        {
+            return false;
+        }
+
+        CampaignWorld world = _run.World;
+        int f = _run.PlayerFaction;
+        Character? person = Selected;
+        switch (key.Keycode)
+        {
+            case Key.C:
+            case Key.Escape:
+                Close();
+                GameAudio.Play("bookClose", -8f, 100);
+                return true;
+            case Key.Tab:
+                _page = (Page)(((int)_page + 1) % 3);
+                _selected = 0;
+                _scroll = 0;
+                GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
+                Refresh();
+                return true;
+            case Key.Up:
+                Move(-1);
+                return true;
+            case Key.Down:
+                Move(1);
+                return true;
+            case Key.Pageup:
+                Move(-VisibleRows);
+                return true;
+            case Key.Pagedown:
+                Move(VisibleRows);
+                return true;
+            default:
+                break;
+        }
+
+        if (person is null)
+        {
+            return key.Keycode is Key.E or Key.G or Key.T or Key.V or Key.W or Key.L or Key.K or Key.X;
+        }
+
+        switch (_page)
+        {
+            case Page.Drifters when key.Keycode == Key.E:
+                if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
+                {
+                    Notice($"{person.Name}은(는) 아직 문을 닫고 있다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
+                }
+                else if (world.Factions[f].Silver < CampaignWorld.RecruitCost(person))
+                {
+                    Notice($"은이 모자란다 (필요 {CampaignWorld.RecruitCost(person)})");
+                }
+                else
+                {
+                    _run.Recruit(person.Id);
+                    Notice($"{person.Name}에게 사람을 보냈다");
+                    GameAudio.PlayInterface("click", 3, -8f);
+                }
+
+                return true;
+            case Page.Court when key.Keycode == Key.G:
+                if (selectedArmy < 0 || world.ArmyById(selectedArmy) is not { IsAlive: true } army || army.Faction != f)
+                {
+                    Notice("먼저 지도에서 내 부대를 고른다");
+                }
+                else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
+                {
+                    Notice($"{PeopleText.Post(person.Post)}은(는) 장수로 세울 수 없다");
+                }
+                else
+                {
+                    _run.Appoint(person.Id, CharacterPost.General, army.Id);
+                    Notice($"{person.Name}을(를) {_run.ArmyName(army.Id)}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다)");
+                    GameAudio.Play("metalClick", -6f, 100);
+                }
+
+                return true;
+            case Page.Court when key.Keycode == Key.T:
+                if (hoverRegion < 0 || world.Regions[hoverRegion].Owner != f)
+                {
+                    Notice("마우스를 내 지역 위에 두고 누른다");
+                }
+                else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
+                {
+                    Notice($"{PeopleText.Post(person.Post)}은(는) 총독으로 세울 수 없다");
+                }
+                else
+                {
+                    _run.Appoint(person.Id, CharacterPost.Governor, hoverRegion);
+                    Notice($"{person.Name}을(를) {_run.RegionName(hoverRegion)}의 총독으로");
+                    GameAudio.Play("metalClick", -6f, 100);
+                }
+
+                return true;
+            case Page.Court when key.Keycode == Key.V:
+                if (person.Post is CharacterPost.General or CharacterPost.Governor)
+                {
+                    _run.Appoint(person.Id, CharacterPost.Courtier, -1);
+                    Notice($"{person.Name}을(를) 자리에서 물렸다");
+                }
+                else
+                {
+                    Notice("장수나 총독만 물릴 수 있다");
+                }
+
+                return true;
+            case Page.Court when key.Keycode == Key.W:
+                Character? ruler = world.RulerOf(f);
+                if (ruler is null || ruler.Spouse >= 0)
+                {
+                    Notice("군주는 이미 배우자가 있다");
+                }
+                else if (person.Id == ruler.Id || person.Sex == ruler.Sex || person.Spouse >= 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+                {
+                    Notice("혼인할 수 없는 상대다");
+                }
+                else
+                {
+                    _run.Propose(ruler.Id, person.Id);
+                    Notice($"{ruler.Name}이(가) {person.Name}에게 청혼했다");
+                    GameAudio.Play("question_001", -8f, 100);
+                }
+
+                return true;
+            case Page.Court when key.Keycode is >= Key.Key1 and <= Key.Key5:
+                if (person.Post != CharacterPost.Child)
+                {
+                    Notice("아이만 가르칠 수 있다");
+                }
+                else
+                {
+                    var focus = (Ability)(key.Keycode - Key.Key1);
+                    _run.Educate(person.Id, focus);
+                    Notice($"{person.Name}에게 {PeopleText.Ability(focus)}을(를) 가르친다");
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+
+                return true;
+            case Page.Prisoners when key.Keycode == Key.L:
+                _run.DecidePrisoner(person.Id, PrisonerFate.Release);
+                Notice($"{person.Name}을(를) 풀어주었다");
+                GameAudio.Play("metalLatch", -6f, 100);
+                return true;
+            case Page.Prisoners when key.Keycode == Key.K:
+                if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
+                {
+                    Notice($"{person.Name}은(는) 아직 입을 열지 않는다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
+                }
+                else
+                {
+                    _run.DecidePrisoner(person.Id, PrisonerFate.Recruit);
+                    Notice($"{person.Name}을(를) 회유했다");
+                    GameAudio.PlayInterface("click", 3, -8f);
+                }
+
+                return true;
+            case Page.Prisoners when key.Keycode == Key.X:
+                _run.DecidePrisoner(person.Id, PrisonerFate.Execute);
+                Notice($"{person.Name}을(를) 처형했다");
+                GameAudio.Play("chop", -4f, 100);
+                return true;
+            default:
+                return key.Keycode is Key.E or Key.G or Key.T or Key.V or Key.W or Key.L or Key.K or Key.X
+                    || key.Keycode is >= Key.Key1 and <= Key.Key5;
+        }
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
+            if (click.Position.Y >= HeaderHeight && row >= 0 && row < _rows.Count)
+            {
+                _selected = row;
+                GameAudio.Play("tick_001", -12f, 60);
+                Refresh();
+            }
+
+            AcceptEvent();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp })
+        {
+            Move(-1);
+            AcceptEvent();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown })
+        {
+            Move(1);
+            AcceptEvent();
+        }
+    }
+
+    private void Move(int delta)
+    {
+        if (_rows.Count == 0)
+        {
+            return;
+        }
+
+        _selected = Math.Clamp(_selected + delta, 0, _rows.Count - 1);
+        GameAudio.Play("tick_001", -12f, 60);
+        Refresh();
+    }
+
+    private void Notice(string text)
+    {
+        _notice!.Text = text;
+        _noticeFrames = 240;
+    }
+
+    private static int Rank(CharacterPost post) => post switch
+    {
+        CharacterPost.Ruler => 0,
+        CharacterPost.General => 1,
+        CharacterPost.Governor => 2,
+        CharacterPost.Courtier => 3,
+        CharacterPost.Prisoner => 4,
+        CharacterPost.Child => 5,
+        _ => 6,
+    };
+
+    private void LayColumns(CampaignWorld world, int f)
+    {
+        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, _ => PrisonerColumns };
+        while (_columns.Count < columns.Length)
+        {
+            var label = new Label { Position = new Vector2(0, HeaderHeight - RowHeight - 3) };
+            PixelFont.Apply(label, small: true);
+            AddChild(label);
+            _columns.Add(label);
+        }
+
+        var texts = new StringBuilder[columns.Length];
+        for (int c = 0; c < columns.Length; c++)
+        {
+            texts[c] = new StringBuilder().Append(columns[c].Title).Append('\n').Append('\n');
+        }
+
+        int last = Math.Min(_rows.Count, _scroll + VisibleRows);
+        for (int i = _scroll; i < last; i++)
+        {
+            Character person = _rows[i];
+            string[] cells = _page switch
+            {
+                Page.Court => CourtCells(world, f, person),
+                Page.Drifters => DrifterCells(world, f, person),
+                _ => PrisonerCells(world, f, person),
+            };
+            for (int c = 0; c < columns.Length; c++)
+            {
+                texts[c].Append(c < cells.Length ? cells[c] : string.Empty).Append('\n');
+            }
+        }
+
+        for (int c = 0; c < _columns.Count; c++)
+        {
+            Label label = _columns[c];
+            if (c < columns.Length)
+            {
+                label.Visible = true;
+                label.Position = new Vector2(columns[c].X, HeaderHeight - RowHeight - 3);
+                label.Text = texts[c].ToString().TrimEnd('\n');
+            }
+            else
+            {
+                label.Visible = false;
+            }
+        }
+    }
+
+    private string[] CourtCells(CampaignWorld world, int f, Character person)
+    {
+        string post = person.Post == CharacterPost.Prisoner ? $"포로({_run!.FactionName(person.HeldBy)})" : PeopleText.Post(person.Post);
+        if (person.Post == CharacterPost.Child && person.Education >= 0)
+        {
+            post = $"아이({PeopleText.Ability((Ability)person.Education)})";
+        }
+
+        return new[]
+        {
+            Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), post, PeopleText.Abilities(person),
+            person.Loyalty.ToString(System.Globalization.CultureInfo.InvariantCulture), person.Fame.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            PeopleText.Traits(person), Trim(Where(world, person), 20),
+        };
+    }
+
+    private string[] DrifterCells(CampaignWorld world, int f, Character person)
+    {
+        int wait = CampaignWorld.RefusalDays - (world.Day - person.LastApproach);
+        string chance = wait > 0 ? $"거절 {wait}일" : $"{world.RecruitChance(f, person)}%";
+        return new[]
+        {
+            Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Sex(person.Sex), PeopleText.Abilities(person),
+            PeopleText.Traits(person), Trim(Where(world, person), 14), CampaignWorld.RecruitCost(person).ToString(System.Globalization.CultureInfo.InvariantCulture), chance,
+        };
+    }
+
+    private string[] PrisonerCells(CampaignWorld world, int f, Character person)
+    {
+        int wait = CampaignWorld.RefusalDays - (world.Day - person.LastApproach);
+        string chance = wait > 0 ? $"침묵 {wait}일" : "회유 가능";
+        return new[]
+        {
+            Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), Trim(_run!.FactionName(person.Faction), 8), PeopleText.Abilities(person),
+            person.Loyalty.ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Traits(person), $"{world.Day - person.HeldSince}일", chance,
+        };
+    }
+
+    private string Where(CampaignWorld world, Character person)
+    {
+        if (person.Army >= 0)
+        {
+            return _run!.ArmyName(person.Army);
+        }
+
+        if (person.Governs >= 0)
+        {
+            return $"{_run!.RegionName(person.Governs)} 다스림";
+        }
+
+        int region = world.LocationOf(person);
+        return region >= 0 ? _run!.RegionName(region) : "길 위";
+    }
+
+    private void Describe(CampaignWorld world, int f)
+    {
+        Character? person = Selected;
+        if (person is null)
+        {
+            _detail!.Text = _page switch
+            {
+                Page.Court => "궁정이 비었다.",
+                Page.Drifters => "내 땅이나 내 부대가 머무는 땅에 유랑객이 없다. 부대를 움직이면 새 얼굴을 만난다.",
+                _ => "잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.",
+            };
+            RemovePortrait();
+            return;
+        }
+
+        if (_portraitOf != person.Id || _portrait is null)
+        {
+            RemovePortrait();
+            _portrait = PortraitArt.Framed(PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            AddChild(_portrait);
+            _portraitOf = person.Id;
+        }
+
+        var text = new StringBuilder();
+        text.Append(person.Name).Append(" (").Append(PeopleText.Sex(person.Sex)).Append(", ").Append(world.AgeOf(person)).Append("세, ").Append(_run!.CultureName(person.Culture)).Append(") ");
+        Character? spouse = world.CharacterById(person.Spouse);
+        text.Append(spouse is null ? "미혼" : $"배우자 {spouse.Name}").Append(" · 자녀 ").Append(person.Children).Append("명");
+        if (person.Battles > 0)
+        {
+            text.Append(" · ").Append(person.Battles).Append("전 ").Append(person.Victories).Append('승');
+        }
+
+        Character? ruler = world.RulerOf(f);
+        if (ruler is not null && ruler.Id != person.Id)
+        {
+            int relation = person.RelationWith(ruler.Id);
+            text.Append(" · 군주와의 사이 ").Append(relation >= 0 ? "+" : string.Empty).Append(relation);
+        }
+
+        if (person.Post == CharacterPost.Drifter)
+        {
+            text.Append(" · 등용 값 ").Append(CampaignWorld.RecruitCost(person)).Append(" / 가망 ").Append(world.RecruitChance(f, person)).Append('%');
+        }
+
+        text.Append('\n').Append(Hint(person));
+        _detail!.Text = text.ToString();
+    }
+
+    private static string Hint(Character person)
+    {
+        Ability best = person.BestAbility();
+        string gift = best switch
+        {
+            Ability.Valour => "앞장서 싸우는 장수감",
+            Ability.Wisdom => "꾀를 내는 참모감",
+            Ability.Command => "군을 이끄는 장수감",
+            Ability.Governance => "땅을 다스리는 총독감",
+            _ => "사람을 모으는 사신감",
+        };
+        string temper = person.HasTrait(CharacterTrait.Loyal) ? "한번 섬기면 떠나지 않는다"
+            : person.HasTrait(CharacterTrait.Ambitious) ? "큰 세력을 좇는다"
+            : person.HasTrait(CharacterTrait.Greedy) ? "은에 약하다"
+            : person.HasTrait(CharacterTrait.Wanderer) ? "한곳에 오래 있지 못한다"
+            : person.HasTrait(CharacterTrait.Cruel) ? "포로에게 모질다"
+            : person.HasTrait(CharacterTrait.Kind) ? "처형을 싫어한다"
+            : person.HasTrait(CharacterTrait.Scholarly) ? "해마다 지략이 는다"
+            : "무던한 성품이다";
+        return $"{gift}. {temper}.";
+    }
+
+    private void RemovePortrait()
+    {
+        _portrait?.QueueFree();
+        _portrait = null;
+        _portraitOf = -1;
+    }
+
+    private static string Trim(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
+}

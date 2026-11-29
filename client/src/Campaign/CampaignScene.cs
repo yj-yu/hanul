@@ -70,6 +70,8 @@ public partial class CampaignScene : Node2D
     private Label? _help;
     private Panel? _prompt;
     private Label? _promptText;
+    private CourtPanel? _court;
+    private string? _openCourt;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
     private int _frames;
@@ -145,6 +147,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 look = arg["--look=".Length..];
+            }
+            else if (arg.StartsWith("--court=", StringComparison.Ordinal))
+            {
+                _openCourt = arg["--court=".Length..];
             }
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
@@ -232,6 +238,16 @@ public partial class CampaignScene : Node2D
 
         UpdateHud();
         UpdatePrompt();
+        if (_openCourt is not null && _court is not null && _run.PlayerFaction >= 0)
+        {
+            // Screenshot tooling: open the court on a page without a keypress.
+            Color accent = _factionColor.TryGetValue(_run.PlayerFaction, out Color c) ? c : Colors.White;
+            _court.Open(_run, accent);
+            _court.Show(_openCourt);
+            _openCourt = null;
+        }
+
+        _court?.Refresh();
         QueueRedraw();
         _map?.QueueRedraw();
 
@@ -311,6 +327,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_court is { Visible: true } court && court.HandleKey(key, _selectedArmy, _hoverRegion))
+        {
+            return;
+        }
+
         if (_run.AwaitingBattle is { } waiting)
         {
             if (key.Keycode is Key.Enter or Key.KpEnter)
@@ -355,6 +376,15 @@ public partial class CampaignScene : Node2D
                 break;
             case Key.Tab:
                 SelectNextArmy();
+                break;
+            case Key.C:
+                if (_court is not null && _run.PlayerFaction >= 0)
+                {
+                    Color accent = _factionColor.TryGetValue(_run.PlayerFaction, out Color c) ? c : Colors.White;
+                    _court.Open(_run, accent);
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+
                 break;
             case Key.H:
                 if (_selectedArmy >= 0)
@@ -940,7 +970,7 @@ public partial class CampaignScene : Node2D
             Position = new Vector2(4, 334),
             Size = new Vector2(ViewWidth - 8, 26),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            Text = "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
+            Text = "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
                 + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투",
         };
         PixelFont.Apply(_hud);
@@ -963,6 +993,8 @@ public partial class CampaignScene : Node2D
         PixelFont.Apply(_promptText);
         _prompt.AddChild(_promptText);
         layer.AddChild(_prompt);
+        _court = new CourtPanel();
+        layer.AddChild(_court);
     }
 
     private void UpdateHud()
