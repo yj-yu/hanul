@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/jailbird",
+  "names": {
+    "ko": "옥살이",
+    "en": "Jailbird"
+  },
+  "description": {
+    "ko": "순라군에게 붙잡혀 옥에 갇혔다.",
+    "en": "Get caught by the watch and locked up."
+  },
+  "event": "Arrested",
+  "subject": "hero",
+  "count": 1,
+  "hidden": true
+}

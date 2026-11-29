@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/promoted",
+  "names": {
+    "ko": "출세길",
+    "en": "The Climb"
+  },
+  "description": {
+    "ko": "궁정에서 세 번 품계가 올랐다.",
+    "en": "Rise three court ranks."
+  },
+  "event": "Promoted",
+  "subject": "hero",
+  "count": 3,
+  "silver": 20
+}

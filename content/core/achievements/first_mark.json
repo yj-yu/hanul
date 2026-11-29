@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_mark",
+  "names": {
+    "ko": "첫 무훈",
+    "en": "First Honour"
+  },
+  "description": {
+    "ko": "처음으로 무훈 표식을 얻었다.",
+    "en": "Earn your first battle mark."
+  },
+  "event": "MarkEarned",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

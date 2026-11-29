@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/wedding",
+  "names": {
+    "ko": "백년가약",
+    "en": "Wedded"
+  },
+  "description": {
+    "ko": "혼인을 올렸다.",
+    "en": "Marry."
+  },
+  "event": "Marriage",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

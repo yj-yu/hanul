@@ -36,6 +36,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
+    private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -151,6 +152,9 @@ public sealed partial class ContentDatabase
     public IEnumerable<OathDef> Oaths => _oaths.Values;
 
     public bool TryGetOath(ContentId id, out OathDef? oath) => _oaths.TryGetValue(id, out oath);
+
+    /// <summary>Achievements remembered across campaigns, in id order.</summary>
+    public IEnumerable<AchievementDef> Achievements => _achievements.Values;
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -392,6 +396,28 @@ public sealed partial class ContentDatabase
                     if (!db._oaths.TryAdd(oath.Id, oath))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate oath id {oath.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "achievements":
+                {
+                    AchievementDef achievement = Parse<AchievementDef>(file);
+                    CheckId(file, achievement.Id, pack.Namespace, "achievement", fileName);
+                    if (!Enum.TryParse(achievement.Event, ignoreCase: false, out Campaign.CampaignEventKind _) || int.TryParse(achievement.Event, out _))
+                    {
+                        throw new ContentException(file.RelativePath, $"achievement counts unknown event {achievement.Event}.");
+                    }
+
+                    if (achievement.Count <= 0 || achievement.Silver < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "an achievement needs a positive count and no negative silver.");
+                    }
+
+                    if (!db._achievements.TryAdd(achievement.Id, achievement))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate achievement id {achievement.Id}.");
                     }
 
                     break;

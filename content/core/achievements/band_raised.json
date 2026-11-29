@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/band_raised",
+  "names": {
+    "ko": "깃발을 올리다",
+    "en": "Raise the Banner"
+  },
+  "description": {
+    "ko": "내 이름으로 부대를 일으켰다.",
+    "en": "Raise a band under your own name."
+  },
+  "event": "BandRaised",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

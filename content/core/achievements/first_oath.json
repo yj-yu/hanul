@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_oath",
+  "names": {
+    "ko": "지킨 말",
+    "en": "A Word Kept"
+  },
+  "description": {
+    "ko": "처음으로 맹세를 끝까지 지켰다.",
+    "en": "Keep an oath to the end for the first time."
+  },
+  "event": "OathKept",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}
