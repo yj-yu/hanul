@@ -561,6 +561,7 @@ public sealed partial class CampaignWorld
             Crowding = -Math.Max(0, realm.Development - 3) * 2,
             Sprawl = -Math.Max(0, RegionsHeld(owner) - SprawlFreeRegions),
             Manor = ManorOrder(region),
+            City = CityOrder(region),
         };
     }
 
@@ -2150,5 +2151,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The mood of the region's manor, a tenth of its distance from even.</summary>
     public int Manor { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor;
+    /// <summary>The mood of the region's town (고을 민심), within eight.</summary>
+    public int City { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City;
 }

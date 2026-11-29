@@ -1,0 +1,25 @@
+{
+  "id": "core:workshop/salt_pan",
+  "names": {
+    "ko": "염전",
+    "en": "Salt pans"
+  },
+  "description": {
+    "ko": "바닷물을 말려 소금을 얻는다.",
+    "en": "Seawater dried into salt."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 60,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/salt",
+      "amount": 14
+    }
+  ],
+  "seed": true,
+  "port": true
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:office/pyeongsi",
+  "names": {
+    "ko": "평시서",
+    "en": "Market inspector"
+  },
+  "description": {
+    "ko": "장터의 됫박과 값을 살핀다.",
+    "en": "Measures and prices at the market."
+  },
+  "ability": "charm",
+  "salary": 25,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 80
+    },
+    {
+      "stat": "spoil",
+      "value": -20
+    }
+  ],
+  "tier": 2
+}

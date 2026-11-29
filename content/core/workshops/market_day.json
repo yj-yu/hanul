@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/market_day",
+  "names": {
+    "ko": "장터",
+    "en": "Market day"
+  },
+  "description": {
+    "ko": "닷새마다 서는 장.",
+    "en": "A market every fifth day."
+  },
+  "district": "core:district/village",
+  "class": "core:class/merchant",
+  "workers": 20,
+  "cost": 40,
+  "days": 10,
+  "upkeep": 10,
+  "seed": true,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 20
+    }
+  ]
+}

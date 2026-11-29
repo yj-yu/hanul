@@ -1,0 +1,37 @@
+{
+  "id": "core:tax/craft",
+  "names": {
+    "ko": "공장세",
+    "en": "Workshop tax"
+  },
+  "description": {
+    "ko": "공방이 만든 것의 몫을 걷는다(천분율).",
+    "en": "A share of what the workshops make (per mille)."
+  },
+  "base": "output",
+  "levels": [
+    {
+      "rate": 0,
+      "approval": 5
+    },
+    {
+      "rate": 40,
+      "approval": 1
+    },
+    {
+      "rate": 80,
+      "approval": 0
+    },
+    {
+      "rate": 130,
+      "approval": -6
+    },
+    {
+      "rate": 200,
+      "approval": -14
+    }
+  ],
+  "default": 2,
+  "class": "core:class/artisan",
+  "approvalClass": "core:class/artisan"
+}

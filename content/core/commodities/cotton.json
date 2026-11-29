@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/cotton",
+  "names": {
+    "ko": "무명",
+    "en": "Cotton cloth"
+  },
+  "description": {
+    "ko": "베틀방에서 짠 무명.",
+    "en": "Cotton woven at the looms."
+  },
+  "kind": "cloth",
+  "tier": 2,
+  "price": 16,
+  "spoil": 1
+}

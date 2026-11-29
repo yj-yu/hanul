@@ -243,6 +243,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitRealm(setup);
         world.InitManors();
         world.InitTowns();
+        world.InitCities();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -624,6 +625,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
+        WriteCityHash(hasher);
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -725,6 +727,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
+        SaveCities(writer);
         SaveLooks(writer);
         SaveAgendas(writer);
         writer.WriteInt32(_nextArmyId);
@@ -837,6 +840,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);
+        LoadCities(reader);
         LoadLooks(reader);
         LoadAgendas(reader);
         _nextArmyId = reader.ReadInt32();
@@ -1147,6 +1151,38 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case PromoteCommonerCommand promote:
                 PromoteCommoner(promote);
+                break;
+            case CityBuildCommand cityBuild:
+                CityBuild(cityBuild);
+                _cityDirty = true;
+                break;
+            case CityCancelCommand cityCancel:
+                CityCancel(cityCancel);
+                _cityDirty = true;
+                break;
+            case CityAppointCommand cityAppoint:
+                CityAppoint(cityAppoint);
+                _cityDirty = true;
+                break;
+            case CityPolicyCommand cityPolicy:
+                CityPolicy(cityPolicy);
+                _cityDirty = true;
+                break;
+            case CityTaxCommand cityTax:
+                CityTax(cityTax);
+                _cityDirty = true;
+                break;
+            case CityRunCommand cityRun:
+                CityRun(cityRun);
+                _cityDirty = true;
+                break;
+            case CityFundCommand cityFund:
+                CityFund(cityFund);
+                _cityDirty = true;
+                break;
+            case CityGuildCommand cityGuild:
+                CityGuildOrder(cityGuild);
+                _cityDirty = true;
                 break;
             case ManorPolicyCommand policy:
                 ManorPolicy(policy);
@@ -1512,6 +1548,7 @@ public sealed partial class CampaignWorld : SimWorld
         RealmDaily();
         ManorDaily();
         TownDaily();
+        CityDaily();
         TournamentDaily(Day);
         FestivalsDaily(Day);
         FeastsDaily(Day);

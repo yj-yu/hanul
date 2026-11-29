@@ -1,0 +1,25 @@
+{
+  "id": "core:workshop/well",
+  "names": {
+    "ko": "우물",
+    "en": "Well"
+  },
+  "description": {
+    "ko": "맑은 우물은 아이를 더 자라게 한다.",
+    "en": "Clean water raises more children."
+  },
+  "district": "core:district/village",
+  "class": "core:class/labourer",
+  "workers": 10,
+  "cost": 20,
+  "days": 6,
+  "upkeep": 2,
+  "maxLevel": 3,
+  "seed": true,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 3
+    }
+  ]
+}

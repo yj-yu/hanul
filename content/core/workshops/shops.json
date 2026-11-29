@@ -1,0 +1,27 @@
+{
+  "id": "core:workshop/shops",
+  "names": {
+    "ko": "점포",
+    "en": "Shops"
+  },
+  "description": {
+    "ko": "물건을 벌여 놓은 점포.",
+    "en": "Shops with goods laid out."
+  },
+  "district": "core:district/market",
+  "class": "core:class/merchant",
+  "workers": 50,
+  "cost": 80,
+  "days": 15,
+  "upkeep": 10,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 30
+    },
+    {
+      "stat": "tax",
+      "value": 3
+    }
+  ]
+}

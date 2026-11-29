@@ -104,6 +104,7 @@ public static class HotkeyTable
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),
         new("map.realm", HotkeyScope.Map, "N", "나라", Group: MenuGroup.Realm),
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
+        new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 
         // Reserved for the codex of the world's lore and people.

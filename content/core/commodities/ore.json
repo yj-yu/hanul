@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/ore",
+  "names": {
+    "ko": "쇳돌",
+    "en": "Iron ore"
+  },
+  "description": {
+    "ko": "철광에서 캔 쇳돌.",
+    "en": "Ore dug at the iron mines."
+  },
+  "kind": "raw",
+  "tier": 1,
+  "price": 6
+}

@@ -1,0 +1,66 @@
+{
+  "id": "core:class/scholar",
+  "names": {
+    "ko": "선비",
+    "en": "Scholars"
+  },
+  "description": {
+    "ko": "글을 읽고 가르치며 관아 일을 맡는 사람들.",
+    "en": "They read, teach and keep the office's papers."
+  },
+  "rank": 4,
+  "share": 40,
+  "needs": [
+    {
+      "amount": 100,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 4,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 8,
+      "level": "basic",
+      "kind": "cloth"
+    },
+    {
+      "amount": 15,
+      "level": "basic",
+      "kind": "food"
+    },
+    {
+      "amount": 6,
+      "level": "comfort",
+      "commodity": "core:commodity/paper"
+    },
+    {
+      "amount": 6,
+      "level": "comfort",
+      "commodity": "core:commodity/wine"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/books"
+    },
+    {
+      "amount": 5,
+      "level": "luxury",
+      "commodity": "core:commodity/tea"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/porcelain"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/silk"
+    }
+  ],
+  "risesTo": "core:class/gentry"
+}

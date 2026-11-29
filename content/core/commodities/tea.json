@@ -1,0 +1,16 @@
+{
+  "id": "core:commodity/tea",
+  "names": {
+    "ko": "차",
+    "en": "Tea"
+  },
+  "description": {
+    "ko": "차밭에서 딴 찻잎.",
+    "en": "Leaves from the tea gardens."
+  },
+  "kind": "drink",
+  "tier": 3,
+  "price": 30,
+  "spoil": 2,
+  "good": "core:good/tea"
+}

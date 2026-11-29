@@ -1,0 +1,29 @@
+{
+  "id": "core:workshop/mint",
+  "names": {
+    "ko": "전환국",
+    "en": "Money changer"
+  },
+  "description": {
+    "ko": "돈을 바꾸고 빌려준다.",
+    "en": "Coin changed and lent."
+  },
+  "district": "core:district/market",
+  "class": "core:class/merchant",
+  "workers": 30,
+  "cost": 200,
+  "days": 30,
+  "upkeep": 10,
+  "tier": 4,
+  "maxLevel": 3,
+  "effects": [
+    {
+      "stat": "tax",
+      "value": 8
+    },
+    {
+      "stat": "trade",
+      "value": 40
+    }
+  ]
+}

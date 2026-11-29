@@ -1,0 +1,31 @@
+{
+  "id": "core:workshop/apothecary",
+  "names": {
+    "ko": "약방",
+    "en": "Apothecary"
+  },
+  "description": {
+    "ko": "약초를 달여 탕약을 짓는다.",
+    "en": "Herbs brewed into remedies."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 20,
+  "cost": 70,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/herbs",
+      "amount": 8
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/medicine",
+      "amount": 4
+    }
+  ],
+  "tier": 1,
+  "seed": true
+}

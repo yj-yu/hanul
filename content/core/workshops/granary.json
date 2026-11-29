@@ -1,0 +1,29 @@
+{
+  "id": "core:workshop/granary",
+  "names": {
+    "ko": "의창",
+    "en": "Granary"
+  },
+  "description": {
+    "ko": "흉년을 대비해 곡식을 쌓는다.",
+    "en": "Grain kept against lean years."
+  },
+  "district": "core:district/village",
+  "class": "core:class/labourer",
+  "workers": 20,
+  "cost": 60,
+  "days": 15,
+  "upkeep": 10,
+  "effects": [
+    {
+      "stat": "storage",
+      "value": 20,
+      "kind": "staple"
+    },
+    {
+      "stat": "spoil",
+      "value": -20,
+      "kind": "staple"
+    }
+  ]
+}

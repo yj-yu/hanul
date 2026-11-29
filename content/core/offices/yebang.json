@@ -1,0 +1,24 @@
+{
+  "id": "core:office/yebang",
+  "names": {
+    "ko": "예방",
+    "en": "Rites clerk"
+  },
+  "description": {
+    "ko": "제사와 잔치, 선비의 일을 맡는다.",
+    "en": "Rites, feasts and the scholars' affairs."
+  },
+  "ability": "charm",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 8
+    },
+    {
+      "stat": "promotion",
+      "value": 30
+    }
+  ],
+  "tier": 1
+}

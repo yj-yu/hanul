@@ -1,0 +1,30 @@
+{
+  "id": "core:policy/relief",
+  "names": {
+    "ko": "진휼",
+    "en": "Famine relief"
+  },
+  "description": {
+    "ko": "굶는 이에게 곡식을 푼다.",
+    "en": "Grain handed out to the hungry."
+  },
+  "group": "relief",
+  "upkeep": 300,
+  "effects": [
+    {
+      "stat": "storage",
+      "value": 15,
+      "kind": "staple"
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/labourer",
+      "value": 8
+    },
+    {
+      "class": "core:class/farmer",
+      "value": 6
+    }
+  ]
+}

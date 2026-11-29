@@ -1,0 +1,38 @@
+{
+  "id": "core:guild/dure",
+  "names": {
+    "ko": "두레",
+    "en": "Dure"
+  },
+  "description": {
+    "ko": "모내기와 김매기를 함께하는 농민의 모임.",
+    "en": "Farmers who plant and weed together."
+  },
+  "class": "core:class/farmer",
+  "workshops": [
+    "core:workshop/paddy",
+    "core:workshop/barley_field"
+  ],
+  "people": 1200,
+  "levels": 6,
+  "effects": [
+    {
+      "stat": "output",
+      "value": 5,
+      "kind": "staple"
+    }
+  ],
+  "charter": [
+    {
+      "stat": "output",
+      "value": 10,
+      "kind": "staple"
+    },
+    {
+      "stat": "approval",
+      "value": 2,
+      "class": "core:class/farmer"
+    }
+  ],
+  "wants": "core:policy/relief"
+}

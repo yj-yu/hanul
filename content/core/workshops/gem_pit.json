@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/gem_pit",
+  "names": {
+    "ko": "보석굴",
+    "en": "Gem pit"
+  },
+  "description": {
+    "ko": "광맥에서 보석과 금을 찾는다.",
+    "en": "Veins searched for gems and gold."
+  },
+  "district": "core:district/mines",
+  "class": "core:class/labourer",
+  "workers": 40,
+  "cost": 180,
+  "days": 30,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/tools",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/jewels",
+      "amount": 1
+    }
+  ],
+  "tier": 2,
+  "seed": true,
+  "goods": [
+    "core:good/gems",
+    "core:good/gold"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "core:workshop/teahouse",
+  "names": {
+    "ko": "찻집",
+    "en": "Teahouse"
+  },
+  "description": {
+    "ko": "차를 마시며 소식을 나눈다.",
+    "en": "News traded over tea."
+  },
+  "district": "core:district/market",
+  "class": "core:class/merchant",
+  "workers": 20,
+  "cost": 80,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/tea",
+      "amount": 2
+    }
+  ],
+  "tier": 3,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 4,
+      "class": "core:class/merchant"
+    },
+    {
+      "stat": "approval",
+      "value": 3,
+      "class": "core:class/scholar"
+    }
+  ]
+}

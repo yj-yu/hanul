@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/woodlot",
+  "names": {
+    "ko": "땔나무 숲",
+    "en": "Woodlot"
+  },
+  "description": {
+    "ko": "땔감과 재목을 베는 숲.",
+    "en": "A wood cut for fuel and beams."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 40,
+  "cost": 25,
+  "days": 10,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 8
+    }
+  ],
+  "seed": true
+}

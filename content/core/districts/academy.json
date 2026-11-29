@@ -1,0 +1,21 @@
+{
+  "id": "core:district/academy",
+  "names": {
+    "ko": "서원골",
+    "en": "Academy quarter"
+  },
+  "description": {
+    "ko": "서원과 서당이 있는 글 읽는 동네.",
+    "en": "A neighbourhood of schools and academies."
+  },
+  "slots": 2,
+  "housing": [
+    {
+      "class": "core:class/scholar",
+      "people": 450
+    }
+  ],
+  "tier": 3,
+  "cost": 250,
+  "days": 35
+}

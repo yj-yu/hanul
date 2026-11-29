@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/county",
+  "names": {
+    "ko": "현",
+    "en": "County seat"
+  },
+  "rank": 3,
+  "population": 9000,
+  "districts": 26
+}

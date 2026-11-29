@@ -349,6 +349,10 @@ public partial class CampaignScene : Node2D
                 // Screenshot tooling: open the manor screen as page[:estate to select or place[@x,y]].
                 _openManor = arg["--manor=".Length..];
             }
+            else if (arg.StartsWith("--city=", StringComparison.Ordinal))
+            {
+                _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
@@ -754,6 +758,8 @@ public partial class CampaignScene : Node2D
         }
 
         _realm?.Refresh();
+        OpenCityForScreenshot();
+        _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
         {
             // Screenshot tooling: open the town screen on a page (0 deeds .. 4 skills) without a keypress.
@@ -920,6 +926,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_city is { Visible: true } city && city.HandleKey(key))
+        {
+            return;
+        }
+
         if (_explorePanel is { BookOpen: true } journal && journal.HandleKey(key))
         {
             return;
@@ -1020,6 +1031,7 @@ public partial class CampaignScene : Node2D
                 {
                     _court?.Close();
                     _realm?.Close();
+                    _city?.Close();
                     _town.Open(_run);
                     _encounterCard?.Recall(_run);
                     GameAudio.Play("bookOpen", -8f, 100);
@@ -1032,11 +1044,15 @@ public partial class CampaignScene : Node2D
             case "map.found_manor":
                 OpenManor(found: true);
                 break;
+            case "map.city":
+                OpenCity(_run!.CityRegion(_hoverRegion));
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _court?.Close();
                     _manorView?.Close();
+                    _city?.Close();
                     _realm.Open(_run, affairs: World.PendingAffairs.Any(a => a.Faction == _run.ViewFaction));
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
@@ -1363,6 +1379,7 @@ public partial class CampaignScene : Node2D
 
             _court?.Close();
             _realm?.Close();
+            _city?.Close();
             _town.VenueFilter = venue;
             _town.Open(_run, 0);
             _encounterCard?.Recall(_run);
@@ -1377,6 +1394,7 @@ public partial class CampaignScene : Node2D
 
             _court?.Close();
             _realm?.Close();
+            _city?.Close();
             _town.VenueFilter = null;
             _town.Open(_run, 1);
         };
@@ -1423,6 +1441,7 @@ public partial class CampaignScene : Node2D
 
         _court?.Close();
         _realm?.Close();
+        _city?.Close();
         _town?.Close();
         if (_townView is { Active: true })
         {
@@ -1493,6 +1512,7 @@ public partial class CampaignScene : Node2D
 
         _court?.Close();
         _realm?.Close();
+        _city?.Close();
         _town?.Close();
         _townView.Enter(_run, _sprites, at);
         _run.Note(Loc.F("{0} 마을로 들어섰다", _run.RegionName(at)));
@@ -2359,6 +2379,7 @@ public partial class CampaignScene : Node2D
 
         _court?.Close();
         _realm?.Close();
+        _city?.Close();
         _manorView.Open(_run, _sprites, manor);
     }
 
@@ -2443,6 +2464,8 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);
+        _city = new CityPanel();
+        layer.AddChild(_city);
         _manorView = new ManorView();
         layer.AddChild(_manorView);
         _town = new TownPanel();

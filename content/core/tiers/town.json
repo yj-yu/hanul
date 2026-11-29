@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/town",
+  "names": {
+    "ko": "읍",
+    "en": "Town"
+  },
+  "rank": 2,
+  "population": 4000,
+  "districts": 18
+}

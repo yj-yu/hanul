@@ -1,0 +1,27 @@
+{
+  "id": "core:policy/encourage_crafts",
+  "names": {
+    "ko": "공장 장려",
+    "en": "Encourage crafts"
+  },
+  "description": {
+    "ko": "공방에 숯과 쇠를 대어 준다.",
+    "en": "Charcoal and iron supplied to the workshops."
+  },
+  "group": "focus",
+  "tier": 1,
+  "upkeep": 200,
+  "effects": [
+    {
+      "stat": "output",
+      "value": 15,
+      "class": "core:class/artisan"
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/artisan",
+      "value": 4
+    }
+  ]
+}

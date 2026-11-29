@@ -1,0 +1,61 @@
+namespace Hanul.Client.Campaign;
+
+/// <summary>The campaign map's hook for the town screen (고을 살림): Shift+N opens the town the player runs or points at.</summary>
+public partial class CampaignScene
+{
+    private CityPanel? _city;
+    private int _openCity = -1;
+
+    /// <summary>Screenshot tooling: --city=N opens the town screen on page N (0 overview .. 5 guilds) without a keypress.</summary>
+    private void OpenCityForScreenshot()
+    {
+        if (_openCity < 0 || _city is null || _run is null)
+        {
+            return;
+        }
+
+        int page = _openCity;
+        _openCity = -1;
+        _city.Open(_run, _run.CityRegion(-1));
+        _city.ShowPage(page);
+    }
+
+    /// <summary>The governor's office in the walkable town: opens the town screen on its town.</summary>
+    partial void OpenCityPanel(int region, ref bool opened)
+    {
+        if (_city is null || _run is null || World.CityAt(region) is null)
+        {
+            return;
+        }
+
+        if (!(_city.Visible && _city.Region == region))
+        {
+            OpenCity(region);
+        }
+
+        opened = true;
+    }
+
+    /// <summary>Opens the town screen on a region's town, closing the other books first.</summary>
+    private void OpenCity(int region)
+    {
+        if (_city is null || _run is null)
+        {
+            return;
+        }
+
+        if (_city.Visible && _city.Region == region)
+        {
+            _city.Close();
+            GameAudio.Play("bookClose", -8f, 100);
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _manorView?.Close();
+        _town?.Close();
+        _city.Open(_run, region);
+        GameAudio.Play("bookOpen", -8f, 100);
+    }
+}
