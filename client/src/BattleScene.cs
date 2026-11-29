@@ -224,6 +224,8 @@ public partial class BattleScene : Node2D
         _ground = GroundArt.Load();
         _fxArt = FxArt.Load();
         _fx.Art = _fxArt;
+        _walls.Engines = FxArt.Load("siege");
+        _walls.Fx = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
         _groundLayer = new BattleGround { ShowBehindParent = true };
         AddChild(_groundLayer);

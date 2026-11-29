@@ -115,6 +115,9 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A)
 {
     public static readonly Rgba Transparent = new(0, 0, 0, 0);
 
+    /// <summary>The colour as #RRGGBB, for atlases the client reads.</summary>
+    public string Hex => $"#{R:X2}{G:X2}{B:X2}";
+
     public static Rgba FromHex(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);

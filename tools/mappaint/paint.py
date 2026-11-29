@@ -35,6 +35,7 @@ SNAP = [4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.
 MIN_TEXELS_PER_UNIT = 4.0 / 3.0
 # Sea a big picture keeps around its outermost regions, in map units; the frame behind it is painted sea too.
 MAX_MARGIN = 120.0
+MIN_MARGIN = 110.0
 
 PALETTE = {
     "sea": (43, 79, 127),
@@ -272,27 +273,6 @@ def dilate(mask: np.ndarray, steps: int) -> np.ndarray:
     return out
 
 
-def geodesic_dilate(seed: np.ndarray, within: np.ndarray) -> np.ndarray:
-    """Grows the seed inside the mask until nothing more can be reached (a flood fill)."""
-    out = seed & within
-    while True:
-        grown = dilate(out, 1) & within
-        if np.array_equal(grown, out):
-            return out
-        out = grown
-
-
-def segment_distance(px: np.ndarray, py: np.ndarray, a: tuple[float, float], b: tuple[float, float]) -> np.ndarray:
-    ax, ay = a
-    bx, by = b
-    dx, dy = bx - ax, by - ay
-    length2 = dx * dx + dy * dy
-    if length2 == 0:
-        return np.hypot(px - ax, py - ay)
-    t = np.clip(((px - ax) * dx + (py - ay) * dy) / length2, 0, 1)
-    return np.hypot(px - (ax + t * dx), py - (ay + t * dy))
-
-
 class Painter:
     def __init__(self, content: pathlib.Path, scenario_id: str):
         self.content = content
@@ -313,6 +293,12 @@ class Painter:
         self.regions = [regions[i] for i in wanted]
         self.is_sea = [r.get("kind") == "sea" for r in self.regions]
         self.index = {r["id"]: i for i, r in enumerate(self.regions)}
+        # regions outside the scenario that still shape its shores: every sea (a harbour's bay opens towards its
+        # sea even where the sea is not played) and the land of other continents (straits stay open), so a coast
+        # looks the same in every scenario that shows it
+        mine = {r.get("continent") for r in self.regions if r.get("kind") != "sea"}
+        self.ghosts = [regions[i] for i in sorted(regions) if i not in self.index
+                       and (regions[i].get("kind") == "sea" or regions[i].get("continent") not in mine)]
         self.cultures = {}
         for f in sorted((content / "core" / "cultures").glob("*.json")):
             c = self.load_json(f)
@@ -344,6 +330,9 @@ class Painter:
         if self.k > 2 * self.scale:
             self.margin_x = min(self.margin_x, MAX_MARGIN)
             self.margin_y = min(self.margin_y, MAX_MARGIN)
+        # the land spreads well beyond its outermost towns; keep it all on the picture with open sea round it
+        self.margin_x = max(self.margin_x, MIN_MARGIN)
+        self.margin_y = max(self.margin_y, MIN_MARGIN)
         self.origin_x = self.min_x - self.margin_x
         self.origin_y = self.min_y - self.margin_y
         self.width = int(math.ceil((span_x + 2 * self.margin_x) * self.k))
@@ -355,61 +344,37 @@ class Painter:
     # ----- fields -------------------------------------------------------------------------------------------------
 
     def fields(self) -> None:
+        from terra import LandShaper
         h, w = self.height, self.width
         shape = (h, w)
         tx = (np.arange(w) + 0.5) / self.k + self.origin_x
         ty = (np.arange(h) + 0.5) / self.k + self.origin_y
         self.X, self.Y = np.meshgrid(tx, ty)
-        warp = 9.0
-        cell = max(8, int(28 * self.k))
-        wx = (fbm(shape, cell, self.rng) - 0.5) * 2 * warp
-        wy = (fbm(shape, cell, self.rng) - 0.5) * 2 * warp
-        px, py = self.X + wx, self.Y + wy
-        best = np.full(shape, np.inf)
-        ids = np.full(shape, -1, dtype=np.int32)
-        sea_best = np.full(shape, np.inf)
-        sea_ids = np.full(shape, -1, dtype=np.int32)
-        for i, r in enumerate(self.regions):
-            d = np.hypot(px - r["position"]["x"], py - r["position"]["y"])
-            into, into_ids = (sea_best, sea_ids) if self.is_sea[i] else (best, ids)
-            closer = d < into
-            into[closer] = d[closer]
-            into_ids[closer] = i
-        self.ids = ids
-        self.best = best
-        spread = self.spread()
-        reach = np.array([(22.0 if r["terrain"] == "coast" else 36.0) * spread[i] for i, r in enumerate(self.regions)])
-        coast_noise = (fbm(shape, max(6, int(14 * self.k)), self.rng, octaves=4) - 0.5) * 30
-        land = (ids >= 0) & (best < reach[np.maximum(ids, 0)] + coast_noise)
-        for a, b, _road, sea_lane in self.links():
-            if sea_lane:
-                continue
-            pa = (a["position"]["x"], a["position"]["y"])
-            pb = (b["position"]["x"], b["position"]["y"])
-            land |= segment_distance(self.X, self.Y, pa, pb) < 11 * spread[self.index[a["id"]]]
-        # the water a fleet sails stays water, however close the shores
-        land &= ~(sea_best < 12)
-        # ocean = the sea connected to the picture's edge; ponds become land, lakes wide enough to hold a boat stay
-        sea = ~land
-        seed = np.zeros_like(sea)
-        seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
-        ocean = geodesic_dilate(seed & sea, sea)
-        lakes = sea & ~ocean
-        if lakes.any():
-            core = ~dilate(~lakes, max(3, int(4 * self.k)))
-            big = geodesic_dilate(core & lakes, lakes)
-            land |= lakes & ~big
-        self.land = land
-        self.sea = ~land
-        self.ids[self.sea] = -1
+        shaper = LandShaper(self)
+        shaper.shape()
+        self.shaper = shaper
+        self.land = shaper.land
+        self.sea = ~self.land
+        self.ids = shaper.ids
+        self.best = shaper.best
+        self.ocean = shaper.ocean
+        self.lakes = shaper.lakes
         # each open-water texel belongs to its nearest sea region, out to where the lanes give way to open ocean
-        self.sea_ids = np.where(self.sea & ocean & ~lakes & (sea_best < 150), sea_ids, -1) if any(self.is_sea) else None
-        self.shallow1 = self.sea & dilate(land, max(2, int(2 * self.k)))
-        self.shallow2 = self.sea & dilate(land, max(4, int(5 * self.k)))
-        self.beach = land & dilate(self.sea, max(1, int(1.0 * self.k))) & (self.wave_noise_for_beach() > 0.42)
-        self.inner = land & ~dilate(self.sea, max(3, int(3 * self.k)))
-        self.terrain_noise = fbm(shape, max(4, int(6 * self.k)), self.rng, octaves=2)
-        self.wave_noise = fbm(shape, max(6, int(10 * self.k)), self.rng, octaves=2)
+        self.sea_ids = None
+        if any(self.is_sea):
+            sea_best = np.full(shape, np.inf, dtype=np.float32)
+            sea_ids = np.full(shape, -1, dtype=np.int32)
+            for i, r in enumerate(self.regions):
+                if not self.is_sea[i]:
+                    continue
+                sy, sx = shaper.window(r["position"]["x"], r["position"]["y"], 150)
+                d = np.hypot(self.X[sy, sx] - r["position"]["x"], self.Y[sy, sx] - r["position"]["y"])
+                sub = sea_best[sy, sx]
+                closer = d < sub
+                sub[closer] = d[closer]
+                sea_ids[sy, sx][closer] = i
+            self.sea_ids = np.where(self.ocean & (sea_best < 150), sea_ids, -1)
+        self.inner = self.land & ~dilate(self.sea, max(3, int(3 * self.k)))
 
     def spread(self) -> list[float]:
         """How much wider than the Hanul continent's (median link 45 units) each region's landmass is laid out."""
@@ -424,9 +389,6 @@ class Painter:
                 by_continent.setdefault(r.get("continent", ""), []).append(sum(ds) / len(ds))
         factor = {c: (m / 45.0 if m > 50.0 else 1.0) for c, m in ((c, sorted(v)[len(v) // 2]) for c, v in by_continent.items())}
         return [factor.get(r.get("continent", ""), 1.0) for r in self.regions]
-
-    def wave_noise_for_beach(self) -> np.ndarray:
-        return fbm((self.height, self.width), max(6, int(12 * self.k)), self.rng, octaves=2)
 
     def links(self):
         seen = set()
@@ -472,50 +434,6 @@ class Painter:
             return np.zeros((0, 2))
         step = max(1, len(xs) // 600)
         return np.stack([xs[::step], ys[::step]], axis=1).astype(float)
-
-    def paint_rivers(self) -> None:
-        coast = self.coastline_points()
-        if len(coast) == 0:
-            return
-        draw_img = Image.fromarray(self.img)
-        draw = ImageDraw.Draw(draw_img)
-        width = max(2, int(round(1.5 * self.k)))
-        for r in self.regions:
-            if r["terrain"] != "river":
-                continue
-            cx, cy = self.texel(r["position"]["x"], r["position"]["y"])
-            # start a little off the city so the river runs beside it, not through it
-            start_angle = self.rand.uniform(0, math.tau)
-            x = cx + math.cos(start_angle) * 9 * self.k
-            y = cy + math.sin(start_angle) * 9 * self.k
-            points = [(x, y)]
-            heading = None
-            for _ in range(600):
-                d = np.hypot(coast[:, 0] - x, coast[:, 1] - y)
-                j = int(np.argmin(d))
-                if d[j] < 2:
-                    points.append((float(coast[j, 0]), float(coast[j, 1])))
-                    break
-                goal = math.atan2(coast[j, 1] - y, coast[j, 0] - x)
-                if heading is None:
-                    heading = goal
-                turn = (goal - heading + math.pi) % math.tau - math.pi
-                heading += max(-0.35, min(0.35, turn)) + self.rand.uniform(-0.45, 0.45)
-                step = 3.0
-                x += math.cos(heading) * step
-                y += math.sin(heading) * step
-                if not (0 <= x < self.width and 0 <= y < self.height):
-                    break
-                points.append((x, y))
-                if self.sea[int(y), int(x)]:
-                    break
-            if len(points) > 3:
-                draw.line(points, fill=PALETTE["river_line"], width=width, joint="curve")
-                lit = [(px - 1, py - 1) for px, py in points]
-                draw.line(lit, fill=PALETTE["river_light"], width=1)
-                for px, py in points[-3:]:
-                    draw.ellipse((px - width, py - width, px + width, py + width), fill=PALETTE["river_line"])
-        self.img = np.array(draw_img)
 
     def paint_roads(self) -> None:
         self.road_curves = []
@@ -705,6 +623,45 @@ class Painter:
         ax, ay = self.texel(x + (sx - x) / d * 13, y + (sy - y) / d * 13)
         self.stamp(int(ax), int(ay) + 3 * self.icon_scale, ANCHOR)
 
+    # ----- checks -------------------------------------------------------------------------------------------------
+
+    def verify(self) -> list[str]:
+        """What the picture must keep true of the content: towns on land, seas on open water, land links over land,
+        harbours on a shore the ocean reaches."""
+        problems = []
+
+        def at(x, y):
+            tx, ty = self.texel(x, y)
+            return int(min(self.height - 1, max(0, ty))), int(min(self.width - 1, max(0, tx)))
+
+        shore_y, shore_x = np.nonzero(self.ocean & dilate(self.land, 1))
+        for r in self.regions:
+            y, x = at(r["position"]["x"], r["position"]["y"])
+            if r.get("kind") == "sea":
+                if not self.ocean[y, x]:
+                    problems.append(f"sea region {r['id']} is not on open water")
+            else:
+                if not self.land[y, x] or self.ids[y, x] != self.index[r["id"]]:
+                    problems.append(f"region {r['id']} does not stand on its own land")
+                if r.get("port"):
+                    d = np.hypot(shore_x - x, shore_y - y).min() / self.k if len(shore_x) else math.inf
+                    if d > 26:
+                        problems.append(f"harbour {r['id']} lies {d:.0f} units from the open sea")
+        for a, b, _road, sea_lane in self.links():
+            if sea_lane:
+                continue
+            ax, ay, bx, by = a["position"]["x"], a["position"]["y"], b["position"]["x"], b["position"]["y"]
+            steps = max(2, int(math.hypot(bx - ax, by - ay)))
+            run = longest = 0
+            for i in range(steps + 1):
+                y, x = at(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps)
+                run = 0 if self.land[y, x] else run + 1
+                longest = max(longest, run)
+            # a short causeway or ferry over a harbour's mouth is allowed, a sea between is not
+            if longest > 16:
+                problems.append(f"land link {a['id']} - {b['id']} crosses {longest} units of water")
+        return problems
+
     # ----- output -------------------------------------------------------------------------------------------------
 
     def write(self, out: pathlib.Path) -> None:
@@ -756,6 +713,11 @@ def main() -> None:
         painter = Painter(content, scenario)
         painter.layout()
         painter.fields()
+        problems = painter.verify()
+        for problem in problems:
+            print("  problem:", problem)
+        if problems:
+            raise SystemExit(f"{painter.name}: {len(problems)} problems")
         painter.paint()
         painter.write(pathlib.Path(args.out))
         print(f"  {time.perf_counter() - started:.1f}s")

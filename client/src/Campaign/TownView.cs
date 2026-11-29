@@ -55,6 +55,7 @@ public partial class TownView : Node2D
     private Label? _innTitle;
     private Label? _innBody;
     private Label? _innNotice;
+    private DoorCard? _card;
     private double _noticeLeft;
     private float _time;
     private Random _rng = new(1);
@@ -70,7 +71,10 @@ public partial class TownView : Node2D
 
     public bool Active { get; private set; }
 
-    public bool InnOpen => _inn is { Visible: true };
+    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true };
+
+    /// <summary>The card a door opens (office, barracks…); the scene fills it with <see cref="DoorCard.Open"/>.</summary>
+    public DoorCard Card => _card!;
 
     public int Region => _region;
 
@@ -88,6 +92,9 @@ public partial class TownView : Node2D
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
         AddChild(_footer);
         BuildInnCard();
+        _card = new DoorCard();
+        AddChild(_card);
+        _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
     }
 
@@ -100,12 +107,17 @@ public partial class TownView : Node2D
         _region = region;
         _rng = new Random(unchecked((int)(run.World.Seed * 31 + (ulong)region * 7919)));
         LayOut();
+
+        // The cards stay above the signs the layout just added.
+        MoveChild(_inn!, GetChildCount() - 1);
+        MoveChild(_card!, GetChildCount() - 1);
         _hero = new Vector2(52, (StreetTop + StreetBottom) / 2f + 6);
         _faceLeft = false;
         _walked = 0;
         Active = true;
         Visible = true;
         _inn!.Visible = false;
+        _card!.Visible = false;
         _footer!.Text = Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
@@ -116,6 +128,7 @@ public partial class TownView : Node2D
         Active = false;
         Visible = false;
         _inn!.Visible = false;
+        _card!.Visible = false;
         Left?.Invoke();
     }
 
@@ -126,6 +139,11 @@ public partial class TownView : Node2D
         if (!Active || _run is null)
         {
             return false;
+        }
+
+        if (_card is { Visible: true } card)
+        {
+            return card.HandleKey(key);
         }
 
         if (InnOpen)
@@ -209,7 +227,7 @@ public partial class TownView : Node2D
             _innNotice.Text = string.Empty;
         }
 
-        if (InnOpen)
+        if (_inn is { Visible: true })
         {
             RefreshInn();
         }
@@ -243,6 +261,13 @@ public partial class TownView : Node2D
 
         var bottom = new List<string> { "tavern", "market", "smithy", "yard" };
         bottom.Add(data.Port ? "harbour" : "house_2");
+
+        // A 군영 wherever soldiers are kept: a seat, a grown town, or any town with the holder's army standing in it.
+        int owner = world.Regions[_region].Owner;
+        if (seat || development >= 2 || (owner >= 0 && world.MusterAt(_region, owner).Count > 0))
+        {
+            bottom.Insert(3, "barracks");
+        }
         if (development <= 1)
         {
             top.Remove("school");
@@ -364,7 +389,7 @@ public partial class TownView : Node2D
 
     private static string? VenueOf(string name) => name switch
     {
-        "tavern" or "market" or "smithy" or "temple" or "school" or "yard" or "office" or "harbour" or "alley" => name,
+        "tavern" or "market" or "smithy" or "temple" or "school" or "yard" or "office" or "harbour" or "alley" or "barracks" => name,
         _ => null,
     };
 
@@ -604,6 +629,8 @@ public partial class TownView : Node2D
                 "exit" => Loc.T("E 마을을 떠난다"),
                 "wilds" => Loc.T("E 들판으로 (사냥·채집·길)"),
                 "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
+                "office" => Loc.T("E 관아 (출사·내정·일거리)"),
+                "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
                 _ => Loc.F("E {0}", LifeText.Venue(door.Venue!)),
             }
             : _nearNpc is { } near && _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : null;

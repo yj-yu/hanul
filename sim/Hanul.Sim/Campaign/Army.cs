@@ -700,6 +700,9 @@ public enum CampaignEventKind
     /// <summary>CharacterA won the contest of festival Value at Faction's seat, the region, over CharacterB, for Amount silver.</summary>
     FestivalContestWon,
 
+    /// <summary>Month Value began for the played hero CharacterA, whose plan was carried out Amount times in the month before.</summary>
+    MonthBegan,
+
     /// <summary>Monster Amount (of kind Value, an index into the monster list) settled in the region.</summary>
     MonsterAppeared,
 

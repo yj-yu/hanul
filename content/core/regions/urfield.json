@@ -12,8 +12,8 @@
   "culture": "core:culture/barga_clans",
   "terrain": "hills",
   "position": {
-    "x": 500,
-    "y": 133
+    "x": 530,
+    "y": 163
   },
   "city": {
     "names": {

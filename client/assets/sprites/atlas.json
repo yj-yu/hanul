@@ -201,5 +201,235 @@
       "core:culture/untamed": "units/folk_untamed.png",
       "core:culture/yeoubi_markets": "units/folk_yeoubi_markets.png"
     }
+  },
+  "commanders": {
+    "rows": 8,
+    "male": [
+      0,
+      1,
+      2,
+      3,
+      6,
+      7
+    ],
+    "female": [
+      5,
+      0,
+      2,
+      3
+    ],
+    "elder": 4,
+    "sheets": {
+      "core:culture/amanagi": "units/commanders_amanagi.png",
+      "core:culture/barga_clans": "units/commanders_barga_clans.png",
+      "core:culture/black_sails": "units/commanders_black_sails.png",
+      "core:culture/byeotnuri": "units/commanders_byeotnuri.png",
+      "core:culture/cheonwon": "units/commanders_cheonwon.png",
+      "core:culture/dolme_deephold": "units/commanders_dolme_deephold.png",
+      "core:culture/dueok_fireisles": "units/commanders_dueok_fireisles.png",
+      "core:culture/eldmark": "units/commanders_eldmark.png",
+      "core:culture/garam_thrones": "units/commanders_garam_thrones.png",
+      "core:culture/haein_tidecourt": "units/commanders_haein_tidecourt.png",
+      "core:culture/hanmoe": "units/commanders_hanmoe.png",
+      "core:culture/hornwind": "units/commanders_hornwind.png",
+      "core:culture/jargai": "units/commanders_jargai.png",
+      "core:culture/karamsar": "units/commanders_karamsar.png",
+      "core:culture/mahadipa": "units/commanders_mahadipa.png",
+      "core:culture/misttower": "units/commanders_misttower.png",
+      "core:culture/moraeiri_pack": "units/commanders_moraeiri_pack.png",
+      "core:culture/seorihol": "units/commanders_seorihol.png",
+      "core:culture/solbaram_greatwood": "units/commanders_solbaram_greatwood.png",
+      "core:culture/untamed": "units/commanders_untamed.png",
+      "core:culture/yeoubi_markets": "units/commanders_yeoubi_markets.png"
+    },
+    "recolour": {
+      "core:culture/amanagi": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#332728",
+          "#7A7373"
+        ]
+      },
+      "core:culture/black_sails": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#2F221D",
+          "#786F6C"
+        ]
+      },
+      "core:culture/byeotnuri": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#39271D",
+          "#7E736C"
+        ]
+      },
+      "core:culture/cheonwon": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#392C26",
+          "#7E7672"
+        ]
+      },
+      "core:culture/dolme_deephold": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#362825",
+          "#7C7371"
+        ]
+      },
+      "core:culture/eldmark": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#362520",
+          "#7C716E"
+        ]
+      },
+      "core:culture/garam_thrones": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#332B22",
+          "#7A756F"
+        ]
+      },
+      "core:culture/haein_tidecourt": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#302A2C",
+          "#787576"
+        ]
+      },
+      "core:culture/hanmoe": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#3A382C",
+          "#7F7E76"
+        ]
+      },
+      "core:culture/hornwind": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#3A271C",
+          "#7F736B"
+        ]
+      },
+      "core:culture/jargai": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#342B2B",
+          "#7B7575"
+        ]
+      },
+      "core:culture/karamsar": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#3F2B1F",
+          "#82756D"
+        ]
+      },
+      "core:culture/mahadipa": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#3F2A1C",
+          "#82756B"
+        ]
+      },
+      "core:culture/misttower": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#352629",
+          "#7C7274"
+        ]
+      },
+      "core:culture/seorihol": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#342B2A",
+          "#7B7575"
+        ]
+      },
+      "core:culture/solbaram_greatwood": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#302A20",
+          "#78756E"
+        ]
+      },
+      "core:culture/untamed": {
+        "skin": [
+          "#E8B98A",
+          "#AE8B68",
+          "#E99B86"
+        ],
+        "hair": [
+          "#352A21",
+          "#7C756F"
+        ]
+      }
+    }
   }
 }

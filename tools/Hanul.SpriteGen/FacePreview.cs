@@ -56,10 +56,12 @@ public static class FacePreview
             rows.Add(row);
         }
 
-        int shown = Math.Max(book.Size, book.BustSize) * Scale;
+        int shown = Math.Max(book.Size, book.BustWidth) * Scale;
+        int shownHigh = Math.Max(book.Size, book.BustHeight) * Scale;
         int cell = shown + Gap;
+        int cellHigh = shownHigh + Gap;
         int width = rows.Max(r => r.Count) * cell + Gap;
-        int height = rows.Count * cell + Gap;
+        int height = rows.Count * cellHigh + Gap;
         var sheet = new Rgba[height, width];
         for (int y = 0; y < height; y++)
         {
@@ -75,11 +77,11 @@ public static class FacePreview
             {
                 FaceChoice choice = FaceComposer.Choose(book, rows[r][c]);
                 byte[] face = FaceComposer.Compose(book, choice);
-                int size = FaceComposer.SizeOf(book, choice);
+                (int size, int high) = FaceComposer.SizeOf(book, choice);
                 int step = shown / size;
                 int ox = Gap + c * cell;
-                int oy = Gap + r * cell;
-                for (int y = 0; y < shown; y++)
+                int oy = Gap + r * cellHigh + (shownHigh - high * step);
+                for (int y = 0; y < high * step; y++)
                 {
                     for (int x = 0; x < shown; x++)
                     {

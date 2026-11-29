@@ -18,7 +18,7 @@ dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/ass
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
-python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows)
+python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
 python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families
@@ -46,7 +46,7 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   `content/<pack>/sprites/folk.json` and composed into one `folk_<culture>.png` per culture. Never hand-edit the PNGs.
 - Faces are genes: every person carries `Character.Looks` (two alleles of twelve look genes, drawn from their own random
   stream, one from each parent for a child). `tools/facepaint/paint.py` paints children's 32x32 parts (and `bust.py` grown
-  people's 64x64 head-and-shoulders busts) and merges the culture
+  people's 64x80 half-body busts, turned three-quarters) and merges the culture
   styles of `content/<pack>/sprites/faces.json` into `client/assets/faces/faces.json`; `Hanul.Shared.Faces` picks and
   composes them; the client draws portraits with `FaceArt`. Never hand-edit faces.json; a new culture only needs a style.
 - Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean

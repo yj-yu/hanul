@@ -46,6 +46,7 @@ public static class HotkeyTable
     public static IReadOnlyList<HotkeyDef> All { get; } = new HotkeyDef[]
     {
         // Hero's road first: these are the hero's main verbs.
+        new("hero.sheet", HotkeyScope.HeroMap, "Q", "내 장수"),
         new("hero.town", HotkeyScope.HeroMap, "Enter/KpEnter", "마을로"),
         new("hero.fields", HotkeyScope.HeroMap, "V", "들판 걷기"),
         new("hero.journal", HotkeyScope.HeroMap, "U", "여행 일지"),
