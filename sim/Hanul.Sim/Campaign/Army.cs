@@ -702,6 +702,18 @@ public enum CampaignEventKind
 
     /// <summary>A newcomer, CharacterA, came down onto the roads in the region.</summary>
     WandererAppeared,
+
+    /// <summary>CharacterA swore the oath Value (an index into the oath list); CharacterB the nemesis named, Amount the target (person or region).</summary>
+    OathSworn,
+
+    /// <summary>CharacterA kept the oath Value.</summary>
+    OathKept,
+
+    /// <summary>CharacterA broke the oath Value when its days ran out.</summary>
+    OathBroken,
+
+    /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
+    OathReleased,
 }
 
 /// <summary>Why a band's contract ended.</summary>

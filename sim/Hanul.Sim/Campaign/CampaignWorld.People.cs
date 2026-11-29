@@ -389,6 +389,7 @@ public sealed partial class CampaignWorld
 
         DrawTraits(person);
         FounderBlood(person);
+        FounderLooks(person);
         _people.Add(person);
         if (house is null)
         {
@@ -432,6 +433,7 @@ public sealed partial class CampaignWorld
         };
         // The blood first: the aptitudes it gives set where the abilities start and how fast they grow.
         InheritBlood(child, father, mother);
+        InheritLooks(child, father, mother);
         for (int a = 0; a < Character.AbilityCount; a++)
         {
             child.Set((Ability)a, EffectiveAptitude(child, (Ability)a) * 2 + Random.NextInt(2, 8));

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/oath.schema.json",
+  "title": "Oath",
+  "description": "A vow a hero swears aloud: to avenge, to win, to walk to a far region or to make a name before the days run out. It lifts abilities while it stands, pays when kept and costs when broken.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:oath/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "vengeance",
+        "victories",
+        "pilgrimage",
+        "renown"
+      ]
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 400
+    },
+    "goal": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Battles to win or renown to gain."
+    },
+    "abilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": -20,
+        "maximum": 20
+      },
+      "propertyNames": {
+        "enum": [
+          "valour",
+          "wisdom",
+          "command",
+          "governance",
+          "charm"
+        ]
+      }
+    },
+    "reward": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": -20,
+        "maximum": 20
+      },
+      "propertyNames": {
+        "enum": [
+          "valour",
+          "wisdom",
+          "command",
+          "governance",
+          "charm"
+        ]
+      }
+    },
+    "rewardFame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "rewardCalm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "breakFame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "breakStress": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

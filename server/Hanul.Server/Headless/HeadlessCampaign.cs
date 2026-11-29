@@ -368,6 +368,10 @@ public static class HeadlessCampaign
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
+            CampaignEventKind.OathSworn => $"{PersonName(world, e.CharacterA)} swears {OathName(world, e.Value)}",
+            CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
+            CampaignEventKind.OathBroken => $"{PersonName(world, e.CharacterA)} breaks {OathName(world, e.Value)}; the days ran out",
+            CampaignEventKind.OathReleased => $"{PersonName(world, e.CharacterA)} is released from {OathName(world, e.Value)}: {PersonName(world, e.CharacterB)} died first",
             CampaignEventKind.LegendWon => e.Value >= 0
                 ? $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest and is given {ItemName(world, e.Value)}"
                 : $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest; the prize is already in other hands, so {e.Amount} silver instead",
@@ -411,6 +415,9 @@ public static class HeadlessCampaign
     };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
+
+    private static string OathName(CampaignWorld world, int index) =>
+        index >= 0 && world.Content.Oaths.ElementAtOrDefault(index) is { } oath ? $"the {oath.Names.En}" : "an oath";
 
     private static string FactionName(CampaignWorld world, int faction) =>
         faction >= 0 && faction < world.Factions.Count ? world.Factions[faction].Names.En : "nobody";

@@ -81,6 +81,7 @@ public sealed class BattleFx
     private int[] _prevHp = Array.Empty<int>();
     private SoldierState[] _prevState = Array.Empty<SoldierState>();
     private float[] _flash = Array.Empty<float>();
+    private float[] _sinceDeath = Array.Empty<float>();
     private Vector2[] _gPrev = Array.Empty<Vector2>();
     private Vector2[] _gCurr = Array.Empty<Vector2>();
     private int[] _gHp = Array.Empty<int>();
@@ -140,6 +141,9 @@ public sealed class BattleFx
 
     /// <summary>0 when calm, up to 1 right after a hit.</summary>
     public float Flash(int soldier) => _flash[soldier] / FlashSeconds;
+
+    /// <summary>Seconds since a soldier fell in this battle; very large for one alive or long dead.</summary>
+    public float SinceDeath(int soldier) => soldier < _sinceDeath.Length ? _sinceDeath[soldier] : float.MaxValue;
 
     public float GeneralFlash(int general) => _gFlash[general] / FlashSeconds;
 
@@ -227,6 +231,10 @@ public sealed class BattleFx
         for (int i = 0; i < _flash.Length; i++)
         {
             _flash[i] = Math.Max(0, _flash[i] - dt);
+            if (_sinceDeath[i] < 10f)
+            {
+                _sinceDeath[i] += dt;
+            }
         }
 
         for (int i = 0; i < _gFlash.Length; i++)
@@ -306,6 +314,8 @@ public sealed class BattleFx
         _prevHp = new int[soldiers.Length];
         _prevState = new SoldierState[soldiers.Length];
         _flash = new float[soldiers.Length];
+        _sinceDeath = new float[soldiers.Length];
+        Array.Fill(_sinceDeath, float.MaxValue);
         for (int i = 0; i < soldiers.Length; i++)
         {
             _currPos[i] = _prevPos[i] = Pixels(soldiers[i].Position);
@@ -377,6 +387,7 @@ public sealed class BattleFx
             if (wasAlive && s.State == SoldierState.Dead)
             {
                 fallen++;
+                _sinceDeath[i] = 0f;
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
                 Burst(_currPos[i], 3, blood: false);
                 Play("dust", _currPos[i] + new Vector2(0, 2));

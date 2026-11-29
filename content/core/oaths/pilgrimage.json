@@ -1,0 +1,23 @@
+{
+  "id": "core:oath/pilgrimage",
+  "names": {
+    "ko": "순례의 맹세",
+    "en": "Oath of Pilgrimage"
+  },
+  "description": {
+    "ko": "먼 땅의 성소까지 걸어가겠다는 맹세. 길 위에서 마음이 맑아진다.",
+    "en": "A vow to walk to a shrine in a far land; the mind clears on the road."
+  },
+  "kind": "pilgrimage",
+  "days": 40,
+  "abilities": {
+    "wisdom": 1
+  },
+  "reward": {
+    "wisdom": 2
+  },
+  "rewardFame": 6,
+  "rewardCalm": 30,
+  "breakFame": 5,
+  "breakStress": 15
+}

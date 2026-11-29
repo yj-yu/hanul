@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Hanul.Sim/Hanul.Sim.csproj" />
+    <ProjectReference Include="../../shared/Hanul.Shared/Hanul.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

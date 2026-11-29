@@ -62,6 +62,7 @@ public partial class CampaignScene : Node2D
     private bool _stormOverride;
     private bool _marksSample;
     private int _marksTick = -1;
+    private int _oathPick = -1;
     private float _seasonSpring = -1f;
     private string? _seasonOverride;
     private float _hourOverride = -1f;
@@ -943,6 +944,12 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.people":
                 OpenPeople();
+                break;
+            case "hero.oath":
+                ShowOath(next: true);
+                break;
+            case "hero.oath_swear":
+                SwearPickedOath();
                 break;
             case "map.court":
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -2301,7 +2308,8 @@ public partial class CampaignScene : Node2D
             _portraitShown = true;
             ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
             Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
-            _hudView!.Portrait(PortraitArt.General(culture, 64), accent);
+            Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
+            _hudView!.Portrait(FaceArt.Of(World, face) ?? (Texture2D?)PortraitArt.General(culture, 64), accent);
         }
 
         int owned = 0;
@@ -2316,7 +2324,7 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
@@ -2760,6 +2768,64 @@ public partial class CampaignScene : Node2D
                 run.StepOnce();
                 return;
             }
+        }
+    }
+
+    /// <summary>Y: the hero's standing oath and its days, or (with none) the next oath to consider and whether it can be sworn.</summary>
+    private void ShowOath(bool next)
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        List<OathDef> oaths = World.Content.Oaths.ToList();
+        if (hero is null || oaths.Count == 0)
+        {
+            return;
+        }
+
+        if (World.OathOf(hero.Id) is { } sworn && World.Content.TryGetOath(sworn.Oath, out OathDef? standing))
+        {
+            string where = standing!.Kind == OathKind.Pilgrimage ? Loc.F(" · 순례지 {0}", run.RegionName(sworn.Target)) : string.Empty;
+            run.Note(Loc.F("서약 중: {0} · 남은 날 {1}{2}", standing.Names.Local(), Math.Max(0, sworn.Until - World.Day), where));
+            return;
+        }
+
+        if (next)
+        {
+            _oathPick = (_oathPick + 1) % oaths.Count;
+        }
+
+        OathDef def = oaths[Math.Max(0, _oathPick) % oaths.Count];
+        string? obstacle = World.OathObstacle(hero, def);
+        string state = obstacle switch
+        {
+            null => Loc.T("Shift+Y 로 맹세한다"),
+            "nemesis" => Loc.T("숙적이 있어야 맹세할 수 있다"),
+            _ => Loc.T("지금은 맹세할 수 없다"),
+        };
+        run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), def.Days, def.Description?.Local() ?? string.Empty, state));
+    }
+
+    /// <summary>Shift+Y: the hero swears the oath Y last showed.</summary>
+    private void SwearPickedOath()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        List<OathDef> oaths = World.Content.Oaths.ToList();
+        if (hero is null || oaths.Count == 0)
+        {
+            return;
+        }
+
+        OathDef def = oaths[Math.Max(0, _oathPick) % oaths.Count];
+        if (World.OathObstacle(hero, def) is null)
+        {
+            run.SwearOath(def.Id);
+            run.Note(Loc.F("{0} 맹세했다", PeopleText.Object(def.Names.Local())));
+            GameAudio.PlayInterface("click", 3, -8f);
+        }
+        else
+        {
+            ShowOath(next: false);
         }
     }
 

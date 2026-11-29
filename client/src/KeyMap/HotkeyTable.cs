@@ -56,6 +56,8 @@ public static class HotkeyTable
         new("hero.leave", HotkeyScope.HeroMap, "L", "퇴조"),
         new("hero.outlaw", HotkeyScope.HeroMap, "Shift+O", "산적행"),
         new("hero.outlaw_hint", HotkeyScope.HeroMap, "O", "산적행 안내", OnBar: false),
+        new("hero.oath", HotkeyScope.HeroMap, "Y", "서약"),
+        new("hero.oath_swear", HotkeyScope.HeroMap, "Shift+Y", "서약하기", OnBar: false),
 
 
         // Both ways of playing. Pause and the speeds live on the clickable speed chip at the top instead of the bar.

@@ -1,0 +1,71 @@
+{
+  "id": "core:event/court_painter",
+  "names": {
+    "ko": "궁정 화공",
+    "en": "The court painter"
+  },
+  "text": {
+    "ko": "이름난 화공이 {subject}의 초상을 그리겠다고 찾아왔습니다.",
+    "en": "A famous painter comes to paint {subject}'s portrait."
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "위엄 있게 그리게 한다",
+        "en": "Have it painted in majesty"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -30
+        },
+        {
+          "kind": "prestige",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "있는 그대로 그리게 한다",
+        "en": "Have it painted true"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "kind": 2,
+        "stubborn": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Send them away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    }
+  ]
+}
