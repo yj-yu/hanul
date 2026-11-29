@@ -65,6 +65,7 @@ ko,en
  · 임무 , · task 
  · 자녀 , · children 
  · 전쟁 중: , · At war: 
+ · 전투 중, · fighting
  · 조건: , · needs: 
  · 지님: , · Carries: 
  · 짝 {0}, · spouse {0}
@@ -90,6 +91,7 @@ ko,en
 ", 공적 ",", merit "
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
+.NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
 1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형,1-4:Squad|Tab:All|G:Move|F:Attack|H:Halt|B:Fall back|Z/X/C/V:Formation
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
@@ -107,6 +109,9 @@ Enter 결과를 들고 작전 지도로 돌아가기,Enter Return to the campaig
 Enter/Esc 닫기,Enter/Esc close
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
+Godot Engine · MIT 라이선스,Godot Engine · MIT licence
+Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
+"Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 P 명분 전쟁,P claim war
 R 폭로,R expose
@@ -469,6 +474,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·착용,·worn
 ·후계,·heir
 ←→ 또는 클릭으로 바꾼다 · 바로 저장된다,←→ or click to change · saved at once
+↑↓ · 휠: 넘기기,↑↓ · wheel: scroll
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take companion · X dismiss companion · S swear kinship · W propose (Shift+W: 100 silver gift) · 1-4 answer events · recruiting is the ruler's work · Tab next page · C/Esc close
 "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take companion (pay silver to travel together; 2 silver a day, ten days' wait after a refusal) · X dismiss companion · S swear kinship (a companion with bond over 60) · W propose (Shift+W: 100 silver gift) · 1-4 answer road events · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
@@ -497,6 +503,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가주 {0},Head {0}
 가주만이 유산을 세운다,Only the head of the house can establish a legacy
 갈래,Branch
+갈무리 (Galmuri) · SIL Open Font License 1.1,Galmuri · SIL Open Font License 1.1
 갑옷,Armour
 값,Price
 값 은 {0},worth {0} silver
@@ -507,6 +514,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 개발,Dev
 개발 {0},development {0}
 개발 {0} 필요,needs development {0}
+개발 · Claude (Anthropic)와 함께,Developed with Claude (Anthropic)
 거둠,Withdrawn
 거인,Giant
 거절,refused
@@ -535,6 +543,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 계승법 {0},Succession: {0}
 고관,High official
 고를 용병단이 없다,No band to choose
+고마운 분들,Thanks
 고용 가능,For hire
 고을,Town
 고을 {0}단+,town tier {0}+
@@ -600,6 +609,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
+그림과 음악,Art and music
+글꼴,Fonts
 급료가 끊겼다,wages stopped
 급료가 밀림,unpaid
 기습!,Ambush!
@@ -607,6 +618,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기한 안에 해내지 못했다,missed the deadline on
 기한이 찼다,term ended
 기혼,married
+기획과 감독 · Youngjae,Design and direction · Youngjae
 긴장,tense
 길,Road
 길 위,on the road
@@ -728,6 +740,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 로그: {0},Log: {0}
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마음이 무너졌다({0}),Broke under the strain ({0})
+만든 사람들,Credits
+만든 사람들 · 라이선스,Credits · Licences
 맑음,Clear
 맡은 이,Taken by
 매,Ch
@@ -804,6 +818,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 번영,Prosperity
 번영 승리,Prosperity victory
 범품,Plain
+"병사 스프라이트, 대륙 지도, 전장의 땅, 화면 장식은 게임 저장소 안의 생성기로 그렸다.","Soldier sprites, continent maps, battlefield ground and interface trim are drawn by generators in the game's own repository."
 병이 낫는다,cures illness
 보냄,dismissed
 보물,Treasure
@@ -1011,6 +1026,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 얻는 것,Gains
 얼마 전에 했다,done recently
 없음,none
+엔진,Engine
 여,F
 여기,here
 여기 없음,Not here
@@ -1269,7 +1285,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
 체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
 체험판은 여기까지,That is the end of the demo
+체험판을 해 보고 의견을 보내 주신 모든 분,Everyone who played the demo and sent their thoughts
 초급 관원,Junior official
+"초상화, 대표 그림, 음악은 생성 초안이며 출시 전에 바뀔 수 있다.","Portraits, key art and music are generated drafts and may change before release."
 초원,Steppe
 총독,Governor
 최고,max
@@ -1367,6 +1385,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 홀짝,Odd-Even
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
+화면 조각과 효과음,Interface pieces and sounds
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
