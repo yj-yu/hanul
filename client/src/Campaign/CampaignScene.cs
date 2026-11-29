@@ -2289,7 +2289,7 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
