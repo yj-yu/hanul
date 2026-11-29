@@ -219,12 +219,24 @@ public sealed partial class CampaignRun
             }
         }
 
+        var fresh = new List<PendingBattle>();
         for (int i = 0; i < pending.Count; i++)
         {
             if (_answeredBattles.Add(pending[i].Id))
             {
-                _simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, _hostSequence++));
+                fresh.Add(pending[i]);
             }
+        }
+
+        if (fresh.Count > 0)
+        {
+            // battles that start on the same tick are separate fields: fight them on all cores, apply them in order
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, _hostSequence))
+            {
+                _simulation.Submit(result);
+            }
+
+            _hostSequence += fresh.Count;
         }
 
         int heroSeat = HeroMode && Hero is { Post: CharacterPost.Ruler } lord ? lord.Faction : -1;
@@ -247,7 +259,8 @@ public sealed partial class CampaignRun
             _simulation.Submit(command);
         }
 
-        _simulation.Step();
+        // the hash is only read for the HUD and screenshots, so it is worked out when asked for
+        _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
             if (!Hidden(e) && !QuietRealmEvent(e))

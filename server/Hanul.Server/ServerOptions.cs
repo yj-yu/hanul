@@ -28,6 +28,9 @@ public sealed class ServerOptions
     /// <summary>When positive, run the border war on the campaign map for this many game days, print the chronicle and hash, and exit.</summary>
     public int HeadlessDays { get; private set; }
 
+    /// <summary>Fight a campaign tick's battles one after another instead of on all cores (to compare timings).</summary>
+    public bool SerialBattles { get; private set; }
+
     /// <summary>Squad size multiplier for headless runs (1 = about 380 soldiers).</summary>
     public int Scale { get; private set; } = 1;
 
@@ -89,6 +92,9 @@ public sealed class ServerOptions
                 case "--headless-ticks":
                     options.HeadlessTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--serial-battles":
+                    options.SerialBattles = true;
+                    break;
                 case "--headless-days":
                     options.HeadlessDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
@@ -146,6 +152,7 @@ public sealed class ServerOptions
           --port            UDP port for player connections (default: 27015).
           --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
+          --serial-battles  With --headless-days: fight each tick's battles on one core (the default uses all).
           --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
           --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
           --seed            World seed for a headless run (default: 1).

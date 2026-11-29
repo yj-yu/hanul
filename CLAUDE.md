@@ -38,7 +38,7 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
 - Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
 - UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`.
-- Campaign maps are painted: `tools/mappaint/paint.py` turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture and a sidecar JSON; the client colours territory on them with a shader. Never hand-edit those PNGs.
+- Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
 - Korean display names go in `names.ko`, English in `names.en`. The original world names (천원, 한뫼, 아마나기, 카람사르, 엘드마르크, 자르가이, 마하디파) must not be replaced by real-world culture names.
 
 ## Code style
