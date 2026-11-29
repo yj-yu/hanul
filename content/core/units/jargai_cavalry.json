@@ -11,7 +11,7 @@
     "en": "The khan's own guard: lamellar-clad riders who gather under the horsehair standard and break what the horse archers have shaken."
   },
   "stats": {
-    "hp": 190,
+    "hp": 200,
     "attack": 12,
     "defense": 6,
     "speed": "3.0",

@@ -25,7 +25,7 @@ from collections import OrderedDict
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cultures import CULTURES, ROLE_BASE, ROLE_TAGS, SKILL_NUMBERS, SKILL_TEXT, UNTAMED  # noqa: E402
+from cultures import BALANCE, CULTURES, ROLE_BASE, ROLE_TAGS, SKILL_NUMBERS, SKILL_TEXT, UNTAMED  # noqa: E402
 from paths import COST, PATHS, TIER1, TIER2, TIER3  # noqa: E402
 
 SEED = 20261129
@@ -762,6 +762,8 @@ class World:
                         stats[stat] = f"{value:.1f}".rstrip("0").rstrip(".")
                     else:
                         stats[stat] = max(0, stats.get(stat, 0) + delta)
+                for stat, delta in BALANCE.get(f"{key}_{role}", {}).items():
+                    stats[stat] = max(0, stats.get(stat, 0) + delta)
                 stats["morale"] = min(100, stats["morale"])
                 sprite = OrderedDict()
                 for part in ("head", "body", "helmet", "weapon", "shield", "mount", "cape"):

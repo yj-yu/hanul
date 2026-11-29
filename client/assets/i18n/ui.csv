@@ -96,7 +96,7 @@ ko,en
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
-1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형,1-4:Squad|Tab:All|G:Move|F:Attack|H:Halt|B:Fall back|Z/X/C/V:Formation
+1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살,1-4:squad|Tab:all|G:move|F:attack|H:halt|B:fall back (feint)|Z/X/C/V/Y/U:formation|I:fire arrows
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
 ; {0} 두목이 되었다,; {0} leads them
@@ -614,6 +614,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 계속하기,Resume
 계승권,succession
 계승법 {0},Succession: {0}
+계책:,Stratagems:
 고관,High official
 "고르고 Enter, 새 키를 누른다 · Esc 취소","Pick, Enter, then press the new key · Esc cancels"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
@@ -846,6 +847,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
 들판,open field
 들판을 떠나 지도로 돌아왔다,Left the fields for the map
+등급,Grade
 등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
 땄다,won
 땅,Lands
@@ -867,6 +869,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 매 (매력),Charm
 매가 오르고 사람들이 빨리 마음을 연다,Charm rises and people warm quickly
 매력,Charm
+매복,Ambush
 맹약,Sworn
 "머리가 좋다: 서당과 관아의 일, 계략과 가르침에 유리하다.","Sharp-minded: good at school and office work, schemes and teaching."
 머물 곳,Lodging
@@ -941,8 +944,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 방{0:+0;-0},Def{0:+0;-0}
 방랑,Wanderer
 방법,How
+"방원진 (측후방 없음, 돌격 반감, 느림)","Ring (no flank or rear, halves charges, slow)"
 방을 잡아 두었다 ({0}일까지),A room is kept (until day {0})
-"방진 (측후방 없음, 돌격 반감, 느림)","Square (no flank or rear, halves charges, slow)"
 방침,Focus
 방침 {0}: {1},Focus {0}: {1}
 방침 없음 (F로 정하기),No focus (F to set)
@@ -950,6 +953,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 방패를 올렸다,Shield raised
 배우자 {0},Spouse {0}
 배울 것이 없다,nothing to learn
+배후 공격,Rear attacks
 배후 공격!,Rear attack!
 번 돈,Earned
 번영,Prosperity
@@ -994,8 +998,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
+"불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대","Fire arrows (burns woods, twice the arrows) → {0} squads"
+불화살 거둠 → {0}개 부대,Fire arrows out → {0} squads
+불화살을 쏠 궁병이 없음,No archers to loose fire arrows
 붐빔,crowding
 비,Rain
+비·눈 속에서는 불이 붙지 않음,Nothing burns in rain or snow
 비고,Note
 비밀,Secret
 비밀을 세상에 퍼뜨렸다,Spread a secret abroad
@@ -1023,6 +1031,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사이,Bond
 사이 {0},bond {0}
 사이가 맞지 않는다,your bond is not right
+사지! 결사항전,Death ground! No surrender
 산,Mountain
 "산개 (화살에 강함, 백병전 약함)","Loose (good against arrows, weak in melee)"
 산다,Buy
@@ -1062,6 +1071,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성년이 되는 자손의 모든 능력 +1/단계,all skills +1 per tier for heirs coming of age
 성년이 되는 자손의 무·통 +2/단계,martial and command +2 per tier for heirs coming of age
 성년이 되는 자손의 정 +3/단계,stewardship +3 per tier for heirs coming of age
+성문 돌파,Gate breached
 성문 함락!,Gate breached!
 성벽 {0},Walls {0}
 성벽: 높을수록 빼앗는 데 오래 걸린다,"Walls: the higher, the longer a capture takes"
@@ -1148,6 +1158,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 싸움에서 공격 +{0}%,attack +{0}% in battle
 싸움에서 방어 +{0},defence +{0} in battle
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
+쓴 계책 없음,No stratagems
 쓸 수 없는 약점이다,That hook cannot be used
 아는 이 {0}명,{0} know
 아래로,Down
@@ -1192,6 +1203,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어느 칸에 저장할까,Save to which slot?
 어둠 속으로 들어섰다,stepped into the dark
 어디에도 서 있지 않다,Not standing anywhere
+"어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
 어림,too young
 언어,언어
 얻는 것,Gains
@@ -1258,6 +1270,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
 유세를 시작한다,Begin the campaign
+유인 역습,Feigned retreat
+유인 역습!,The feint turns!
 유적,Ruin
 유지,Upkeep
 유혹,seduce
@@ -1348,6 +1362,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일 전에 내걸림, days ago
 "일 전의 일 · 폭로하면 명성을 잃고, 살인은 피해자 가문이 원수가 된다"," days ago · exposing it costs them fame, and a murder makes the victim's house a foe"
 일기토,Duel
+일기토 승,Duels won
 일기토 승리!,Duel won!
 일기토!,Duel!
 일이 끝났다.,Done.
@@ -1537,6 +1552,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 충성이 어느 쪽으로도 더디 움직인다,Loyalty moves slowly either way
 충성이 한결같고 포로가 죽으면 슬퍼한다,Steady loyalty; grieves when a prisoner dies
 충직,Loyal
+측면 공격,Flank attacks
 측면 공격!,Flank attack!
 치국,Civic
 치세,Stewardship
@@ -1587,6 +1603,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 포로는 후계가 될 수 없다,A prisoner cannot be heir
 포로를 베어도 체면을 잃지 않는다,Loses no face for executing prisoners
 포로에게 모질다,Harsh to prisoners
+포위,Encirclements
+포위!,Surrounded!
 포졸에게 붙잡혀 벌금 {0}냥을 물었다,Caught by the constables and fined {0} silver
 포졸에게 붙잡혀 옥에 {0}일 갇혔다,Caught by the constables and jailed for {0} days
 폭음,drinking
@@ -1608,6 +1626,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 학구,Scholarly
 학문,Learning
 학문{0},learning{0}
+"학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long
@@ -1632,6 +1651,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 홀,odd
 홀몸으로는 이웃한 고을로만 간다,"Alone, you can only travel to a neighbouring town"
 홀짝,Odd-Even
+화공!,Fire attack!
 화면 · {0},Screen · {0}
 화면 · 소리,Display · Sound
 화면 조각과 효과음,Interface pieces and sounds

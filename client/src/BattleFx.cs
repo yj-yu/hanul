@@ -81,9 +81,13 @@ public sealed class BattleFx
     private int[] _sqRear = Array.Empty<int>();
     private int[] _sqShoutTick = Array.Empty<int>();
     private int[] _sqAmbushes = Array.Empty<int>();
+    private int[] _sqEncircled = Array.Empty<int>();
+    private Encirclement[] _sqRing = Array.Empty<Encirclement>();
+    private int[] _sqDisordered = Array.Empty<int>();
     private int[] _gDuelWith = Array.Empty<int>();
     private int[] _gDuelsWon = Array.Empty<int>();
     private int _gateHp;
+    private int _fires;
     private float _shake;
 
     /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
@@ -282,6 +286,9 @@ public sealed class BattleFx
         _sqRear = new int[world.Squads.Count];
         _sqShoutTick = new int[world.Squads.Count];
         _sqAmbushes = new int[world.Squads.Count];
+        _sqEncircled = new int[world.Squads.Count];
+        _sqRing = new Encirclement[world.Squads.Count];
+        _sqDisordered = new int[world.Squads.Count];
         _gDuelWith = new int[world.Generals.Count];
         _gDuelsWon = new int[world.Generals.Count];
         for (int i = 0; i < world.Generals.Count; i++)
@@ -291,6 +298,7 @@ public sealed class BattleFx
         }
 
         _gateHp = world.GateHp;
+        _fires = world.Fires.Burning.Count;
         for (int i = 0; i < world.Squads.Count; i++)
         {
             _sqState[i] = world.Squads[i].State;
@@ -299,6 +307,9 @@ public sealed class BattleFx
             _sqRear[i] = world.Squads[i].RearHits;
             _sqShoutTick[i] = int.MinValue / 2;
             _sqAmbushes[i] = world.Squads[i].Ambushes;
+            _sqEncircled[i] = world.Squads[i].TimesEncircled;
+            _sqRing[i] = world.Squads[i].Encirclement;
+            _sqDisordered[i] = world.Squads[i].DisorderedHits;
         }
 
         _particles.Clear();
@@ -385,6 +396,16 @@ public sealed class BattleFx
         }
 
         ShoutGate(world);
+        int fires = world.Fires.Burning.Count;
+        if (fires > 0 && _fires == 0)
+        {
+            int cell = world.Fires.Burning[0];
+            Vector2 at = new Vector2(cell % world.Fires.Size + 0.5f, cell / world.Fires.Size) * BattleScene.PixelsPerTile;
+            _callouts.Add(new Callout { P = at + new Vector2(0, -24), Text = Loc.T("화공!"), Life = CalloutSeconds * 2f, C = RearColor });
+            Kick(2f);
+        }
+
+        _fires = fires;
 
         for (int i = 0; i < world.Squads.Count; i++)
         {
@@ -414,6 +435,7 @@ public sealed class BattleFx
                 _sqAmbushes[i] = squad.Ambushes;
             }
 
+            ShoutStratagems(squad, anchor);
             _sqState[i] = squad.State;
             _sqRallies[i] = squad.Rallies;
         }
@@ -466,6 +488,38 @@ public sealed class BattleFx
         _sqShoutTick[i] = world.Tick;
         _sqRear[i] = squad.RearHits;
         _sqFlank[i] = squad.FlankHits;
+    }
+
+    /// <summary>
+    /// 「포위!」 when a squad is hemmed in, 「사지!」 when its last way out closes and it turns to fight to the end, and
+    /// 「유인 역습!」 once the blows start landing on pursuers strung out by a feigned retreat.
+    /// </summary>
+    private void ShoutStratagems(Squad squad, Vector2 anchor)
+    {
+        int i = squad.Id;
+        if (squad.Encirclement == Encirclement.Trapped && _sqRing[i] != Encirclement.Trapped && squad.IsFighting)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -10), Text = Loc.T("사지! 결사항전"), Life = CalloutSeconds * 1.6f, C = AmbushColor });
+            Kick(1.5f);
+        }
+        else if (squad.TimesEncircled > _sqEncircled[i] && squad.Encirclement == Encirclement.Encircled)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -10), Text = Loc.T("포위!"), Life = CalloutSeconds * 1.3f, C = FlankColor });
+        }
+
+        if (squad.DisorderedHits >= _sqDisordered[i] + 6)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = Loc.T("유인 역습!"), Life = CalloutSeconds * 1.5f, C = RearColor });
+            Kick(2f);
+            _sqDisordered[i] = squad.DisorderedHits;
+        }
+        else if (squad.DisorderTicks == 0)
+        {
+            _sqDisordered[i] = squad.DisorderedHits;
+        }
+
+        _sqEncircled[i] = squad.TimesEncircled;
+        _sqRing[i] = squad.Encirclement;
     }
 
     /// <summary>「일기토!」 when two generals cross blades, and the winner's name in gold when one yields.</summary>
