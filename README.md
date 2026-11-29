@@ -45,8 +45,8 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 `main`에 푸시될 때마다 [export 워크플로](../../actions/workflows/export.yml)가 Windows/macOS/Linux 빌드를 만든다.
 [Releases의 `latest`](../../releases/tag/latest)에서 OS에 맞는 zip을 받아 풀고 실행하면 된다
-(Windows `Hanul.exe`, macOS `Hanul.app`, Linux `Hanul.x86_64`). .NET 런타임은 빌드에 들어 있다.
-macOS는 서명이 없어 처음에 막히면 우클릭 > 열기, 또는 `xattr -dr com.apple.quarantine Hanul.app`.
+(Windows `Hanul.exe`, macOS `Heavenspire.app`, Linux `Hanul.x86_64`). .NET 런타임은 빌드에 들어 있다.
+macOS는 서명이 없어 처음에 막히면 우클릭 > 열기, 또는 `xattr -dr com.apple.quarantine Heavenspire.app`.
 
 ### 2. 소스에서 실행 (개발용)
 

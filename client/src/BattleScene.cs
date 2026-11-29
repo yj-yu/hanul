@@ -256,7 +256,7 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints(Loc.T("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토"), 5));
+        _help.AddChild(Widgets.KeyHints(GeneralHints(), 5));
         _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형"), 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
@@ -773,33 +773,43 @@ public partial class BattleScene : Node2D
         return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
+    /// <summary>The general's key hints, from the player's bindings.</summary>
+    private static string GeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill1)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill2)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
     private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
-        if (Input.IsKeyPressed(Key.W))
+        if (KeyBinds.Held(GeneralKey.Up))
         {
             move -= FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.S))
+        if (KeyBinds.Held(GeneralKey.Down))
         {
             move += FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.A))
+        if (KeyBinds.Held(GeneralKey.Left))
         {
             move -= FixVec2.UnitX;
         }
 
-        if (Input.IsKeyPressed(Key.D))
+        if (KeyBinds.Held(GeneralKey.Right))
         {
             move += FixVec2.UnitX;
         }
 
         FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
         var buttons = GeneralButtons.None;
-        if (Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsKeyPressed(Key.Space))
+        if (Input.IsMouseButtonPressed(MouseButton.Left) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
         }
@@ -809,27 +819,27 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Block;
         }
 
-        if (Input.IsKeyPressed(Key.Shift))
+        if (KeyBinds.Held(GeneralKey.Dash))
         {
             buttons |= GeneralButtons.Dash;
         }
 
-        if (Input.IsKeyPressed(Key.Q))
+        if (KeyBinds.Held(GeneralKey.Rally))
         {
             buttons |= GeneralButtons.Rally;
         }
 
-        if (Input.IsKeyPressed(Key.E))
+        if (KeyBinds.Held(GeneralKey.Skill1))
         {
             buttons |= GeneralButtons.Skill1;
         }
 
-        if (Input.IsKeyPressed(Key.R))
+        if (KeyBinds.Held(GeneralKey.Skill2))
         {
             buttons |= GeneralButtons.Skill2;
         }
 
-        if (Input.IsKeyPressed(Key.T))
+        if (KeyBinds.Held(GeneralKey.Duel))
         {
             buttons |= GeneralButtons.Duel;
         }

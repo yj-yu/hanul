@@ -131,7 +131,7 @@ public static class CampaignBattles
         return commands;
     }
 
-    private static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
+    internal static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
     {
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
@@ -152,7 +152,7 @@ public static class CampaignBattles
         return Outcome(field, setup.Armies[0].Squads.Count);
     }
 
-    private static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
+    internal static BattleResultCommand ResultCommand(CampaignWorld world, PendingBattle battle, BattleOutcome outcome, int playerId, int sequence) => new()
     {
         Tick = world.Tick,
         PlayerId = playerId,
@@ -172,5 +172,74 @@ public static class CampaignBattles
         }
 
         return blocks;
+    }
+}
+
+/// <summary>
+/// AI battles split so their fields can run off the map's thread: <see cref="Prepare"/> reads the armies from the
+/// world (on the thread that steps it), <see cref="Fight"/> plays every field side by side touching only its own
+/// fields and the read-only content, and <see cref="Commands"/> hands back the results in the order given, exactly
+/// as <see cref="CampaignBattles.FightAllHeadless"/> would. The map must not step between Prepare and submitting.
+/// </summary>
+public sealed class HeadlessBatch
+{
+    private readonly PendingBattle[] _battles;
+    private readonly BattleSetup[] _setups;
+    private readonly ulong[] _seeds;
+    private readonly BattleOutcome?[] _outcomes;
+    private readonly int _maxTicks;
+
+    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, ulong[] seeds, int maxTicks)
+    {
+        _battles = battles;
+        _setups = setups;
+        _seeds = seeds;
+        _outcomes = new BattleOutcome?[battles.Length];
+        _maxTicks = maxTicks;
+    }
+
+    public IReadOnlyList<PendingBattle> Battles => _battles;
+
+    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battles);
+        var list = new PendingBattle[battles.Count];
+        var setups = new BattleSetup[battles.Count];
+        var seeds = new ulong[battles.Count];
+        for (int i = 0; i < battles.Count; i++)
+        {
+            list[i] = battles[i];
+            seeds[i] = CampaignBattles.SeedFor(world.Seed, battles[i]);
+            setups[i] = CampaignBattles.Setup(world, battles[i], seeds[i]);
+        }
+
+        return new HeadlessBatch(list, setups, seeds, maxTicks);
+    }
+
+    /// <summary>Plays every field to its end, one per core. Safe to call off the map's thread.</summary>
+    public void Fight()
+    {
+        if (_setups.Length == 1)
+        {
+            _outcomes[0] = CampaignBattles.Fight(_setups[0], _seeds[0], _maxTicks);
+        }
+        else if (_setups.Length > 1)
+        {
+            Parallel.For(0, _setups.Length, i => _outcomes[i] = CampaignBattles.Fight(_setups[i], _seeds[i], _maxTicks));
+        }
+    }
+
+    public IReadOnlyList<BattleResultCommand> Commands(CampaignWorld world, int playerId, int firstSequence)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        var commands = new BattleResultCommand[_battles.Length];
+        for (int i = 0; i < _battles.Length; i++)
+        {
+            BattleOutcome outcome = _outcomes[i] ?? throw new InvalidOperationException("The batch has not been fought yet.");
+            commands[i] = CampaignBattles.ResultCommand(world, _battles[i], outcome, playerId, firstSequence + i);
+        }
+
+        return commands;
     }
 }

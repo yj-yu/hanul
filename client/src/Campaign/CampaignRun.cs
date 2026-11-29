@@ -24,6 +24,8 @@ public sealed partial class CampaignRun
     private readonly List<string> _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
+    private Task? _fighting;
+    private HeadlessBatch? _fightingBatch;
     private double _accumulator;
     private int _sequence;
     private int _hostSequence;
@@ -103,7 +105,8 @@ public sealed partial class CampaignRun
         var answered = new List<int>();
         foreach (PendingBattle battle in World.PendingBattles)
         {
-            if (_answeredBattles.Contains(battle.Id))
+            // A battle still being fought elsewhere is left unanswered: the loaded war fights it again, to the same end.
+            if (_answeredBattles.Contains(battle.Id) && !(_fightingBatch?.Battles.Any(b => b.Id == battle.Id) ?? false))
             {
                 answered.Add(battle.Id);
             }
@@ -253,7 +256,7 @@ public sealed partial class CampaignRun
             _accumulator -= TickSeconds;
             for (int i = 0; i < Speed; i++)
             {
-                if (!StepOnce())
+                if (!StepOnce(wait: false))
                 {
                     _accumulator = 0;
                     return;
@@ -262,8 +265,12 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Runs one map tick, fighting AI battles headless first; false when a battle waits for the player.</summary>
-    public bool StepOnce()
+    /// <summary>
+    /// Runs one map tick, fighting AI battles headless first; false when a battle waits for the player, or (with
+    /// <paramref name="wait"/> false) while AI battles are still being fought off the main thread, so the frame keeps
+    /// drawing and the map simply holds still until their results are in.
+    /// </summary>
+    public bool StepOnce(bool wait = true)
     {
         CampaignWorld world = World;
         if (AwaitingBattle is not null)
@@ -271,34 +278,55 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        IReadOnlyList<PendingBattle> pending = world.PendingBattles;
-        for (int i = 0; i < pending.Count; i++)
+        if (_fighting is not null)
         {
-            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+            if (!wait && !_fighting.IsCompleted)
             {
-                AwaitingBattle = pending[i];
                 return false;
             }
+
+            _fighting.GetAwaiter().GetResult();
+            SubmitResults(_fightingBatch!);
+            _fighting = null;
+            _fightingBatch = null;
         }
-
-        var fresh = new List<PendingBattle>();
-        for (int i = 0; i < pending.Count; i++)
+        else
         {
-            if (_answeredBattles.Add(pending[i].Id))
+            IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+            for (int i = 0; i < pending.Count; i++)
             {
-                fresh.Add(pending[i]);
-            }
-        }
-
-        if (fresh.Count > 0)
-        {
-            // battles that start on the same tick are separate fields: fight them on all cores, apply them in order
-            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, fresh, BattleTickLimit, HostPlayerId, _hostSequence))
-            {
-                _simulation.Submit(result);
+                if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+                {
+                    AwaitingBattle = pending[i];
+                    return false;
+                }
             }
 
-            _hostSequence += fresh.Count;
+            var toFight = new List<PendingBattle>();
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (_answeredBattles.Add(pending[i].Id))
+                {
+                    toFight.Add(pending[i]);
+                }
+            }
+
+            if (toFight.Count > 0)
+            {
+                // Battles the player is not in are fought side by side, one per core; results keep the pending order.
+                HeadlessBatch batch = HeadlessBatch.Prepare(world, toFight, BattleTickLimit);
+                if (wait)
+                {
+                    batch.Fight();
+                    SubmitResults(batch);
+                }
+                else
+                {
+                    _fightingBatch = batch;
+                    _fighting = Task.Run(batch.Fight);
+                    return false;
+                }
+            }
         }
 
         int heroSeat = HeroMode && Hero is { Post: CharacterPost.Ruler } lord ? lord.Faction : -1;
@@ -321,7 +349,6 @@ public sealed partial class CampaignRun
             _simulation.Submit(command);
         }
 
-        // the hash is only read for the HUD and screenshots, so it is worked out when asked for
         _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
@@ -345,6 +372,18 @@ public sealed partial class CampaignRun
         }
 
         return true;
+    }
+
+    /// <summary>True while AI battles are being fought off the main thread and the map waits for them.</summary>
+    public bool FightingElsewhere => _fighting is not null;
+
+    private void SubmitResults(HeadlessBatch batch)
+    {
+        foreach (BattleResultCommand result in batch.Commands(World, HostPlayerId, _hostSequence))
+        {
+            _simulation.Submit(result);
+            _hostSequence++;
+        }
     }
 
     /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
