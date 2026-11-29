@@ -1,0 +1,19 @@
+{
+  "id": "core:item/lotus_crown",
+  "names": {
+    "ko": "연꽃 보관",
+    "en": "Lotus Crown"
+  },
+  "description": {
+    "ko": "연꽃 모양으로 세공한 금관. 마하디파 연합왕국의 왕을 세울 때 쓴다.",
+    "en": "A gold crown worked into a lotus; it crowns the kings of the Mahadipa realms."
+  },
+  "slot": "treasure",
+  "tier": 3,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "charm": 4
+  },
+  "prestige": 14,
+  "value": 900
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:item/chain_mail",
+  "names": {
+    "ko": "쇠사슬 갑옷",
+    "en": "Chain Mail"
+  },
+  "description": {
+    "ko": "수천 고리를 엮은 갑옷. 베는 칼을 잘 막는다.",
+    "en": "Thousands of linked rings; it turns a cutting blade well."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "hpPercent": 8,
+  "defense": 2,
+  "value": 120
+}

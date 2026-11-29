@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bronze_lamellar",
+  "names": {
+    "ko": "청동 찰갑",
+    "en": "Bronze Lamellar"
+  },
+  "description": {
+    "ko": "청동 비늘을 비단 끈으로 엮은 천원 장수의 갑옷.",
+    "en": "Bronze scales laced with silk cord, the armour of a Cheonwon general."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "hpPercent": 8,
+  "defense": 2,
+  "value": 150
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:item/leather_coat",
+  "names": {
+    "ko": "가죽 갑옷",
+    "en": "Leather Coat"
+  },
+  "description": {
+    "ko": "기름 먹인 소가죽을 겹친 갑옷. 가볍고 값싸다.",
+    "en": "Layered oiled hide; light and cheap."
+  },
+  "slot": "armour",
+  "tier": 1,
+  "hpPercent": 5,
+  "defense": 1,
+  "value": 25
+}

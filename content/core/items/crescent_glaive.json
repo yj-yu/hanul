@@ -1,0 +1,19 @@
+{
+  "id": "core:item/crescent_glaive",
+  "names": {
+    "ko": "초승달 언월도",
+    "en": "Crescent Glaive"
+  },
+  "description": {
+    "ko": "카람사르 대상 호위병의 굽은 칼. 초승달처럼 휜 날이 낙타 위에서도 춤춘다.",
+    "en": "The curved blade of a Karamsar caravan guard; its crescent dances even from camelback."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/karamsar",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 10,
+  "value": 150
+}

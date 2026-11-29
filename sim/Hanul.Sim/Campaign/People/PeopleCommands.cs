@@ -74,6 +74,22 @@ public sealed record NameHeirCommand : SimCommand
     public required int CharacterId { get; init; }
 }
 
+/// <summary>The ruler (the player's faction) hands one of their own items to a grown person of the court.</summary>
+public sealed record GiveItemCommand : SimCommand
+{
+    public required int ItemId { get; init; }
+
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>A person of the player's faction wears or puts away one of their items.</summary>
+public sealed record EquipItemCommand : SimCommand
+{
+    public required int ItemId { get; init; }
+
+    public required bool Equip { get; init; }
+}
+
 /// <summary>Hires a people's mercenary band into an army resting where that people lives; silver and standing decide the price.</summary>
 public sealed record HireBandCommand : SimCommand
 {

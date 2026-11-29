@@ -1,0 +1,20 @@
+{
+  "id": "core:item/rainbow_silk_robe",
+  "names": {
+    "ko": "무지개비단 전포",
+    "en": "Rainbow-Silk War Robe"
+  },
+  "description": {
+    "ko": "일곱 빛깔 비단을 겹쳐 지은 전포. 화살이 비단에 감긴다.",
+    "en": "A war robe of seven-coloured silk layered so arrows tangle in it."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "charm": 2
+  },
+  "hpPercent": 6,
+  "defense": 1,
+  "value": 170
+}

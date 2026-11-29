@@ -213,6 +213,11 @@ public sealed partial class CampaignWorld
         var house = new House(_houses.Count, family, culture, founder.Id, Day);
         _houses.Add(house);
         founder.House = house.Id;
+        if (Tick > 0)
+        {
+            Record(founder, DeedKind.FoundedHouse, house.Id);
+        }
+
         return house;
     }
 
@@ -311,7 +316,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int gain = grown + (IsRulingHouse(house) ? 10 : 0);
+            int gain = grown + (IsRulingHouse(house) ? 10 : 0) + ItemPrestigeOf(house);
             AddPrestige(house, gain - house.Prestige / 20);
         }
     }
@@ -335,6 +340,7 @@ public sealed partial class CampaignWorld
         }
 
         house.Heir = heir.Id;
+        Record(heir, DeedKind.NamedHeir, ruler.Id);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirNamed, LocationOf(ruler), -1, -1, f, heir.Id, ruler.Id));
     }
 

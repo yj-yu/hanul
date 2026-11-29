@@ -1,0 +1,19 @@
+{
+  "id": "core:item/steel_spear",
+  "names": {
+    "ko": "강철 장창",
+    "en": "Steel Spear"
+  },
+  "description": {
+    "ko": "잘 벼린 강철 날을 박은 긴 창. 말 위의 적도 멀리서 찌른다.",
+    "en": "A long spear with a well-tempered steel head; it reaches a rider from afar."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 8,
+  "defense": 1,
+  "value": 90
+}

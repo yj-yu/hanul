@@ -1,0 +1,17 @@
+{
+  "id": "core:item/desert_wind_camel",
+  "names": {
+    "ko": "사막바람 낙타",
+    "en": "Desert-Wind Camel"
+  },
+  "description": {
+    "ko": "물 없이 열흘을 달리는 카람사르의 흰 낙타.",
+    "en": "A white camel of Karamsar that runs ten days without water."
+  },
+  "slot": "mount",
+  "tier": 2,
+  "culture": "core:culture/karamsar",
+  "hpPercent": 4,
+  "speedPercent": 15,
+  "value": 170
+}

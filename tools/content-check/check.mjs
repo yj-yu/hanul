@@ -19,6 +19,7 @@ const schemas = {
   scenario: readJson(path.join(schemaDir, "scenario.schema.json")),
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
   people: readJson(path.join(schemaDir, "people.schema.json")),
+  item: readJson(path.join(schemaDir, "item.schema.json")),
 };
 
 const errors = [];
@@ -28,6 +29,7 @@ const regions = new Map();
 const scenarios = new Map();
 const calendars = new Map();
 const peoples = new Map();
+const items = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -86,6 +88,21 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, people.id, ns, "people");
     if (peoples.has(people.id)) errors.push(`${file}: duplicate people id ${people.id}`);
     peoples.set(people.id, { file, people });
+  }
+  for (const file of listJson(path.join(dir, "items"))) {
+    const item = validateFile(file, schemas.item);
+    if (!item) continue;
+    checkId(file, item.id, ns, "item");
+    if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
+    items.set(item.id, { file, item });
+  }
+}
+
+// Items: a culture named exists; a treasure is kept, not worn, so it carries no battle numbers.
+for (const [id, { file, item }] of items) {
+  if (item.culture && !cultures.has(item.culture)) errors.push(`${file}: item ${id} references unknown culture ${item.culture}`);
+  if (item.slot === "treasure" && ((item.hpPercent ?? 0) || (item.attackPercent ?? 0) || (item.defense ?? 0) || (item.speedPercent ?? 0))) {
+    errors.push(`${file}: treasure ${id} carries battle numbers; only worn items may`);
   }
 }
 
@@ -173,7 +190,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

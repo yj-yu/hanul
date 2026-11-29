@@ -1,0 +1,175 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// The facts every campaign world must satisfy whatever happened in it: posts, armies, houses, marriages, items
+/// and chronicles that agree with each other. Long runs call it so a new system cannot contradict an old one.
+/// </summary>
+internal static class WorldInvariants
+{
+    public static void Check(CampaignWorld world, int day)
+    {
+        IReadOnlyList<Character> people = world.People;
+        var governors = new Dictionary<int, int>();
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            Assert.Equal(i, person.Id);
+            Assert.True(person.House >= 0 && person.House < world.Houses.Count, $"{person.Name} belongs to no house");
+            Assert.Equal(person.Culture, world.Houses[person.House].Culture);
+            AssertChronicle(person);
+            if (!person.IsAlive)
+            {
+                Assert.True(person.Army < 0 && person.Governs < 0 && person.Spouse < 0, $"the late {person.Name} still holds a post or a spouse");
+                continue;
+            }
+
+            if (person.Spouse >= 0)
+            {
+                Character spouse = people[person.Spouse];
+                Assert.True(spouse.IsAlive, $"{person.Name} is married to the late {spouse.Name}");
+                Assert.Equal(person.Id, spouse.Spouse);
+            }
+
+            switch (person.Post)
+            {
+                case CharacterPost.Drifter:
+                    Assert.True(person.Faction < 0 && person.Army < 0 && person.Governs < 0 && person.HeldBy < 0, $"drifter {person.Name} keeps ties");
+                    Assert.True(person.Region >= 0, $"drifter {person.Name} is nowhere");
+                    break;
+                case CharacterPost.Child:
+                    Assert.True(person.AgeAt(day, world.DaysPerYear) < Character.AdultAge, $"{person.Name} is a grown child");
+                    Assert.True(person.Army < 0 && person.Governs < 0, $"child {person.Name} holds a post");
+                    break;
+                case CharacterPost.Ruler:
+                    Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"ruler {person.Name} has no faction");
+                    Assert.Equal(person.Id, world.Factions[person.Faction].Ruler);
+                    Assert.True(person.Governs < 0, $"ruler {person.Name} also governs");
+                    break;
+                case CharacterPost.General:
+                    Assert.True(person.Army >= 0, $"general {person.Name} leads no army");
+                    Army led = world.ArmyById(person.Army)!;
+                    Assert.True(led.IsAlive, $"general {person.Name} leads a dead army");
+                    Assert.Equal(person.Id, led.General);
+                    Assert.Equal(person.Faction, led.Faction);
+                    break;
+                case CharacterPost.Governor:
+                    Assert.True(person.Governs >= 0 && person.Governs < world.RegionCount, $"governor {person.Name} governs nothing");
+                    Assert.Equal(person.Faction, world.Regions[person.Governs].Owner);
+                    Assert.False(governors.ContainsKey(person.Governs), $"two governors in region {person.Governs}");
+                    governors[person.Governs] = person.Id;
+                    break;
+                case CharacterPost.Prisoner:
+                    Assert.True(person.HeldBy >= 0 && person.HeldBy < world.Factions.Count, $"prisoner {person.Name} is held by nobody");
+                    Assert.True(person.Army < 0 && person.Governs < 0, $"prisoner {person.Name} holds a post");
+                    break;
+                default:
+                    Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
+                    break;
+            }
+
+            if (person.Post != CharacterPost.Prisoner && person.Post != CharacterPost.Drifter)
+            {
+                Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
+            }
+        }
+
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            int ruler = world.Factions[f].Ruler;
+            if (ruler >= 0)
+            {
+                Character lord = people[ruler];
+                Assert.True(lord.IsAlive, $"faction {f} is ruled by the dead");
+                Assert.Equal(CharacterPost.Ruler, lord.Post);
+                Assert.Equal(f, lord.Faction);
+            }
+
+            for (int g = 0; g < world.Factions.Count; g++)
+            {
+                Assert.Equal(world.TruceUntil(f, g), world.TruceUntil(g, f));
+            }
+        }
+
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.General < 0)
+            {
+                continue;
+            }
+
+            Character general = people[army.General];
+            Assert.True(army.IsAlive, $"the dead army {army.Id} keeps a general");
+            Assert.True(general.IsAlive, $"army {army.Id} is led by the late {general.Name}");
+            Assert.Equal(army.Id, general.Army);
+            Assert.Equal(army.Faction, general.Faction);
+        }
+
+        IReadOnlyList<House> houses = world.Houses;
+        for (int h = 0; h < houses.Count; h++)
+        {
+            House house = houses[h];
+            Assert.Equal(h, house.Id);
+            if (house.Head >= 0)
+            {
+                Character head = people[house.Head];
+                Assert.True(head.IsAlive, $"house {house.Name} is headed by the late {head.Name}");
+                Assert.Equal(house.Id, head.House);
+            }
+
+            if (house.Heir >= 0)
+            {
+                Assert.True(people[house.Heir].IsAlive, $"house {house.Name} names a dead heir");
+            }
+
+            Assert.True(house.Prestige >= 0, $"house {house.Name} has negative prestige");
+        }
+
+        var worn = new HashSet<(int Owner, ItemSlot Slot)>();
+        var uniques = new HashSet<ContentId>();
+        IReadOnlyList<Item> items = world.Items;
+        for (int i = 0; i < items.Count; i++)
+        {
+            Item item = items[i];
+            ItemDef def = world.ItemDefOf(item);
+            Assert.Equal(i, item.Id);
+            Assert.True(item.Heirloom < houses.Count, $"item {def.Id} is bound to no house");
+            Assert.True(item.Legend >= 0, $"item {def.Id} has negative legend");
+            if (def.Unique)
+            {
+                Assert.True(uniques.Add(def.Id), $"two of the unique {def.Id}");
+            }
+
+            if (item.Owner < 0)
+            {
+                Assert.False(item.Equipped, $"nobody wears the ownerless {def.Id}");
+                Assert.True(item.Region >= 0 && item.Region < world.RegionCount, $"the ownerless {def.Id} lies nowhere");
+                continue;
+            }
+
+            Character owner = people[item.Owner];
+            Assert.True(owner.IsAlive, $"the late {owner.Name} still holds {def.Id}");
+            Assert.Equal(-1, item.Region);
+            if (item.Equipped)
+            {
+                Assert.NotEqual(ItemSlot.Treasure, def.Slot);
+                Assert.True(worn.Add((item.Owner, def.Slot)), $"{owner.Name} wears two {def.Slot} items");
+            }
+        }
+    }
+
+    private static void AssertChronicle(Character person)
+    {
+        Assert.True(person.Deeds.Count <= Character.MaxDeeds, $"{person.Name} keeps too long a chronicle");
+        for (int d = 1; d < person.Deeds.Count; d++)
+        {
+            Assert.True(person.Deeds[d - 1].Day <= person.Deeds[d].Day, $"{person.Name}'s chronicle runs backwards");
+        }
+    }
+}

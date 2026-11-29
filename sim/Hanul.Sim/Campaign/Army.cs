@@ -271,6 +271,18 @@ public enum CampaignEventKind
 
     /// <summary>The house of CharacterA rose to the rank in Value.</summary>
     HouseRose,
+
+    /// <summary>CharacterA came by item Value: loot after a victory or a find in a captured vault.</summary>
+    ItemFound,
+
+    /// <summary>CharacterB gave item Value to CharacterA.</summary>
+    ItemGiven,
+
+    /// <summary>CharacterA took item Value from the beaten CharacterB.</summary>
+    ItemTaken,
+
+    /// <summary>CharacterA inherited item Value from the late CharacterB.</summary>
+    ItemInherited,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

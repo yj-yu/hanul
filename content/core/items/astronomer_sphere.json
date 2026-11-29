@@ -1,0 +1,21 @@
+{
+  "id": "core:item/astronomer_sphere",
+  "names": {
+    "ko": "천문관의 혼천의",
+    "en": "Astronomer's Sphere"
+  },
+  "description": {
+    "ko": "별의 길을 읽는 청동 천구. 이것을 가진 이는 때를 놓치지 않는다.",
+    "en": "A bronze sphere that reads the roads of the stars; its keeper never misses the hour."
+  },
+  "slot": "trinket",
+  "tier": 4,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "wisdom": 6,
+    "governance": 2
+  },
+  "prestige": 18,
+  "value": 1800,
+  "unique": true
+}

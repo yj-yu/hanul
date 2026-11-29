@@ -261,6 +261,48 @@ public sealed class CampaignAi
                 commands.Add(new EducateCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Focus = person.BestAbility() });
             }
         }
+
+        if (ruler is not null && world.Day % 8 == Faction % 8)
+        {
+            Gift(world, ruler, commands);
+        }
+    }
+
+    /// <summary>A spare piece the ruler does not wear goes to the least loyal general or governor: a gift is cheaper than a defection.</summary>
+    private void Gift(CampaignWorld world, Character ruler, List<SimCommand> commands)
+    {
+        Item? spare = null;
+        IReadOnlyList<Item> items = world.Items;
+        for (int i = 0; i < items.Count && spare is null; i++)
+        {
+            Item item = items[i];
+            if (item.Owner == ruler.Id && !item.Equipped && item.Heirloom < 0)
+            {
+                spare = item;
+            }
+        }
+
+        if (spare is null)
+        {
+            return;
+        }
+
+        Character? needy = null;
+        IReadOnlyList<Character> people = world.People;
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (person.IsAlive && person.Faction == Faction && person.Id != ruler.Id && person.Post is CharacterPost.General or CharacterPost.Governor
+                && person.Loyalty < 60 && (needy is null || person.Loyalty < needy.Loyalty))
+            {
+                needy = person;
+            }
+        }
+
+        if (needy is not null)
+        {
+            commands.Add(new GiveItemCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ItemId = spare.Id, CharacterId = needy.Id });
+        }
     }
 
     private static bool Grown(Character person) =>

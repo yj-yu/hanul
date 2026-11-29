@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sea_mirror",
+  "names": {
+    "ko": "바다거울",
+    "en": "Sea Mirror"
+  },
+  "description": {
+    "ko": "해신의 사당에서 내려온 청동 거울. 바라보면 폭풍이 올 날을 안다.",
+    "en": "A bronze mirror handed down from the sea god's shrine; whoever looks knows the day of the storm."
+  },
+  "slot": "treasure",
+  "tier": 3,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "wisdom": 3,
+    "charm": 3
+  },
+  "prestige": 12,
+  "value": 800
+}

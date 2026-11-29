@@ -1,0 +1,19 @@
+{
+  "id": "core:item/mountain_echo_axe",
+  "names": {
+    "ko": "산울림 도끼",
+    "en": "Mountain-Echo Axe"
+  },
+  "description": {
+    "ko": "한뫼 산사람의 쌍날 도끼. 내려칠 때 골짜기가 운다.",
+    "en": "The double-bitted axe of the Hanmoe hill folk; the valley rings when it falls."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 12,
+  "value": 150
+}

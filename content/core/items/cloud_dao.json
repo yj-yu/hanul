@@ -1,0 +1,19 @@
+{
+  "id": "core:item/cloud_dao",
+  "names": {
+    "ko": "구름무늬 환도",
+    "en": "Cloud-Pattern Dao"
+  },
+  "description": {
+    "ko": "천원 황실 대장간의 환도. 날에 구름무늬가 흐른다.",
+    "en": "A dao from the imperial forges of Cheonwon, cloud patterns running down the edge."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 10,
+  "value": 160
+}

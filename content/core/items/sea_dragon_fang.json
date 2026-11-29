@@ -1,0 +1,23 @@
+{
+  "id": "core:item/sea_dragon_fang",
+  "names": {
+    "ko": "해룡의 송곳니",
+    "en": "Sea-Dragon Fang"
+  },
+  "description": {
+    "ko": "깊은 바다 용의 이빨로 만든 창. 바닷물에 닿으면 푸르게 빛난다.",
+    "en": "A spear made from a deep-sea dragon's tooth; it glows blue when the sea touches it."
+  },
+  "slot": "weapon",
+  "tier": 4,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "valour": 4,
+    "charm": 2
+  },
+  "attackPercent": 18,
+  "speedPercent": 5,
+  "prestige": 15,
+  "value": 2000,
+  "unique": true
+}

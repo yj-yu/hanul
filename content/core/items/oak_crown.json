@@ -1,0 +1,20 @@
+{
+  "id": "core:item/oak_crown",
+  "names": {
+    "ko": "선조의 참나무 왕관",
+    "en": "Ancestral Oak Crown"
+  },
+  "description": {
+    "ko": "천 년 참나무로 깎은 왕관. 엘드마르크 왕가는 이것을 쓰고 맹세한다.",
+    "en": "A crown carved from a thousand-year oak; the kings of Eldmark swear their oaths wearing it."
+  },
+  "slot": "treasure",
+  "tier": 3,
+  "culture": "core:culture/eldmark",
+  "abilities": {
+    "governance": 3,
+    "command": 1
+  },
+  "prestige": 14,
+  "value": 900
+}

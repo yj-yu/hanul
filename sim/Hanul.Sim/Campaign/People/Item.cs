@@ -1,0 +1,93 @@
+using Hanul.Sim.Content;
+
+namespace Hanul.Sim.Campaign.People;
+
+/// <summary>
+/// One item in the world: an instance of an <see cref="ItemDef"/> with a history of its own. It is held by a person
+/// or lies in a region, may be bound to a house as an heirloom that follows the headship, and remembers the
+/// victories won in the hands that held it.
+/// </summary>
+public sealed class Item
+{
+    public Item(int id, ContentId def, int madeDay)
+    {
+        Id = id;
+        Def = def;
+        MadeDay = madeDay;
+    }
+
+    public int Id { get; }
+
+    /// <summary>The kind of item, a content id.</summary>
+    public ContentId Def { get; }
+
+    /// <summary>Campaign day it entered the world.</summary>
+    public int MadeDay { get; }
+
+    /// <summary>Character holding it, or -1 while it lies somewhere.</summary>
+    public int Owner { get; set; } = -1;
+
+    /// <summary>Whether the holder wears or rides it; treasures are never equipped.</summary>
+    public bool Equipped { get; set; }
+
+    /// <summary>House the item belongs to as an heirloom, or -1; an heirloom passes to the head of the house, not to a spouse or a victor.</summary>
+    public int Heirloom { get; set; } = -1;
+
+    /// <summary>Region it lies in while nobody holds it, or -1.</summary>
+    public int Region { get; set; } = -1;
+
+    /// <summary>Battles won while it was equipped: the fame of the item itself.</summary>
+    public int Legend { get; set; }
+}
+
+/// <summary>What a person did or lived through; the kinds a chronicle of a life is written in.</summary>
+public enum DeedKind : byte
+{
+    /// <summary>Won a battle at the region.</summary>
+    Victory,
+
+    /// <summary>Lost a battle at the region.</summary>
+    Defeat,
+
+    /// <summary>Taken prisoner by the faction.</summary>
+    Captured,
+
+    /// <summary>Set free by the faction.</summary>
+    Freed,
+
+    /// <summary>Got away from a lost battle at the region.</summary>
+    Escaped,
+
+    /// <summary>Married the person.</summary>
+    Married,
+
+    /// <summary>A child (the person) was born to them.</summary>
+    Child,
+
+    /// <summary>Took the seat of the faction.</summary>
+    Crowned,
+
+    /// <summary>Named heir by the person.</summary>
+    NamedHeir,
+
+    /// <summary>Entered the faction's service.</summary>
+    Recruited,
+
+    /// <summary>Walked out on the faction.</summary>
+    Left,
+
+    /// <summary>Given command of the army.</summary>
+    Appointed,
+
+    /// <summary>Their faction took the region under their rule.</summary>
+    TookRegion,
+
+    /// <summary>Came to hold the item.</summary>
+    GotItem,
+
+    /// <summary>Founded the house.</summary>
+    FoundedHouse,
+}
+
+/// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>
+public readonly record struct Deed(int Day, DeedKind Kind, int Subject);

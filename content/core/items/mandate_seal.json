@@ -1,0 +1,20 @@
+{
+  "id": "core:item/mandate_seal",
+  "names": {
+    "ko": "천명옥새",
+    "en": "Seal of the Mandate"
+  },
+  "description": {
+    "ko": "천명을 받은 자만이 찍는다는 옥새. 쥔 가문은 하늘의 뜻을 말한다.",
+    "en": "The jade seal only the holder of the Mandate may press; the house that keeps it speaks for heaven."
+  },
+  "slot": "treasure",
+  "tier": 3,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "governance": 3,
+    "charm": 3
+  },
+  "prestige": 12,
+  "value": 800
+}

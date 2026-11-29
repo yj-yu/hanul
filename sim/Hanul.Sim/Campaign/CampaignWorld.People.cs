@@ -2,6 +2,7 @@ using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -205,10 +206,14 @@ public sealed partial class CampaignWorld
             return stats;
         }
 
-        int hp = stats.Hp * (30 + general.Valour) / 100;
-        int attack = stats.Attack * (30 + general.Valour) / 100;
-        int defense = stats.Defense + (general.Command - 50) / 10;
-        return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense) };
+        int valour = EffectiveAbility(general, Ability.Valour);
+        int command = EffectiveAbility(general, Ability.Command);
+        (int gearHp, int gearAttack, int gearDefense, int gearSpeed) = GearBonus(general, stats);
+        int hp = stats.Hp * (30 + valour) / 100 + gearHp;
+        int attack = stats.Attack * (30 + valour) / 100 + gearAttack;
+        int defense = stats.Defense + (command - 50) / 10 + gearDefense;
+        Fix64 speed = stats.Speed * Fix64.FromFraction(Math.Max(40, 100 + gearSpeed), 100);
+        return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense), Speed = speed };
     }
 
     private static bool AdultPost(CharacterPost post) =>
@@ -231,6 +236,10 @@ public sealed partial class CampaignWorld
             Culture culture = _content.GetCulture(_regionData[region].Culture);
             Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region);
             drifter.Fame = Random.NextInt(0, 15);
+            if (Random.NextInt(5) == 0 && DrawItem(null, 1, 1) is { } ware)
+            {
+                Forge(ware, drifter);
+            }
         }
     }
 
@@ -265,17 +274,32 @@ public sealed partial class CampaignWorld
             dynasty.Seat = seat;
         }
 
+        if (DrawItem(culture.Id, 3, 3) is { } relic)
+        {
+            // Every dynasty keeps one treasure of its culture; it follows the headship, not the spouse or the victor.
+            Forge(relic, ruler, heirloomHouse: ruler.House);
+        }
+
         if (Random.NextInt(4) < 3)
         {
             Sex sex = ruler.Sex == Sex.Male ? Sex.Female : Sex.Male;
             Character spouse = NewPerson(culture, f, Random.NextInt(30, 52), CharacterPost.Courtier, seat, sex, new[] { Ability.Charm, Ability.Wisdom });
             spouse.Loyalty = 90;
-            Marry(ruler, spouse);
             int children = Random.NextInt(0, 4);
+            var births = new int[children];
+            int wedDay = Day - 2 * DaysPerYear;
             for (int c = 0; c < children; c++)
             {
                 int age = Random.NextInt(0, 23);
-                NewChild(ruler, spouse, Day - age * DaysPerYear - Random.NextInt(DaysPerYear), f, seat);
+                births[c] = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
+                wedDay = Math.Min(wedDay, births[c] - DaysPerYear / 2);
+            }
+
+            // The wedding is dated before the first child, so the chronicle reads in order.
+            Marry(ruler, spouse, wedDay);
+            for (int c = 0; c < children; c++)
+            {
+                NewChild(ruler, spouse, births[c], f, seat);
             }
         }
 
@@ -293,6 +317,10 @@ public sealed partial class CampaignWorld
             general.Loyalty = Random.NextInt(60, 91);
             general.Fame = Random.NextInt(10, 31);
             AddPrestige(HouseOf(general), 10);
+            if (Random.NextInt(2) == 0 && DrawItem(culture.Id, 1, 2) is { } arms)
+            {
+                Forge(arms, general);
+            }
         }
 
         for (int r = 0; r < _regions.Length; r++)
@@ -455,6 +483,8 @@ public sealed partial class CampaignWorld
             JoinHouse(child, house);
         }
 
+        Record(father, DeedKind.Child, child.Id, birthDay);
+        Record(mother, DeedKind.Child, child.Id, birthDay);
         return child;
     }
 
@@ -486,10 +516,12 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void Marry(Character a, Character b)
+    private void Marry(Character a, Character b, int day = int.MinValue)
     {
         a.Spouse = b.Id;
         b.Spouse = a.Id;
+        Record(a, DeedKind.Married, b.Id, day);
+        Record(b, DeedKind.Married, a.Id, day);
         a.ChangeRelation(b.Id, 30);
         b.ChangeRelation(a.Id, 30);
         House? houseA = HouseOf(a);
@@ -719,6 +751,7 @@ public sealed partial class CampaignWorld
         person.DeathDay = day;
         Unseat(person);
         PassHeadship(person);
+        InheritItems(person, where);
         if (person.Spouse >= 0)
         {
             Character? spouse = CharacterById(person.Spouse);
@@ -838,6 +871,7 @@ public sealed partial class CampaignWorld
         heir.Loyalty = Character.MaxLoyalty;
         heir.Fame += 20;
         _factions[f].Ruler = heir.Id;
+        Record(heir, DeedKind.Crowned, f);
         House? risen = HouseOf(heir);
         if (risen is not null)
         {
@@ -1012,6 +1046,7 @@ public sealed partial class CampaignWorld
         person.Loyalty = 0;
         person.LastApproach = day;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterLeft, person.Region, -1, -1, old, person.Id));
+        Record(person, DeedKind.Left, old);
     }
 
     /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
@@ -1093,12 +1128,16 @@ public sealed partial class CampaignWorld
             {
                 gw.Raise(Ability.Command, 1);
             }
+
+            Record(gw, DeedKind.Victory, region);
+            LootAfterVictory(gw, gl, loser.Culture, region);
         }
 
         if (gl is not null && gl.IsAlive)
         {
             gl.Fame = Math.Max(0, gl.Fame - 3);
             AddPrestige(HouseOf(gl), -1);
+            Record(gl, DeedKind.Defeat, region);
         }
 
         if (gw is not null && gl is not null && gw.IsAlive && gl.IsAlive)
@@ -1109,20 +1148,22 @@ public sealed partial class CampaignWorld
 
         if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
         {
-            FateOfBeatenGeneral(gl, loser.Id, winner.Faction, region);
+            FateOfBeatenGeneral(gl, loser.Id, winner.Faction, region, gw);
         }
     }
 
     /// <summary>Two in five beaten generals are taken, three in twenty fall, the rest ride home to the seat.</summary>
-    private void FateOfBeatenGeneral(Character general, int armyId, int captor, int region)
+    private void FateOfBeatenGeneral(Character general, int armyId, int captor, int region, Character? victor)
     {
         int roll = Random.NextInt(100);
         if (roll < 40)
         {
+            Plunder(general, victor, region);
             Capture(general, captor, region);
         }
         else if (roll < 55)
         {
+            Plunder(general, victor, region);
             Die(general, Day, CampaignEventKind.CharacterFell, general.Faction, armyId);
         }
         else
@@ -1136,6 +1177,7 @@ public sealed partial class CampaignWorld
             }
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterEscaped, general.Region, armyId, -1, general.Faction, general.Id));
+            Record(general, DeedKind.Escaped, region);
         }
     }
 
@@ -1151,6 +1193,7 @@ public sealed partial class CampaignWorld
         person.Region = region;
         person.LastApproach = Day - RefusalDays;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterCaptured, region, -1, -1, captor, person.Id));
+        Record(person, DeedKind.Captured, captor);
         if (wasRuler && ValidFaction(faction) && _factions[faction].Ruler == person.Id)
         {
             Succeed(faction, person);
@@ -1196,7 +1239,10 @@ public sealed partial class CampaignWorld
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);
+            Record(lord, DeedKind.TookRegion, region);
         }
+
+        SearchVault(region, captor);
 
         Character? governor = GovernorOf(region);
         if (governor is null || governor.Faction == captor)
@@ -1270,6 +1316,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRecruited, person.Region, -1, -1, f, person.Id, ruler?.Id ?? -1));
+        Record(person, DeedKind.Recruited, f);
     }
 
     private void Appoint(AppointCommand command)
@@ -1317,6 +1364,7 @@ public sealed partial class CampaignWorld
                 }
 
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterAppointed, army.Node, army.Id, -1, f, person.Id));
+                Record(person, DeedKind.Appointed, army.Id);
                 break;
             }
 
@@ -1514,6 +1562,7 @@ public sealed partial class CampaignWorld
                 }
 
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterReleased, where, -1, -1, f, person.Id, ruler?.Id ?? -1));
+                Record(person, DeedKind.Freed, f);
                 break;
 
             case PrisonerFate.Recruit:
@@ -1552,6 +1601,7 @@ public sealed partial class CampaignWorld
                 person.Post = CharacterPost.Courtier;
                 person.Loyalty = 40;
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRecruited, where, -1, -1, f, person.Id, ruler?.Id ?? -1));
+                Record(person, DeedKind.Recruited, f);
                 break;
             }
 
@@ -1641,6 +1691,14 @@ public sealed partial class CampaignWorld
                 hasher.Add(person.Relations[r].Other);
                 hasher.Add(person.Relations[r].Value);
             }
+
+            hasher.Add(person.Deeds.Count);
+            for (int d = 0; d < person.Deeds.Count; d++)
+            {
+                hasher.Add(person.Deeds[d].Day);
+                hasher.Add((int)person.Deeds[d].Kind);
+                hasher.Add(person.Deeds[d].Subject);
+            }
         }
     }
 
@@ -1695,6 +1753,14 @@ public sealed partial class CampaignWorld
             {
                 writer.WriteInt32(person.Relations[r].Other);
                 writer.WriteInt32(person.Relations[r].Value);
+            }
+
+            writer.WriteInt32(person.Deeds.Count);
+            for (int d = 0; d < person.Deeds.Count; d++)
+            {
+                writer.WriteInt32(person.Deeds[d].Day);
+                writer.WriteInt32((int)person.Deeds[d].Kind);
+                writer.WriteInt32(person.Deeds[d].Subject);
             }
         }
     }
@@ -1757,6 +1823,14 @@ public sealed partial class CampaignWorld
             for (int r = 0; r < relations; r++)
             {
                 person.Relations.Add(new Relation(reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            int deeds = reader.ReadInt32();
+            for (int d = 0; d < deeds; d++)
+            {
+                int day = reader.ReadInt32();
+                var kind = (DeedKind)reader.ReadInt32();
+                person.Deeds.Add(new Deed(day, kind, reader.ReadInt32()));
             }
 
             _people.Add(person);

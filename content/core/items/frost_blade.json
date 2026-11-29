@@ -1,0 +1,19 @@
+{
+  "id": "core:item/frost_blade",
+  "names": {
+    "ko": "서리칼",
+    "en": "Frost Blade"
+  },
+  "description": {
+    "ko": "엘드마르크 북녘 대장간의 긴 칼. 날에 늘 서리가 앉은 듯하다.",
+    "en": "A long blade from the northern forges of Eldmark; frost seems always to sit on its edge."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/eldmark",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 12,
+  "value": 160
+}

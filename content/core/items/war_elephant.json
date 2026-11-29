@@ -1,0 +1,18 @@
+{
+  "id": "core:item/war_elephant",
+  "names": {
+    "ko": "전투코끼리",
+    "en": "War Elephant"
+  },
+  "description": {
+    "ko": "마하디파 왕들이 타는 코끼리. 느리지만 보병의 벽을 밀어 넘어뜨린다.",
+    "en": "The elephant the kings of Mahadipa ride; slow, but it topples a wall of footmen."
+  },
+  "slot": "mount",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "hpPercent": 15,
+  "defense": 2,
+  "speedPercent": -10,
+  "value": 260
+}

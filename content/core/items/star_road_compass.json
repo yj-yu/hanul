@@ -1,0 +1,20 @@
+{
+  "id": "core:item/star_road_compass",
+  "names": {
+    "ko": "별길 나침반",
+    "en": "Star-Road Compass"
+  },
+  "description": {
+    "ko": "대상의 우두머리가 대대로 물려주는 별자리 나침반. 길 잃은 적이 없다.",
+    "en": "The star compass caravan masters hand down; it has never lost the road."
+  },
+  "slot": "trinket",
+  "tier": 3,
+  "culture": "core:culture/karamsar",
+  "abilities": {
+    "wisdom": 4,
+    "governance": 2
+  },
+  "prestige": 10,
+  "value": 700
+}

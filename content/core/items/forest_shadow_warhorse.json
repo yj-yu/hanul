@@ -1,0 +1,17 @@
+{
+  "id": "core:item/forest_shadow_warhorse",
+  "names": {
+    "ko": "숲그림자 군마",
+    "en": "Forest-Shadow Warhorse"
+  },
+  "description": {
+    "ko": "엘드마르크 숲에서 기른 검은 군마. 돌격 때 땅이 울린다.",
+    "en": "A black warhorse raised in the Eldmark forests; the ground shakes when it charges."
+  },
+  "slot": "mount",
+  "tier": 2,
+  "culture": "core:culture/eldmark",
+  "hpPercent": 5,
+  "speedPercent": 15,
+  "value": 180
+}

@@ -544,6 +544,7 @@ public sealed partial class CampaignWorld : SimWorld
         WritePeopleHash(hasher);
         WriteStandingHash(hasher);
         WriteHouseHash(hasher);
+        WriteItemHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -616,6 +617,7 @@ public sealed partial class CampaignWorld : SimWorld
         SavePeople(writer);
         SaveStanding(writer);
         SaveHouses(writer);
+        SaveItems(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -699,6 +701,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadPeople(reader);
         LoadStanding(reader);
         LoadHouses(reader);
+        LoadItems(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -830,6 +833,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case NameHeirCommand heir:
                 NameHeir(heir);
+                break;
+            case GiveItemCommand gift:
+                GiveItem(gift);
+                break;
+            case EquipItemCommand equip:
+                EquipItem(equip);
                 break;
 
             default:

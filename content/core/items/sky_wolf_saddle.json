@@ -1,0 +1,23 @@
+{
+  "id": "core:item/sky_wolf_saddle",
+  "names": {
+    "ko": "하늘늑대의 안장",
+    "en": "Saddle of the Sky Wolf"
+  },
+  "description": {
+    "ko": "하늘늑대의 가죽으로 만들었다는 안장. 앉은 이의 말이 바람이 된다.",
+    "en": "A saddle said to be made of the sky wolf's hide; the rider's horse becomes the wind."
+  },
+  "slot": "mount",
+  "tier": 4,
+  "culture": "core:culture/jargai",
+  "abilities": {
+    "valour": 2,
+    "command": 2
+  },
+  "hpPercent": 10,
+  "speedPercent": 30,
+  "prestige": 15,
+  "value": 2000,
+  "unique": true
+}

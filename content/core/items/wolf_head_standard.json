@@ -1,0 +1,19 @@
+{
+  "id": "core:item/wolf_head_standard",
+  "names": {
+    "ko": "늑대머리 군기",
+    "en": "Wolf-Head Standard"
+  },
+  "description": {
+    "ko": "늑대 머리를 얹은 칸의 군기. 이것이 선 곳으로 기병이 모인다.",
+    "en": "The khan's standard crowned with a wolf's head; riders gather where it stands."
+  },
+  "slot": "trinket",
+  "tier": 3,
+  "culture": "core:culture/jargai",
+  "abilities": {
+    "command": 5
+  },
+  "prestige": 12,
+  "value": 750
+}

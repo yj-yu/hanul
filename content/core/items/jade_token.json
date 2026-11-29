@@ -1,0 +1,17 @@
+{
+  "id": "core:item/jade_token",
+  "names": {
+    "ko": "옥패",
+    "en": "Jade Token"
+  },
+  "description": {
+    "ko": "허리에 차는 옥 장식. 격식 있는 자리에서 사람의 눈길을 끈다.",
+    "en": "A jade ornament for the belt that draws eyes at a formal gathering."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "charm": 2
+  },
+  "value": 45
+}

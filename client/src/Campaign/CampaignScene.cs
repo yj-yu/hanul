@@ -1191,7 +1191,7 @@ public partial class CampaignScene : Node2D
         }
 
         _promptText!.Text =
-            $"조우! {_run.RegionName(waiting.Region)}에서 {_run.ArmyName(waiting.ArmyA)}이(가) {_run.ArmyName(waiting.ArmyB)}과(와) 맞섰다\n\n"
+            $"조우! {_run.RegionName(waiting.Region)}에서 {PeopleText.Subject(_run.ArmyName(waiting.ArmyA))} {PeopleText.With(_run.ArmyName(waiting.ArmyB))} 맞섰다\n\n"
             + "Enter 직접 지휘(전장으로)   A 자동 전투";
     }
 

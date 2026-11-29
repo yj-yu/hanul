@@ -1,0 +1,16 @@
+{
+  "id": "core:item/thousand_li_steed",
+  "names": {
+    "ko": "천리 준마",
+    "en": "Thousand-Li Steed"
+  },
+  "description": {
+    "ko": "하루에 천 리를 달린다는 자르가이 초원의 준마.",
+    "en": "A steed of the Jargai steppe said to run a thousand li in a day."
+  },
+  "slot": "mount",
+  "tier": 2,
+  "culture": "core:culture/jargai",
+  "speedPercent": 20,
+  "value": 200
+}

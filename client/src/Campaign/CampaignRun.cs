@@ -284,6 +284,54 @@ public sealed class CampaignRun
         _simulation.Submit(new NameHeirCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId });
     }
 
+    /// <summary>The ruler hands one of their own items to a grown person of the court.</summary>
+    public void GiveItem(int itemId, int characterId)
+    {
+        _simulation.Submit(new GiveItemCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ItemId = itemId, CharacterId = characterId });
+    }
+
+    /// <summary>The holder wears or puts away one of their items.</summary>
+    public void EquipItem(int itemId, bool equip)
+    {
+        _simulation.Submit(new EquipItemCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ItemId = itemId, Equip = equip });
+    }
+
+    public string ItemName(int itemId) => World.ItemById(itemId) is { } item ? World.ItemDefOf(item).Names.Ko : "물건";
+
+    /// <summary>A campaign day as a date: 3년 봄 12일, or so many years before the world began.</summary>
+    public string DayText(int day)
+    {
+        int perYear = Math.Max(1, World.DaysPerYear);
+        if (day < 0)
+        {
+            return $"{(-day + perYear - 1) / perYear}년 전";
+        }
+
+        (Season? season, int inSeason) = World.SeasonOf(day);
+        int year = day / perYear + 1;
+        return season is null ? $"{year}년 {day % perYear + 1}일" : $"{year}년 {season.Names.Ko} {inSeason + 1}일";
+    }
+
+    /// <summary>One line of a chronicle in Korean.</summary>
+    public string DescribeDeed(Deed deed) => deed.Kind switch
+    {
+        DeedKind.Victory => $"{RegionName(deed.Subject)}에서 이겼다",
+        DeedKind.Defeat => $"{RegionName(deed.Subject)}에서 졌다",
+        DeedKind.Captured => $"{FactionName(deed.Subject)}에 사로잡혔다",
+        DeedKind.Freed => $"{PeopleText.Subject(FactionName(deed.Subject))} 풀어 주었다",
+        DeedKind.Escaped => $"{RegionName(deed.Subject)}에서 빠져나왔다",
+        DeedKind.Married => $"{PeopleText.With(PersonName(deed.Subject))} 혼인했다",
+        DeedKind.Child => $"{PeopleText.Subject(PersonName(deed.Subject))} 태어났다",
+        DeedKind.Crowned => $"{FactionName(deed.Subject)}의 군주가 되었다",
+        DeedKind.NamedHeir => $"{PersonName(deed.Subject)}의 후계가 되었다",
+        DeedKind.Recruited => $"{PeopleText.Object(FactionName(deed.Subject))} 섬기기 시작했다",
+        DeedKind.Left => $"{PeopleText.Object(FactionName(deed.Subject))} 떠났다",
+        DeedKind.Appointed => $"{PeopleText.Object(ArmyName(deed.Subject))} 맡았다",
+        DeedKind.TookRegion => $"{PeopleText.Object(RegionName(deed.Subject))} 손에 넣었다",
+        DeedKind.GotItem => $"{PeopleText.Object(ItemName(deed.Subject))} 얻었다",
+        _ => "가문을 세웠다",
+    };
+
     public void Educate(int childId, Ability focus)
     {
         _simulation.Submit(new EducateCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = childId, Focus = focus });
@@ -348,37 +396,41 @@ public sealed class CampaignRun
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? $"{when} {where} 전투, {FactionName(e.Faction)} 승리: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}"
                 : $"{when} {where} 전투 무승부: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}",
-            CampaignEventKind.RegionCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}을(를) 차지했다",
-            CampaignEventKind.ArmyDestroyed => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 사라졌다",
-            CampaignEventKind.ArmyStarving => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 굶주린다",
-            CampaignEventKind.ArmyDisbanded => $"{when} {ArmyName(e.ArmyA)}이(가) {where}에서 해산해 징집병이 되었다",
+            CampaignEventKind.RegionCaptured => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(where)} 차지했다",
+            CampaignEventKind.ArmyDestroyed => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 사라졌다",
+            CampaignEventKind.ArmyStarving => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 굶주린다",
+            CampaignEventKind.ArmyDisbanded => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 해산해 징집병이 되었다",
             CampaignEventKind.MilitiaRaised => $"{when} {where}의 백성이 무기를 들었다: {ArmyName(e.ArmyA)}",
-            CampaignEventKind.RaidBegun => $"{when} {ArmyName(e.ArmyA)}이(가) {where}을(를) 약탈하기 시작했다",
-            CampaignEventKind.RegionPlundered => $"{when} {where}이(가) {ArmyName(e.ArmyA)}에게 남김없이 털렸다",
-            CampaignEventKind.ArmyMerged => $"{when} {ArmyLabel(e.ArmyA)}이(가) {where}에서 {ArmyName(e.ArmyB)}에 합류했다",
-            CampaignEventKind.CharacterRecruited => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 등용했다",
-            CampaignEventKind.CharacterRefused => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}의 제안을 거절했다",
-            CampaignEventKind.CharacterLeft => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}을(를) 떠나 {where}에서 유랑을 시작했다",
+            CampaignEventKind.RaidBegun => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {PeopleText.Object(where)} 약탈하기 시작했다",
+            CampaignEventKind.RegionPlundered => $"{when} {PeopleText.Subject(where)} {ArmyName(e.ArmyA)}에게 남김없이 털렸다",
+            CampaignEventKind.ArmyMerged => $"{when} {PeopleText.Subject(ArmyLabel(e.ArmyA))} {where}에서 {ArmyName(e.ArmyB)}에 합류했다",
+            CampaignEventKind.CharacterRecruited => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 등용했다",
+            CampaignEventKind.CharacterRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 제안을 거절했다",
+            CampaignEventKind.CharacterLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PeopleText.Object(FactionName(e.Faction))} 떠나 {where}에서 유랑을 시작했다",
             CampaignEventKind.CharacterAppointed => e.ArmyA >= 0
-                ? $"{when} {PersonName(e.CharacterA)}이(가) {ArmyName(e.ArmyA)}의 장수가 되었다"
-                : $"{when} {PersonName(e.CharacterA)}이(가) {where}에 임명되었다",
-            CampaignEventKind.Marriage => $"{when} {PersonName(e.CharacterA)}과(와) {PersonName(e.CharacterB)}이(가) {where}에서 혼인했다",
-            CampaignEventKind.MarriageRefused => $"{when} {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}의 청혼을 거절했다",
-            CampaignEventKind.Birth => $"{when} {where}에서 {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}을(를) 낳았다",
-            CampaignEventKind.ComingOfAge => $"{when} {PersonName(e.CharacterA)}이(가) 성년이 되어 궁정에 들었다",
-            CampaignEventKind.CharacterDied => $"{when} {PersonName(e.CharacterA)}이(가) {where}에서 세상을 떠났다",
-            CampaignEventKind.CharacterFell => $"{when} {PersonName(e.CharacterA)}이(가) {where}에서 {ArmyName(e.ArmyA)}을(를) 이끌다 전사했다",
-            CampaignEventKind.CharacterCaptured => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 사로잡았다",
-            CampaignEventKind.CharacterEscaped => $"{when} {PersonName(e.CharacterA)}이(가) {where}(으)로 몸을 피했다",
-            CampaignEventKind.CharacterReleased => $"{when} {FactionName(e.Faction)}이(가) {PersonName(e.CharacterA)}을(를) 풀어주었다",
-            CampaignEventKind.CharacterExecuted => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 처형했다",
-            CampaignEventKind.RulerSucceeded => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}의 새 군주가 되었다",
-            CampaignEventKind.BandHired => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에 들였다",
-            CampaignEventKind.BandDismissed => $"{when} {FactionName(e.Faction)}이(가) {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에서 내보냈다",
+                ? $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {ArmyName(e.ArmyA)}의 장수가 되었다"
+                : $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에 임명되었다",
+            CampaignEventKind.Marriage => $"{when} {PeopleText.With(PersonName(e.CharacterA))} {PeopleText.Subject(PersonName(e.CharacterB))} {where}에서 혼인했다",
+            CampaignEventKind.MarriageRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}의 청혼을 거절했다",
+            CampaignEventKind.Birth => $"{when} {where}에서 {PeopleText.Subject(PersonName(e.CharacterB))} {PeopleText.Object(PersonName(e.CharacterA))} 낳았다",
+            CampaignEventKind.ComingOfAge => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 성년이 되어 궁정에 들었다",
+            CampaignEventKind.CharacterDied => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 세상을 떠났다",
+            CampaignEventKind.CharacterFell => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PeopleText.Object(ArmyName(e.ArmyA))} 이끌다 전사했다",
+            CampaignEventKind.CharacterCaptured => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 사로잡았다",
+            CampaignEventKind.CharacterEscaped => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}(으)로 몸을 피했다",
+            CampaignEventKind.CharacterReleased => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(PersonName(e.CharacterA))} 풀어주었다",
+            CampaignEventKind.CharacterExecuted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 처형했다",
+            CampaignEventKind.RulerSucceeded => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 새 군주가 되었다",
+            CampaignEventKind.BandHired => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에 들였다",
+            CampaignEventKind.BandDismissed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에서 내보냈다",
             CampaignEventKind.BandFell => $"{when} {ArmyName(e.ArmyA)}의 {PeopleName(e.People)} 용병단이 {where}에서 마지막 하나까지 쓰러졌다",
-            CampaignEventKind.HeirNamed => $"{when} {PersonName(e.CharacterB)}이(가) {PersonName(e.CharacterA)}을(를) 후계로 세웠다",
-            CampaignEventKind.TruceSigned => $"{when} {FactionName(e.Faction)}과(와) {FactionName(e.Value)}이(가) 혼인으로 두 해의 휴전을 맺었다",
+            CampaignEventKind.HeirNamed => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PeopleText.Object(PersonName(e.CharacterA))} 후계로 세웠다",
+            CampaignEventKind.TruceSigned => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 혼인으로 두 해의 휴전을 맺었다",
             CampaignEventKind.HouseRose => $"{when} {PersonName(e.CharacterA)}의 가문이 {PeopleText.RankName((HouseRank)e.Value)}의 반열에 올랐다",
+            CampaignEventKind.ItemFound => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PeopleText.Object(ItemName(e.Value))} 얻었다",
+            CampaignEventKind.ItemGiven => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}에게 {PeopleText.Object(ItemName(e.Value))} 내렸다",
+            CampaignEventKind.ItemTaken => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 패한 {PersonName(e.CharacterB)}에게서 {PeopleText.Object(ItemName(e.Value))} 빼앗았다",
+            CampaignEventKind.ItemInherited => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 세상을 떠난 {PersonName(e.CharacterB)}의 {PeopleText.Object(ItemName(e.Value))} 물려받았다",
             _ => $"{when} {e.Kind}",
         };
     }

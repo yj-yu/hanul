@@ -177,12 +177,18 @@ public static class HeadlessCampaign
             CampaignEventKind.HeirNamed => $"{PersonName(world, e.CharacterB)} names {PersonName(world, e.CharacterA)} heir",
             CampaignEventKind.TruceSigned => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} swear two years of peace by marriage",
             CampaignEventKind.HouseRose => $"the house of {PersonName(world, e.CharacterA)} rises to {((Hanul.Sim.Campaign.People.HouseRank)e.Value).ToString().ToLowerInvariant()} rank",
+            CampaignEventKind.ItemFound => $"{PersonName(world, e.CharacterA)} comes by {ItemName(world, e.Value)} at {where}",
+            CampaignEventKind.ItemGiven => $"{PersonName(world, e.CharacterB)} gives {ItemName(world, e.Value)} to {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.ItemTaken => $"{PersonName(world, e.CharacterA)} takes {ItemName(world, e.Value)} from the beaten {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.ItemInherited => $"{PersonName(world, e.CharacterA)} inherits {ItemName(world, e.Value)} from the late {PersonName(world, e.CharacterB)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
     }
 
     private static string PersonName(CampaignWorld world, int characterId) => world.CharacterById(characterId)?.Name ?? "someone";
+
+    private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
 
     private static string FactionName(CampaignWorld world, int faction) =>
         faction >= 0 && faction < world.Factions.Count ? world.Factions[faction].Names.En : "nobody";

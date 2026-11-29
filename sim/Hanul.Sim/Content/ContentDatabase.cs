@@ -32,6 +32,7 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, Scenario> _scenarios = new();
     private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
     private readonly SortedDictionary<ContentId, Folk> _peoples = new();
+    private readonly SortedDictionary<ContentId, ItemDef> _items = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -98,6 +99,14 @@ public sealed class ContentDatabase
 
     /// <summary>Whether an id names a people rather than a culture; a unit's <see cref="UnitType.Culture"/> may be either.</summary>
     public bool IsPeople(ContentId id) => _peoples.ContainsKey(id);
+
+    /// <summary>The kinds of item in sorted id order; the campaign draws loot and heirlooms from this list.</summary>
+    public IEnumerable<ItemDef> Items => _items.Values;
+
+    public ItemDef GetItem(ContentId id) =>
+        _items.TryGetValue(id, out ItemDef? item) ? item : throw new KeyNotFoundException($"Unknown item {id}.");
+
+    public bool TryGetItem(ContentId id, out ItemDef? item) => _items.TryGetValue(id, out item);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -252,6 +261,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "items":
+                {
+                    ItemDef item = Parse<ItemDef>(file);
+                    CheckId(file, item.Id, pack.Namespace, "item", fileName);
+                    if (!db._items.TryAdd(item.Id, item))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate item id {item.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -299,6 +320,24 @@ public sealed class ContentDatabase
 
     private void Validate()
     {
+        foreach (ItemDef item in _items.Values)
+        {
+            if (item.Culture is { } origin && !_cultures.ContainsKey(origin))
+            {
+                throw new ContentException(item.Id.Value, $"references unknown culture {origin}.");
+            }
+
+            if (item.Tier < ItemDef.MinTier || item.Tier > ItemDef.MaxTier)
+            {
+                throw new ContentException(item.Id.Value, $"tier {item.Tier} is outside {ItemDef.MinTier}..{ItemDef.MaxTier}.");
+            }
+
+            if (item.Slot == ItemSlot.Treasure && (item.HpPercent != 0 || item.AttackPercent != 0 || item.Defense != 0 || item.SpeedPercent != 0))
+            {
+                throw new ContentException(item.Id.Value, "a treasure is kept, not worn, so it carries no battle numbers.");
+            }
+        }
+
         foreach (UnitType unit in _units.Values)
         {
             if (!_cultures.ContainsKey(unit.Culture) && !_peoples.ContainsKey(unit.Culture))

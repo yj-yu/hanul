@@ -1,0 +1,15 @@
+{
+  "id": "core:item/pony",
+  "names": {
+    "ko": "조랑말",
+    "en": "Pony"
+  },
+  "description": {
+    "ko": "산길에 강한 작은 말. 장수를 태우기엔 볼품없지만 지치지 않는다.",
+    "en": "A small hill horse: no sight under a general, but it never tires."
+  },
+  "slot": "mount",
+  "tier": 1,
+  "speedPercent": 8,
+  "value": 40
+}

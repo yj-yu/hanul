@@ -1,0 +1,17 @@
+{
+  "id": "core:item/shell_scale",
+  "names": {
+    "ko": "조개껍질 비늘갑",
+    "en": "Shell-Scale Armour"
+  },
+  "description": {
+    "ko": "큰 조개의 진주층을 비늘로 엮은 갑옷. 가볍고 단단하다.",
+    "en": "Nacre of great shells laced as scales; light and hard."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "hpPercent": 6,
+  "defense": 3,
+  "value": 140
+}

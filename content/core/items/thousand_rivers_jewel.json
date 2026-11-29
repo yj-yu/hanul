@@ -1,0 +1,21 @@
+{
+  "id": "core:item/thousand_rivers_jewel",
+  "names": {
+    "ko": "천 개의 강의 보주",
+    "en": "Jewel of a Thousand Rivers"
+  },
+  "description": {
+    "ko": "천 개의 강물이 모이는 곳에서 났다는 보주. 쥔 가문의 땅에 비가 그치지 않는다.",
+    "en": "A jewel said to come from where a thousand rivers meet; rain never fails the lands of the house that holds it."
+  },
+  "slot": "treasure",
+  "tier": 4,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "governance": 4,
+    "charm": 4
+  },
+  "prestige": 30,
+  "value": 2400,
+  "unique": true
+}

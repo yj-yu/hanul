@@ -1,0 +1,19 @@
+{
+  "id": "core:item/spirit_horn",
+  "names": {
+    "ko": "산신의 뿔피리",
+    "en": "Horn of the Mountain Spirit"
+  },
+  "description": {
+    "ko": "산신에게 바쳤다는 들소 뿔피리. 한 번 불면 흩어진 군사가 돌아온다.",
+    "en": "An aurochs horn once offered to the mountain spirit; one call brings scattered soldiers home."
+  },
+  "slot": "trinket",
+  "tier": 3,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "command": 4
+  },
+  "prestige": 10,
+  "value": 700
+}

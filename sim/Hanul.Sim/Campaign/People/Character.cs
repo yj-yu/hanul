@@ -92,6 +92,9 @@ public sealed class Character
     public const int MaxLoyalty = 100;
     public const int AdultAge = 16;
 
+    /// <summary>Lines a chronicle keeps; the oldest is dropped when a new one is written past this.</summary>
+    public const int MaxDeeds = 24;
+
     private readonly int[] _abilities = new int[AbilityCount];
 
     public Character(int id, ContentId culture, Sex sex, string givenName, string familyName, bool familyFirst, string separator, int birthDay)
@@ -188,6 +191,9 @@ public sealed class Character
 
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();
+
+    /// <summary>The chronicle of the life, oldest first, at most <see cref="MaxDeeds"/> lines.</summary>
+    public List<Deed> Deeds { get; } = new();
 
     public bool IsAlive => DeathDay < 0;
 

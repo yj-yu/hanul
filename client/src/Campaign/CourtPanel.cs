@@ -49,9 +49,15 @@ public partial class CourtPanel : Panel
         ("가문", 10), ("격", 100), ("명망", 172), ("가주", 215), ("후계", 318), ("식구", 420), ("대", 452), ("본거지", 484),
     };
 
+    private static readonly (string Title, int X)[] TreasuryColumns =
+    {
+        ("이름", 10), ("격", 112), ("종류", 150), ("효과", 192), ("주인", 318), ("내력", 418), ("가보", 452), ("있는 곳", 506),
+    };
+
     private readonly List<Character> _rows = new();
     private readonly List<BandRow> _bands = new();
     private readonly List<House> _houses = new();
+    private readonly List<Item> _treasury = new();
     private UnitSprites? _sprites;
     private TextureRect? _sprite;
     private int _spriteOf = -1;
@@ -79,6 +85,7 @@ public partial class CourtPanel : Panel
         Prisoners,
         Mercenaries,
         House,
+        Treasury,
     }
 
     /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
@@ -101,7 +108,7 @@ public partial class CourtPanel : Panel
         PixelFont.Apply(_title);
         AddChild(_title);
 
-        _detail = new Label { Position = new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), Size = new Vector2(PanelWidth - PortraitSize - 32, 60), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _detail = new Label { Position = new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), Size = new Vector2(PanelWidth - PortraitSize - 32, 74), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         PixelFont.Apply(_detail, small: true);
         AddChild(_detail);
 
@@ -163,7 +170,7 @@ public partial class CourtPanel : Panel
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
     public void Show(string page)
     {
-        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, _ => Page.Court };
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
         Refresh();
@@ -212,6 +219,9 @@ public partial class CourtPanel : Panel
             case Page.House:
                 CollectHouses(world, f);
                 break;
+            case Page.Treasury:
+                CollectTreasury(world, f);
+                break;
             default:
                 foreach (Character person in world.People)
                 {
@@ -225,7 +235,7 @@ public partial class CourtPanel : Panel
         }
 
         int count = RowCount;
-        if (_page is Page.Mercenaries or Page.House)
+        if (_page is Page.Mercenaries or Page.House or Page.Treasury)
         {
             _selected = Math.Min(_selected, Math.Max(0, count - 1));
         }
@@ -252,11 +262,12 @@ public partial class CourtPanel : Panel
 
         Faction faction = world.Factions[f];
         Character? ruler = world.RulerOf(f);
-        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", Page.House => "가문", _ => "용병" };
+        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", Page.House => "가문", Page.Treasury => "보물고", _ => "용병" };
         _title!.Text = _page switch
         {
             Page.Mercenaries => $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}",
             Page.House => $"{_run.FactionName(f)} 가문 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))} · {_houses.Count}가문 · 은 {faction.Silver}",
+            Page.Treasury => $"{_run.FactionName(f)} 보물고 · {_treasury.Count}점 · 은 {faction.Silver}",
             _ => $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명",
         };
         LayColumns(world, f);
@@ -268,7 +279,8 @@ public partial class CourtPanel : Panel
         Describe(world, f);
         _footer!.Text = _page switch
         {
-            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Treasury => "E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기",
             Page.House => "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
@@ -301,7 +313,7 @@ public partial class CourtPanel : Panel
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
-                _page = (Page)(((int)_page + 1) % 5);
+                _page = (Page)(((int)_page + 1) % 6);
                 _selected = 0;
                 _scroll = 0;
                 GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
@@ -328,6 +340,11 @@ public partial class CourtPanel : Panel
             return HandleBandKey(key, world, f);
         }
 
+        if (_page == Page.Treasury)
+        {
+            return HandleTreasuryKey(key, world, f);
+        }
+
         if (person is null)
         {
             return key.Keycode is Key.E or Key.G or Key.T or Key.V or Key.W or Key.L or Key.K or Key.X;
@@ -338,7 +355,7 @@ public partial class CourtPanel : Panel
             case Page.Drifters when key.Keycode == Key.E:
                 if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
                 {
-                    Notice($"{person.Name}은(는) 아직 문을 닫고 있다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
+                    Notice($"{PeopleText.Topic(person.Name)} 아직 문을 닫고 있다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
                 }
                 else if (world.Factions[f].Silver < CampaignWorld.RecruitCost(person))
                 {
@@ -359,12 +376,12 @@ public partial class CourtPanel : Panel
                 }
                 else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
                 {
-                    Notice($"{PeopleText.Post(person.Post)}은(는) 장수로 세울 수 없다");
+                    Notice($"{PeopleText.Topic(PeopleText.Post(person.Post))} 장수로 세울 수 없다");
                 }
                 else
                 {
                     _run.Appoint(person.Id, CharacterPost.General, army.Id);
-                    Notice($"{person.Name}을(를) {_run.ArmyName(army.Id)}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다)");
+                    Notice($"{PeopleText.Object(person.Name)} {_run.ArmyName(army.Id)}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다)");
                     GameAudio.Play("metalClick", -6f, 100);
                 }
 
@@ -376,12 +393,12 @@ public partial class CourtPanel : Panel
                 }
                 else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
                 {
-                    Notice($"{PeopleText.Post(person.Post)}은(는) 총독으로 세울 수 없다");
+                    Notice($"{PeopleText.Topic(PeopleText.Post(person.Post))} 총독으로 세울 수 없다");
                 }
                 else
                 {
                     _run.Appoint(person.Id, CharacterPost.Governor, hoverRegion);
-                    Notice($"{person.Name}을(를) {_run.RegionName(hoverRegion)}의 총독으로");
+                    Notice($"{PeopleText.Object(person.Name)} {_run.RegionName(hoverRegion)}의 총독으로");
                     GameAudio.Play("metalClick", -6f, 100);
                 }
 
@@ -390,7 +407,7 @@ public partial class CourtPanel : Panel
                 if (person.Post is CharacterPost.General or CharacterPost.Governor)
                 {
                     _run.Appoint(person.Id, CharacterPost.Courtier, -1);
-                    Notice($"{person.Name}을(를) 자리에서 물렸다");
+                    Notice($"{PeopleText.Object(person.Name)} 자리에서 물렸다");
                 }
                 else
                 {
@@ -411,11 +428,37 @@ public partial class CourtPanel : Panel
                 else
                 {
                     _run.Propose(ruler.Id, person.Id);
-                    Notice($"{ruler.Name}이(가) {person.Name}에게 청혼했다");
+                    Notice($"{PeopleText.Subject(ruler.Name)} {person.Name}에게 청혼했다");
                     GameAudio.Play("question_001", -8f, 100);
                 }
 
                 return true;
+            case Page.Court when key.Keycode == Key.I:
+            {
+                Character? giver = world.RulerOf(f);
+                Item? spare = giver is null ? null : SpareOf(world, giver, person);
+                if (giver is null || person.Id == giver.Id)
+                {
+                    Notice("군주가 자기 물건을 신하에게 내린다");
+                }
+                else if (person.Post is CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Drifter)
+                {
+                    Notice("아이, 포로, 유랑객에게는 선물을 내리지 않는다");
+                }
+                else if (spare is null)
+                {
+                    Notice("군주에게 내어줄 남는 물건이 없다 (보물고 쪽에서 살핀다)");
+                }
+                else
+                {
+                    _run.GiveItem(spare.Id, person.Id);
+                    Notice($"{person.Name}에게 {PeopleText.Object(_run.ItemName(spare.Id))} 내린다 · 충성과 정이 오른다");
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+
+                return true;
+            }
+
             case Page.Court when key.Keycode == Key.N:
                 Character? lord = world.RulerOf(f);
                 if (lord is null || person.Id == lord.Id)
@@ -433,7 +476,7 @@ public partial class CourtPanel : Panel
                 else
                 {
                     _run.NameHeir(person.Id);
-                    Notice($"{person.Name}을(를) 후계로 세운다 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))}");
+                    Notice($"{PeopleText.Object(person.Name)} 후계로 세운다 · 계승법 {PeopleText.LawName(world.SuccessionLawOf(f))}");
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
 
@@ -447,32 +490,32 @@ public partial class CourtPanel : Panel
                 {
                     var focus = (Ability)(key.Keycode - Key.Key1);
                     _run.Educate(person.Id, focus);
-                    Notice($"{person.Name}에게 {PeopleText.Ability(focus)}을(를) 가르친다");
+                    Notice($"{person.Name}에게 {PeopleText.Object(PeopleText.Ability(focus))} 가르친다");
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
 
                 return true;
             case Page.Prisoners when key.Keycode == Key.L:
                 _run.DecidePrisoner(person.Id, PrisonerFate.Release);
-                Notice($"{person.Name}을(를) 풀어주었다");
+                Notice($"{PeopleText.Object(person.Name)} 풀어주었다");
                 GameAudio.Play("metalLatch", -6f, 100);
                 return true;
             case Page.Prisoners when key.Keycode == Key.K:
                 if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
                 {
-                    Notice($"{person.Name}은(는) 아직 입을 열지 않는다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
+                    Notice($"{PeopleText.Topic(person.Name)} 아직 입을 열지 않는다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)");
                 }
                 else
                 {
                     _run.DecidePrisoner(person.Id, PrisonerFate.Recruit);
-                    Notice($"{person.Name}을(를) 회유했다");
+                    Notice($"{PeopleText.Object(person.Name)} 회유했다");
                     GameAudio.PlayInterface("click", 3, -8f);
                 }
 
                 return true;
             case Page.Prisoners when key.Keycode == Key.X:
                 _run.DecidePrisoner(person.Id, PrisonerFate.Execute);
-                Notice($"{person.Name}을(를) 처형했다");
+                Notice($"{PeopleText.Object(person.Name)} 처형했다");
                 GameAudio.Play("chop", -4f, 100);
                 return true;
             default:
@@ -509,7 +552,7 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>Lines on the open page: people, bands or houses.</summary>
-    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, _ => _rows.Count };
+    private int RowCount => _page switch { Page.Mercenaries => _bands.Count, Page.House => _houses.Count, Page.Treasury => _treasury.Count, _ => _rows.Count };
 
     private void Move(int delta)
     {
@@ -791,11 +834,11 @@ public partial class CourtPanel : Panel
             {
                 case null:
                     _run!.HireBand(army.Id, folk.Id, row.Band);
-                    Notice($"{folk.Names.Ko} {_run.Content.GetUnit(folk.Bands[row.Band].Unit).Names.Ko}을(를) 은 {world.BandPrice(f, row.People, row.Band)}에 들였다");
+                    Notice($"{folk.Names.Ko} {PeopleText.Object(_run.Content.GetUnit(folk.Bands[row.Band].Unit).Names.Ko)} 은 {world.BandPrice(f, row.People, row.Band)}에 들였다");
                     GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
                     break;
                 case "hostile":
-                    Notice($"{folk.Names.Ko}은(는) {_run!.FactionName(f)}에게 아무것도 팔지 않는다");
+                    Notice($"{PeopleText.Topic(folk.Names.Ko)} {_run!.FactionName(f)}에게 아무것도 팔지 않는다");
                     break;
                 case "silver":
                     Notice($"은이 모자란다 (필요 {world.BandPrice(f, row.People, row.Band)})");
@@ -807,7 +850,7 @@ public partial class CourtPanel : Panel
                     Notice("부대가 땅에 멈춰 쉬고 있어야 한다");
                     break;
                 default:
-                    Notice($"{folk.Names.Ko}은(는) 이 땅에 살지 않는다");
+                    Notice($"{PeopleText.Topic(folk.Names.Ko)} 이 땅에 살지 않는다");
                     break;
             }
 
@@ -841,7 +884,7 @@ public partial class CourtPanel : Panel
 
     private void LayColumns(CampaignWorld world, int f)
     {
-        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, _ => BandColumns };
+        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, Page.Treasury => TreasuryColumns, _ => BandColumns };
         while (_columns.Count < columns.Length)
         {
             var label = new Label { Position = new Vector2(0, HeaderHeight - RowHeight - 3) };
@@ -867,6 +910,10 @@ public partial class CourtPanel : Panel
             else if (_page == Page.House)
             {
                 cells = HouseCells(world, _houses[i]);
+            }
+            else if (_page == Page.Treasury)
+            {
+                cells = TreasuryCells(world, _treasury[i]);
             }
             else
             {
@@ -974,6 +1021,12 @@ public partial class CourtPanel : Panel
             return;
         }
 
+        if (_page == Page.Treasury)
+        {
+            DescribeTreasury(world, f);
+            return;
+        }
+
         Character? person = Selected;
         if (person is null)
         {
@@ -1016,8 +1069,184 @@ public partial class CourtPanel : Panel
             text.Append(" · 등용 값 ").Append(CampaignWorld.RecruitCost(person)).Append(" / 가망 ").Append(world.RecruitChance(f, person)).Append('%');
         }
 
+        var held = new List<Item>();
+        if (world.ItemsOf(person, held) > 0)
+        {
+            var gear = new List<string>();
+            foreach (Item item in held)
+            {
+                ItemDef def = world.ItemDefOf(item);
+                gear.Add(def.Names.Ko + (item.Heirloom >= 0 ? "(가보)" : string.Empty) + (item.Equipped || def.Slot == ItemSlot.Treasure ? string.Empty : "·보관"));
+            }
+
+            text.Append(" · 지님: ").Append(string.Join(", ", gear));
+        }
+
         text.Append('\n').Append(Hint(person));
+        if (person.Deeds.Count > 0)
+        {
+            text.Append('\n').Append("행적: ");
+            int from = Math.Max(0, person.Deeds.Count - 3);
+            for (int d = person.Deeds.Count - 1; d >= from; d--)
+            {
+                Deed deed = person.Deeds[d];
+                text.Append(_run.DayText(deed.Day)).Append(' ').Append(_run.DescribeDeed(deed));
+                if (d > from)
+                {
+                    text.Append(" · ");
+                }
+            }
+        }
+
         _detail!.Text = text.ToString();
+    }
+
+    /// <summary>The ruler's best piece they do not wear and may give: an heirloom only to one of its house, and first one for a slot the receiver has empty.</summary>
+    private Item? SpareOf(CampaignWorld world, Character giver, Character to)
+    {
+        Item? best = null;
+        int bestScore = -1;
+        foreach (Item item in world.Items)
+        {
+            if (item.Owner != giver.Id || item.Equipped || (item.Heirloom >= 0 && item.Heirloom != to.House))
+            {
+                continue;
+            }
+
+            ItemDef def = world.ItemDefOf(item);
+            int score = def.Tier * 10 + (def.Slot != ItemSlot.Treasure && world.EquippedIn(to, def.Slot) is null ? 5 : 0);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Items of the court: held by its living people, or lying in a region it owns.</summary>
+    private void CollectTreasury(CampaignWorld world, int f)
+    {
+        _treasury.Clear();
+        foreach (Item item in world.Items)
+        {
+            Character? owner = world.CharacterById(item.Owner);
+            bool ours = owner is not null
+                ? owner.IsAlive && owner.Faction == f
+                : item.Region >= 0 && item.Region < world.RegionCount && world.Regions[item.Region].Owner == f;
+            if (ours)
+            {
+                _treasury.Add(item);
+            }
+        }
+
+        _treasury.Sort((a, b) =>
+        {
+            int ta = world.ItemDefOf(a).Tier;
+            int tb = world.ItemDefOf(b).Tier;
+            return tb != ta ? tb.CompareTo(ta) : a.Id.CompareTo(b.Id);
+        });
+    }
+
+    private string[] TreasuryCells(CampaignWorld world, Item item)
+    {
+        ItemDef def = world.ItemDefOf(item);
+        Character? owner = world.CharacterById(item.Owner);
+        string place = owner is null ? _run!.RegionName(item.Region) + " 어딘가" : Where(world, owner);
+        return new[]
+        {
+            Trim(def.Names.Ko, 13), PeopleText.TierName(def.Tier), PeopleText.SlotName(def.Slot), Trim(PeopleText.Effects(def), 17),
+            owner is null ? "—" : Trim(owner.GivenName, 7) + (item.Equipped ? "·착용" : string.Empty),
+            item.Legend > 0 ? $"{item.Legend}승" : "—",
+            item.Heirloom >= 0 ? Trim(world.HouseById(item.Heirloom)?.Name ?? "?", 6) : "—",
+            Trim(place, 10),
+        };
+    }
+
+    private void DescribeTreasury(CampaignWorld world, int f)
+    {
+        if (_selected < 0 || _selected >= _treasury.Count)
+        {
+            _detail!.Text = "보물고가 비었다. 싸움에서 이기면 전리품을, 성을 빼앗으면 금고를 얻는다.";
+            RemovePortrait();
+            return;
+        }
+
+        Item item = _treasury[_selected];
+        ItemDef def = world.ItemDefOf(item);
+        Character? owner = world.CharacterById(item.Owner);
+        if (owner is null)
+        {
+            RemovePortrait();
+        }
+        else if (_portraitOf != owner.Id || _portrait is null)
+        {
+            RemovePortrait();
+            _portrait = PortraitArt.Framed(PortraitArt.General(owner.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            AddChild(_portrait);
+            _portraitOf = owner.Id;
+        }
+
+        var text = new StringBuilder();
+        text.Append(def.Names.Ko).Append(" · ").Append(PeopleText.TierName(def.Tier)).Append(' ').Append(PeopleText.SlotName(def.Slot))
+            .Append(" · ").Append(PeopleText.Effects(def)).Append(" · 값 은 ").Append(def.Value);
+        if (def.Culture is { } origin)
+        {
+            text.Append(" · ").Append(_run!.CultureName(origin)).Append(" 솜씨");
+        }
+
+        if (def.Description is not null)
+        {
+            text.Append('\n').Append(def.Description.Ko);
+        }
+
+        text.Append('\n');
+        text.Append(owner is null ? $"{_run!.RegionName(item.Region)}에 버려져 있다 · 땅을 쥔 군주가 거둔다" : $"주인 {owner.Name} ({PeopleText.Post(owner.Post)}){(item.Equipped ? " · 착용 중" : def.Slot == ItemSlot.Treasure ? " · 간직함" : " · 보관 중")}");
+        if (item.Legend > 0)
+        {
+            text.Append(" · 이 물건과 함께 ").Append(item.Legend).Append("번 이겼다");
+        }
+
+        if (item.Heirloom >= 0)
+        {
+            text.Append(" · ").Append(world.HouseById(item.Heirloom)?.Name ?? "?").Append(" 가문의 가보: 가주에게 이어진다");
+        }
+
+        _detail!.Text = text.ToString();
+    }
+
+    private bool HandleTreasuryKey(InputEventKey key, CampaignWorld world, int f)
+    {
+        if (key.Keycode != Key.E)
+        {
+            return false;
+        }
+
+        if (_selected < 0 || _selected >= _treasury.Count)
+        {
+            return true;
+        }
+
+        Item item = _treasury[_selected];
+        ItemDef def = world.ItemDefOf(item);
+        Character? owner = world.CharacterById(item.Owner);
+        if (owner is null || !owner.IsAlive || owner.Faction != f || owner.Post == CharacterPost.Prisoner)
+        {
+            Notice("내 사람이 쥔 물건만 입히고 벗긴다");
+        }
+        else if (def.Slot == ItemSlot.Treasure)
+        {
+            Notice("보물은 지니는 것이지 입는 것이 아니다");
+        }
+        else
+        {
+            _run!.EquipItem(item.Id, !item.Equipped);
+            Notice(item.Equipped ? $"{PeopleText.Subject(owner.Name)} {PeopleText.Object(def.Names.Ko)} 벗는다" : $"{PeopleText.Subject(owner.Name)} {PeopleText.Object(def.Names.Ko)} 갖춘다");
+            GameAudio.Play("metalClick", -6f, 100);
+        }
+
+        return true;
     }
 
     private static string Hint(Character person)

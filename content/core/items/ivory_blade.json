@@ -1,0 +1,19 @@
+{
+  "id": "core:item/ivory_blade",
+  "names": {
+    "ko": "상아 반월도",
+    "en": "Ivory Half-Moon Blade"
+  },
+  "description": {
+    "ko": "상아 자루에 반달 모양 날을 세운 마하디파의 칼.",
+    "en": "A Mahadipa blade with a half-moon edge set in an ivory hilt."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 10,
+  "value": 160
+}

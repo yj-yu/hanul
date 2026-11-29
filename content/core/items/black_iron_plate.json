@@ -1,0 +1,18 @@
+{
+  "id": "core:item/black_iron_plate",
+  "names": {
+    "ko": "검은 쇠 판금",
+    "en": "Black-Iron Plate"
+  },
+  "description": {
+    "ko": "검게 그을린 통쇠 판금. 무겁지만 창도 화살도 튕겨 낸다.",
+    "en": "Blackened plates of solid iron; heavy, but spear and arrow glance off."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "culture": "core:culture/eldmark",
+  "hpPercent": 12,
+  "defense": 3,
+  "speedPercent": -5,
+  "value": 200
+}

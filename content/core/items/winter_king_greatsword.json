@@ -1,0 +1,25 @@
+{
+  "id": "core:item/winter_king_greatsword",
+  "names": {
+    "ko": "겨울왕의 대검",
+    "en": "Greatsword of the Winter King"
+  },
+  "description": {
+    "ko": "두 손으로 드는 거대한 검. 첫 겨울왕이 눈보라 속에서 휘둘렀다.",
+    "en": "A huge two-handed sword the first Winter King swung in the blizzard."
+  },
+  "slot": "weapon",
+  "tier": 4,
+  "culture": "core:culture/eldmark",
+  "abilities": {
+    "valour": 5,
+    "command": 1
+  },
+  "hpPercent": 5,
+  "attackPercent": 18,
+  "defense": 1,
+  "speedPercent": -5,
+  "prestige": 15,
+  "value": 2100,
+  "unique": true
+}

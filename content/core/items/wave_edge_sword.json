@@ -1,0 +1,20 @@
+{
+  "id": "core:item/wave_edge_sword",
+  "names": {
+    "ko": "파도날 장검",
+    "en": "Wave-Edge Longsword"
+  },
+  "description": {
+    "ko": "아마나기 섬 대장장이의 장검. 날이 파도처럼 물결친다.",
+    "en": "A longsword from the island smiths of Amanagi, its edge rippling like a wave."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 10,
+  "speedPercent": 5,
+  "value": 160
+}

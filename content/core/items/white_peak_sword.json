@@ -1,0 +1,21 @@
+{
+  "id": "core:item/white_peak_sword",
+  "names": {
+    "ko": "흰뫼검",
+    "en": "Sword of the White Peak"
+  },
+  "description": {
+    "ko": "눈 덮인 봉우리의 쇠로 벼린 검. 한뫼의 첫 맹주가 들었다고 전한다.",
+    "en": "A sword forged from the iron of a snow-capped peak; the first lord of Hanmoe is said to have borne it."
+  },
+  "slot": "weapon",
+  "tier": 4,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "valour": 5
+  },
+  "attackPercent": 20,
+  "prestige": 15,
+  "value": 2000,
+  "unique": true
+}

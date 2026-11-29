@@ -1,0 +1,20 @@
+{
+  "id": "core:item/oasis_tear",
+  "names": {
+    "ko": "오아시스의 눈물",
+    "en": "Tear of the Oasis"
+  },
+  "description": {
+    "ko": "첫 오아시스에서 나왔다는 푸른 보석. 이것을 가진 가문에 상인들이 모인다.",
+    "en": "A blue gem said to come from the first oasis; merchants gather to the house that holds it."
+  },
+  "slot": "treasure",
+  "tier": 4,
+  "culture": "core:culture/karamsar",
+  "abilities": {
+    "charm": 6
+  },
+  "prestige": 25,
+  "value": 2200,
+  "unique": true
+}

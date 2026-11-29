@@ -1,0 +1,20 @@
+{
+  "id": "core:item/hawk_feather_bow",
+  "names": {
+    "ko": "매깃 복합궁",
+    "en": "Hawk-Feather Bow"
+  },
+  "description": {
+    "ko": "뿔과 힘줄을 겹쳐 만든 자르가이 활. 말 위에서 쏘라고 만들어졌다.",
+    "en": "A Jargai bow of horn and sinew, made to be shot from the saddle."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/jargai",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 10,
+  "speedPercent": 5,
+  "value": 150
+}

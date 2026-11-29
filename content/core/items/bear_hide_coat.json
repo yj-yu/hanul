@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bear_hide_coat",
+  "names": {
+    "ko": "곰가죽 갑옷",
+    "en": "Bear-Hide Coat"
+  },
+  "description": {
+    "ko": "큰곰의 가죽을 통째로 이어 만든 갑옷. 겨울 추위도 막는다.",
+    "en": "A coat made from a great bear's whole hide; it keeps out the winter too."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "culture": "core:culture/hanmoe",
+  "hpPercent": 10,
+  "defense": 1,
+  "value": 140
+}

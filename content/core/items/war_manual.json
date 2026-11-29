@@ -1,0 +1,17 @@
+{
+  "id": "core:item/war_manual",
+  "names": {
+    "ko": "병법서",
+    "en": "War Manual"
+  },
+  "description": {
+    "ko": "옛 장수의 진법과 행군 요령을 베껴 엮은 책.",
+    "en": "A copied book of an old general's arrays and marching lore."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "command": 2
+  },
+  "value": 35
+}

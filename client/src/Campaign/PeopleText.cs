@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -113,6 +115,102 @@ public static class PeopleText
         SuccessionLaw.Strongest => "무용 계승",
         _ => "장자 계승",
     };
+
+    /// <summary>
+    /// Picks the particle by the sound the word ends on: 범을·비결를, 범이·비결가. Closing brackets and quotes are
+    /// skipped, digits read as their Korean numerals, and anything else keeps the written "을(를)" form.
+    /// </summary>
+    public static string Josa(string word, string afterFinal, string afterVowel)
+    {
+        int i = (word ?? string.Empty).Length - 1;
+        while (i >= 0 && ")]}\"'…》」 ".IndexOf(word![i]) >= 0)
+        {
+            i--;
+        }
+
+        if (i < 0)
+        {
+            return $"{afterFinal}({afterVowel})";
+        }
+
+        char last = word![i];
+        if (last is >= '\uAC00' and <= '\uD7A3')
+        {
+            return (last - 0xAC00) % 28 != 0 ? afterFinal : afterVowel;
+        }
+
+        if (last is >= '0' and <= '9')
+        {
+            return "0136789".IndexOf(last) >= 0 ? afterFinal : afterVowel;
+        }
+
+        return $"{afterFinal}({afterVowel})";
+    }
+
+    public static string Object(string word) => word + Josa(word, "을", "를");
+
+    public static string Subject(string word) => word + Josa(word, "이", "가");
+
+    public static string With(string word) => word + Josa(word, "과", "와");
+
+    public static string Topic(string word) => word + Josa(word, "은", "는");
+
+    public static string SlotName(ItemSlot slot) => slot switch
+    {
+        ItemSlot.Weapon => "무기",
+        ItemSlot.Armour => "갑옷",
+        ItemSlot.Mount => "탈것",
+        ItemSlot.Trinket => "패물",
+        _ => "보물",
+    };
+
+    public static string TierName(int tier) => tier switch
+    {
+        1 => "범품",
+        2 => "명품",
+        3 => "보물",
+        _ => "신기",
+    };
+
+    /// <summary>What an item does, short enough for a table cell: 무+2 공+12% 체+8% 방+2 속+5% 명망+12/년.</summary>
+    public static string Effects(ItemDef def)
+    {
+        var parts = new List<string>();
+        foreach ((string key, string label) in new[] { ("valour", "무"), ("wisdom", "지"), ("command", "통"), ("governance", "정"), ("charm", "매") })
+        {
+            if (def.Abilities.TryGetValue(key, out int shift) && shift != 0)
+            {
+                parts.Add($"{label}{shift:+0;-0}");
+            }
+        }
+
+        if (def.AttackPercent != 0)
+        {
+            parts.Add($"공{def.AttackPercent:+0;-0}%");
+        }
+
+        if (def.HpPercent != 0)
+        {
+            parts.Add($"체{def.HpPercent:+0;-0}%");
+        }
+
+        if (def.Defense != 0)
+        {
+            parts.Add($"방{def.Defense:+0;-0}");
+        }
+
+        if (def.SpeedPercent != 0)
+        {
+            parts.Add($"속{def.SpeedPercent:+0;-0}%");
+        }
+
+        if (def.Prestige > 0)
+        {
+            parts.Add($"명망+{def.Prestige}/년");
+        }
+
+        return parts.Count == 0 ? "—" : string.Join(" ", parts);
+    }
 
     public static string Sex(Sex sex) => sex == Sim.Campaign.People.Sex.Female ? "여" : "남";
 }
