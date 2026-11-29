@@ -325,7 +325,7 @@ public sealed partial class CampaignRun
         _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e) && !QuietRealmEvent(e))
+            if (!Hidden(e) && !QuietRealmEvent(e) && !QuietManorEvent(e))
             {
                 _chronicle.Add(Describe(e));
             }
@@ -819,6 +819,7 @@ public sealed partial class CampaignRun
         DeedKind.PartedWays => Loc.F("{0}의 곁을 떠났다", PersonName(deed.Subject)),
         DeedKind.TookCompanion => Loc.F("{0} 길벗으로 맞았다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.SworeKinship => Loc.F("{0}하고 의형제를 맺었다", PersonName(deed.Subject)),
+        DeedKind.RoseFromCommons => Loc.F("{0} 장원의 백성에서 관직에 올랐다", RegionName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1034,7 +1035,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
             CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
-            _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeManor(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

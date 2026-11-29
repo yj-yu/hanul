@@ -110,7 +110,8 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private int HallIndex
+    /// <summary>Index of the lord's hall among the estates, -1 when the content has none.</summary>
+    public int HallIndex
     {
         get
         {
