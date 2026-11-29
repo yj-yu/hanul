@@ -46,6 +46,57 @@ public sealed partial class CampaignWorld
     /// <summary>In a hundred: a companion is taken when the band they rode with is destroyed (after the fall roll).</summary>
     public const int CompanionCaptureOdds = 15;
 
+    /// <summary>Attack (in a hundred) each blade in the company adds before the cap.</summary>
+    public const int BladeAttack = 3;
+
+    /// <summary>Defence each lieutenant in the company adds before the cap.</summary>
+    public const int LieutenantDefense = 1;
+
+    /// <summary>Silver a steward saves on every companion's daily wage.</summary>
+    public const int StewardSaving = 1;
+
+    /// <summary>Every this many days a counsel eases the hero's stress by one.</summary>
+    public const int CounselDays = 4;
+
+    /// <summary>Every this many days a bard adds one to the hero's renown.</summary>
+    public const int BardDays = 10;
+
+    /// <summary>What a companion is to the company: by the ability they are best at.</summary>
+    public static CompanionRole RoleOf(Character companion)
+    {
+        ArgumentNullException.ThrowIfNull(companion);
+        return companion.BestAbility() switch
+        {
+            Ability.Valour => CompanionRole.Blade,
+            Ability.Wisdom => CompanionRole.Counsel,
+            Ability.Command => CompanionRole.Lieutenant,
+            Ability.Governance => CompanionRole.Steward,
+            _ => CompanionRole.Bard,
+        };
+    }
+
+    /// <summary>Whether somebody in the leader's company fills the role.</summary>
+    public bool HasRole(int leader, CompanionRole role)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader && RoleOf(person) == role)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>What a companion of the leader's company is paid a day: the wage, less what a steward saves, never nothing.</summary>
+    public int WageOf(Character leader)
+    {
+        ArgumentNullException.ThrowIfNull(leader);
+        return HasRole(leader.Id, CompanionRole.Steward) ? Math.Max(1, CompanionWage - StewardSaving) : CompanionWage;
+    }
+
     /// <summary>The companions riding with a person, in ascending id order.</summary>
     public int CompanionsOf(int leader, List<Character> into)
     {
@@ -311,10 +362,11 @@ public sealed partial class CampaignWorld
 
             if (person.Spouse != leader.Id)
             {
-                if (leader.Silver >= CompanionWage)
+                int wage = WageOf(leader);
+                if (leader.Silver >= wage)
                 {
-                    leader.Silver -= CompanionWage;
-                    person.Silver += CompanionWage;
+                    leader.Silver -= wage;
+                    person.Silver += wage;
                     person.Loyalty = Math.Min(Character.MaxLoyalty, person.Loyalty + 1);
                 }
                 else
@@ -347,17 +399,39 @@ public sealed partial class CampaignWorld
                 person.Raise(leader.BestAbility(), 1);
             }
         }
+
+        // What the company does for its hero: a counsel's calm, a bard's tales.
+        for (int h = 0; h < _heroes.Count; h++)
+        {
+            Character? hero = CharacterById(_heroes[h]);
+            if (hero is null || !hero.IsAlive)
+            {
+                continue;
+            }
+
+            if (Day % CounselDays == 0 && HasRole(hero.Id, CompanionRole.Counsel))
+            {
+                AddStress(hero, -1);
+            }
+
+            if (Day % BardDays == BardDays / 2 && HasRole(hero.Id, CompanionRole.Bard))
+            {
+                hero.Fame++;
+            }
+        }
     }
 
     /// <summary>
     /// What the company adds to the hero's fighting: hit points and attack by the companions' valour (both in a hundred,
-    /// capped), defence by their command.
+    /// capped), defence by their command; every blade adds attack and every lieutenant defence on top, under the same caps.
     /// </summary>
     public (int HpPercent, int AttackPercent, int Defense) CompanionBonus(Character general)
     {
         ArgumentNullException.ThrowIfNull(general);
         int valour = 0;
         int command = 0;
+        int blades = 0;
+        int lieutenants = 0;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
@@ -365,10 +439,21 @@ public sealed partial class CampaignWorld
             {
                 valour += EffectiveAbility(person, Ability.Valour);
                 command += EffectiveAbility(person, Ability.Command);
+                switch (RoleOf(person))
+                {
+                    case CompanionRole.Blade:
+                        blades++;
+                        break;
+                    case CompanionRole.Lieutenant:
+                        lieutenants++;
+                        break;
+                    default:
+                        break;
+                }
             }
         }
 
-        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8), Math.Min(MaxCompanionDefense, command / 50));
+        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8 + blades * BladeAttack), Math.Min(MaxCompanionDefense, command / 50 + lieutenants * LieutenantDefense));
     }
 
     /// <summary>Every companion of a general who fought counts the battle.</summary>

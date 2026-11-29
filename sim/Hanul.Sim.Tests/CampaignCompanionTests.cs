@@ -70,10 +70,12 @@ public sealed class CampaignCompanionTests
             purse = hero.Silver;
             pocket = friend.Silver;
             int heart = friend.Loyalty;
+            int wage = world.WageOf(hero);
+            Assert.Equal(CampaignWorld.RoleOf(friend) == CompanionRole.Steward ? CampaignWorld.CompanionWage - CampaignWorld.StewardSaving : CampaignWorld.CompanionWage, wage);
             StepDays(simulation, 1);
             Assert.Equal(world.LocationOf(hero), friend.Region);
-            Assert.Equal(purse + CampaignWorld.DrifterWage - CampaignWorld.CompanionWage, hero.Silver);
-            Assert.Equal(pocket + CampaignWorld.CompanionWage, friend.Silver);
+            Assert.Equal(purse + CampaignWorld.DrifterWage - wage, hero.Silver);
+            Assert.Equal(pocket + wage, friend.Silver);
             Assert.Equal(heart + 1, friend.Loyalty);
 
             // Only a drifter standing here comes along, for a gift the hero can pay, and never past the company's room.
@@ -161,10 +163,12 @@ public sealed class CampaignCompanionTests
 
             int valour = company.Sum(p => world.EffectiveAbility(p, Ability.Valour));
             int command = company.Sum(p => world.EffectiveAbility(p, Ability.Command));
+            int blades = company.Count(p => CampaignWorld.RoleOf(p) == CompanionRole.Blade);
+            int lieutenants = company.Count(p => CampaignWorld.RoleOf(p) == CompanionRole.Lieutenant);
             (int hpPercent, int attackPercent, int defense) = world.CompanionBonus(hero);
             Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus, valour / 6), hpPercent);
-            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, valour / 8), attackPercent);
-            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionDefense, command / 50), defense);
+            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, valour / 8 + blades * CampaignWorld.BladeAttack), attackPercent);
+            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionDefense, command / 50 + lieutenants * CampaignWorld.LieutenantDefense), defense);
             Assert.True(hpPercent >= 25 && attackPercent >= 20 && defense >= 3, $"a weak company: {hpPercent}/{attackPercent}/{defense}");
             GeneralStats escorted = world.GeneralStatsFor(band);
             Assert.True(escorted.Hp > alone.Hp, "the company adds no hit points");
@@ -579,7 +583,9 @@ public sealed class CampaignCompanionTests
         Assert.True(roadEvents >= 0, "road events are counted");
         foreach (Character person in company)
         {
-            Assert.True(person.Post is CharacterPost.Companion or CharacterPost.Drifter or CharacterPost.Prisoner || !person.IsAlive, $"{person.Name} ended as {person.Post}");
+            // A companion who parted ways is a drifter again, and a court may well have taken them in since.
+            Assert.True(person.Post is CharacterPost.Companion or CharacterPost.Drifter or CharacterPost.Prisoner or CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor || !person.IsAlive,
+                $"{person.Name} ended as {person.Post}");
         }
 
         WorldInvariants.Check(world, world.Day);

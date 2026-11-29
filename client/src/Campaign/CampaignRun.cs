@@ -429,6 +429,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
+    public void Travel(int region)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TravelCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Region = region });
+        }
+    }
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void DismissCompanion(int characterId)
     {
@@ -536,6 +545,16 @@ public sealed partial class CampaignRun
     public string MissionTarget(Mission mission)
     {
         ArgumentNullException.ThrowIfNull(mission);
+        if (mission.Kind == MissionKind.Introduce)
+        {
+            return $"{PersonName(mission.TargetCharacter)} → {RegionName(World.CapitalOf(mission.Faction))}";
+        }
+
+        if (mission.Kind == MissionKind.Escort)
+        {
+            return $"{RegionName(mission.Region)} ({mission.Needs}명 이상)";
+        }
+
         if (mission.Kind != MissionKind.HuntOutlaws)
         {
             return RegionName(mission.Region);
@@ -545,6 +564,20 @@ public sealed partial class CampaignRun
         int at = band is { IsAlive: true, Node: >= 0 } ? band.Node : mission.Region;
         string who = band is { General: >= 0 } ? $"{PersonName(band.General)} 패거리" : "도적";
         return $"{RegionName(at)} 근처 {who} {band?.Strength ?? 0}명";
+    }
+
+    /// <summary>What the court asks in a quest's own words, with the court, the destination and the person filled in; null for a court's own errand.</summary>
+    public string? QuestText(Mission mission)
+    {
+        ArgumentNullException.ThrowIfNull(mission);
+        QuestDef? def = World.QuestOf(mission);
+        if (def is null)
+        {
+            return null;
+        }
+
+        int region = mission.Kind == MissionKind.Introduce ? World.CapitalOf(mission.Faction) : mission.Region;
+        return def.Text.Ko.Replace("{court}", FactionName(mission.Faction)).Replace("{region}", RegionName(region)).Replace("{target}", PersonName(mission.TargetCharacter));
     }
 
     /// <summary>The title a rank carries at a court, in the court's own culture; "무품" for none.</summary>
@@ -750,6 +783,9 @@ public sealed partial class CampaignRun
     {
         MissionKind.HuntOutlaws => $"{RegionName(e.Region)} 근처의 도적떼 토벌",
         MissionKind.DriveOut => $"{RegionName(e.Region)}의 침입자 축출",
+        MissionKind.Courier => $"{RegionName(e.Region)}까지 심부름",
+        MissionKind.Escort => $"{RegionName(e.Region)}까지 호위",
+        MissionKind.Introduce => $"{PersonName(e.CharacterB)} 천거",
         _ => $"{RegionName(e.Region)} 공략",
     };
 
@@ -832,6 +868,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 {(e.CharacterB >= 0 ? PersonName(e.CharacterB) + " 패거리를" : "도적떼를")} 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
             CampaignEventKind.TurnedOutlaw => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 이끌고 산으로 들어갔다",
             CampaignEventKind.Pardoned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 두목 {PeopleText.Object(PersonName(e.CharacterA))} 은 {e.Amount}에 사면하고 {PersonName(e.CharacterB)} 앞에서 받아들였다",
+            CampaignEventKind.Arrived => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에 닿았다",
             CampaignEventKind.CompanionJoined => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 길벗이 되었다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
             CampaignEventKind.CompanionRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 길벗이 되기를 마다했다",
             CampaignEventKind.CompanionLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 곁을 떠났다 ({PeopleText.Parting((CompanionParting)e.Value)})",

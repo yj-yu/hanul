@@ -428,8 +428,9 @@ public sealed partial class CampaignAi
         for (int i = 0; i < missions.Count; i++)
         {
             Mission mission = missions[i];
-            if (mission.Faction != Faction || mission.State != MissionState.Open)
+            if (mission.Faction != Faction || mission.State != MissionState.Open || mission.Public)
             {
+                // Quests of the road are for the road; the court's generals have wars to fight.
                 continue;
             }
 

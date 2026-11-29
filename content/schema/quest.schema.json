@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/quest.schema.json",
+  "title": "Quest",
+  "description": "An errand of the road a court posts from content: a letter to carry to one of its regions, a party to escort there at the head of enough men, or a person of the road to bring to its seat as a companion. The campaign finds the destination or the person, posts the quest on the court's board open to anyone passing, and judges it like any other errand.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:quest/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized",
+      "description": "What the court asks; {court}, {region} and {target} stand for the court, the destination (the seat, for an introduction) and the person sought."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "courier",
+        "escort",
+        "introduce"
+      ]
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "description": "Days the errand stands once posted."
+    },
+    "needsMen": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 500,
+      "description": "Men the taker must lead; an escort needs some, a courier none."
+    },
+    "rewardSilver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "rewardFame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "merit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "description": "Merit toward the court's ranks, for a taker sworn to it."
+    },
+    "minAbility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "For an introduction: the least the court accepts of the ability it is after."
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ],
+      "description": "For an introduction: the ability the court is after; any when omitted."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

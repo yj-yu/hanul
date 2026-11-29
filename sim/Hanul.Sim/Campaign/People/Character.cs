@@ -99,6 +99,31 @@ public enum CompanionParting : byte
 
     /// <summary>A wanderer's feet, or a grudge against the hero, took them elsewhere.</summary>
     Restless,
+
+    /// <summary>The hero presented them to a court, which took them in as one of its own.</summary>
+    Introduced,
+}
+
+/// <summary>
+/// What a companion is to the company, by the ability they are best at; each role lends the hero something of its own
+/// (a blade's attack, a lieutenant's defence, a counsel's calm, a steward's thrift, a bard's renown).
+/// </summary>
+public enum CompanionRole : byte
+{
+    /// <summary>Valour: fights beside the hero and sharpens the company's attack.</summary>
+    Blade,
+
+    /// <summary>Wisdom: counsel that eases the hero's mind as the days pass.</summary>
+    Counsel,
+
+    /// <summary>Command: drills the company and stiffens its defence.</summary>
+    Lieutenant,
+
+    /// <summary>Governance: keeps the purse, so the company costs less to feed.</summary>
+    Steward,
+
+    /// <summary>Charm: carries the hero's name from inn to inn.</summary>
+    Bard,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
@@ -236,6 +261,12 @@ public sealed class Character
 
     /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
     public int Follows { get; set; } = -1;
+
+    /// <summary>Region a lone rider of the road is on the way to, or -1; only a hero who is a <see cref="CharacterPost.Drifter"/> travels without a band.</summary>
+    public int TravelTo { get; set; } = -1;
+
+    /// <summary>Tick the rider arrives, or -1 when not on the way anywhere.</summary>
+    public int ArriveTick { get; set; } = -1;
 
     /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
     public int Stress { get; set; }

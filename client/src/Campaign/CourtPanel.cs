@@ -249,9 +249,9 @@ public partial class CourtPanel : Panel
 
         CampaignWorld world = _run.World;
         int f = _run.ViewFaction;
-        if (f < 0)
+        if (f < 0 && _page != Page.Missions)
         {
-            // A hero on the road has no court to look at: only the people standing where they stand.
+            // A hero on the road has no court to look at: only the people standing where they stand, and the board of the land they stand in.
             _page = Page.Drifters;
         }
 
@@ -298,7 +298,7 @@ public partial class CourtPanel : Panel
                 CollectCourts(world, f);
                 break;
             case Page.Missions:
-                CollectMissions(world, f);
+                CollectMissions(world, Board(world, f));
                 break;
             case Page.Intrigue:
                 CollectIntrigue(world, f);
@@ -346,7 +346,7 @@ public partial class CourtPanel : Panel
         Faction? faction = f >= 0 ? world.Factions[f] : null;
         Character? hero = _run.Hero;
         _title!.Size = new Vector2(faction is null ? PanelWidth - 20 : PanelWidth - 18 - 9 * 38, 14); // no tabs on the road, so the title takes the width
-        _title.Text = faction is null ? RoadTitle(world, hero) : _page switch
+        _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
             Page.Missions => $"{_run.FactionName(f)} 임무 · 열림 {_missions.Count(m => m.State == MissionState.Open)} · 진행 {_missions.Count(m => m.State == MissionState.Taken)} · {ServiceLine(world, f)}",
@@ -377,6 +377,7 @@ public partial class CourtPanel : Panel
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Diplomacy => "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽",
             Page.Intrigue => "표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab",
+            Page.Missions when f < 0 => "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기",
             Page.Missions => _run.RulesCourt
                 ? "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽"
                 : "E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽",
@@ -411,7 +412,12 @@ public partial class CourtPanel : Panel
             case Key.Tab:
                 if (f < 0)
                 {
-                    Notice("길 위에서는 곁에 선 사람만 보인다 · 궁정에 들면 다른 쪽이 열린다");
+                    // On the road there are two pages: the people standing here, and the board of the land they stand in.
+                    _page = _page == Page.Missions ? Page.Drifters : Page.Missions;
+                    _selected = 0;
+                    _scroll = 0;
+                    GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
+                    Refresh();
                     return true;
                 }
 
@@ -439,7 +445,7 @@ public partial class CourtPanel : Panel
 
         if (_page == Page.Missions)
         {
-            return HandleMissionKey(key, world, f, selectedArmy);
+            return HandleMissionKey(key, world, Board(world, f), selectedArmy);
         }
 
         if (_page == Page.Intrigue)
@@ -1235,6 +1241,32 @@ public partial class CourtPanel : Panel
         _rows.Sort((a, b) => hero.RelationWith(b.Id) != hero.RelationWith(a.Id) ? hero.RelationWith(b.Id).CompareTo(hero.RelationWith(a.Id)) : a.Id.CompareTo(b.Id));
     }
 
+    /// <summary>The court whose board is read: the player's own, or on the road the owner of the land the hero stands in; -1 on nobody's land.</summary>
+    private int Board(CampaignWorld world, int f)
+    {
+        if (f >= 0)
+        {
+            return f;
+        }
+
+        int at = _run!.Hero is { } hero ? world.LocationOf(hero) : -1;
+        return at >= 0 ? world.Regions[at].Owner : -1;
+    }
+
+    private string RoadBoardTitle(CampaignWorld world)
+    {
+        Character? hero = _run!.Hero;
+        int at = hero is null ? -1 : world.LocationOf(hero);
+        string where = at >= 0 ? _run.RegionName(at) : "길 위";
+        int board = Board(world, -1);
+        if (board < 0)
+        {
+            return $"임무판 · {where} · 주인 없는 땅에는 임무가 걸리지 않는다";
+        }
+
+        return $"{_run.FactionName(board)} 임무판 · {where} · 열림 {_missions.Count(m => m.State == MissionState.Open)} · 진행 {_missions.Count(m => m.State == MissionState.Taken)} · 심부름·호위·천거는 길손도 맡는다";
+    }
+
     private string RoadTitle(CampaignWorld world, Character? hero)
     {
         if (hero is null)
@@ -1279,7 +1311,9 @@ public partial class CourtPanel : Panel
         return new[]
         {
             Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Sex(person.Sex), PeopleText.Abilities(person),
-            PeopleText.Traits(person), Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : PeopleText.Post(person.Post), 14), relation, $"{chance}/{ride}",
+            PeopleText.Traits(person),
+            Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : person.Post == CharacterPost.Companion ? $"길벗·{PeopleText.Role(CampaignWorld.RoleOf(person))}" : PeopleText.Post(person.Post), 14),
+            relation, $"{chance}/{ride}",
         };
     }
 
@@ -1465,7 +1499,7 @@ public partial class CourtPanel : Panel
 
         if (_page == Page.Missions)
         {
-            DescribeMission(world, f);
+            DescribeMission(world, Board(world, f));
             return;
         }
 
@@ -1517,6 +1551,12 @@ public partial class CourtPanel : Panel
         if (person.Battles > 0)
         {
             text.Append(" · ").Append(person.Battles).Append("전 ").Append(person.Victories).Append('승');
+        }
+
+        if (person.Post == CharacterPost.Companion && person.Follows == _run.HeroId)
+        {
+            CompanionRole role = CampaignWorld.RoleOf(person);
+            text.Append(" · 길벗 ").Append(PeopleText.Role(role)).Append(": ").Append(PeopleText.RoleRule(role));
         }
 
         Character? ruler = world.RulerOf(f);
@@ -1758,9 +1798,15 @@ public partial class CourtPanel : Panel
     private void DescribeMission(CampaignWorld world, int f)
     {
         RemovePortrait();
+        if (f < 0)
+        {
+            _detail!.Text = "주인 없는 땅에는 임무판이 없다. 궁정이 다스리는 고을로 가면 그 조정의 임무판이 열린다.";
+            return;
+        }
+
         if (_selected < 0 || _selected >= _missions.Count)
         {
-            _detail!.Text = "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내건다.";
+            _detail!.Text = "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.";
             return;
         }
 
@@ -1779,10 +1825,18 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(_run.PersonName(mission.Assignee)).Append(mission.State == MissionState.Taken ? " 진행 중" : $" ({PeopleText.MissionStateName(mission.State)})");
         }
 
+        if (_run.QuestText(mission) is { } story)
+        {
+            text.Append('\n').Append(story);
+        }
+
         text.Append('\n').Append(mission.Kind switch
         {
             MissionKind.HuntOutlaws => "그 도적떼를 쫓아가 흩으면 완수. 현상금과 노획물은 따로 받는다.",
             MissionKind.DriveOut => "침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패.",
+            MissionKind.Courier => "다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다.",
+            MissionKind.Escort => "사람을 그만큼 거느린 부대로 그 땅에 닿으면 완수. 부대를 잃으면 실패. 길손도 맡을 수 있다.",
+            MissionKind.Introduce => "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.",
             _ => "그 땅이 떨어지는 순간 내 부대가 그 땅에 서 있으면 완수. 화친이 맺어지면 거둬진다.",
         });
         Character? hero = _run.Hero;
@@ -1793,6 +1847,10 @@ public partial class CourtPanel : Panel
                 null => "E로 맡을 수 있다.",
                 "busy" => "이미 맡은 임무가 있다.",
                 "army" => "부대를 이끌어야 맡을 수 있다.",
+                "men" => $"사람이 모자란다 ({mission.Needs}명 이상).",
+                "here" => "이미 그 땅에 서 있다. 다른 곳에서 떠나야 한다.",
+                "self" => "내가 바로 그 사람이다.",
+                "side" when mission.Public => "포로·아이·길벗은 맡지 못하고, 이 궁정과 싸우는 쪽의 사람도 안 된다.",
                 "side" => "이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.",
                 _ => string.Empty,
             });
@@ -1838,6 +1896,15 @@ public partial class CourtPanel : Panel
                     break;
                 case "busy":
                     Notice($"{PeopleText.Topic(actor.Name)} 이미 임무를 맡고 있다");
+                    break;
+                case "men":
+                    Notice($"사람이 모자란다 · {mission.Needs}명 이상 거느려야 한다");
+                    break;
+                case "here":
+                    Notice("이미 그 땅에 서 있다 · 다른 곳에서 떠나야 심부름이 된다");
+                    break;
+                case "self":
+                    Notice("내가 바로 그 사람이다 · 천거는 다른 이가 한다");
                     break;
                 default:
                     _run.TakeMission(actor.Id, mission.Id);

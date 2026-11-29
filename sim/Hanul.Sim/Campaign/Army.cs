@@ -570,6 +570,9 @@ public enum CampaignEventKind
 
     /// <summary>The court set the region's focus to Value (an index into the focus list, -1 for none).</summary>
     FocusSet,
+
+    /// <summary>The lone rider CharacterA arrived at the region.</summary>
+    Arrived,
 }
 
 /// <summary>Why a band's contract ended.</summary>

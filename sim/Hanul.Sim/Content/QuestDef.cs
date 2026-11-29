@@ -1,0 +1,52 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>What kind of errand of the road a quest is; each becomes a <see cref="Hanul.Sim.Campaign.People.MissionKind"/> when posted.</summary>
+public enum QuestKind : byte
+{
+    /// <summary>Carry something to one of the court's regions.</summary>
+    Courier,
+
+    /// <summary>Bring a party to one of the court's regions at the head of enough men.</summary>
+    Escort,
+
+    /// <summary>Bring a person of the road to the court's seat as a companion.</summary>
+    Introduce,
+}
+
+/// <summary>
+/// An errand of the road a court posts from content: a letter to carry, a party to escort, a person to bring to court.
+/// Data only; the campaign finds a destination or a person for it, posts it as a mission open to anyone passing the
+/// board and judges it like any other errand.
+/// </summary>
+public sealed record QuestDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>What the court asks, with {court}, {region} and {target} standing for the court, the destination (an introduction's seat) and the person sought.</summary>
+    public required LocalizedText Text { get; init; }
+
+    public QuestKind Kind { get; init; } = QuestKind.Courier;
+
+    public int Weight { get; init; } = 10;
+
+    /// <summary>Days the errand stands.</summary>
+    public int Days { get; init; } = 20;
+
+    /// <summary>Men the taker must lead to carry it (an escort); 0 for an errand a lone rider can run.</summary>
+    public int NeedsMen { get; init; }
+
+    public int RewardSilver { get; init; } = 20;
+
+    public int RewardFame { get; init; } = 3;
+
+    /// <summary>Merit toward the court's ranks, for a taker sworn to the court.</summary>
+    public int Merit { get; init; } = 5;
+
+    /// <summary>For an introduction: the court wants someone with at least this much of the ability it is after (or of their best, when none is named).</summary>
+    public int MinAbility { get; init; } = 40;
+
+    /// <summary>For an introduction: valour, wisdom, command, governance or charm; any when omitted.</summary>
+    public string? Ability { get; init; }
+}

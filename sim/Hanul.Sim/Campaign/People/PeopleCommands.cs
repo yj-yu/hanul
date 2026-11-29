@@ -223,3 +223,13 @@ public sealed record DismissCompanionCommand : SimCommand
 {
     public required int CharacterId { get; init; }
 }
+
+/// <summary>
+/// A hero of the road who leads no band rides to a neighbouring region on their own (player id the hero's). A lone rider
+/// is quicker than a column but goes a link at a time, the company rides along, and naming the region they stand in
+/// turns them back.
+/// </summary>
+public sealed record TravelCommand : SimCommand
+{
+    public required int Region { get; init; }
+}

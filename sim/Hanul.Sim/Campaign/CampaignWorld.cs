@@ -1009,6 +1009,9 @@ public sealed partial class CampaignWorld : SimWorld
             case HeroProposeCommand propose:
                 HeroPropose(propose);
                 break;
+            case TravelCommand travel:
+                Travel(travel);
+                break;
 
             default:
                 break;
@@ -1062,6 +1065,7 @@ public sealed partial class CampaignWorld : SimWorld
         DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
+        TravellersStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>

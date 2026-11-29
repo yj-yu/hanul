@@ -601,9 +601,9 @@ public sealed partial class CampaignWorld
                     break;
                 case CharacterPost.Drifter:
                     person.Silver += DrifterWage;
-                    if (person.Spouse < 0 || !IsHero(person.Spouse))
+                    if (!IsHero(person.Id) && (person.Spouse < 0 || !IsHero(person.Spouse)))
                     {
-                        // A hero's spouse keeps the house where they wed.
+                        // A hero rides where their player sends them, and a hero's spouse keeps the house where they wed.
                         Wander(person);
                     }
 
@@ -1996,6 +1996,8 @@ public sealed partial class CampaignWorld
             hasher.Add(person.LastApproach);
             hasher.Add(person.House);
             hasher.Add(person.Follows);
+            hasher.Add(person.TravelTo);
+            hasher.Add(person.ArriveTick);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 hasher.Add(person.Get((Ability)a));
@@ -2063,6 +2065,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(person.LastApproach);
             writer.WriteInt32(person.House);
             writer.WriteInt32(person.Follows);
+            writer.WriteInt32(person.TravelTo);
+            writer.WriteInt32(person.ArriveTick);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 writer.WriteInt32(person.Get((Ability)a));
@@ -2137,6 +2141,8 @@ public sealed partial class CampaignWorld
                 LastApproach = reader.ReadInt32(),
                 House = reader.ReadInt32(),
                 Follows = reader.ReadInt32(),
+                TravelTo = reader.ReadInt32(),
+                ArriveTick = reader.ReadInt32(),
             };
             for (int a = 0; a < Character.AbilityCount; a++)
             {

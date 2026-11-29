@@ -1,0 +1,154 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// Travel on one's own: a hero of the road who leads no band rides from a region into a neighbouring one without an
+/// army, quicker than a column but a link at a time. The rider stands in the region they left until they arrive, the
+/// company rides along, and whatever ends the lone road (a band raised, a court entered, a capture) ends the ride.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>Map units a lone rider covers in a day on plain ground: twice an army's march.</summary>
+    private static readonly Fix64 RiderUnitsPerDay = Fix64.FromInt(80);
+
+    /// <summary>Whether the person may ride on their own: alive and grown, a drifter of the road with no court, band, leader or captor.</summary>
+    public bool MayTravel(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return person.IsAlive && person.Post == CharacterPost.Drifter && person.Faction < 0 && person.Army < 0 && person.Follows < 0 && person.HeldBy < 0
+            && person.Region >= 0 && person.Region < _regions.Length && person.IsAdultAt(Day, DaysPerYear);
+    }
+
+    /// <summary>Ticks a lone rider needs from one region into a neighbouring one: by distance, the ground entered, the road and the season; a sea link is sailed at the fleet's pace.</summary>
+    public int TravelTicks(int from, int to)
+    {
+        Fix64 perDay;
+        if (_sea[from] || _sea[to])
+        {
+            perDay = SailUnitsPerDay;
+        }
+        else
+        {
+            Fix64 factor = Region.MarchFactor(_regionData[to].Terrain);
+            if (IsRoad(from, to))
+            {
+                factor *= RoadFactor;
+            }
+
+            if (CurrentSeason is { } season)
+            {
+                factor *= season.March;
+            }
+
+            perDay = RiderUnitsPerDay * factor;
+        }
+
+        Fix64 ticks = LinkLength(from, to) * Fix64.FromInt(TicksPerDay) / perDay;
+        return Math.Max(TicksPerHour, ticks.FloorToInt());
+    }
+
+    /// <summary>
+    /// Why the person cannot ride to the region: "self" (dead), "state" (not a lone drifter of the road), "region", "here"
+    /// (standing there already and on the way nowhere), "far" (no link from where they stand); null when they can.
+    /// </summary>
+    public string? TravelObstacle(Character person, int region)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!person.IsAlive)
+        {
+            return "self";
+        }
+
+        if (!MayTravel(person))
+        {
+            return "state";
+        }
+
+        if (region < 0 || region >= _regions.Length)
+        {
+            return "region";
+        }
+
+        if (region == person.Region)
+        {
+            return person.TravelTo >= 0 ? null : "here";
+        }
+
+        return Adjacent(person.Region, region) ? null : "far";
+    }
+
+    /// <summary>Hours until the rider arrives, rounded up; 0 when they are on the way nowhere.</summary>
+    public int TravelHoursLeft(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
+    }
+
+    private bool Adjacent(int a, int b)
+    {
+        int[] links = _links[a];
+        for (int i = 0; i < links.Length; i++)
+        {
+            if (links[i] == b)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void Travel(TravelCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || TravelObstacle(hero, command.Region) is not null)
+        {
+            return;
+        }
+
+        if (command.Region == hero.Region)
+        {
+            hero.TravelTo = -1;
+            hero.ArriveTick = -1;
+            return;
+        }
+
+        hero.TravelTo = command.Region;
+        hero.ArriveTick = Tick + TravelTicks(hero.Region, command.Region);
+    }
+
+    /// <summary>
+    /// At the end of every tick: riders who are due arrive where they were going, and whoever stopped being a lone rider
+    /// on the way (a band raised, a court joined, a capture, a death) is on the way nowhere any more.
+    /// </summary>
+    private void TravellersStep()
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.TravelTo < 0)
+            {
+                continue;
+            }
+
+            if (!MayTravel(person) || person.TravelTo >= _regions.Length)
+            {
+                person.TravelTo = -1;
+                person.ArriveTick = -1;
+                continue;
+            }
+
+            if (Tick >= person.ArriveTick)
+            {
+                int to = person.TravelTo;
+                person.Region = to;
+                person.TravelTo = -1;
+                person.ArriveTick = -1;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id));
+            }
+        }
+    }
+}

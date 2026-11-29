@@ -1,0 +1,17 @@
+{
+  "id": "core:quest/courier_sealed_letter",
+  "names": {
+    "ko": "봉서 전달",
+    "en": "A sealed letter"
+  },
+  "text": {
+    "ko": "{court} 조정이 {region}의 관아에 봉서를 전할 사람을 찾습니다. 다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 됩니다.",
+    "en": "{court} wants a sealed letter carried to its office at {region}: set out from elsewhere and stand there before the time runs out."
+  },
+  "kind": "courier",
+  "weight": 12,
+  "days": 15,
+  "rewardSilver": 18,
+  "rewardFame": 2,
+  "merit": 4
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:quest/courier_tax_roll",
+  "names": {
+    "ko": "세곡 장부",
+    "en": "The tax roll"
+  },
+  "text": {
+    "ko": "{court} 조정이 {region}의 세곡 장부를 거두어 오려 합니다. 장부를 맡아 그 땅의 관아에 닿으면 품삯을 받습니다.",
+    "en": "{court} wants the tax roll of {region} brought in; reach its office there with the ledger and be paid."
+  },
+  "kind": "courier",
+  "weight": 8,
+  "days": 20,
+  "rewardSilver": 22,
+  "rewardFame": 2,
+  "merit": 5
+}

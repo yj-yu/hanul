@@ -336,6 +336,7 @@ public static class HeadlessCampaign
             CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
             CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",
             CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
+            CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -347,6 +348,9 @@ public static class HeadlessCampaign
     {
         MissionKind.HuntOutlaws => $"scatter {ArmyLabel(world, e.ArmyA)} near {world.RegionData(e.Region).Names.En}",
         MissionKind.DriveOut => $"drive the invaders out of {world.RegionData(e.Region).Names.En}",
+        MissionKind.Courier => $"carry word to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Escort => $"escort a party to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Introduce => $"bring {PersonName(world, e.CharacterB)} to court",
         _ => $"take {world.RegionData(e.Region).Names.En}",
     };
 

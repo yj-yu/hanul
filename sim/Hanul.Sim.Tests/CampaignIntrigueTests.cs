@@ -58,7 +58,8 @@ public sealed class CampaignIntrigueTests
             scheme.Progress = CampaignWorld.SchemeDone - 1;
             world.ClearEvents();
             StepDays(simulation, 1);
-            Assert.Empty(world.Schemes);
+            // The ruler's plot is resolved either way; courtiers may have begun plots of their own meanwhile.
+            Assert.DoesNotContain(world.Schemes, s => s.Owner == ruler.Id);
             if (victim.IsAlive)
             {
                 continue;

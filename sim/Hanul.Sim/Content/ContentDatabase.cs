@@ -36,6 +36,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
+    private readonly SortedDictionary<ContentId, QuestDef> _quests = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -147,6 +148,14 @@ public sealed partial class ContentDatabase
         _courtEvents.TryGetValue(id, out CourtEventDef? def) ? def : throw new KeyNotFoundException($"Unknown court event {id}.");
 
     public bool TryGetCourtEvent(ContentId id, out CourtEventDef? def) => _courtEvents.TryGetValue(id, out def);
+
+    /// <summary>Quests of the road in id order.</summary>
+    public IEnumerable<QuestDef> Quests => _quests.Values;
+
+    public QuestDef GetQuest(ContentId id) =>
+        _quests.TryGetValue(id, out QuestDef? def) ? def : throw new KeyNotFoundException($"Unknown quest {id}.");
+
+    public bool TryGetQuest(ContentId id, out QuestDef? def) => _quests.TryGetValue(id, out def);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -354,6 +363,18 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "quests":
+                {
+                    QuestDef quest = Parse<QuestDef>(file);
+                    CheckId(file, quest.Id, pack.Namespace, "quest", fileName);
+                    if (!db._quests.TryAdd(quest.Id, quest))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate quest id {quest.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     db.LoadRealm(file, parts[1], pack.Namespace, fileName);
                     break;
@@ -408,6 +429,24 @@ public sealed partial class ContentDatabase
         }
 
         ValidateRealm();
+        foreach (QuestDef quest in _quests.Values)
+        {
+            if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)
+            {
+                throw new ContentException(quest.Id.Value, "an escort needs men; set needsMen.");
+            }
+
+            if (quest.Kind != QuestKind.Escort && quest.NeedsMen > 0)
+            {
+                throw new ContentException(quest.Id.Value, "only an escort needs men.");
+            }
+
+            if (quest.Ability is { } ability && ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+            {
+                throw new ContentException(quest.Id.Value, $"unknown ability '{ability}'.");
+            }
+        }
+
         foreach (ItemDef item in _items.Values)
         {
             if (item.Culture is { } origin && !_cultures.ContainsKey(origin))

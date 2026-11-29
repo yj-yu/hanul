@@ -77,6 +77,7 @@ public static class PeopleText
         CompanionParting.Unpaid => "급료가 밀림",
         CompanionParting.LeaderLost => "주인을 잃음",
         CompanionParting.Restless => "발길 따라",
+        CompanionParting.Introduced => "천거되어 입조",
         _ => why.ToString(),
     };
 
@@ -125,7 +126,30 @@ public static class PeopleText
     {
         MissionKind.HuntOutlaws => "도적 토벌",
         MissionKind.DriveOut => "침입자 축출",
+        MissionKind.Courier => "심부름",
+        MissionKind.Escort => "호위",
+        MissionKind.Introduce => "천거",
         _ => "공략",
+    };
+
+    /// <summary>Korean name of a companion's role in the company.</summary>
+    public static string Role(CompanionRole role) => role switch
+    {
+        CompanionRole.Blade => "검객",
+        CompanionRole.Counsel => "책사",
+        CompanionRole.Lieutenant => "부장",
+        CompanionRole.Steward => "살림꾼",
+        _ => "이야기꾼",
+    };
+
+    /// <summary>What a companion's role does for the hero, in a line.</summary>
+    public static string RoleRule(CompanionRole role) => role switch
+    {
+        CompanionRole.Blade => $"싸움에서 공격 +{CampaignWorld.BladeAttack}%",
+        CompanionRole.Counsel => $"{CampaignWorld.CounselDays}일마다 스트레스 -1",
+        CompanionRole.Lieutenant => $"싸움에서 방어 +{CampaignWorld.LieutenantDefense}",
+        CompanionRole.Steward => $"길벗마다 하루 급료 -{CampaignWorld.StewardSaving}",
+        _ => $"{CampaignWorld.BardDays}일마다 명망 +1",
     };
 
     public static string MissionStateName(MissionState state) => state switch

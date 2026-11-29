@@ -28,6 +28,7 @@ const schemas = {
   edict: readJson(path.join(schemaDir, "edict.schema.json")),
   affair: readJson(path.join(schemaDir, "affair.schema.json")),
   focus: readJson(path.join(schemaDir, "focus.schema.json")),
+  quest: readJson(path.join(schemaDir, "quest.schema.json")),
 };
 
 const errors = [];
@@ -42,6 +43,7 @@ const continents = new Map();
 const goods = new Map();
 const events = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
+const quests = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -138,6 +140,21 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
     events.set(courtEvent.id, { file, courtEvent });
   }
+  for (const file of listJson(path.join(dir, "quests"))) {
+    const quest = validateFile(file, schemas.quest);
+    if (!quest) continue;
+    checkId(file, quest.id, ns, "quest");
+    if (quests.has(quest.id)) errors.push(`${file}: duplicate quest id ${quest.id}`);
+    quests.set(quest.id, { file, quest });
+  }
+}
+
+// Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
+for (const [id, { file, quest }] of quests) {
+  if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
+  if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
+  if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
+  if (quest.kind !== "introduce" && (quest.ability || quest.minAbility !== undefined)) errors.push(`${file}: only an introduction asks for an ability (${id})`);
 }
 
 // Court events: a relation with "the other" needs the event to name one.
@@ -300,7 +317,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${quests.size} quests)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

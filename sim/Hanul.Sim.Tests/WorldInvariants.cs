@@ -128,6 +128,18 @@ internal static class WorldInvariants
                 Assert.True(person.Follows < 0, $"{person.Name} follows someone without being a companion");
             }
 
+            if (person.TravelTo >= 0)
+            {
+                Assert.True(world.MayTravel(person), $"{person.Name} ({person.Post}) is on the way somewhere although they cannot ride alone");
+                Assert.True(person.TravelTo < world.RegionCount && person.TravelTo != person.Region, $"{person.Name} rides nowhere");
+                Assert.Contains(person.TravelTo, world.LinksOf(person.Region));
+                Assert.True(person.ArriveTick >= world.Tick, $"{person.Name} should have arrived by now");
+            }
+            else
+            {
+                Assert.Equal(-1, person.ArriveTick);
+            }
+
             if (person.Post is CharacterPost.Child)
             {
                 // Children of the road have no court; the rest belong to one that exists.
@@ -208,6 +220,26 @@ internal static class WorldInvariants
                 Assert.Equal(-1, mission.TargetArmy);
             }
 
+            bool quest = mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.Introduce;
+            Assert.True(quest == (mission.Quest is not null), $"mission {mission.Id} ({mission.Kind}) {(quest ? "comes from no quest" : "claims to be a quest")}");
+            Assert.True(quest == mission.Public, $"mission {mission.Id} ({mission.Kind}) is {(mission.Public ? "" : "not ")}open to the road");
+            Assert.True(mission.Needs >= 0 && (mission.Needs == 0 || mission.Kind == MissionKind.Escort), $"mission {mission.Id} ({mission.Kind}) asks for {mission.Needs} men");
+            if (mission.Kind == MissionKind.Introduce)
+            {
+                Assert.True(mission.TargetCharacter >= 0 && mission.TargetCharacter < people.Count, $"introduction {mission.Id} is after nobody");
+                Character sought = people[mission.TargetCharacter];
+                if (world.Tick % CampaignWorld.TicksPerDay == 0)
+                {
+                    // Judged once a day: between judgements the person may have died or been taken in.
+                    Assert.True(sought.IsAlive && sought.Post is CharacterPost.Drifter or CharacterPost.Companion && !world.IsHero(sought.Id),
+                        $"introduction {mission.Id} is after {sought.Name}, who is {(sought.IsAlive ? sought.Post.ToString() : "dead")}");
+                }
+            }
+            else
+            {
+                Assert.Equal(-1, mission.TargetCharacter);
+            }
+
             if (mission.State == MissionState.Open)
             {
                 Assert.Equal(-1, mission.Assignee);
@@ -218,7 +250,15 @@ internal static class WorldInvariants
             Assert.True(mission.Assignee >= 0 && mission.Assignee < people.Count, $"mission {mission.Id} is held by nobody");
             Character who = people[mission.Assignee];
             Assert.True(who.IsAlive, $"mission {mission.Id} is held by the late {who.Name}");
-            Assert.Equal(mission.Faction, world.ServiceOf(who));
+            if (mission.Public)
+            {
+                Assert.True(who.Post is not (CharacterPost.Child or CharacterPost.Companion), $"quest {mission.Id} is held by a {who.Post}");
+                Assert.NotEqual(mission.TargetCharacter, who.Id);
+            }
+            else
+            {
+                Assert.Equal(mission.Faction, world.ServiceOf(who));
+            }
             Assert.True(assigned.Add(who.Id), $"{who.Name} holds two errands");
             Assert.Same(mission, world.MissionOf(who.Id));
         }
