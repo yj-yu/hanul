@@ -721,5 +721,29 @@
    ]
   },
   "overrides_about": "Cells to skip on the two test sheets, which asked for a gate, a fence and a signpost where the later sheets ask for the palace, a shop and the barracks."
+ },
+ "bust_pieces": {
+  "about": "Per-culture painted busts (busts_<culture> -> client/assets/portraits/hf/busts_<culture>.png/.json): 64x80 head-to-waist pixel busts turned to the viewer's right, the frame of the procedural FaceArt busts, on a transparent ground so the client draws its own backdrop. Cells f0-f3 are women, m0-m3 men. The sheets come back facing the viewer's left, so the cut mirrors them; only the top 88% of each cut is kept so the head is larger; no added outline (the art has its own).",
+  "grid": [
+   4,
+   2
+  ],
+  "cells": [
+   "f0",
+   "f1",
+   "f2",
+   "f3",
+   "m0",
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "box": {
+   "w": 64,
+   "h": 80
+  },
+  "colours": 40,
+  "flip": true,
+  "top": "0.88"
  }
 }
