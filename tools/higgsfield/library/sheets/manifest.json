@@ -1,0 +1,15 @@
+{
+ "about": "Provenance of the generated sheets (library/sheets/src) and store key art (library/store/src). Model gpt_image_2_6, medium, 1k (store art 2k), 2026-11-29; prompts in the jobs below are recorded verbatim in round2 of the thread and summarised here.",
+ "jobs": {
+  "manor_1": "339a714e-81b7-4846-a26e-b0ce36b729ec",
+  "manor_2": "26c7f62b-538f-4093-9e5f-4f17bcba397b",
+  "manor_3": "5c4bd2c5-aec7-44a6-b256-a7f436597f7d",
+  "manor_fort": "dd3dd391-74d4-4932-b0ac-26cfa4ff1485",
+  "explore_1": "fd8c12b6-7ee9-45d1-8535-47d4e6dcbef4",
+  "explore_2": "b1a3cb2e-0a5d-4e3c-82a8-629e96408a94",
+  "items_1": "b0e80bd6-f9aa-4c4c-b64b-6257a164c172",
+  "items_2": "d786f1ce-3353-4e07-b0db-19d2284cd494",
+  "capsule_wide": "100e4c53-8011-46da-bd04-98abf73439a9",
+  "capsule_tall": "2ed85908-e181-4c83-ad26-29fe6f0db134"
+ }
+}

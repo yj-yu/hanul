@@ -1,0 +1,267 @@
+{
+ "requests": [
+  {
+   "index": 0,
+   "name": "manor_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "4:3",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 12 separate game buildings arranged in a strict grid of 4 columns and 3 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. Row 1 left to right: a fenced rectangular grain field with golden wheat rows; a small orchard of three fruit trees behind a low fence; a fenced pasture with two sheep and a cow; a woodcutter's hut with stacked logs and an axe in a stump. Row 2 left to right: an open market of three striped stalls with goods; a larger temple with a two-tier tiled roof and incense; a small stone well with a little roof; an open stockpile of crates, sacks and timber. Row 3 left to right: a fishing hut on a little pier with nets; a small stone quarry with cut blocks and a crane; a mine entrance in a rock face with a cart and rails; a small herb and flower garden with a path. Every building is seen from the same 3/4 top-down front view (front facade visible, roof seen from slightly above), same scale and same light from the upper left. Cute modern indie pixel art for a cosy fantasy village of an invented Eastern-fusion world: chunky readable pixel clusters, clean dark outlines, rich warm hue-shifted palette, crisp edges, no text, no labels, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 1,
+   "name": "manor_3",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "3:2",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 6 separate game buildings arranged in a strict grid of 3 columns and 2 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. Row 1 left to right: a smelter with a tall clay furnace; a spear maker's shop with spears on racks; a bowyer's shop with bows hanging. Row 2 left to right: an armourer's shop with armour on stands; a small school with a scholar's tiled roof and a bell; a herbalist's shop with drying herbs and jars. Every building is seen from the same 3/4 top-down front view (front facade visible, roof seen from slightly above), same scale and same light from the upper left. Cute modern indie pixel art for a cosy fantasy village of an invented Eastern-fusion world: chunky readable pixel clusters, clean dark outlines, rich warm hue-shifted palette, crisp edges, no text, no labels, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 2,
+   "name": "manor_fort",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "21:9",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 6 separate wall and gate pieces arranged in a strict grid of 6 columns and 1 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. Row 1 left to right: a straight wooden palisade wall segment of pointed logs, front view, flat sides that tile edge to edge; a straight grey stone wall segment with crenellations, front view, flat sides that tile edge to edge; a wooden gate in a palisade with a small roof; a stone gatehouse with an arched wooden door; a tall narrow wooden watchtower; a tall narrow stone tower with a tiled cap. Every building is seen from the same 3/4 top-down front view (front facade visible, roof seen from slightly above), same scale and same light from the upper left. Cute modern indie pixel art for a cosy fantasy village of an invented Eastern-fusion world: chunky readable pixel clusters, clean dark outlines, rich warm hue-shifted palette, crisp edges, no text, no labels, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 3,
+   "name": "explore_1",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "4:3",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 12 separate map landmarks arranged in a strict grid of 4 columns and 3 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Row 1 left to right: crumbling stone ruins of a small temple; a big ruined palace with broken columns and vines; a small wayside shrine with a lantern; a dark cave mouth in a rocky hillside. Row 2 left to right: a monster lair: a bone-strewn cave with glowing eyes; a tiny village of three huts; a tall ancient wonder: a glowing stone obelisk-tower; a floating crystal shard of the broken heaven-pillar glowing blue. Row 3 left to right: an old burial mound with a stone door; a glowing spring pool among rocks; a relic on a stone pedestal glowing gold; a small carved milestone. Every piece is seen from the same 3/4 top-down view, same scale and same light from the upper left. Modern indie pixel art for an exploration map of an invented fantasy world, realistic natural materials with charming readable shapes: chunky pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 4,
+   "name": "explore_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "3:2",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 6 separate map landmarks arranged in a strict grid of 3 columns and 2 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Row 1 left to right: a small campfire with logs; a short wooden bridge; a small wooden boat. Row 2 left to right: a stone cairn; a short stretch of town wall with a small gate; a wooden crossroads signpost. Every piece is seen from the same 3/4 top-down view, same scale and same light from the upper left. Modern indie pixel art for an exploration map of an invented fantasy world, realistic natural materials with charming readable shapes: chunky pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 5,
+   "name": "items_1",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate RPG item icons arranged in a strict grid of 5 columns and 4 rows, one item centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a bronze armillary sphere of star rings; a coat made of a whole brown bear hide; a blackened heavy iron breastplate; bronze lamellar armour laced with red silk cord; a chain mail shirt. Row 2 left to right: a curved sabre with cloud patterns on the blade; a pole glaive with a crescent blade; a white camel head with a tasselled bridle; a black warhorse head with a green barding plume; a straight longsword rimed with frost. Row 3 left to right: a recurve horn bow with hawk feathers; a plain straight iron sword; a half-moon blade with an ivory hilt; a green jade belt token on a red cord; a brown oiled leather coat. Row 4 left to right: a golden lotus crown; a square jade seal with a dragon-like beast knob; a double-bitted axe; a crown carved of dark oak with leaves; a teardrop blue gem. Every icon is a single object seen from a slight angle, filling most of its cell, same scale and light from the upper left. Cute modern indie RPG pixel art inventory icons: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, small highlight glints, crisp edges, no text, no labels, no frames, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 6,
+   "name": "items_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate RPG item icons arranged in a strict grid of 5 columns and 4 rows, one item centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a small shaggy pony head; a folded war robe of seven-coloured silk; a spear tipped with a glowing blue dragon tooth; a round bronze mirror with wave patterns; armour of nacre shell scales. Row 2 left to right: a saddle of grey wolf fur with blue wind ribbons; an aurochs horn trumpet with a spirit charm; a brass compass with a star dial; a long steel spear; a swift chestnut horse head with a flowing mane. Row 3 left to right: a round jewel with swirling river colours; an armoured war elephant head with a howdah; a bound old book of war with a ribbon; a katana-like longsword with a wavy temper line; a silver sword with a snowy mountain on the guard. Row 4 left to right: a huge two-handed ice-blue greatsword; a war standard topped with a wolf head; a small pile of gold coins; a silver ingot; a tied sack of grain. Every icon is a single object seen from a slight angle, filling most of its cell, same scale and light from the upper left. Cute modern indie RPG pixel art inventory icons: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, small highlight glints, crisp edges, no text, no labels, no frames, no watermark.",
+    "background": "transparent"
+   }
+  },
+  {
+   "index": 7,
+   "name": "prologue_1",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "16:9",
+    "use_unlim": false,
+    "prompt": "Nine falling stars streak across a night sky over a vast dark continent; where they strike, glowing blue vein-lines of magic spread under the earth like roots of light. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border."
+   }
+  },
+  {
+   "index": 8,
+   "name": "prologue_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "16:9",
+    "use_unlim": false,
+    "prompt": "A colossal ancient pillar of jade and gold that binds the sky shatters into seven glowing fragments under a black moon, the pieces flying across the world as tiny people look up in awe. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border."
+   }
+  },
+  {
+   "index": 9,
+   "name": "prologue_3",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "16:9",
+    "use_unlim": false,
+    "prompt": "Twenty-four years later: seven rival rulers of different fantasy cultures stand on cliffs around a stormy valley, each holding a glowing fragment, banners of many colours, armies gathering below. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border."
+   }
+  },
+  {
+   "index": 10,
+   "name": "capsule_wide",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "2k",
+    "aspect_ratio": "16:9",
+    "use_unlim": false,
+    "prompt": "Cute modern indie pixel art key art for a fantasy strategy game of an invented fusion world: a little hero general with a glowing sword on a rocky outcrop, a fox-spirit, a stone-folk dwarf, a sea-folk girl and a furred giant as companions, armies with colourful banners below, a shattered glowing heaven-pillar floating in a sunset sky, a far city mixing tiered roofs and domes, rich hue-shifted palette, cinematic warm and cool light, crisp pixel clusters, leave calm open sky in the upper left third for a game logo, no text, no logo, no watermark."
+   }
+  },
+  {
+   "index": 11,
+   "name": "capsule_tall",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "2k",
+    "aspect_ratio": "2:3",
+    "use_unlim": false,
+    "prompt": "Cute modern indie pixel art key art for a fantasy strategy game of an invented fusion world: a little hero general with a glowing sword on a rocky outcrop, a fox-spirit, a stone-folk dwarf, a sea-folk girl and a furred giant as companions, armies with colourful banners below, a shattered glowing heaven-pillar floating in a sunset sky, a far city mixing tiered roofs and domes, rich hue-shifted palette, cinematic warm and cool light, crisp pixel clusters, vertical composition, leave calm open sky in the top quarter for a game logo, no text, no logo, no watermark."
+   }
+  }
+ ],
+ "sheets": {
+  "manor_1": [
+   "hall",
+   "house",
+   "tile_house",
+   "granary",
+   "mill",
+   "bakery",
+   "brewery",
+   "tavern",
+   "barracks",
+   "armoury",
+   "smithy",
+   "shrine"
+  ],
+  "manor_2": [
+   "grain_farm",
+   "orchard",
+   "pasture",
+   "woodcutter",
+   "market",
+   "temple",
+   "well",
+   "stockpile",
+   "fishery",
+   "quarry",
+   "mine",
+   "garden"
+  ],
+  "manor_3": [
+   "smelter",
+   "spear_shop",
+   "bowyer",
+   "armourer",
+   "school",
+   "herbalist"
+  ],
+  "manor_fort": [
+   "palisade",
+   "stone_wall",
+   "gate",
+   "stone_gate",
+   "tower",
+   "stone_tower"
+  ],
+  "explore_1": [
+   "ruin",
+   "great_ruin",
+   "shrine",
+   "cave",
+   "lair",
+   "village",
+   "wonder",
+   "shard",
+   "tomb",
+   "spring",
+   "relic",
+   "milestone"
+  ],
+  "explore_2": [
+   "campfire",
+   "bridge",
+   "boat",
+   "cairn",
+   "town_wall",
+   "signpost"
+  ],
+  "items_1": [
+   "astronomer_sphere",
+   "bear_hide_coat",
+   "black_iron_plate",
+   "bronze_lamellar",
+   "chain_mail",
+   "cloud_dao",
+   "crescent_glaive",
+   "desert_wind_camel",
+   "forest_shadow_warhorse",
+   "frost_blade",
+   "hawk_feather_bow",
+   "iron_sword",
+   "ivory_blade",
+   "jade_token",
+   "leather_coat",
+   "lotus_crown",
+   "mandate_seal",
+   "mountain_echo_axe",
+   "oak_crown",
+   "oasis_tear"
+  ],
+  "items_2": [
+   "pony",
+   "rainbow_silk_robe",
+   "sea_dragon_fang",
+   "sea_mirror",
+   "shell_scale",
+   "sky_wolf_saddle",
+   "spirit_horn",
+   "star_road_compass",
+   "steel_spear",
+   "thousand_li_steed",
+   "thousand_rivers_jewel",
+   "war_elephant",
+   "war_manual",
+   "wave_edge_sword",
+   "white_peak_sword",
+   "winter_king_greatsword",
+   "wolf_head_standard",
+   "gold_coins",
+   "silver_ingot",
+   "grain_sack"
+  ]
+ }
+}
