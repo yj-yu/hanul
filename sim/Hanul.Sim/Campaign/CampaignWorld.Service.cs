@@ -581,13 +581,14 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void CompleteMission(Mission mission, Character person)
+    internal void CompleteMission(Mission mission, Character person)
     {
         int f = mission.Faction;
         int pay = Math.Min(mission.RewardSilver, _factions[f].Silver);
         _factions[f].Silver -= pay;
         person.Silver += pay;
         person.Fame += mission.RewardFame;
+        GrantQuestPrize(mission, person);
         if (person.Faction == f)
         {
             person.Loyalty = Math.Min(Character.MaxLoyalty, person.Loyalty + 3);

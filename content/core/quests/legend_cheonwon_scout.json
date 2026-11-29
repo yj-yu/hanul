@@ -1,0 +1,24 @@
+{
+  "id": "core:quest/legend_cheonwon_scout",
+  "names": {
+    "ko": "전설 원정: 무너진 옛 천문대 정찰",
+    "en": "Legend: scouting the fallen old observatory"
+  },
+  "text": {
+    "ko": "{court}의 옛 기록에 천문관의 혼천의가 무너진 옛 천문대에 잠들어 있다고 적혀 있습니다. 먼저 {region}까지 가서 길을 살펴야 합니다.",
+    "en": "{court}'s old records say the Astronomer's Armillary lies in the fallen old observatory. First someone must ride to {region} and look over the way."
+  },
+  "kind": "courier",
+  "culture": "core:culture/cheonwon",
+  "weight": 2,
+  "days": 14,
+  "rewardSilver": 30,
+  "rewardFame": 4,
+  "merit": 6,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_cheonwon_clear",
+      "odds": 100
+    }
+  ]
+}

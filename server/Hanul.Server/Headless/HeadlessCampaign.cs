@@ -339,6 +339,9 @@ public static class HeadlessCampaign
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
+            CampaignEventKind.LegendWon => e.Value >= 0
+                ? $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest and is given {ItemName(world, e.Value)}"
+                : $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest; the prize is already in other hands, so {e.Amount} silver instead",
             CampaignEventKind.NemesisGone => $"{PersonName(world, e.CharacterA)}'s nemesis {PersonName(world, e.CharacterB)} is dead; the feud is over",
             CampaignEventKind.CalmBroken => string.Create(CultureInfo.InvariantCulture, $"the long calm of {FactionName(world, e.Faction)} breaks: {e.Amount} outlaws rise in {where} (tension {e.Value})"),
             CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",

@@ -1,0 +1,75 @@
+{
+  "id": "core:event/veterans_reunion",
+  "names": {
+    "ko": "옛 부하들의 모임",
+    "en": "A reunion of old soldiers"
+  },
+  "text": {
+    "ko": "함께 싸웠던 옛 부하들이 {subject}에게 찾아와 술자리를 청합니다.",
+    "en": "Soldiers who once served under {subject} come calling and ask for a night of drinking."
+  },
+  "subject": "courtier",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "크게 한턱낸다",
+        "en": "Stand them all a feast"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -14
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 2,
+        "kind": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "한 잔만 하고 돌려보낸다",
+        "en": "One cup, then send them home"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "바쁘다며 만나지 않는다",
+        "en": "Too busy to see them"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        },
+        {
+          "kind": "fame",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "ambitious": 2,
+        "stubborn": 1
+      }
+    }
+  ]
+}
