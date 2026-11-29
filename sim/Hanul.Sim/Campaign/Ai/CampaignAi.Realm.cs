@@ -50,6 +50,7 @@ public sealed partial class CampaignAi
 
         Edicts(world, commands, order, silver, war);
         silver -= Levy(world, commands, silver, war);
+        silver -= Hurry(world, commands, silver);
         Works(world, commands, silver, war);
     }
 
@@ -275,6 +276,42 @@ public sealed partial class CampaignAi
         }
 
         commands.Add(new RaiseArmyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = best });
+        return price;
+    }
+
+    /// <summary>A rich court pays to finish one work a day, its great work first and then the work with most days left, keeping a rich court's purse behind.</summary>
+    private int Hurry(CampaignWorld world, List<SimCommand> commands, int silver)
+    {
+        if (silver <= RichCourt)
+        {
+            return 0;
+        }
+
+        int best = -1;
+        int bestKey = 0;
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (!world.CanHurry(Faction, r) || world.HurryPrice(r) > silver - RichCourt)
+            {
+                continue;
+            }
+
+            RegionRealm realm = world.RealmOf(r);
+            int key = (world.BuildingList[realm.Project].Wonder ? 1000 : 0) + realm.ProjectDays;
+            if (key > bestKey)
+            {
+                best = r;
+                bestKey = key;
+            }
+        }
+
+        if (best < 0)
+        {
+            return 0;
+        }
+
+        int price = world.HurryPrice(best);
+        commands.Add(new HurryBuildCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = best });
         return price;
     }
 

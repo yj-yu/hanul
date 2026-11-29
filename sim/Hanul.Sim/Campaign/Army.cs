@@ -535,6 +535,9 @@ public enum CampaignEventKind
 
     /// <summary>The faction pardoned the outlaw chief CharacterA before its ruler CharacterB for Amount silver; the band ArmyA is the court's now.</summary>
     Pardoned,
+
+    /// <summary>The court paid Amount silver to finish the building Value in the region by the next day.</summary>
+    BuildingHurried,
 }
 
 /// <summary>Why a band's contract ended.</summary>

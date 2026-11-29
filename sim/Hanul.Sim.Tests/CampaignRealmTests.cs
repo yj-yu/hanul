@@ -79,6 +79,34 @@ public sealed class CampaignRealmTests
     }
 
     [Fact]
+    public void SilverHurriesAWorkToItsEndByTheNextDay()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        world.Factions[0].Silver = 5000;
+        int b = world.BuildingIndexOf(Market);
+        Assert.Equal(-1, world.HurryPrice(seat));
+        simulation.Submit(new BuildCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = seat, Building = Market });
+        simulation.Step();
+
+        int price = world.HurryPrice(seat);
+        Assert.True(price >= (world.RealmOf(seat).ProjectDays - 1) * CampaignWorld.HurryDayMinimum, "hurrying should cost every day it saves");
+        Assert.False(world.CanHurry(1, seat), "only the holder hurries its own works");
+        int silver = world.Factions[0].Silver;
+        simulation.Submit(new HurryBuildCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, Region = seat });
+        simulation.Step();
+        Assert.Equal(silver - price, world.Factions[0].Silver);
+        Assert.Equal(1, world.RealmOf(seat).ProjectDays);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.BuildingHurried && e.Amount == price);
+        Assert.Equal(-1, world.HurryPrice(seat));
+
+        Days(simulation, 1);
+        Assert.Contains(b, world.RealmOf(seat).Buildings);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AnUpgradeNeedsItsDoctrineAndReplacesWhatStood()
     {
         Simulation<CampaignWorld> simulation = Border();

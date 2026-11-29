@@ -12,6 +12,9 @@ public sealed partial class CampaignRun
     public void CancelBuild(int region) =>
         _simulation.Submit(new CancelBuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
 
+    public void HurryBuild(int region) =>
+        _simulation.Submit(new HurryBuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region });
+
     public void Research(ContentId doctrine) =>
         _simulation.Submit(new ResearchCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Doctrine = doctrine });
 
@@ -69,7 +72,7 @@ public sealed partial class CampaignRun
         bool mine = e.Faction == ViewFaction;
         return e.Kind switch
         {
-            CampaignEventKind.BuildingStarted or CampaignEventKind.TaxChanged or CampaignEventKind.AffairRaised or CampaignEventKind.EdictEnacted
+            CampaignEventKind.BuildingStarted or CampaignEventKind.BuildingHurried or CampaignEventKind.TaxChanged or CampaignEventKind.AffairRaised or CampaignEventKind.EdictEnacted
                 or CampaignEventKind.EdictRevoked or CampaignEventKind.EdictLapsed or CampaignEventKind.RegionDeveloped => !mine,
             CampaignEventKind.BuildingCompleted => !mine && !World.BuildingList[e.Value].Wonder,
             CampaignEventKind.DoctrineLearned => !mine && !World.DoctrineList[e.Value].Apex,
@@ -88,6 +91,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.BuildingCompleted => World.BuildingList[e.Value].Wonder
                 ? $"{when} ★ {PeopleText.Subject(court)} {where}에 대업 {PeopleText.Object(World.BuildingList[e.Value].Names.Ko)} 완성했다"
                 : $"{when} {where}에 {PeopleText.Subject(World.BuildingList[e.Value].Names.Ko)} 들어섰다",
+            CampaignEventKind.BuildingHurried => $"{when} 은 {e.Amount}을 들여 {where}의 {PeopleText.Object(World.BuildingList[e.Value].Names.Ko)} 서둘러 마치게 했다",
             CampaignEventKind.RegionDeveloped => $"{when} {where}의 개발도가 {e.Value}에 이르렀다",
             CampaignEventKind.DoctrineLearned => $"{when} {PeopleText.Subject(court)} 교리 {PeopleText.Object(World.DoctrineList[e.Value].Names.Ko)} 세웠다",
             CampaignEventKind.EdictEnacted => $"{when} {PeopleText.Subject(court)} {PeopleText.Object(World.EdictList[e.Value].Names.Ko)} 반포했다",

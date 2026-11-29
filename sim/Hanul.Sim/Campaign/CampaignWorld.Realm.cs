@@ -21,6 +21,9 @@ public sealed partial class CampaignWorld
     /// <summary>Order at or under which a region may go over to the court of its own culture.</summary>
     public const int DefectOrder = 5;
 
+    /// <summary>The least silver a day of hurried work costs.</summary>
+    public const int HurryDayMinimum = 10;
+
     /// <summary>Affairs a court can have waiting at once.</summary>
     public const int MaxPendingAffairs = 2;
 
@@ -782,6 +785,49 @@ public sealed partial class CampaignWorld
         realm.Project = -1;
         realm.ProjectDays = 0;
         realm.ProjectPaid = 0;
+    }
+
+    /// <summary>Silver a day of work costs to hurry in the region: twice the work's daily share of its price, at least 10, and thrice that for a great work; -1 when nothing can be hurried.</summary>
+    public int HurryPrice(int region)
+    {
+        if (region < 0 || region >= _regions.Length)
+        {
+            return -1;
+        }
+
+        RegionRealm realm = _regionRealm[region];
+        if (realm.Project < 0 || realm.ProjectDays <= 1)
+        {
+            return -1;
+        }
+
+        BuildingDef def = _buildingDefs[realm.Project];
+        int perDay = Math.Max(HurryDayMinimum, realm.ProjectPaid * 2 / Math.Max(1, def.Days));
+        return (realm.ProjectDays - 1) * perDay * (def.Wonder ? 3 : 1);
+    }
+
+    /// <summary>Whether the court can pay to have the region's work done by tomorrow.</summary>
+    public bool CanHurry(int faction, int region)
+    {
+        int price = HurryPrice(region);
+        return ValidFaction(faction) && price > 0 && _regions[region].Owner == faction && _regions[region].CapturingFaction < 0
+            && _factions[faction].Silver >= price;
+    }
+
+    private void HurryBuild(HurryBuildCommand command)
+    {
+        int f = command.PlayerId;
+        if (!CanHurry(f, command.Region))
+        {
+            return;
+        }
+
+        int price = HurryPrice(command.Region);
+        RegionRealm realm = _regionRealm[command.Region];
+        _factions[f].Silver -= price;
+        realm.ProjectPaid += price;
+        realm.ProjectDays = 1;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BuildingHurried, command.Region, -1, -1, f, Value: realm.Project, Amount: price));
     }
 
     private void Research(ResearchCommand command)

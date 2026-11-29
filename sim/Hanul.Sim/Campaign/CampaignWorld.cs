@@ -963,6 +963,9 @@ public sealed partial class CampaignWorld : SimWorld
             case CancelBuildCommand cancel:
                 CancelBuild(cancel);
                 break;
+            case HurryBuildCommand hurry:
+                HurryBuild(hurry);
+                break;
             case ResearchCommand research:
                 Research(research);
                 break;

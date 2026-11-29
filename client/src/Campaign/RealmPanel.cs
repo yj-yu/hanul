@@ -292,6 +292,22 @@ public partial class RealmPanel : Panel
 
     private bool WorksKey(InputEventKey key, CampaignWorld world, int f)
     {
+        if (key.Keycode is Key.H && _region >= 0 && world.RealmOf(_region).Project >= 0)
+        {
+            int price = world.HurryPrice(_region);
+            if (world.CanHurry(f, _region))
+            {
+                _run!.HurryBuild(_region);
+                Notice($"은 {price}을 들여 공사를 서두른다 · 내일 끝난다");
+            }
+            else
+            {
+                Notice(price > 0 ? $"서두르려면 은 {price}이 든다" : "더 서두를 수 없다");
+            }
+
+            return true;
+        }
+
         if (key.Keycode is Key.X && _region >= 0 && world.RealmOf(_region).Project >= 0)
         {
             _run!.CancelBuild(_region);
@@ -501,7 +517,7 @@ public partial class RealmPanel : Panel
         _footer!.Text = _page switch
         {
             Page.Lands => "↑↓ 고르기 · Enter 그 고을 건설로 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기",
-            Page.Works => "↑↓ 고르기 · Enter 짓기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽",
+            Page.Works => "↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽",
             Page.Doctrines => "Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽",
             Page.Edicts => "Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽",
             Page.Affairs => "↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽",

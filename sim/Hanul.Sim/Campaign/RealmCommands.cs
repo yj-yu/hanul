@@ -25,6 +25,12 @@ public sealed record CancelBuildCommand : SimCommand
     public required int Region { get; init; }
 }
 
+/// <summary>Pay to finish the work in a region by tomorrow: the days left cost silver, a great work thrice as dear.</summary>
+public sealed record HurryBuildCommand : SimCommand
+{
+    public required int Region { get; init; }
+}
+
 /// <summary>Set the doctrine the court's learning goes to; points already gathered carry over.</summary>
 public sealed record ResearchCommand : SimCommand
 {
