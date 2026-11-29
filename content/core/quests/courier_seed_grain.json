@@ -1,0 +1,17 @@
+{
+  "id": "core:quest/courier_seed_grain",
+  "names": {
+    "ko": "씨앗 곡식 전달",
+    "en": "Seed grain for the spring"
+  },
+  "text": {
+    "ko": "{court}의 곳간에서 내준 씨앗 곡식을 {region}의 농민들에게 봄이 오기 전에 전해야 합니다.",
+    "en": "{court}'s granary releases seed grain that must reach the farmers of {region} before spring."
+  },
+  "kind": "courier",
+  "weight": 7,
+  "days": 12,
+  "rewardSilver": 25,
+  "rewardFame": 2,
+  "merit": 4
+}

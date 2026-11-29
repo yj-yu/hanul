@@ -34,6 +34,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, Folk> _peoples = new();
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
+    private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -139,6 +140,11 @@ public sealed partial class ContentDatabase
     public IEnumerable<ItemDef> Items => _items.Values;
 
     public IEnumerable<ItemSetDef> ItemSets => _itemSets.Values;
+
+    /// <summary>Backgrounds of the road, in id order.</summary>
+    public IEnumerable<BackgroundDef> Backgrounds => _backgrounds.Values;
+
+    public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -355,6 +361,23 @@ public sealed partial class ContentDatabase
                     if (!db._items.TryAdd(item.Id, item))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate item id {item.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "backgrounds":
+                {
+                    BackgroundDef background = Parse<BackgroundDef>(file);
+                    CheckId(file, background.Id, pack.Namespace, "background", fileName);
+                    if (background.Growth is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"background grows unknown ability {background.Growth}.");
+                    }
+
+                    if (!db._backgrounds.TryAdd(background.Id, background))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate background id {background.Id}.");
                     }
 
                     break;

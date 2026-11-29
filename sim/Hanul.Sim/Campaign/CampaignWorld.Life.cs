@@ -632,7 +632,7 @@ public sealed partial class CampaignWorld
         person.Region = where;
         person.Army = -1;
         person.Governs = -1;
-        person.Loyalty = CompanionStartingLoyalty;
+        JoinWithBackground(person);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionJoined, where, -1, -1, hero.Faction, person.Id, hero.Id));
         Record(person, DeedKind.JoinedCompany, hero.Id);
         Record(hero, DeedKind.TookCompanion, person.Id);

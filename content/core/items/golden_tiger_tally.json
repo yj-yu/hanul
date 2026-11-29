@@ -1,0 +1,19 @@
+{
+  "id": "core:item/golden_tiger_tally",
+  "names": {
+    "ko": "금호부(金虎符)",
+    "en": "Golden Tiger Tally"
+  },
+  "description": {
+    "ko": "금군 장수에게 내리는 호랑이 모양 병부. 내보이면 군졸들이 길을 연다.",
+    "en": "A tiger-shaped command tally given to guard captains; show it and soldiers make way."
+  },
+  "slot": "trinket",
+  "tier": 3,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "command": 2
+  },
+  "value": 320,
+  "set": "core:itemset/imperial_guard_gear"
+}

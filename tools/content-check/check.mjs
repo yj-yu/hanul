@@ -21,6 +21,7 @@ const schemas = {
   people: readJson(path.join(schemaDir, "people.schema.json")),
   item: readJson(path.join(schemaDir, "item.schema.json")),
   itemset: readJson(path.join(schemaDir, "item_set.schema.json")),
+  background: readJson(path.join(schemaDir, "background.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -47,6 +48,7 @@ const calendars = new Map();
 const peoples = new Map();
 const items = new Map();
 const itemSets = new Map();
+const backgrounds = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
@@ -142,6 +144,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, item.id, ns, "item");
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
+  }
+  for (const file of listJson(path.join(dir, "backgrounds"))) {
+    const background = validateFile(file, schemas.background);
+    if (!background) continue;
+    checkId(file, background.id, ns, "background");
+    if (backgrounds.has(background.id)) errors.push(`${file}: duplicate background id ${background.id}`);
+    backgrounds.set(background.id, { file, background });
   }
   for (const file of listJson(path.join(dir, "itemsets"))) {
     const set = validateFile(file, schemas.itemset);
@@ -463,7 +472,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

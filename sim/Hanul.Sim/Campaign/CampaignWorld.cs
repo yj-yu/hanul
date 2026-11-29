@@ -593,6 +593,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteChainHash(hasher);
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
+        WriteBackgroundHash(hasher);
         WriteDailyHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
@@ -684,6 +685,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChains(writer);
         SaveLife(writer);
         SaveNemesis(writer);
+        SaveBackgrounds(writer);
         SaveDaily(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
@@ -786,6 +788,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChains(reader);
         LoadLife(reader);
         LoadNemesis(reader);
+        LoadBackgrounds(reader);
         LoadDaily(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();

@@ -13,6 +13,13 @@
       "count": 2,
       "attackPercent": 5,
       "defense": 1
+    },
+    {
+      "count": 3,
+      "speedPercent": 10,
+      "abilities": {
+        "charm": 1
+      }
     }
   ]
 }
