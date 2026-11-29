@@ -59,8 +59,12 @@ public static class HeadlessBattle
         int fled = 0;
         int flank = 0;
         int rear = 0;
+        int encircled = 0;
+        int disordered = 0;
         foreach (Squad squad in simulation.World.Squads)
         {
+            encircled += squad.TimesEncircled;
+            disordered += squad.DisorderedHits;
             rallies += squad.Rallies;
             fled += squad.Fled;
             flank += squad.FlankHits;
@@ -85,7 +89,10 @@ public static class HeadlessBattle
             fled,
             flank,
             rear,
-            duels);
+            duels,
+            encircled,
+            disordered,
+            simulation.World.Fires.Burnt.Count + simulation.World.Fires.Burning.Count);
     }
 
     /// <summary>One line per squad and general: enough to see why a side collapses without a renderer.</summary>
@@ -141,4 +148,4 @@ public static class HeadlessBattle
     }
 }
 
-public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0, int Duels = 0);
+public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0, int Duels = 0, int Encircled = 0, int DisorderedHits = 0, int Burned = 0);
