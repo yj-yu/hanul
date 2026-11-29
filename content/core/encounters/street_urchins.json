@@ -1,0 +1,66 @@
+{
+  "id": "core:encounter/street_urchins",
+  "names": {
+    "ko": "골목 아이들",
+    "en": "Children of the lanes"
+  },
+  "venues": [
+    "alley",
+    "market"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "꾀죄죄한 아이들이 {hero}를 졸졸 따라온다. \"나리, 심부름 시켜 주세요. 뭐든 다 알아 와요!\"",
+        "en": "Grubby children trail after {hero}. \"Sir, give us an errand! We can find out anything!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "소문을 알아 오게 한다",
+            "en": "Send them for news"
+          },
+          "cost": 3,
+          "effects": [
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "해가 지기 전에 아이들이 소식을 물어 왔다.",
+            "en": "Before dusk they're back with news."
+          }
+        },
+        {
+          "names": {
+            "ko": "엿을 사 준다",
+            "en": "Buy them taffy"
+          },
+          "cost": 2,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "아이들이 엿가락을 물고 노래를 부르며 흩어진다.",
+            "en": "They scatter, singing, taffy in their teeth."
+          }
+        },
+        {
+          "names": {
+            "ko": "쫓아 버린다",
+            "en": "Shoo them off"
+          }
+        }
+      ]
+    }
+  ]
+}

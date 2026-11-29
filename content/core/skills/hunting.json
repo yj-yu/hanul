@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/hunting",
+  "names": {
+    "ko": "사냥",
+    "en": "Hunting"
+  },
+  "text": {
+    "ko": "활과 덫, 짐승의 길. 들과 산에서 먹고산다.",
+    "en": "Bow, snare and the ways of beasts; a living from field and mountain."
+  },
+  "ability": "valour"
+}

@@ -1,0 +1,40 @@
+{
+  "id": "core:activity/write_poem",
+  "names": {
+    "ko": "시 짓기",
+    "en": "Compose verse"
+  },
+  "text": {
+    "ko": "시회에 나가 운을 맞춰 시를 짓는다.",
+    "en": "Join a poetry gathering and compose to the rhyme."
+  },
+  "venue": "school",
+  "hours": 4,
+  "check": {
+    "difficulty": 50,
+    "ability": "wisdom",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "좌중이 무릎을 친다.",
+    "en": "The gathering slaps its knees in delight."
+  },
+  "failureText": {
+    "ko": "운이 맞지 않았다.",
+    "en": "The rhymes would not come."
+  },
+  "practice": 2
+}

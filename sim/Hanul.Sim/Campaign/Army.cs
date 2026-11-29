@@ -573,6 +573,18 @@ public enum CampaignEventKind
 
     /// <summary>The lone rider CharacterA arrived at the region.</summary>
     Arrived,
+
+    /// <summary>The watch of Faction caught CharacterA at the region: Amount silver fined, Value days in the lockup.</summary>
+    Arrested,
+
+    /// <summary>CharacterA founded a venture (Value its id) at the region.</summary>
+    VentureFounded,
+
+    /// <summary>The venture Value of CharacterA closed at the region: its owner died with no heir to take it, or sold it.</summary>
+    VentureClosed,
+
+    /// <summary>An encounter (Value an index into the encounter list) opened for CharacterA at the region, CharacterB playing the other part.</summary>
+    EncounterOpened,
 }
 
 /// <summary>Why a band's contract ended.</summary>

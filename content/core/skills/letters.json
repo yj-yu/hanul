@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/letters",
+  "names": {
+    "ko": "학문",
+    "en": "Letters"
+  },
+  "text": {
+    "ko": "글과 경전. 필사와 훈장 노릇, 과거 시험의 바탕이다.",
+    "en": "Script and classics; copying, tutoring and the examinations rest on it."
+  },
+  "ability": "wisdom"
+}

@@ -1,0 +1,175 @@
+{
+  "id": "core:encounter/mysterious_stranger",
+  "names": {
+    "ko": "삿갓 쓴 나그네",
+    "en": "The stranger in the bamboo hat"
+  },
+  "venues": [
+    "tavern",
+    "road"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "구석에 삿갓을 깊이 눌러쓴 나그네가 앉아 있다. {hero}를 보더니 손짓한다. \"자네, 길 떠난 지 오래된 얼굴이군.\"",
+        "en": "A traveller sits in the corner, bamboo hat pulled low. He beckons {hero}. \"You have the face of someone long on the road.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "마주 앉는다",
+            "en": "Sit across from him"
+          },
+          "next": "talk"
+        },
+        {
+          "names": {
+            "ko": "술을 한 병 시켜 드린다",
+            "en": "Order him a jug"
+          },
+          "cost": 4,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "next": "talk2"
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "talk",
+      "text": {
+        "ko": "\"세상은 넓고 길은 많지. 자네는 무엇을 찾나?\"",
+        "en": "\"The world is wide and its roads are many. What are you looking for?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "이름을 떨치고 싶소",
+            "en": "A name for myself"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "\"그렇다면 북쪽 산채의 도적을 치게. 방이 붙었더군.\"",
+            "en": "\"Then hunt the bandits in the northern hills. There's a notice up.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "재물이오",
+            "en": "Riches"
+          },
+          "effects": [
+            {
+              "kind": "cache"
+            }
+          ],
+          "text": {
+            "ko": "나그네가 탁자에 지도를 그려 준다. \"내가 묻어 둔 것이네. 이젠 쓸 일이 없어.\"",
+            "en": "He sketches a map on the table. \"Something I buried. I've no use for it now.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "깨달음이오",
+            "en": "Understanding"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "둘은 밤새 이야기를 나눴다. 새벽에 나그네는 사라지고 없었다.",
+            "en": "You talk all night. At dawn he is gone."
+          }
+        }
+      ]
+    },
+    {
+      "id": "talk2",
+      "text": {
+        "ko": "나그네가 잔을 비우고 삿갓을 살짝 든다. 얼굴에 깊은 칼자국이 있다. \"후하구먼. 보답을 하지.\"",
+        "en": "He drains the cup and tips back his hat; a deep sword scar crosses his face. \"Generous. Let me repay you.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "검술을 청한다",
+            "en": "Ask for a lesson in the sword"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "valour"
+            },
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "젓가락 하나로 시범을 보이는데, 눈이 따라가지 못한다. 그래도 한 수를 얻었다.",
+            "en": "He demonstrates with a chopstick, too fast to follow. Still, you take something away."
+          },
+          "failEffects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "failText": {
+            "ko": "하나도 알아보지 못했지만 무언가는 남았다.",
+            "en": "You understood none of it, yet something stays with you."
+          }
+        },
+        {
+          "names": {
+            "ko": "세상 소식을 청한다",
+            "en": "Ask for news"
+          },
+          "effects": [
+            {
+              "kind": "rumor"
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "나그네는 놀랄 만큼 많은 것을 알고 있었다.",
+            "en": "He knows a surprising amount."
+          }
+        }
+      ]
+    }
+  ]
+}

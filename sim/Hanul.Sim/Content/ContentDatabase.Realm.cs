@@ -56,6 +56,7 @@ public sealed partial class ContentDatabase
                 Add(_focuses, Parse<FocusDef>(file), f => f.Id, "focus");
                 break;
             default:
+                LoadLife(file, folder, ns, fileName);
                 break;
         }
 

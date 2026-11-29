@@ -1,0 +1,28 @@
+{
+  "id": "core:activity/dice_den",
+  "names": {
+    "ko": "노름방 구경",
+    "en": "Watch the dice den"
+  },
+  "text": {
+    "ko": "노름방 구석에서 꾼들의 손놀림을 지켜본다.",
+    "en": "Watch the old hands at a dice den."
+  },
+  "venue": "alley",
+  "hours": 3,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/gambling"
+    }
+  ],
+  "successText": {
+    "ko": "패를 쥐는 손버릇이 눈에 들어온다.",
+    "en": "You start to see how they palm the cards."
+  },
+  "encounterOdds": 30
+}

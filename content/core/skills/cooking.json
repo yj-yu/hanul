@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/cooking",
+  "names": {
+    "ko": "요리",
+    "en": "Cooking"
+  },
+  "text": {
+    "ko": "국밥 한 솥, 잔칫상 한 상. 주막을 꾸리는 손맛이다.",
+    "en": "A cauldron of soup, a feast for a hall; the knack an inn is kept by."
+  },
+  "ability": "governance"
+}

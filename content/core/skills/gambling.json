@@ -1,0 +1,13 @@
+{
+  "id": "core:skill/gambling",
+  "names": {
+    "ko": "노름",
+    "en": "Gambling"
+  },
+  "text": {
+    "ko": "주사위와 투전의 셈. 익을수록 투전패를 더 뽑고 속임수가 덜 들킨다.",
+    "en": "The reckoning of dice and cards; the practised draw more cards and are caught cheating less."
+  },
+  "ability": "wisdom",
+  "role": "gambling"
+}

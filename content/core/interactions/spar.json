@@ -1,0 +1,38 @@
+{
+  "id": "core:interaction/spar",
+  "names": {
+    "ko": "대련",
+    "en": "Spar"
+  },
+  "text": {
+    "ko": "{other}에게 가볍게 한 판 겨뤄 보자 한다.",
+    "en": "Invite {other} to a friendly bout."
+  },
+  "cooldownDays": 3,
+  "minRelation": -20,
+  "special": "spar",
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 3
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "이겼다. 둘 다 땀에 흠뻑 젖었다.",
+    "en": "You win; both of you are soaked."
+  },
+  "failureText": {
+    "ko": "졌다. 그래도 배운 것이 있다.",
+    "en": "You lose, but you learned something."
+  }
+}

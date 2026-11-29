@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/medicine",
+  "names": {
+    "ko": "의술",
+    "en": "Medicine"
+  },
+  "text": {
+    "ko": "약초와 침, 뜸. 병자를 살리고 약방을 연다.",
+    "en": "Herbs, needles and moxa; it heals the sick and keeps an apothecary."
+  },
+  "ability": "wisdom"
+}

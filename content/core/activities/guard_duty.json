@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/guard_duty",
+  "names": {
+    "ko": "호위 품팔이",
+    "en": "Hire out as a guard"
+  },
+  "text": {
+    "ko": "상인 행렬의 호위를 서고 품삯을 받는다.",
+    "en": "Guard a merchant's train for a day's wage."
+  },
+  "venue": "yard",
+  "hours": 12,
+  "requires": {
+    "ability": "valour",
+    "abilityMin": 35
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 16
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/arms"
+    }
+  ],
+  "successText": {
+    "ko": "별일 없이 무사히 마쳤다.",
+    "en": "An uneventful day; paid in full."
+  },
+  "encounterOdds": 20
+}

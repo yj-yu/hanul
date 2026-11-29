@@ -1,0 +1,201 @@
+{
+  "id": "core:encounter/fox_maiden",
+  "names": {
+    "ko": "우물가의 여인",
+    "en": "The woman at the well"
+  },
+  "venues": [
+    "temple",
+    "wilds",
+    "road"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "달 밝은 밤, 우물가에 고운 여인이 서 있다. 그림자 끝이 꼬리처럼 갈라져 있다. \"목이 마르시지요?\"",
+        "en": "On a moonlit night a lovely woman stands by the well. Her shadow splits at the end like tails. \"You must be thirsty?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "물을 받아 마신다",
+            "en": "Drink from her hands"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 1,
+              "ability": "charm"
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "물맛이 달다. 정신을 차려 보니 여인은 없고 품에 구슬이 있다.",
+            "en": "The water is sweet. When you come to she is gone, and a bead lies in your coat."
+          },
+          "next": "bead",
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            },
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -5
+            }
+          ],
+          "failText": {
+            "ko": "깨어 보니 새벽, 주머니가 비어 있다. 멀리서 여우 웃음소리가 들린다.",
+            "en": "You wake at dawn with an empty purse. A fox laughs in the distance."
+          }
+        },
+        {
+          "names": {
+            "ko": "정체를 꿰뚫어 본다",
+            "en": "Name her for what she is"
+          },
+          "requires": {
+            "skill": "core:skill/faith",
+            "skillLevel": 3
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "skill",
+              "amount": 3,
+              "skill": "core:skill/faith"
+            }
+          ],
+          "text": {
+            "ko": "\"구미호여, 물러가라!\" 여인이 웃으며 연기처럼 사라진다.",
+            "en": "\"Nine-tailed fox, begone!\" She laughs and vanishes like smoke."
+          }
+        },
+        {
+          "names": {
+            "ko": "말을 걸어 본다",
+            "en": "Talk with her"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "rumor"
+            },
+            {
+              "kind": "cache"
+            }
+          ],
+          "text": {
+            "ko": "여인은 수백 년 묵은 이야기를 들려준다. 숨은 보물 이야기도.",
+            "en": "She tells tales centuries old, including one of a hidden hoard."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "눈을 마주치자 기운이 빠진다.",
+            "en": "Meeting her eyes drains you."
+          }
+        },
+        {
+          "names": {
+            "ko": "뒤도 안 보고 달아난다",
+            "en": "Run without looking back"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bead",
+      "text": {
+        "ko": "구슬이 미지근하게 빛난다. 여우의 구슬이다.",
+        "en": "The bead glows faintly warm: a fox's bead."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "삼킨다",
+            "en": "Swallow it"
+          },
+          "effects": [
+            {
+              "kind": "ability",
+              "amount": 2,
+              "ability": "wisdom"
+            },
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "text": {
+            "ko": "세상의 이치가 한꺼번에 밀려든다. 머리가 깨질 듯하다.",
+            "en": "The ways of the world rush in at once; your head nearly splits."
+          }
+        },
+        {
+          "names": {
+            "ko": "팔아 치운다",
+            "en": "Sell it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 80
+            }
+          ],
+          "text": {
+            "ko": "보석상이 눈을 크게 뜬다.",
+            "en": "The jeweller's eyes go wide."
+          }
+        },
+        {
+          "names": {
+            "ko": "우물에 돌려준다",
+            "en": "Return it to the well"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -10
+            }
+          ],
+          "text": {
+            "ko": "우물 속에서 고맙다는 소리가 울렸다.",
+            "en": "A thank-you echoes up from the well."
+          }
+        }
+      ]
+    }
+  ]
+}

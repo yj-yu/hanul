@@ -1,0 +1,50 @@
+{
+  "id": "core:interaction/pick_pocket",
+  "names": {
+    "ko": "주머니 털기",
+    "en": "Lift their purse"
+  },
+  "text": {
+    "ko": "{other}의 전대를 슬쩍한다.",
+    "en": "Lift {other}'s purse."
+  },
+  "cooldownDays": 10,
+  "ability": "charm",
+  "against": "wisdom",
+  "skill": "core:skill/thievery",
+  "bonus": -10,
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 25
+    },
+    {
+      "kind": "other_silver",
+      "amount": -15
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -35
+    },
+    {
+      "kind": "heat",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "감쪽같다.",
+    "en": "Clean as a whistle."
+  },
+  "failureText": {
+    "ko": "{other}에게 손목을 잡혔다!",
+    "en": "{other} catches your wrist!"
+  },
+  "crime": true
+}

@@ -1,0 +1,311 @@
+{
+  "id": "core:encounter/gambling_invite",
+  "names": {
+    "ko": "노름판의 유혹",
+    "en": "An invitation to the tables"
+  },
+  "venues": [
+    "tavern",
+    "alley"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "얼굴이 반지르르한 사내가 다가온다. \"뒷방에 판이 섰소. 손님 같은 분이 끼면 판이 커지지.\"",
+        "en": "A sleek-faced man sidles up. \"There's a game in the back room. A guest like you would liven it up.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "따라간다",
+            "en": "Follow him"
+          },
+          "next": "table"
+        },
+        {
+          "names": {
+            "ko": "속셈을 꿰뚫어 본다",
+            "en": "See through him"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/gambling"
+            }
+          ],
+          "text": {
+            "ko": "\"타짜 판이로군.\" 사내가 혀를 차며 물러난다.",
+            "en": "\"A sharper's table.\" He clicks his tongue and backs off."
+          },
+          "failText": {
+            "ko": "속셈은 모르겠지만 마음이 내키지 않는다.",
+            "en": "You can't tell, but something feels off."
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "text": {
+        "ko": "기름 등잔 아래 사내 넷이 투전을 돌린다. 판돈은 은자 스무 냥.",
+        "en": "Four men deal cards under an oil lamp. The stake is twenty silver."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "판에 낀다",
+            "en": "Sit in"
+          },
+          "cost": 20,
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 35,
+              "max": 60
+            }
+          ],
+          "text": {
+            "ko": "판을 싹쓸이했다! 사내들의 눈빛이 험해진다.",
+            "en": "You sweep the table! The men's eyes turn ugly."
+          },
+          "next": "after",
+          "failText": {
+            "ko": "패가 이상하다. 돈만 잃었다.",
+            "en": "The cards are wrong somehow; your money is gone."
+          }
+        },
+        {
+          "names": {
+            "ko": "속임수로 맞선다",
+            "en": "Cheat them back"
+          },
+          "requires": {
+            "skill": "core:skill/thievery",
+            "skillLevel": 2
+          },
+          "cost": 20,
+          "check": {
+            "difficulty": 50,
+            "ability": "charm",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 50,
+              "max": 80
+            },
+            {
+              "kind": "heat",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "타짜를 타짜로 이겼다.",
+            "en": "You out-sharp the sharpers."
+          },
+          "next": "after",
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "소매 속 패가 떨어졌다!",
+            "en": "The card drops from your sleeve!"
+          },
+          "failNext": "caught"
+        },
+        {
+          "names": {
+            "ko": "구경만 하다 나온다",
+            "en": "Watch and leave"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/gambling"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "after",
+      "text": {
+        "ko": "주머니가 두둑한 채 나오는데 사내 둘이 골목까지 따라온다.",
+        "en": "You leave with a full purse, but two of them follow you into the lane."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "돌아서서 맞선다",
+            "en": "Turn and face them"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "둘 다 골목에 뻗었다.",
+            "en": "Both end up sprawled in the lane."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30,
+              "max": -15
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "흠씬 맞고 딴 돈을 빼앗겼다.",
+            "en": "Beaten and robbed of your winnings."
+          }
+        },
+        {
+          "names": {
+            "ko": "인파 속으로 사라진다",
+            "en": "Lose them in the crowd"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "wisdom"
+          },
+          "text": {
+            "ko": "따돌렸다.",
+            "en": "You shake them off."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -10
+            }
+          ],
+          "failText": {
+            "ko": "붙잡혀 일부를 빼앗겼다.",
+            "en": "They catch you and take a share."
+          }
+        },
+        {
+          "names": {
+            "ko": "딴 돈을 조금 나눠 준다",
+            "en": "Share a little of it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -15
+            }
+          ],
+          "text": {
+            "ko": "\"말이 통하는 양반이군.\"",
+            "en": "\"Now you're talking sense.\""
+          }
+        }
+      ]
+    },
+    {
+      "id": "caught",
+      "text": {
+        "ko": "\"이놈이 감히!\" 칼이 뽑힌다.",
+        "en": "\"You dare!\" Knives come out."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "싸워서 뚫고 나간다",
+            "en": "Fight your way out"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "피를 흘리며 겨우 빠져나왔다.",
+            "en": "Bleeding, you just make it out."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "silver",
+              "amount": -30,
+              "max": -10
+            }
+          ],
+          "failText": {
+            "ko": "실컷 얻어맞고 내던져졌다.",
+            "en": "You are beaten senseless and thrown out."
+          }
+        },
+        {
+          "names": {
+            "ko": "돈을 내놓고 빈다",
+            "en": "Pay up and beg"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "목숨값으로 은자를 내놓았다.",
+            "en": "You pay for your skin."
+          }
+        }
+      ]
+    }
+  ]
+}

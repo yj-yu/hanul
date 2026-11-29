@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/trade",
+  "names": {
+    "ko": "장사",
+    "en": "Trade"
+  },
+  "text": {
+    "ko": "사고파는 눈썰미. 행상과 흥정, 상단 운영에 쓰인다.",
+    "en": "An eye for buying and selling; peddling, haggling and running a trading house."
+  },
+  "ability": "governance"
+}

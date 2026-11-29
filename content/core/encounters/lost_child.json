@@ -1,0 +1,71 @@
+{
+  "id": "core:encounter/lost_child",
+  "names": {
+    "ko": "길 잃은 아이",
+    "en": "A lost child"
+  },
+  "venues": [
+    "wilds",
+    "road",
+    "market"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "아이 하나가 울며 길가에 앉아 있다. \"엄마를 잃어버렸어요.\"",
+        "en": "A child sits crying by the road. \"I lost my mum.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "엄마를 찾아 준다",
+            "en": "Find the mother"
+          },
+          "check": {
+            "difficulty": 35,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "반나절 만에 찾았다. 어머니가 떡을 한 보따리 싸 준다.",
+            "en": "Found her by midday. She sends you off with a bundle of rice cakes."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "찾지 못해 관아에 맡겼다.",
+            "en": "No luck; you leave the child with the magistrate's people."
+          }
+        },
+        {
+          "names": {
+            "ko": "엿 하나 쥐여 주고 간다",
+            "en": "Give it a sweet and go"
+          },
+          "cost": 1,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

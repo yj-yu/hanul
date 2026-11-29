@@ -1,0 +1,36 @@
+{
+  "id": "core:interaction/treat",
+  "names": {
+    "ko": "병 고쳐 주기",
+    "en": "Treat their ills"
+  },
+  "text": {
+    "ko": "{other}의 맥을 짚고 약을 지어 준다.",
+    "en": "Take {other}'s pulse and make up a remedy."
+  },
+  "cooldownDays": 10,
+  "requires": {
+    "skill": "core:skill/medicine",
+    "skillLevel": 3
+  },
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 8,
+      "max": 14
+    },
+    {
+      "kind": "other_stress",
+      "amount": -12
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/medicine"
+    }
+  ],
+  "successText": {
+    "ko": "\"한결 낫소. 고맙소.\"",
+    "en": "\"Much better. Thank you.\""
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "core:encounter/lost_manuscript",
+  "names": {
+    "ko": "잃어버린 책",
+    "en": "The lost manuscript"
+  },
+  "venues": [
+    "school",
+    "market"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "늙은 선비가 발을 동동 구른다. \"평생 쓴 책을 도둑맞았소! 장터에 내다 팔 것이 분명하오.\"",
+        "en": "An old scholar wrings his hands. \"My life's work, stolen! They'll sell it at the market, I know it.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "찾아 주겠다고 한다",
+            "en": "Promise to find it"
+          },
+          "next": "search"
+        },
+        {
+          "names": {
+            "ko": "위로만 한다",
+            "en": "Only console him"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "text": {
+        "ko": "장터 책방들을 뒤진다.",
+        "en": "You search the market's bookstalls."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "눈썰미로 찾는다",
+            "en": "Search with a sharp eye"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/letters"
+            },
+            {
+              "kind": "silver",
+              "amount": 10
+            }
+          ],
+          "text": {
+            "ko": "헌책 더미 속에서 찾아냈다. 선비가 사례를 한다.",
+            "en": "You find it under a pile of old books. The scholar rewards you."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "찾지 못했다.",
+            "en": "No luck."
+          }
+        },
+        {
+          "names": {
+            "ko": "뒷골목 장물아비를 찾아간다",
+            "en": "Ask a fence"
+          },
+          "requires": {
+            "minHeat": 5
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -10
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "heat",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "은자 열 냥에 되찾았다.",
+            "en": "You buy it back for ten silver."
+          }
+        },
+        {
+          "names": {
+            "ko": "직접 사서 돌려준다",
+            "en": "Buy it back yourself"
+          },
+          "cost": 20,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "prestige",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "선비가 책 첫 장에 {hero}의 이름을 적었다.",
+            "en": "The scholar writes {hero}'s name on the first page."
+          }
+        }
+      ]
+    }
+  ]
+}
