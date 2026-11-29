@@ -27,6 +27,16 @@ public partial class TitleScene : Node2D
     private bool _leaving;
     private double _blink;
     private Control? _settings;
+    private Control? _logo;
+    private Control? _intro;
+    private Tween? _introTween;
+    private ShaderMaterial? _glint;
+    private double _glintClock;
+    private readonly List<Control> _menuItems = new();
+
+    /// <summary>The prologue plays once per launch; coming back from a battle or a language change skips it.</summary>
+    private static bool _introPlayed;
+
     private readonly List<(string Label, string Icon, Entry Action)> _entries = new();
     private SaveSlotInfo? _latest;
     private GameMenu? _menu;
@@ -108,42 +118,9 @@ public partial class TitleScene : Node2D
         layer.AddChild(Shade(Vector2.Zero, new Vector2(320, Height), vertical: false, 0.7f));
         layer.AddChild(Embers());
 
-        var logo = new Control { Position = new Vector2(30, Height - 150), Size = new Vector2(260, 110), MouseFilter = Control.MouseFilterEnum.Ignore };
+        Control logo = BuildLogo();
         layer.AddChild(logo);
-        // The logo: gold letters with a one-pixel ink outline and a deep drop shadow, scaled 3x on the pixel grid.
-        // The game's name: 천추 in Korean, HEAVENSPIRE in English. Long Latin names drop to 2x so the seal still fits.
-        string name = Loc.T("천추");
-        float logoScale = name.Length > 4 ? 2f : 3f;
-        float nameWidth = PixelFont.Title.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.TitleSize).X * logoScale;
-        var drop = Widgets.Text(name, TextStyle.Title, new Vector2(0, logoScale > 2f ? 4 : 18), color: new Color(UiPalette.Void, 0.75f));
-        drop.Scale = new Vector2(logoScale, logoScale);
-        drop.AddThemeConstantOverride("outline_size", 1);
-        drop.AddThemeColorOverride("font_outline_color", new Color(UiPalette.Void, 0.75f));
-        logo.AddChild(drop);
-        var title = Widgets.Text(name, TextStyle.Title, new Vector2(0, logoScale > 2f ? 0 : 14), color: UiPalette.GoldHi);
-        title.Scale = new Vector2(logoScale, logoScale);
-        title.AddThemeConstantOverride("outline_size", 1);
-        title.AddThemeColorOverride("font_outline_color", UiPalette.GoldLo.Darkened(0.5f));
-        logo.AddChild(title);
-        PanelContainer seal = Widgets.Chip("chip_red");
-        seal.Position = new Vector2(Math.Min(nameWidth + 10, 236), 14);
-        seal.AddChild(Widgets.Text("天下", TextStyle.Heading, Vector2.Zero, color: UiPalette.Cream));
-        logo.AddChild(seal);
-        // A gold rule with a knot in the middle, the ornament the panels share.
-        logo.AddChild(new ColorRect { Position = new Vector2(2, 58), Size = new Vector2(190, 1), Color = UiPalette.Gold, MouseFilter = Control.MouseFilterEnum.Ignore });
-        logo.AddChild(new ColorRect { Position = new Vector2(2, 59), Size = new Vector2(190, 1), Color = new Color(UiPalette.GoldLo, 0.8f), MouseFilter = Control.MouseFilterEnum.Ignore });
-        logo.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(193, 54), MouseFilter = Control.MouseFilterEnum.Ignore });
-        logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Heading, new Vector2(2, 66), color: UiPalette.Cream));
-        logo.AddChild(Widgets.Text(Loc.T("한 장수의 생애가 천하를 바꾼다"), TextStyle.Muted, new Vector2(2, 82)));
-        if (Demo.Active)
-        {
-            PanelContainer demo = Widgets.Chip("chip_gold");
-            demo.Position = new Vector2(2, 100);
-            demo.AddChild(Widgets.Text(Loc.F("체험판 · 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
-            logo.AddChild(demo);
-        }
-
-        UiFx.SlideIn(logo, new Vector2(-16, 0), 0.35, 0.6);
+        _logo = logo;
 
         // With a save on disk the first entry carries on the latest war; the load list sits under the new game.
         _latest = SaveSlots.Latest();
@@ -172,18 +149,20 @@ public partial class TitleScene : Node2D
             button.Pressed += () => Activate(index);
             layer.AddChild(button);
             _buttons.Add(button);
-            UiFx.SlideIn(button, new Vector2(24, 0), 0.5 + i * 0.08, 0.4);
+            _menuItems.Add(button);
         }
 
         string tagText = _latest?.Header is { } saved ? saved.Subtitle : Loc.T("국경 전쟁 · 가을");
         var tag = Widgets.Text(tagText, TextStyle.Overlay, new Vector2(Width - 236, top - 14), new Vector2(210, 12), align: HorizontalAlignment.Right);
         tag.ClipText = true;
         layer.AddChild(tag);
+        _menuItems.Add(tag);
 
         HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기"));
         hints.Position = new Vector2(30, Height - 22);
         layer.AddChild(hints);
         _hint = hints;
+        _menuItems.Add(hints);
 
         var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")} · " + Loc.T("시안 · 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
         layer.AddChild(credit);
@@ -205,6 +184,15 @@ public partial class TitleScene : Node2D
 
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
+        if (_screenshotPath is null && !_introPlayed && !_reopenSettings)
+        {
+            _introPlayed = true;
+            PlayIntro(layer);
+        }
+        else
+        {
+            Reveal(quick: true);
+        }
         _menu = new GameMenu
         {
             LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), slot, GetTree()),
@@ -374,6 +362,14 @@ public partial class TitleScene : Node2D
 
     public override void _Process(double delta)
     {
+        if (_glint is not null && _intro is null)
+        {
+            // A light sweeps across the name every few seconds.
+            _glintClock += delta;
+            double phase = _glintClock % 6.0;
+            _glint.SetShaderParameter("sweep", phase < 1.4 ? (float)(-0.2 + phase / 1.4 * 0.9) : -1f);
+        }
+
         if (_hint is not null)
         {
             _blink += delta;
@@ -391,6 +387,13 @@ public partial class TitleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_intro is not null && @event is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true })
+        {
+            SkipIntro();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
             return;
@@ -453,6 +456,167 @@ public partial class TitleScene : Node2D
 
         GetViewport().SetInputAsHandled();
     }
+
+    /// <summary>
+    /// The logo block: the name large in Song Myung gold with a soft shadow and a light sweep, the other-language
+    /// name letter-spaced beneath, a gold rule and the two taglines.
+    /// </summary>
+    private Control BuildLogo()
+    {
+        var logo = new Control { Position = new Vector2(34, 118), Size = new Vector2(300, 170), MouseFilter = Control.MouseFilterEnum.Ignore };
+        string name = Loc.T("천추");
+        int size = 56;
+        float width = PixelFont.Title.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
+        if (width > 280)
+        {
+            size = (int)(size * 280 / width);
+        }
+
+        Label shadow = Widgets.Text(name, TextStyle.Title, new Vector2(0, 3), color: new Color(UiPalette.Void, 0.7f));
+        shadow.AddThemeFontSizeOverride("font_size", size);
+        shadow.AddThemeConstantOverride("outline_size", 6);
+        shadow.AddThemeColorOverride("font_outline_color", new Color(UiPalette.Void, 0.35f));
+        logo.AddChild(shadow);
+        Label title = Widgets.Text(name, TextStyle.Title, Vector2.Zero, color: UiPalette.GoldHi);
+        title.AddThemeFontSizeOverride("font_size", size);
+        title.AddThemeConstantOverride("outline_size", 2);
+        title.AddThemeColorOverride("font_outline_color", UiPalette.GoldLo.Darkened(0.55f));
+        _glint = new ShaderMaterial { Shader = new Shader { Code = GlintShader } };
+        _glint.SetShaderParameter("sweep", -1f);
+        title.Material = _glint;
+        logo.AddChild(title);
+
+        // The name in the other script, spaced out like an engraving.
+        var spaced = new FontVariation { BaseFont = PixelFont.Title, SpacingGlyph = 3 };
+        Label other = Widgets.Text(Loc.IsEnglish ? "천추" : "HEAVENSPIRE", TextStyle.Title, new Vector2(3, size + 10), color: UiPalette.Gold);
+        other.AddThemeFontOverride("font", spaced);
+        other.AddThemeFontSizeOverride("font_size", 11);
+        other.AddThemeConstantOverride("outline_size", 1);
+        logo.AddChild(other);
+
+        float ruleY = size + 30;
+        var rule = new Control { Position = new Vector2(2, ruleY), Size = new Vector2(200, 3), MouseFilter = Control.MouseFilterEnum.Ignore, Name = "Rule" };
+        rule.AddChild(new ColorRect { Size = new Vector2(200, 1), Color = UiPalette.Gold, MouseFilter = Control.MouseFilterEnum.Ignore });
+        rule.AddChild(new ColorRect { Position = new Vector2(0, 1), Size = new Vector2(200, 1), Color = new Color(UiPalette.GoldLo, 0.7f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        rule.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(201, -4), MouseFilter = Control.MouseFilterEnum.Ignore });
+        logo.AddChild(rule);
+        logo.AddChild(Widgets.Text(Loc.T("하늘을 꿰는 축, 천추"), TextStyle.Heading, new Vector2(2, ruleY + 9), color: UiPalette.Cream));
+        logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Small, new Vector2(2, ruleY + 27), color: UiPalette.CreamLo));
+        if (Demo.Active)
+        {
+            PanelContainer demo = Widgets.Chip("chip_gold");
+            demo.Position = new Vector2(2, ruleY + 44);
+            demo.AddChild(Widgets.Text(Loc.F("체험판 · 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
+            logo.AddChild(demo);
+        }
+
+        return logo;
+    }
+
+    /// <summary>
+    /// The prologue: three lines fade in and out over ink and embers, then the painting and the logo rise.
+    /// Any key or click skips straight to the menu.
+    /// </summary>
+    private void PlayIntro(CanvasLayer layer)
+    {
+        foreach (Control item in _menuItems)
+        {
+            item.Modulate = new Color(1f, 1f, 1f, 0f);
+        }
+
+        if (_logo is not null)
+        {
+            _logo.Modulate = new Color(1f, 1f, 1f, 0f);
+        }
+
+        var curtain = new ColorRect { Color = UiPalette.Void, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
+        layer.AddChild(curtain);
+        curtain.AddChild(Embers());
+        string[] lines = { Loc.T("하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다."), Loc.T("삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다."), Loc.T("난세 24년. 조각을 쥔 자가 하늘을 묶는다.") };
+        Tween tween = curtain.CreateTween();
+        tween.TweenInterval(0.6);
+        foreach (string line in lines)
+        {
+            Label text = Widgets.Text(line, TextStyle.Title, new Vector2(70, Height / 2f - 14), new Vector2(Width - 140, 40), UiPalette.Cream, HorizontalAlignment.Center);
+            text.AddThemeFontSizeOverride("font_size", 14);
+            text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            text.Modulate = new Color(1f, 1f, 1f, 0f);
+            curtain.AddChild(text);
+            tween.TweenProperty(text, "modulate:a", 1f, 0.9).SetTrans(Tween.TransitionType.Sine);
+            tween.Parallel().TweenProperty(text, "position:y", Height / 2f - 20, 3.0).From(Height / 2f - 12);
+            tween.TweenInterval(1.8);
+            tween.TweenProperty(text, "modulate:a", 0f, 0.6);
+        }
+
+        tween.TweenProperty(curtain, "color:a", 0f, 1.6).SetTrans(Tween.TransitionType.Sine);
+        tween.TweenCallback(Callable.From(SkipIntro));
+        _intro = curtain;
+        _introTween = tween;
+        if (_fade is not null)
+        {
+            _fade.Color = new Color(0f, 0f, 0f, 0f);
+            layer.MoveChild(_fade, -1);
+        }
+    }
+
+    private void SkipIntro()
+    {
+        if (_intro is null)
+        {
+            return;
+        }
+
+        _introTween?.Kill();
+        _intro.QueueFree();
+        _intro = null;
+        Reveal(quick: false);
+    }
+
+    /// <summary>Brings the logo and the menu in: the name settles from a little larger, the rule draws out, the buttons slide.</summary>
+    private void Reveal(bool quick)
+    {
+        if (_logo is not null)
+        {
+            if (UiFx.Still || quick)
+            {
+                _logo.Modulate = Colors.White;
+                UiFx.SlideIn(_logo, new Vector2(-16, 0), 0.2, 0.6);
+            }
+            else
+            {
+                _logo.Modulate = new Color(1f, 1f, 1f, 0f);
+                _logo.PivotOffset = new Vector2(60, 40);
+                _logo.Scale = new Vector2(1.08f, 1.08f);
+                Tween tween = _logo.CreateTween().SetParallel();
+                tween.TweenProperty(_logo, "modulate:a", 1f, 1.0).SetTrans(Tween.TransitionType.Sine);
+                tween.TweenProperty(_logo, "scale", Vector2.One, 1.6).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+                if (_logo.GetNodeOrNull<Control>("Rule") is { } rule)
+                {
+                    rule.Scale = new Vector2(0f, 1f);
+                    tween.TweenProperty(rule, "scale:x", 1f, 0.9).SetDelay(0.5).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+                }
+
+                GameAudio.Play("bong_001", -12f, 200);
+                _glintClock = 4.6;
+            }
+        }
+
+        for (int i = 0; i < _menuItems.Count; i++)
+        {
+            Control item = _menuItems[i];
+            item.Modulate = Colors.White;
+            UiFx.SlideIn(item, new Vector2(24, 0), (quick ? 0.4 : 0.9) + i * 0.08, 0.4);
+        }
+    }
+
+    private const string GlintShader = @"shader_type canvas_item;
+uniform float sweep = -1.0;
+void fragment() {
+    vec4 c = texture(TEXTURE, UV) * COLOR;
+    float d = abs((SCREEN_UV.x + SCREEN_UV.y * 0.35) - sweep);
+    c.rgb += vec3(1.0, 0.95, 0.8) * smoothstep(0.05, 0.0, d) * 0.55 * c.a;
+    COLOR = c;
+}";
 
     /// <summary>Marks a menu entry as the one Enter will open: it takes the hover look and a small lift.</summary>
     private void Select(int index)

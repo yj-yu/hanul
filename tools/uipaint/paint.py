@@ -177,9 +177,9 @@ def piece(name: str, img: Image.Image, margin: tuple[int, int, int, int], conten
 def build() -> None:
     S = 24
     # Panels: the windows of every screen.
-    p = box(S, S, 4, col("panel", 242), col("void"), highlight=col("panel_hi"), shadow=2)
+    p = box(S, S, 4, col("panel"), col("void"), highlight=col("panel_hi"), shadow=2)
     piece("panel", p, (6, 6, 6, 6), (8, 8, 8, 8), shadow=2)
-    p = box(S, S, 4, col("panel", 242), col("void"), highlight=col("panel_hi"), shadow=2, accent=col("gold"))
+    p = box(S, S, 4, col("panel"), col("void"), highlight=col("panel_hi"), shadow=2, accent=col("gold"))
     corner_knots(p, col("gold_lo"), 4)
     piece("panel_title", p, (8, 8, 8, 8), (10, 10, 10, 8), shadow=2)
     piece("panel_glass", box(S, S, 4, col("ink", 200), col("void", 220), highlight=col("line", 200)), (6, 6, 6, 6), (6, 5, 6, 5))
