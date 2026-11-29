@@ -1,0 +1,84 @@
+{
+  "id": "core:encounter/mist_spirit",
+  "names": {
+    "ko": "안개 정령",
+    "en": "Mist Spirit"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "continents": [
+      "core:continent/saebyeok"
+    ],
+    "terrains": [
+      "mountain",
+      "hills",
+      "forest",
+      "river"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "짙은 안개 속에서 누군가 이름을 부른다. 돌아보면 아무도 없다.",
+        "en": "In the thick mist someone calls your name. You turn; no one is there."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "대답한다",
+            "en": "Answer"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/faith"
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "안개가 갈라지며 길 하나가 드러난다. 안개 정령의 선물이다.",
+            "en": "The mist parts to show a path: a gift of the mist spirit."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "busy",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "안개가 너를 한참 돌려 세웠다.",
+            "en": "The mist turns you round and round."
+          }
+        },
+        {
+          "names": {
+            "ko": "입을 다물고 걷는다",
+            "en": "Walk on in silence"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

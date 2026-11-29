@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/haein_tidecourt",
+  "culture": "core:culture/haein_tidecourt",
+  "dishes": [
+    {
+      "ko": "해초에 싼 조개 찜",
+      "en": "Clams steamed in seaweed"
+    },
+    {
+      "ko": "진주조개 국",
+      "en": "Pearl-oyster soup"
+    },
+    {
+      "ko": "소금꽃을 뿌린 날생선",
+      "en": "Raw fish with flowers of salt"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "물때표 없이는 아무 약속도 하지 않는다.",
+      "en": "No appointment is made without a tide table."
+    },
+    {
+      "ko": "물궁정에서는 말 대신 조개 소리로 박수를 친다.",
+      "en": "At the Tide Court they applaud by clicking shells."
+    },
+    {
+      "ko": "죽은 이는 배에 태워 썰물에 보낸다.",
+      "en": "The dead are set adrift on the ebb."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"밀물이 그대를 데려오고 썰물이 무사히 돌려보내기를.\"",
+      "en": "\"May the flood bring you and the ebb return you safe.\""
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/landscape.schema.json",
+  "title": "Landscape",
+  "description": "Lines of landscape for one kind of ground, for any season and by season id, shown on the arrival card.",
+  "type": "object",
+  "required": [
+    "id",
+    "terrain"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:landscape/[a-z][a-z0-9_-]*$"
+    },
+    "terrain": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "river",
+        "coast",
+        "forest",
+        "hills",
+        "mountain",
+        "steppe",
+        "desert",
+        "jungle"
+      ]
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "seasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/localized"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

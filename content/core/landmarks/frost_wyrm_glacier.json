@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/frost_wyrm_glacier",
+  "names": {
+    "ko": "얼음언덕 서리용의 잠자리",
+    "en": "Bed of the Frost Wyrm"
+  },
+  "text": {
+    "ko": "빙하 속에 거대한 짐승의 그림자가 비친다. 얼음 굴이 그 곁으로 이어진다.",
+    "en": "The shadow of a great beast shows through the glacier; an ice tunnel runs beside it."
+  },
+  "region": "core:region/rimeknoll",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "바르가 눈부족은 서리용이 깨어나는 날 세상의 겨울이 끝난다고 믿는다.",
+    "en": "The Barga believe the world's winter ends the day the frost wyrm wakes."
+  },
+  "rooms": 5,
+  "danger": 60,
+  "fame": 16,
+  "item": "core:item/frost_wyrm_scale"
+}

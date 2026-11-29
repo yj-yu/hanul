@@ -139,4 +139,11 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A)
 
         return new Rgba(Mix(R), Mix(G), Mix(B), A);
     }
+
+    /// <summary>Blends two colours: t 0 gives <paramref name="a"/>, 1 gives <paramref name="b"/>.</summary>
+    public static Rgba Mix(Rgba a, Rgba b, double t)
+    {
+        byte Lerp(byte x, byte y) => (byte)Math.Clamp(Math.Round(x + (y - x) * t), 0, 255);
+        return new Rgba(Lerp(a.R, b.R), Lerp(a.G, b.G), Lerp(a.B, b.B), Lerp(a.A, b.A));
+    }
 }

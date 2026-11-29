@@ -1,0 +1,20 @@
+{
+  "id": "core:landmark/sky_pool",
+  "names": {
+    "ko": "흰뫼 하늘못",
+    "en": "Sky Pool of Huinmoe"
+  },
+  "text": {
+    "ko": "흰뫼 꼭대기 화구에 고인 못. 물 밑에서 푸른 빛이 올라온다.",
+    "en": "A lake in the crater atop Huinmoe; a blue light rises from beneath the water."
+  },
+  "region": "core:region/huinmoe",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "한뫼의 별조각이 이 못 바닥에 잠겨 있다. 무당 하늬가 지키며, 대성주조차 함부로 꺼내지 못한다.",
+    "en": "Hanmoe's star shard lies at the bottom of this lake. The shaman Hanui guards it; not even the Grand Castellan may draw it out."
+  },
+  "hidden": 30,
+  "fame": 15,
+  "shard": true
+}

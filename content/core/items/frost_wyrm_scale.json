@@ -1,0 +1,21 @@
+{
+  "id": "core:item/frost_wyrm_scale",
+  "names": {
+    "ko": "서리용 비늘 갑옷",
+    "en": "Frost-Wyrm Scale"
+  },
+  "description": {
+    "ko": "빙하 아래 잠든 큰 짐승의 비늘로 엮은 갑옷. 불도 얼음도 스미지 않는다.",
+    "en": "Armour laced from the scales of a great beast asleep beneath the glacier; neither fire nor frost gets through."
+  },
+  "slot": "armour",
+  "tier": 4,
+  "abilities": {
+    "valour": 3
+  },
+  "hpPercent": 40,
+  "defense": 8,
+  "value": 1800,
+  "prestige": 15,
+  "unique": true
+}

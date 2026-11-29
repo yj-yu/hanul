@@ -1,0 +1,83 @@
+{
+  "id": "core:encounter/steppe_herders",
+  "names": {
+    "ko": "초원의 천막",
+    "en": "Tent on the Steppe"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "steppe"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "유목민 천막에서 연기가 오른다. 아이가 달려와 손짓한다.",
+        "en": "Smoke rises from a herders' tent; a child runs out, waving you over."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "천막에 들러 차를 얻어 마신다",
+            "en": "Stop for tea"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "chart",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "늙은 목자가 바람과 풀의 길을 손으로 그려 보인다.",
+            "en": "An old herder traces the wind-roads and grass-roads with a finger."
+          }
+        },
+        {
+          "names": {
+            "ko": "말타기 겨루기를 청한다",
+            "en": "Challenge them to a race"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "silver",
+              "amount": 6,
+              "max": 14
+            }
+          ],
+          "text": {
+            "ko": "천막 사람들이 환호한다. 상으로 은을 준다.",
+            "en": "The camp cheers and gives you silver as a prize."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "아이에게 졌다. 다들 웃는다.",
+            "en": "Beaten by the child; everyone laughs."
+          }
+        }
+      ]
+    }
+  ]
+}

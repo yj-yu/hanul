@@ -219,6 +219,14 @@ public sealed class GroundArt
         return list;
     }
 
+    /// <summary>The decorations a terrain's open ground is strewn with (repeats weigh a piece up).</summary>
+    public IReadOnlyList<string> OpenPieces(string terrain) =>
+        _manifest.Scatter.TryGetValue(terrain, out ScatterSpec? spec) ? spec.Pieces : _manifest.Scatter.TryGetValue("plain", out ScatterSpec? plain) ? plain.Pieces : Array.Empty<string>();
+
+    /// <summary>One decoration of the sheet by name, standing with its feet at the point; null when the sheet has none.</summary>
+    public Decoration? Piece(string name, Vector2 feet) =>
+        _manifest.Decor.TryGetValue(name, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell.X, cell.Y, cell.W, cell.H), cell.Feet) : null;
+
     private static bool BesideWater(Battlefield field, int x, int y) =>
         field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
 

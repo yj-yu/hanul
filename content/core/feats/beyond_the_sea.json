@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/beyond_the_sea",
+  "names": {
+    "ko": "바다 건너",
+    "en": "Beyond the Sea"
+  },
+  "text": {
+    "ko": "다른 대륙에 처음 발을 디뎠다.",
+    "en": "Set foot on another continent."
+  },
+  "kind": "continents",
+  "count": 2,
+  "fame": 8
+}

@@ -18,6 +18,7 @@ public sealed class CampaignMapArt
         uniform vec2 texel;
         uniform float fill_alpha : hint_range(0.0, 1.0) = 0.24;
         uniform vec4 border : source_color = vec4(0.17, 0.13, 0.09, 0.9);
+        uniform vec4 fog_colour : source_color = vec4(0.82, 0.78, 0.68, 1.0);
 
         // region id + 1 in red (low byte) and green (high byte)
         int id_at(sampler2D ids, vec2 uv) {
@@ -56,6 +57,16 @@ public sealed class CampaignMapArt
                 if (edge) {
                     col = border;
                 }
+            }
+            // the third row is the traveller's fog: 0 seen with their own eyes, ~0.5 known from maps and talk, 1 unknown
+            float fog = texelFetch(owners, ivec2(id, 2), 0).r;
+            if (id != 0 && fog > 0.01) {
+                vec2 cell = floor(UV / texel / 3.0);
+                float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+                float a = fog * (0.78 + 0.12 * grain);
+                float out_a = a + col.a * (1.0 - a);
+                vec3 rgb = (fog_colour.rgb * (0.9 + 0.1 * grain) * a + col.rgb * col.a * (1.0 - a)) / max(out_a, 0.001);
+                col = vec4(rgb, out_a);
             }
             COLOR = col * modulate;
         }
@@ -254,7 +265,7 @@ public sealed class CampaignMapArt
         Size = new Vector2I(side.Width, side.Height);
         int width = Math.Max(256, regionOfId.Length + 1);
         _lastColors = new Color[width];
-        _owners = Image.CreateEmpty(width, 2, false, Image.Format.Rgba8);
+        _owners = Image.CreateEmpty(width, 3, false, Image.Format.Rgba8);
         _owners.Fill(Colors.Transparent);
         for (int i = 0; i < seaOfId.Length; i++)
         {
@@ -416,6 +427,32 @@ public sealed class CampaignMapArt
 
             _lastColors[i + 1] = colour;
             _owners.SetPixel(i + 1, 0, colour);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            _ownersTexture.Update(_owners);
+        }
+    }
+
+    /// <summary>
+    /// Sets the traveller's fog: <paramref name="fogOf"/> maps a world region index to 0 (clear) .. 1 (unknown). Outside
+    /// the hero's road every region stays clear.
+    /// </summary>
+    public void SetFog(Func<int, float> fogOf)
+    {
+        ArgumentNullException.ThrowIfNull(fogOf);
+        bool changed = false;
+        for (int i = 0; i < _regionOfId.Length; i++)
+        {
+            var fog = new Color(Math.Clamp(fogOf(_regionOfId[i]), 0f, 1f), 0, 0, 1);
+            if (_owners.GetPixel(i + 1, 2).R8 == fog.R8)
+            {
+                continue;
+            }
+
+            _owners.SetPixel(i + 1, 2, fog);
             changed = true;
         }
 

@@ -1,0 +1,20 @@
+{
+  "id": "core:landmark/khans_cairns",
+  "names": {
+    "ko": "칸들의 돌무덤",
+    "en": "Cairns of the Khans"
+  },
+  "text": {
+    "ko": "검은 골짜기에 돌무덤 아흔아홉 개가 줄지어 있다. 가장 큰 무덤에는 입구가 있다.",
+    "en": "Ninety-nine cairns stand in rows in the black vale; the greatest has a door."
+  },
+  "region": "core:region/black_vale",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "자르가이 옛 칸들은 말과 함께 묻혔다. 가장 큰 무덤의 주인은 이름을 남기지 않았다.",
+    "en": "The old khans of Jargai were buried with their horses. The lord of the greatest cairn left no name."
+  },
+  "rooms": 4,
+  "danger": 46,
+  "fame": 12
+}

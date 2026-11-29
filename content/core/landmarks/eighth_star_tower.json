@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/eighth_star_tower",
+  "names": {
+    "ko": "별탑 아래 여덟째 별",
+    "en": "The Eighth Star beneath the Star Tower"
+  },
+  "text": {
+    "ko": "새벽땅 별탑의 기단이 땅속으로 끝없이 이어진다. 옛사람은 무엇을 이 밑에 눌러 두었을까.",
+    "en": "The footings of the Dawnlands' Star Tower run down without end. What did the old folk weigh down beneath it?"
+  },
+  "region": "core:region/startower",
+  "kind": "core:sitekind/shard_vault",
+  "lore": {
+    "ko": "아홉 별이 떨어졌는데 일곱만 알려졌다. 안개탑 학자들은 여덟째 별이 이 탑 밑에 잠들어 있다고 믿는다.",
+    "en": "Nine stars fell, yet only seven are known. The Misttower scholars believe the eighth sleeps beneath this tower."
+  },
+  "hidden": 40,
+  "fame": 30,
+  "item": "core:item/first_stars_atlas",
+  "shard": true
+}

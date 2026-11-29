@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/customs.schema.json",
+  "title": "Customs",
+  "description": "The table and the ways of a culture's lands as a traveller meets them; the arrival card shows a line of each.",
+  "type": "object",
+  "required": [
+    "id",
+    "culture"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:customs/[a-z][a-z0-9_-]*$"
+    },
+    "culture": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+    },
+    "dishes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "customs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "greetings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

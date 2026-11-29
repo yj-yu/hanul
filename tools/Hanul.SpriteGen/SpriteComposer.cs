@@ -43,6 +43,26 @@ public static class SpriteComposer
         return sheet;
     }
 
+    /// <summary>Stacks sheets of the same width into one picture, one sheet per row.</summary>
+    public static Rgba[,] Stack(IReadOnlyList<Rgba[,]> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        int width = rows[0].GetLength(1);
+        var stacked = new Rgba[FrameSize * rows.Count, width];
+        for (int r = 0; r < rows.Count; r++)
+        {
+            for (int y = 0; y < FrameSize; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    stacked[r * FrameSize + y, x] = rows[r][y, x];
+                }
+            }
+        }
+
+        return stacked;
+    }
+
     private static char[,] Frame(SpriteKit kit, PartLibrary parts, int frame)
     {
         var canvas = new char[FrameSize, FrameSize];

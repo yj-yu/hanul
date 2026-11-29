@@ -1,0 +1,20 @@
+{
+  "id": "core:item/serpent_queen_fang",
+  "names": {
+    "ko": "구렁이 여왕의 송곳니",
+    "en": "Fang of the Serpent Queen"
+  },
+  "description": {
+    "ko": "세 강이 만나는 늪의 여왕 구렁이에게서 뽑은 송곳니 단검.",
+    "en": "A dagger made from the fang of the queen serpent of the three-river marsh."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 3
+  },
+  "attackPercent": 18,
+  "speedPercent": 10,
+  "value": 900,
+  "unique": true
+}

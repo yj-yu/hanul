@@ -1,0 +1,86 @@
+{
+  "id": "core:encounter/lost_recipe",
+  "names": {
+    "ko": "잃어버린 비법",
+    "en": "The lost recipe"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "주막 주인이 돌아가신 어머니의 국밥 비법을 잃어 손님이 끊겼다며 한숨을 쉰다.",
+        "en": "The innkeeper sighs that since losing a late mother's recipe for the house soup, the customers have stopped coming."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "기억나는 맛을 함께 찾아본다",
+            "en": "Help work out the taste"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "밤새 솥을 저은 끝에 그 맛이 돌아왔다. 주인이 눈물을 훔친다.",
+            "en": "After a night at the pot the taste comes back; the innkeeper wipes away tears."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            },
+            {
+              "kind": "busy",
+              "amount": 12
+            }
+          ],
+          "failText": {
+            "ko": "맛은 돌아오지 않았지만 따뜻한 밤이었다.",
+            "en": "The taste never returns, but it is a warm night."
+          }
+        },
+        {
+          "names": {
+            "ko": "은을 조금 보태 준다",
+            "en": "Leave a little silver"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -8
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "주인이 고개를 깊이 숙인다.",
+            "en": "The innkeeper bows deeply."
+          }
+        },
+        {
+          "names": {
+            "ko": "국밥만 먹고 일어선다",
+            "en": "Eat and go"
+          }
+        }
+      ]
+    }
+  ]
+}

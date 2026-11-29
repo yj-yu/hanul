@@ -1,0 +1,22 @@
+{
+  "id": "core:landmark/pirate_hoard",
+  "names": {
+    "ko": "갈고리섬 해적왕의 보물굴",
+    "en": "Hoard of the Pirate King"
+  },
+  "text": {
+    "ko": "섬 갈고리 끝 절벽 아래 굴. 검은 돛 해적들이 지금도 드나든다.",
+    "en": "A cave under the cliff at the tip of the hook; the Black Sails still come and go."
+  },
+  "region": "core:region/hookisle",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "해적왕은 물밑 궁전에서 훔친 왕관을 이 굴 가장 깊은 곳에 숨겼다고 한다.",
+    "en": "The Pirate King is said to have hidden a crown stolen from the palace beneath the waves in the deepest part of this cave."
+  },
+  "rooms": 4,
+  "danger": 48,
+  "hidden": 30,
+  "fame": 14,
+  "item": "core:item/drowned_crown"
+}

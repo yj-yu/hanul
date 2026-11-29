@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/aurora_mirror",
+  "names": {
+    "ko": "오로피오르 얼음 거울",
+    "en": "Ice Mirror of Aurofjord"
+  },
+  "text": {
+    "ko": "피오르 끝 빙벽이 거울처럼 매끈하다. 밤이면 오로라가 두 겹으로 춤춘다.",
+    "en": "The ice wall at the fjord's end is smooth as a mirror; at night the aurora dances twice over."
+  },
+  "region": "core:region/aurofjord",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "서리홀 사가 시인들은 이 빙벽에 비친 자기 얼굴을 보고 노래를 짓는다.",
+    "en": "Frosthall saga-poets compose by their own faces in this ice."
+  },
+  "fame": 10
+}

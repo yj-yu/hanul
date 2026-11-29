@@ -33,7 +33,11 @@ public sealed partial class CampaignHud : Control
     private Label? _promptTitle;
     private Label? _promptText;
     private Panel? _helpSheet;
-    private HBoxContainer? _actions;
+    private HFlowContainer? _actions;
+    private Panel? _log;
+
+    /// <summary>Raised with a chip's key when the player clicks it (the speed chip cycles the clock).</summary>
+    public event Action<string>? ChipClicked;
     private Label? _nextStep;
     private string _lastNewest = string.Empty;
     private int _lastCount = -1;
@@ -83,7 +87,9 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_nextStep);
 
         Panel log = Widgets.Panel("panel", new Vector2(6, 270), new Vector2(ViewWidth - 12, 66), 0.96f);
+        log.ClipContents = true;
         AddChild(log);
+        _log = log;
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
         log.AddChild(Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4)));
         for (int i = 0; i < LogLines; i++)
@@ -97,8 +103,9 @@ public sealed partial class CampaignHud : Control
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(ViewWidth - 140, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
-        _actions = new HBoxContainer { Position = new Vector2(6, 339), MouseFilter = MouseFilterEnum.Ignore };
-        _actions.AddThemeConstantOverride("separation", 3);
+        _actions = new HFlowContainer { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17), MouseFilter = MouseFilterEnum.Ignore };
+        _actions.AddThemeConstantOverride("h_separation", 3);
+        _actions.AddThemeConstantOverride("v_separation", 2);
         AddChild(_actions);
         foreach (string entry in hints.Split('|', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -126,11 +133,32 @@ public sealed partial class CampaignHud : Control
     public Button AddAction(string label, string icon, string tooltip, Action onPress)
     {
         ArgumentNullException.ThrowIfNull(onPress);
-        Button button = ActionButton(label, icon);
+        Button button = HotkeyButtons.Make(label, icon);
         button.TooltipText = tooltip;
         button.Pressed += onPress;
         _actions!.AddChild(button);
         return button;
+    }
+
+    /// <summary>
+    /// Lets the button bar wrap onto a second row when it is long (the hero's road has many verbs) and gives the
+    /// chronicle above it the room that is left.
+    /// </summary>
+    public override void _Process(double delta)
+    {
+        if (_actions is null || _log is null)
+        {
+            return;
+        }
+
+        float height = _actions.GetCombinedMinimumSize().Y;
+        float top = 357 - height;
+        if (!Mathf.IsEqualApprox(_actions.Position.Y, top))
+        {
+            _actions.Position = new Vector2(_actions.Position.X, top);
+            _actions.Size = new Vector2(ViewWidth - 12, height);
+            _log.Size = new Vector2(_log.Size.X, Math.Max(30, top - 3 - _log.Position.Y));
+        }
     }
 
     /// <summary>The one-line hint under the info card that says what the player can do next.</summary>
@@ -148,7 +176,7 @@ public sealed partial class CampaignHud : Control
     /// </summary>
     private void AddKeyAction(string key, string words)
     {
-        Key code = ParseKey(key, out bool shift);
+        Key code = HotkeyButtons.Parse(key, out bool shift);
         if (code == Key.None)
         {
             Label hint = Widgets.Text(words, TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
@@ -159,57 +187,10 @@ public sealed partial class CampaignHud : Control
             return;
         }
 
-        Button button = ActionButton(words, null);
+        Button button = HotkeyButtons.Make(words, null, key);
         button.TooltipText = $"{words}  [{key}]";
-        button.Pressed += () => SendKey(code, shift);
+        button.Pressed += () => HotkeyButtons.Send(code, shift);
         _actions!.AddChild(button);
-    }
-
-    private static Button ActionButton(string label, string? icon)
-    {
-        Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true, icon: icon);
-        button.CustomMinimumSize = new Vector2(0, 17);
-        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
-        {
-            if (button.GetThemeStylebox(state) is StyleBox box)
-            {
-                StyleBox copy = (StyleBox)box.Duplicate();
-                copy.ContentMarginLeft = 5;
-                copy.ContentMarginRight = 5;
-                copy.ContentMarginTop = 1;
-                copy.ContentMarginBottom = 3;
-                button.AddThemeStyleboxOverride(state, copy);
-            }
-        }
-
-        return button;
-    }
-
-    private static void SendKey(Key code, bool shift)
-    {
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
-    }
-
-    private static Key ParseKey(string key, out bool shift)
-    {
-        shift = key.StartsWith("Shift+", StringComparison.Ordinal);
-        string name = shift ? key["Shift+".Length..] : key;
-        if (name.Length == 1 && char.IsAsciiLetterOrDigit(name[0]))
-        {
-            return name[0] >= '0' && name[0] <= '9' ? Key.Key0 + (name[0] - '0') : Key.A + (char.ToUpperInvariant(name[0]) - 'A');
-        }
-
-        return name switch
-        {
-            "Space" => Key.Space,
-            "Tab" => Key.Tab,
-            "Enter" => Key.Enter,
-            "Esc" => Key.Escape,
-            "F1" => Key.F1,
-            "Home" => Key.Home,
-            _ => Key.None,
-        };
     }
 
     /// <summary>Sets a chip of the top bar; chips appear in the order first set and hide when text is empty.</summary>
@@ -220,6 +201,14 @@ public sealed partial class CampaignHud : Control
             PanelContainer box = Widgets.Chip(piece);
             HBoxContainer row = Widgets.IconText(icon, text, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
             box.AddChild(row);
+            box.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && ChipClicked is not null)
+                {
+                    ChipClicked(key);
+                    box.AcceptEvent();
+                }
+            };
             _bar.AddChild(box);
             chip = (box, (Label)row.GetChild(1), (TextureRect)row.GetChild(0));
             _chips[key] = chip;

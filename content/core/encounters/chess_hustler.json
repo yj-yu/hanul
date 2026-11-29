@@ -1,0 +1,97 @@
+{
+  "id": "core:encounter/chess_hustler",
+  "names": {
+    "ko": "장기판의 사기꾼",
+    "en": "The chess hustler"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "장터 구석에서 한 사내가 장기판을 펴 놓고 은 열 냥을 걸면 스무 냥을 주겠다고 외친다.",
+        "en": "In a corner of the market a man sets out a chessboard and shouts that ten silver staked wins twenty."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 판 둔다",
+            "en": "Play a game"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "사내의 얼굴이 굳는다. 은 스무 냥이 손에 들어왔다.",
+            "en": "His face falls; twenty silver are yours."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -10
+            }
+          ],
+          "failText": {
+            "ko": "세 수 만에 졌다. 수가 미리 짜여 있었다.",
+            "en": "Beaten in three moves; the game was rigged."
+          }
+        },
+        {
+          "names": {
+            "ko": "판을 뒤엎고 속임수를 밝힌다",
+            "en": "Overturn the board and expose the trick"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "heat",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "구경꾼들이 환호하고 사내는 달아났다.",
+            "en": "The crowd cheers and the man flees."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "사내의 패거리가 몰려와 물러설 수밖에 없었다.",
+            "en": "His gang gathers and you have to back off."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나친다",
+            "en": "Walk on"
+          }
+        }
+      ]
+    }
+  ]
+}

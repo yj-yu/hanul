@@ -280,7 +280,7 @@ public sealed partial class CampaignWorld
             return "land";
         }
 
-        return null;
+        return ExploreRequireObstacle(requires, where);
     }
 
     private bool StandsAny(int region, IReadOnlyList<ContentId> buildings)
@@ -602,6 +602,12 @@ public sealed partial class CampaignWorld
                 case LifeEffectKind.Cure:
                     person.Afflictions = Affliction.None;
                     break;
+                case LifeEffectKind.Reveal:
+                    RevealNear(person, where, Math.Max(1, amount));
+                    break;
+                case LifeEffectKind.Chart:
+                    ChartAround(person, where, Math.Max(1, amount));
+                    break;
             }
         }
     }
@@ -632,7 +638,7 @@ public sealed partial class CampaignWorld
         person.Region = where;
         person.Army = -1;
         person.Governs = -1;
-        person.Loyalty = CompanionStartingLoyalty;
+        JoinWithBackground(person);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionJoined, where, -1, -1, hero.Faction, person.Id, hero.Id));
         Record(person, DeedKind.JoinedCompany, hero.Id);
         Record(hero, DeedKind.TookCompanion, person.Id);
@@ -865,11 +871,14 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            int cameFrom = record.LastRegion;
             record.LastRegion = where;
             if (where >= 0 && !_sea[where] && LifeStateObstacle(hero) is null or "busy" && EncounterOf(hero.Id) is null
                 && Random.NextInt(100) < ArrivalEncounterOdds)
             {
+                _arrivalGround = cameFrom >= 0 && cameFrom < _regions.Length && IsRoad(cameFrom, where) ? "road" : "wild";
                 DrawEncounter(hero, "road", where);
+                _arrivalGround = null;
             }
         }
 

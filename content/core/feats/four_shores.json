@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/four_shores",
+  "names": {
+    "ko": "네 바닷가",
+    "en": "Four Shores"
+  },
+  "text": {
+    "ko": "네 대륙에 발을 디뎠다.",
+    "en": "Set foot on four continents."
+  },
+  "kind": "continents",
+  "count": 4,
+  "fame": 20
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/steppe",
+  "terrain": "steppe",
+  "lines": [
+    {
+      "ko": "풀바다가 하늘 끝까지 이어진다. 바람이 쉬지 않는다.",
+      "en": "A sea of grass runs to the edge of the sky; the wind never rests."
+    },
+    {
+      "ko": "멀리 말 떼가 먼지를 일으키며 달린다.",
+      "en": "Far off, a herd of horses runs, raising dust."
+    },
+    {
+      "ko": "흰 천막 몇 채가 점처럼 박혀 있다.",
+      "en": "A few white tents dot the plain."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "들꽃이 초원을 수놓았다.",
+        "en": "Wildflowers embroider the grassland."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "하늘이 너무 커서 무섭기까지 하다.",
+        "en": "The sky is so vast it is almost frightening."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "유목민들이 겨울 자리로 짐을 꾸린다.",
+        "en": "The herders are packing for their winter grounds."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "얼어붙은 초원 위로 늑대 울음이 퍼진다.",
+        "en": "Wolf howls spread over the frozen steppe."
+      }
+    ]
+  }
+}

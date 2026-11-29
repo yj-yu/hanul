@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/coral_lagoon_glow",
+  "names": {
+    "ko": "산호만 밤빛",
+    "en": "Glow of the Coral Lagoon"
+  },
+  "text": {
+    "ko": "밤이 되면 만 전체가 푸르게 빛난다. 헤엄치면 몸에서 별이 떨어진다.",
+    "en": "At night the whole lagoon glows blue; swim and stars fall from your skin."
+  },
+  "region": "core:region/corallagoon",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

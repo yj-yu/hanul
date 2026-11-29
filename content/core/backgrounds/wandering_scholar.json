@@ -1,0 +1,14 @@
+{
+  "id": "core:background/wandering_scholar",
+  "names": {
+    "ko": "떠돌이 선비",
+    "en": "Wandering Scholar"
+  },
+  "description": {
+    "ko": "과거에 떨어지고 길을 떠난 선비. 밥과 책만 있으면 따라온다.",
+    "en": "A scholar who failed the examinations and took to the road; follows for meals and books."
+  },
+  "growth": "wisdom",
+  "feePercent": -20,
+  "loyalty": 5
+}

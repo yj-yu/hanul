@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/landmark.schema.json",
+  "title": "Landmark",
+  "description": "One named place of the world written by hand: a wonder, a star-shard site, a famous ruin, the hidden hold of a people. It stands in its region with its kind's rules unless it gives its own.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text",
+    "region",
+    "kind"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:landmark/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "lore": {
+      "$ref": "#/$defs/localized",
+      "description": "What the codex keeps once it is found."
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$"
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:sitekind/[a-z][a-z0-9_-]*$"
+    },
+    "rooms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "danger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "hidden": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "item": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$",
+      "description": "A unique treasure at its heart."
+    },
+    "shard": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

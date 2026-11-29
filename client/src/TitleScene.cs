@@ -19,6 +19,7 @@ public partial class TitleScene : Node2D
 
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
+    private bool _forceIntro;
     private int _frames;
     private Control? _hint;
     private readonly List<Button> _buttons = new();
@@ -72,6 +73,11 @@ public partial class TitleScene : Node2D
                 // Screenshot tooling: open the new-game card, optionally stepped to a mode (--new-game=1 hero, 2 skirmish).
                 _openNewGame = arg.Length > "--new-game=".Length ? int.Parse(arg["--new-game=".Length..], CultureInfo.InvariantCulture) : 0;
             }
+            else if (arg == "--play-intro")
+            {
+                // Screenshot tooling: play the prologue even in a screenshot run.
+                _forceIntro = true;
+            }
             else if (arg == "--open-credits")
             {
                 _openCredits = true;
@@ -86,7 +92,7 @@ public partial class TitleScene : Node2D
             }
         }
 
-        UiFx.Still = _screenshotPath is not null;
+        UiFx.Still = _screenshotPath is not null && !_forceIntro;
         var layer = new CanvasLayer();
         _layer = layer;
         AddChild(layer);
@@ -184,7 +190,7 @@ public partial class TitleScene : Node2D
 
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
-        if (_screenshotPath is null && !_introPlayed && !_reopenSettings)
+        if ((_screenshotPath is null || _forceIntro) && !_introPlayed && !_reopenSettings)
         {
             _introPlayed = true;
             PlayIntro(layer);
@@ -528,6 +534,38 @@ public partial class TitleScene : Node2D
     /// The prologue: three lines fade in and out over ink and embers, then the painting and the logo rise.
     /// Any key or click skips straight to the menu.
     /// </summary>
+    /// <summary>
+    /// A prologue panel (1-3) at the size closest to the window, cover-fitted to the screen; null when the art is
+    /// missing so the prologue falls back to words on black.
+    /// </summary>
+    private static TextureRect? ProloguePanel(int index)
+    {
+        int window = DisplayServer.GetName() == "headless" ? 1280 : DisplayServer.WindowGetSize().X;
+        int width = window >= 1100 ? 1280 : window >= 800 ? 960 : 640;
+        string path = $"res://assets/story/prologue_{index}_{width}.png";
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            return null;
+        }
+
+        var image = new Image();
+        if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) != Error.Ok)
+        {
+            return null;
+        }
+
+        return new TextureRect
+        {
+            Texture = ImageTexture.CreateFromImage(image),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            Size = new Vector2(Width, Height),
+            PivotOffset = new Vector2(Width / 2f, Height / 2f),
+            ClipContents = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+    }
+
     private void PlayIntro(CanvasLayer layer)
     {
         foreach (Control item in _menuItems)
@@ -542,23 +580,68 @@ public partial class TitleScene : Node2D
 
         var curtain = new ColorRect { Color = UiPalette.Void, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(curtain);
-        curtain.AddChild(Embers());
+        CpuParticles2D embers = Embers();
+        curtain.AddChild(embers);
         string[] lines = { Loc.T("하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다."), Loc.T("삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다."), Loc.T("난세 24년. 조각을 쥔 자가 하늘을 묶는다.") };
         Tween tween = curtain.CreateTween();
         tween.TweenInterval(0.6);
-        foreach (string line in lines)
+        for (int i = 0; i < lines.Length; i++)
         {
-            Label text = Widgets.Text(line, TextStyle.Title, new Vector2(70, Height / 2f - 14), new Vector2(Width - 140, 40), UiPalette.Cream, HorizontalAlignment.Center);
+            // Each line has its painted panel behind it: it fades up with a slow push-in, and a dark band under the
+            // words keeps them readable on any picture.
+            TextureRect? panel = ProloguePanel(i + 1);
+            float textY = panel is null ? Height / 2f - 14 : Height - 74;
+            if (panel is not null)
+            {
+                panel.Modulate = new Color(1f, 1f, 1f, 0f);
+                curtain.AddChild(panel);
+                var band = new TextureRect
+                {
+                    Texture = new GradientTexture2D
+                    {
+                        Gradient = new Gradient { Colors = new[] { new Color(UiPalette.Void, 0f), new Color(UiPalette.Void, 0.85f) }, Offsets = new[] { 0f, 1f } },
+                        FillFrom = new Vector2(0, 0),
+                        FillTo = new Vector2(0, 1),
+                        Width = 4,
+                        Height = 64,
+                    },
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.Scale,
+                    Position = new Vector2(0, Height - 120),
+                    Size = new Vector2(Width, 120),
+                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                };
+                panel.AddChild(band);
+            }
+
+            Label text = Widgets.Text(lines[i], TextStyle.Title, new Vector2(70, textY), new Vector2(Width - 140, 40), UiPalette.Cream, HorizontalAlignment.Center);
             text.AddThemeFontSizeOverride("font_size", 14);
+            text.AddThemeConstantOverride("outline_size", 3);
+            text.AddThemeColorOverride("font_outline_color", new Color(UiPalette.Void, 0.8f));
             text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             text.Modulate = new Color(1f, 1f, 1f, 0f);
             curtain.AddChild(text);
-            tween.TweenProperty(text, "modulate:a", 1f, 0.9).SetTrans(Tween.TransitionType.Sine);
-            tween.Parallel().TweenProperty(text, "position:y", Height / 2f - 20, 3.0).From(Height / 2f - 12);
-            tween.TweenInterval(1.8);
+            if (panel is not null)
+            {
+                tween.TweenProperty(panel, "modulate:a", 1f, 1.1).SetTrans(Tween.TransitionType.Sine);
+                tween.Parallel().TweenProperty(panel, "scale", new Vector2(1.06f, 1.06f), 5.6).From(Vector2.One).SetTrans(Tween.TransitionType.Sine);
+                tween.Parallel().TweenProperty(text, "modulate:a", 1f, 0.9).SetDelay(0.5).SetTrans(Tween.TransitionType.Sine);
+            }
+            else
+            {
+                tween.TweenProperty(text, "modulate:a", 1f, 0.9).SetTrans(Tween.TransitionType.Sine);
+            }
+
+            tween.Parallel().TweenProperty(text, "position:y", textY - 6, 3.0).From(textY + 2);
+            tween.TweenInterval(panel is null ? 1.8 : 2.6);
             tween.TweenProperty(text, "modulate:a", 0f, 0.6);
+            if (panel is not null)
+            {
+                tween.Parallel().TweenProperty(panel, "modulate:a", 0f, 0.8);
+            }
         }
 
+        curtain.MoveChild(embers, -1);
         tween.TweenProperty(curtain, "color:a", 0f, 1.6).SetTrans(Tween.TransitionType.Sine);
         tween.TweenCallback(Callable.From(SkipIntro));
         _intro = curtain;

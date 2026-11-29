@@ -1,0 +1,43 @@
+{
+  "id": "core:sitekind/great_ruin",
+  "names": {
+    "ko": "큰 유적",
+    "en": "Great Ruin"
+  },
+  "text": {
+    "ko": "한 도시가 통째로 잠든 유적.",
+    "en": "A whole city lies asleep in ruin."
+  },
+  "category": "ruin",
+  "weight": 0,
+  "rooms": 5,
+  "danger": 50,
+  "silverMin": 10,
+  "silverMax": 36,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 10,
+  "refillDays": 0,
+  "roomTexts": [
+    {
+      "ko": "무너진 계단이 아래로 이어진다. 돌 틈에서 찬 바람이 올라온다.",
+      "en": "A broken stair leads down. Cold air rises between the stones."
+    },
+    {
+      "ko": "벽마다 지워진 글자가 빼곡하다. 누군가 일부러 긁어낸 자국이다.",
+      "en": "Every wall is crowded with effaced writing, scraped away on purpose."
+    },
+    {
+      "ko": "천장이 반쯤 내려앉은 큰 방. 기둥 하나가 위태롭게 버티고 있다.",
+      "en": "A great hall with half its roof fallen in; one pillar holds on."
+    },
+    {
+      "ko": "옛사람의 화로가 아직 따뜻한 것 같다. 그럴 리가 없는데.",
+      "en": "The old hearth almost feels warm. It cannot be."
+    },
+    {
+      "ko": "바닥에 별자리가 새겨져 있다. 몇 개의 별은 이 하늘에 없는 별이다.",
+      "en": "Constellations are cut into the floor; some of the stars are not in this sky."
+    }
+  ]
+}

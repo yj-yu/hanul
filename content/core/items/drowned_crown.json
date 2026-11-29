@@ -1,0 +1,20 @@
+{
+  "id": "core:item/drowned_crown",
+  "names": {
+    "ko": "물에 잠긴 왕관",
+    "en": "The Drowned Crown"
+  },
+  "description": {
+    "ko": "물밑 궁전 왕들의 왕관. 쓰면 귀에 파도 소리가 들린다.",
+    "en": "Crown of the kings of the palace beneath the waves; wear it and you hear the surf."
+  },
+  "slot": "treasure",
+  "tier": 4,
+  "abilities": {
+    "charm": 5,
+    "governance": 3
+  },
+  "value": 2000,
+  "prestige": 25,
+  "unique": true
+}
