@@ -85,7 +85,7 @@ jobs:
       - name: Every export must carry its .NET assemblies
         run: |
           set -e
-          for d in windows windows-demo macos/Hanul.app/Contents/Resources linux; do
+          for d in windows windows-demo macos/*.app/Contents/Resources linux; do
             ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
           done
 
@@ -142,7 +142,7 @@ jobs:
           set -euo pipefail
           git tag -f latest
           git push -f origin latest
-          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Heavenspire.app'. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
             # Drop the previous build's files so the release holds only this one.
             for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
