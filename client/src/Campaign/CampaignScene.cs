@@ -1347,8 +1347,8 @@ public partial class CampaignScene : Node2D
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
         string hints = _run!.HeroMode
-            ? Loc.T("T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말")
-            : Loc.T("좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말");
+            ? Loc.T("T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람|Space:멈춤|F1:도움말")
+            : Loc.T("H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말");
         string help = _run.HeroMode
             ? Loc.T("T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
@@ -1411,8 +1411,8 @@ public partial class CampaignScene : Node2D
 
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
-        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}");
+        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
@@ -1482,6 +1482,7 @@ public partial class CampaignScene : Node2D
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
+        _hudView.NextStep(NextStepHint(army));
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
@@ -1963,6 +1964,24 @@ public partial class CampaignScene : Node2D
                     break;
             }
         }
+    }
+
+    /// <summary>What the player can usefully do next, in one line under the info card.</summary>
+    private string NextStepHint(Army? army)
+    {
+        if (_run!.AwaitingBattle is not null)
+        {
+            return Loc.T("적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다");
+        }
+
+        if (army is null)
+        {
+            return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+        }
+
+        return army.Node >= 0
+            ? Loc.T("오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다")
+            : Loc.T("행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼");
     }
 
     private void UpdatePrompt()

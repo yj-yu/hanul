@@ -106,12 +106,13 @@ Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료,Enter Return 
 "Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽","Enter study this doctrine · every culture has three branches of its own doctrines, and the last one unlocks the Heavenspire wonder · Tab next page"
 Enter/Esc 닫기,Enter/Esc close
 E로 맡을 수 있다.,Press E to take it.
+H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말,H:Halt|R:Raid|M:Merge|Tab:Next army|F:Follow|C:Court|N:Realm|Space:Pause|1:Slow|2:Normal|3:Fast|F1:Help
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 P 명분 전쟁,P claim war
 R 폭로,R expose
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 "T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n","T town (work at the tavern, market, smithy and back alleys, dealing with people, gambling, business, skills; answer encounters with 1-6) · B recruit (10, Shift 30) · K take/drop a contract · J enter service (chiefs pay a pardon) · L leave service · Shift+O go to the hills as an outlaw chief · right-click march/pursue (band), alone: travel to a neighbouring town · H halt · R raid · C court/people (E take companion, X dismiss, S swear kinship, W propose, Shift+W 100 silver gift, 1-4 answer road events, Tab the local task board: courier, escort, introduce) · Space pause · 1/2/3 speed · Esc quit\n\n"
-T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말,T:Town|B:Recruit|K:Contract|J:Serve|L:Leave|Shift+O:Outlaw|Right-click:March·Travel|H:Halt|R:Raid|C:People·Tasks|Space:Pause|F1:Help
+T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람|Space:멈춤|F1:도움말,T:Market|B:Recruit|K:Contract|J:Enter service|L:Leave service|Shift+O:Turn outlaw|H:Halt|R:Raid|C:Companions|Space:Pause|F1:Help
 WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토,WASD:Move|Left-click:Attack|Right-click:Block|Shift:Charge|Q:Rally|E/R:Culture skills|T:Duel
 [col] 개발,Dev
 [col] 건물,Bldg
@@ -560,6 +561,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3},Armies {0}/{1} · raising one here costs {2} silver · soldiers' wages {3} a day
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
+군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다,Food: days of supply left · when it runs out morale collapses and men desert
 군사,Military
 군을 이끄는 장수감,Made to lead armies
 군주,Ruler
@@ -624,6 +626,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나루가 없다,no harbour
 나에게,to you
 나이,Age
+난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
 날조 명분,fabricated
 남,M
 낯선 겨레,a strange people
@@ -788,6 +791,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 번영,Prosperity
 번영 승리,Prosperity victory
 범품,Plain
+병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다,Men: soldiers left / full strength · refill by levying in towns or hiring mercenaries
 병이 낫는다,cures illness
 보냄,dismissed
 보물,Treasure
@@ -827,6 +831,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 비밀,Secret
 비밀을 세상에 퍼뜨렸다,Spread a secret abroad
 사기 {0},Morale {0}
+"사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: higher holds longer · rises with victories, falls with hunger and defeat"
 사람,People
 사람과 혼인하지 않는다,Never marries humans
 사람과 혼인한다,Marries humans
@@ -850,6 +855,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 산악,Mountains
 살림꾼,Steward
 살인,murder
+삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다.,"Heavenspire, which bound it for three hundred years, broke into seven shards on the night of the black moon."
 상급 관원,Senior official
 상대 명성 {0},their fame {0}
 상대 시름 {0},their stress {0}
@@ -876,6 +882,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성년이 되는 자손의 정 +3/단계,stewardship +3 per tier for heirs coming of age
 성문 함락!,Gate breached!
 성벽 {0},Walls {0}
+성벽: 높을수록 빼앗는 데 오래 걸린다,"Walls: the higher, the longer a capture takes"
 성벽{0},walls{0}
 성별,Sex
 성장,Growth
@@ -910,6 +917,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 솜씨가 모자라다,not skilled enough
 솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기,Skills grow with work · a higher tier raises the odds of the same work and opens new work · Tab next page · T/Esc close
 수도,Capital
+수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수련장,Yard
 수입,Income
 수입{0}%,income{0}%
@@ -925,6 +933,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 승부,Result
 시간,Time
 시간), h)
+"시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)","Game speed · Space pauses, 1/2/3 set the speed (also the buttons below)"
+시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
 시름,stress
 시름 {0},stress {0}
 시안 · 그림과 음악은 생성 초안,Concept · art and music are generated drafts
@@ -995,6 +1005,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영웅이 없다,There is no hero
 영지,Realm
 오간 제안,Offers
+오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
 온 나라 질서,realm-wide order
@@ -1121,6 +1132,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장터,Market
 저잣거리,Town
 저쪽 호감,Their regard
+적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적대,Hostile
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
@@ -1148,7 +1160,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · Esc Quit\n\n
-좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말,L-click:Army|R-click:March·Pursue|H:Halt|R:Raid|M:Merge|Tab:Next|C:Court|Space:Pause|1/2/3:Speed|F1:Help
 주둔,Resting
 주막,Tavern
 주사위 {0}·{1} (합 {2}),dice {0}·{1} (sum {2})
@@ -1179,6 +1190,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지남,overdue
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
+지도에서 내 부대를 왼쪽 클릭해 고른다,Left-click one of your armies on the map
 지략,Wisdom
 지명,Chosen
 지을 수 있음,can build
@@ -1204,7 +1216,6 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 책략,Intrigue
 책사,Counsel
 처형을 싫어한다,Hates executions
-천 년의 가을이 저물 때,As a thousand autumns fade
 천거,Introduce
 천거되어 입조,Entered service by introduction
 천추,HEAVENSPIRE
@@ -1272,17 +1283,17 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 표적: ,Target: 
 피로,Weariness
 피로 {0},Fatigue {0}
+피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 하는 일,Used for
 "하늘 아래 일곱 나라, 여덟 겨레",Seven realms and eight peoples under one sky
-"하늘은 하나, 나라는 일곱","One sky, seven realms"
+"하늘을 꿰는 축, 천추",The spire that pins the sky
+"하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다.","The sky let nine stars fall, and the Maek began to flow beneath the land."
 하루,Daily
 하루 {0}{1} · 질서 {2}{3} (N),daily {0}{1} · order {2}{3} (N)
 학구,Scholarly
 학문,Learning
 학문{0},learning{0}
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
-한 장수가 일어선다,One general rises
-한 장수의 생애가 천하를 바꾼다,One general's life can change the world
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long
 한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
@@ -1291,6 +1302,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 해마다 지략이 는다,Grows wiser every year
 해안,Coast
 행군,Marching
+행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
 행적: ,Deeds: 
 헛걸음,nothing
 혈육,kin

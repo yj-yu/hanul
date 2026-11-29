@@ -31,6 +31,22 @@ public enum TextStyle
 /// </summary>
 public static class Widgets
 {
+    /// <summary>
+    /// Gives the root window a theme so anything not styled by hand still reads well: the reading font by
+    /// default, and tooltips as small kit panels with cream text.
+    /// </summary>
+    public static void InstallTheme(Window root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var theme = new Theme { DefaultFont = PixelFont.Large, DefaultFontSize = PixelFont.LargeSize };
+        theme.SetStylebox("panel", "TooltipPanel", UiKit.Box("panel", 5));
+        theme.SetFont("font", "TooltipLabel", PixelFont.Large);
+        theme.SetFontSize("font_size", "TooltipLabel", PixelFont.SmallSize + 1);
+        theme.SetColor("font_color", "TooltipLabel", UiPalette.Cream);
+        theme.SetColor("font_shadow_color", "TooltipLabel", new Color(0f, 0f, 0f, 0f));
+        root.Theme = theme;
+    }
+
     /// <summary>Styles a label for one of the text kinds.</summary>
     public static Label Style(Label label, TextStyle style, Color? color = null)
     {

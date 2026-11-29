@@ -92,6 +92,8 @@ public partial class CourtPanel : Panel
     private Label? _notice;
     private Panel? _highlight;
     private HBoxContainer? _tabs;
+    private HFlowContainer? _actions;
+    private string _actionsFor = string.Empty;
     private Control? _portrait;
     private Color _accent = Colors.White;
     private int _noticeFrames;
@@ -149,9 +151,18 @@ public partial class CourtPanel : Panel
         {
             var tab = new Label { Text = name, CustomMinimumSize = new Vector2(36, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
             Widgets.Style(tab, TextStyle.Small);
-            var box = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+            var box = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, MouseDefaultCursorShape = CursorShape.PointingHand, TooltipText = name };
             box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
             box.AddChild(tab);
+            int index = _tabs.GetChildCount();
+            box.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    TurnTo((Page)index);
+                    box.AcceptEvent();
+                }
+            };
             _tabs.AddChild(box);
         }
 
@@ -166,7 +177,21 @@ public partial class CourtPanel : Panel
 
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _footer.Visible = false;
         AddChild(_footer);
+        _actions = new HFlowContainer { Position = new Vector2(8, PanelHeight - 27), Size = new Vector2(PanelWidth - 16, 26), MouseFilter = MouseFilterEnum.Ignore };
+        _actions.AddThemeConstantOverride("h_separation", 3);
+        _actions.AddThemeConstantOverride("v_separation", 2);
+        AddChild(_actions);
+
+        Button close = Widgets.Button("✕", new Vector2(PanelWidth - 12, -6), new Vector2(18, 17), small: true);
+        close.TooltipText = Loc.T("닫기") + "  [C / Esc]";
+        close.Pressed += () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        };
+        AddChild(close);
 
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
@@ -404,6 +429,12 @@ public partial class CourtPanel : Panel
                 : Loc.T("E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽"),
             _ => Loc.T("지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기"),
         };
+
+        if (_footer.Text != _actionsFor)
+        {
+            _actionsFor = _footer.Text;
+            BuildActions(_footer.Text);
+        }
 
         if (_noticeFrames > 0 && --_noticeFrames == 0)
         {
@@ -746,6 +777,88 @@ public partial class CourtPanel : Panel
             default:
                 return key.Keycode is Key.E or Key.G or Key.T or Key.F or Key.V or Key.W or Key.L or Key.K or Key.X
                     || key.Keycode is >= Key.Key1 and <= Key.Key5;
+        }
+    }
+
+    /// <summary>Opens a page from a tab click, as the Tab key would.</summary>
+    private void TurnTo(Page page)
+    {
+        if (_run is null || (_run.ViewFaction < 0 && page is not (Page.Drifters or Page.Missions)))
+        {
+            return;
+        }
+
+        _page = page;
+        _selected = 0;
+        _scroll = 0;
+        GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
+        Refresh();
+    }
+
+    /// <summary>
+    /// Turns the page's command line ("E 등용 · X 처형 · …") into small buttons: each one presses its key, so every
+    /// command is reachable by mouse. Entries that are not a single key stay as a quiet note.
+    /// </summary>
+    private void BuildActions(string footer)
+    {
+        foreach (Node child in _actions!.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        var notes = new List<string>();
+        foreach (string raw in footer.Split(" · ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            string entry = raw.Trim();
+            int space = entry.IndexOf(' ', StringComparison.Ordinal);
+            string key = space > 0 ? entry[..space] : entry;
+            string words = space > 0 ? entry[(space + 1)..] : string.Empty;
+            if (key is "Tab" or "C/Esc" || words.Length == 0 && key == "Tab")
+            {
+                continue;
+            }
+
+            bool shift = key.StartsWith("Shift+", StringComparison.Ordinal);
+            string bare = shift ? key["Shift+".Length..] : key;
+            if (bare.Length != 1 || !char.IsAsciiLetterOrDigit(bare[0]) || words.Length == 0)
+            {
+                notes.Add(entry);
+                continue;
+            }
+
+            Key code = char.IsAsciiDigit(bare[0]) ? Key.Key0 + (bare[0] - '0') : Key.A + (char.ToUpperInvariant(bare[0]) - 'A');
+            int paren = words.IndexOf('(', StringComparison.Ordinal);
+            string label = paren > 0 ? words[..paren].Trim() : words;
+            Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true);
+            button.CustomMinimumSize = new Vector2(0, 12);
+            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            {
+                if (button.GetThemeStylebox(state)?.Duplicate() is StyleBox box)
+                {
+                    box.ContentMarginLeft = 4;
+                    box.ContentMarginRight = 4;
+                    box.ContentMarginTop = 0;
+                    box.ContentMarginBottom = 2;
+                    button.AddThemeStyleboxOverride(state, box);
+                }
+            }
+
+            button.TooltipText = $"{entry}  [{key}]";
+            button.Pressed += () =>
+            {
+                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
+                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
+            };
+            _actions.AddChild(button);
+        }
+
+        if (notes.Count > 0)
+        {
+            // The longer rules of the page wait behind a "?" so the bar stays short.
+            Button help = Widgets.Button("?", Vector2.Zero, new Vector2(14, 12), small: true);
+            help.CustomMinimumSize = new Vector2(14, 12);
+            help.TooltipText = string.Join("\n", notes);
+            _actions.AddChild(help);
         }
     }
 
@@ -1144,14 +1257,14 @@ public partial class CourtPanel : Panel
             float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
             Label header = _columns[c * stride];
             header.Visible = used;
-            header.Position = new Vector2(x, HeaderHeight - RowHeight - 4);
+            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
             header.Size = new Vector2(width, RowHeight);
             header.Text = used ? columns[c].Title : string.Empty;
             for (int r = 0; r < VisibleRows; r++)
             {
                 Label cell = _columns[c * stride + 1 + r];
                 cell.Visible = used && _scroll + r < last;
-                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 3);
+                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
                 cell.Size = new Vector2(width, RowHeight);
             }
         }

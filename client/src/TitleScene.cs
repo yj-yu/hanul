@@ -360,8 +360,8 @@ public partial class TitleScene : Node2D
         rule.AddChild(new ColorRect { Position = new Vector2(0, 1), Size = new Vector2(200, 1), Color = new Color(UiPalette.GoldLo, 0.7f), MouseFilter = Control.MouseFilterEnum.Ignore });
         rule.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(201, -4), MouseFilter = Control.MouseFilterEnum.Ignore });
         logo.AddChild(rule);
-        logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Heading, new Vector2(2, ruleY + 9), color: UiPalette.Cream));
-        logo.AddChild(Widgets.Text(Loc.T("한 장수의 생애가 천하를 바꾼다"), TextStyle.Small, new Vector2(2, ruleY + 27), color: UiPalette.CreamLo));
+        logo.AddChild(Widgets.Text(Loc.T("하늘을 꿰는 축, 천추"), TextStyle.Heading, new Vector2(2, ruleY + 9), color: UiPalette.Cream));
+        logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Small, new Vector2(2, ruleY + 27), color: UiPalette.CreamLo));
         return logo;
     }
 
@@ -384,18 +384,19 @@ public partial class TitleScene : Node2D
         var curtain = new ColorRect { Color = UiPalette.Void, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(curtain);
         curtain.AddChild(Embers());
-        string[] lines = { Loc.T("하늘은 하나, 나라는 일곱"), Loc.T("천 년의 가을이 저물 때"), Loc.T("한 장수가 일어선다") };
+        string[] lines = { Loc.T("하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다."), Loc.T("삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다."), Loc.T("난세 24년. 조각을 쥔 자가 하늘을 묶는다.") };
         Tween tween = curtain.CreateTween();
         tween.TweenInterval(0.6);
         foreach (string line in lines)
         {
-            Label text = Widgets.Text(line, TextStyle.Title, new Vector2(0, Height / 2f - 14), new Vector2(Width, 28), UiPalette.Cream, HorizontalAlignment.Center);
-            text.AddThemeFontSizeOverride("font_size", 18);
+            Label text = Widgets.Text(line, TextStyle.Title, new Vector2(70, Height / 2f - 14), new Vector2(Width - 140, 40), UiPalette.Cream, HorizontalAlignment.Center);
+            text.AddThemeFontSizeOverride("font_size", 14);
+            text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             text.Modulate = new Color(1f, 1f, 1f, 0f);
             curtain.AddChild(text);
             tween.TweenProperty(text, "modulate:a", 1f, 0.9).SetTrans(Tween.TransitionType.Sine);
-            tween.Parallel().TweenProperty(text, "position:y", Height / 2f - 16, 2.2).From(Height / 2f - 10);
-            tween.TweenInterval(0.9);
+            tween.Parallel().TweenProperty(text, "position:y", Height / 2f - 20, 3.0).From(Height / 2f - 12);
+            tween.TweenInterval(1.8);
             tween.TweenProperty(text, "modulate:a", 0f, 0.6);
         }
 
