@@ -30,6 +30,12 @@ public sealed class BattleWalls
     private static readonly Color BarBack = new(0f, 0f, 0f, 0.6f);
     private static readonly Color BarFill = new("#e0b63c");
 
+    /// <summary>The painted siege engines; the engines fall back to plain shapes without them.</summary>
+    public FxArt? Engines { get; set; }
+
+    /// <summary>The battle effects, for the flames on a burning engine.</summary>
+    public FxArt? Fx { get; set; }
+
     /// <summary>Draws the wall within the camera's view; does nothing on a field without walls.</summary>
     public void Draw(CanvasItem canvas, BattleWorld world, Camera2D camera)
     {
@@ -134,10 +140,15 @@ public sealed class BattleWalls
     /// the tower a plank tower with hide panels that drops its bridge onto the wall, a ladder two rails and rungs laid
     /// against the stones. A destroyed engine is a charred heap; a hurt one glows with embers.
     /// </summary>
-    private static void DrawEngine(CanvasItem canvas, BattleWorld world, SiegeEngine engine)
+    private void DrawEngine(CanvasItem canvas, BattleWorld world, SiegeEngine engine)
     {
         float x = (float)engine.Position.X.ToDouble() * Tile;
         float y = (float)engine.Position.Y.ToDouble() * Tile;
+        if (Engines is { } art && DrawPainted(canvas, art, world, engine, x, y))
+        {
+            return;
+        }
+
         if (!engine.Stands)
         {
             canvas.DrawRect(new Rect2(x - 18, y - 6, 36, 12), Char);
@@ -240,6 +251,70 @@ public sealed class BattleWalls
             canvas.DrawRect(new Rect2(x - 8 + flicker * 4, y - 20, 3, 4), Ember);
             canvas.DrawRect(new Rect2(x + 4 - flicker * 3, y - 12, 2, 3), Ember);
         }
+    }
+
+    /// <summary>
+    /// Draws the engine from the painted sheet, standing on the same ground as the plain shapes: the ram's beam picks
+    /// one of three swing frames, the tower lets its bridge down when docked, and a hurt engine burns with real flames.
+    /// </summary>
+    private bool DrawPainted(CanvasItem canvas, FxArt art, BattleWorld world, SiegeEngine engine, float x, float y)
+    {
+        float seconds = world.Tick / SimClockTicks;
+        if (!engine.Stands)
+        {
+            if (art.FrameCount("wreck") == 0)
+            {
+                return false;
+            }
+
+            art.DrawStanding(canvas, "wreck", art.FrameAt("wreck", seconds + engine.Id * 0.37f, loop: true), new Vector2(x, y + 8), Colors.White);
+            if (Fx is { } smoke && smoke.FrameCount("smoke") > 0)
+            {
+                float t = seconds + engine.Id * 0.53f;
+                smoke.DrawStanding(canvas, "smoke", smoke.FrameAt("smoke", t, loop: true), new Vector2(x - 4, y - 2), new Color(1f, 1f, 1f, 0.55f));
+            }
+
+            return true;
+        }
+
+        switch (engine.Kind)
+        {
+            case SiegeEngineKind.Ram when art.FrameCount("ram") >= 3:
+            {
+                canvas.DrawRect(new Rect2(x - 26, y + 11, 52, 5), Shadow);
+                float swing = engine.State == SiegeEngineState.Docked && world.GateStands
+                    ? MathF.Sin(world.Tick * MathF.Tau / SimClockTicks)
+                    : 0f;
+                int frame = swing < -0.4f ? 0 : swing > 0.4f ? 2 : 1;
+                art.DrawStanding(canvas, "ram", frame, new Vector2(x + 3, y + 16), Colors.White);
+                break;
+            }
+
+            case SiegeEngineKind.Tower when art.FrameCount("tower") >= 2:
+                canvas.DrawRect(new Rect2(x - 28, y + 12, 56, 6), Shadow);
+                art.DrawStanding(canvas, "tower", engine.State == SiegeEngineState.Docked ? 1 : 0, new Vector2(x + 4, y + 18), Colors.White);
+                break;
+
+            case SiegeEngineKind.Ladder when art.FrameCount("ladder") >= 1:
+                art.DrawStanding(canvas, "ladder", 0, new Vector2(x + 6, y + 8), Colors.White);
+                break;
+
+            default:
+                return false;
+        }
+
+        if (engine.Hp * 2 < SiegeRules.MaxHp(engine.Kind) && Fx is { } fx && fx.FrameCount("flame") > 0)
+        {
+            float tall = engine.Kind == SiegeEngineKind.Tower ? -40f : -10f;
+            for (int k = 0; k < 2; k++)
+            {
+                float t = seconds + engine.Id * 0.29f + k * 0.41f;
+                var at = new Vector2(x - 8 + k * 14, y + tall + k * 6);
+                fx.DrawStanding(canvas, "flame", fx.FrameAt("flame", t, loop: true), at, Colors.White, 0.75f);
+            }
+        }
+
+        return true;
     }
 
     private const float SimClockTicks = Hanul.Sim.Core.SimClock.BattleTicksPerSecond;

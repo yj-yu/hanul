@@ -52,6 +52,7 @@ public partial class CampaignScene : Node2D
     private CampaignRun? _run;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
+    private ArmyTokens? _tokens;
     private MapLayer? _map;
     private Control? _clip;
     private readonly MapWeather _weather = new();
@@ -383,6 +384,7 @@ public partial class CampaignScene : Node2D
 
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
+        _tokens = new ArmyTokens(_sprites);
         bool fresh = CampaignHandoff.Run is null;
         if (CampaignHandoff.Run is { } resumed)
         {
@@ -2140,8 +2142,14 @@ public partial class CampaignScene : Node2D
                 DrawMarchDust(canvas, at, army.Id);
             }
 
+            bool facing = marching && army.EdgeTo >= 0 && _regionPixels[army.EdgeTo].X < _regionPixels[army.EdgeFrom].X;
             ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
-            if (sheet is not null && _sprites is not null)
+            if (_tokens is not null)
+            {
+                // The army's own company behind its standard, led by the general's own chibi.
+                _tokens.Draw(canvas, World, army, at, color, marching, facing, afloat);
+            }
+            else if (sheet is not null && _sprites is not null)
             {
                 int size = _sprites.FrameSize;
                 // on the road the general walks; at sea they stand on deck
@@ -2170,7 +2178,10 @@ public partial class CampaignScene : Node2D
             canvas.DrawRect(new Rect2(at.X - 7, at.Y + 4, 14, 3), Ink);
             canvas.DrawRect(new Rect2(at.X - 6, at.Y + 5, 12, 1), color);
             string label = army.Strength.ToString(CultureInfo.InvariantCulture);
-            canvas.DrawString(PixelFont.Small, new Vector2(at.X - 20, at.Y - 12), label, HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
+            // Above the general's head, clear of the standard and the company.
+            float labelX = _tokens is null ? at.X - 20 : at.X - 20 + (facing ? -6 : 6);
+            float labelY = _tokens is null ? at.Y - 12 : at.Y - 21;
+            canvas.DrawString(PixelFont.Small, new Vector2(labelX, labelY), label, HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
             if (army.Id == _selectedArmy)
             {
                 canvas.DrawArc(at + new Vector2(0, -2), 11, 0, Mathf.Tau, 24, Selection, 1);
