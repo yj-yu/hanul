@@ -29,6 +29,8 @@ public sealed class BattleAi
     private static readonly Fix64 FlankBehind = Fix64.FromInt(4);
     private static readonly Fix64 FlankClearance = Fix64.FromInt(6);
     private static readonly Fix64 WingDriftSquared = Fix64.FromInt(9);
+    private static readonly Fix64 GarrisonSallySquared = Fix64.FromInt(12 * 12);
+    private static readonly Fix64 GarrisonInsideSquared = Fix64.FromInt(24 * 24);
     private static readonly Fix64 DuelGuardFraction = Fix64.FromFraction(2, 5);
     private static readonly Fix64 DuelFreshFraction = Fix64.FromFraction(3, 5);
     private static readonly Fix64 SquareAlarmSquared = Fix64.FromInt(12 * 12);
@@ -87,6 +89,12 @@ public sealed class BattleAi
 
                 if (tick < firstOrderTick)
                 {
+                    continue;
+                }
+
+                if (world.IsSiege && _side == 1 && !GarrisonEngages(world, squad))
+                {
+                    // The garrison keeps to its wall and gate until the enemy is through or over them.
                     continue;
                 }
 
@@ -264,6 +272,34 @@ public sealed class BattleAi
         {
             if (enemy.Side != _side && enemy.IsFighting && !enemy.Hidden && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) == 0
                 && FixVec2.DistanceSquared(enemy.Anchor, position) <= radiusSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a squad of the town's garrison leaves its post: archers hold the wall and shoot from it while the gate
+    /// stands; foot and horse go for enemies who are inside the town near them, or for any close enemy once the gate is down.
+    /// </summary>
+    private static bool GarrisonEngages(BattleWorld world, Squad squad)
+    {
+        if (world.UnitTypeOf(squad).Stats.IsRanged && world.GateStands)
+        {
+            return false;
+        }
+
+        foreach (Soldier soldier in world.Soldiers)
+        {
+            if (soldier.Side == squad.Side || !soldier.IsAlive)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(soldier.Position, squad.Anchor);
+            if ((world.InsideWalls(soldier.Position) && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
             {
                 return true;
             }

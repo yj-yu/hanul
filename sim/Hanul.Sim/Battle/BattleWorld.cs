@@ -100,6 +100,10 @@ public sealed class BattleWorld : SimWorld
     public const int DashCooldownTicks = 40;
     public const int MaxSwingTargets = 6;
 
+    /// <summary>Blows a town gate takes before it gives; a war beast or giant lands four times its attack, like a ram.</summary>
+    public const int GateMaxHp = 12000;
+    private const int RamFactor = 4;
+
     /// <summary>How close an enemy general must be to be challenged.</summary>
     public static readonly Fix64 DuelChallengeRadius = Fix64.FromInt(10);
     private static readonly Fix64 DuelChallengeRadiusSquared = DuelChallengeRadius * DuelChallengeRadius;
@@ -122,6 +126,9 @@ public sealed class BattleWorld : SimWorld
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
     private readonly BattleWeather _weather;
+    private int _gateHp;
+    private int _pendingGateDamage;
+    private readonly int _wallInnerX;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
@@ -147,6 +154,19 @@ public sealed class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
+        _gateHp = _field.Count(Ground.Gate) > 0 ? GateMaxHp : 0;
+        IsSiege = _field.HasWalls;
+        for (int x = 0; x < _fieldSize && IsSiege; x++)
+        {
+            for (int y = 0; y < _fieldSize; y++)
+            {
+                if (_field.At(x, y) is Ground.Wall or Ground.Gate)
+                {
+                    _wallInnerX = x + 1;
+                    break;
+                }
+            }
+        }
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
         _squads = squads;
@@ -163,6 +183,25 @@ public sealed class BattleWorld : SimWorld
 
     /// <summary>The sky over the battle.</summary>
     public BattleWeather Weather => _weather;
+
+    /// <summary>True when the field has a town wall: the left side besieges it and the right side holds it.</summary>
+    public bool IsSiege { get; }
+
+    /// <summary>True when a point lies inside the town, behind the wall's inner face; never true without walls.</summary>
+    public bool InsideWalls(FixVec2 position) => IsSiege && position.X.FloorToInt() >= _wallInnerX;
+
+    /// <summary>What is left of the town gate; zero when there is none or it has been battered down.</summary>
+    public int GateHp => _gateHp;
+
+    /// <summary>True when the field has a gate and it still stands.</summary>
+    public bool GateStands => _gateHp > 0;
+
+    /// <summary>The ground under a point as it is now: a battered-down gate is open road.</summary>
+    public Ground GroundAt(FixVec2 position)
+    {
+        Ground ground = _field.At(position);
+        return ground == Ground.Gate && _gateHp <= 0 ? Ground.Road : ground;
+    }
 
     public ReadOnlySpan<Soldier> Soldiers => _soldiers;
 
@@ -348,6 +387,7 @@ public sealed class BattleWorld : SimWorld
         hasher.Add(_fieldSize);
         hasher.Add(_field.Checksum);
         hasher.Add((byte)_weather);
+        hasher.Add(_gateHp);
         hasher.Add(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -538,6 +578,7 @@ public sealed class BattleWorld : SimWorld
         writer.WriteInt32(_fieldSize);
         _field.Write(writer);
         writer.WriteByte((byte)_weather);
+        writer.WriteInt32(_gateHp);
         writer.WriteInt32(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -692,6 +733,8 @@ public sealed class BattleWorld : SimWorld
         {
             throw new InvalidDataException($"Snapshot was recorded under {weather}, not {_weather}.");
         }
+
+        int gateHp = reader.ReadInt32();
 
         int unitCount = reader.ReadInt32();
         if (unitCount != _unitTypes.Length)
@@ -849,6 +892,7 @@ public sealed class BattleWorld : SimWorld
         _generals = generals;
         _soldiers = soldiers;
         _projectiles = projectiles;
+        _gateHp = gateHp;
         _winner = reader.ReadInt32();
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
@@ -972,7 +1016,7 @@ public sealed class BattleWorld : SimWorld
             }
 
             squad.Springing = false;
-            bool coverable = squad.IsFighting && squad.Order == SquadOrderKind.Hold && _field.At(squad.Anchor) == Ground.Forest;
+            bool coverable = squad.IsFighting && squad.Order == SquadOrderKind.Hold && GroundAt(squad.Anchor) == Ground.Forest;
             if (!coverable)
             {
                 squad.Hidden = false;
@@ -1058,7 +1102,7 @@ public sealed class BattleWorld : SimWorld
 
         UnitType unit = _unitTypes[squad.UnitIndex];
         bool mounted = IsMounted(unit);
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), unit.Traits, mounted)
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(squad.Anchor), unit.Traits, mounted)
             * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
 
         switch (squad.Order)
@@ -1297,7 +1341,7 @@ public sealed class BattleWorld : SimWorld
             s.Cooldown--;
         }
 
-        Ground footing = _field.At(s.Position);
+        Ground footing = GroundAt(s.Position);
         Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit));
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1355,11 +1399,22 @@ public sealed class BattleWorld : SimWorld
 
                 acted = true;
             }
+            else if (AtGate(in s, squad))
+            {
+                BatterGate(ref s, unit);
+                acted = true;
+            }
             else if (!squad.Skirmishing && squad.BlindTicks == 0 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
                 acted = true;
             }
+        }
+
+        if (!acted && AtGate(in s, squad))
+        {
+            BatterGate(ref s, unit);
+            acted = true;
         }
 
         if (!acted)
@@ -1373,6 +1428,58 @@ public sealed class BattleWorld : SimWorld
         Fix64 moved = FixVec2.DistanceSquared(before, s.Position);
         Fix64 half = pace / 2;
         s.MovingTicks = moved >= half * half ? s.MovingTicks + 1 : 0;
+    }
+
+    /// <summary>
+    /// A besieger (the left side) on the move beside a standing gate, with nobody to fight in reach, sets about the gate
+    /// instead of pressing against it.
+    /// </summary>
+    private bool AtGate(in Soldier s, Squad squad)
+    {
+        if (_gateHp <= 0 || s.Side != 0 || squad.Order is not (SquadOrderKind.Attack or SquadOrderKind.MoveTo))
+        {
+            return false;
+        }
+
+        int x = s.Position.X.FloorToInt();
+        int y = s.Position.Y.FloorToInt();
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (_field.At(x + dx, y + dy) == Ground.Gate)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>One blow at the gate on the melee cooldown; riders cannot hack at it, war beasts and giants ram it at four times their attack.</summary>
+    private void BatterGate(ref Soldier s, UnitType unit)
+    {
+        if (s.Cooldown > 0)
+        {
+            return;
+        }
+
+        bool ram = (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0;
+        if ((unit.Traits & UnitTraits.Mounted) != 0 && !ram)
+        {
+            return;
+        }
+
+        int blow = unit.Stats.Attack + Random.NextInt(0, 4);
+        if (ram)
+        {
+            blow *= RamFactor;
+        }
+
+        _pendingGateDamage += blow;
+        s.Cooldown = MeleeCooldownTicks;
+        s.MovingTicks = 0;
     }
 
     private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed)
@@ -1428,9 +1535,9 @@ public sealed class BattleWorld : SimWorld
     private void Strike(ref Soldier attacker, in Soldier target, UnitType unit)
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
-        Ground footing = _field.At(attacker.Position);
+        Ground footing = GroundAt(attacker.Position);
         bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
-        int footingBonus = Battlefield.MeleeBonus(footing, _field.At(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
+        int footingBonus = Battlefield.MeleeBonus(footing, GroundAt(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
         Squad struck = _squads[target.SquadId];
         Squad striker = _squads[attacker.SquadId];
         StrikeAspect aspect = struck.IsFighting
@@ -1556,7 +1663,7 @@ public sealed class BattleWorld : SimWorld
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared)
             {
                 UnitType victimUnit = _unitTypes[_soldiers[victim].UnitIndex];
-                Fix64 chance = HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target), victimUnit.Traits)
+                Fix64 chance = HitChance * Battlefield.CoverFactor(GroundAt(p.Origin), GroundAt(p.Target), victimUnit.Traits)
                     * WeatherRules.HitFactor(_weather) * Flanking.ShotFactor(_squads[_soldiers[victim].SquadId].Formation);
                 if (Random.Chance(chance))
                 {
@@ -2178,7 +2285,7 @@ public sealed class BattleWorld : SimWorld
             }
         }
 
-        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(_field.At(g.Position), mounted: false) * WeatherRules.SpeedFactor(_weather, mounted: false);
+        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(g.Position), mounted: false) * WeatherRules.SpeedFactor(_weather, mounted: false);
         if (g.DashTicks > 0)
         {
             speed *= 3;
@@ -2437,6 +2544,12 @@ public sealed class BattleWorld : SimWorld
         }
 
         _pendingHits.Clear();
+        if (_pendingGateDamage > 0)
+        {
+            _gateHp = System.Math.Max(0, _gateHp - _pendingGateDamage);
+            _pendingGateDamage = 0;
+            _lastHurtTick = Tick;
+        }
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
