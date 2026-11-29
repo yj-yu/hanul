@@ -614,7 +614,7 @@ public sealed partial class CampaignWorld
             return BuildCheck.Busy;
         }
 
-        if (realm.Buildings.Contains(building))
+        if (realm.Buildings.Contains(building) || StandsImproved(realm, building))
         {
             return BuildCheck.Standing;
         }
@@ -1134,20 +1134,43 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void CourtDaily(int f)
+    /// <summary>The day's tax count starts afresh before the regions pay.</summary>
+    private void ClearRealmIncome()
     {
-        FactionRealm realm = _factionRealm[f];
-        int income = 0;
-        for (int r = 0; r < _regions.Length; r++)
+        for (int f = 0; f < _factionRealm.Length; f++)
         {
-            if (_regions[r].Owner == f)
+            _factionRealm[f].LastIncome = 0;
+        }
+    }
+
+    /// <summary>Counts what a region paid its court today, before any fief holder's share.</summary>
+    private void NoteRealmIncome(int faction, int income)
+    {
+        if (faction < _factionRealm.Length)
+        {
+            _factionRealm[faction].LastIncome += income;
+        }
+    }
+
+    /// <summary>Whether the region already holds a building raised on top of this one, which stands in its place.</summary>
+    private bool StandsImproved(RegionRealm realm, int building)
+    {
+        ContentId id = _buildingDefs[building].Id;
+        for (int i = 0; i < realm.Buildings.Count; i++)
+        {
+            if (_buildingDefs[realm.Buildings[i]].Upgrades == id)
             {
-                income += RegionIncome(r);
+                return true;
             }
         }
 
+        return false;
+    }
+
+    private void CourtDaily(int f)
+    {
+        FactionRealm realm = _factionRealm[f];
         int upkeep = RealmUpkeep(f);
-        realm.LastIncome = income;
         realm.LastUpkeep = upkeep;
         Faction faction = _factions[f];
         faction.Silver -= upkeep;
@@ -1521,7 +1544,7 @@ public sealed partial class CampaignWorld
             region.Development = Math.Clamp(region.Development + effect.Development, 1, MaxDevelopment);
             _regions[r].Recruits = Math.Clamp(_regions[r].Recruits + effect.Recruits, 0, Math.Max(_regions[r].Recruits, RecruitCap(r)));
             _regions[r].Food = Math.Clamp(_regions[r].Food + effect.Food, 0, Math.Max(_regions[r].Food, FoodCap(r)));
-            if (effect.Building is { } id && BuildingIndexOf(id) is int b and >= 0 && !region.Buildings.Contains(b))
+            if (effect.Building is { } id && BuildingIndexOf(id) is int b and >= 0 && !region.Buildings.Contains(b) && !StandsImproved(region, b))
             {
                 region.Buildings.Add(b);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.BuildingCompleted, r, -1, -1, f, Value: b));

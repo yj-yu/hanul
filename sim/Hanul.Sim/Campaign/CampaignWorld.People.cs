@@ -672,6 +672,7 @@ public sealed partial class CampaignWorld
     {
         _fiefHolders ??= new int[_regions.Length];
         IndexFiefs(_fiefHolders);
+        ClearRealmIncome();
         for (int r = 0; r < _regions.Length; r++)
         {
             int owner = _regions[r].Owner;
@@ -681,6 +682,7 @@ public sealed partial class CampaignWorld
             }
 
             int income = RegionIncome(r);
+            NoteRealmIncome(owner, income);
 
             int share = 0;
             Character? holder = _fiefHolders![r] >= 0 ? _people[_fiefHolders[r]] : null;
