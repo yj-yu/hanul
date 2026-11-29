@@ -50,13 +50,24 @@ public static class PortraitArt
     public static Control Framed(ImageTexture? portrait, int size, Color border, Vector2 position)
     {
         var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
-        var style = new StyleBoxFlat { BgColor = new Color("#1b1b24"), BorderColor = border };
+        // A rounded frame in the UI kit's ink with the side's colour as trim and a soft drop shadow.
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color("#141120"),
+            BorderColor = border,
+            AntiAliasing = false,
+            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
+            ShadowSize = 1,
+            ShadowOffset = new Vector2(0, 2),
+        };
         style.SetBorderWidthAll(2);
+        style.SetCornerRadiusAll(3);
         frame.AddThemeStyleboxOverride("panel", style);
         if (portrait is not null)
         {
             frame.AddChild(new TextureRect
             {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
                 Position = new Vector2(2, 2),
                 Size = new Vector2(size, size),

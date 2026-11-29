@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Client.Campaign;
 using Hanul.Client.Session;
 using Hanul.Sim.Battle;
@@ -59,7 +60,7 @@ public partial class BattleScene : Node2D
     private bool _autoReturn;
     private string _leftCulture = "core:culture/hanmoe";
     private string _rightCulture = "core:culture/cheonwon";
-    private Label? _help;
+    private Control? _help;
     private string _lastOrder = string.Empty;
     private readonly BattleFx _fx = new();
     private BattleHud? _squadHud;
@@ -129,6 +130,7 @@ public partial class BattleScene : Node2D
             else if (arg.StartsWith("--screenshot=", StringComparison.Ordinal))
             {
                 _screenshotPath = arg["--screenshot=".Length..];
+                UiFx.Still = true;
             }
             else if (arg.StartsWith("--screenshot-tick=", StringComparison.Ordinal))
             {
@@ -179,11 +181,6 @@ public partial class BattleScene : Node2D
             _session = new LocalBattleSession(_content, CampaignHandoff.Setup!, autoplay);
             _hour = CampaignHandoff.Hour;
         }
-        else if (!hourGiven)
-        {
-            // A skirmish picks its hour from the seed: dawns, noons and dusks, never the dead of night.
-            _hour = 6 + (int)(_seed % 14UL);
-        }
         else if (connect is not null)
         {
             string[] parts = connect.Split(':');
@@ -193,6 +190,12 @@ public partial class BattleScene : Node2D
         else
         {
             _session = NewLocalSession();
+        }
+
+        if (!CampaignHandoff.Active && !hourGiven)
+        {
+            // A skirmish picks its hour from the seed: dawns, noons and dusks, never the dead of night.
+            _hour = 6 + (int)(_seed % 14UL);
         }
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1) };
@@ -209,14 +212,11 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_squadHud);
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
-        _hud = new Label { Position = new Vector2(640 - 4 - 220, 4), Size = new Vector2(220, 40), HorizontalAlignment = HorizontalAlignment.Right, Modulate = new Color(1f, 1f, 1f, 0.75f) };
-        _help = new Label
-        {
-            Position = new Vector2(4, 334),
-            Text = "WASD 이동 · 마우스 조준 · 좌클릭 공격 · 우클릭 막기 · Shift 돌진 · Q 집결 · E/R 문화 기술\n1-4 부대 선택 · Tab 전체 · G 이동 · F 공격 · H 정지 · B 후퇴 · Z/X/C/V 진형",
-        };
-        PixelFont.Apply(_hud);
-        PixelFont.Apply(_help, small: true);
+        _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
+        _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _help.AddThemeConstantOverride("separation", 1);
+        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술", 5));
+        _help.AddChild(Widgets.KeyHints("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형", 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -892,7 +892,7 @@ public partial class BattleScene : Node2D
 
         _portraitShown = true;
         Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
-        _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), 64, accent, new Vector2(4, 3)));
+        _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
     private void UpdateHud()

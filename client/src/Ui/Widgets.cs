@@ -1,0 +1,253 @@
+using System;
+using Godot;
+
+namespace Hanul.Client.Ui;
+
+/// <summary>The kinds of text in the UI kit, from the screen title down to the faint hint.</summary>
+public enum TextStyle
+{
+    /// <summary>Screen titles and banners (Galmuri14).</summary>
+    Title,
+
+    /// <summary>Panel headings (Galmuri11 Bold).</summary>
+    Heading,
+
+    /// <summary>Normal reading text (Galmuri11).</summary>
+    Body,
+
+    /// <summary>Dense tables and secondary lines (Galmuri9).</summary>
+    Small,
+
+    /// <summary>Labels and hints in the muted lavender (Galmuri9).</summary>
+    Muted,
+
+    /// <summary>Text floating on the map or the battlefield, with a dark outline instead of a panel (Galmuri9).</summary>
+    Overlay,
+}
+
+/// <summary>
+/// Builds the controls every screen shares, so the title, the map, the court and the battle speak one visual
+/// language: themed labels, panels, buttons with hover and press feedback, icon rows, key hints and bars.
+/// </summary>
+public static class Widgets
+{
+    /// <summary>Styles a label for one of the text kinds.</summary>
+    public static Label Style(Label label, TextStyle style, Color? color = null)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        (FontFile font, int size, Color tint) = style switch
+        {
+            TextStyle.Title => (PixelFont.Title, PixelFont.TitleSize, UiPalette.Cream),
+            TextStyle.Heading => (PixelFont.Bold, PixelFont.LargeSize, UiPalette.Cream),
+            TextStyle.Body => (PixelFont.Large, PixelFont.LargeSize, UiPalette.Cream),
+            TextStyle.Small => (PixelFont.Small, PixelFont.SmallSize, UiPalette.Cream),
+            TextStyle.Muted => (PixelFont.Small, PixelFont.SmallSize, UiPalette.Muted),
+            _ => (PixelFont.Small, PixelFont.SmallSize, UiPalette.Cream),
+        };
+        label.AddThemeFontOverride("font", font);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color ?? tint);
+        label.AddThemeConstantOverride("line_spacing", style == TextStyle.Small || style == TextStyle.Muted || style == TextStyle.Overlay ? 2 : 3);
+        if (style == TextStyle.Overlay || style == TextStyle.Title)
+        {
+            label.AddThemeColorOverride("font_outline_color", UiPalette.Shadow);
+            label.AddThemeConstantOverride("outline_size", style == TextStyle.Title ? 4 : 3);
+        }
+        else
+        {
+            label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.55f));
+            label.AddThemeConstantOverride("shadow_offset_x", 0);
+            label.AddThemeConstantOverride("shadow_offset_y", 1);
+        }
+
+        return label;
+    }
+
+    /// <summary>A new styled label.</summary>
+    public static Label Text(string text, TextStyle style, Vector2 position, Vector2? size = null, Color? color = null, HorizontalAlignment align = HorizontalAlignment.Left)
+    {
+        var label = new Label
+        {
+            Text = text,
+            Position = position,
+            HorizontalAlignment = align,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        if (size is Vector2 s)
+        {
+            label.Size = s;
+        }
+
+        return Style(label, style, color);
+    }
+
+    /// <summary>A panel in one of the kit's pieces.</summary>
+    public static Panel Panel(string piece, Vector2 position, Vector2 size, float alpha = 1f)
+    {
+        var panel = new Panel { Position = position, Size = size, MouseFilter = Control.MouseFilterEnum.Ignore };
+        panel.AddThemeStyleboxOverride("panel", UiKit.Box(piece, alpha: alpha));
+        return panel;
+    }
+
+    /// <summary>Dresses an existing panel in a piece.</summary>
+    public static void Skin(Panel panel, string piece, float alpha = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(panel);
+        panel.AddThemeStyleboxOverride("panel", UiKit.Box(piece, alpha: alpha));
+    }
+
+    /// <summary>
+    /// A kit button: a chunky lip that lights gold under the mouse, lifts a little, clicks and sinks when pressed.
+    /// <paramref name="primary"/> paints it gold for the main action of a screen.
+    /// </summary>
+    public static Button Button(string text, Vector2 position, Vector2 size, bool primary = false, string? icon = null, bool small = false)
+    {
+        string baseName = primary ? "button_primary" : "button";
+        var button = new Button
+        {
+            Text = text,
+            Position = position,
+            Size = size,
+            PivotOffset = size / 2f,
+            FocusMode = Control.FocusModeEnum.None,
+            Alignment = HorizontalAlignment.Center,
+        };
+        button.AddThemeStyleboxOverride("normal", UiKit.Box(baseName));
+        button.AddThemeStyleboxOverride("hover", UiKit.Box(baseName + "_hover"));
+        button.AddThemeStyleboxOverride("pressed", UiKit.Box(baseName + "_pressed"));
+        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box(baseName + "_pressed"));
+        button.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled"));
+        button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        Color ink = primary ? UiPalette.OnGold : UiPalette.Cream;
+        button.AddThemeColorOverride("font_color", ink);
+        button.AddThemeColorOverride("font_hover_color", primary ? UiPalette.OnGold : UiPalette.GoldHi);
+        button.AddThemeColorOverride("font_pressed_color", ink);
+        button.AddThemeColorOverride("font_hover_pressed_color", ink);
+        button.AddThemeColorOverride("font_focus_color", ink);
+        button.AddThemeColorOverride("font_disabled_color", UiPalette.Muted);
+        button.AddThemeFontOverride("font", small ? PixelFont.Small : PixelFont.Bold);
+        button.AddThemeFontSizeOverride("font_size", small ? PixelFont.SmallSize : PixelFont.LargeSize);
+        if (icon is not null && UiKit.Icon(icon) is { } texture)
+        {
+            button.Icon = texture;
+            button.AddThemeConstantOverride("h_separation", 4);
+        }
+
+        UiFx.Juicy(button);
+        return button;
+    }
+
+    /// <summary>A row of an icon and a label, such as the silver or the food in a top bar.</summary>
+    public static HBoxContainer IconText(string icon, string text, TextStyle style = TextStyle.Small, Color? color = null)
+    {
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", 3);
+        var picture = new TextureRect
+        {
+            Texture = UiKit.Icon(icon),
+            StretchMode = TextureRect.StretchModeEnum.KeepCentered,
+            CustomMinimumSize = new Vector2(9, 9),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        row.AddChild(picture);
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        Style(label, style, color);
+        row.AddChild(label);
+        return row;
+    }
+
+    /// <summary>A pill (chip) holding a row of controls; the top bars are made of these.</summary>
+    public static PanelContainer Chip(string piece = "chip")
+    {
+        var chip = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        chip.AddThemeStyleboxOverride("panel", UiKit.Box(piece));
+        return chip;
+    }
+
+    /// <summary>
+    /// A strip of key hints: "Q:집결|E:신명" becomes key caps with their words. Entries are separated by '|' and a
+    /// key from its words by the first ':'.
+    /// </summary>
+    public static HBoxContainer KeyHints(string hints, int separation = 6)
+    {
+        ArgumentNullException.ThrowIfNull(hints);
+        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddThemeConstantOverride("separation", separation);
+        foreach (string entry in hints.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = entry.IndexOf(':', StringComparison.Ordinal);
+            string key = colon > 0 ? entry[..colon] : entry;
+            string words = colon > 0 ? entry[(colon + 1)..] : string.Empty;
+            var pair = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            pair.AddThemeConstantOverride("separation", 2);
+            pair.AddChild(KeyCap(key));
+            if (words.Length > 0)
+            {
+                var label = new Label { Text = words, MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+                Style(label, TextStyle.Overlay, UiPalette.CreamLo);
+                pair.AddChild(label);
+            }
+
+            row.AddChild(pair);
+        }
+
+        return row;
+    }
+
+    /// <summary>A single cream key cap with dark letters.</summary>
+    public static PanelContainer KeyCap(string key)
+    {
+        var cap = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        cap.AddThemeStyleboxOverride("panel", UiKit.Box("keycap"));
+        var label = new Label { Text = key, MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
+        label.AddThemeFontOverride("font", PixelFont.Small);
+        label.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        label.AddThemeColorOverride("font_color", UiPalette.OnGold);
+        cap.AddChild(label);
+        return cap;
+    }
+
+    /// <summary>A bar: a dark rounded track and a fill rectangle the caller sizes each frame.</summary>
+    public static (Panel Track, ColorRect Fill) Bar(Vector2 position, Vector2 size, Color color)
+    {
+        var track = Panel("bar", position, size);
+        var fill = new ColorRect
+        {
+            Position = new Vector2(1, 1),
+            Size = new Vector2(size.X - 2, size.Y - 2),
+            Color = color,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        track.AddChild(fill);
+        // A one-pixel light line on top of the fill gives it a glossy, modern look.
+        var gloss = new ColorRect { Position = Vector2.Zero, Size = new Vector2(size.X - 2, 1), Color = new Color(1f, 1f, 1f, 0.28f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        fill.AddChild(gloss);
+        fill.Resized += () => gloss.Size = new Vector2(fill.Size.X, 1);
+        return (track, fill);
+    }
+
+    /// <summary>A portrait in a rounded kit frame with a coloured inner trim.</summary>
+    public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position)
+    {
+        var frame = Panel("card", position, new Vector2(size + 6, size + 6));
+        var trimRect = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(size + 2, size + 2), Color = trim, MouseFilter = Control.MouseFilterEnum.Ignore };
+        frame.AddChild(trimRect);
+        frame.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(size, size), Color = UiPalette.Well, MouseFilter = Control.MouseFilterEnum.Ignore });
+        if (picture is not null)
+        {
+            frame.AddChild(new TextureRect
+            {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                Texture = picture,
+                Position = new Vector2(3, 3),
+                Size = new Vector2(size, size),
+                StretchMode = TextureRect.StretchModeEnum.Scale,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            });
+        }
+
+        return frame;
+    }
+}

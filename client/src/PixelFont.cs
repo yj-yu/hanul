@@ -10,13 +10,22 @@ public static class PixelFont
 {
     public const int LargeSize = 11;
     public const int SmallSize = 9;
+    public const int TitleSize = 15;
 
     private static FontFile? _large;
     private static FontFile? _small;
+    private static FontFile? _bold;
+    private static FontFile? _title;
 
     public static FontFile Large => _large ??= Load("res://assets/fonts/Galmuri11.ttf");
 
     public static FontFile Small => _small ??= Load("res://assets/fonts/Galmuri9.ttf");
+
+    /// <summary>The heading weight, drawn at <see cref="LargeSize"/>.</summary>
+    public static FontFile Bold => _bold ??= Load("res://assets/fonts/Galmuri11-Bold.ttf");
+
+    /// <summary>The big face for screen titles and banners, drawn at <see cref="TitleSize"/>.</summary>
+    public static FontFile Title => _title ??= Load("res://assets/fonts/Galmuri14.ttf");
 
     /// <summary>Applies the pixel font with a one-pixel drop shadow to a label.</summary>
     public static void Apply(Label label, bool small = false)

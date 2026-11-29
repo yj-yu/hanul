@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -18,8 +19,6 @@ public partial class CampaignScene : Node2D
 {
     private const int ViewWidth = 640;
     private const int ViewHeight = 360;
-    private const int PromptWidth = 420;
-    private const int PromptHeight = 92;
     private const float ArmyPickRadius = 14f;
     private const float MinZoom = 1f;
     private const float MaxZoom = 4f;
@@ -27,9 +26,9 @@ public partial class CampaignScene : Node2D
     private const float SeasonWash = 0.12f;
     private const float PanPerSecond = 160f;
     private const float LabelZoom = 1.6f;
-    private static readonly Rect2 MapArea = new(30, 68, 456, 178);
+    private static readonly Rect2 MapArea = new(30, 46, 456, 198);
     private static readonly Rect2 MapFrame = MapArea.Grow(18);
-    private static readonly Color Parchment = new("#e6d9b8");
+    private static readonly Color Backdrop = new("#13101d");
     private static readonly Color MapFill = new("#dccb9f");
     private static readonly Color Ink = new("#2b2117");
     private static readonly Color Track = new("#9a856a");
@@ -68,14 +67,9 @@ public partial class CampaignScene : Node2D
     private float _zoom = 1f;
     private Vector2 _camera = MapArea.GetCenter();
     private bool _dragging;
-    private Label? _hud;
-    private Label? _info;
+    private CampaignHud? _hudView;
     private CanvasLayer? _hudLayer;
     private bool _portraitShown;
-    private Label? _log;
-    private Label? _help;
-    private Panel? _prompt;
-    private Label? _promptText;
     private CourtPanel? _court;
     private string? _openCourt;
     private string? _screenshotPath;
@@ -180,6 +174,7 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
                 _screenshotPath = arg["--map-screenshot=".Length..];
+                UiFx.Still = true;
             }
             else if (arg.StartsWith("--screenshot-frame=", StringComparison.Ordinal))
             {
@@ -504,6 +499,9 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case Key.F1:
+                _hudView?.ToggleHelp();
+                break;
             case Key.Home:
                 _zoom = 1f;
                 _camera = MapArea.GetCenter();
@@ -530,9 +528,10 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Parchment);
+        DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Backdrop);
+        UiKit.Box("panel").Draw(GetCanvasItem(), MapFrame.Grow(3));
         DrawRect(MapFrame, _art is not null ? Sea : World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
-        DrawRect(MapFrame, Ink, filled: false, width: 2);
+        DrawRect(MapFrame.Grow(1), UiPalette.Void, filled: false, width: 1);
     }
 
     /// <summary>Everything inside the frame, drawn by the clipped map layer in screen coordinates.</summary>
@@ -1062,42 +1061,32 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer();
         AddChild(layer);
         _hudLayer = layer;
-        _hud = new Label { Position = new Vector2(4, 3) };
-        _info = new Label { Position = new Vector2(510, 72), Size = new Vector2(122, 180), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _log = new Label { Position = new Vector2(12, 268) };
-        layer.AddChild(UiSkin.MakePanel("grey", new Vector2(502, 66), new Vector2(134, 192), alpha: 0.94f));
-        layer.AddChild(UiSkin.MakePanel("brown", new Vector2(4, 262), new Vector2(ViewWidth - 8, 70), alpha: 0.94f));
-        _help = new Label
+        _hudView = new CampaignHud();
+        layer.AddChild(_hudView);
+        string hints = _run!.HeroMode
+            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말"
+            : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
+        string help = _run.HeroMode
+            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+                + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 급료가 끊기면 부하가 달아난다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
+            : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+                + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
+        _hudView.Build(hints, help);
+        _hudView.FightPressed += () =>
         {
-            Position = new Vector2(4, 334),
-            Size = new Vector2(ViewWidth - 8, 26),
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            Text = _run!.HeroMode
-                ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
-                    + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 급료가 끊기면 부하가 달아난다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
-                : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
-                    + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투",
+            if (_run.AwaitingBattle is { } waiting)
+            {
+                CampaignHandoff.Open(_run, waiting);
+                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+            }
         };
-        PixelFont.Apply(_hud);
-        PixelFont.Apply(_info, small: true);
-        PixelFont.Apply(_log, small: true);
-        PixelFont.Apply(_help, small: true);
-        layer.AddChild(_hud);
-        layer.AddChild(_info);
-        layer.AddChild(_log);
-        layer.AddChild(_help);
-
-        _prompt = new Panel
+        _hudView.AutoPressed += () =>
         {
-            Position = new Vector2((ViewWidth - PromptWidth) / 2f, (ViewHeight - PromptHeight) / 2f),
-            Size = new Vector2(PromptWidth, PromptHeight),
-            Visible = false,
+            if (_run.AwaitingBattle is { } waiting)
+            {
+                _run.AutoResolve(waiting);
+            }
         };
-        UiSkin.Skin(_prompt, "brown");
-        _promptText = new Label { Position = new Vector2(12, 10), Size = new Vector2(PromptWidth - 24, PromptHeight - 20), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        PixelFont.Apply(_promptText);
-        _prompt.AddChild(_promptText);
-        layer.AddChild(_prompt);
         _court = new CourtPanel();
         layer.AddChild(_court);
     }
@@ -1110,7 +1099,7 @@ public partial class CampaignScene : Node2D
             _portraitShown = true;
             ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
             Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
-            _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), 64, accent, new Vector2(ViewWidth - 4 - 68, 3)));
+            _hudView!.Portrait(PortraitArt.General(culture, 64), accent);
         }
 
         int owned = 0;
@@ -1122,22 +1111,29 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        string speed = run.Speed == 0 ? "멈춤" : $"{run.Speed}×";
-        string mode = run.Autoplay ? " · 자동" : string.Empty;
-        string zoom = _zoom > 1.01f ? $" · 확대 {_zoom:0.0}×" : string.Empty;
-        string winner = run.Winner >= 0 ? $" · 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
-        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount}";
-        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {standing} · hash {(uint)(run.LastHash >> 32):x8}{winner}";
+        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} · 영토 {owned}/{World.RegionCount}";
+        _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
+        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? "멈춤" : $"{run.Speed}×{(run.Autoplay ? " 자동" : string.Empty)}");
+        _hudView.Chip("zoom", "map", _zoom > 1.01f ? $"확대 {_zoom:0.0}×" : string.Empty);
+        _hudView.Chip("winner", "crown", run.Winner >= 0 ? $"{run.FactionName(run.Winner)} 천하통일" : string.Empty, "chip_gold");
 
         var info = new StringBuilder();
+        var stats = new List<(string Icon, string Value)>();
+        string title;
+        string subtitle;
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         if (army is not null)
         {
             string where = army.Node >= 0
                 ? run.RegionName(army.Node)
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
-            info.Append(run.ArmyName(army.Id)).Append(" / 정원 ").Append(army.FullStrength).Append('\n');
-            info.Append(StateName(army.State)).Append(' ').Append(where).Append('\n');
+            title = run.ArmyName(army.Id);
+            subtitle = $"{StateName(army.State)} · {where}";
+            stats.Add(("men", $"{army.Strength}/{army.FullStrength}"));
+            stats.Add(("food", $"{army.Food.FloorToInt()}일"));
+            stats.Add(("morale", $"사기 {army.Morale.FloorToInt()}"));
+            stats.Add(("fatigue", $"피로 {army.Fatigue.FloorToInt()}"));
             if (army.Pursuing >= 0)
             {
                 info.Append("추격: ").Append(run.ArmyName(army.Pursuing)).Append('\n');
@@ -1148,11 +1144,10 @@ public partial class CampaignScene : Node2D
                 info.Append("약탈 중 (R로 멈춤)").Append('\n');
             }
 
-            info.Append("식량 ").Append(army.Food.FloorToInt()).Append("일 · 사기 ").Append(army.Morale.FloorToInt()).Append(" · 피로 ").Append(army.Fatigue.FloorToInt()).Append('\n');
-            info.Append("전투 ").Append(army.Victories).Append('/').Append(army.Battles).Append('\n');
+            info.Append("전투 ").Append(army.Victories).Append('승').Append(' ').Append(army.Battles - army.Victories).Append("패\n");
             foreach (ArmySquad squad in army.Squads)
             {
-                info.Append(_content!.GetUnit(squad.Unit).Names.Ko).Append(' ').Append(squad.Count);
+                info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Ko).Append(' ').Append(squad.Count);
                 if (squad.Mercenary)
                 {
                     info.Append(" (용병)");
@@ -1165,10 +1160,16 @@ public partial class CampaignScene : Node2D
         {
             Region data = World.RegionData(_hoverRegion);
             RegionState state = World.Regions[_hoverRegion];
-            info.Append(data.Names.Ko).Append(data.Capital ? " (수도)" : string.Empty).Append('\n');
-            info.Append(TerrainName(data.Terrain)).Append(" · 성벽 ").Append(data.City.Walls).Append('\n');
-            info.Append("식량 ").Append(state.Food).Append('/').Append(data.Food).Append(" · 징집병 ").Append(state.Recruits).Append('\n');
-            info.Append("주인 ").Append(run.FactionName(state.Owner)).Append('\n');
+            title = data.Names.Ko + (data.Capital ? " ★" : string.Empty);
+            subtitle = $"{TerrainName(data.Terrain)} · {run.FactionName(state.Owner)}";
+            stats.Add(("food", $"{state.Food}/{data.Food}"));
+            stats.Add(("men", $"징집 {state.Recruits}"));
+            stats.Add(("castle", $"성벽 {data.City.Walls}"));
+            if (data.Capital)
+            {
+                stats.Add(("crown", "수도"));
+            }
+
             if (state.CapturingFaction >= 0)
             {
                 info.Append(run.FactionName(state.CapturingFaction)).Append(" 점령 중 ").Append(state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion)).Append('%').Append('\n');
@@ -1176,19 +1177,13 @@ public partial class CampaignScene : Node2D
         }
         else
         {
+            title = "정세";
+            subtitle = "부대나 지역을 살핀다";
             info.Append("부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다");
         }
 
-        _info!.Text = info.ToString().TrimEnd();
-
-        IReadOnlyList<string> chronicle = run.Chronicle;
-        var log = new StringBuilder();
-        for (int i = Math.Max(0, chronicle.Count - 5); i < chronicle.Count; i++)
-        {
-            log.Append(chronicle[i]).Append('\n');
-        }
-
-        _log!.Text = log.Length > 0 ? log.ToString().TrimEnd() : "연대기: 아직 아무 일도 없다";
+        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
+        _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
     /// <summary>The hero's line on the HUD: purse, name and what they are doing with their life right now.</summary>
@@ -1436,15 +1431,9 @@ public partial class CampaignScene : Node2D
     private void UpdatePrompt()
     {
         PendingBattle? waiting = _run!.AwaitingBattle;
-        _prompt!.Visible = waiting is not null;
-        if (waiting is null)
-        {
-            return;
-        }
-
-        _promptText!.Text =
-            $"조우! {_run.RegionName(waiting.Region)}에서 {PeopleText.Subject(_run.ArmyName(waiting.ArmyA))} {PeopleText.With(_run.ArmyName(waiting.ArmyB))} 맞섰다\n\n"
-            + "Enter 직접 지휘(전장으로)   A 자동 전투";
+        _hudView!.Prompt(waiting is null
+            ? null
+            : $"{_run.RegionName(waiting.Region)}에서 {PeopleText.Subject(_run.ArmyName(waiting.ArmyA))} {PeopleText.With(_run.ArmyName(waiting.ArmyB))} 맞섰다");
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch
