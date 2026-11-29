@@ -391,6 +391,46 @@ public sealed class CampaignDailyTests
         WorldInvariants.Check(world, world.Day);
     }
 
+    [Fact]
+    public void AHeroBuysAHouseInAnotherTownAndSleepsThereForNothing()
+    {
+        Simulation<CampaignWorld> simulation = Border(41, Setup(silver: 400));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.Equal("home", world.HomeObstacle(hero));
+
+        // Ride to the next town and buy a house there: the home moves, the price is paid, and buying again is refused.
+        int next = world.LinksOf(hero.Region)[0];
+        Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
+        Assert.Equal("travel", world.HomeObstacle(hero));
+        while (hero.Region != next || world.IsAsleep(hero) || world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+
+        int price = world.HomePrice(next);
+        int silver = hero.Silver;
+        Assert.Null(world.HomeObstacle(hero));
+        Submit(simulation, hero, ref sequence, (t, p, q) => new BuyHomeCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(next, world.HomeOf(hero));
+        Assert.Equal(silver - price, hero.Silver);
+        Assert.Equal("home", world.HomeObstacle(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HomeBought && e.CharacterA == hero.Id && e.Region == next && e.Amount == price);
+
+        // The night there costs nothing and is not rough.
+        while (!world.IsAsleep(hero))
+        {
+            simulation.Step();
+        }
+
+        Assert.False(record.RoughSleep);
+        Assert.NotEqual(next, record.LodgedRegion);
+        WorldInvariants.Check(world, world.Day);
+    }
+
     private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
     {
         Submit(simulation, hero, ref sequence, (t, p, q) => new ClaimHeroCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Needs = true });

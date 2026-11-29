@@ -52,6 +52,7 @@ public static class LifeText
         "married" => Loc.T("혼인한 사람만"),
         "silver" => Loc.T("은이 모자라다"),
         "full" => Loc.T("더 들 수 없다"),
+        "home" => Loc.T("여기가 이미 집이다"),
         "cache" => Loc.T("보물이 묻힌 곳이 아니다"),
         "crime" => Loc.T("제 땅에서 죄를 지을 수는 없다"),
         "target" => Loc.T("상대가 여기 없다"),

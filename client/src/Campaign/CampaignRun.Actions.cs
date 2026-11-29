@@ -93,6 +93,9 @@ public sealed partial class CampaignRun
                     case "pack":
                         Pack(CampaignWorld.MaxRations);
                         break;
+                    case "buy_home":
+                        BuyHome();
+                        break;
                     case "sleep":
                         Sleep(8);
                         break;

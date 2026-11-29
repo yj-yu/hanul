@@ -22,3 +22,6 @@ public sealed record PackCommand : SimCommand
 {
     public int Meals { get; init; } = 1;
 }
+
+/// <summary>The hero buys a house in the town they stand in: a free bed there from now on, in place of any home they had.</summary>
+public sealed record BuyHomeCommand : SimCommand;

@@ -1133,6 +1133,9 @@ public sealed partial class CampaignWorld : SimWorld
             case PackCommand pack:
                 Pack(pack);
                 break;
+            case BuyHomeCommand buyHome:
+                BuyHome(buyHome);
+                break;
             case DoActivityCommand activity:
                 DoActivity(activity);
                 break;

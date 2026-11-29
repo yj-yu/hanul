@@ -1283,17 +1283,17 @@ public partial class TownView : Node2D
 
     private void BuildInnCard()
     {
-        _inn = Widgets.Panel("panel_title", new Vector2(Width / 2f - 120, 30), new Vector2(240, 150));
+        _inn = Widgets.Panel("panel_title", new Vector2(Width / 2f - 120, 24), new Vector2(240, 170));
         _inn.Visible = false;
         _innTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 6), new Vector2(216, 14), UiPalette.GoldHi);
         _inn.AddChild(_innTitle);
-        _inn.AddChild(Widgets.Panel("well", new Vector2(8, 26), new Vector2(224, 96)));
-        _innBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 30), new Vector2(212, 90), UiPalette.Cream);
+        _inn.AddChild(Widgets.Panel("well", new Vector2(8, 26), new Vector2(224, 116)));
+        _innBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 30), new Vector2(212, 110), UiPalette.Cream);
         _innBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _inn.AddChild(_innBody);
-        _innNotice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 126), new Vector2(216, 12), UiPalette.Jade);
+        _innNotice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 146), new Vector2(216, 12), UiPalette.Jade);
         _inn.AddChild(_innNotice);
-        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로 · Esc 닫기"), TextStyle.Muted, new Vector2(12, 137), new Vector2(216, 12)));
+        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로 · Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
         AddChild(_inn);
     }
 
@@ -1323,8 +1323,8 @@ public partial class TownView : Node2D
         bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
         _innTitle!.Text = Loc.F("{0} 주막 · 은 {1}", _run.RegionName(_region), hero.Silver);
         string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다 · 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
-        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n\n{6}",
-            hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations);
+        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
+            hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations, world.HomePrice(_region));
     }
 
     private void HandleInnKey(InputEventKey key)
@@ -1395,6 +1395,19 @@ public partial class TownView : Node2D
                     _run.Pack(1);
                     GameAudio.Play("handleCoins1", -12f, 100);
                     Notice(Loc.T("말린 밥과 장을 꾸러미에 넣었다"));
+                }
+
+                break;
+            case Key.Key5 or Key.Kp5:
+                if (world.HomeObstacle(hero) is { } why5)
+                {
+                    Notice(LifeText.Obstacle(why5));
+                }
+                else
+                {
+                    _run.BuyHome();
+                    GameAudio.Play("handleCoins2", -12f, 100);
+                    Notice(Loc.T("문패를 달았다 — 여기가 집이다"));
                 }
 
                 break;

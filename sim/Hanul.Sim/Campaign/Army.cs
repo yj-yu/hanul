@@ -849,6 +849,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA heard fortune Value (an index into the fortunes) from the teller of the region; it holds Amount days.</summary>
     FortuneTold,
+
+    /// <summary>Hero CharacterA bought a house in region Region for Amount silver; it is their home from now on.</summary>
+    HomeBought,
 }
 
 /// <summary>Why a band's contract ended.</summary>

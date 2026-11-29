@@ -82,6 +82,9 @@ public sealed partial class CampaignWorld
 
     private bool IsAdultOrHero(Character person) => person.IsAdultAt(Day, DaysPerYear) || IsHero(person.Id);
 
+    /// <summary>Price of a house in a town: sixty silver, and forty more for each step of development past a hamlet.</summary>
+    public int HomePrice(int region) => region >= 0 && region < _regions.Length ? 60 + 40 * Math.Max(0, _regionRealm[region].Development - 1) : 60;
+
     /// <summary>Price of a night at an inn where the person stands: one silver, plus one for each step of the town's development past a hamlet.</summary>
     public int InnPrice(int region) => region >= 0 && region < _regions.Length ? 1 + Math.Max(0, _regionRealm[region].Development - 1) : 1;
 
@@ -436,6 +439,23 @@ public sealed partial class CampaignWorld
     public string? DineObstacle(Character person) =>
         DailyObstacle(person) ?? (person.Silver >= DinnerPrice ? null : "silver");
 
+    /// <summary>Why the hero cannot buy a house here: the daily obstacles, "home" when this is their home already, "silver" when they cannot pay.</summary>
+    public string? HomeObstacle(Character person)
+    {
+        if (DailyObstacle(person) is { } why)
+        {
+            return why;
+        }
+
+        int where = LocationOf(person);
+        if (HomeOf(person) == where)
+        {
+            return "home";
+        }
+
+        return person.Silver >= HomePrice(where) ? null : "silver";
+    }
+
     /// <summary>Why the hero cannot buy road food here: the daily obstacles, "full" when the bag holds all it can, "silver" when they cannot pay for one meal.</summary>
     public string? PackObstacle(Character person)
     {
@@ -512,6 +532,21 @@ public sealed partial class CampaignWorld
         hero.Silver -= bought * MealPrice;
         record.Rations += bought;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: -1, Amount: bought));
+    }
+
+    private void BuyHome(BuyHomeCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || HomeObstacle(hero) is not null)
+        {
+            return;
+        }
+
+        int where = LocationOf(hero);
+        int price = HomePrice(where);
+        hero.Silver -= price;
+        Daily(hero).Home = where;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HomeBought, where, -1, -1, -1, hero.Id, Amount: price));
     }
 
     // ---------------------------------------------------------------- hash and save

@@ -32,7 +32,8 @@
   "links": {
     "actions": [
       "core:action/sleep",
-      "core:action/lodge"
+      "core:action/lodge",
+      "core:action/buy_home"
     ],
     "activities": [
       "core:activity/camp_out"
