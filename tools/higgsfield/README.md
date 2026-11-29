@@ -69,6 +69,20 @@ beats.
 in Song Myung give every Steam size in `marketing/steam/` (header, small, main, vertical, library capsule, library
 hero, page background, library logo). Rerun after changing the logo or the crops.
 
+**Town atlases** (`sheet.py --atlas town_<culture>`): one 5x4 sheet per culture (`requests/towns-2026-11-29.json`,
+sources as WebP in `library/sheets/src/town_<culture>.webp`) cut into `client/assets/town/hf/<culture>.png` + `.json` on
+the town-plan contract: a piece is `<structure>:s` (door facing the viewer), its width is the structure's footprint
+width x 16 px, its height follows the art, `feet` is the bottom row and `door` the door x. The cell order and widths
+live in `sheets.json` under `town_pieces`; TownView prefers these pieces over the painted
+`client/assets/town/<culture>.png` one by one. Twenty pieces per culture: landmark, temple, office, tavern, market,
+smithy, school, yard, harbour, palace, alley, cottage, house, house_large, stall, tree, well, statue, shop, barracks
+(the two test sheets, hanmoe and karamsar, lack palace, shop and barracks).
+
+**City concepts** (kind `concept`): `library/cities/city_<culture>.webp`, one street scene per culture at the town
+view's high three-quarter angle, and `library/cities/README.md`, the per-culture city style guide (walls, roofs,
+landmark, market, governor's office, barracks, people, what to mix in). Reference only: `fetch.py` keeps a
+1024-wide WebP and never copies concept art into `client/assets`.
+
 ## What else Higgsfield can do for the game (and when to use it)
 
 Prices are the quotes seen on 2026-11-29 (Plus plan). Prefer the in-repo generators (`tools/Hanul.SpriteGen`,

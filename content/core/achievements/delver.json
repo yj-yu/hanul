@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/delver",
+  "names": {
+    "ko": "깊은 곳까지",
+    "en": "Down to the Depths"
+  },
+  "description": {
+    "ko": "유적 셋을 끝까지 파고들었다.",
+    "en": "Delve three sites to their heart."
+  },
+  "event": "SiteCleared",
+  "subject": "hero",
+  "count": 3,
+  "silver": 30
+}

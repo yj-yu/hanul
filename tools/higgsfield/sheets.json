@@ -617,5 +617,109 @@
     }
    }
   }
+ },
+ "town_pieces": {
+  "about": "Per-culture town atlases (town_<culture> -> client/assets/town/hf/<culture>.png/.json), cut to the town-plan contract: a piece is '<structure>:<view>' (s = door facing the viewer), its width is the structure's footprint width x 16 px, its height follows the art, feet is the bottom row and door the door x. TownView takes these over the painted client/assets/town/<culture>.png piece by piece.",
+  "grid": [
+   5,
+   4
+  ],
+  "cells": [
+   "landmark:s",
+   "temple:s",
+   "office:s",
+   "tavern:s",
+   "market:s",
+   "smithy:s",
+   "school:s",
+   "yard:s",
+   "harbour:s",
+   "palace:s",
+   "alley:s",
+   "cottage:s",
+   "house:s",
+   "house_large:s",
+   "stall:s",
+   "tree:s",
+   "well:s",
+   "statue:s",
+   "shop:s",
+   "barracks:s"
+  ],
+  "pieces": {
+   "landmark:s": {
+    "w": 96
+   },
+   "temple:s": {
+    "w": 80
+   },
+   "office:s": {
+    "w": 96
+   },
+   "tavern:s": {
+    "w": 64
+   },
+   "market:s": {
+    "w": 80
+   },
+   "smithy:s": {
+    "w": 48
+   },
+   "school:s": {
+    "w": 64
+   },
+   "yard:s": {
+    "w": 80
+   },
+   "harbour:s": {
+    "w": 80
+   },
+   "palace:s": {
+    "w": 128
+   },
+   "alley:s": {
+    "w": 48
+   },
+   "cottage:s": {
+    "w": 32
+   },
+   "house:s": {
+    "w": 48
+   },
+   "house_large:s": {
+    "w": 64
+   },
+   "stall:s": {
+    "w": 32
+   },
+   "tree:s": {
+    "w": 32
+   },
+   "well:s": {
+    "w": 16
+   },
+   "statue:s": {
+    "w": 16
+   },
+   "shop:s": {
+    "w": 48
+   },
+   "barracks:s": {
+    "w": 80
+   }
+  },
+  "overrides": {
+   "town_hanmoe": [
+    9,
+    18,
+    19
+   ],
+   "town_karamsar": [
+    9,
+    18,
+    19
+   ]
+  },
+  "overrides_about": "Cells to skip on the two test sheets, which asked for a gate, a fence and a signpost where the later sheets ask for the palace, a shop and the barracks."
  }
 }

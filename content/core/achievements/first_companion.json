@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_companion",
+  "names": {
+    "ko": "길동무",
+    "en": "Fellow Traveller"
+  },
+  "description": {
+    "ko": "처음으로 동료를 맞았다.",
+    "en": "Take on your first companion."
+  },
+  "event": "CompanionJoined",
+  "subject": "hero_second",
+  "count": 1,
+  "silver": 10
+}
