@@ -87,6 +87,18 @@ public enum DeedKind : byte
 
     /// <summary>Founded the house.</summary>
     FoundedHouse,
+
+    /// <summary>Wiped out an outlaw band at the region.</summary>
+    ScatteredOutlaws,
+
+    /// <summary>Raised a band of their own at the region.</summary>
+    RaisedBand,
+
+    /// <summary>Hired their band out to the faction.</summary>
+    TookContract,
+
+    /// <summary>Swore to the faction of their own will.</summary>
+    SworeService,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

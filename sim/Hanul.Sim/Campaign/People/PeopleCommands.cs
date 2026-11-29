@@ -113,3 +113,48 @@ public sealed record DismissBandCommand : SimCommand
     /// <summary>Index of the block in the army's squads.</summary>
     public int Squad { get; init; }
 }
+
+/// <summary>
+/// A person claims a character as the one they play. From then on the character is a hero: courts cannot hire or marry
+/// them away, they never walk out on a lord of their own accord, and they command whatever army they lead. The
+/// player id must be <see cref="CampaignWorld.HeroPlayerBase"/> plus the character id.
+/// </summary>
+public sealed record ClaimHeroCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>
+/// A hero raises a band, or grows the one they lead, with men of the land's culture waiting in the region they stand
+/// in; each man costs a share of his unit's raising price from the hero's own purse.
+/// </summary>
+public sealed record RaiseBandCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required ContentId Unit { get; init; }
+
+    public required int Count { get; init; }
+}
+
+/// <summary>
+/// A captain offers their band to a court at war whose land they stand in: the court pays a daily wage for thirty days
+/// and the band fights its enemies. With <see cref="Faction"/> -1 the captain walks away from the contract they hold.
+/// </summary>
+public sealed record ContractCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int Faction { get; init; }
+}
+
+/// <summary>A hero on the road swears to a court whose land they stand in; a captain brings their band, which becomes the court's army under them.</summary>
+public sealed record EnterServiceCommand : SimCommand
+{
+    public required int Faction { get; init; }
+}
+
+/// <summary>A hero in a court's service leaves it for the road; the court keeps the men they led.</summary>
+public sealed record LeaveServiceCommand : SimCommand
+{
+}

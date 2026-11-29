@@ -44,6 +44,7 @@ public static class HeadlessCampaign
             commanders[f] = new CampaignAi(f, playerId: f);
         }
 
+        var bands = new BandsAi();
         int sequence = 0;
         int battles = 0;
         int captures = 0;
@@ -63,6 +64,11 @@ public static class HeadlessCampaign
                 {
                     simulation.Submit(command);
                 }
+            }
+
+            foreach (SimCommand command in bands.Think(world))
+            {
+                simulation.Submit(command);
             }
 
             simulation.Step();
@@ -98,6 +104,21 @@ public static class HeadlessCampaign
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  {ArmyName(world, army.Id)}: {army.State} at {where}, food {army.Food.FloorToInt()}d, morale {army.Morale.FloorToInt()}, battles {army.Victories}/{army.Battles}"));
         }
 
+        int outlawBands = 0;
+        int freeBands = 0;
+        foreach (Army army in world.Armies)
+        {
+            if (army.IsAlive && army.Outlaw)
+            {
+                outlawBands++;
+            }
+            else if (army.IsAlive && army.Free)
+            {
+                freeBands++;
+            }
+        }
+
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands"));
         for (int f = 0; f < world.Factions.Count; f++)
         {
             Character? ruler = world.RulerOf(f);
@@ -192,6 +213,15 @@ public static class HeadlessCampaign
             CampaignEventKind.RansomPaid => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to bring {PersonName(world, e.CharacterA)} home",
             CampaignEventKind.OfferRefused => $"{FactionName(world, e.Faction)} refuses the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)}",
             CampaignEventKind.OfferLapsed => $"the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)} to {FactionName(world, e.Faction)} lapses unanswered",
+            CampaignEventKind.OutlawsGathered => $"{e.Amount} outlaws gather in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.OutlawsScattered => $"{ArmyName(world, e.ArmyB)} scatters the outlaws of {ArmyLabel(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}; {(e.CharacterA >= 0 ? PersonName(world, e.CharacterA) : FactionName(world, e.Faction))} takes {e.Amount} silver",
+            CampaignEventKind.BandRaised => $"{PersonName(world, e.CharacterA)} raises a band of {e.Amount} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.BandGrew => $"{PersonName(world, e.CharacterA)} takes {e.Amount} more men into their band in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.ContractSigned => $"{FactionName(world, e.Faction)} hires {PersonName(world, e.CharacterA)}'s band for {e.Value} days at {e.Amount} silver a day",
+            CampaignEventKind.ContractEnded => $"{PersonName(world, e.CharacterA)}'s band leaves the service of {FactionName(world, e.Faction)} ({(ContractEnd)e.Value})",
+            CampaignEventKind.Deserted => $"{e.Amount} unpaid men desert {PersonName(world, e.CharacterA)}'s band",
+            CampaignEventKind.FieldRansom => $"{FactionName(world, e.Faction)} pays {PersonName(world, e.CharacterB)} {e.Amount} silver on the field for {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.EnteredService => $"{PersonName(world, e.CharacterA)} swears to {FactionName(world, e.Faction)} before {PersonName(world, e.CharacterB)}{(e.ArmyA >= 0 ? " with their band" : string.Empty)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -226,8 +256,27 @@ public static class HeadlessCampaign
         Army? army = world.ArmyById(armyId);
         return army is null
             ? string.Create(CultureInfo.InvariantCulture, $"army {armyId}")
-            : string.Create(CultureInfo.InvariantCulture, $"{world.Factions[army.Faction].Names.En} {(army.Militia ? "militia" : "army")} {armyId}");
+            : string.Create(CultureInfo.InvariantCulture, $"{Flag(world, army)} {Kind(army)} {armyId}");
     }
+
+    /// <summary>Whose an army is: its court's, an outlaw band's or its captain's.</summary>
+    private static string Flag(CampaignWorld world, Army army)
+    {
+        if (army.Outlaw)
+        {
+            return "outlaw";
+        }
+
+        if (army.Free)
+        {
+            string captain = PersonName(world, army.General);
+            return army.Employer >= 0 ? $"{captain}'s (hired by {FactionName(world, army.Employer)})" : $"{captain}'s";
+        }
+
+        return FactionName(world, army.Faction);
+    }
+
+    private static string Kind(Army army) => army.Militia ? "militia" : army.Free ? "band" : "army";
 
     private static string ArmyName(CampaignWorld world, int armyId)
     {
@@ -238,8 +287,7 @@ public static class HeadlessCampaign
         }
 
         string men = army.Strength == 1 ? "1 man" : string.Create(CultureInfo.InvariantCulture, $"{army.Strength} men");
-        string kind = army.Militia ? "militia" : "army";
-        return string.Create(CultureInfo.InvariantCulture, $"{world.Factions[army.Faction].Names.En} {kind} {armyId} ({men})");
+        return string.Create(CultureInfo.InvariantCulture, $"{Flag(world, army)} {Kind(army)} {armyId} ({men})");
     }
 }
 

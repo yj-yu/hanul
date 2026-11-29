@@ -21,6 +21,7 @@ internal static class WorldInvariants
             Assert.Equal(i, person.Id);
             Assert.True(person.House >= 0 && person.House < world.Houses.Count, $"{person.Name} belongs to no house");
             Assert.Equal(person.Culture, world.Houses[person.House].Culture);
+            Assert.True(person.Silver >= 0, $"{person.Name} owes silver");
             AssertChronicle(person);
             if (!person.IsAlive)
             {
@@ -67,12 +68,19 @@ internal static class WorldInvariants
                     Assert.True(person.HeldBy >= 0 && person.HeldBy < world.Factions.Count, $"prisoner {person.Name} is held by nobody");
                     Assert.True(person.Army < 0 && person.Governs < 0, $"prisoner {person.Name} holds a post");
                     break;
+                case CharacterPost.Captain:
+                    Assert.True(person.Faction < 0 && person.HeldBy < 0 && person.Governs < 0, $"captain {person.Name} keeps ties to a court");
+                    Assert.True(person.Army >= 0, $"captain {person.Name} leads no band");
+                    Army band = world.ArmyById(person.Army)!;
+                    Assert.True(band.IsAlive && band.Free && !band.Outlaw, $"captain {person.Name} leads something other than a free band");
+                    Assert.Equal(person.Id, band.General);
+                    break;
                 default:
                     Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
                     break;
             }
 
-            if (person.Post != CharacterPost.Prisoner && person.Post != CharacterPost.Drifter)
+            if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain))
             {
                 Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
             }
@@ -90,6 +98,7 @@ internal static class WorldInvariants
             }
 
             Assert.InRange(world.WearinessOf(f), 0, 100);
+            Assert.True(world.Factions[f].Silver >= 0, $"faction {f} owes silver");
             for (int g = 0; g < world.Factions.Count; g++)
             {
                 Assert.Equal(world.TruceUntil(f, g), world.TruceUntil(g, f));
@@ -109,10 +118,43 @@ internal static class WorldInvariants
             Assert.True(offer.Silver >= 0, "an offer of negative silver");
         }
 
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            Assert.True(world.Regions[r].Recruits >= 0 && world.Regions[r].Food >= 0, $"region {r} has negative stores");
+        }
+
+        for (int h = 1; h < world.Heroes.Count; h++)
+        {
+            Assert.True(world.Heroes[h - 1] < world.Heroes[h], "heroes out of order");
+        }
+
+        foreach (int hero in world.Heroes)
+        {
+            Assert.True(hero >= 0 && hero < people.Count, "a hero the world does not know");
+        }
+
         IReadOnlyList<Army> armies = world.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
+            Assert.True(army.Loot >= 0 && (army.Outlaw || army.Loot == 0), $"army {army.Id} carries loot it should not");
+            Assert.True(army.Employer < world.Factions.Count, $"army {army.Id} serves a court that does not exist");
+            if (army.Outlaw)
+            {
+                Assert.True(army.Faction < 0 && army.General < 0 && army.Employer < 0, $"outlaw band {army.Id} marches under a flag");
+            }
+
+            if (army.Employer >= 0)
+            {
+                Assert.True(army.Free && !army.Outlaw, $"army {army.Id} of a court is under contract");
+                Assert.True(army.ContractUntil >= day - 1, $"band {army.Id} is bound by a contract that ran out");
+            }
+
+            if (army.IsAlive && army.Free && !army.Outlaw)
+            {
+                Assert.True(army.General >= 0 || army.State == ArmyState.InBattle, $"free band {army.Id} has no captain");
+            }
+
             if (army.General < 0)
             {
                 continue;

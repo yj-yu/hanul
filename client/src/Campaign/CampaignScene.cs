@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Numerics;
 
@@ -35,6 +36,9 @@ public partial class CampaignScene : Node2D
     private static readonly Color RoadEdge = new("#6b4f2a");
     private static readonly Color RoadFill = new("#e8cf96");
     private static readonly Color Neutral = new("#8a857c");
+    private static readonly Color OutlawColor = new("#3a1f1f");
+    private static readonly Color BandColor = new("#8c6b3f");
+    private static readonly Color HeroColor = new("#f2c23a");
     private static readonly Color Selection = new("#fff6dc");
     private static readonly Color BattleColor = new("#c8321e");
     private static readonly Color PathColor = new("#4a3a2a");
@@ -95,11 +99,16 @@ public partial class CampaignScene : Node2D
         int speed = 8;
         bool fight = false;
         int select = -1;
+        bool hero = false;
+        string? heroCulture = null;
+        int heroBand = 0;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
             //   [--left=ID --right=ID] [--autoplay] [--fast-forward=TICKS] [--fight] [--select=ARMY] [--speed=N]
-            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N]
+            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N] [--hero[=CULTURE]]
+            // --hero plays one drifter instead of a court: raise a band (B), take contracts (K), swear to a lord (J);
+            // --hero-band=N raises N men before the first tick, for screenshots and headless checks.
             // --fight stops the fast-forward at the player's first battle and takes the field; with the battle
             // scene's --auto-return the result comes back here, which is how the whole loop is checked headless.
             if (arg == "--autoplay")
@@ -109,6 +118,20 @@ public partial class CampaignScene : Node2D
             else if (arg == "--fight")
             {
                 fight = true;
+            }
+            else if (arg == "--hero")
+            {
+                hero = true;
+            }
+            else if (arg.StartsWith("--hero=", StringComparison.Ordinal))
+            {
+                hero = true;
+                heroCulture = arg["--hero=".Length..];
+            }
+            else if (arg.StartsWith("--hero-band=", StringComparison.Ordinal))
+            {
+                hero = true;
+                heroBand = int.Parse(arg["--hero-band=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
@@ -180,7 +203,7 @@ public partial class CampaignScene : Node2D
                 : CampaignSetup.FromScenario(_content, scenarioId, seed);
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Ko;
-            _run = new CampaignRun(_content, setup, playerFaction, autoplay) { Speed = speed, FightOwnBattles = !autoplay || fight };
+            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture)) { Speed = speed, FightOwnBattles = !autoplay || fight };
             CampaignHandoff.Run = _run;
             CampaignHandoff.ScenarioName = _scenarioName;
         }
@@ -202,6 +225,11 @@ public partial class CampaignScene : Node2D
         }
 
         _selectedArmy = select;
+        if (heroBand > 0 && _run.HeroMode)
+        {
+            RaiseBand(heroBand);
+        }
+
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
         {
         }
@@ -210,6 +238,20 @@ public partial class CampaignScene : Node2D
         if (look is not null && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
         {
             _camera = _regionPixels[lookAt];
+        }
+        else if (_run.HeroMode && _run.Hero is { } played)
+        {
+            // The hero's story opens where they stand.
+            int at = World.LocationOf(played);
+            if (at >= 0)
+            {
+                _camera = _regionPixels[at];
+            }
+
+            if (played.Army >= 0)
+            {
+                _selectedArmy = played.Army;
+            }
         }
 
         ClampCamera();
@@ -248,10 +290,10 @@ public partial class CampaignScene : Node2D
 
         UpdateHud();
         UpdatePrompt();
-        if (_openCourt is not null && _court is not null && _run.PlayerFaction >= 0)
+        if (_openCourt is not null && _court is not null && _run.ViewFaction >= 0)
         {
             // Screenshot tooling: open the court on a page without a keypress.
-            Color accent = _factionColor.TryGetValue(_run.PlayerFaction, out Color c) ? c : Colors.White;
+            Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
             _court.Open(_run, accent);
             _court.Show(_openCourt);
             _openCourt = null;
@@ -391,10 +433,31 @@ public partial class CampaignScene : Node2D
             case Key.Tab:
                 SelectNextArmy();
                 break;
-            case Key.C:
-                if (_court is not null && _run.PlayerFaction >= 0)
+            case Key.B when _run.HeroMode:
+                RaiseBand(key.ShiftPressed ? 30 : 10);
+                break;
+            case Key.K when _run.HeroMode:
+                ToggleContract();
+                break;
+            case Key.J when _run.HeroMode:
+                EnterService();
+                break;
+            case Key.L when _run.HeroMode:
+                if (_run.Hero is { Faction: >= 0, Post: not CharacterPost.Prisoner } leaving)
                 {
-                    Color accent = _factionColor.TryGetValue(_run.PlayerFaction, out Color c) ? c : Colors.White;
+                    _run.Note($"{PeopleText.Subject(leaving.Name)} {PeopleText.Object(_run.FactionName(leaving.Faction))} 떠나 길 위로 나선다");
+                    _run.LeaveService();
+                }
+                else
+                {
+                    _run.Note("떠날 궁정이 없다");
+                }
+
+                break;
+            case Key.C:
+                if (_court is not null && _run.ViewFaction >= 0)
+                {
+                    Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
                     _court.Open(_run, accent);
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
@@ -751,7 +814,7 @@ public partial class CampaignScene : Node2D
         foreach ((int id, Vector2 at) in _armyPixels)
         {
             Army? army = World.ArmyById(id);
-            if (army is null || (army.Faction == _run!.PlayerFaction) == hostile || (!hostile && army.Militia))
+            if (army is null || _run!.Commands(army) == hostile || (!hostile && army.Militia))
             {
                 continue;
             }
@@ -783,7 +846,7 @@ public partial class CampaignScene : Node2D
         for (int step = 0; step < armies.Count; step++)
         {
             Army army = armies[(start + step) % armies.Count];
-            if (army.IsAlive && army.Faction == _run!.PlayerFaction && !army.Militia)
+            if (_run!.Commands(army))
             {
                 _selectedArmy = army.Id;
                 if (_armyPixels.TryGetValue(army.Id, out Vector2 at) && !MapArea.HasPoint(at))
@@ -958,7 +1021,9 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
-            Color color = _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
+            Color color = army.Outlaw ? OutlawColor
+                : army.Free ? (_run!.Commands(army) ? HeroColor : BandColor)
+                : _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
             ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
             if (sheet is not null && _sprites is not null)
             {
@@ -1007,8 +1072,11 @@ public partial class CampaignScene : Node2D
             Position = new Vector2(4, 334),
             Size = new Vector2(ViewWidth - 8, 26),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            Text = "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
-                + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투",
+            Text = _run!.HeroMode
+                ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
+                    + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 급료가 끊기면 부하가 달아난다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
+                : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n"
+                    + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투",
         };
         PixelFont.Apply(_hud);
         PixelFont.Apply(_info, small: true);
@@ -1037,11 +1105,11 @@ public partial class CampaignScene : Node2D
     private void UpdateHud()
     {
         CampaignRun run = _run!;
-        if (!_portraitShown && run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count)
+        if (!_portraitShown && (run.HeroMode ? run.Hero is not null : run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count))
         {
             _portraitShown = true;
-            ContentId culture = World.Factions[run.PlayerFaction].Culture;
-            Color accent = _factionColor.TryGetValue(run.PlayerFaction, out Color c) ? c : Colors.White;
+            ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
+            Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
             _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), 64, accent, new Vector2(ViewWidth - 4 - 68, 3)));
         }
 
@@ -1058,7 +1126,8 @@ public partial class CampaignScene : Node2D
         string mode = run.Autoplay ? " · 자동" : string.Empty;
         string zoom = _zoom > 1.01f ? $" · 확대 {_zoom:0.0}×" : string.Empty;
         string winner = run.Winner >= 0 ? $" · 끝: {run.FactionName(run.Winner)} 승리" : string.Empty;
-        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount} · hash {(uint)(run.LastHash >> 32):x8}{winner}";
+        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} 영토 {owned}/{World.RegionCount}";
+        _hud!.Text = $"{_scenarioName} · {run.Clock(World.Tick)} · 속도 {speed}{mode}{zoom} · {standing} · hash {(uint)(run.LastHash >> 32):x8}{winner}";
 
         var info = new StringBuilder();
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
@@ -1122,6 +1191,181 @@ public partial class CampaignScene : Node2D
         _log!.Text = log.Length > 0 ? log.ToString().TrimEnd() : "연대기: 아직 아무 일도 없다";
     }
 
+    /// <summary>The hero's line on the HUD: purse, name and what they are doing with their life right now.</summary>
+    private string HeroStanding(CampaignRun run)
+    {
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return "영웅 없음";
+        }
+
+        var text = new StringBuilder();
+        text.Append(hero.Name).Append(" · 은 ").Append(hero.Silver).Append(" · 명망 ").Append(hero.Fame).Append(" · ");
+        int at = World.LocationOf(hero);
+        string where = at >= 0 ? run.RegionName(at) : "길 위";
+        switch (hero.Post)
+        {
+            case CharacterPost.Drifter:
+                text.Append("유랑 중, ").Append(where);
+                break;
+            case CharacterPost.Captain:
+                Army? band = World.ArmyById(hero.Army);
+                text.Append("부대장 ").Append(band?.Strength ?? 0).Append("명 (급료 ").Append(band is null ? 0 : CampaignWorld.WagesOf(band)).Append("/일)");
+                if (band is { Employer: >= 0 })
+                {
+                    text.Append(" · ").Append(run.FactionName(band.Employer)).Append(" 의뢰 ").Append(Math.Max(0, band.ContractUntil - World.Day)).Append("일 남음");
+                }
+
+                break;
+            case CharacterPost.Prisoner:
+                text.Append(run.FactionName(hero.HeldBy)).Append("의 포로");
+                break;
+            default:
+                text.Append(run.FactionName(hero.Faction)).Append(' ').Append(PeopleText.Post(hero.Post));
+                break;
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>B: the hero gathers up to <paramref name="wanted"/> of the cheapest foot the land offers, as far as the purse and the recruits allow.</summary>
+    private void RaiseBand(int wanted)
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        if (at < 0 || hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain))
+        {
+            run.Note("길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다");
+            return;
+        }
+
+        UnitType? unit = CheapestFoot(World.RecruitsOf(at));
+        if (unit is null)
+        {
+            run.Note("이 땅에는 따라나설 병종이 없다");
+            return;
+        }
+
+        int price = CampaignWorld.RecruitPrice(unit);
+        int count = Math.Min(wanted, Math.Min(World.Regions[at].Recruits, hero.Silver / price));
+        if (count <= 0)
+        {
+            run.Note(World.Regions[at].Recruits <= 0 ? $"{run.RegionName(at)}에는 모을 사람이 없다" : $"은이 모자란다 (한 사람에 은 {price})");
+            return;
+        }
+
+        string? obstacle = World.RaiseObstacle(hero, unit.Id, count);
+        if (obstacle is not null)
+        {
+            run.Note(obstacle switch
+            {
+                "hostile" => "이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다",
+                "recruits" => "모을 사람이 모자란다",
+                "silver" => "은이 모자란다",
+                "unit" => "이 땅의 사람들은 그 병종으로 서지 않는다",
+                _ => "지금은 사람을 모을 수 없다",
+            });
+            return;
+        }
+
+        run.RaiseBand(unit.Id, count);
+    }
+
+    /// <summary>K: the hero's band takes the local court's contract, or walks out of the one it holds.</summary>
+    private void ToggleContract()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null || hero.Post != CharacterPost.Captain)
+        {
+            run.Note("의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자)");
+            return;
+        }
+
+        Army? band = World.ArmyById(hero.Army);
+        if (band is { Employer: >= 0 })
+        {
+            run.Note($"{run.FactionName(band.Employer)}의 의뢰를 접는다");
+            run.Contract(-1);
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        int owner = at >= 0 ? World.Regions[at].Owner : -1;
+        if (owner < 0)
+        {
+            run.Note("의뢰를 맡길 궁정이 없는 땅이다");
+            return;
+        }
+
+        string name = run.FactionName(owner);
+        string? obstacle = World.ContractObstacle(owner, hero);
+        if (obstacle is not null)
+        {
+            run.Note(obstacle switch
+            {
+                "band" => "부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다",
+                "bound" => "이미 의뢰를 맡고 있다",
+                "place" => $"{name}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다",
+                "peace" => $"{PeopleText.Topic(name)} 지금 싸우는 상대가 없다",
+                "small" => "부대가 열 명은 되어야 의뢰를 준다",
+                _ => $"{name}의 금고가 비어 급료를 줄 수 없다",
+            });
+            return;
+        }
+
+        run.Contract(owner);
+    }
+
+    /// <summary>J: the hero swears to the court whose land they stand in.</summary>
+    private void EnterService()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        if (hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain))
+        {
+            run.Note("이미 궁정에 몸을 담고 있다 (L로 떠날 수 있다)");
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        int owner = at >= 0 ? World.Regions[at].Owner : -1;
+        if (owner < 0)
+        {
+            run.Note("섬길 궁정이 없는 땅이다");
+            return;
+        }
+
+        run.EnterService(owner);
+    }
+
+    private static UnitType? CheapestFoot(IReadOnlyList<UnitType> units)
+    {
+        UnitType? best = null;
+        for (int i = 0; i < units.Count; i++)
+        {
+            UnitType unit = units[i];
+            if (unit.Role is UnitRole.Infantry or UnitRole.Spear && (best is null || unit.Stats.Cost < best.Stats.Cost))
+            {
+                best = unit;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>Sounds for what the chronicle just wrote: a page turn for any line, and a voice for the player's own court.</summary>
     private void PlayCampaignSounds(IReadOnlyList<CampaignEvent> events)
     {
@@ -1145,6 +1389,14 @@ public partial class CampaignScene : Node2D
                     break;
                 case CampaignEventKind.ArmyDestroyed:
                     GameAudio.Play("chop", -6f, 300, 0.1f);
+                    break;
+                case CampaignEventKind.OutlawsScattered when e.CharacterA == _run.HeroId:
+                case CampaignEventKind.FieldRansom when e.CharacterB == _run.HeroId:
+                case CampaignEventKind.ContractSigned when e.CharacterA == _run.HeroId:
+                    GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+                    break;
+                case CampaignEventKind.OutlawsGathered:
+                    GameAudio.Play("drop_002", -10f, 300);
                     break;
                 case CampaignEventKind.CharacterRecruited when mine:
                     GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);

@@ -20,6 +20,7 @@ public sealed class CampaignRun
 
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
+    private readonly BandsAi _bands;
     private readonly List<string> _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
@@ -27,21 +28,57 @@ public sealed class CampaignRun
     private int _sequence;
     private int _hostSequence;
 
-    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay)
+    /// <summary>
+    /// Starts a war. With <paramref name="hero"/> the player lives one person instead of leading a court: the most
+    /// promising drifter of <paramref name="heroCulture"/> (or of any culture) is theirs, every court is run by the AI,
+    /// and the hero commands whatever army they come to lead.
+    /// </summary>
+    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
-        PlayerFaction = playerFaction;
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        HeroId = hero ? PickHero(World, heroCulture) : -1;
+        PlayerFaction = HeroId >= 0 ? -1 : playerFaction;
         for (int f = 0; f < World.Factions.Count; f++)
         {
-            if (autoplay || f != playerFaction)
+            if (autoplay || f != PlayerFaction)
             {
                 _commanders.Add(new CampaignAi(f, playerId: f));
             }
         }
+
+        _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
+        if (HeroId >= 0)
+        {
+            _simulation.Submit(new ClaimHeroCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId });
+        }
+    }
+
+    /// <summary>The drifter a player would want to be: grown, of the culture when one is asked for, with the most name, silver and talent.</summary>
+    public static int PickHero(CampaignWorld world, ContentId? culture)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        int best = -1;
+        int bestScore = int.MinValue;
+        foreach (Character person in world.People)
+        {
+            if (!person.IsAlive || person.Post != CharacterPost.Drifter || person.Region < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+            {
+                continue;
+            }
+
+            int score = person.Fame * 3 + person.Silver / 10 + person.AbilitySum / 5 + (culture is null || person.Culture == culture.Value ? 1000 : 0);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = person.Id;
+            }
+        }
+
+        return best;
     }
 
     public ContentDatabase Content { get; }
@@ -51,6 +88,38 @@ public sealed class CampaignRun
     public CampaignWorld World => _simulation.World;
 
     public int PlayerFaction { get; }
+
+    /// <summary>The character the player lives, or -1 when they lead a court instead.</summary>
+    public int HeroId { get; }
+
+    public bool HeroMode => HeroId >= 0;
+
+    public Character? Hero => HeroId >= 0 ? World.CharacterById(HeroId) : null;
+
+    /// <summary>The id the player's commands carry: their faction, or their hero (the faction's seat once the hero rules it).</summary>
+    public int PlayerId
+    {
+        get
+        {
+            if (!HeroMode)
+            {
+                return PlayerFaction;
+            }
+
+            Character? hero = Hero;
+            return hero is { Post: CharacterPost.Ruler, Faction: >= 0 } ? hero.Faction : CampaignWorld.HeroPlayerId(HeroId);
+        }
+    }
+
+    /// <summary>The court the player sees as theirs: their own faction, or the one their hero serves; -1 on the road.</summary>
+    public int ViewFaction => HeroMode ? Hero?.Faction ?? -1 : PlayerFaction;
+
+    /// <summary>Whether the player may order an army about: their faction's, or the one their hero leads.</summary>
+    public bool Commands(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        return army.IsAlive && !army.Militia && (HeroMode ? army.General == HeroId : army.Faction == PlayerFaction);
+    }
 
     /// <summary>True when the AI also leads the player's faction (demos and screenshots).</summary>
     public bool Autoplay { get; }
@@ -140,7 +209,7 @@ public sealed class CampaignRun
         IReadOnlyList<PendingBattle> pending = world.PendingBattles;
         for (int i = 0; i < pending.Count; i++)
         {
-            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && Involves(pending[i], PlayerFaction))
+            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
             {
                 AwaitingBattle = pending[i];
                 return false;
@@ -155,12 +224,24 @@ public sealed class CampaignRun
             }
         }
 
+        int heroSeat = HeroMode && Hero is { Post: CharacterPost.Ruler } lord ? lord.Faction : -1;
         foreach (CampaignAi ai in _commanders)
         {
+            if (ai.Faction == heroSeat)
+            {
+                // The hero sits on this court's seat now: the player speaks for it.
+                continue;
+            }
+
             foreach (SimCommand command in ai.Think(world))
             {
                 _simulation.Submit(command);
             }
+        }
+
+        foreach (SimCommand command in _bands.Think(world))
+        {
+            _simulation.Submit(command);
         }
 
         _simulation.Step();
@@ -227,33 +308,91 @@ public sealed class CampaignRun
 
     public void March(int armyId, ContentId target)
     {
-        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, Target = target });
+        _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
     }
 
     public void Halt(int armyId)
     {
-        _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId });
+        _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
     public void Pursue(int armyId, int targetArmyId)
     {
-        _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
+        _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
     }
 
     public void Raid(int armyId)
     {
-        _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId });
+        _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
     public void Merge(int armyId, int intoArmyId)
     {
-        _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
+        _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
     }
 
     public bool Involves(PendingBattle battle, int faction)
     {
         ArgumentNullException.ThrowIfNull(battle);
         return World.ArmyById(battle.ArmyA)?.Faction == faction || World.ArmyById(battle.ArmyB)?.Faction == faction;
+    }
+
+    /// <summary>A line of the player's own in the chronicle: why an order did nothing, or what they just chose.</summary>
+    public void Note(string line)
+    {
+        _chronicle.Add($"{Clock(World.Tick)} {line}");
+        if (_chronicle.Count > ChronicleLength)
+        {
+            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
+        }
+    }
+
+    /// <summary>A battle the player takes the field in: one of their faction's, or one the hero's army stands in.</summary>
+    public bool InvolvesPlayer(PendingBattle battle)
+    {
+        ArgumentNullException.ThrowIfNull(battle);
+        if (!HeroMode)
+        {
+            return Involves(battle, PlayerFaction);
+        }
+
+        return World.ArmyById(battle.ArmyA)?.General == HeroId || World.ArmyById(battle.ArmyB)?.General == HeroId;
+    }
+
+    /// <summary>The hero gathers men of the land where they stand into a band of their own, or into the one they lead.</summary>
+    public void RaiseBand(ContentId unit, int count)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new RaiseBandCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId, Unit = unit, Count = count });
+        }
+    }
+
+    /// <summary>The hero's band takes a court's contract, or walks away from the one it holds with -1.</summary>
+    public void Contract(int faction)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ContractCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId, Faction = faction });
+        }
+    }
+
+    /// <summary>The hero swears to the court whose land they stand in.</summary>
+    public void EnterService(int faction)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new EnterServiceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Faction = faction });
+        }
+    }
+
+    /// <summary>The hero leaves their court for the road.</summary>
+    public void LeaveService()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new LeaveServiceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
     }
 
     public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Ko : "무주";
@@ -264,47 +403,47 @@ public sealed class CampaignRun
     /// <summary>Sends envoys to a drifter; the world answers with a CharacterRecruited or CharacterRefused event.</summary>
     public void Recruit(int characterId)
     {
-        _simulation.Submit(new RecruitCharacterCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId });
+        _simulation.Submit(new RecruitCharacterCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId });
     }
 
     /// <summary>Makes someone a general of an army, a governor of a region, or a plain courtier again.</summary>
     public void Appoint(int characterId, CharacterPost post, int target)
     {
-        _simulation.Submit(new AppointCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, Post = post, Target = target });
+        _simulation.Submit(new AppointCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Post = post, Target = target });
     }
 
     public void Propose(int characterId, int spouseId)
     {
-        _simulation.Submit(new ProposeMarriageCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, SpouseId = spouseId });
+        _simulation.Submit(new ProposeMarriageCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, SpouseId = spouseId });
     }
 
     /// <summary>The ruler names one of their blood or house heir to the seat.</summary>
     public void NameHeir(int characterId)
     {
-        _simulation.Submit(new NameHeirCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId });
+        _simulation.Submit(new NameHeirCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId });
     }
 
     /// <summary>The ruler hands one of their own items to a grown person of the court.</summary>
     public void GiveItem(int itemId, int characterId)
     {
-        _simulation.Submit(new GiveItemCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ItemId = itemId, CharacterId = characterId });
+        _simulation.Submit(new GiveItemCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ItemId = itemId, CharacterId = characterId });
     }
 
     /// <summary>The holder wears or puts away one of their items.</summary>
     public void EquipItem(int itemId, bool equip)
     {
-        _simulation.Submit(new EquipItemCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ItemId = itemId, Equip = equip });
+        _simulation.Submit(new EquipItemCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ItemId = itemId, Equip = equip });
     }
 
     /// <summary>The court acts toward another faction: war, an offer of peace or alliance, a broken pact or a gift.</summary>
     public void Diplomacy(int target, DiplomaticAction action, int silver = 0)
     {
-        _simulation.Submit(new DiplomacyCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, Target = target, Action = action, Silver = silver });
+        _simulation.Submit(new DiplomacyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = target, Action = action, Silver = silver });
     }
 
     public void AnswerOffer(int offerId, bool accept)
     {
-        _simulation.Submit(new AnswerOfferCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, OfferId = offerId, Accept = accept });
+        _simulation.Submit(new AnswerOfferCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, OfferId = offerId, Accept = accept });
     }
 
     public string ItemName(int itemId) => World.ItemById(itemId) is { } item ? World.ItemDefOf(item).Names.Ko : "물건";
@@ -340,17 +479,21 @@ public sealed class CampaignRun
         DeedKind.Appointed => $"{PeopleText.Object(ArmyName(deed.Subject))} 맡았다",
         DeedKind.TookRegion => $"{PeopleText.Object(RegionName(deed.Subject))} 손에 넣었다",
         DeedKind.GotItem => $"{PeopleText.Object(ItemName(deed.Subject))} 얻었다",
+        DeedKind.ScatteredOutlaws => $"{RegionName(deed.Subject)}에서 도적떼를 소탕했다",
+        DeedKind.RaisedBand => $"{RegionName(deed.Subject)}에서 부대를 일으켰다",
+        DeedKind.TookContract => $"{FactionName(deed.Subject)}의 의뢰를 받았다",
+        DeedKind.SworeService => $"{PeopleText.Object(FactionName(deed.Subject))} 섬기기로 맹세했다",
         _ => "가문을 세웠다",
     };
 
     public void Educate(int childId, Ability focus)
     {
-        _simulation.Submit(new EducateCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = childId, Focus = focus });
+        _simulation.Submit(new EducateCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = childId, Focus = focus });
     }
 
     public void DecidePrisoner(int characterId, PrisonerFate fate)
     {
-        _simulation.Submit(new PrisonerCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, Fate = fate });
+        _simulation.Submit(new PrisonerCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Fate = fate });
     }
 
     /// <summary>Korean name of a people by world index; a stranger's name for anything else.</summary>
@@ -358,11 +501,11 @@ public sealed class CampaignRun
 
     /// <summary>Hires the people's band into the army; the sim checks village, standing, silver and room.</summary>
     public void HireBand(int armyId, ContentId people, int band) =>
-        _simulation.Submit(new HireBandCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, People = people, Band = band });
+        _simulation.Submit(new HireBandCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, People = people, Band = band });
 
     /// <summary>Sends the army's mercenary block at that index home.</summary>
     public void DismissBand(int armyId, int squad) =>
-        _simulation.Submit(new DismissBandCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, Squad = squad });
+        _simulation.Submit(new DismissBandCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Squad = squad });
 
     public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Ko : "들판";
 
@@ -374,16 +517,30 @@ public sealed class CampaignRun
             return $"{armyId}군";
         }
 
-        return army.Militia
-            ? $"{FactionName(army.Faction)} 민병({army.Strength}명)"
-            : $"{FactionName(army.Faction)} {army.Id + 1}군({army.Strength}명)";
+        return $"{ArmyLabel(armyId)}({army.Strength}명)";
     }
 
-    /// <summary>An army's name without its strength, for one that has just merged away.</summary>
+    /// <summary>An army's name without its strength: a court's army or levy, an outlaw band, or a captain's band.</summary>
     public string ArmyLabel(int armyId)
     {
         Army? army = World.ArmyById(armyId);
-        return army is null ? $"{armyId}군" : army.Militia ? $"{FactionName(army.Faction)} 민병" : $"{FactionName(army.Faction)} {army.Id + 1}군";
+        if (army is null)
+        {
+            return $"{armyId}군";
+        }
+
+        if (army.Outlaw)
+        {
+            return "도적떼";
+        }
+
+        if (army.Free)
+        {
+            string captain = army.General >= 0 ? PersonName(army.General) : "주인 없는";
+            return army.Employer >= 0 ? $"{captain} 부대[{FactionName(army.Employer)} 의뢰]" : $"{captain} 부대";
+        }
+
+        return army.Militia ? $"{FactionName(army.Faction)} 민병" : $"{FactionName(army.Faction)} {army.Id + 1}군";
     }
 
     /// <summary>A person's full name in their culture's order, or "누군가" for a name the world no longer knows.</summary>
@@ -396,6 +553,14 @@ public sealed class CampaignRun
         string hour = $"{tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}시";
         return season is null ? $"{tick / CampaignWorld.TicksPerDay + 1}일 {hour}" : $"{season.Names.Ko} {day + 1}일 {hour}";
     }
+
+    private static string ContractEndName(ContractEnd why) => why switch
+    {
+        ContractEnd.Expired => "기한이 찼다",
+        ContractEnd.Unpaid => "급료가 끊겼다",
+        ContractEnd.Quit => "스스로 떠났다",
+        _ => "입조했다",
+    };
 
     private string Describe(CampaignEvent e)
     {
@@ -453,6 +618,15 @@ public sealed class CampaignRun
             CampaignEventKind.RansomPaid => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
             CampaignEventKind.OfferRefused => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안을 물리쳤다",
             CampaignEventKind.OfferLapsed => $"{when} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안이 답을 듣지 못하고 지나갔다",
+            CampaignEventKind.OutlawsGathered => $"{when} {where}에 도적 {e.Amount}명이 모여들었다",
+            CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 도적떼를 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
+            CampaignEventKind.BandRaised => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 모아 부대를 일으켰다",
+            CampaignEventKind.BandGrew => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 더 모았다",
+            CampaignEventKind.ContractSigned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 부대와 {e.Value}일, 하루 은 {e.Amount}의 의뢰를 맺었다",
+            CampaignEventKind.ContractEnded => $"{when} {PersonName(e.CharacterA)}의 부대가 {FactionName(e.Faction)}의 의뢰에서 벗어났다 ({ContractEndName((ContractEnd)e.Value)})",
+            CampaignEventKind.Deserted => $"{when} {PersonName(e.CharacterA)}의 부대에서 급료를 못 받은 {e.Amount}명이 달아났다",
+            CampaignEventKind.FieldRansom => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterB)}에게 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
+            CampaignEventKind.EnteredService => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)} 앞에서 {FactionName(e.Faction)}에 충성을 맹세했다{(e.ArmyA >= 0 ? " (부대와 함께)" : string.Empty)}",
             _ => $"{when} {e.Kind}",
         };
     }
