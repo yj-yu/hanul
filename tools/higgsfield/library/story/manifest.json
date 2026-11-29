@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "entries": {
+    "core:story/prologue_1": {
+      "file": "prologue_1.png",
+      "source": "src/prologue_1_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "cffd666c-d2a3-4961-9cdc-ba62fb541199",
+        "batch": "prologue-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Nine falling stars streak across a night sky over a vast dark continent; where they strike, glowing blue vein-lines of magic spread under the earth like roots of light. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:story/prologue_2": {
+      "file": "prologue_2.png",
+      "source": "src/prologue_2_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "d589757f-fd2f-42c5-9eee-aba5d50966c5",
+        "batch": "prologue-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "A colossal ancient pillar of jade and gold that binds the sky shatters into seven glowing fragments under a black moon, the pieces flying across the world as tiny people look up in awe. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:story/prologue_3": {
+      "file": "prologue_3.png",
+      "source": "src/prologue_3_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "7b9732c5-538f-4f59-900f-40a610d0206b",
+        "batch": "prologue-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Twenty-four years later: seven rival rulers of different fantasy cultures stand on cliffs around a stormy valley, each holding a glowing fragment, banners of many colours, armies gathering below. Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border.",
+      "version": 1
+    }
+  }
+}
