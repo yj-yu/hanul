@@ -95,6 +95,10 @@ public partial class CampaignScene : Node2D
     /// <summary>Days of campaign time between autosaves.</summary>
     private const int AutosaveDays = 10;
     private TownPanel? _town;
+    private HeroScreen? _heroScreen;
+    private bool _monthPending;
+    private bool _openHeroScreen;
+    private bool _heroPlan;
     private EncounterDialog? _encounterCard;
     private int _encounterPaused;
     private int _openTown = -1;
@@ -277,6 +281,16 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--town=", StringComparison.Ordinal))
             {
                 _openTown = int.Parse(arg["--town=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--hero-screen")
+            {
+                // Screenshot tooling: open the hero's screen after the fast-forward, as at the start of a month.
+                _openHeroScreen = true;
+            }
+            else if (arg == "--hero-plan")
+            {
+                // The hero takes the recommended plan of days before the fast-forward, for screenshots of a month's ledger.
+                _heroPlan = true;
             }
             else if (arg == "--walk")
             {
@@ -490,8 +504,22 @@ public partial class CampaignScene : Node2D
             SetOutOnAQuest();
         }
 
+        if (_heroPlan && _run.HeroMode && _heroScreen is not null)
+        {
+            _run.StepOnce();
+            _heroScreen.Open(_run, newMonth: false);
+            _heroScreen.HandleKey(new InputEventKey { Keycode = Key.R, Pressed = true });
+            _heroScreen.Close();
+        }
+
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
         {
+        }
+
+        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && (_openHeroScreen || (_screenshotPath is null && fastForward == 0 && !_enterTown && !_enterFields)))
+        {
+            // The hero's road opens on the hero's screen: who they are, the plan of the month, and the doors from here.
+            _monthPending = true;
         }
 
         if (saveTo is not null)
@@ -579,6 +607,19 @@ public partial class CampaignScene : Node2D
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
         PlayCampaignSounds(fresh);
+        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
+        {
+            _monthPending = true;
+        }
+
+        if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null && _encounterCard is not { Visible: true }
+            && _townView is not { Active: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
+        {
+            _monthPending = false;
+            OpenHeroScreen(newMonth: World.AgendaOf(_run.HeroId)?.Last is not null);
+        }
+
+        _heroScreen?.Refresh();
         if (_marks is not null)
         {
             _marks.Note(fresh);
@@ -780,6 +821,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_heroScreen is { Visible: true } screen && screen.HandleKey(key))
+        {
+            return;
+        }
+
         if (_town is { Visible: true } town && town.HandleKey(key))
         {
             return;
@@ -864,6 +910,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.town":
                 EnterTown();
+                break;
+            case "hero.sheet":
+                OpenHeroScreen(newMonth: false);
                 break;
             case "hero.recruit":
                 RaiseBand(key.ShiftPressed ? 30 : 10);
@@ -1012,6 +1061,26 @@ public partial class CampaignScene : Node2D
             default:
                 break;
         }
+    }
+
+    /// <summary>Stops the clock and shows the hero's screen; closing it leaves the map paused, Space lets time run again.</summary>
+    private void OpenHeroScreen(bool newMonth)
+    {
+        if (_heroScreen is null || _run is null || !_run.HeroMode || _run.Hero is null)
+        {
+            return;
+        }
+
+        if (_run.Speed > 0)
+        {
+            _pausedSpeed = _run.Speed;
+            _run.Speed = 0;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _town?.Close();
+        _heroScreen.Open(_run, newMonth);
     }
 
     /// <summary>The Esc menu: save and load slots, back to the title, quit.</summary>
@@ -2253,6 +2322,17 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_manorView);
         _town = new TownPanel();
         layer.AddChild(_town);
+        if (_run.HeroMode)
+        {
+            _heroScreen = new HeroScreen();
+            layer.AddChild(_heroScreen);
+            _heroScreen.MonthSent += () =>
+            {
+                // The month goes by quickly; a battle, a scene of the town life or the next month stops it again.
+                _run.Speed = CampaignRun.SleepSpeed;
+                _run.Note(Loc.F("{0}의 일과를 시작한다", _run.MonthName(World.Tick)));
+            };
+        }
         _encounterCard = new EncounterDialog();
         layer.AddChild(_encounterCard);
         _encounterCard.Closed += () =>
@@ -2288,7 +2368,8 @@ public partial class CampaignScene : Node2D
 
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
-        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
+        string when = run.HeroMode ? $"{run.MonthName(World.Tick)} · {run.Clock(World.Tick)}" : $"{_scenarioName} · {run.Clock(World.Tick)}";
+        _hudView.Chip("clock", "clock", when, tooltip: run.HeroMode ? Loc.T("달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q)") : Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);

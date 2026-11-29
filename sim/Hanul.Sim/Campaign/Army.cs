@@ -693,6 +693,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
     OathReleased,
+
+    /// <summary>Month Value began for the played hero CharacterA, whose plan was carried out Amount times in the month before.</summary>
+    MonthBegan,
 }
 
 /// <summary>Why a band's contract ended.</summary>
