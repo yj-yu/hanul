@@ -13,7 +13,7 @@ public sealed partial class FirstSteps : Panel
 {
     private const string SettingsPath = "user://settings.cfg";
     private const float W = 196;
-    private const float H = 54;
+    private const float H = 46;
 
     private readonly List<(string Text, Func<bool> Done)> _steps = new();
     private int _at;
@@ -39,12 +39,23 @@ public sealed partial class FirstSteps : Panel
         Widgets.Skin(this, "panel", 0.94f);
         _count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 4), new Vector2(W - 40, 12), UiPalette.Gold);
         AddChild(_count);
-        _text = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 18), new Vector2(W - 16, 32));
+        _text = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 17), new Vector2(W - 16, 26));
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_text);
-        Button skip = Widgets.Button("✕", new Vector2(W - 22, 3), new Vector2(18, 14), small: true);
+        // A bare glyph rather than a kit button: the kit's lip would be taller than the card's first line.
+        Label skip = Widgets.Text("✕", TextStyle.Small, new Vector2(W - 16, 3), new Vector2(12, 12), UiPalette.Muted, HorizontalAlignment.Center);
+        skip.MouseFilter = MouseFilterEnum.Stop;
+        skip.MouseDefaultCursorShape = CursorShape.PointingHand;
         skip.TooltipText = Loc.T("안내 건너뛰기");
-        skip.Pressed += Finish;
+        skip.MouseEntered += () => skip.AddThemeColorOverride("font_color", UiPalette.GoldHi);
+        skip.MouseExited += () => skip.AddThemeColorOverride("font_color", UiPalette.Muted);
+        skip.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                Finish();
+            }
+        };
         AddChild(skip);
         Show(0);
         UiFx.SlideIn(this, new Vector2(-20, 0), 0.8, 0.4);
