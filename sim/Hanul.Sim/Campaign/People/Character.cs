@@ -98,6 +98,14 @@ public sealed class Character
     /// <summary>Lines a chronicle keeps; the oldest is dropped when a new one is written past this.</summary>
     public const int MaxDeeds = 24;
 
+    public const int MaxRank = 5;
+
+    /// <summary>The court rank from which a fief may be granted.</summary>
+    public const int FiefRank = 3;
+
+    /// <summary>Merit a person needs for each rank; index 0 is rank 0.</summary>
+    public static readonly int[] RankMerit = { 0, 20, 50, 100, 170, 260 };
+
     private readonly int[] _abilities = new int[AbilityCount];
 
     public Character(int id, ContentId culture, Sex sex, string givenName, string familyName, bool familyFirst, string separator, int birthDay)
@@ -163,6 +171,15 @@ public sealed class Character
 
     /// <summary>The person's own purse: spoils, bounties, pay and ransoms. A captain pays their band from it.</summary>
     public int Silver { get; set; }
+
+    /// <summary>공적: service to the court now served, never below zero; it rises with victories, errands and years and falls to nothing on leaving.</summary>
+    public int Merit { get; set; }
+
+    /// <summary>격: the court rank merit has earned, 0 (none) to <see cref="MaxRank"/>; a fief needs <see cref="FiefRank"/>.</summary>
+    public int Rank => RankOfMerit(Merit);
+
+    /// <summary>Region held in fief from the court served, or -1. The holder takes a share of its income and keeps the title through captivity.</summary>
+    public int Fief { get; set; } = -1;
 
     public int Spouse { get; set; } = -1;
 
@@ -235,6 +252,18 @@ public sealed class Character
     public void Raise(Ability ability, int delta) => Set(ability, Get(ability) + delta);
 
     public bool HasTrait(CharacterTrait trait) => TraitA == trait || TraitB == trait;
+
+    /// <summary>The rank the given merit earns.</summary>
+    public static int RankOfMerit(int merit)
+    {
+        int rank = 0;
+        while (rank < MaxRank && merit >= RankMerit[rank + 1])
+        {
+            rank++;
+        }
+
+        return rank;
+    }
 
     /// <summary>The ability the person is best at; ties go to the earlier one in the enum.</summary>
     public Ability BestAbility()

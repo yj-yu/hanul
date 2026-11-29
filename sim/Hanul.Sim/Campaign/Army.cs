@@ -359,6 +359,33 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA swore to the faction before its ruler CharacterB; ArmyA is the band they brought, or -1.</summary>
     EnteredService,
+
+    /// <summary>A court posted an errand (Faction, Region; Value the kind, Amount the silver offered, ArmyA the target band of a hunt).</summary>
+    MissionPosted,
+
+    /// <summary>Somebody took an errand (CharacterA; Value the kind).</summary>
+    MissionTaken,
+
+    /// <summary>An errand was carried out (CharacterA; Value the kind, Amount the silver paid).</summary>
+    MissionDone,
+
+    /// <summary>An errand lapsed or was given up (CharacterA; Value the kind).</summary>
+    MissionFailed,
+
+    /// <summary>An errand became moot (Value the kind; CharacterA whoever held it, or -1).</summary>
+    MissionWithdrawn,
+
+    /// <summary>Merit raised somebody to a new court rank (CharacterA; Value the rank).</summary>
+    Promoted,
+
+    /// <summary>A court granted a region in fief (CharacterA the holder, CharacterB the ruler).</summary>
+    FiefGranted,
+
+    /// <summary>A fief left its holder (CharacterA; Value a <see cref="People.FiefLoss"/>).</summary>
+    FiefLost,
+
+    /// <summary>A fief passed to kin (CharacterA the heir, CharacterB the late holder).</summary>
+    FiefInherited,
 }
 
 /// <summary>Why a band's contract ended.</summary>

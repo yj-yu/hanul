@@ -670,6 +670,8 @@ public sealed partial class CampaignWorld
     /// <summary>Each held region pays a tenth of its food in silver, and a governor adds a tenth of their governance.</summary>
     private void CollectSilver()
     {
+        _fiefHolders ??= new int[_regions.Length];
+        IndexFiefs(_fiefHolders);
         for (int r = 0; r < _regions.Length; r++)
         {
             int owner = _regions[r].Owner;
@@ -685,7 +687,16 @@ public sealed partial class CampaignWorld
                 income += governor.Governance / 10;
             }
 
-            _factions[owner].Silver += income;
+            int share = 0;
+            Character? holder = _fiefHolders![r] >= 0 ? _people[_fiefHolders[r]] : null;
+            if (holder is not null && holder.Faction == owner)
+            {
+                // The holder of the fief takes their share before the treasury sees the rest.
+                share = income / FiefShareDivisor;
+                holder.Silver += share;
+            }
+
+            _factions[owner].Silver += income - share;
         }
     }
 
@@ -755,6 +766,8 @@ public sealed partial class CampaignWorld
         int where = LocationOf(person);
         person.DeathDay = day;
         Unseat(person);
+        DropMissions(person, blame: false);
+        InheritFief(person);
         PassHeadship(person);
         InheritItems(person, where);
         if (person.Spouse >= 0)
@@ -875,6 +888,9 @@ public sealed partial class CampaignWorld
         heir.Post = CharacterPost.Ruler;
         heir.Loyalty = Character.MaxLoyalty;
         heir.Fame += 20;
+        heir.Merit = 0;
+        heir.Fief = -1;
+        DropMissions(heir, blame: false);
         _factions[f].Ruler = heir.Id;
         Record(heir, DeedKind.Crowned, f);
         House? risen = HouseOf(heir);
@@ -1010,6 +1026,8 @@ public sealed partial class CampaignWorld
             target += person.RelationWith(ruler.Id) / 2;
         }
 
+        // Rank and land are what a court has to give: those who hold them are the harder to pry loose.
+        target += person.Rank * 2 + (person.Fief >= 0 ? 10 : 0);
         target = Math.Clamp(target, 0, Character.MaxLoyalty);
         int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
         person.Loyalty = target > person.Loyalty
@@ -1046,6 +1064,7 @@ public sealed partial class CampaignWorld
 
         int old = person.Faction;
         Unseat(person);
+        ResetService(person, FiefLoss.Left);
         person.Faction = -1;
         person.Post = CharacterPost.Drifter;
         person.Region = Math.Max(0, where);
@@ -1139,6 +1158,10 @@ public sealed partial class CampaignWorld
 
             Record(gw, DeedKind.Victory, region);
             LootAfterVictory(gw, gl, loser.Culture, region);
+            if (!loser.Outlaw && gw.Faction >= 0 && gw.Faction == SideOf(winner))
+            {
+                AddMerit(gw, loser.Militia ? MilitiaVictoryMerit : VictoryMerit);
+            }
         }
 
         if (gl is not null && gl.IsAlive)
@@ -1209,6 +1232,7 @@ public sealed partial class CampaignWorld
         bool wasRuler = person.Post == CharacterPost.Ruler;
         int faction = person.Faction;
         Unseat(person);
+        DropMissions(person, blame: false);
         person.Post = CharacterPost.Prisoner;
         person.HeldBy = captor;
         person.HeldSince = Day;
@@ -1269,6 +1293,7 @@ public sealed partial class CampaignWorld
             Record(lord, DeedKind.TookRegion, region);
         }
 
+        OnRegionCapturedForService(region, captor, _regions[region].Owner);
         RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 
@@ -1547,6 +1572,7 @@ public sealed partial class CampaignWorld
             if (person.Post == CharacterPost.Drifter || person.Faction != f)
             {
                 Unseat(person);
+                ResetService(person, FiefLoss.Left);
                 person.Faction = f;
                 person.Post = CharacterPost.Courtier;
                 person.Loyalty = 60;
@@ -1602,6 +1628,7 @@ public sealed partial class CampaignWorld
 
             case PrisonerFate.Release:
                 PrisonerFreed(person.Faction, f);
+                ResetService(person, FiefLoss.Left);
                 person.HeldBy = -1;
                 person.Faction = -1;
                 person.Post = CharacterPost.Drifter;
@@ -1646,6 +1673,7 @@ public sealed partial class CampaignWorld
                     return;
                 }
 
+                ResetService(person, FiefLoss.Left);
                 person.HeldBy = -1;
                 person.Faction = f;
                 person.Post = CharacterPost.Courtier;
@@ -1720,6 +1748,8 @@ public sealed partial class CampaignWorld
             hasher.Add(person.Loyalty);
             hasher.Add(person.Fame);
             hasher.Add(person.Silver);
+            hasher.Add(person.Merit);
+            hasher.Add(person.Fief);
             hasher.Add(person.Spouse);
             hasher.Add(person.Father);
             hasher.Add(person.Mother);
@@ -1784,6 +1814,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(person.Loyalty);
             writer.WriteInt32(person.Fame);
             writer.WriteInt32(person.Silver);
+            writer.WriteInt32(person.Merit);
+            writer.WriteInt32(person.Fief);
             writer.WriteInt32(person.Spouse);
             writer.WriteInt32(person.Father);
             writer.WriteInt32(person.Mother);
@@ -1855,6 +1887,8 @@ public sealed partial class CampaignWorld
                 Loyalty = reader.ReadInt32(),
                 Fame = reader.ReadInt32(),
                 Silver = reader.ReadInt32(),
+                Merit = reader.ReadInt32(),
+                Fief = reader.ReadInt32(),
                 Spouse = reader.ReadInt32(),
                 Father = reader.ReadInt32(),
                 Mother = reader.ReadInt32(),

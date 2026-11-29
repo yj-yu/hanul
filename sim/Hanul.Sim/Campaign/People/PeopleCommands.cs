@@ -158,3 +158,34 @@ public sealed record EnterServiceCommand : SimCommand
 public sealed record LeaveServiceCommand : SimCommand
 {
 }
+
+/// <summary>
+/// A person takes an open errand of a court: a court orders one of its own generals (player id the faction), or a hero
+/// takes one for themselves (player id the hero's) as a general of the court or a captain under its contract.
+/// </summary>
+public sealed record TakeMissionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int MissionId { get; init; }
+}
+
+/// <summary>Gives an errand up; it counts as failed, though the court is a little less sour about a frank refusal than about a lapse.</summary>
+public sealed record AbandonMissionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int MissionId { get; init; }
+}
+
+/// <summary>
+/// A court (player id the faction) grants one of its regions in fief to a member of rank <see cref="Character.FiefRank"/>
+/// or higher who holds none. The holder draws a quarter of the region's income and keeps the title until the land is lost,
+/// they leave the court or they die, when it passes to kin who serve the same court.
+/// </summary>
+public sealed record GrantFiefCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int Region { get; init; }
+}

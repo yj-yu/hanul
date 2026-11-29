@@ -99,6 +99,24 @@ public enum DeedKind : byte
 
     /// <summary>Swore to the faction of their own will.</summary>
     SworeService,
+
+    /// <summary>Carried out an errand of the court (the region concerned).</summary>
+    DidMission,
+
+    /// <summary>Let an errand of the court lapse (the region concerned).</summary>
+    FailedMission,
+
+    /// <summary>Rose to a court rank (the rank).</summary>
+    RoseInRank,
+
+    /// <summary>Was granted a region in fief (the region).</summary>
+    GotFief,
+
+    /// <summary>Lost a fief with the land (the region).</summary>
+    LostFief,
+
+    /// <summary>Inherited a fief from kin (the region).</summary>
+    InheritedFief,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

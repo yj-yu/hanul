@@ -70,6 +70,28 @@
     ]
   },
   "succession": "elective",
+  "ranks": [
+    {
+      "ko": "모래길잡이",
+      "en": "Sand Guide"
+    },
+    {
+      "ko": "대상장",
+      "en": "Caravan Master"
+    },
+    {
+      "ko": "샘지기",
+      "en": "Keeper of the Spring"
+    },
+    {
+      "ko": "사막장",
+      "en": "Desert Lord"
+    },
+    {
+      "ko": "별길의 주인",
+      "en": "Master of the Star Road"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

@@ -563,6 +563,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteItemHash(hasher);
         WriteDiplomacyHash(hasher);
         WriteBandsHash(hasher);
+        WriteServiceHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -642,6 +643,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveItems(writer);
         SaveDiplomacy(writer);
         SaveBands(writer);
+        SaveService(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -732,6 +734,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadItems(reader);
         LoadDiplomacy(reader);
         LoadBands(reader);
+        LoadService(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -892,6 +895,15 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case LeaveServiceCommand leave:
                 LeaveService(leave);
+                break;
+            case TakeMissionCommand take:
+                TakeMission(take);
+                break;
+            case AbandonMissionCommand abandon:
+                AbandonMission(abandon);
+                break;
+            case GrantFiefCommand grant:
+                GrantFief(grant);
                 break;
 
             default:
@@ -1177,6 +1189,7 @@ public sealed partial class CampaignWorld : SimWorld
         PeopleDaily(Day);
         DiplomacyDaily(Day);
         BandsDaily();
+        ServiceDaily();
     }
 
     private void DetectEncounters()

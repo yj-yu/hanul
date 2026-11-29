@@ -70,6 +70,28 @@
     ]
   },
   "succession": "elective",
+  "ranks": [
+    {
+      "ko": "연꽃지기",
+      "en": "Lotus Warden"
+    },
+    {
+      "ko": "코끼리장",
+      "en": "Elephant Master"
+    },
+    {
+      "ko": "사원 수호자",
+      "en": "Temple Guardian"
+    },
+    {
+      "ko": "라자의 창",
+      "en": "Spear of the Raja"
+    },
+    {
+      "ko": "대수호자",
+      "en": "Grand Guardian"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

@@ -119,6 +119,41 @@ public static class HeadlessCampaign
         }
 
         log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands"));
+        int done = 0;
+        int failed = 0;
+        int running = 0;
+        foreach (Mission mission in world.Missions)
+        {
+            if (mission.State == MissionState.Done)
+            {
+                done++;
+            }
+            else if (mission.State == MissionState.Failed)
+            {
+                failed++;
+            }
+            else if (!mission.Closed)
+            {
+                running++;
+            }
+        }
+
+        int fiefs = 0;
+        int ranked = 0;
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && person.Fief >= 0)
+            {
+                fiefs++;
+            }
+
+            if (person.IsAlive && person.Rank > 0)
+            {
+                ranked++;
+            }
+        }
+
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  service: {done} errands done, {failed} failed, {running} running; {ranked} people of rank, {fiefs} fiefs held"));
         for (int f = 0; f < world.Factions.Count; f++)
         {
             Character? ruler = world.RulerOf(f);
@@ -222,12 +257,28 @@ public static class HeadlessCampaign
             CampaignEventKind.Deserted => $"{e.Amount} unpaid men desert {PersonName(world, e.CharacterA)}'s band",
             CampaignEventKind.FieldRansom => $"{FactionName(world, e.Faction)} pays {PersonName(world, e.CharacterB)} {e.Amount} silver on the field for {PersonName(world, e.CharacterA)}",
             CampaignEventKind.EnteredService => $"{PersonName(world, e.CharacterA)} swears to {FactionName(world, e.Faction)} before {PersonName(world, e.CharacterB)}{(e.ArmyA >= 0 ? " with their band" : string.Empty)}",
+            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver",
+            CampaignEventKind.MissionTaken => $"{PersonName(world, e.CharacterA)} takes {FactionName(world, e.Faction)}'s errand: {MissionText(world, e)}",
+            CampaignEventKind.MissionDone => $"{PersonName(world, e.CharacterA)} carries out {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)}) and is paid {e.Amount} silver",
+            CampaignEventKind.MissionFailed => $"{PersonName(world, e.CharacterA)} {(e.Amount > 0 ? "gives up" : "fails")} {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)})",
+            CampaignEventKind.MissionWithdrawn => $"{FactionName(world, e.Faction)} withdraws an errand ({MissionText(world, e)}){(e.CharacterA >= 0 ? $" from {PersonName(world, e.CharacterA)}" : string.Empty)}",
+            CampaignEventKind.Promoted => $"{PersonName(world, e.CharacterA)} rises to rank {e.Value} in {FactionName(world, e.Faction)}",
+            CampaignEventKind.FiefGranted => $"{FactionName(world, e.Faction)} grants {world.RegionData(e.Region).Names.En} in fief to {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.FiefLost => $"{PersonName(world, e.CharacterA)} loses the fief of {world.RegionData(e.Region).Names.En} ({(FiefLoss)e.Value})",
+            CampaignEventKind.FiefInherited => $"{PersonName(world, e.CharacterA)} inherits the fief of {world.RegionData(e.Region).Names.En} from the late {PersonName(world, e.CharacterB)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
     }
 
     private static string PersonName(CampaignWorld world, int characterId) => world.CharacterById(characterId)?.Name ?? "someone";
+
+    private static string MissionText(CampaignWorld world, CampaignEvent e) => (MissionKind)e.Value switch
+    {
+        MissionKind.HuntOutlaws => $"scatter {ArmyLabel(world, e.ArmyA)} near {world.RegionData(e.Region).Names.En}",
+        MissionKind.DriveOut => $"drive the invaders out of {world.RegionData(e.Region).Names.En}",
+        _ => $"take {world.RegionData(e.Region).Names.En}",
+    };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
 

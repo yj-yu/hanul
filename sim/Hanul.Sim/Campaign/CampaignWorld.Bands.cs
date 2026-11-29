@@ -462,6 +462,7 @@ public sealed partial class CampaignWorld
             person.Army = -1;
         }
 
+        ResetService(person, FiefLoss.Left);
         person.Faction = f;
         person.Loyalty = 70;
         person.LastApproach = Day;
@@ -810,6 +811,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsScattered, region, outlaws.Id, victor.Id, SideOf(victor), general?.Id ?? -1, Amount: prize));
+        OnOutlawsScattered(outlaws, victor, general is { IsAlive: true } ? general : null);
     }
 
     /// <summary>

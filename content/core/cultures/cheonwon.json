@@ -71,6 +71,28 @@
     ]
   },
   "succession": "chosen",
+  "ranks": [
+    {
+      "ko": "소위관",
+      "en": "Lieutenant of the Gate"
+    },
+    {
+      "ko": "중랑",
+      "en": "Commandant"
+    },
+    {
+      "ko": "도위",
+      "en": "Marshal of Horse"
+    },
+    {
+      "ko": "장군",
+      "en": "General"
+    },
+    {
+      "ko": "대장군",
+      "en": "Grand General"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

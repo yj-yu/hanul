@@ -70,6 +70,28 @@
     ]
   },
   "succession": "eldest",
+  "ranks": [
+    {
+      "ko": "마루지기",
+      "en": "Ridge Warden"
+    },
+    {
+      "ko": "골잡이",
+      "en": "Vale Leader"
+    },
+    {
+      "ko": "두레장",
+      "en": "Band Master"
+    },
+    {
+      "ko": "뫼장",
+      "en": "Mountain Lord"
+    },
+    {
+      "ko": "큰뫼장",
+      "en": "High Mountain Lord"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

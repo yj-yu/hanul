@@ -70,6 +70,28 @@
     ]
   },
   "succession": "strongest",
+  "ranks": [
+    {
+      "ko": "십부장",
+      "en": "Leader of Ten"
+    },
+    {
+      "ko": "백부장",
+      "en": "Leader of a Hundred"
+    },
+    {
+      "ko": "천부장",
+      "en": "Leader of a Thousand"
+    },
+    {
+      "ko": "만부장",
+      "en": "Leader of Ten Thousand"
+    },
+    {
+      "ko": "하늘의 대장",
+      "en": "Captain of the Sky"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [
