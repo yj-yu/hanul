@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The campaign map's heads-up display in the UI kit: a top bar of chips (standing, date, speed), the portrait,
+/// a titled info card with icon stats, the chronicle with its newest line sliding in, key hints with an F1 help
+/// sheet, and the encounter card with two buttons. The scene feeds it text; it owns only presentation.
+/// </summary>
+public sealed partial class CampaignHud : Control
+{
+    private const int ViewWidth = 640;
+    private const int ViewHeight = 360;
+    private const int InfoX = 508;
+    private const int InfoY = 56;
+    private const int InfoWidth = 128;
+    private const int InfoHeight = 206;
+    private const int LogLines = 4;
+
+    private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
+    private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
+    private readonly List<Label> _logLabels = new();
+    private readonly List<(TextureRect Icon, Label Value)> _stats = new();
+    private Label? _infoTitle;
+    private Label? _infoSub;
+    private Label? _infoBody;
+    private GridContainer? _statGrid;
+    private Label? _hash;
+    private Panel? _prompt;
+    private Label? _promptTitle;
+    private Label? _promptText;
+    private Panel? _helpSheet;
+    private string _lastNewest = string.Empty;
+    private int _lastCount = -1;
+
+    /// <summary>Raised when the encounter card's "fight on the field" button is pressed.</summary>
+    public event Action? FightPressed;
+
+    /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
+    public event Action? AutoPressed;
+
+    /// <summary>Builds every piece; <paramref name="hints"/> is the key hint strip, <paramref name="help"/> the F1 sheet.</summary>
+    public void Build(string hints, string help)
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        Size = new Vector2(ViewWidth, ViewHeight);
+        AddChild(_bar);
+        _bar.AddThemeConstantOverride("separation", 4);
+
+        Panel info = Widgets.Panel("panel_title", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
+        AddChild(info);
+        _infoTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(9, 6), new Vector2(InfoWidth - 18, 14), UiPalette.GoldHi);
+        _infoTitle.ClipText = true;
+        info.AddChild(_infoTitle);
+        _infoSub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(9, 21), new Vector2(InfoWidth - 18, 12));
+        _infoSub.ClipText = true;
+        info.AddChild(_infoSub);
+        info.AddChild(new ColorRect { Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        _statGrid = new GridContainer { Columns = 2, Position = new Vector2(9, 38), Size = new Vector2(InfoWidth - 18, 24), MouseFilter = MouseFilterEnum.Ignore };
+        _statGrid.AddThemeConstantOverride("h_separation", 6);
+        _statGrid.AddThemeConstantOverride("v_separation", 1);
+        info.AddChild(_statGrid);
+        for (int i = 0; i < 4; i++)
+        {
+            HBoxContainer cell = Widgets.IconText("silver", string.Empty);
+            cell.CustomMinimumSize = new Vector2((InfoWidth - 24) / 2f, 11);
+            _statGrid.AddChild(cell);
+            _stats.Add(((TextureRect)cell.GetChild(0), (Label)cell.GetChild(1)));
+        }
+
+        _infoBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(9, 64), new Vector2(InfoWidth - 18, InfoHeight - 70));
+        _infoBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _infoBody.ClipText = true;
+        info.AddChild(_infoBody);
+
+        Panel log = Widgets.Panel("panel", new Vector2(6, 270), new Vector2(ViewWidth - 12, 66), 0.96f);
+        AddChild(log);
+        log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
+        log.AddChild(Widgets.Text("연대기", TextStyle.Muted, new Vector2(20, 4)));
+        for (int i = 0; i < LogLines; i++)
+        {
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(ViewWidth - 32, 11));
+            line.ClipText = true;
+            log.AddChild(line);
+            _logLabels.Add(line);
+        }
+
+        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(ViewWidth - 140, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
+        log.AddChild(_hash);
+
+        HBoxContainer strip = Widgets.KeyHints(hints, 5);
+        strip.Position = new Vector2(8, 341);
+        AddChild(strip);
+
+        _helpSheet = Widgets.Panel("panel_title", new Vector2(70, 70), new Vector2(500, 120));
+        _helpSheet.Visible = false;
+        _helpSheet.AddChild(Widgets.Text("조작법", TextStyle.Heading, new Vector2(12, 7), color: UiPalette.GoldHi));
+        Label helpText = Widgets.Text(help, TextStyle.Small, new Vector2(12, 26), new Vector2(476, 88));
+        helpText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _helpSheet.AddChild(helpText);
+        AddChild(_helpSheet);
+
+        BuildPrompt();
+    }
+
+    /// <summary>Sets a chip of the top bar; chips appear in the order first set and hide when text is empty.</summary>
+    public void Chip(string key, string icon, string text, string piece = "chip")
+    {
+        if (!_chips.TryGetValue(key, out var chip))
+        {
+            PanelContainer box = Widgets.Chip(piece);
+            HBoxContainer row = Widgets.IconText(icon, text, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
+            box.AddChild(row);
+            _bar.AddChild(box);
+            chip = (box, (Label)row.GetChild(1), (TextureRect)row.GetChild(0));
+            _chips[key] = chip;
+            UiFx.PopIn(box);
+        }
+
+        chip.Chip.Visible = text.Length > 0;
+        if (chip.Text.Text != text)
+        {
+            chip.Text.Text = text;
+        }
+
+        chip.Icon.Texture = UiKit.Icon(icon);
+    }
+
+    /// <summary>The portrait of the ruler or the hero in the top right corner.</summary>
+    public void Portrait(Texture2D? picture, Color trim)
+    {
+        Control frame = Widgets.Portrait(picture, 40, trim, new Vector2(ViewWidth - 52, 4));
+        AddChild(frame);
+        UiFx.PopIn(frame);
+    }
+
+    /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
+    public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats, string body)
+    {
+        ArgumentNullException.ThrowIfNull(stats);
+        _infoTitle!.Text = title;
+        _infoSub!.Text = subtitle;
+        for (int i = 0; i < _stats.Count; i++)
+        {
+            bool shown = i < stats.Count;
+            _stats[i].Icon.GetParent<Control>().Visible = shown;
+            if (shown)
+            {
+                _stats[i].Icon.Texture = UiKit.Icon(stats[i].Icon);
+                _stats[i].Value.Text = stats[i].Value;
+            }
+        }
+
+        float top = stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64;
+        _infoBody!.Position = new Vector2(9, top);
+        _infoBody.Size = new Vector2(InfoWidth - 18, InfoHeight - top - 6);
+        _infoBody.Text = body;
+    }
+
+    /// <summary>Shows the last lines of the chronicle; a new line slides in and older ones fade.</summary>
+    public void Chronicle(IReadOnlyList<string> lines, string hash)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        _hash!.Text = hash;
+        if (lines.Count == _lastCount && (lines.Count == 0 || lines[^1] == _lastNewest))
+        {
+            return;
+        }
+
+        bool grew = _lastCount >= 0 && lines.Count > _lastCount;
+        _lastCount = lines.Count;
+        _lastNewest = lines.Count > 0 ? lines[^1] : string.Empty;
+        int first = Math.Max(0, lines.Count - LogLines);
+        for (int i = 0; i < LogLines; i++)
+        {
+            int index = first + i;
+            Label label = _logLabels[i];
+            label.Text = index < lines.Count ? lines[index] : i == 0 && lines.Count == 0 ? "아직 아무 일도 없다" : string.Empty;
+            int age = Math.Min(lines.Count, LogLines) - 1 - i;
+            label.AddThemeColorOverride("font_color", age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted);
+        }
+
+        if (grew && lines.Count > 0)
+        {
+            int newest = Math.Min(lines.Count, LogLines) - 1;
+            Label label = _logLabels[newest];
+            label.Position = new Vector2(10, 17 + newest * 11);
+            UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
+        }
+    }
+
+    /// <summary>Shows or hides the encounter card.</summary>
+    public void Prompt(string? text)
+    {
+        bool show = text is not null;
+        if (show && !_prompt!.Visible)
+        {
+            _prompt.Visible = true;
+            UiFx.PopIn(_prompt);
+        }
+        else if (!show)
+        {
+            _prompt!.Visible = false;
+        }
+
+        if (text is not null)
+        {
+            _promptText!.Text = text;
+        }
+    }
+
+    /// <summary>Opens or closes the F1 help sheet.</summary>
+    public void ToggleHelp()
+    {
+        _helpSheet!.Visible = !_helpSheet.Visible;
+        if (_helpSheet.Visible)
+        {
+            UiFx.PopIn(_helpSheet);
+        }
+    }
+
+    private void BuildPrompt()
+    {
+        const int width = 300;
+        const int height = 104;
+        _prompt = Widgets.Panel("panel_title", new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20), new Vector2(width, height));
+        _prompt.MouseFilter = MouseFilterEnum.Stop;
+        _prompt.Visible = false;
+        AddChild(_prompt);
+        _prompt.AddChild(new TextureRect { Texture = UiKit.Icon("sword"), Position = new Vector2(12, 10), MouseFilter = MouseFilterEnum.Ignore });
+        _promptTitle = Widgets.Text("조우!", TextStyle.Title, new Vector2(25, 4), color: UiPalette.Vermilion);
+        _prompt.AddChild(_promptTitle);
+        _promptText = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 28), new Vector2(width - 24, 36));
+        _promptText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _prompt.AddChild(_promptText);
+        Button fight = Widgets.Button("직접 지휘  Enter", new Vector2(12, height - 32), new Vector2(136, 22), primary: true, icon: "sword");
+        fight.Pressed += () => FightPressed?.Invoke();
+        _prompt.AddChild(fight);
+        Button auto = Widgets.Button("자동 전투  A", new Vector2(width - 148, height - 32), new Vector2(136, 22), icon: "play");
+        auto.Pressed += () => AutoPressed?.Invoke();
+        _prompt.AddChild(auto);
+    }
+}

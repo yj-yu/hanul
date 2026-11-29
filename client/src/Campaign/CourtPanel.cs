@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -78,7 +79,8 @@ public partial class CourtPanel : Panel
     private Label? _detail;
     private Label? _footer;
     private Label? _notice;
-    private ColorRect? _highlight;
+    private Panel? _highlight;
+    private HBoxContainer? _tabs;
     private Control? _portrait;
     private Color _accent = Colors.White;
     private int _noticeFrames;
@@ -106,29 +108,69 @@ public partial class CourtPanel : Panel
     {
         Position = new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 10);
         Size = new Vector2(PanelWidth, PanelHeight);
-        UiSkin.Skin(this, "brown");
+        Widgets.Skin(this, "panel_title");
         Visible = false;
 
-        _highlight = new ColorRect { Color = new Color(1f, 1f, 1f, 0.14f), Size = new Vector2(PanelWidth - 16, RowHeight), Visible = false };
+        // Zebra stripes under the rows and a dark band under the column titles: the table reads at a glance.
+        AddChild(Widgets.Panel("well", new Vector2(6, HeaderHeight - RowHeight - 5), new Vector2(PanelWidth - 12, RowHeight + 3)));
+        for (int i = 0; i < VisibleRows; i += 2)
+        {
+            AddChild(new ColorRect { Position = new Vector2(8, HeaderHeight + i * RowHeight - 1), Size = new Vector2(PanelWidth - 16, RowHeight), Color = new Color(1f, 1f, 1f, 0.035f), MouseFilter = MouseFilterEnum.Ignore });
+        }
+
+        AddChild(new ColorRect { Position = new Vector2(8, HeaderHeight + VisibleRows * RowHeight + 2), Size = new Vector2(PanelWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(new ColorRect { Position = new Vector2(8, PanelHeight - 29), Size = new Vector2(PanelWidth - 16, 1), Color = new Color(UiPalette.Line, 0.5f), MouseFilter = MouseFilterEnum.Ignore });
+
+        _highlight = Widgets.Panel("card_selected", Vector2.Zero, new Vector2(PanelWidth - 12, RowHeight + 2));
+        _highlight.Visible = false;
         AddChild(_highlight);
 
-        _title = new Label { Position = new Vector2(10, 6) };
-        PixelFont.Apply(_title);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(330, 14), UiPalette.GoldHi);
+        _title.ClipText = true;
         AddChild(_title);
 
-        _detail = new Label { Position = new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), Size = new Vector2(PanelWidth - PortraitSize - 32, 74), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        PixelFont.Apply(_detail, small: true);
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - 7 * 38, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs.AddThemeConstantOverride("separation", 2);
+        AddChild(_tabs);
+        foreach (string name in new[] { "궁정", "유랑객", "포로", "용병", "가문", "보물고", "외교" })
+        {
+            var tab = new Label { Text = name, CustomMinimumSize = new Vector2(36, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+            Widgets.Style(tab, TextStyle.Small);
+            var box = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+            box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
+            box.AddChild(tab);
+            _tabs.AddChild(box);
+        }
+
+        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), new Vector2(PanelWidth - PortraitSize - 32, 74));
+        _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_detail);
 
-        _footer = new Label { Position = new Vector2(10, PanelHeight - 26), Size = new Vector2(PanelWidth - 20, 24), AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        PixelFont.Apply(_footer, small: true);
-        _footer.AddThemeColorOverride("font_color", new Color("#d8c9a3"));
+        _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
+        _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         AddChild(_footer);
 
-        _notice = new Label { Position = new Vector2(PanelWidth - 250, 6), Size = new Vector2(240, 14), HorizontalAlignment = HorizontalAlignment.Right };
-        PixelFont.Apply(_notice, small: true);
-        _notice.AddThemeColorOverride("font_color", new Color("#ffd27a"));
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+    }
+
+    /// <summary>Lights the tab of the page on show; the rest stay ink.</summary>
+    private void PaintTabs()
+    {
+        if (_tabs is null)
+        {
+            return;
+        }
+
+        // Tab order follows the Tab key: court, drifters, prisoners, mercenaries, house, treasury, diplomacy.
+        int active = (int)_page;
+        for (int i = 0; i < _tabs.GetChildCount(); i++)
+        {
+            var box = _tabs.GetChild<PanelContainer>(i);
+            bool on = i == active;
+            box.AddThemeStyleboxOverride("panel", UiKit.Box(on ? "tab_active" : "tab", 1));
+            box.GetChild<Label>(0).AddThemeColorOverride("font_color", on ? UiPalette.OnGold : UiPalette.Muted);
+        }
     }
 
     /// <summary>Shows the panel for the run's player faction.</summary>
@@ -138,7 +180,7 @@ public partial class CourtPanel : Panel
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
         Visible = true;
-        if (!wasOpen)
+        if (!wasOpen && !UiFx.Still)
         {
             _tween?.Kill();
             PivotOffset = Size / 2;
@@ -287,7 +329,8 @@ public partial class CourtPanel : Panel
         _detail!.Position = new Vector2(detailX, _detail.Position.Y);
         _detail.Size = new Vector2(PanelWidth - detailX - 12, _detail.Size.Y);
         _highlight!.Visible = count > 0;
-        _highlight.Position = new Vector2(8, HeaderHeight + (_selected - _scroll) * RowHeight - 1);
+        _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
+        PaintTabs();
         Describe(world, f);
         _footer!.Text = _page switch
         {
@@ -916,21 +959,37 @@ public partial class CourtPanel : Panel
     private void LayColumns(CampaignWorld world, int f)
     {
         (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, Page.House => HouseColumns, Page.Treasury => TreasuryColumns, Page.Diplomacy => DiplomacyColumns, _ => BandColumns };
-        while (_columns.Count < columns.Length)
+        // One label per cell, each on its own row, so rows sit exactly RowHeight apart and line up with the highlight.
+        while (_columns.Count < columns.Length * (VisibleRows + 1))
         {
-            var label = new Label { Position = new Vector2(0, HeaderHeight - RowHeight - 3) };
+            var label = new Label { ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
             PixelFont.Apply(label, small: true);
+            label.AddThemeColorOverride("font_color", _columns.Count % (VisibleRows + 1) == 0 ? UiPalette.Muted : UiPalette.Cream);
             AddChild(label);
             _columns.Add(label);
         }
 
-        var texts = new StringBuilder[columns.Length];
-        for (int c = 0; c < columns.Length; c++)
+        int last = Math.Min(RowCount, _scroll + VisibleRows);
+        int stride = VisibleRows + 1;
+        for (int c = 0; c < _columns.Count / stride; c++)
         {
-            texts[c] = new StringBuilder().Append(columns[c].Title).Append('\n').Append('\n');
+            bool used = c < columns.Length;
+            float x = used ? columns[c].X : 0;
+            float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
+            Label header = _columns[c * stride];
+            header.Visible = used;
+            header.Position = new Vector2(x, HeaderHeight - RowHeight - 4);
+            header.Size = new Vector2(width, RowHeight);
+            header.Text = used ? columns[c].Title : string.Empty;
+            for (int r = 0; r < VisibleRows; r++)
+            {
+                Label cell = _columns[c * stride + 1 + r];
+                cell.Visible = used && _scroll + r < last;
+                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 3);
+                cell.Size = new Vector2(width, RowHeight);
+            }
         }
 
-        int last = Math.Min(RowCount, _scroll + VisibleRows);
         for (int i = _scroll; i < last; i++)
         {
             string[] cells;
@@ -963,22 +1022,14 @@ public partial class CourtPanel : Panel
 
             for (int c = 0; c < columns.Length; c++)
             {
-                texts[c].Append(c < cells.Length ? cells[c] : string.Empty).Append('\n');
-            }
-        }
+                Label cell = _columns[c * stride + 1 + (i - _scroll)];
+                string text = c < cells.Length ? cells[c] : string.Empty;
+                if (cell.Text != text)
+                {
+                    cell.Text = text;
+                }
 
-        for (int c = 0; c < _columns.Count; c++)
-        {
-            Label label = _columns[c];
-            if (c < columns.Length)
-            {
-                label.Visible = true;
-                label.Position = new Vector2(columns[c].X, HeaderHeight - RowHeight - 3);
-                label.Text = texts[c].ToString().TrimEnd('\n');
-            }
-            else
-            {
-                label.Visible = false;
+                cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : UiPalette.Cream);
             }
         }
     }
