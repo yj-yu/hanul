@@ -83,7 +83,7 @@ public sealed record FaceChoice
 
     public bool Glow { get; init; }
 
-    /// <summary>Drawn as a grown person's bust (bust_ layers, <see cref="FaceBook.BustSize"/> a side) rather than a child's round face.</summary>
+    /// <summary>Drawn as a grown person's bust (bust_ layers, <see cref="FaceBook.BustWidth"/> by <see cref="FaceBook.BustHeight"/>) rather than a child's round face.</summary>
     public bool Adult { get; init; }
 
     public bool Female { get; init; }
@@ -302,22 +302,23 @@ public static class FaceComposer
         };
     }
 
-    /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels a side, row by row.</summary>
+    /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels wide and high, row by row.</summary>
     public static byte[] Compose(FaceBook book, FaceSubject subject) => Compose(book, Choose(book, subject));
 
-    /// <summary>The side of the composed picture: the bust size for grown people when the book has busts.</summary>
-    public static int SizeOf(FaceBook book, FaceChoice choice) => Bust(book, choice) ? book.BustSize : book.Size;
+    /// <summary>The size of the composed picture: a grown person's half-body bust when the book has busts, else the square face.</summary>
+    public static (int Width, int Height) SizeOf(FaceBook book, FaceChoice choice) =>
+        Bust(book, choice) ? (book.BustWidth, book.BustHeight) : (book.Size, book.Size);
 
-    private static bool Bust(FaceBook book, FaceChoice choice) => choice.Adult && book.BustSize > 0;
+    private static bool Bust(FaceBook book, FaceChoice choice) => choice.Adult && book.BustWidth > 0;
 
     public static byte[] Compose(FaceBook book, FaceChoice choice)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(choice);
         bool bust = Bust(book, choice);
-        int size = bust ? book.BustSize : book.Size;
-        var pixels = new Rgb?[size * size];
-        Backdrop(pixels, size, choice);
+        (int size, int height) = SizeOf(book, choice);
+        var pixels = new Rgb?[size * height];
+        Backdrop(pixels, size, height, choice);
 
         Rgb[] pal = choice.Palette.Length >= 5 ? choice.Palette : new[] { new Rgb(120, 110, 100), new Rgb(200, 160, 80), new Rgb(140, 60, 50), new Rgb(40, 34, 40), new Rgb(230, 222, 210) };
         Rgb skin = choice.Skin;
@@ -392,7 +393,7 @@ public static class FaceComposer
             {
                 string row = part.Rows[dy];
                 int y = part.Y + dy;
-                if (y < 0 || y >= size)
+                if (y < 0 || y >= height)
                 {
                     continue;
                 }
@@ -474,7 +475,7 @@ public static class FaceComposer
         Draw("trinket", choice.Trinket);
         Draw("crown", choice.Crown);
 
-        var bytes = new byte[size * size * 4];
+        var bytes = new byte[size * height * 4];
         for (int i = 0; i < pixels.Length; i++)
         {
             if (pixels[i] is { } c)
@@ -490,7 +491,7 @@ public static class FaceComposer
     }
 
     /// <summary>A disc of the culture's base colour, dimmed, on its dark colour, with a dithered rim; a glow for the radiant.</summary>
-    private static void Backdrop(Rgb?[] pixels, int size, FaceChoice choice)
+    private static void Backdrop(Rgb?[] pixels, int size, int height, FaceChoice choice)
     {
         Rgb dark = choice.Palette.Length >= 4 ? choice.Palette[3] : new Rgb(30, 26, 36);
         Rgb baseColour = choice.Palette.Length >= 1 ? choice.Palette[0] : new Rgb(90, 80, 100);
@@ -499,7 +500,7 @@ public static class FaceComposer
         int cx2 = size - 1;
         int cy2 = size * 3 / 4;
         int r = size * 15 / 32;
-        for (int y = 0; y < size; y++)
+        for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < size; x++)
             {

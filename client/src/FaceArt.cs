@@ -76,8 +76,8 @@ public static class FaceArt
         }
 
         byte[] rgba = FaceComposer.Compose(book, choice);
-        int size = FaceComposer.SizeOf(book, choice);
-        Image image = Image.CreateFromData(size, size, false, Image.Format.Rgba8, rgba);
+        (int size, int height) = FaceComposer.SizeOf(book, choice);
+        Image image = Image.CreateFromData(size, height, false, Image.Format.Rgba8, rgba);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         Cache[key] = texture;
         if (size > book.Size)

@@ -80,9 +80,9 @@ public sealed class FaceComposerTests
             FaceSubject subject = FaceSubjects.Of(world, person);
             FaceChoice choice = FaceComposer.Choose(book, subject);
             byte[] face = FaceComposer.Compose(book, choice);
-            int size = FaceComposer.SizeOf(book, choice);
-            Assert.Equal(choice.Adult ? book.BustSize : book.Size, size);
-            Assert.Equal(size * size * 4, face.Length);
+            (int width, int height) = FaceComposer.SizeOf(book, choice);
+            Assert.Equal(choice.Adult ? (book.BustWidth, book.BustHeight) : (book.Size, book.Size), (width, height));
+            Assert.Equal(width * height * 4, face.Length);
             for (int i = 3; i < face.Length; i += 4)
             {
                 Assert.Equal(255, face[i]);
@@ -143,8 +143,9 @@ public sealed class FaceComposerTests
         Assert.False(child.Adult);
         Assert.NotNull(book.Part("bust_eyes", youth.Eyes));
         Assert.NotNull(book.Part("bust_f_eyes", youth.Eyes));
-        Assert.Equal(64, FaceComposer.SizeOf(book, youth));
-        Assert.Equal(32, FaceComposer.SizeOf(book, child));
+        Assert.Equal((64, 80), FaceComposer.SizeOf(book, youth));
+        Assert.Equal((32, 32), FaceComposer.SizeOf(book, child));
+        Assert.NotNull(book.Part("bust_f_garb", youth.Garb));
         foreach (string scar in new[] { "eyepatch", "face_scar", "wrinkles", "shadows", "sparkle", "lashes", "blush" })
         {
             Assert.NotNull(book.Part("bust_scar", scar));
