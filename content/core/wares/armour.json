@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/armour",
+  "names": {
+    "ko": "갑옷",
+    "en": "Armour"
+  },
+  "description": {
+    "ko": "갑옷장이 엮은 갑옷. 입은 병사는 더 버틴다.",
+    "en": "Laced by the armourer; a soldier who wears it lasts longer."
+  },
+  "kind": "arms",
+  "value": 20
+}

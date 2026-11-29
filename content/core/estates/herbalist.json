@@ -1,0 +1,29 @@
+{
+  "id": "core:estate/herbalist",
+  "names": {
+    "ko": "약방",
+    "en": "Herbalist"
+  },
+  "description": {
+    "ko": "약초로 병을 다스려 백성이 덜 죽는다.",
+    "en": "Herbs keep sickness down; fewer of the people die."
+  },
+  "category": "civic",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 20,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    }
+  ],
+  "days": 2,
+  "workers": 1,
+  "herbs": true,
+  "happiness": 1,
+  "steward": 11,
+  "art": "herbalist"
+}

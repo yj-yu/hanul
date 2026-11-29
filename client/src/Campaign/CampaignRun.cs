@@ -352,7 +352,7 @@ public sealed partial class CampaignRun
         _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e) && !QuietRealmEvent(e))
+            if (!Hidden(e) && !QuietRealmEvent(e) && !QuietManorEvent(e))
             {
                 _chronicle.Add(Describe(e));
             }
@@ -930,6 +930,7 @@ public sealed partial class CampaignRun
         DeedKind.PartedWays => Loc.F("{0}의 곁을 떠났다", PersonName(deed.Subject)),
         DeedKind.TookCompanion => Loc.F("{0} 길벗으로 맞았다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.SworeKinship => Loc.F("{0}하고 의형제를 맺었다", PersonName(deed.Subject)),
+        DeedKind.RoseFromCommons => Loc.F("{0} 장원의 백성에서 관직에 올랐다", RegionName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1175,7 +1176,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.ChartStudied => Loc.F("{0} 지도를 펼쳐 보고 새 소문을 적었다", when),
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
-            _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeManor(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

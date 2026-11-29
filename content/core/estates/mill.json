@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/mill",
+  "names": {
+    "ko": "방앗간",
+    "en": "Mill"
+  },
+  "description": {
+    "ko": "곡식을 빻아 가루로 만든다.",
+    "en": "Grinds grain into flour."
+  },
+  "category": "food",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 18,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "steward": 2,
+  "recipe": {
+    "days": 1,
+    "inputs": [
+      {
+        "ware": "core:ware/grain",
+        "amount": 4
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/flour",
+        "amount": 4
+      }
+    ]
+  },
+  "art": "mill"
+}

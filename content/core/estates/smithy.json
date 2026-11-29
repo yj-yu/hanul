@@ -1,0 +1,46 @@
+{
+  "id": "core:estate/smithy",
+  "names": {
+    "ko": "대장간",
+    "en": "Smithy"
+  },
+  "description": {
+    "ko": "쇠를 두드려 칼을 만든다.",
+    "en": "Forges iron into blades."
+  },
+  "category": "military",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 35,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 8
+    }
+  ],
+  "days": 4,
+  "workers": 1,
+  "steward": 12,
+  "recipe": {
+    "days": 2,
+    "inputs": [
+      {
+        "ware": "core:ware/iron",
+        "amount": 2
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/blades",
+        "amount": 1
+      }
+    ]
+  },
+  "art": "smithy"
+}

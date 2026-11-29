@@ -1,0 +1,35 @@
+{
+  "id": "core:estate/woodcutter",
+  "names": {
+    "ko": "나무꾼 움막",
+    "en": "Woodcutter's hut"
+  },
+  "description": {
+    "ko": "나무를 벤다. 숲이 가까우면 더 많이 벤다.",
+    "en": "Fells timber, more of it near the woods."
+  },
+  "category": "industry",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 5,
+  "days": 1,
+  "workers": 1,
+  "terrainBonus": [
+    "forest",
+    "jungle"
+  ],
+  "steward": 1,
+  "recipe": {
+    "days": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/wood",
+        "amount": 3
+      }
+    ]
+  },
+  "art": "woodcutter"
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul manor ware",
+  "description": "A thing a manor makes, stores and spends: food, drink, building stuff, metal or arms.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "kind",
+    "value"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:ware/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "kind": {
+      "enum": [
+        "raw",
+        "food",
+        "drink",
+        "material",
+        "arms"
+      ]
+    },
+    "value": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "arms": {
+      "enum": [
+        "spear",
+        "archer",
+        "infantry"
+      ]
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

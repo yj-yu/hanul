@@ -177,6 +177,9 @@ public enum DeedKind : byte
 
     /// <summary>Earned a feat of the wide world (its index).</summary>
     EarnedFeat,
+
+    /// <summary>Was raised from the commoners of a manor at the region into the court.</summary>
+    RoseFromCommons,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

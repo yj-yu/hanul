@@ -495,7 +495,7 @@ public sealed class CampaignHeroTests
         {
             StepDays(simulation, 1);
             FactionRealm realm = simulation.World.RealmOfFaction(faction);
-            net += realm.LastIncome - realm.LastUpkeep - realm.LastWages;
+            net += realm.LastIncome - realm.LastUpkeep - realm.LastWages + simulation.World.ManorSilverOf(faction);
         }
 
         return net;

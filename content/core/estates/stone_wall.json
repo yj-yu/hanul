@@ -1,0 +1,30 @@
+{
+  "id": "core:estate/stone_wall",
+  "names": {
+    "ko": "돌성벽",
+    "en": "Stone wall"
+  },
+  "description": {
+    "ko": "돌로 쌓은 성벽. 목책보다 훨씬 단단하다.",
+    "en": "A wall of dressed stone, far stronger than a palisade."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 1,
+  "wares": [
+    {
+      "ware": "core:ware/stone",
+      "amount": 3
+    }
+  ],
+  "days": 1,
+  "defense": "wall",
+  "strength": 2,
+  "stone": true,
+  "minDevelopment": 2,
+  "steward": 0,
+  "art": "stone_wall"
+}

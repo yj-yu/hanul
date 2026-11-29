@@ -259,6 +259,37 @@ public sealed class CampaignDailyTests
     }
 
     [Fact]
+    public void AMadeHeroLivesASeasonAndAWorldLoadedHalfwayWalksTheSameRoad()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 26, Hanmoe, Cheonwon).WithHero(Setup(silver: 60));
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        StepDays(simulation, 45);
+        WorldInvariants.Check(world, world.Day);
+
+        // A save taken halfway through, loaded into a fresh world, must walk on to the same day 90 as the unbroken run.
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        var resumed = new Simulation<CampaignWorld>(restored);
+        StepDays(simulation, 45);
+        StepDays(resumed, 45);
+        Assert.Equal(Hash(world), Hash(restored));
+        WorldInvariants.Check(world, world.Day);
+
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.True(record.Nights >= 60, $"only {record.Nights} nights slept in 90 days");
+        Assert.True(record.Meals >= 30, $"only {record.Meals} meals in 90 days");
+        Assert.InRange(record.Hunger, 0, CampaignWorld.MaxNeed);
+        Assert.InRange(record.Fatigue, 0, CampaignWorld.MaxNeed);
+        Assert.True(hero.Silver >= 0, "the purse went negative");
+    }
+
+    [Fact]
     public void ARulerOrAGeneralOfTheWorldCanBePlayedWithNeedsAndTheWorldKeepsItsShape()
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 25, Hanmoe, Cheonwon)));

@@ -1,0 +1,47 @@
+{
+  "id": "core:estate/armourer",
+  "names": {
+    "ko": "갑옷장",
+    "en": "Armourer"
+  },
+  "description": {
+    "ko": "쇠로 갑옷을 엮는다.",
+    "en": "Laces iron into armour."
+  },
+  "category": "military",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 45,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 10
+    }
+  ],
+  "days": 5,
+  "workers": 1,
+  "minDevelopment": 2,
+  "steward": 13,
+  "recipe": {
+    "days": 3,
+    "inputs": [
+      {
+        "ware": "core:ware/iron",
+        "amount": 3
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/armour",
+        "amount": 1
+      }
+    ]
+  },
+  "art": "armourer"
+}

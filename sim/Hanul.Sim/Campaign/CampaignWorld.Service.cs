@@ -294,6 +294,7 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.FiefGranted, command.Region, -1, -1, f, person.Id, ruler?.Id ?? -1));
         Record(person, DeedKind.GotFief, command.Region);
+        ManorFiefGranted(command.Region);
     }
 
     // ---------------------------------------------------------------- merit and fiefs

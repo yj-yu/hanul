@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/stone",
+  "names": {
+    "ko": "돌",
+    "en": "Stone"
+  },
+  "description": {
+    "ko": "채석장에서 떠낸 돌.",
+    "en": "Cut at the quarry."
+  },
+  "kind": "material",
+  "value": 3
+}

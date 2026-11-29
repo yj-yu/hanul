@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/bakery",
+  "names": {
+    "ko": "떡집",
+    "en": "Cake house"
+  },
+  "description": {
+    "ko": "가루를 쪄서 떡을 만든다.",
+    "en": "Steams flour into rice cakes."
+  },
+  "category": "food",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 15,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    }
+  ],
+  "days": 2,
+  "workers": 1,
+  "steward": 2,
+  "recipe": {
+    "days": 1,
+    "inputs": [
+      {
+        "ware": "core:ware/flour",
+        "amount": 2
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/bread",
+        "amount": 5
+      }
+    ]
+  },
+  "art": "bakery"
+}

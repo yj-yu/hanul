@@ -87,6 +87,7 @@ public partial class CampaignScene : Node2D
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
+    private ManorView? _manorView;
     private GameMenu? _menu;
     private bool _loadingReplacement;
     private int _lastAutosaveDay;
@@ -108,6 +109,7 @@ public partial class CampaignScene : Node2D
     private int _openJournal = -1;
     private bool _openInn;
     private int _openRealm = -1;
+    private string? _openManor;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
     private int _frames;
@@ -297,6 +299,11 @@ public partial class CampaignScene : Node2D
             {
                 _enterTown = true;
                 _openInn = true;
+            }
+            else if (arg.StartsWith("--manor=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the manor screen as page[:estate to select or place[@x,y]].
+                _openManor = arg["--manor=".Length..];
             }
             else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
             {
@@ -630,6 +637,12 @@ public partial class CampaignScene : Node2D
             _openRealm = -1;
         }
 
+        if (_openManor is not null && _manorView is not null)
+        {
+            OpenManorForScreenshot(_openManor);
+            _openManor = null;
+        }
+
         _realm?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
         {
@@ -777,6 +790,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_manorView is { Visible: true } manorView && manorView.HandleKey(key))
+        {
+            return;
+        }
+
         if (_realm is { Visible: true } realm && realm.HandleKey(key, _hoverRegion))
         {
             return;
@@ -885,10 +903,17 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.manor":
+                OpenManor(found: false);
+                break;
+            case "map.found_manor":
+                OpenManor(found: true);
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _court?.Close();
+                    _manorView?.Close();
                     _realm.Open(_run, affairs: World.PendingAffairs.Any(a => a.Faction == _run.ViewFaction));
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
@@ -910,6 +935,7 @@ public partial class CampaignScene : Node2D
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
                 {
                     Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
+                    _manorView?.Close();
                     _court.Open(_run, accent);
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
@@ -2107,6 +2133,78 @@ public partial class CampaignScene : Node2D
         return owned;
     }
 
+    /// <summary>Opens the manor screen on the manor the player looks after here, or founds one with Shift.</summary>
+    private void OpenManor(bool found)
+    {
+        if (_run is null || _manorView is null)
+        {
+            return;
+        }
+
+        if (found)
+        {
+            int region = _run.FoundingRegion(_hoverRegion);
+            string? why = World.FoundObstacle(_run.PlayerId, region);
+            if (why is not null)
+            {
+                _run.Note(ManorText.Obstacle(why));
+                return;
+            }
+
+            _run.FoundManor(region);
+            _run.Note(Loc.F("{0}에 장원을 세운다 (은 {1})", _run.RegionName(region), (_run.HeroMode ? CampaignWorld.HoldingPrice : CampaignWorld.CrownManorPrice)));
+            GameAudio.Play("handleCoins", -8f, 100);
+            return;
+        }
+
+        if (_manorView.Visible)
+        {
+            _manorView.Close();
+            return;
+        }
+
+        Manor? manor = _run.ManorToShow(_hoverRegion);
+        if (manor is null)
+        {
+            _run.Note(_run.HeroMode
+                ? Loc.F("내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0})", CampaignWorld.HoldingPrice)
+                : Loc.T("장원이 없는 고을이다 · 내 고을 위에서 Shift+P 로 왕실 장원을 세운다"));
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _manorView.Open(_run, _sprites, manor);
+    }
+
+    private void OpenManorForScreenshot(string spec)
+    {
+        // page[:estate[@x,y]]  e.g. "0", "1", "0:grain_farm@6,12" (placing), "3:barracks" (selected)
+        string[] parts = spec.Split(':', 2);
+        int page = int.Parse(parts[0], CultureInfo.InvariantCulture);
+        Manor? manor = _run!.ManorToShow(_hoverRegion);
+        if (manor is null || _manorView is null)
+        {
+            return;
+        }
+
+        _manorView.Open(_run, _sprites, manor);
+        _manorView.ShowPage(page);
+        if (parts.Length > 1)
+        {
+            string[] at = parts[1].Split('@', 2);
+            if (at.Length > 1)
+            {
+                string[] xy = at[1].Split(',');
+                _manorView.PreviewPlacing(at[0], new Vector2I(int.Parse(xy[0], CultureInfo.InvariantCulture), int.Parse(xy[1], CultureInfo.InvariantCulture)));
+            }
+            else
+            {
+                _manorView.SelectEstate(at[0]);
+            }
+        }
+    }
+
     private void BuildHud()
     {
         var layer = new CanvasLayer();
@@ -2151,6 +2249,8 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);
+        _manorView = new ManorView();
+        layer.AddChild(_manorView);
         _town = new TownPanel();
         layer.AddChild(_town);
         _encounterCard = new EncounterDialog();

@@ -1,0 +1,14 @@
+{
+  "id": "core:ware/bows",
+  "names": {
+    "ko": "활",
+    "en": "Bows"
+  },
+  "description": {
+    "ko": "활방에서 만든 활과 화살. 궁수가 든다.",
+    "en": "Bows and arrows from the bowyer; archers carry them."
+  },
+  "kind": "arms",
+  "value": 12,
+  "arms": "archer"
+}

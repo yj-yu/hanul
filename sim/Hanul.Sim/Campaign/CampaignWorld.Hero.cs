@@ -229,8 +229,13 @@ public sealed partial class CampaignWorld
             hero.Silver -= InnPrice(where);
             record.LodgedRegion = where;
             record.LodgedUntilDay = Day;
-            record.Nights++;
             lodged = true;
+        }
+
+        if (lodged)
+        {
+            // Every night under a roof counts, paid tonight, paid ahead or at home.
+            record.Nights++;
         }
 
         record.RoughSleep = !lodged;
