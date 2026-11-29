@@ -311,8 +311,31 @@ public partial class PeoplePanel : Control
                 }
             }
 
-            head.AddChild(Widgets.Text(standing, TextStyle.Small, Vector2.Zero, new Vector2(_rows!.CustomMinimumSize.X - 120, 12), UiPalette.CreamLo));
+            Army? mine = _run!.MyArmyAt(here);
+            Army? riding = world.OfficerArmyOf(person);
+            bool callable = mine is not null && world.OfficerObstacle(mine, person) is null;
+            bool mineOfficer = mine is not null && riding?.Id == mine.Id;
+            head.AddChild(Widgets.Text(standing, TextStyle.Small, Vector2.Zero, new Vector2(_rows!.CustomMinimumSize.X - (callable || mineOfficer ? 200 : 120), 12), UiPalette.CreamLo));
+            if (callable || mineOfficer)
+            {
+                int armyId = mine!.Id;
+                int personId = person.Id;
+                Button call = Widgets.Button(mineOfficer ? Loc.T("돌려보내기") : Loc.T("부관으로 부르기"), Vector2.Zero, new Vector2(80, 16), primary: callable, small: true);
+                call.Pressed += () =>
+                {
+                    _run.CallOfficer(armyId, personId, dismiss: mineOfficer);
+                    GameAudio.Play(mineOfficer ? "bookFlip2" : "drawKnife1", -10f, 100);
+                    _builtTick = -1;
+                };
+                head.AddChild(call);
+            }
+
             _rows.AddChild(head);
+            if (riding is not null)
+            {
+                Add("    " + Loc.F("부관: {0} 휘하에서 출전 중", _run.PersonName(riding.General)), UiPalette.Gold);
+            }
+
             string aim = SoulText.Aim(_run!, person);
             if (aim.Length > 0)
             {
@@ -453,6 +476,7 @@ public partial class PeoplePanel : Control
         BondKind.Spouse or BondKind.Lover => UiPalette.Plum,
         BondKind.Sworn or BondKind.Kin => UiPalette.GoldHi,
         BondKind.Mentor => UiPalette.Sky,
+        BondKind.Comrade => UiPalette.Gold,
         BondKind.Friend => UiPalette.Jade,
         BondKind.Nemesis or BondKind.Rival => UiPalette.Vermilion,
         _ => UiPalette.Muted,

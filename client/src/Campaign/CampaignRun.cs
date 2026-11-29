@@ -853,6 +853,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
+            CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),
             CampaignEventKind.AimFulfilled or CampaignEventKind.SoughtService or CampaignEventKind.Duelled =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region) && (ViewFaction < 0 || e.Faction != ViewFaction),
             CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
@@ -888,6 +889,31 @@ public sealed partial class CampaignRun
     };
 
     /// <summary>The court grants one of its regions in fief.</summary>
+    /// <summary>The army one commands standing in the region (the hero's own, or any of the played court's), or null.</summary>
+    public Army? MyArmyAt(int region)
+    {
+        foreach (Army army in World.Armies)
+        {
+            if (!army.IsAlive || army.Militia || army.Free || World.RegionOf(army) != region)
+            {
+                continue;
+            }
+
+            if (HeroMode ? army.General == HeroId && HeroId >= 0 : army.Faction == PlayerFaction)
+            {
+                return army;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Calls a court member to ride beside the army's general as an officer, or sends one home.</summary>
+    public void CallOfficer(int armyId, int characterId, bool dismiss)
+    {
+        _simulation.Submit(new CallOfficerCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, CharacterId = characterId, Dismiss = dismiss });
+    }
+
     public void GrantFief(int characterId, int region)
     {
         _simulation.Submit(new GrantFiefCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Region = region });
@@ -1263,6 +1289,10 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1} {2}에 출사를 청했으나 {3}에게 거절당했다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PersonName(e.CharacterB)),
             CampaignEventKind.SoulsMet => Loc.F("{0} {1}에서 {2} {3} 이야기를 나눴다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB))),
             CampaignEventKind.Duelled => Loc.F("{0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4}", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(PersonName(e.CharacterB)), e.Value == 1 ? Loc.T(" (흉터가 남았다)") : string.Empty),
+            CampaignEventKind.OfficerJoined => e.Value == 1
+                ? Loc.F("{0} {1} 부름을 받고 {2}의 부관으로 출전했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB))
+                : Loc.F("{0} {1} 인연을 따라 {2}의 부관으로 자원해 출전했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.OfficerLeft => Loc.F("{0} {1} {2}의 곁을 떠났다 ({3})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), SoulText.Parting((OfficerParting)e.Value)),
             CampaignEventKind.WandererAppeared => Loc.F("{0} 낯선 나그네 {1} {2}에 나타났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
             CampaignEventKind.Slept => e.Value == 1 ? Loc.F("{0} {1} {2}의 객방에서 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where) : Loc.F("{0} {1} {2}에서 한데 잠을 잤다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),

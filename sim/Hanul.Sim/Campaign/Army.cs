@@ -798,6 +798,12 @@ public enum CampaignEventKind
 
     /// <summary>A work in the region's town was finished: Value is the workshop or district index, Amount 0 a district, 1 a new workshop, 2 a level.</summary>
     CityWorkDone,
+
+    /// <summary>CharacterA rode out as an officer of army ArmyA beside its general CharacterB; Value 1 when called, 0 when they volunteered.</summary>
+    OfficerJoined,
+
+    /// <summary>CharacterA stopped riding with army ArmyA (general CharacterB); Value is the <see cref="OfficerParting"/>.</summary>
+    OfficerLeft,
 }
 
 /// <summary>Why a band's contract ended.</summary>

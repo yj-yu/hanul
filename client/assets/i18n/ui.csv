@@ -300,6 +300,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 {3} 제안을 물리쳤다,{0} {1} turned down {2}'s offer of {3}
 {0} {1} {2}의 {3}에 올랐다,{0} {1} rose to {3} of {2}
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
+{0} {1} {2}의 곁을 떠났다 ({3}),{0} {1} left the side of {2} ({3})
 {0} {1} {2}의 길벗이 되기를 마다했다,{0} {1} refused to become {2}'s companion
 {0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
 {0} {1} {2}의 무예 대회를 거두었다,{0} {1} called off the tournament at {2}
@@ -343,6 +344,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 벗는다,{0} takes off {1}
 {0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다,{0} {1} could not pay its soldiers in full ({2} silver short) · morale falls and men desert
 {0} {1} 봉토 {2} 적에게 잃었다,{0} {1} lost the fief of {2} to the enemy
+{0} {1} 부름을 받고 {2}의 부관으로 출전했다,{0} {1} answered the call and rode to war as an officer of {2}
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
@@ -353,6 +355,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이하,{0} {1} or less
+{0} {1} 인연을 따라 {2}의 부관으로 자원해 출전했다,{0} {1} volunteered out of their bond and rode to war as an officer of {2}
 {0} {1} 임무({2})를 거두었다,{0} {1} withdrew an errand ({2})
 {0} {1} 임무를 내걸었다: {2} (은 {3}){4},{0} {1} posted a task: {2} ({3} silver){4}
 {0} {1} 장원에 {2} 들어섰다,{0} A {2} now stands in the {1} manor
@@ -559,6 +562,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 풀어 주었다,was freed by {0}
 {0} 풀어주었다,Released {0}
 {0} 한다.,{0}.
+{0} 함께 전장으로 나섰다,rode to war with {0}
 {0} 향해: {1},To {0}: {1}
 {0} 헐었다,Pulled down the {0}
 {0} 혼인했다,married {0}
@@ -650,8 +654,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
 {0}에는 이미 봉토의 주인({1})이 있다,{0} already has a fief holder ({1})
 {0}에서 {1} {2} 맞섰다,"At {0}, {1} faces {2}"
+{0}에서 {1} 나란히 싸워 이겼다,fought side by side with {1} at {0} and won
 {0}에서 {1} 무찔렀다,defeated {1} at {0}
 {0}에서 {1} 이야기를 나눴다,talked with {1} in {0}
+{0}에서 {1} 함께 싸웠으나 졌다,fought beside {1} at {0} and lost
 {0}에서 {1}고을 건너 온 말,"word from {0}, {1} regions away"
 {0}에서 {1}에게 졌다,was beaten by {1} at {0}
 {0}에서 {1}을(를) 찾았다,Found {1} in {0}
@@ -940,6 +946,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군영,Barracks
 군을 돌려주고 군영에 머문다,Hand back the army and stay in the barracks
 군을 이끄는 장수감,Made to lead armies
+군이 흩어짐,the army is gone
 군주,Ruler
 군주 {0},Ruler {0}
 군주 · 한 나라의 궁정을 이끈다,Ruler · lead the court of a realm
@@ -1113,6 +1120,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다른 땅의 지도는 항구에서만 판다,Charts of other lands are sold only in ports
 다른 문화의 것,another culture's
 다른 사람에게 이어진 임무다,This follow-up task belongs to someone else
+다른 소임,another post
 다른 영웅은 스스로 길을 간다,Other heroes go their own way
 다른 영웅은 스스로 짝을 고른다,Other heroes choose their own partners
 다른 일을 하는 중,busy with something else
@@ -1181,6 +1189,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 돌,stone
 돌격에 밀리지 않지만 화살은 늘 맞는다,"Never pushed back by a charge, but arrows always find it"
 돌격의 충격을 받지 않고 언덕에서 더 세게 친다,Takes no charge shock and hits harder on hills
+돌려보내기,Send home
+돌려보냄,sent home
 돌려줄 군대가 여기 없다,No army here to hand back
 돌발,Stone-footed
 돌아가기,Back
@@ -1407,6 +1417,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 봉토,Fief
 봉토 {0} 물려받았다,inherited the fief of {0}
 봉토 {0} 잃었다,lost the fief of {0}
+부관: {0} 휘하에서 출전 중,Officer: riding to war under {0}
+부관으로 부르기,Call as officer
 부대 명령,Orders
 부대가 길 위에 있다. 땅에 멈춰 쉬면 그곳 겨레의 용병단이 보인다.,The army is on the road. Stop and rest in a land to see its peoples' bands.
 부대가 땅에 멈춰 쉬고 있어야 한다,The army must be resting in a land
@@ -1657,8 +1669,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 싸움에서 방어 +{0},defence +{0} in battle
 싸움에서 짐,Beaten in battle
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
+싸움이 끝남,the fighting ended
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
+쓰러지거나 사로잡힘,fell or was taken
 쓴 계책 없음,No stratagems
 쓸 수 없는 약점이다,That hook cannot be used
 씀,Used
@@ -2037,6 +2051,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전사,fallen
 전사 소식,News of a death in battle
 전설 소식,News of a legend
+전우,Comrade
 전쟁,War
 전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
 전쟁 피로,war weariness
@@ -2352,6 +2367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 할 수 있다,can do
 할 일,Work
 함께 겪은 일,Shared history
+함께 싸운 정,Fought together
 함께하는 동료가 없다,You have no companions
 함락 소식,News of a fall
 합류,Merge
