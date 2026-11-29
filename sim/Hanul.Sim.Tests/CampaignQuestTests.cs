@@ -253,13 +253,16 @@ public sealed class CampaignQuestTests
             // Unpaid men melt away, and with them the party they were to guard: the escort has failed.
             hero.Silver = 0;
             int fame = hero.Fame;
+            int sagaFrom = world.SagaLog.Count;
             for (int day = 0; day < 40 && !mission.Closed; day++)
             {
                 StepDays(simulation, 1);
             }
 
+            // A story beat of the hero's own may bring renown meanwhile; only the failure is weighed here.
+            int sagaFame = world.SagaLog.Skip(sagaFrom).Where(e => e.Hero == hero.Id).Sum(e => world.SagaBeats[e.Beat].Fame);
             Assert.Equal(MissionState.Failed, mission.State);
-            Assert.True(hero.Fame <= fame, "failing cost no renown");
+            Assert.True(hero.Fame - sagaFame <= fame, "failing cost no renown");
             Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionFailed && e.CharacterA == hero.Id && e.Amount == 0 && e.Value == (int)MissionKind.Escort);
             Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.FailedMission);
             WorldInvariants.Check(world, world.Day);
