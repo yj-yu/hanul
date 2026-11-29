@@ -1,0 +1,14 @@
+{
+  "id": "core:omen/broken_comb",
+  "names": {
+    "ko": "부러진 빗",
+    "en": "Broken Comb"
+  },
+  "text": {
+    "ko": "빗이 부러지는 꿈이라니. 가까운 이의 일에 마음이 무거우리라.",
+    "en": "A dream of a broken comb: a friend's trouble will weigh on you."
+  },
+  "days": 8,
+  "story": -6,
+  "stress": 5
+}

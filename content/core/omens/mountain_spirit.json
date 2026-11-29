@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/mountain_spirit",
+  "names": {
+    "ko": "산신의 점지",
+    "en": "The Mountain Spirit's Blessing"
+  },
+  "text": {
+    "ko": "산신께서 너를 굽어보신다. 험한 길에서도 다리가 버티리라.",
+    "en": "The mountain spirit watches over you: your legs will hold on hard roads."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/seorihol",
+    "core:culture/dolme_deephold"
+  ],
+  "days": 12,
+  "race": 8,
+  "story": 6,
+  "stress": -5
+}

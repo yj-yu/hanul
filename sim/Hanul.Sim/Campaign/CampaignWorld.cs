@@ -629,6 +629,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCardHash(hasher);
         WriteWantedHash(hasher);
         WriteHorseHash(hasher);
+        WriteFortuneHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -734,6 +735,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCards(writer);
         SaveWanted(writer);
         SaveHorses(writer);
+        SaveFortunes(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -850,6 +852,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCards(reader);
         LoadWanted(reader);
         LoadHorses(reader);
+        LoadFortunes(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -1265,6 +1268,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case BreedHorsesCommand breedHorses:
                 BreedHorsesCommanded(breedHorses);
+                break;
+
+            case AskFortuneCommand fortune:
+                AskFortuneCommanded(fortune);
                 break;
 
             case CallOfficerCommand officer:

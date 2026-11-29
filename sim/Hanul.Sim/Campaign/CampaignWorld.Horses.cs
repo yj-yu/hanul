@@ -415,7 +415,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int score = RaceScore(horse.Speed, horse.Stamina, Day, horse.Id);
+            int score = RaceScore(horse.Speed, horse.Stamina, Day, horse.Id) + OmenRace(rider.Id);
             int place = 1;
             for (int i = 0; i < field.Count; i++)
             {
