@@ -31,11 +31,15 @@ Higgsfield tools; everything after the download is reproducible from the kept so
 
 | kind | model / params | processing | client files |
 | --- | --- | --- | --- |
-| `portrait` | gpt_image_2_6, medium, 1k, 1:1 (~1 credit) | `tools/portraits/process.py`: block sampling to 128 px, 32 colours, no dither | `client/assets/portraits/<name>_128.png`, `_64.png` |
-| `keyart` | gpt_image_2_6, medium, 1k, 16:9 (~1 credit) | box-shrink to 480 px wide, 48 colours | `client/assets/keyart/<name>_480.png`, `_960.png` (2x nearest) |
+| `portrait` | gpt_image_2_6, medium, 1k, 1:1 (~1 credit) | `tools/portraits/process.py`: block sampling to 128 px, 64 colours, no dither | `client/assets/portraits/<name>_128.png`, `_64.png` |
+| `keyart` | gpt_image_2_6, medium, 1k, 16:9 (~1 credit) | box-shrink to 640 px wide, 96 colours; extra widths sampled from the source | `client/assets/keyart/<name>_640.png`, `_1280.png` (2x nearest), `_960.png` |
 
 Names: culture generals `<culture>_general`, peoples `people_<id>` (dolme, solbaram, dueok, haein, moraeiri, yeoubi,
 barga, garam), key art `<subject>_keyart`.
+
+## Look
+
+Target: current premium pixel-art indie games, not a retro SNES pastiche (Youngjae, 2026-11-29: 최신 게임처럼, 뒤떨어지지 않게). The style lines ask for a hue-shifted 64/96-colour palette, warm key plus cool rim light, pixel-cluster glow and bloom, material texture and an atmospheric tinted background. `style.json` keeps the history of style versions.
 
 ## What else Higgsfield can do for the game (and when to use it)
 

@@ -63,6 +63,11 @@ def process_keyart(root: pathlib.Path, src: pathlib.Path, name: str, spec: dict,
     out.mkdir(parents=True, exist_ok=True)
     native.save(out / f"{name}_{width}.png", optimize=True)
     native.resize((width * 2, height * 2), Image.Resampling.NEAREST).save(out / f"{name}_{width * 2}.png", optimize=True)
+    # Extra widths are sampled from the source, not the native picture, so a non-integer scale stays crisp.
+    for extra in spec.get("extra_widths", []):
+        sized = picture.resize((extra, round(picture.height * extra / picture.width)), Image.Resampling.BOX)
+        sized = sized.quantize(colors=spec["colours"], method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+        sized.save(out / f"{name}_{extra}.png", optimize=True)
     print(f"{name}: native {width}x{height}, {spec['colours']} colours -> {out_dir}")
 
 

@@ -12,12 +12,12 @@
           "resolution": "1k",
           "aspect_ratio": "16:9"
         },
-        "job_id": "124e46b0-992e-446d-a98d-31170a865a53",
-        "batch": "keyart-2026-11-29",
+        "job_id": "86d839b1-5769-40e5-8f76-12c4cb8cb8ca",
+        "batch": "keyart-modern-2026-11-29",
         "date": "2026-11-29"
       },
-      "prompt": "A vast fantasy battlefield at dawn seen from a hill: two armies of an invented fusion-fantasy world clash in a river valley, banners of many colours, a lone general on horseback in the foreground raising a sword, a horned brute and a giant fighting among the soldiers, glowing blue vein-lines of magic running through the land like rivers of light, layered misty mountains, a distant walled city with tiered roofs and onion domes mixed, an eagle in the sky; a mixed world that resembles no single real-world nation. Wide 16-bit pixel art illustration in the style of a late SNES / early PC strategy RPG title screen, limited palette of about 48 colours, crisp pixel clusters, no anti-aliasing, dithered sky allowed, painterly depth through colour layers, no text, no logo, no watermark, no border.",
-      "version": 1
+      "prompt": "A vast fantasy battlefield at dawn seen from a hill: two armies of an invented fusion-fantasy world clash in a river valley, banners of many colours, a lone general on horseback in the foreground raising a sword, a horned brute and a giant fighting among the soldiers, glowing blue vein-lines of magic running through the land like rivers of light, layered misty mountains, a distant walled city with tiered roofs and domes mixed, an eagle in the sky; a mixed world that resembles no single real-world nation. Modern premium pixel art in the look of current high-end 2D indie games with cinematic lighting: volumetric god rays, glowing magic with bloom rendered in pixels, strong atmospheric perspective with layered parallax-like depth, rich saturated hue-shifted palette, warm golden light against cool blue shadows, detailed foreground silhouettes, crisp pixel edges, no blur, no text, no logo, no watermark, no border.",
+      "version": 2
     }
   }
 }

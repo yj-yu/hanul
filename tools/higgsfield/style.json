@@ -2,19 +2,39 @@
   "about": "Shared style lines appended to every Higgsfield prompt, by asset kind. Keep them stable so a series stays consistent; bump the kind's version when a line changes and regenerate only what must match.",
   "kinds": {
     "portrait": {
-      "version": 2,
+      "version": 3,
       "model": "gpt_image_2_6",
-      "params": { "quality": "medium", "resolution": "1k", "aspect_ratio": "1:1" },
-      "suffix": "16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
-      "process": { "tool": "tools/portraits/process.py", "native": 128, "colours": 32, "sizes": "128,64" }
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      },
+      "suffix": "Modern premium indie-game pixel art portrait: high-detail sprite work with a rich hue-shifted palette of about 64 colours, a warm key light from one side and a cool rim light from the other, soft glow and light bloom from magic or metal rendered as pixel clusters, detailed material textures, expressive face, atmospheric dark background tinted to the character's colours with subtle haze and a few drifting motes, crisp edges, no blur, square composition, no text, no watermark, no border.",
+      "process": {
+        "tool": "tools/portraits/process.py",
+        "native": 128,
+        "colours": 64,
+        "sizes": "128,64"
+      }
     },
     "keyart": {
-      "version": 1,
+      "version": 2,
       "model": "gpt_image_2_6",
-      "params": { "quality": "medium", "resolution": "1k", "aspect_ratio": "16:9" },
-      "suffix": "Wide 16-bit pixel art illustration in the style of a late SNES / early PC strategy RPG title screen, limited palette of about 48 colours, crisp pixel clusters, no anti-aliasing, dithered sky allowed, painterly depth through colour layers, no text, no logo, no watermark, no border.",
-      "process": { "native_width": 480, "colours": 48 }
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "16:9"
+      },
+      "suffix": "Modern premium pixel art in the look of current high-end 2D indie games with cinematic lighting: volumetric god rays, glowing magic with bloom rendered in pixels, strong atmospheric perspective with layered parallax-like depth, rich saturated hue-shifted palette, warm golden light against cool blue shadows, detailed foreground silhouettes, crisp pixel edges, no blur, no text, no logo, no watermark, no border.",
+      "process": {
+        "native_width": 640,
+        "colours": 96,
+        "extra_widths": [
+          960
+        ]
+      }
     }
   },
-  "world_rule": "Every culture and people is Hanul's own fantasy fusion of several aesthetics plus invented elements (vein-magic, creatures, materials). Never prompt a single real-world nation, and say so in the prompt: 'resembles no single real-world nation'."
+  "world_rule": "Every culture and people is Hanul's own fantasy fusion of several aesthetics plus invented elements (vein-magic, creatures, materials). Never prompt a single real-world nation, and say so in the prompt: 'resembles no single real-world nation'.",
+  "history": "v2 portrait / v1 keyart (2026-11-29 morning): 16-bit SNES look, 32/48 colours. v3 portrait / v2 keyart (2026-11-29): Youngjae asked for a look like current games, so modern premium pixel art with lighting, 64/96 colours, 640-px key art."
 }

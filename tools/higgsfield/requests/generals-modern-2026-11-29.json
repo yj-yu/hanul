@@ -1,0 +1,42 @@
+{
+  "batch": "generals-modern-2026-11-29",
+  "kind": "portrait",
+  "about": "All seven culture generals redrawn in the modern style (portrait v3) so they match the peoples.",
+  "items": [
+    {
+      "id": "core:culture/hanmoe",
+      "name": "hanmoe_general",
+      "prompt": "Pixel art portrait, bust of a mountain-confederation warlord of an invented fantasy world, facing slightly left: slate-grey stone-scale armour with celadon-green and vermilion knotwork, a black iron helm crowned with bronze antlers hung with small bells, white mist-lines painted across a weathered bearded face, a pine-bough and bone talisman, a whispering horn bow over the shoulder; a mixed highland fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/cheonwon",
+      "name": "cheonwon_general",
+      "prompt": "Pixel art portrait, bust of an imperial field marshal of an invented fantasy empire of living script, facing slightly right: armour of vermilion lacquered paper-scale inscribed with faintly glowing black ink characters, a jade half-mask covering the upper face, a tall black crown-hat ringed with a bronze halo of floating script, long dark hair, an ink-brush sceptre; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/amanagi",
+      "name": "amanagi_general",
+      "prompt": "Pixel art portrait, bust of a sword-lord of the thousand-spirit isles in an invented fantasy world, facing slightly left: deep indigo lacquered plate armour inlaid with coral and mother-of-pearl, a helm with a breaking-wave crest crowned by a small pale-blue spirit-flame, a sea-silk cloak in teal and white, faint glowing spirit-marks under the eyes, calm sharp face, a curved blade hilt wrapped in orange cord at the shoulder; a mixed island-spirit fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/karamsar",
+      "name": "karamsar_general",
+      "prompt": "Pixel art portrait, bust of an astronomer-emir of a star-oasis league in an invented fantasy world, facing slightly right: gold-sand mail under turquoise geometric tile-plates, a tall spired helm with a silver star-dial crest, a wind-spirit cloak embroidered with glowing constellations, kohl-lined keen eyes, a pointed dark beard; a mixed desert-astral fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/eldmark",
+      "name": "eldmark_general",
+      "prompt": "Pixel art portrait, bust of a knight-marshal of a rain-forest sun-relic kingdom in an invented fantasy world, facing slightly left: steel plate etched with glowing gold heraldic sigils, a burgundy tabard with a cobalt sunburst, a hound-faced visor raised over a scarred face with a pale moustache, a stained-glass relic lantern at the shoulder, oak leaves and antler charms; a mixed western-forest fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/jargai",
+      "name": "jargai_general",
+      "prompt": "Pixel art portrait, bust of a sky-herd khan in an invented fantasy world, facing slightly right: brown leather lamellar with sky-blue silk and gold stag-and-wolf ornaments, a fur-trimmed helm crested with eagle feathers and a lightning-blue tassel, blue sky-lines painted over the cheekbones, braided hair with bone rings, a great eagle perched behind the shoulder; a mixed steppe-tundra fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:culture/mahadipa",
+      "name": "mahadipa_general",
+      "prompt": "Pixel art portrait, bust of a wheel-kingdom general of the monsoon jungles in an invented fantasy world, facing slightly left: saffron scale armour with peacock-teal silk, bronze many-faced-god shoulder masks, a tall golden lotus crown-helm with a glowing mandala halo, a full dark beard, calm eyes with a small third-eye mark; a mixed jungle-temple fantasy culture that resembles no single real-world nation."
+    }
+  ]
+}

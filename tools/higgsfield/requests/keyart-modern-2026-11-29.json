@@ -1,0 +1,12 @@
+{
+  "batch": "keyart-modern-2026-11-29",
+  "kind": "keyart",
+  "about": "Title-screen key art: the whole world in one picture.",
+  "items": [
+    {
+      "id": "core:art/keyart_title",
+      "name": "title_keyart",
+      "prompt": "A vast fantasy battlefield at dawn seen from a hill: two armies of an invented fusion-fantasy world clash in a river valley, banners of many colours, a lone general on horseback in the foreground raising a sword, a horned brute and a giant fighting among the soldiers, glowing blue vein-lines of magic running through the land like rivers of light, layered misty mountains, a distant walled city with tiered roofs and domes mixed, an eagle in the sky; a mixed world that resembles no single real-world nation."
+    }
+  ]
+}
