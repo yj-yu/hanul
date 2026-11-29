@@ -115,3 +115,5 @@ Outputs are generated on Youngjae's paid Higgsfield plan (Plus). Higgsfield answ
 reachable from the build container, so the wording has **not been checked yet**. Before release, read both pages,
 note the answer in `THIRD_PARTY.md`, and keep every asset traceable through `library/*/manifest.json` so it can be
 replaced if needed.
+
+**Culture busts** (`bust_pieces` in sheets.json): one transparent 4x2 sheet per culture (request `requests/busts-2026-11-29.json`, ~1 credit each) cut by `python3 tools/higgsfield/sheet.py --atlas busts_<culture>` into `client/assets/portraits/hf/busts_<culture>.png/.json`, pieces `f0..f3`, `m0..m3`, 64x80, mirrored so heads turn to the viewer's right like FaceArt, top 88% kept so the head fills the frame. Client: `PortraitArt.CultureBust(cultureKey, woman, seed)`.

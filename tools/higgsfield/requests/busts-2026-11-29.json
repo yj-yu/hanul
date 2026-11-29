@@ -1,0 +1,559 @@
+{
+  "batch": "busts-2026-11-29",
+  "kind": "sheet",
+  "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "16:9",
+    "background": "transparent"
+  },
+  "items": [
+    {
+      "name": "busts_amanagi",
+      "culture": "core:culture/amanagi",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a swordswoman with long black hair",
+        "a shrine maiden with a spirit-flame hairpin",
+        "a merchant lady with a parasol pin",
+        "an archer with a high ponytail",
+        "a spirit duellist with tied-back hair",
+        "a calm lord with a fan",
+        "a sea captain with a scar",
+        "a young spearman with a headband"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Amanagi Isles, a fantasy culture that resembles no single real-world nation, dressed in indigo lacquer, white and coral silk, orange cords. Row 1 left to right, women: a swordswoman with long black hair; a shrine maiden with a spirit-flame hairpin; a merchant lady with a parasol pin; an archer with a high ponytail. Row 2 left to right, men: a spirit duellist with tied-back hair; a calm lord with a fan; a sea captain with a scar; a young spearman with a headband. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "a90ffba4-a725-4943-8d73-f831b8fbc2d0"
+    },
+    {
+      "name": "busts_cheonwon",
+      "culture": "core:culture/cheonwon",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a court strategist with jade pins",
+        "a crossbow officer in lacquer scale",
+        "a scholar with a brush",
+        "a palace lady with gold hairpins",
+        "a young general with a crown-tail",
+        "an ink mage with a jade half-mask",
+        "a magistrate with a black hat",
+        "a canal merchant with a pipe"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Cheonwon Empire, a fantasy culture that resembles no single real-world nation, dressed in vermilion and black robes with glowing ink script, jade ornaments. Row 1 left to right, women: a court strategist with jade pins; a crossbow officer in lacquer scale; a scholar with a brush; a palace lady with gold hairpins. Row 2 left to right, men: a young general with a crown-tail; an ink mage with a jade half-mask; a magistrate with a black hat; a canal merchant with a pipe. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "0fabd930-659c-49c8-b368-bc43c9f48340"
+    },
+    {
+      "name": "busts_hanmoe",
+      "culture": "core:culture/hanmoe",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a huntress-archer with braids and a red ribbon",
+        "a shaman with bells and mist marks",
+        "a herbalist with a ginseng basket",
+        "a fortress captain in stone-scale",
+        "a warlord's heir with a topknot",
+        "a horn-bow ranger",
+        "a gate guard with a spear",
+        "a wandering scholar in a wide hat"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Hanmoe Confederation, a fantasy culture that resembles no single real-world nation, dressed in celadon green, white and vermilion knotwork, fur collars, slate stone-scale armour. Row 1 left to right, women: a huntress-archer with braids and a red ribbon; a shaman with bells and mist marks; a herbalist with a ginseng basket; a fortress captain in stone-scale. Row 2 left to right, men: a warlord's heir with a topknot; a horn-bow ranger; a gate guard with a spear; a wandering scholar in a wide hat. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "23060e7d-49e0-4dbf-be7e-68512ee22540"
+    },
+    {
+      "name": "busts_karamsar",
+      "culture": "core:culture/karamsar",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a star-reader with a sheer veil",
+        "a lancer with a turquoise scarf",
+        "a spice merchant with gold coins",
+        "a dancer-spy with kohl eyes",
+        "a lancer captain with a beard",
+        "an astronomer with a star-dial",
+        "a caravan master with a turban",
+        "a young courier with curls"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Karamsar Oasis League, a fantasy culture that resembles no single real-world nation, dressed in gold-sand mail, turquoise scarves, geometric embroidery, gold coins. Row 1 left to right, women: a star-reader with a sheer veil; a lancer with a turquoise scarf; a spice merchant with gold coins; a dancer-spy with kohl eyes. Row 2 left to right, men: a lancer captain with a beard; an astronomer with a star-dial; a caravan master with a turban; a young courier with curls. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "75b18d98-e4da-40d4-98fa-7d065e33339c"
+    },
+    {
+      "name": "busts_eldmark",
+      "culture": "core:culture/eldmark",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a knight-captain with a golden braid",
+        "a relic priestess",
+        "an innkeeper with an apron",
+        "a ranger with a hood",
+        "a bard-knight with auburn hair",
+        "a grizzled sergeant",
+        "a young squire",
+        "a lord with a fur collar"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Kingdom of Eldmark, a fantasy culture that resembles no single real-world nation, dressed in steel plate with gold sigils, burgundy and cobalt cloth, stained-glass relics. Row 1 left to right, women: a knight-captain with a golden braid; a relic priestess; an innkeeper with an apron; a ranger with a hood. Row 2 left to right, men: a bard-knight with auburn hair; a grizzled sergeant; a young squire; a lord with a fur collar. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "91a9145c-13f3-4418-a788-33a9a4ae75e5"
+    },
+    {
+      "name": "busts_jargai",
+      "culture": "core:culture/jargai",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a horse-archer princess with braids",
+        "a shaman with drum and ribbons",
+        "a herder with a falcon",
+        "a khan's guard with a lance",
+        "a khan's champion",
+        "a falconer with a fur hat",
+        "a young rider with a bow",
+        "an elder envoy with a silver beard"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Jargai Khanate, a fantasy culture that resembles no single real-world nation, dressed in sky-blue felt coats with red trim, fur hats, lamellar, silver rings. Row 1 left to right, women: a horse-archer princess with braids; a shaman with drum and ribbons; a herder with a falcon; a khan's guard with a lance. Row 2 left to right, men: a khan's champion; a falconer with a fur hat; a young rider with a bow; an elder envoy with a silver beard. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "8020fb3e-3b4d-4686-8d1b-6c177cd293a4"
+    },
+    {
+      "name": "busts_mahadipa",
+      "culture": "core:culture/mahadipa",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a temple-dancer swordswoman",
+        "a sage with a lotus",
+        "a merchant with bangles",
+        "an elephant rider in a turban",
+        "an elephant-rider prince with a circlet",
+        "a temple guard with a spear",
+        "a scholar with prayer beads",
+        "a spice trader"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Kingdoms of Mahadipa, a fantasy culture that resembles no single real-world nation, dressed in saffron, teal and gold silk, gold ornaments, temple jewellery. Row 1 left to right, women: a temple-dancer swordswoman; a sage with a lotus; a merchant with bangles; an elephant rider in a turban. Row 2 left to right, men: an elephant-rider prince with a circlet; a temple guard with a spear; a scholar with prayer beads; a spice trader. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "1ce04fad-8ea6-4871-9ef0-9585852f42a4"
+    },
+    {
+      "name": "busts_barga_clans",
+      "culture": "core:culture/barga_clans",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a fire-keeper with braids and bone beads",
+        "a reindeer hunter with a spear",
+        "a half-giant chieftain's daughter",
+        "a snow shaman with antler crown",
+        "a half-giant warrior with a fur mantle",
+        "a sled-driver with a scarf",
+        "a young hunter with a bow",
+        "a storyteller with a pipe"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Barga Snow Clans, a fantasy culture that resembles no single real-world nation, dressed in reindeer-hide furs, bone beads, snow-blue and amber trims; some are tall gentle half-giants. Row 1 left to right, women: a fire-keeper with braids and bone beads; a reindeer hunter with a spear; a half-giant chieftain's daughter; a snow shaman with antler crown. Row 2 left to right, men: a half-giant warrior with a fur mantle; a sled-driver with a scarf; a young hunter with a bow; a storyteller with a pipe. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "1a9a267c-c35d-46a7-9dcb-b631eada2473"
+    },
+    {
+      "name": "busts_black_sails",
+      "culture": "core:culture/black_sails",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a pirate captain with a tricorn and red sash",
+        "a navigator with a spyglass",
+        "a gunner with powder horn",
+        "a smuggler with a dagger",
+        "a dashing first mate with an earring",
+        "a scarred boarder with a cutlass",
+        "a young deckhand with a bandana",
+        "a quartermaster with a ledger"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Black Sails, a fantasy culture that resembles no single real-world nation, dressed in pirate coats, red sashes, gold earrings, patched sailcloth. Row 1 left to right, women: a pirate captain with a tricorn and red sash; a navigator with a spyglass; a gunner with powder horn; a smuggler with a dagger. Row 2 left to right, men: a dashing first mate with an earring; a scarred boarder with a cutlass; a young deckhand with a bandana; a quartermaster with a ledger. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "b5abcd01-b50e-4ec1-83a3-c9112b9a8059"
+    },
+    {
+      "name": "busts_byeotnuri",
+      "culture": "core:culture/byeotnuri",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a sun-priestess with a brass circlet",
+        "a drum warrior with a spear",
+        "a gold weaver",
+        "a mask-dancer",
+        "a mask-guard with a sun disc",
+        "a young spear runner",
+        "a brass smith",
+        "a royal envoy with gold rings"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Byeotnuri Sun Kingdom, a fantasy culture that resembles no single real-world nation, dressed in sun-gold and green cloth, brass sun masks pushed up on the head, red-earth beads. Row 1 left to right, women: a sun-priestess with a brass circlet; a drum warrior with a spear; a gold weaver; a mask-dancer. Row 2 left to right, men: a mask-guard with a sun disc; a young spear runner; a brass smith; a royal envoy with gold rings. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "b037933f-96ef-4874-94c0-56c684549255"
+    },
+    {
+      "name": "busts_dolme_deephold",
+      "culture": "core:culture/dolme_deephold",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a rune-carver with a chisel",
+        "a forge mistress with goggles",
+        "a gem trader",
+        "an axe guard with braids",
+        "a stone-folk axe captain with a braided beard",
+        "a vein-lamp miner",
+        "a young smith",
+        "an elder of the stone council"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Dolme Deephold, a fantasy culture that resembles no single real-world nation; they are stone-folk: sturdy, grey-tinted skin with faint gold vein marks, braided beards for men, gem-studded leather and stone plates. Row 1 left to right, women: a rune-carver with a chisel; a forge mistress with goggles; a gem trader; an axe guard with braids. Row 2 left to right, men: a stone-folk axe captain with a braided beard; a vein-lamp miner; a young smith; an elder of the stone council. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "1aadd8f9-128b-4cc0-8b56-7441b9f26ec3"
+    },
+    {
+      "name": "busts_dueok_fireisles",
+      "culture": "core:culture/dueok_fireisles",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a horned wrestler with a flower garland",
+        "a fire-dancer",
+        "a canoe navigator",
+        "a chief's daughter with shell jewellery",
+        "a horned champion wrestler",
+        "a club warrior with tattoos",
+        "a laughing fisherman",
+        "a volcano priest"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Dueok Fire-Isle Chieftains, a fantasy culture that resembles no single real-world nation; they are ogre-folk: tall, warm reddish skin, small horns, palm-fibre and shell ornaments, flower garlands. Row 1 left to right, women: a horned wrestler with a flower garland; a fire-dancer; a canoe navigator; a chief's daughter with shell jewellery. Row 2 left to right, men: a horned champion wrestler; a club warrior with tattoos; a laughing fisherman; a volcano priest. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "edc694b0-8822-42c4-849c-22ca698d0419"
+    },
+    {
+      "name": "busts_garam_thrones",
+      "culture": "core:culture/garam_thrones",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a river queen's guard with a spear",
+        "a boat merchant",
+        "a heron-feather singer",
+        "a reed weaver",
+        "a canoe spearman",
+        "a river priest",
+        "a young fisherman",
+        "a throne-stone envoy"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Garam River Thrones, a fantasy culture that resembles no single real-world nation; they are river-folk: soft green-tinted skin, reed and linen clothes, river-pearl jewellery, conical reed hats. Row 1 left to right, women: a river queen's guard with a spear; a boat merchant; a heron-feather singer; a reed weaver. Row 2 left to right, men: a canoe spearman; a river priest; a young fisherman; a throne-stone envoy. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "8eb95d02-c1e9-4c0d-a92f-9cabe5f48b1a"
+    },
+    {
+      "name": "busts_haein_tidecourt",
+      "culture": "core:culture/haein_tidecourt",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a tide-court singer",
+        "a trident guard",
+        "a pearl diver",
+        "a coral priestess",
+        "a trident captain",
+        "a lagoon envoy with pearls",
+        "a young diver",
+        "a tide-reader with shells"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Haein Tide Court, a fantasy culture that resembles no single real-world nation; they are sea-folk: sea-green and blue hair, faint cheek scales, shell and coral gowns, pearls. Row 1 left to right, women: a tide-court singer; a trident guard; a pearl diver; a coral priestess. Row 2 left to right, men: a trident captain; a lagoon envoy with pearls; a young diver; a tide-reader with shells. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "07d6093e-be04-4346-ae8f-26f4301bb504"
+    },
+    {
+      "name": "busts_hornwind",
+      "culture": "core:culture/hornwind",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a cattle-queen with a bead collar",
+        "a rain-drummer",
+        "a horn-rider with a spear",
+        "a salt trader",
+        "a horned-beast rider",
+        "a young herder with a staff",
+        "a rain-drum elder",
+        "a spear dancer"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Hornwind Tribes, a fantasy culture that resembles no single real-world nation, dressed in horned-wind herders: ochre and blue wraps, bead collars, horn ornaments. Row 1 left to right, women: a cattle-queen with a bead collar; a rain-drummer; a horn-rider with a spear; a salt trader. Row 2 left to right, men: a horned-beast rider; a young herder with a staff; a rain-drum elder; a spear dancer. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "c6c6b224-c35d-4ae1-879d-edcbbe0c12b2"
+    },
+    {
+      "name": "busts_misttower",
+      "culture": "core:culture/misttower",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a lantern mage with violet hair",
+        "a halberd watch captain",
+        "a librarian with spectacles",
+        "a misty lake ferrywoman",
+        "a tower scholar with a book",
+        "a halberdier",
+        "a lantern-maker",
+        "a league councillor"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Misttower League, a fantasy culture that resembles no single real-world nation, dressed in violet and teal scholar robes, lantern charms, silver embroidery. Row 1 left to right, women: a lantern mage with violet hair; a halberd watch captain; a librarian with spectacles; a misty lake ferrywoman. Row 2 left to right, men: a tower scholar with a book; a halberdier; a lantern-maker; a league councillor. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "cb90b50a-dc6f-4646-b7c7-7e5c1624903e"
+    },
+    {
+      "name": "busts_moraeiri_pack",
+      "culture": "core:culture/moraeiri_pack",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a jackal-eared scout",
+        "a well-keeper priestess",
+        "a salt merchant",
+        "a pack elder's daughter",
+        "a jackal-eared runner with a spear",
+        "a bone-charm shaman",
+        "a young scout",
+        "a pack warrior"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Moraeiri Great Pack, a fantasy culture that resembles no single real-world nation, jackal-folk with pointed jackal ears, sand-coloured cloaks, red diamond-pattern scarves, bone charms. Row 1 left to right, women: a jackal-eared scout; a well-keeper priestess; a salt merchant; a pack elder's daughter. Row 2 left to right, men: a jackal-eared runner with a spear; a bone-charm shaman; a young scout; a pack warrior. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "ec45e134-d791-4151-a1c2-4e41bb21cc1d"
+    },
+    {
+      "name": "busts_seorihol",
+      "culture": "core:culture/seorihol",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a shieldmaiden with platinum braids",
+        "a rune-singer",
+        "a fur trader",
+        "a ship's captain",
+        "a frost-hall jarl's son",
+        "an axe warrior with braids",
+        "a young oarsman",
+        "a skald with a harp"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Frosthall Compact, a fantasy culture that resembles no single real-world nation, dressed in frost-hall furs, blue and red mail, round painted shields, braids and silver rings. Row 1 left to right, women: a shieldmaiden with platinum braids; a rune-singer; a fur trader; a ship's captain. Row 2 left to right, men: a frost-hall jarl's son; an axe warrior with braids; a young oarsman; a skald with a harp. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "40309d68-1315-45f1-a1b6-d4001fca337c"
+    },
+    {
+      "name": "busts_solbaram_greatwood",
+      "culture": "core:culture/solbaram_greatwood",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a greatwood archer",
+        "a tree-singer with a flower crown",
+        "a herbalist",
+        "a canopy scout",
+        "a greatwood ranger",
+        "a tree-warden with a staff",
+        "a young bowyer",
+        "an elder with silver hair"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Solbaram Greatwood, a fantasy culture that resembles no single real-world nation; they are forest-folk: slender, slightly pointed ears, leaf-green hooded cloaks, bark leather, flower crowns. Row 1 left to right, women: a greatwood archer; a tree-singer with a flower crown; a herbalist; a canopy scout. Row 2 left to right, men: a greatwood ranger; a tree-warden with a staff; a young bowyer; an elder with silver hair. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "f42c50c7-063e-41f1-95ae-66f057126fa4"
+    },
+    {
+      "name": "busts_untamed",
+      "culture": "core:culture/untamed",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a frontier ranger",
+        "a wandering healer",
+        "a militia captain",
+        "a trapper",
+        "a mercenary with a scar",
+        "a young settler",
+        "a hedge wizard",
+        "a bounty hunter"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of The Untamed Lands, a fantasy culture that resembles no single real-world nation, frontier settlers of mixed origins in patched leathers, wool cloaks, simple charms. Row 1 left to right, women: a frontier ranger; a wandering healer; a militia captain; a trapper. Row 2 left to right, men: a mercenary with a scar; a young settler; a hedge wizard; a bounty hunter. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "bbe0f615-f8ea-49b6-9785-1e90af304b70"
+    },
+    {
+      "name": "busts_yeoubi_markets",
+      "culture": "core:culture/yeoubi_markets",
+      "cells": [
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "m0",
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "roles": [
+        "a fox-eared merchant heiress",
+        "a lantern-watch guard",
+        "an illusion actress with a fox mask",
+        "a charm seller",
+        "a fox-eared gambler with a coin",
+        "a lantern-watch captain",
+        "a young mask-maker",
+        "a guild master"
+      ],
+      "prompt": "Sprite sheet of 8 separate pixel art character busts arranged in a strict grid of 4 columns and 2 rows, one bust centred in each equal cell with empty space between them, fully transparent background, no backdrop, no frames. Every bust shows one clearly adult person in their twenties or thirties from the head down to the waist, the head turned about 20 degrees toward the viewer's right in three-quarter view, same scale and same light from the upper left. All are people of Yeoubi Lantern Markets, a fantasy culture that resembles no single real-world nation, dressed in fox-folk with soft fox ears, red and violet coats hung with lanterns and charms, masks. Row 1 left to right, women: a fox-eared merchant heiress; a lantern-watch guard; an illusion actress with a fox mask; a charm seller. Row 2 left to right, men: a fox-eared gambler with a coin; a lantern-watch captain; a young mask-maker; a guild master. Strikingly attractive and charismatic, stylish anime-inspired faces with bright expressive eyes, glossy hair, confident half-smiles, elegant fully clothed fantasy outfits, tasteful and store-safe. Native low-resolution pixel art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no watermark.",
+      "job_id": "670c290d-c52f-40e5-92e2-6e96fb5895ad"
+    }
+  ]
+}
