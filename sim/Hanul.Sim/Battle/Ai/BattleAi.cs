@@ -122,7 +122,8 @@ public sealed class BattleAi
     private SimCommand? FlankOrder(BattleWorld world, Squad squad, int tick)
     {
         UnitType unit = world.UnitTypeOf(squad);
-        if ((unit.Traits & UnitTraits.Mounted) == 0 || unit.Stats.IsRanged)
+        // War beasts and giants are rams for the enemy's face, too slow to ride round anything.
+        if ((unit.Traits & UnitTraits.Mounted) == 0 || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0 || unit.Stats.IsRanged)
         {
             return null;
         }
