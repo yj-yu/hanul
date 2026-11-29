@@ -1,3 +1,5 @@
+using Hanul.Client.KeyMap;
+using Hanul.Client.Ui;
 using Hanul.Shared.Actions;
 
 namespace Hanul.Client.Campaign;
@@ -5,26 +7,22 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words and icons of the action menu: the big groups, and what the advisor says back.</summary>
 public static class ActionText
 {
-    public static string Category(ActionCategory category) => category switch
+    /// <summary>The dock menu that shares a group's name and icon, so the map's doors and the action menu agree.</summary>
+    public static MenuGroup Group(ActionCategory category) => category switch
     {
-        ActionCategory.Talk => Loc.T("대화·관계"),
-        ActionCategory.Work => Loc.T("일·생계"),
-        ActionCategory.War => Loc.T("전쟁·군사"),
-        ActionCategory.Rule => Loc.T("내정·경영"),
-        ActionCategory.Travel => Loc.T("여행·탐험"),
-        _ => Loc.T("생활"),
+        ActionCategory.Talk => MenuGroup.Talk,
+        ActionCategory.Work => MenuGroup.Work,
+        ActionCategory.War => MenuGroup.War,
+        ActionCategory.Rule => MenuGroup.Realm,
+        ActionCategory.Travel => MenuGroup.Travel,
+        _ => MenuGroup.Life,
     };
 
-    /// <summary>Icon of the UI kit sheet for a group.</summary>
-    public static string Icon(ActionCategory category) => category switch
-    {
-        ActionCategory.Talk => "handshake",
-        ActionCategory.Work => "silver",
-        ActionCategory.War => "sword",
-        ActionCategory.Rule => "crown",
-        ActionCategory.Travel => "map",
-        _ => "heart",
-    };
+    /// <summary>The group's words, the same as its dock menu's.</summary>
+    public static string Category(ActionCategory category) => Loc.T(CommandDock.Title(Group(category)));
+
+    /// <summary>Icon of the UI kit sheet for a group, the same as its dock menu's door.</summary>
+    public static string Icon(ActionCategory category) => CommandDock.IconOf(Group(category));
 
     /// <summary>The short facts under an option: hours, silver, then why it is closed or recommended, or what it is.</summary>
     public static string Meta(ActionOption option, ActionCatalog catalog, bool recommended, string other)

@@ -174,7 +174,7 @@ public partial class ActionMenu : Control
             _tween?.Kill();
             Modulate = new Color(1f, 1f, 1f, 0f);
             _tween = CreateTween();
-            _tween.TweenProperty(this, "modulate:a", 1f, 0.14);
+            _tween.TweenProperty(this, "modulate:a", 1f, UiTheme.Quick);
             for (int i = 0; i < _petals.Count; i++)
             {
                 UiFx.PopIn(_petals[i].Button, 0.03 * i);
