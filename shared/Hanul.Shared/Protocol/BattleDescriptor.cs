@@ -9,11 +9,11 @@ namespace Hanul.Shared.Protocol;
 /// the server's snapshot into it. For now battles are standard skirmishes; the descriptor grows when the
 /// world server starts handing over real armies.
 /// </summary>
-public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, ContentId RightCulture, int Scale, Terrain? Terrain = null)
+public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, ContentId RightCulture, int Scale, Terrain? Terrain = null, BattleWeather Weather = BattleWeather.Clear)
 {
     private const byte NoTerrain = 255;
 
-    public BattleSetup ToSetup(ContentDatabase content) => BattleSetup.Skirmish(content, Seed, LeftCulture, RightCulture, Scale, Terrain);
+    public BattleSetup ToSetup(ContentDatabase content) => BattleSetup.Skirmish(content, Seed, LeftCulture, RightCulture, Scale, Terrain, Weather);
 
     public void Write(SimWriter writer)
     {
@@ -23,6 +23,7 @@ public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, Content
         writer.WriteString(RightCulture.Value);
         writer.WriteInt32(Scale);
         writer.WriteByte(Terrain is null ? NoTerrain : (byte)Terrain.Value);
+        writer.WriteByte((byte)Weather);
     }
 
     public static BattleDescriptor Read(SimReader reader)
@@ -33,6 +34,7 @@ public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, Content
         var right = ContentId.Parse(reader.ReadString());
         int scale = reader.ReadInt32();
         byte terrain = reader.ReadByte();
-        return new BattleDescriptor(seed, left, right, scale, terrain == NoTerrain ? null : (Terrain)terrain);
+        var weather = (BattleWeather)reader.ReadByte();
+        return new BattleDescriptor(seed, left, right, scale, terrain == NoTerrain ? null : (Terrain)terrain, weather);
     }
 }

@@ -96,6 +96,7 @@ public sealed class BattleWorld : SimWorld
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
+    private readonly BattleWeather _weather;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
@@ -120,6 +121,7 @@ public sealed class BattleWorld : SimWorld
         _fieldSize = setup.FieldSize;
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
+        _weather = setup.Weather;
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
         _squads = squads;
@@ -133,6 +135,9 @@ public sealed class BattleWorld : SimWorld
 
     /// <summary>The ground under the battle: woods, hills, water and road per tile.</summary>
     public Battlefield Field => _field;
+
+    /// <summary>The sky over the battle.</summary>
+    public BattleWeather Weather => _weather;
 
     public ReadOnlySpan<Soldier> Soldiers => _soldiers;
 
@@ -317,6 +322,7 @@ public sealed class BattleWorld : SimWorld
         hasher.Add(_content.Fingerprint);
         hasher.Add(_fieldSize);
         hasher.Add(_field.Checksum);
+        hasher.Add((byte)_weather);
         hasher.Add(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -336,7 +342,9 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
             hasher.Add(q.Fled);
-            hasher.Add(q.TerrorLosses);
+            hasher.Add(q.ShockLosses);
+            hasher.Add(q.FlankHits);
+            hasher.Add(q.RearHits);
             hasher.Add(q.Skirmishing ? 1 : 0);
             hasher.Add(q.BoundTicks);
             hasher.Add(q.BlindTicks);
@@ -495,6 +503,7 @@ public sealed class BattleWorld : SimWorld
         writer.WriteUInt64(_content.Fingerprint);
         writer.WriteInt32(_fieldSize);
         _field.Write(writer);
+        writer.WriteByte((byte)_weather);
         writer.WriteInt32(_unitTypes.Length);
         for (int i = 0; i < _unitTypes.Length; i++)
         {
@@ -514,7 +523,9 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
             writer.WriteInt32(q.Fled);
-            writer.WriteInt32(q.TerrorLosses);
+            writer.WriteInt32(q.ShockLosses);
+            writer.WriteInt32(q.FlankHits);
+            writer.WriteInt32(q.RearHits);
             writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
             writer.WriteInt32(q.BoundTicks);
             writer.WriteInt32(q.BlindTicks);
@@ -633,6 +644,12 @@ public sealed class BattleWorld : SimWorld
             throw new InvalidDataException("Snapshot was recorded on a different battlefield.");
         }
 
+        var weather = (BattleWeather)reader.ReadByte();
+        if (weather != _weather)
+        {
+            throw new InvalidDataException($"Snapshot was recorded under {weather}, not {_weather}.");
+        }
+
         int unitCount = reader.ReadInt32();
         if (unitCount != _unitTypes.Length)
         {
@@ -664,7 +681,9 @@ public sealed class BattleWorld : SimWorld
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
             q.Fled = reader.ReadInt32();
-            q.TerrorLosses = reader.ReadInt32();
+            q.ShockLosses = reader.ReadInt32();
+            q.FlankHits = reader.ReadInt32();
+            q.RearHits = reader.ReadInt32();
             q.Skirmishing = reader.ReadByte() != 0;
             q.BoundTicks = reader.ReadInt32();
             q.BlindTicks = reader.ReadInt32();
@@ -930,7 +949,8 @@ public sealed class BattleWorld : SimWorld
 
         UnitType unit = _unitTypes[squad.UnitIndex];
         bool mounted = IsMounted(unit);
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), unit.Traits, mounted);
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), unit.Traits, mounted)
+            * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
 
         switch (squad.Order)
         {
@@ -1169,14 +1189,14 @@ public sealed class BattleWorld : SimWorld
         }
 
         Ground footing = _field.At(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit));
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit));
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
             Flee(ref s, squad, unit, pace);
             return;
         }
 
-        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing);
+        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
         Fix64 searchRadius = Fix64.Max(EngageRadius, range + Fix64.One);
         bool targetInvalid = s.TargetId < 0 || !_soldiers[s.TargetId].IsAlive;
         if (targetInvalid || (Tick + s.Id) % RetargetInterval == 0)
@@ -1302,8 +1322,28 @@ public sealed class BattleWorld : SimWorld
         Ground footing = _field.At(attacker.Position);
         bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
         int footingBonus = Battlefield.MeleeBonus(footing, _field.At(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
-        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus);
-        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1, Terror: (unit.Traits & UnitTraits.Terrifying) != 0));
+        Squad struck = _squads[target.SquadId];
+        StrikeAspect aspect = struck.IsFighting
+            ? Flanking.AspectOf(attacker.Position, target.Position, struck.FacingCos, struck.FacingSin, struck.Formation)
+            : StrikeAspect.Front;
+        if (aspect == StrikeAspect.Flank)
+        {
+            struck.FlankHits++;
+        }
+        else if (aspect == StrikeAspect.Rear)
+        {
+            struck.RearHits++;
+        }
+
+        int chargeDivisor = WeatherRules.ChargeDivisor(_weather) * Flanking.ChargeDivisor(struck.Formation);
+        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus, aspect, struck.Formation, chargeDivisor);
+        _pendingHits.Add(new PendingHit(
+            target.Id,
+            damage,
+            TargetIsGeneral: false,
+            SourceGeneralId: -1,
+            Terror: (unit.Traits & UnitTraits.Terrifying) != 0,
+            Rear: aspect == StrikeAspect.Rear));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
     }
@@ -1311,14 +1351,24 @@ public sealed class BattleWorld : SimWorld
     /// <summary>
     /// Damage of one melee blow between soldiers: attack less half the defence plus the roll, the charge bonus when the
     /// attacker is charging (halved into a pike wall), the pike bonus when an anti-cavalry soldier hits a mount, and the
-    /// <paramref name="footing"/> bonus of the ground (downhill, uphill, wading).
+    /// <paramref name="footing"/> bonus of the ground (downhill, uphill, wading), the flank or rear bonus of the
+    /// <paramref name="aspect"/> the blow lands on, the open-order penalty of the target's formation, and a charge
+    /// divided by <paramref name="chargeDivisor"/> when mud, snow or a square takes the weight out of it.
     /// </summary>
-    internal static int MeleeDamage(UnitType attacker, UnitType target, bool charging, int roll, int footing = 0)
+    internal static int MeleeDamage(
+        UnitType attacker,
+        UnitType target,
+        bool charging,
+        int roll,
+        int footing = 0,
+        StrikeAspect aspect = StrikeAspect.Front,
+        FormationKind targetFormation = FormationKind.Line,
+        int chargeDivisor = 1)
     {
-        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll + footing;
+        int damage = attacker.Stats.Attack - target.Stats.Defense / 2 + roll + footing + Flanking.MeleeBonus(aspect, targetFormation);
         if (charging)
         {
-            int charge = attacker.Stats.Charge;
+            int charge = attacker.Stats.Charge / System.Math.Max(1, chargeDivisor);
             if ((target.Traits & UnitTraits.AntiCavalry) != 0)
             {
                 charge /= 2;
@@ -1387,7 +1437,9 @@ public sealed class BattleWorld : SimWorld
             if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared)
             {
                 UnitType victimUnit = _unitTypes[_soldiers[victim].UnitIndex];
-                if (Random.Chance(HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target), victimUnit.Traits)))
+                Fix64 chance = HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target), victimUnit.Traits)
+                    * WeatherRules.HitFactor(_weather) * Flanking.ShotFactor(_squads[_soldiers[victim].SquadId].Formation);
+                if (Random.Chance(chance))
                 {
                     UnitType shooterUnit = _unitTypes[_soldiers[p.ShooterId].UnitIndex];
                     int damage = ShotDamage(shooterUnit, victimUnit, Random.NextInt(0, 4));
@@ -1480,8 +1532,8 @@ public sealed class BattleWorld : SimWorld
             Fix64 maxMorale = Fix64.FromInt(unit.Stats.Morale);
             int lost = squad.AliveAtLastCheck - squad.Alive;
             squad.AliveAtLastCheck = squad.Alive;
-            int shock = lost + squad.TerrorLosses;
-            squad.TerrorLosses = 0;
+            int shock = lost + squad.ShockLosses;
+            squad.ShockLosses = 0;
             if (lost > 0)
             {
                 CloseRanks(squad);
@@ -1489,7 +1541,7 @@ public sealed class BattleWorld : SimWorld
                 // The shock of a loss is measured against the squad's full strength; the strain and pressure
                 // penalties below are what make a shrinking squad break sooner. Weighing losses against the
                 // survivors instead made whichever front rank fell first dissolve the whole squad at once.
-                // Soldiers killed by terrifying enemies count twice.
+                // Soldiers killed by terrifying enemies or struck down from behind count twice.
                 squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * shock, squad.SoldierCount);
             }
 
@@ -1983,7 +2035,7 @@ public sealed class BattleWorld : SimWorld
             }
         }
 
-        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(_field.At(g.Position), mounted: false);
+        Fix64 speed = g.SpeedPerTick * Battlefield.SpeedFactor(_field.At(g.Position), mounted: false) * WeatherRules.SpeedFactor(_weather, mounted: false);
         if (g.DashTicks > 0)
         {
             speed *= 3;
@@ -2110,9 +2162,9 @@ public sealed class BattleWorld : SimWorld
 
                 if (s.Hp <= 0)
                 {
-                    if (hit.Terror)
+                    if (hit.Terror || hit.Rear)
                     {
-                        _squads[s.SquadId].TerrorLosses++;
+                        _squads[s.SquadId].ShockLosses++;
                     }
 
                     Kill(ref s);
@@ -2128,7 +2180,7 @@ public sealed class BattleWorld : SimWorld
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
-    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false);
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false);
 
     private void KillGeneral(General g)
     {

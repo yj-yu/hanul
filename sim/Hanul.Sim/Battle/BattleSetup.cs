@@ -22,7 +22,8 @@ public sealed class BattleSetup
         ArmySetup right,
         IReadOnlyList<GeneralSetup>? generals = null,
         int fieldSize = 200,
-        Battlefield? field = null)
+        Battlefield? field = null,
+        BattleWeather weather = BattleWeather.Clear)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         ArgumentNullException.ThrowIfNull(left);
@@ -55,6 +56,7 @@ public sealed class BattleSetup
         Armies = new[] { left, right };
         FieldSize = fieldSize;
         Field = field ?? Battlefield.Flat(fieldSize);
+        Weather = weather;
     }
 
     public ContentDatabase Content { get; }
@@ -70,12 +72,16 @@ public sealed class BattleSetup
     /// <summary>The ground under the battle; flat unless the setup was given a terrain to draw it from.</summary>
     public Battlefield Field { get; }
 
+    /// <summary>The sky over the battle; clear unless the setup was given one.</summary>
+    public BattleWeather Weather { get; }
+
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
     /// With a <paramref name="terrain"/> the field gets that terrain's woods, hills and water; without one it is flat.
+    /// <paramref name="weather"/> sets the sky; the benchmark is clear.
     /// </summary>
-    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null)
+    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (scale <= 0)
@@ -95,7 +101,8 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale)),
             new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale)),
             generals,
-            field: FieldFor(seed, terrain));
+            field: FieldFor(seed, terrain),
+            weather: weather);
     }
 
     /// <summary>
@@ -112,7 +119,8 @@ public sealed class BattleSetup
         IReadOnlyList<(ContentId Unit, int Count)> right,
         Terrain? terrain = null,
         GeneralStats? leftGeneral = null,
-        GeneralStats? rightGeneral = null)
+        GeneralStats? rightGeneral = null,
+        BattleWeather weather = BattleWeather.Clear)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
@@ -129,7 +137,8 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, LayOut(content, left, side: 0)),
             new ArmySetup(1, rightCulture, LayOut(content, right, side: 1)),
             generals,
-            field: FieldFor(seed, terrain));
+            field: FieldFor(seed, terrain),
+            weather: weather);
     }
 
     /// <summary>The 200-tile field a terrain draws for this seed, or null for the flat benchmark field.</summary>
