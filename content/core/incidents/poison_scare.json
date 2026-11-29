@@ -1,0 +1,12 @@
+{
+  "id": "core:incident/poison_scare",
+  "names": {
+    "ko": "독 소동",
+    "en": "A Poison Scare"
+  },
+  "description": {
+    "ko": "잔에서 이상한 맛이 난다며 소동을 일으켰다. 아무 일도 없었지만 밤새 잠을 못 잤다.",
+    "en": "Cried poison over a strange-tasting cup; nothing came of it, but they did not sleep that night."
+  },
+  "stress": 10
+}

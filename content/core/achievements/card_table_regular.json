@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/card_table_regular",
+  "names": {
+    "ko": "주막의 단골",
+    "en": "Tavern Regular"
+  },
+  "description": {
+    "ko": "주막 패 놀이에서 열 번 이겼다.",
+    "en": "Win ten hands of cards at taverns."
+  },
+  "event": "CardsWon",
+  "subject": "hero",
+  "count": 10,
+  "silver": 40
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:festival/lantern_night",
+  "names": {
+    "ko": "등불 수수께끼 밤",
+    "en": "Night of Lantern Riddles"
+  },
+  "description": {
+    "ko": "봄 보름밤, 등마다 수수께끼가 걸린다. 가장 많이 푼 사람이 상을 받는다.",
+    "en": "On the spring full moon every lantern carries a riddle; whoever solves the most takes the prize."
+  },
+  "season": "spring",
+  "day": 15,
+  "cost": 20,
+  "calm": 8,
+  "contest": "wisdom",
+  "purse": 30,
+  "fame": 4
+}

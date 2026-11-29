@@ -140,6 +140,9 @@ public sealed class CampaignDailyTests
         Assert.True(record.RoughNights >= 3, $"only {record.RoughNights} rough nights in four days");
         Assert.Equal(CampaignWorld.MaxNeed, record.Hunger);
         Assert.True(record.StarvingDays >= 2, "the hunger never became starving");
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Hungry && e.CharacterA == hero.Id && e.Value == 1);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Hungry && e.CharacterA == hero.Id && e.Value == 2);
+        Assert.Equal(1, world.Events.Count(e => e.Kind == CampaignEventKind.Hungry && e.CharacterA == hero.Id && e.Value == 2 && e.Tick < world.Tick - CampaignWorld.TicksPerDay));
         Assert.True(hero.Stress > stress, "going hungry under the sky did not weigh on the hero");
         Assert.True(hero.Fame < 5, "starving in the street cost no face");
         Assert.Equal(0, hero.Silver);

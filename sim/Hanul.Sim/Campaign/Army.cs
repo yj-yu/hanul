@@ -693,6 +693,66 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
     OathReleased,
+
+    /// <summary>Faction kept festival Value (an index into the festival list) at its seat, the region, spending Amount silver.</summary>
+    FestivalKept,
+
+    /// <summary>CharacterA won the contest of festival Value at Faction's seat, the region, over CharacterB, for Amount silver.</summary>
+    FestivalContestWon,
+
+    /// <summary>Month Value began for the played hero CharacterA, whose plan was carried out Amount times in the month before.</summary>
+    MonthBegan,
+
+    /// <summary>Monster Amount (of kind Value, an index into the monster list) settled in the region.</summary>
+    MonsterAppeared,
+
+    /// <summary>Monster Amount (kind Value) was killed in the region by CharacterA (or ArmyA of Faction); CharacterA took ArmyB silver in bounty.</summary>
+    MonsterSlain,
+
+    /// <summary>CharacterA hunted monster Amount (kind Value) in the region and was driven off; the beast is wounded.</summary>
+    MonsterHuntFailed,
+
+    /// <summary>Monster Amount (kind Value) left the region of its own accord.</summary>
+    MonsterLeft,
+
+    /// <summary>Faction's ruler CharacterA threw feast Value (an index into the feast list) for Amount silver; CharacterB took the seat of honour (or -1).</summary>
+    FeastHeld,
+
+    /// <summary>CharacterA was passed over for the seat of honour at feast Value in favour of CharacterB and lost Amount loyalty.</summary>
+    FeastSnubbed,
+
+    /// <summary>The host CharacterA raised the toast of feast Value; Amount 1 when it moved the hall, 0 when it fell flat.</summary>
+    FeastToast,
+
+    /// <summary>Incident Value (an index into the feast incident list) befell guest CharacterA at the feast of host CharacterB; Amount silver gained or lost.</summary>
+    FeastIncident,
+
+    /// <summary>CharacterA's hunger crossed the hungry line (Value 1) or the starving line (Value 2).</summary>
+    Hungry,
+
+    /// <summary>CharacterA's fatigue crossed the weary line (Value 1) or is a step from collapse (Value 2).</summary>
+    Weary,
+
+    /// <summary>Companion CharacterA told hero CharacterB of their past, story Value (an index into the story list).</summary>
+    StoryTold,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and saw it through, spending Amount silver.</summary>
+    StoryKept,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and fell short, spending Amount silver.</summary>
+    StoryFailed,
+
+    /// <summary>Hero CharacterB turned away from companion CharacterA's story Value; Amount 1 when the companion left.</summary>
+    StorySpurned,
+
+    /// <summary>CharacterA beat card player Value (an index into the card player list) at the tavern and took Amount silver.</summary>
+    CardsWon,
+
+    /// <summary>CharacterA lost to card player Value at the tavern and paid Amount silver.</summary>
+    CardsLost,
+
+    /// <summary>CharacterA and card player Value split the rounds at the tavern; the stakes went back.</summary>
+    CardsDrawn,
 }
 
 /// <summary>Why a band's contract ended.</summary>

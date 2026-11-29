@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/festive_court",
+  "names": {
+    "ko": "잔치 많은 나라",
+    "en": "A Realm of Feasts"
+  },
+  "description": {
+    "ko": "궁정이 축제를 여덟 번 치렀다.",
+    "en": "Your court keeps eight festivals."
+  },
+  "event": "FestivalKept",
+  "subject": "court",
+  "count": 8,
+  "silver": 10
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:item/rebound_manuscript",
+  "names": {
+    "ko": "다시 엮은 책",
+    "en": "The Rebound Book"
+  },
+  "description": {
+    "ko": "불에 그을린 책장과 새로 베낀 장을 함께 엮은 책.",
+    "en": "A book bound from scorched pages and newly copied ones."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2
+  },
+  "value": 85
+}

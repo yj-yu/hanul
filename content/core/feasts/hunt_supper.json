@@ -1,0 +1,24 @@
+{
+  "id": "core:feast/hunt_supper",
+  "names": {
+    "ko": "사냥 뒤풀이",
+    "en": "Hunt Supper"
+  },
+  "description": {
+    "ko": "사냥에서 잡은 고기를 굽고 활 솜씨를 자랑하는 거친 잔치.",
+    "en": "Roasting the day's game and boasting of the bow: a rough, merry feast."
+  },
+  "cost": 40,
+  "calm": 6,
+  "fame": 2,
+  "honour": 8,
+  "snub": 5,
+  "toast": {
+    "ko": "오늘 가장 큰 사슴을 잡은 이에게 첫 잔을!",
+    "en": "The first cup to whoever brought down the greatest stag today!"
+  },
+  "toastAbility": "valour",
+  "toastDifficulty": 55,
+  "toastLoyalty": 3,
+  "toastStress": 6
+}

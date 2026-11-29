@@ -317,6 +317,7 @@ public sealed partial class CampaignWorld
         if (command.Needs)
         {
             Daily(person);
+            Agenda(person);
         }
     }
 

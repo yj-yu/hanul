@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/arm_wrestle",
+  "names": {
+    "ko": "팔씨름 승리",
+    "en": "Won at Arm-Wrestling"
+  },
+  "description": {
+    "ko": "탁자 위 팔씨름에서 장사를 셋이나 눕혔다.",
+    "en": "Put down three strongmen at arm-wrestling across the table."
+  },
+  "fame": 2,
+  "stress": -3
+}

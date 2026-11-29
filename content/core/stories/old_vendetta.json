@@ -1,0 +1,18 @@
+{
+  "id": "core:story/old_vendetta",
+  "names": {
+    "ko": "오래된 원수",
+    "en": "An Old Vendetta"
+  },
+  "text": {
+    "ko": "어린 시절 마을을 불태운 자가 이 근방에 산다고 한다. 칼을 뽑을지 용서할지, 곁에 있어 주었으면 한다.",
+    "en": "The one who burned their childhood village is said to live nearby. Whether to draw steel or forgive, they want you beside them."
+  },
+  "ability": "valour",
+  "difficulty": 72,
+  "cost": 0,
+  "loyalty": 22,
+  "growth": 3,
+  "fame": 4,
+  "refusal": 30
+}

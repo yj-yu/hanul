@@ -1,0 +1,15 @@
+{
+  "id": "core:festival/ancestor_rites",
+  "names": {
+    "ko": "조상 맞이 제사",
+    "en": "Rites for the Ancestors"
+  },
+  "description": {
+    "ko": "가을 첫날, 궁정은 조상께 제를 올리고 마음을 가다듬는다.",
+    "en": "On the first day of autumn the court honours its ancestors and steadies its heart."
+  },
+  "season": "autumn",
+  "day": 1,
+  "cost": 30,
+  "calm": 12
+}

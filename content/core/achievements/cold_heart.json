@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/cold_heart",
+  "names": {
+    "ko": "차가운 마음",
+    "en": "A Cold Heart"
+  },
+  "description": {
+    "ko": "동료의 사연을 외면했다.",
+    "en": "Turn away from a companion's story."
+  },
+  "event": "StorySpurned",
+  "subject": "hero",
+  "count": 1,
+  "silver": 0,
+  "hidden": true
+}

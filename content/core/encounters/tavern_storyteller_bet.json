@@ -1,0 +1,72 @@
+{
+  "id": "core:encounter/tavern_storyteller_bet",
+  "names": {
+    "ko": "이야기꾼의 내기",
+    "en": "The Storyteller's Wager"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "이야기꾼이 자기보다 무서운 이야기를 하는 사람에게 술값을 내겠다고 한다.",
+        "en": "A storyteller offers to pay for drinks if anyone can tell a scarier tale than theirs."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "겪은 싸움 이야기를 한다",
+            "en": "Tell of a battle you lived through"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "모두 숨을 죽였고 술값은 이야기꾼 몫이 되었다.",
+            "en": "The room held its breath, and the storyteller paid."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "이야기꾼이 웃으며 어깨를 두드렸다.",
+            "en": "The storyteller laughed and patted your shoulder."
+          }
+        },
+        {
+          "names": {
+            "ko": "듣기만 한다",
+            "en": "Just listen"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "좋은 밤이었다.",
+            "en": "A good night."
+          }
+        }
+      ]
+    }
+  ]
+}

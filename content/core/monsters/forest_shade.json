@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/forest_shade",
+  "names": {
+    "ko": "숲 그림자",
+    "en": "Forest Shade"
+  },
+  "description": {
+    "ko": "나무 사이로 미끄러지는 검은 그림자. 나무꾼이 돌아오지 않는다.",
+    "en": "A black shade gliding between the trees; woodcutters do not come home."
+  },
+  "terrains": [
+    "forest"
+  ],
+  "might": 60,
+  "ravage": 2,
+  "bounty": 70,
+  "fame": 8,
+  "trophy": "core:item/shade_lantern",
+  "days": 90
+}
