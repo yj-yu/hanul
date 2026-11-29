@@ -1,0 +1,26 @@
+{
+  "id": "core:blood/dragon_blood",
+  "names": {
+    "ko": "용혈",
+    "en": "Dragon blood"
+  },
+  "text": {
+    "ko": "먼 옛날 용과 맺은 핏줄. 무용과 통솔이 남다르고 오래 산다.",
+    "en": "Blood of an ancient pact with dragons: valour, command and a long life."
+  },
+  "group": "spirit",
+  "tier": 2,
+  "inheritance": "dominant",
+  "abilities": {
+    "valour": 6,
+    "command": 6
+  },
+  "aptitudes": {
+    "valour": 1,
+    "command": 1
+  },
+  "lifespan": 1,
+  "rare": true,
+  "birthOdds": 2,
+  "mutationOdds": 1
+}

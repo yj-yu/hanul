@@ -1,0 +1,28 @@
+{
+  "id": "core:blood/weak_blood",
+  "names": {
+    "ko": "혈약",
+    "en": "Weak blood"
+  },
+  "text": {
+    "ko": "가까운 핏줄끼리 맺은 업. 몸과 재주가 모두 약하고 자식이 드물다.",
+    "en": "The price of kin wedding kin: weaker in body and gifts, and few children."
+  },
+  "group": "taint",
+  "tier": -2,
+  "inheritance": "recessive",
+  "abilities": {
+    "valour": -5,
+    "wisdom": -5
+  },
+  "aptitudes": {
+    "valour": -1,
+    "wisdom": -1,
+    "command": -1,
+    "governance": -1,
+    "charm": -1
+  },
+  "lifespan": -2,
+  "fertility": -40,
+  "inbred": true
+}

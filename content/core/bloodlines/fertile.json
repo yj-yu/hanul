@@ -1,0 +1,18 @@
+{
+  "id": "core:blood/fertile",
+  "names": {
+    "ko": "다산",
+    "en": "Fertile"
+  },
+  "text": {
+    "ko": "자식이 많고 쌍둥이가 잦다.",
+    "en": "Bears many children, and often twins."
+  },
+  "group": "kin",
+  "tier": 1,
+  "inheritance": "dominant",
+  "fertility": 50,
+  "twins": 10,
+  "birthOdds": 40,
+  "mutationOdds": 10
+}

@@ -623,6 +623,11 @@ public sealed partial class CampaignWorld
             amount -= amount / 4;
         }
 
+        if (amount > 0)
+        {
+            amount = BloodStress(person, amount);
+        }
+
         person.Stress = Math.Clamp(person.Stress + amount, 0, MaxStress);
         if (person.Stress >= MaxStress)
         {

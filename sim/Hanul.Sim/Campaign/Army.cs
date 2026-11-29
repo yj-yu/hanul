@@ -576,6 +576,12 @@ public enum CampaignEventKind
 
     /// <summary>The hero CharacterA and their companion CharacterB swore kinship at the region.</summary>
     SwornKinship,
+
+    /// <summary>CharacterA and CharacterB were born twins to the mother (People is her id).</summary>
+    TwinsBorn,
+
+    /// <summary>CharacterA was born with the rare blood trait Value (an index into the blood trait list).</summary>
+    BloodTraitBorn,
 }
 
 /// <summary>Why a band's contract ended.</summary>

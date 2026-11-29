@@ -52,13 +52,11 @@ public sealed class CampaignChainTests
 
         StepDays(simulation, 2);
         Assert.DoesNotContain(world.PendingCourtEvents, p => p.EventId == Trail);
-        StepDays(simulation, 3);
-        Assert.Contains(world.PendingCourtEvents, p => p.EventId == Trail && p.Subject == ruler.Id);
+        AwaitStep(simulation, Trail, ruler, ref sequence);
         Assert.Empty(world.ScheduledCourtEvents);
 
         Choose(simulation, Trail, 0, ref sequence);
-        StepDays(simulation, 3);
-        Assert.Contains(world.PendingCourtEvents, p => p.EventId == Confession && p.Subject == ruler.Id);
+        AwaitStep(simulation, Confession, ruler, ref sequence);
         int treasury = world.Factions[0].Silver;
         Choose(simulation, Confession, 0, ref sequence);
         Assert.True(world.Factions[0].Silver <= treasury, "forgiveness paid the court");
@@ -142,6 +140,23 @@ public sealed class CampaignChainTests
                 }
             }
         }
+    }
+
+    /// <summary>Steps day by day until the chain step is offered, answering any other event the court draws meanwhile, which would hold the step back.</summary>
+    private static void AwaitStep(Simulation<CampaignWorld> simulation, ContentId step, Character ruler, ref int sequence)
+    {
+        CampaignWorld world = simulation.World;
+        for (int day = 0; day < 10 && !world.PendingCourtEvents.Any(p => p.EventId == step && p.Subject == ruler.Id); day++)
+        {
+            foreach (PendingCourtEvent other in world.PendingCourtEvents.Where(p => p.Subject == ruler.Id && p.EventId != step).ToList())
+            {
+                Choose(simulation, other.EventId, 0, ref sequence);
+            }
+
+            StepDays(simulation, 1);
+        }
+
+        Assert.Contains(world.PendingCourtEvents, p => p.EventId == step && p.Subject == ruler.Id);
     }
 
     private static void Choose(Simulation<CampaignWorld> simulation, ContentId eventId, int option, ref int sequence, int player = 0)
