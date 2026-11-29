@@ -20,11 +20,29 @@ public static class GameAudio
     private static string? _musicName;
     private static readonly Dictionary<string, ulong> LastPlayed = new(StringComparer.Ordinal);
     private static Node? _host;
+    private static bool _releaseHooked;
     private static int _next;
     private static uint _jitter = 2463534242u;
 
     /// <summary>Master volume in decibels; -80 is silence.</summary>
     public static float VolumeDb { get; set; }
+
+    private static float _musicVolumeDb;
+    private static float _musicBaseDb;
+
+    /// <summary>Music volume in decibels, on top of each track's own level; changing it retunes the playing track.</summary>
+    public static float MusicVolume
+    {
+        get => _musicVolumeDb;
+        set
+        {
+            _musicVolumeDb = value;
+            if (_music is not null && GodotObject.IsInstanceValid(_music))
+            {
+                _music.VolumeDb = _musicBaseDb + value;
+            }
+        }
+    }
 
     /// <summary>Creates the player pool under <paramref name="host"/>; later calls re-home it when the old host is gone.</summary>
     public static void Attach(Node host)
@@ -39,9 +57,16 @@ public static class GameAudio
         _music = null;
         _musicName = null;
         _host = host;
+        if (!_releaseHooked && host.IsInsideTree())
+        {
+            // Drop the cached streams when the game closes, so Godot does not report them as leaked.
+            _releaseHooked = true;
+            host.GetTree().Root.TreeExiting += Release;
+        }
         for (int i = 0; i < PoolSize; i++)
         {
-            var player = new AudioStreamPlayer { Bus = "Master" };
+            // Always: the Esc menu pauses the tree but still clicks and keeps the music going.
+            var player = new AudioStreamPlayer { Bus = "Master", ProcessMode = Node.ProcessModeEnum.Always };
             host.AddChild(player);
             Pool.Add(player);
         }
@@ -113,14 +138,15 @@ public static class GameAudio
 
         if (_music is null || !GodotObject.IsInstanceValid(_music))
         {
-            _music = new AudioStreamPlayer { Bus = "Master" };
+            _music = new AudioStreamPlayer { Bus = "Master", ProcessMode = Node.ProcessModeEnum.Always };
             _host.AddChild(_music);
             _musicName = null;
         }
 
         if (_musicName == name && _music.Playing)
         {
-            _music.VolumeDb = volumeDb + VolumeDb;
+            _musicBaseDb = volumeDb;
+            _music.VolumeDb = volumeDb + MusicVolume;
             return;
         }
 
@@ -140,7 +166,8 @@ public static class GameAudio
 
         stream.Loop = true;
         _music.Stream = stream;
-        _music.VolumeDb = volumeDb + VolumeDb;
+        _musicBaseDb = volumeDb;
+        _music.VolumeDb = volumeDb + MusicVolume;
         _music.Play();
         _musicName = name;
     }
@@ -192,6 +219,30 @@ public static class GameAudio
 
         Streams[name] = stream;
         return stream;
+    }
+
+    /// <summary>Stops everything and forgets the cached streams.</summary>
+    public static void Release()
+    {
+        foreach (AudioStreamPlayer player in Pool)
+        {
+            if (GodotObject.IsInstanceValid(player))
+            {
+                player.Stop();
+                player.Stream = null;
+            }
+        }
+
+        if (_music is not null && GodotObject.IsInstanceValid(_music))
+        {
+            _music.Stop();
+            _music.Stream = null;
+        }
+
+        Streams.Clear();
+        Pool.Clear();
+        _music = null;
+        _musicName = null;
     }
 
     /// <summary>Presentation-only randomness (xorshift); the simulation never sees it.</summary>
