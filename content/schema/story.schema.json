@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/story.schema.json",
+  "title": "Companion story",
+  "description": "A companion's past that surfaces once they trust the hero: helping pays the cost and tests one ability (the hero's plus half the companion's plus a fixed luck); seeing it through wins loyalty, growth and renown, turning away costs loyalty.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:story/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "backgrounds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:background/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 250
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "loyalty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "growth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "refusal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "failStress": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

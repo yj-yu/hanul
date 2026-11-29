@@ -986,7 +986,7 @@ public partial class CourtPanel : Panel
         if (_portraitOf != key || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, house.Head) ?? (Texture2D?)PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, house.Head) ?? (Texture2D?)PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = key;
         }
@@ -1673,7 +1673,7 @@ public partial class CourtPanel : Panel
         if (_portraitOf != person.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(PortraitArt.StoryHero(_run!.World, person, _run.HeroId, PortraitSize, bust: true) ?? FaceArt.Of(_run.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = person.Id;
         }
@@ -1879,7 +1879,7 @@ public partial class CourtPanel : Panel
         else if (_portraitOf != owner.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, owner) ?? (Texture2D?)PortraitArt.General(owner.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, owner) ?? (Texture2D?)PortraitArt.General(owner.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = owner.Id;
         }
@@ -2203,7 +2203,7 @@ public partial class CourtPanel : Panel
         else if (_portraitOf != lord.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, lord) ?? (Texture2D?)PortraitArt.General(lord.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, lord) ?? (Texture2D?)PortraitArt.General(lord.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = lord.Id;
         }

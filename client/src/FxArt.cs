@@ -4,8 +4,8 @@ using Godot;
 namespace Hanul.Client;
 
 /// <summary>
-/// The battle effects sheet painted by tools/fxpaint/paint.py (flames, smoke, dust, sparks, embers, arrows),
-/// loaded straight from the PNG like the unit sprites, with each effect's frames and playback speed.
+/// A sheet painted by tools/fxpaint/paint.py (the effects: flames, smoke, dust, sparks, embers, arrows; or the
+/// siege engines: rams, towers, ladders, wrecks), loaded straight from the PNG like the unit sprites, with each effect's frames and playback speed.
 /// </summary>
 public sealed class FxArt
 {
@@ -20,10 +20,10 @@ public sealed class FxArt
 
     public ImageTexture Sheet { get; }
 
-    /// <summary>Reads the sheet and its atlas, or null when the painter has not been run.</summary>
-    public static FxArt? Load()
+    /// <summary>Reads a sheet and its atlas ("fx" for effects, "siege" for engines), or null when the painter has not been run.</summary>
+    public static FxArt? Load(string name = "fx")
     {
-        string json = Godot.FileAccess.GetFileAsString(Root + "fx.json");
+        string json = Godot.FileAccess.GetFileAsString(Root + name + ".json");
         if (string.IsNullOrEmpty(json))
         {
             return null;
@@ -67,16 +67,23 @@ public sealed class FxArt
     }
 
     /// <summary>Draws one frame with its bottom centre on <paramref name="feet"/> (flames, dust standing on the ground).</summary>
-    public void DrawStanding(CanvasItem canvas, string name, int frame, Vector2 feet, Color modulate, float scale = 1f)
+    public void DrawStanding(CanvasItem canvas, string name, int frame, Vector2 feet, Color modulate, float scale = 1f, bool flip = false)
     {
         if (!_anims.TryGetValue(name, out var a))
         {
             return;
         }
 
-        Rect2 src = a.Frames[frame];
+        Rect2 src = a.Frames[Math.Clamp(frame, 0, a.Frames.Length - 1)];
         Vector2 size = src.Size * scale;
-        canvas.DrawTextureRectRegion(Sheet, new Rect2((feet - new Vector2(size.X / 2f, size.Y)).Round(), size), src, modulate);
+        var rect = new Rect2((feet - new Vector2(size.X / 2f, size.Y)).Round(), size);
+        if (flip)
+        {
+            // A negative width mirrors the frame about its own centre, for things facing left.
+            rect = new Rect2(rect.Position + new Vector2(size.X, 0), new Vector2(-size.X, size.Y));
+        }
+
+        canvas.DrawTextureRectRegion(Sheet, rect, src, modulate);
     }
 
     /// <summary>Draws one frame centred on <paramref name="centre"/>, turned by <paramref name="angle"/> radians (arrows in flight).</summary>

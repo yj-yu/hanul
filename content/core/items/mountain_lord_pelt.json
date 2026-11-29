@@ -1,0 +1,18 @@
+{
+  "id": "core:item/mountain_lord_pelt",
+  "names": {
+    "ko": "산군의 가죽",
+    "en": "Mountain Lord's Pelt"
+  },
+  "description": {
+    "ko": "산군을 잡은 사람만 걸칠 수 있는 범 가죽. 보는 이가 먼저 움츠린다.",
+    "en": "A tiger pelt only the slayer of the Mountain Lord may wear; onlookers shrink first."
+  },
+  "slot": "armour",
+  "tier": 3,
+  "abilities": {
+    "valour": 2,
+    "charm": 1
+  },
+  "value": 180
+}

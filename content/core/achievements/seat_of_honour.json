@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/seat_of_honour",
+  "names": {
+    "ko": "상석의 손님",
+    "en": "Seat of Honour"
+  },
+  "description": {
+    "ko": "궁정 연회에서 상석에 앉았다.",
+    "en": "Take the seat of honour at a court feast."
+  },
+  "event": "FeastHeld",
+  "subject": "hero_second",
+  "count": 1,
+  "silver": 20
+}

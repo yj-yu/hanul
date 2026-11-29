@@ -1,0 +1,21 @@
+{
+  "id": "core:story/peddler_debt",
+  "names": {
+    "ko": "사채업자의 빚",
+    "en": "The Moneylender's Debt"
+  },
+  "text": {
+    "ko": "장사가 망했을 때 진 빚 때문에 사채업자가 가족을 볶고 있다. 은 덩어리로 끝낼 수 있다.",
+    "en": "A moneylender is hounding their family over the debt from a failed venture. A lump of silver would end it."
+  },
+  "backgrounds": [
+    "core:background/peddler"
+  ],
+  "ability": "governance",
+  "difficulty": 50,
+  "cost": 80,
+  "loyalty": 28,
+  "growth": 2,
+  "fame": 2,
+  "refusal": 35
+}

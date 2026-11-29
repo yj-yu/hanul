@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/host_gift",
+  "names": {
+    "ko": "주인의 선물",
+    "en": "The Host's Gift"
+  },
+  "description": {
+    "ko": "주인이 손수 은 꾸러미를 건넸다.",
+    "en": "The host pressed a purse of silver into their hands."
+  },
+  "silver": 20,
+  "loyalty": 4
+}

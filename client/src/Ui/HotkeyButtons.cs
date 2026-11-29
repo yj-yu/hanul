@@ -85,6 +85,14 @@ public static class HotkeyButtons
         Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
     }
 
+    /// <summary>Presses the first key of a command in <see cref="KeyMap.HotkeyTable"/>, as if typed.</summary>
+    public static void Press(string id)
+    {
+        KeyMap.HotkeyDef def = KeyMap.HotkeyTable.Find(id) ?? throw new ArgumentException($"no hotkey '{id}'", nameof(id));
+        Key code = Parse(KeyMap.HotkeyTable.KeysOf(def)[0], out bool shift);
+        Send(code, shift);
+    }
+
     /// <summary>Reads a key name from a hint spec; mouse words and unknown names give <see cref="Key.None"/>.</summary>
     public static Key Parse(string key, out bool shift) => KeyMap.Hotkeys.Parse(key, out shift);
 }

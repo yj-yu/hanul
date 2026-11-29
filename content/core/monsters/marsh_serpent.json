@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/marsh_serpent",
+  "names": {
+    "ko": "늪 이무기",
+    "en": "Marsh Serpent"
+  },
+  "description": {
+    "ko": "용이 되지 못한 이무기가 늪에 똬리를 틀었다.",
+    "en": "A serpent that never became a dragon lies coiled in the marsh."
+  },
+  "terrains": [
+    "jungle",
+    "river"
+  ],
+  "might": 75,
+  "ravage": 3,
+  "bounty": 85,
+  "fame": 10,
+  "trophy": "core:item/serpent_scale_vest",
+  "days": 100
+}

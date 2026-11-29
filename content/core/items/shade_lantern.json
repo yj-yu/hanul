@@ -1,0 +1,18 @@
+{
+  "id": "core:item/shade_lantern",
+  "names": {
+    "ko": "그림자 등불",
+    "en": "Shade Lantern"
+  },
+  "description": {
+    "ko": "숲 그림자를 가두었다는 등불. 어둠 속에서도 길이 보인다.",
+    "en": "A lantern said to hold the forest shade; by it the way shows even in the dark."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 1,
+    "command": 1
+  },
+  "value": 100
+}

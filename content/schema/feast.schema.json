@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/feast.schema.json",
+  "title": "Feast",
+  "description": "A kind of court feast a ruler throws every few weeks: it costs silver, eases the guests' stress, seats the courtier with most merit in the seat of honour (a more famous one passed over loses loyalty) and tests the host's toast on one ability.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "toast"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:feast/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 500
+    },
+    "calm": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "honour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "snub": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "toast": {
+      "$ref": "#/$defs/localized"
+    },
+    "toastAbility": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    },
+    "toastDifficulty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+    },
+    "toastLoyalty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "toastStress": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

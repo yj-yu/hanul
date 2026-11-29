@@ -822,7 +822,7 @@ def main() -> None:
                 if key in data:
                     styles.setdefault(key, {}).update(data[key])
             styles.setdefault("cultures", {}).update(data.get("cultures", {}))
-    book = {"size": N, "bustSize": bust.B, "parts": build(), **styles}
+    book = {"size": N, "bustWidth": bust.B, "bustHeight": bust.H, "parts": build(), **styles}
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(book, ensure_ascii=False, indent=1, sort_keys=False)

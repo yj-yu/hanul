@@ -1,0 +1,79 @@
+{
+  "id": "core:event/feast_seating",
+  "names": {
+    "ko": "연회 자리 배치",
+    "en": "Seating the Feast"
+  },
+  "text": {
+    "ko": "연회를 앞두고 {subject}에게 자리 배치를 두고 장수들의 청이 빗발칩니다. 상석은 하나뿐입니다.",
+    "en": "Before the feast {subject} is flooded with generals' pleas about the seating. There is only one seat of honour."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "공이 큰 순서대로 앉힌다",
+        "en": "Seat them by merit"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "loyal": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "명성 높은 손님을 상석에",
+        "en": "Give the seat to the most famous guest"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "ambitious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "둥근 상을 차려 상석을 없앤다",
+        "en": "Lay a round table with no head"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -15
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 1
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "scholarly": 1
+      }
+    }
+  ]
+}

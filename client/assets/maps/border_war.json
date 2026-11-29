@@ -1,12 +1,12 @@
 {
   "version": 3,
   "scenario": "core:scenario/border_war",
-  "originX": 881.5,
-  "originY": 461.0,
+  "originX": 820.0,
+  "originY": 380.0,
   "pixelsPerUnit": 4.0,
   "scale": 2.0,
-  "width": 1048,
-  "height": 492,
+  "width": 1540,
+  "height": 1140,
   "regions": [
     "core:region/baeksugwan",
     "core:region/baramjae",
@@ -24,56 +24,56 @@
       "a": "core:region/baramjae",
       "b": "core:region/maenaru",
       "bend": [
-        1078.433,
-        535.324
+        1078.551,
+        535.049
       ]
     },
     {
       "a": "core:region/baramjae",
       "b": "core:region/solbeol",
       "bend": [
-        1042.852,
-        539.922
+        1044.177,
+        541.512
       ]
     },
     {
       "a": "core:region/bukgwan",
       "b": "core:region/nakunseong",
       "bend": [
-        982.743,
-        540.802
+        982.077,
+        545.46
       ]
     },
     {
       "a": "core:region/bukgwan",
       "b": "core:region/solbeol",
       "bend": [
-        1015.66,
-        548.02
+        1015.907,
+        547.278
       ]
     },
     {
       "a": "core:region/cheonghahyeon",
       "b": "core:region/nakunseong",
       "bend": [
-        959.539,
-        523.981
+        956.336,
+        525.582
       ]
     },
     {
       "a": "core:region/cheonghahyeon",
       "b": "core:region/taegyeong",
       "bend": [
-        939.631,
-        529.815
+        941.448,
+        530.724
       ]
     },
     {
       "a": "core:region/nakunseong",
       "b": "core:region/taegyeong",
       "bend": [
-        947.132,
-        543.71
+        947.215,
+        544.004
       ]
     }
   ]

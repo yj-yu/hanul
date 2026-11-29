@@ -1,0 +1,17 @@
+{
+  "id": "core:item/wolf_king_cloak",
+  "names": {
+    "ko": "늑대 왕의 망토",
+    "en": "Wolf King's Cloak"
+  },
+  "description": {
+    "ko": "흰 늑대의 털로 지은 망토. 초원 사람들이 고개를 숙인다.",
+    "en": "A cloak of the white wolf's fur; steppe folk bow their heads to it."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "command": 2
+  },
+  "value": 110
+}

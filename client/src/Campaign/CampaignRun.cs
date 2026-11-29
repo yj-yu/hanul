@@ -186,7 +186,13 @@ public sealed partial class CampaignRun
     public bool Commands(Army army)
     {
         ArgumentNullException.ThrowIfNull(army);
-        return army.IsAlive && !army.Militia && (HeroMode ? army.General == HeroId : army.Faction == PlayerFaction);
+        if (!army.IsAlive || army.Militia)
+        {
+            return false;
+        }
+
+        // A hero orders the army they lead; once they rule, every army of their court as well (the AI no longer does).
+        return HeroMode ? army.General == HeroId || (RulesCourt && !army.Free && army.Faction == Hero!.Faction) : army.Faction == PlayerFaction;
     }
 
     /// <summary>True when the AI also leads the player's faction (demos and screenshots).</summary>
@@ -629,6 +635,33 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero plays the day's card player at the tavern where they stand, with a tactic.</summary>
+    public void PlayCards(CardTactic tactic)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new PlayCardsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Tactic = tactic });
+        }
+    }
+
+    /// <summary>The hero answers the story a companion told them: help with it, or turn away.</summary>
+    public void AnswerStory(bool help)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AnswerStoryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Help = help });
+        }
+    }
+
+    /// <summary>The hero hunts the beast in the region where they stand.</summary>
+    public void HuntMonster()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void SwearKinship(int characterId)
     {
@@ -637,6 +670,69 @@ public sealed partial class CampaignRun
             _simulation.Submit(new SwearKinshipCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
         }
     }
+
+    /// <summary>The hero sets the plan of their days: morning, afternoon and evening, carried out until changed.</summary>
+    public void SetAgenda(IReadOnlyList<AgendaSlot> slots)
+    {
+        if (HeroMode)
+        {
+            PlannedAgenda = slots.ToArray();
+            _simulation.Submit(new SetAgendaCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slots = PlannedAgenda });
+        }
+    }
+
+    /// <summary>Does one part of the day at once, from the door it belongs to (출사 at the office, rest at the inn).</summary>
+    public void ActNow(AgendaSlot slot)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ActNowCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slot = slot });
+        }
+    }
+
+    /// <summary>출전: the hero takes command of one of their court's armies standing in town.</summary>
+    public void TakeField(int armyId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeFieldCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, ArmyId = armyId });
+        }
+    }
+
+    /// <summary>The hero hands back the army they lead and stays in town.</summary>
+    public void StandDown()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new StandDownCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>Whether the map stops at the start of every month for the hero's screen (장수제); on by default in hero mode.</summary>
+    public bool MonthTurns { get; set; } = true;
+
+    /// <summary>"1년 초봄" for the month that holds the tick: the calendar's year and the early, middle or late part of the season.</summary>
+    public string MonthName(int tick)
+    {
+        int day = tick / CampaignWorld.TicksPerDay;
+        int year = World.YearOf(day);
+        (Season? season, int inSeason) = World.SeasonOf(day);
+        if (season is null)
+        {
+            return Loc.F("{0}년 {1}", year, Loc.F("{0}월", World.MonthOfYear(day) + 1));
+        }
+
+        string part = (inSeason * 3 / Math.Max(1, season.Days)) switch
+        {
+            0 => Loc.C("month", "초"),
+            1 => Loc.C("month", "한"),
+            _ => Loc.C("month", "늦"),
+        };
+        return Loc.F("{0}년 {1}{2}", year, part, season.Names.Local());
+    }
+
+    /// <summary>The slots last sent with <see cref="SetAgenda"/>, which the world takes on its next tick; null before any.</summary>
+    public AgendaSlot[]? PlannedAgenda { get; private set; }
 
     /// <summary>The hero lies down for some hours where they stand: in their room, at home, or rough.</summary>
     public void Sleep(int hours)
@@ -753,6 +849,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
                 or CampaignEventKind.SiteCleared or CampaignEventKind.Landfall or CampaignEventKind.FeatEarned or CampaignEventKind.ChartStudied
                 or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
             _ => false,
         };
     }
@@ -1133,6 +1230,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
@@ -1184,6 +1283,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.ChartStudied => Loc.F("{0} 지도를 펼쳐 보고 새 소문을 적었다", when),
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
+            CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
             _ => DescribeRealm(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? $"{when} {e.Kind}",
         };
     }

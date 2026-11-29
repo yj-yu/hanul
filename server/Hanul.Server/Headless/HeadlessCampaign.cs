@@ -353,8 +353,31 @@ public static class HeadlessCampaign
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
             CampaignEventKind.OathSworn => $"{PersonName(world, e.CharacterA)} swears {OathName(world, e.Value)}",
+            CampaignEventKind.MonsterAppeared => $"{MonsterName(world, e.Value)} settles in {where} and preys on its granary",
+            CampaignEventKind.MonsterSlain => e.CharacterA >= 0
+                ? $"{PersonName(world, e.CharacterA)} kills {MonsterName(world, e.Value)} at {where} ({e.ArmyB} silver bounty)"
+                : $"{FactionName(world, e.Faction)}'s army kills {MonsterName(world, e.Value)} at {where}",
+            CampaignEventKind.MonsterHuntFailed => $"{PersonName(world, e.CharacterA)} hunts {MonsterName(world, e.Value)} at {where} and is driven off; the beast is wounded",
+            CampaignEventKind.MonsterLeft => $"{MonsterName(world, e.Value)} leaves {where}",
             CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
             CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
+            CampaignEventKind.CardsWon => $"{PersonName(world, e.CharacterA)} beats {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsLost => $"{PersonName(world, e.CharacterA)} loses to {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
+            CampaignEventKind.StoryTold => $"{PersonName(world, e.CharacterA)} tells {PersonName(world, e.CharacterB)} of their past: {StoryName(world, e.Value)}",
+            CampaignEventKind.StoryKept => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} see {StoryName(world, e.Value)} through ({e.Amount} silver)",
+            CampaignEventKind.StoryFailed => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} with {StoryName(world, e.Value)} but falls short ({e.Amount} silver)",
+            CampaignEventKind.StorySpurned => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterB)} turns away from {PersonName(world, e.CharacterA)}'s story, {StoryName(world, e.Value)}, and loses them"
+                : $"{PersonName(world, e.CharacterB)} turns away from {PersonName(world, e.CharacterA)}'s story, {StoryName(world, e.Value)}",
+            CampaignEventKind.FeastHeld => e.CharacterB >= 0
+                ? $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver); {PersonName(world, e.CharacterB)} takes the seat of honour"
+                : $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver)",
+            CampaignEventKind.FeastSnubbed => $"{PersonName(world, e.CharacterA)} is passed over for the seat of honour in favour of {PersonName(world, e.CharacterB)} and sulks",
+            CampaignEventKind.FeastToast => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterA)}'s toast moves the hall: \"{FeastToast(world, e.Value)}\""
+                : $"{PersonName(world, e.CharacterA)}'s toast falls flat: \"{FeastToast(world, e.Value)}\"",
+            CampaignEventKind.FeastIncident => $"At {PersonName(world, e.CharacterB)}'s feast: {IncidentName(world, e.Value)} for {PersonName(world, e.CharacterA)}" + (e.Amount != 0 ? $" ({e.Amount:+#;-#} silver)" : string.Empty),
             CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
             CampaignEventKind.OathBroken => $"{PersonName(world, e.CharacterA)} breaks {OathName(world, e.Value)}; the days ran out",
             CampaignEventKind.OathReleased => $"{PersonName(world, e.CharacterA)} is released from {OathName(world, e.Value)}: {PersonName(world, e.CharacterB)} died first",
@@ -392,6 +415,24 @@ public static class HeadlessCampaign
     };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
+
+    private static string MonsterName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.MonsterDefs.Count ? $"the {world.MonsterDefs[index].Names.En}" : "a beast";
+
+    private static string RivalName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string StoryName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.StoryDefs.Count ? $"\"{world.StoryDefs[index].Names.En}\"" : "an old story";
+
+    private static string FeastName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? $"a {world.FeastDefs[index].Names.En}" : "a feast";
+
+    private static string FeastToast(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? world.FeastDefs[index].Toast.En : "To us!";
+
+    private static string IncidentName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastIncidentDefs.Count ? world.FeastIncidentDefs[index].Names.En.ToLowerInvariant() : "a stir";
 
     private static string FestivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.FestivalDefs.Count ? $"the {world.FestivalDefs[index].Names.En}" : "a festival";
