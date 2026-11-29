@@ -16,6 +16,7 @@ import random
 
 from PIL import Image
 
+import ships
 import siege
 
 # warm fire ramp from deep ember to white heart, and grey smoke from soot to pale haze
@@ -252,6 +253,12 @@ def main() -> None:
     write(out, "fx", sheet, atlas)
     siege_sheet, siege_atlas = pack(siege.build())
     write(out, "siege", siege_sheet, siege_atlas)
+    ship_anims, ship_info = ships.build()
+    ship_sheet, ship_atlas = pack(ship_anims)
+    write(out, "ships", ship_sheet, ship_atlas)
+    doc = json.loads((out / "ships.json").read_text())
+    doc["ships"] = ship_info
+    (out / "ships.json").write_text(json.dumps(doc, indent=2) + "\n")
     print(f"fxpaint: {len(atlas)} effects, {len(siege_atlas)} siege engines -> {out}")
 
 
