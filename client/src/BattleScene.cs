@@ -179,11 +179,6 @@ public partial class BattleScene : Node2D
             _session = new LocalBattleSession(_content, CampaignHandoff.Setup!, autoplay);
             _hour = CampaignHandoff.Hour;
         }
-        else if (!hourGiven)
-        {
-            // A skirmish picks its hour from the seed: dawns, noons and dusks, never the dead of night.
-            _hour = 6 + (int)(_seed % 14UL);
-        }
         else if (connect is not null)
         {
             string[] parts = connect.Split(':');
@@ -193,6 +188,12 @@ public partial class BattleScene : Node2D
         else
         {
             _session = NewLocalSession();
+        }
+
+        if (!CampaignHandoff.Active && !hourGiven)
+        {
+            // A skirmish picks its hour from the seed: dawns, noons and dusks, never the dead of night.
+            _hour = 6 + (int)(_seed % 14UL);
         }
 
         _camera = new Camera2D { Zoom = new Vector2(1, 1) };
