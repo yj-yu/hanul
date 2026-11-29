@@ -19,6 +19,7 @@ public static class LifeText
         "school" => Loc.T("서당"),
         "yard" => Loc.T("수련장"),
         "alley" => Loc.T("뒷골목"),
+        "barracks" => Loc.T("병영"),
         "office" => Loc.T("관아"),
         "harbour" => Loc.T("나루"),
         "wilds" => Loc.T("들·산"),

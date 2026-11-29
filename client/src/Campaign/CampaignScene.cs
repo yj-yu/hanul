@@ -103,6 +103,10 @@ public partial class CampaignScene : Node2D
     private ExplorePanel? _explorePanel;
     private int _arrivalSeen = -1;
     private bool _enterTown;
+    private int _walkRegion = -1;
+    private bool _walkSquare;
+    private string? _walkInside;
+    private bool _townBuild;
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
@@ -277,6 +281,19 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--town=", StringComparison.Ordinal))
             {
                 _openTown = int.Parse(arg["--town=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
+                string[] parts = arg["--walk=".Length..].Split(':');
+                _walkRegion = int.Parse(parts[0], CultureInfo.InvariantCulture);
+                _walkSquare = parts.Length > 1 && parts[1] == "square";
+                _walkInside = parts.Length > 1 && parts[1] != "square" ? parts[1] : null;
+                _enterTown = true;
+            }
+            else if (arg == "--town-build")
+            {
+                _townBuild = true;
             }
             else if (arg == "--walk")
             {
@@ -500,7 +517,12 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
         }
 
-        if (_enterTown && _run.HeroMode)
+        if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
+        {
+            _townView.Enter(_run, _sprites, _walkRegion);
+            _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+        }
+        else if (_enterTown && _run.HeroMode)
         {
             EnterTown();
             if (_openInn)

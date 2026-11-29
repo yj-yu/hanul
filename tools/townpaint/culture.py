@@ -1905,6 +1905,252 @@ def paint_props(st):
     return props
 
 
+# ------------------------------------------------------------------------------------------------ interiors
+
+IN_WALL = 40
+
+
+def paint_interior(st):
+    """The inside of a building in the culture's materials: floor tiles, the back wall (plain, windowed, hung with a
+    scroll), side wall posts, and furniture for every venue (counter, tables, shelves, hearth, anvil, altar ...)."""
+    pieces = {}
+    rnd = random.Random(st.key + "interior")
+    floor_kind = {"curved_tile": "boards", "slate": "boards", "dome": "tiles", "flat": "tiles", "felt": "rugs", "hide": "rugs",
+                  "thatch": "earth", "reed": "mats", "leaf": "earth", "palm": "mats", "turf": "boards", "sail": "boards", "shell": "tiles"}.get(st.roofkind, "boards")
+    if st.key in ("hanmoe", "cheonwon", "amanagi", "yeoubi_markets"):
+        floor_kind = "mats" if st.key == "amanagi" else "boards"
+    for v in range(2):
+        cv = Canvas(T, T)
+        r = random.Random(f"{st.key}floor{v}")
+        if floor_kind == "boards":
+            wood = Ramp(mix(st.wood.base, (170, 120, 80), 0.4))
+            cv.rect(0, 0, T, T, wood.base)
+            for x in range(0, T, 4):
+                cv.vline(x, 0, T - 1, wood.d1)
+                cv.put(x + 1 + r.randrange(2), r.randrange(T), wood.l1)
+            cv.hline((v * 8) % T, (v * 8) % T + 3, 7 + v * 4, wood.d1)
+        elif floor_kind == "mats":
+            mat = Ramp((206, 190, 130))
+            cv.rect(0, 0, T, T, mat.base)
+            for y in range(0, T, 2):
+                cv.hline(0, T - 1, y, mat.l1 if y % 4 else mat.base)
+            cv.rect(0, 0, T, 1, (60, 50, 40)) if v == 0 else cv.rect(0, 0, 1, T, (60, 50, 40))
+        elif floor_kind == "tiles":
+            a, b = st.wall.l1, st.accent.base
+            cv.rect(0, 0, T, T, a)
+            for y in range(0, T, 8):
+                for x in range(0, T, 8):
+                    if ((x + y) // 8 + v) % 2 == 0:
+                        cv.rect(x + 1, y + 1, 6, 6, mix(a, b, 0.25))
+                    cv.put(x + 3, y + 3, b)
+            cv.hline(0, T - 1, 0, st.wall.d1)
+            cv.vline(0, 0, T - 1, st.wall.d1)
+        elif floor_kind == "rugs":
+            cv.rect(0, 0, T, T, (150, 110, 80))
+            for _ in range(20):
+                cv.put(r.randrange(T), r.randrange(T), (130, 96, 70))
+            if v == 1:
+                cv.rect(1, 1, T - 2, T - 2, st.accent.d1)
+                cv.rect(3, 3, T - 6, T - 6, st.accent.base)
+                cv.rect(6, 6, 4, 4, st.trim.l1)
+        else:
+            earth = Ramp((150, 120, 84))
+            cv.rect(0, 0, T, T, earth.base)
+            for _ in range(24):
+                cv.put(r.randrange(T), r.randrange(T), earth.d1 if r.random() < 0.5 else earth.l1)
+        pieces[f"in_floor{v}"] = cv
+    wk = house_wall_kind(st)
+    for kind in ("wall", "window", "scroll", "post"):
+        cv = Canvas(T, IN_WALL)
+        r = random.Random(f"{st.key}{kind}")
+        fill_wall(cv, st, 0, 0, T, IN_WALL - 8, wk, r)
+        cv.rect(0, IN_WALL - 8, T, 8, st.wood.d1)
+        cv.hline(0, T - 1, IN_WALL - 8, st.wood.l1)
+        cv.hline(0, T - 1, IN_WALL - 1, st.wood.d2)
+        cv.rect(0, 0, T, 3, st.wood.d2)
+        if kind == "window":
+            window_at(cv, st, 4, 12, 8, 9, lit=False)
+            cv.rect(5, 13, 6, 7, (170, 200, 230) if not st.asian else (240, 230, 200))
+            cv.vline(8, 13, 19, st.wood.d1)
+        elif kind == "scroll":
+            cv.rect(5, 6, 6, 18, (240, 232, 210), st.wood.d1)
+            for y in range(9, 22, 3):
+                cv.hline(7, 9, y, (60, 50, 60))
+            cv.hline(4, 11, 5, st.wood.d2)
+        elif kind == "post":
+            cv.rect(0, 0, 4, IN_WALL, st.trim.base if st.asian else st.wood.base)
+            cv.vline(0, 0, IN_WALL - 1, st.trim.l1 if st.asian else st.wood.l1)
+        pieces[f"in_{kind}"] = cv
+
+    def furniture(name, w, h, fn):
+        cv = Canvas(w, h)
+        fn(cv, random.Random(f"{st.key}{name}"))
+        cv.outline(st.ink)
+        pieces[f"f_{name}"] = cv
+
+    wood, dark = st.wood, st.wood.d1
+
+    def counter(cv, r):
+        cv.rect(0, 6, cv.w, cv.h - 6, wood.base)
+        cv.rect(0, 4, cv.w, 4, wood.l1)
+        for x in range(3, cv.w - 3, 8):
+            cv.vline(x, 9, cv.h - 2, dark)
+        goods(cv, st, r, 2, 5, cv.w - 6)
+    furniture("counter", 48, 18, counter)
+
+    def table(cv, r):
+        cv.ellipse(1, 2, cv.w - 2, 11, wood.l1)
+        cv.ellipse(2, 3, cv.w - 3, 9, wood.base)
+        cv.rect(cv.w // 2 - 1, 9, 3, cv.h - 9, dark)
+        cv.ellipse(cv.w // 2 - 5, 3, cv.w // 2 - 1, 6, (236, 230, 214))
+        cv.ellipse(cv.w // 2 + 2, 3, cv.w // 2 + 5, 6, (200, 120, 70))
+    furniture("table", 24, 16, table)
+
+    def stool(cv, r):
+        cv.ellipse(0, 0, 7, 3, wood.l1)
+        cv.vline(1, 3, 7, dark)
+        cv.vline(6, 3, 7, dark)
+    furniture("stool", 8, 8, stool)
+
+    def shelf(cv, r):
+        cv.rect(0, 0, cv.w, cv.h, wood.d1)
+        for y in range(3, cv.h - 2, 8):
+            cv.hline(1, cv.w - 2, y + 5, wood.l1)
+            for x in range(2, cv.w - 4, 4):
+                c = r.choice([(200, 120, 70), (120, 160, 90), (230, 210, 140), (110, 120, 170), st.accent.base])
+                cv.rect(x, y, 3, 5, c)
+                cv.put(x + 1, y, tone(c, 1.3))
+    furniture("shelf", 32, 30, shelf)
+
+    def hearth(cv, r):
+        cv.rect(0, 4, cv.w, cv.h - 4, st.stone.base)
+        cv.rect(4, 10, cv.w - 8, cv.h - 10, (40, 30, 30))
+        for i in range(6):
+            cv.vline(7 + i * 2, cv.h - 3 - r.randrange(6), cv.h - 2, (240, 140 + r.randrange(70), 50))
+        cv.rect(0, 0, cv.w, 5, st.stone.l1)
+        cv.lights.append((cv.w // 2, cv.h - 5, 4))
+    furniture("hearth", 28, 26, hearth)
+
+    def anvil(cv, r):
+        cv.rect(2, 0, 12, 4, (110, 110, 120))
+        cv.rect(0, 1, 3, 2, (110, 110, 120))
+        cv.rect(5, 4, 6, 3, (80, 80, 90))
+        cv.rect(3, 7, 10, 4, wood.base)
+    furniture("anvil", 16, 11, anvil)
+
+    def forge(cv, r):
+        cv.rect(0, 6, cv.w, cv.h - 6, st.stone.base)
+        cv.rect(3, 9, cv.w - 6, 8, (240, 110, 40))
+        cv.rect(6, 11, cv.w - 12, 4, (255, 220, 120))
+        cv.rect(cv.w // 2 - 4, 0, 8, 7, st.stone.d1)
+        cv.lights.append((cv.w // 2, 13, 5))
+    furniture("forge", 28, 22, forge)
+
+    def altar(cv, r):
+        cv.rect(0, 8, cv.w, cv.h - 8, st.trim.base)
+        cv.rect(0, 6, cv.w, 3, st.trim.l1)
+        cv.rect(cv.w // 2 - 3, 0, 6, 7, (220, 180, 80))
+        for x in (3, cv.w - 5):
+            cv.rect(x, 2, 2, 5, (240, 236, 220))
+            cv.put(x, 1, (255, 210, 110))
+            cv.lights.append((x, 1, 2))
+    furniture("altar", 32, 18, altar)
+
+    def idol(cv, r):
+        brass = Ramp((206, 160, 70))
+        cv.rect(4, 14, 16, 16, brass.base)
+        cv.ellipse(6, 4, 17, 15, brass.l1)
+        cv.ellipse(2, 24, 21, 32, brass.d1)
+        cv.lights.append((12, 10, 2))
+    furniture("idol", 24, 33, idol)
+
+    def desk(cv, r):
+        cv.rect(0, 2, cv.w, 6, wood.l1)
+        cv.rect(1, 8, 2, cv.h - 8, dark)
+        cv.rect(cv.w - 3, 8, 2, cv.h - 8, dark)
+        cv.rect(4, 0, 8, 3, (240, 232, 210))
+        cv.put(14, 1, (40, 30, 40))
+    furniture("desk", 20, 12, desk)
+
+    def scrolls(cv, r):
+        cv.rect(0, 0, cv.w, cv.h, wood.d1)
+        for y in range(2, cv.h - 3, 6):
+            for x in range(2, cv.w - 3, 4):
+                cv.ellipse(x, y, x + 3, y + 3, (236, 226, 196))
+    furniture("scrolls", 28, 28, scrolls)
+
+    def rack(cv, r):
+        cv.rect(0, cv.h - 4, cv.w, 3, wood.base)
+        cv.hline(0, cv.w - 1, 6, wood.base)
+        for x in range(2, cv.w - 1, 4):
+            cv.vline(x, 1, cv.h - 3, wood.l1 if x % 8 else (170, 170, 180))
+            cv.put(x, 0, (210, 210, 220))
+    furniture("rack", 24, 26, rack)
+
+    def dummy(cv, r):
+        cv.vline(5, 4, cv.h - 1, wood.d1)
+        cv.rect(2, 8, 7, 10, (206, 176, 96))
+        cv.ellipse(2, 1, 8, 8, (206, 176, 96))
+        cv.hline(0, 10, 11, wood.base)
+    furniture("dummy", 11, 24, dummy)
+
+    def maptable(cv, r):
+        cv.rect(0, 2, cv.w, 12, wood.base)
+        cv.rect(2, 3, cv.w - 4, 9, (220, 206, 160))
+        for _ in range(8):
+            cv.put(r.randrange(3, cv.w - 3), r.randrange(4, 11), r.choice([(70, 120, 80), (60, 90, 150), (180, 60, 50)]))
+        cv.rect(1, 14, 2, cv.h - 14, dark)
+        cv.rect(cv.w - 3, 14, 2, cv.h - 14, dark)
+    furniture("maptable", 36, 20, maptable)
+
+    def banner(cv, r):
+        cv.hline(0, cv.w - 1, 0, wood.d1)
+        cv.rect(1, 1, cv.w - 2, cv.h - 4, st.accent.base)
+        cv.poly([(1, cv.h - 4), (cv.w // 2, cv.h - 1), (cv.w - 2, cv.h - 4)], st.accent.base)
+        cv.rect(cv.w // 2 - 2, 6, 4, 4, st.trim.l1)
+    furniture("banner", 12, 24, banner)
+
+    def bed(cv, r):
+        cv.rect(0, 2, cv.w, cv.h - 2, wood.base)
+        cv.rect(1, 3, cv.w - 2, cv.h - 5, (236, 230, 214))
+        cv.rect(1, 3, 8, cv.h - 5, (250, 246, 236))
+        cv.rect(10, 4, cv.w - 11, cv.h - 7, st.accent.base)
+    furniture("bed", 30, 14, bed)
+
+    def jars(cv, r):
+        for i in range(3):
+            c = (150 + i * 20, 100, 60)
+            cv.ellipse(i * 6, 3 + (i % 2), i * 6 + 6, cv.h - 1, c)
+            cv.put(i * 6 + 2, 4 + (i % 2), tone(c, 1.3))
+    furniture("jars", 20, 12, jars)
+
+    def chest(cv, r):
+        cv.rect(0, 3, cv.w, cv.h - 3, wood.base)
+        cv.rect(0, 0, cv.w, 4, wood.l1)
+        cv.rect(cv.w // 2 - 1, 4, 3, 3, (220, 180, 80))
+    furniture("chest", 16, 11, chest)
+
+    def dice(cv, r):
+        cv.ellipse(0, 0, cv.w - 1, cv.h - 1, (60, 110, 70))
+        cv.ellipse(2, 2, cv.w - 3, cv.h - 3, (80, 140, 90))
+        cv.rect(cv.w // 2 - 4, cv.h // 2 - 2, 3, 3, (240, 236, 220))
+        cv.rect(cv.w // 2 + 2, cv.h // 2 - 1, 3, 3, (240, 236, 220))
+        for x in (3, cv.w - 6):
+            cv.rect(x, cv.h // 2 - 1, 3, 2, (220, 180, 80))
+    furniture("dice", 28, 14, dice)
+
+    def crates(cv, r):
+        cv.rect(0, 6, 12, 10, wood.l1, dark)
+        cv.rect(10, 9, 12, 7, wood.base, dark)
+        cv.rect(3, 0, 10, 7, wood.l1, dark)
+    furniture("crates", 22, 16, crates)
+
+    def lantern(cv, r):
+        lantern_at(cv, st, 1, 2)
+    furniture("lantern", 5, 8, lantern)
+    return pieces
+
+
 # ------------------------------------------------------------------------------------------------ sheet
 
 class Packer:
@@ -1976,6 +2222,8 @@ def paint_culture(st, structures):
     pk.add("bridge", paint_bridge(st))
     for k, cv in paint_props(st).items():
         pk.add("prop_" + k, cv)
+    for k, cv in paint_interior(st).items():
+        pk.add(k, cv)
     return pk
 
 
@@ -1998,6 +2246,9 @@ def main():
         st = Style(data, culture)
         pk = paint_culture(st, structures)
         n, size = pk.save(out / f"{key}.png", out / f"{key}.json")
+        keep = out / f"{key}.png.import"
+        if not keep.exists():
+            keep.write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
         print(f"{key}: {n} pieces, sheet {size[0]}x{size[1]}")
 
 

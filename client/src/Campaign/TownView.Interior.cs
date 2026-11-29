@@ -1,0 +1,429 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// Inside a venue: a room in the culture's materials (floor, back wall with windows and a hanging scroll) furnished
+/// for what goes on there (the tavern's counter, tables and hearth, the smithy's forge and anvil, the temple's altar
+/// ...), its keeper at their post and a few townsfolk about. The hero walks in at the door; speaking to the keeper
+/// opens the venue's doings, and walking back out of the door returns to the street.
+/// </summary>
+public partial class TownView
+{
+    private const int RoomCols = 20;
+    private const int RoomRows = 9;
+    private const int RoomWall = 40;
+    private Placed? _inside;
+    private Vector2 _streetHero;
+    private readonly List<Furnishing> _furniture = new();
+    private readonly List<Vector2> _patrons = new();
+    private Vector2 _keeper;
+    private bool _nearKeeper;
+
+    private bool Inside => _inside is not null;
+
+    private static float RoomWidth => RoomCols * Tile;
+
+    private static float RoomHeight => RoomWall + RoomRows * Tile;
+
+    private void EnterInterior(Placed venue)
+    {
+        _inside = venue;
+        _streetHero = _hero;
+        _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
+        _faceLeft = false;
+        Furnish(venue.Venue ?? "tavern");
+        _camera = new Vector2(RoomWidth, RoomHeight + 2) / 2f - new Vector2(Width, Height) / 2f;
+        GameAudio.Play("creak1", -12f, 150);
+        _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 거리로 · Esc 나가기");
+    }
+
+    private void LeaveInterior()
+    {
+        if (_inside is { Door: { } door })
+        {
+            _hero = TileCentre(door);
+        }
+        else
+        {
+            _hero = _streetHero;
+        }
+
+        _inside = null;
+        _camera = _hero - new Vector2(Width, Height) / 2f;
+        ClampCamera();
+        _footer!.Text = WalkHint();
+        GameAudio.Play("creak1", -14f, 120);
+    }
+
+    /// <summary>Lays out the room for the venue: its furniture, where its keeper stands and where townsfolk sit.</summary>
+    private void Furnish(string venue)
+    {
+        _furniture.Clear();
+        _patrons.Clear();
+        void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
+        void Sit(float x, float y) => _patrons.Add(new Vector2(x, RoomWall + y));
+        float mid = RoomWidth / 2f;
+        switch (venue)
+        {
+            case "tavern":
+                Put("shelf", 40, 10);
+                Put("counter", 40, 40);
+                _keeper = new Vector2(46, RoomWall + 26);
+                Put("hearth", RoomWidth - 40, 12);
+                Put("jars", 80, 14);
+                foreach ((float x, float y) in new[] { (130f, 66f), (200f, 66f), (250f, 104f), (150f, 116f) })
+                {
+                    Put("table", x, y);
+                    Put("stool", x - 16, y + 2, solid: false);
+                    Put("stool", x + 16, y + 2, solid: false);
+                    Sit(x - 16, y + 3);
+                }
+
+                Put("lantern", 110, 4, solid: false);
+                Put("lantern", 230, 4, solid: false);
+                break;
+            case "market":
+                Put("counter", 64, 40);
+                Put("counter", RoomWidth - 64, 40);
+                _keeper = new Vector2(64, RoomWall + 26);
+                Put("shelf", 30, 10);
+                Put("shelf", RoomWidth - 30, 10);
+                Put("crates", 120, 100);
+                Put("jars", 200, 96);
+                Put("crates", 260, 110);
+                Sit(150, 80);
+                Sit(220, 70);
+                Sit(110, 120);
+                break;
+            case "smithy":
+                Put("forge", mid, 22);
+                Put("anvil", mid, 60);
+                _keeper = new Vector2(mid - 18, RoomWall + 60);
+                Put("rack", 40, 30);
+                Put("rack", RoomWidth - 40, 30);
+                Put("crates", 60, 110);
+                Put("chest", RoomWidth - 60, 104);
+                Sit(240, 80);
+                break;
+            case "temple":
+                Put("idol", mid, 26);
+                Put("altar", mid, 46);
+                _keeper = new Vector2(mid + 26, RoomWall + 50);
+                Put("banner", 50, 4, solid: false);
+                Put("banner", RoomWidth - 50, 4, solid: false);
+                Put("lantern", mid - 50, 6, solid: false);
+                Put("lantern", mid + 50, 6, solid: false);
+                Sit(mid - 30, 92);
+                Sit(mid + 10, 100);
+                Sit(mid + 44, 92);
+                break;
+            case "school":
+                Put("scrolls", 36, 14);
+                Put("scrolls", RoomWidth - 36, 14);
+                Put("desk", mid, 40);
+                _keeper = new Vector2(mid, RoomWall + 28);
+                for (int row = 0; row < 2; row++)
+                {
+                    for (int col = 0; col < 4; col++)
+                    {
+                        float x = 70 + col * 60;
+                        float y = 80 + row * 34;
+                        Put("desk", x, y);
+                        Sit(x, y + 6);
+                    }
+                }
+
+                break;
+            case "yard":
+                Put("rack", 34, 30);
+                Put("rack", 64, 30);
+                _keeper = new Vector2(mid, RoomWall + 40);
+                foreach (float x in new[] { 110f, 170f, 230f, 270f })
+                {
+                    Put("dummy", x, 84);
+                }
+
+                Sit(130, 96);
+                Sit(200, 110);
+                break;
+            case "office":
+                Put("maptable", mid, 50);
+                Put("desk", mid, 24);
+                _keeper = new Vector2(mid, RoomWall + 14);
+                Put("banner", mid - 40, 2, solid: false);
+                Put("banner", mid + 40, 2, solid: false);
+                Put("chest", 40, 30);
+                Put("scrolls", RoomWidth - 40, 14);
+                Sit(mid - 40, 70);
+                Sit(mid + 40, 76);
+                break;
+            case "barracks":
+                foreach (float x in new[] { 40f, 90f, 230f, 280f })
+                {
+                    Put("bed", x, 24);
+                }
+
+                Put("rack", mid, 30);
+                Put("chest", mid - 40, 30);
+                Put("banner", mid + 34, 2, solid: false);
+                _keeper = new Vector2(mid, RoomWall + 56);
+                Put("table", 90, 100);
+                Sit(74, 102);
+                Sit(250, 90);
+                break;
+            case "harbour":
+                Put("counter", 60, 40);
+                _keeper = new Vector2(60, RoomWall + 26);
+                Put("maptable", RoomWidth - 70, 50);
+                Put("crates", 140, 100);
+                Put("crates", 200, 112);
+                Put("jars", 250, 100);
+                Put("shelf", 30, 10);
+                Sit(220, 70);
+                Sit(110, 110);
+                break;
+            default:
+                // The back alley's den: dice on the tables, a lamp low over them, jars of rough drink.
+                Put("dice", 110, 64);
+                Put("dice", 220, 64);
+                Put("jars", 40, 14);
+                Put("crates", RoomWidth - 40, 20);
+                Put("lantern", 110, 30, solid: false);
+                Put("lantern", 220, 30, solid: false);
+                _keeper = new Vector2(mid, RoomWall + 40);
+                Sit(90, 72);
+                Sit(130, 72);
+                Sit(200, 74);
+                Sit(240, 70);
+                break;
+        }
+
+        _furniture.Sort((a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+    }
+
+    private void MoveInside(float delta)
+    {
+        Vector2 move = HeldDirection();
+        _moving = move != Vector2.Zero;
+        if (_moving)
+        {
+            move = move.Normalized() * HeroSpeed * delta;
+            if (move.X != 0)
+            {
+                _faceLeft = move.X < 0;
+            }
+
+            Vector2 next = _hero + new Vector2(move.X, 0);
+            if (!RoomBlocked(next))
+            {
+                _hero = next;
+            }
+
+            next = _hero + new Vector2(0, move.Y);
+            if (!RoomBlocked(next))
+            {
+                _hero = next;
+            }
+
+            _walked += move.Length();
+        }
+
+        // Out of the door at the bottom of the room, back into the street.
+        if (_hero.Y > RoomHeight - 2 && Math.Abs(_hero.X - RoomWidth / 2f) < Tile)
+        {
+            LeaveInterior();
+            return;
+        }
+
+        _nearKeeper = _hero.DistanceTo(_keeper) < 26f;
+        _prompt!.Visible = _nearKeeper && !InnOpen;
+        if (_nearKeeper)
+        {
+            string venue = _inside!.Venue ?? "tavern";
+            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니·방·일·노름)") : Loc.F("E 주인에게 · {0}", LifeText.Venue(venue));
+            _prompt.Size = new Vector2(200, 12);
+            Vector2 at = ToView(_keeper);
+            _prompt.Position = new Vector2(Mathf.Clamp(at.X - 100, 0, Width - 200), Mathf.Clamp(at.Y - SpriteSize - 14, 14, Height - 28));
+        }
+    }
+
+    private bool RoomBlocked(Vector2 feet)
+    {
+        bool doorway = Math.Abs(feet.X - RoomWidth / 2f) < Tile;
+        if (feet.X < 8 || feet.X > RoomWidth - 8 || feet.Y < RoomWall + 6 || (feet.Y > RoomHeight - 3 && !doorway))
+        {
+            return true;
+        }
+
+        if (feet.DistanceTo(_keeper) < 6f)
+        {
+            return true;
+        }
+
+        foreach (Furnishing thing in _furniture)
+        {
+            if (thing.Solid && _sheets?.Piece(thing.Piece) is { } sprite)
+            {
+                var foot = new Rect2(thing.Feet.X - sprite.Width / 2f + 1, thing.Feet.Y - Math.Min(10, sprite.Height * 0.5f), sprite.Width - 2, Math.Min(10, sprite.Height * 0.5f));
+                if (foot.HasPoint(feet))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void TalkToKeeper()
+    {
+        if (!_nearKeeper || _inside?.Venue is not { } venue)
+        {
+            return;
+        }
+
+        if (venue == "tavern")
+        {
+            OpenInn();
+            return;
+        }
+
+        GameAudio.Play("select_001", -12f, 150);
+        VenueEntered?.Invoke(venue);
+    }
+
+    private void PaintInterior(Node2D canvas)
+    {
+        if (_sheets is null || _run is null)
+        {
+            return;
+        }
+
+        canvas.DrawRect(new Rect2(-400, -300, RoomWidth + 800, RoomHeight + 600), new Color("#120e14"));
+        TownSprite? floor0 = _sheets.Piece("in_floor0");
+        TownSprite? floor1 = _sheets.Piece("in_floor1");
+        for (int y = 0; y < RoomRows; y++)
+        {
+            for (int x = 0; x < RoomCols; x++)
+            {
+                TownSprite? f = (x * 7 + y * 3) % 5 == 0 ? floor1 : floor0;
+                if (f is not null)
+                {
+                    canvas.DrawTextureRectRegion(f.Sheet, new Rect2(x * Tile, RoomWall + y * Tile, Tile, Tile), f.Source);
+                }
+            }
+        }
+
+        // A rug or a worn path from the door to the middle of the room.
+        canvas.DrawRect(new Rect2(RoomWidth / 2f - 12, RoomHeight - 34, 24, 34), new Color(0.6f, 0.2f, 0.2f, 0.25f));
+        for (int x = 0; x < RoomCols; x++)
+        {
+            string piece = x % 6 == 2 ? "in_window" : x == RoomCols / 2 ? "in_scroll" : x % 6 == 5 ? "in_post" : "in_wall";
+            if (_sheets.Piece(piece) is { } wall)
+            {
+                canvas.DrawTextureRectRegion(wall.Sheet, new Rect2(x * Tile, 0, Tile, RoomWall), wall.Source);
+            }
+        }
+
+        // Daylight falling through the windows onto the floor.
+        float hour = Hour;
+        if (!Daylight.IsNight(hour))
+        {
+            for (int x = 2; x < RoomCols; x += 6)
+            {
+                var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
+                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f));
+            }
+        }
+
+        var order = new List<(float Y, Action Draw)>();
+        foreach (Furnishing thing in _furniture)
+        {
+            if (_sheets.Piece(thing.Piece) is not { } sprite)
+            {
+                continue;
+            }
+
+            Furnishing t = thing;
+            order.Add((t.Feet.Y, () =>
+            {
+                var at = new Vector2(Mathf.Round(t.Feet.X - sprite.Width / 2f), Mathf.Round(t.Feet.Y - sprite.Height));
+                if (t.Solid)
+                {
+                    canvas.DrawRect(new Rect2(at.X + 2, t.Feet.Y - 2, sprite.Width - 4, 3), Shadow);
+                }
+
+                canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(at, sprite.Source.Size), sprite.Source);
+            }));
+        }
+
+        ContentId culture = _run.World.RegionData(_region).Culture;
+        int folk = _sprites?.FolkLooks.Count ?? 0;
+        int keeperLook = folk > 0 ? (int)(TownGround.Hash(_region, _inside!.Lot?.Id ?? 0, 7) % (uint)folk) : -1;
+        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X, 0, moving: false, look: keeperLook)));
+        for (int i = 0; i < _patrons.Count; i++)
+        {
+            Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));
+            int look = folk > 0 ? (int)(TownGround.Hash(i, _region, 11) % (uint)folk) : -1;
+            bool left = i % 2 == 1;
+            order.Add((seat.Y, () => DrawPerson(canvas, culture, seat, left, 0, moving: false, look: look)));
+        }
+
+        Character? hero = _run.Hero;
+        if (hero is not null)
+        {
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true)));
+        }
+
+        order.Sort((a, b) => a.Y.CompareTo(b.Y));
+        foreach ((float _, Action draw) in order)
+        {
+            draw();
+        }
+
+        // The front wall, cut away, with the doorway open in the middle.
+        var band = new Color("#2a2028");
+        canvas.DrawRect(new Rect2(0, RoomHeight - 2, RoomWidth / 2f - Tile, 6), band);
+        canvas.DrawRect(new Rect2(RoomWidth / 2f + Tile, RoomHeight - 2, RoomWidth / 2f - Tile, 6), band);
+        canvas.DrawRect(new Rect2(-4, 0, 4, RoomHeight + 4), band);
+        canvas.DrawRect(new Rect2(RoomWidth, 0, 4, RoomHeight + 4), band);
+        if (_nearKeeper)
+        {
+            float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
+            canvas.DrawArc(_keeper - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
+        }
+
+        string title = _inside?.Name ?? string.Empty;
+        canvas.DrawString(PixelFont.Small, new Vector2(4, -4), title, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.GoldHi);
+    }
+
+    private void PaintInteriorGlow(Node2D canvas)
+    {
+        _glowTexture ??= MakeGlow();
+        float hour = Hour;
+        float strength = Daylight.IsNight(hour) ? 1f : 0.45f;
+        foreach (Furnishing thing in _furniture)
+        {
+            if (_sheets?.Piece(thing.Piece) is not { } sprite)
+            {
+                continue;
+            }
+
+            var at = new Vector2(thing.Feet.X - sprite.Width / 2f, thing.Feet.Y - sprite.Height);
+            foreach (Vector3 light in sprite.Lights)
+            {
+                Vector2 p = at + new Vector2(light.X, light.Y);
+                float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
+                canvas.DrawTextureRect(_glowTexture, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.35f * strength));
+            }
+        }
+    }
+
+    /// <summary>A piece of furniture standing in a room, by where its feet are.</summary>
+    private readonly record struct Furnishing(string Piece, Vector2 Feet, bool Solid);
+}
