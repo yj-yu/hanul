@@ -104,7 +104,16 @@ class Relief:
         h, w = self.shape
         land = p.land
         names = [r["terrain"] for r in p.regions]
-        idx = np.where(p.ids < 0, len(names), p.ids)
+        # the terrain look of a texel is read a little way off, through fractal noise, so the boundary between a
+        # desert region and a forest region frays into tongues and islands instead of tracing a round cell
+        n = p.shaper.noise
+        X, Y = p.X.astype(np.float32), p.Y.astype(np.float32)
+        jx = (n.fbm(X + 500, Y, 45, 5, 0.6) * 55 * self.k).astype(np.int32)
+        jy = (n.fbm(X, Y - 500, 45, 5, 0.6) * 55 * self.k).astype(np.int32)
+        yy0, xx0 = np.indices(self.shape)
+        look = p.ids[np.clip(yy0 + jy, 0, h - 1), np.clip(xx0 + jx, 0, w - 1)]
+        look = np.where((look < 0) | ~land, p.ids, look)
+        idx = np.where(look < 0, len(names), look)
 
         # how far a texel lies from its town, against the land's reach there: near a town the region's own terrain
         # rules, out in the open country the climate's biome takes over
@@ -136,8 +145,6 @@ class Relief:
         inland = smoothstep(0.5, 0.92, landfrac)
 
         # mountain belts: long ridged chains where old plates met, crossing the open country (never a town)
-        n = p.shaper.noise
-        X, Y = p.X.astype(np.float32), p.Y.astype(np.float32)
         belt = n.fbm(X * 0.8 + 900, Y * 1.2 - 300, 230, 3, 0.5, ridged=True)
         belt = smoothstep(0.55, 0.92, belt) * wild * inland
         mountain = np.maximum(mountain, box_blur(belt, self.u(3)) * 1.1)
