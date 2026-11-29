@@ -44,6 +44,7 @@ public partial class BattleScene : Node2D
     private string _terrain = "plain";
     private BattleWeather _weather = BattleWeather.Clear;
     private bool _siege;
+    private int _siegeDays;
     private readonly BattleWalls _walls = new();
     private BattleWeatherFx? _sky;
     private double _nextLightning = 9;
@@ -160,6 +161,12 @@ public partial class BattleScene : Node2D
             {
                 // A local skirmish at a town wall: the left side storms it, the right side holds it.
                 _siege = true;
+            }
+            else if (arg.StartsWith("--siege-days=", StringComparison.Ordinal))
+            {
+                // A local assault after this many days of siege works: ladders, then a ram, then towers.
+                _siege = true;
+                _siegeDays = int.Parse(arg["--siege-days=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
@@ -1078,7 +1085,7 @@ public partial class BattleScene : Node2D
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
         BattleSetup setup = _siege
-            ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather)
+            ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
             : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }

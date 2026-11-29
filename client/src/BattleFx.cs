@@ -87,6 +87,7 @@ public sealed class BattleFx
     private int[] _gDuelWith = Array.Empty<int>();
     private int[] _gDuelsWon = Array.Empty<int>();
     private int _gateHp;
+    private SiegeEngineState[] _engineStates = Array.Empty<SiegeEngineState>();
     private int _fires;
     private float _shake;
 
@@ -396,6 +397,7 @@ public sealed class BattleFx
         }
 
         ShoutGate(world);
+        ShoutEngines(world);
         int fires = world.Fires.Burning.Count;
         if (fires > 0 && _fires == 0)
         {
@@ -567,6 +569,52 @@ public sealed class BattleFx
         }
 
         _gateHp = world.GateHp;
+    }
+
+    /// <summary>A ram or tower reaching the wall, and any engine going down, get their shout; struck engines smoke.</summary>
+    private void ShoutEngines(BattleWorld world)
+    {
+        IReadOnlyList<SiegeEngine> engines = world.Engines;
+        if (_engineStates.Length != engines.Count)
+        {
+            _engineStates = new SiegeEngineState[engines.Count];
+            for (int i = 0; i < engines.Count; i++)
+            {
+                _engineStates[i] = engines[i].State;
+            }
+        }
+
+        for (int i = 0; i < engines.Count; i++)
+        {
+            SiegeEngine engine = engines[i];
+            Vector2 at = Pixels(engine.Position);
+            SiegeEngineState was = _engineStates[i];
+            if (engine.State == SiegeEngineState.Docked && was == SiegeEngineState.Moving)
+            {
+                string text = engine.Kind == SiegeEngineKind.Ram ? Loc.T("충차 도착!") : Loc.T("공성탑 접안!");
+                _callouts.Add(new Callout { P = at + new Vector2(0, -70), Text = text, Life = CalloutSeconds * 2f, C = DuelColor });
+                Kick(2f);
+                Burst(at, 10, blood: false);
+            }
+            else if (engine.State == SiegeEngineState.Destroyed && was != SiegeEngineState.Destroyed)
+            {
+                string text = engine.Kind switch
+                {
+                    SiegeEngineKind.Ram => Loc.T("충차 파괴!"),
+                    SiegeEngineKind.Tower => Loc.T("공성탑 파괴!"),
+                    _ => Loc.T("사다리 넘어뜨림!"),
+                };
+                _callouts.Add(new Callout { P = at + new Vector2(0, -50), Text = text, Life = CalloutSeconds * 1.6f, C = RearColor });
+                Kick(engine.Kind == SiegeEngineKind.Ladder ? 0.8f : 3f);
+                Burst(at, engine.Kind == SiegeEngineKind.Ladder ? 6 : 22, blood: false);
+            }
+            else if (engine.Stands && engine.Hp * 2 < SiegeRules.MaxHp(engine.Kind) && engine.Kind != SiegeEngineKind.Ladder && world.Tick % 6 == i % 6)
+            {
+                Puff(at + new Vector2(Jitter() * 10f, -20f), 1);
+            }
+
+            _engineStates[i] = engine.State;
+        }
     }
 
     private void Burst(Vector2 at, int count, bool blood)

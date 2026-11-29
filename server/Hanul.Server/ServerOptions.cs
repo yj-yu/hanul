@@ -54,6 +54,12 @@ public sealed class ServerOptions
     /// <summary>Fight an assault on a walled town (--siege): the left side besieges, the right side holds the wall.</summary>
     public bool Siege { get; private set; }
 
+    /// <summary>Days the besiegers had to build engines before the assault (--siege-days N, implies --siege): ladders, then a ram, then towers.</summary>
+    public int SiegeDays { get; private set; }
+
+    /// <summary>Exact engines for a headless assault (--siege-kit rams,towers,ladders); overrides --siege-days there.</summary>
+    public SiegeKit? SiegeKit { get; private set; }
+
     /// <summary>Ticks between a client's command arriving and it executing (lockstep input delay).</summary>
     public int InputDelayTicks { get; private set; } = 2;
 
@@ -118,6 +124,15 @@ public sealed class ServerOptions
                     break;
                 case "--siege":
                     options.Siege = true;
+                    break;
+                case "--siege-kit":
+                    options.Siege = true;
+                    int[] kit = Array.ConvertAll(Next(args, ref i, arg).Split(','), part => int.Parse(part, CultureInfo.InvariantCulture));
+                    options.SiegeKit = new SiegeKit(kit[0], kit[1], kit[2]);
+                    break;
+                case "--siege-days":
+                    options.Siege = true;
+                    options.SiegeDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
                 case "--weather":
                     options.Weather = Enum.Parse<BattleWeather>(Next(args, ref i, arg), ignoreCase: true);
