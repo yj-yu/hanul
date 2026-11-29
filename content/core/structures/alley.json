@@ -1,0 +1,14 @@
+{
+  "id": "core:structure/alley",
+  "names": {
+    "ko": "뒷골목 노름방",
+    "en": "Back-alley den"
+  },
+  "shape": "den",
+  "district": "market",
+  "width": 3,
+  "depth": 2,
+  "venue": "alley",
+  "unique": true,
+  "cost": 60
+}

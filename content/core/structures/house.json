@@ -1,0 +1,17 @@
+{
+  "id": "core:structure/house",
+  "names": {
+    "ko": "살림집",
+    "en": "House"
+  },
+  "description": {
+    "ko": "보통 백성이 사는 집.",
+    "en": "Where ordinary people live."
+  },
+  "shape": "house",
+  "district": "residential",
+  "width": 3,
+  "depth": 2,
+  "cost": 35,
+  "weight": 9
+}

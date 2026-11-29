@@ -1,0 +1,18 @@
+{
+  "id": "core:structure/landmark",
+  "names": {
+    "ko": "신물",
+    "en": "Wonder"
+  },
+  "description": {
+    "ko": "이 고을이 세운 신물이 선다.",
+    "en": "Where the wonder of this town stands."
+  },
+  "shape": "landmark",
+  "district": "civic",
+  "width": 6,
+  "depth": 5,
+  "unique": true,
+  "wonder": true,
+  "cost": 0
+}

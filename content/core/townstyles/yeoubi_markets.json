@@ -1,0 +1,22 @@
+{
+  "id": "core:townstyle/yeoubi_markets",
+  "culture": "core:culture/yeoubi_markets",
+  "layout": "canal",
+  "wall": "plaster",
+  "roof": "curved_tile",
+  "dwelling": "house",
+  "street": "cobble",
+  "landmark": "theatre",
+  "colors": {
+    "wall": "#d8c4a0",
+    "roof": "#b8402e",
+    "trim": "#3a2a3a",
+    "accent": "#f0c050"
+  },
+  "trees": [
+    "willow",
+    "cherry",
+    "maple"
+  ],
+  "canals": true
+}

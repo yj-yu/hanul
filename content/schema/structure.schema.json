@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul town structure",
+  "description": "Something that stands on a town's plan: a house, a shop, a hall, a temple, a well or a tree. Its footprint is in tiles with the door on the south side; the plan turns it to face any road. A structure may stand for realm buildings, city workshops or a venue of the town screen.",
+  "type": "object",
+  "required": ["id", "names", "shape", "district", "width", "depth"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "shape": {
+      "description": "How the painter draws it; each culture's style dresses the shape in its own walls and roofs.",
+      "enum": ["house", "townhouse", "mansion", "shop", "stall", "tavern", "market", "hall", "palace", "temple", "shrine", "school", "library",
+               "workshop", "warehouse", "granary", "barracks", "yard", "stable", "tower", "pavilion", "landmark", "lookout", "dock",
+               "den", "well", "tree", "garden", "pond", "statue", "field"]
+    },
+    "district": { "enum": ["residential", "market", "civic", "military", "sacred", "craft", "harbour", "farm", "green", "noble"] },
+    "width": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "depth": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "venue": { "enum": ["tavern", "market", "smithy", "temple", "school", "yard", "office", "harbour", "alley", "barracks"] },
+    "buildings": {
+      "description": "Realm buildings this structure stands for: a region that has raised one of them shows this structure in its town.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$" }
+    },
+    "workshops": {
+      "description": "City workshops this structure stands for (the city economy's core:workshop ids).",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:workshop/[a-z][a-z0-9_-]*$" }
+    },
+    "wonder": { "description": "Stands for any wonder the region raises (drawn as the culture's landmark).", "type": "boolean" },
+    "seat": { "description": "Only in a court's seat, where it takes the place of the other structure with the same venue.", "type": "boolean" },
+    "unique": { "description": "At most one in a town.", "type": "boolean" },
+    "decor": { "description": "Needs no door on a road (wells, trees, gardens, fields).", "type": "boolean" },
+    "outside": { "description": "Belongs outside the walls (fields, pastures).", "type": "boolean" },
+    "port": { "description": "Only in a town on the sea, by the water.", "type": "boolean" },
+    "cost": { "description": "Silver for the town's holder to raise one; zero means it cannot be raised by hand.", "type": "integer", "minimum": 0 },
+    "development": { "description": "Least development of the region before it can stand there.", "type": "integer", "minimum": 1, "maximum": 10 },
+    "weight": { "description": "How often the town fills its empty lots with this as it grows (0 never).", "type": "integer", "minimum": 0 },
+    "storeys": { "type": "integer", "minimum": 1, "maximum": 4 }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

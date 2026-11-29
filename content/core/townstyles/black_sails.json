@@ -1,0 +1,19 @@
+{
+  "id": "core:townstyle/black_sails",
+  "culture": "core:culture/black_sails",
+  "layout": "organic",
+  "wall": "wreck",
+  "roof": "sail",
+  "dwelling": "house",
+  "street": "plank",
+  "landmark": "mast",
+  "colors": {
+    "wall": "#5e4a38",
+    "roof": "#d8ccb0",
+    "trim": "#2a2228",
+    "accent": "#c0302a"
+  },
+  "trees": [
+    "palm"
+  ]
+}

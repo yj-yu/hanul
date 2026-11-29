@@ -1,0 +1,32 @@
+{
+  "id": "core:structure/field",
+  "names": {
+    "ko": "밭",
+    "en": "Field"
+  },
+  "description": {
+    "ko": "성 밖의 밭과 목초지.",
+    "en": "Fields and pastures outside the walls."
+  },
+  "shape": "field",
+  "district": "farm",
+  "width": 4,
+  "depth": 3,
+  "decor": true,
+  "outside": true,
+  "cost": 10,
+  "buildings": [
+    "core:building/irrigation",
+    "core:building/hill_village"
+  ],
+  "workshops": [
+    "core:workshop/paddy",
+    "core:workshop/barley_field",
+    "core:workshop/hemp_field",
+    "core:workshop/cotton_field",
+    "core:workshop/mulberry",
+    "core:workshop/tea_garden",
+    "core:workshop/pasture",
+    "core:workshop/woodlot"
+  ]
+}

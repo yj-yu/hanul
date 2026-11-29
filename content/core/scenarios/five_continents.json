@@ -5,12 +5,21 @@
     "en": "The Age of the Great Sea: Five Continents"
   },
   "description": {
-    "ko": "한울 대륙의 일곱 세력과 바다 너머 열세 세력. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
-    "en": "The seven realms of Hanul and thirteen beyond the sea. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."
+    "ko": "한울 대륙의 일곱 세력과 바다 너머 열세 세력, 그리고 그 땅 곳곳의 영주령들. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
+    "en": "The seven realms of Hanul, thirteen beyond the sea, and the lesser lordships scattered through their lands. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."
   },
   "frontierArmies": 1,
   "levy": 50,
   "calendar": "core:calendar/hanul",
   "season": "spring",
-  "wars": "neighbours"
+  "wars": "neighbours",
+  "minorLords": {
+    "perCulture": 2,
+    "regionsPerLord": 5,
+    "holds": 2,
+    "names": {
+      "ko": "{0} 영주령",
+      "en": "Lordship of {0}"
+    }
+  }
 }

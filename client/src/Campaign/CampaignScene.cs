@@ -46,6 +46,9 @@ public partial class CampaignScene : Node2D
     private static readonly Color LabelHalo = new("#efe6d0");
 
     private readonly Dictionary<int, Color> _factionColor = new();
+
+    /// <summary>Minor lords' seats, drawn like capitals.</summary>
+    private readonly HashSet<int> _seats = new();
     private readonly Dictionary<int, Vector2> _armyPixels = new();
     private readonly Dictionary<int, int> _stackAt = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
@@ -109,6 +112,10 @@ public partial class CampaignScene : Node2D
     private ExplorePanel? _explorePanel;
     private int _arrivalSeen = -1;
     private bool _enterTown;
+    private int _walkRegion = -1;
+    private bool _walkSquare;
+    private string? _walkInside;
+    private bool _townBuild;
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
@@ -290,6 +297,19 @@ public partial class CampaignScene : Node2D
             {
                 ParseActFlag(arg);
             }
+            else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
+                string[] parts = arg["--walk=".Length..].Split(':');
+                _walkRegion = int.Parse(parts[0], CultureInfo.InvariantCulture);
+                _walkSquare = parts.Length > 1 && parts[1] == "square";
+                _walkInside = parts.Length > 1 && parts[1] != "square" ? parts[1] : null;
+                _enterTown = true;
+            }
+            else if (arg == "--town-build")
+            {
+                _townBuild = true;
+            }
             else if (arg == "--hero-screen")
             {
                 // Screenshot tooling: open the hero's screen after the fast-forward, as at the start of a month.
@@ -436,9 +456,24 @@ public partial class CampaignScene : Node2D
         }
 
         _pausedSpeed = _run.Speed > 0 ? _run.Speed : 8;
+        var lordsOfCulture = new Dictionary<ContentId, int>();
         for (int f = 0; f < World.Factions.Count; f++)
         {
-            _factionColor[f] = new Color(_content.GetCulture(World.Factions[f].Culture).Palette.Base);
+            Faction faction = World.Factions[f];
+            Color colour = new Color(_content.GetCulture(faction.Culture).Palette.Base);
+            if (faction.Minor)
+            {
+                // A minor lord wears its culture's colour turned a little round the wheel and lightened, so its
+                // land reads as kin to the big court around it but plainly its own.
+                int k = lordsOfCulture.GetValueOrDefault(faction.Culture);
+                lordsOfCulture[faction.Culture] = k + 1;
+                colour.ToHsv(out float h, out float sat, out float v);
+                float turn = (k % 2 == 0 ? 0.08f : -0.08f) * (1 + k / 2);
+                colour = Color.FromHsv(((h + turn) % 1f + 1f) % 1f, Math.Clamp(sat * 0.8f + 0.1f, 0f, 1f), Math.Clamp(v * 0.85f + 0.2f, 0f, 1f));
+                _seats.Add(faction.Seat);
+            }
+
+            _factionColor[f] = colour;
         }
 
         _art = CampaignMapArt.Find(World);
@@ -548,7 +583,12 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
         }
 
-        if (_enterTown && _run.HeroMode)
+        if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
+        {
+            _townView.Enter(_run, _sprites, _walkRegion);
+            _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+        }
+        else if (_enterTown && _run.HeroMode)
         {
             EnterTown();
             if (_openInn)
@@ -1867,7 +1907,8 @@ public partial class CampaignScene : Node2D
             {
                 continue;
             }
-            float radius = data.Capital ? 11 : 8;
+            bool seat = data.Capital || _seats.Contains(r);
+            float radius = seat ? 11 : 8;
             if (_art is null)
             {
                 Color owner = state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color c) ? c : Neutral;
@@ -1879,10 +1920,10 @@ public partial class CampaignScene : Node2D
             {
                 if (Daylight.IsNight(MapHour))
                 {
-                    DrawLamps(canvas, p, data.Capital, r);
+                    DrawLamps(canvas, p, seat, r);
                 }
 
-                DrawBanner(canvas, p, banner, data.Capital);
+                DrawBanner(canvas, p, banner, seat);
             }
 
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
@@ -1898,11 +1939,11 @@ public partial class CampaignScene : Node2D
 
             if (_art is null)
             {
-                string mark = data.Capital ? "★" : data.City.Walls.ToString(CultureInfo.InvariantCulture);
+                string mark = data.Capital ? "★" : _seats.Contains(r) ? "☆" : data.City.Walls.ToString(CultureInfo.InvariantCulture);
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (labels || (data.Capital && capitalLabels) || r == _hoverRegion || r == destination)
+            if (labels || (seat && capitalLabels) || r == _hoverRegion || r == destination)
             {
                 DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Local(), 80);
             }

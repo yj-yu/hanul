@@ -1,0 +1,19 @@
+{
+  "id": "core:structure/lighthouse",
+  "names": {
+    "ko": "등대",
+    "en": "Lighthouse"
+  },
+  "shape": "tower",
+  "district": "harbour",
+  "width": 2,
+  "depth": 2,
+  "port": true,
+  "unique": true,
+  "cost": 120,
+  "development": 4,
+  "storeys": 4,
+  "workshops": [
+    "core:workshop/lighthouse"
+  ]
+}

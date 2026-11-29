@@ -56,7 +56,10 @@ public sealed partial class NewGamePanel : Control
     public NewGamePanel(ContentDatabase content)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
-        _scenarios = content.Scenarios.Where(s => Demo.AllowsScenario(s.Id.ToString())).OrderBy(s => s.Id.ToString() == CampaignSetup.BorderWarScenario.ToString() ? 0 : 1).ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
+        // The biggest world comes first: the five continents, then the one continent, then the two-court border war.
+        _scenarios = content.Scenarios.Where(s => Demo.AllowsScenario(s.Id.ToString()))
+            .OrderBy(s => s.Id == CampaignSetup.DefaultScenario ? 0 : s.Id == CampaignSetup.WorldWarScenario ? 1 : s.Id == CampaignSetup.BorderWarScenario ? 3 : 2)
+            .ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
         _armies = content.Cultures.Where(c => content.UnitsOf(c.Id).Count > 0).OrderBy(c => c.Id.ToString(), StringComparer.Ordinal).ToList();
         _seed = (ulong)(Time.GetUnixTimeFromSystem() * 1000) % 100000UL;
         Size = new Vector2(640, 360);
@@ -240,14 +243,15 @@ public sealed partial class NewGamePanel : Control
         {
             Scenario scenario = CurrentScenario;
             List<FactionSetup> factions = FactionsOf(scenario);
-            Set(1, Loc.T("판"), scenario.Names.Local());
+            Set(1, Loc.T("판"), scenario.Names.Local() + " · " + Loc.F("{0}세력", factions.Count));
             if (_mode == GameStart.Kind.Hero)
             {
                 Set(2, Loc.T("출신"), _side == 0 ? Loc.T("아무 데서나 (가장 이름난 떠돌이)") : factions[_side - 1].Names.Local());
             }
             else
             {
-                Set(2, Loc.T("세력"), factions[Math.Clamp(_side, 0, factions.Count - 1)].Names.Local());
+                FactionSetup court = factions[Math.Clamp(_side, 0, factions.Count - 1)];
+                Set(2, Loc.T("세력"), court.Names.Local() + (court.Minor ? " · " + Loc.T("영주령") : string.Empty));
             }
 
             string board = scenario.Description?.Local() ?? string.Empty;
