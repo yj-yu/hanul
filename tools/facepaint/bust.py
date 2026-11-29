@@ -24,7 +24,7 @@ CX = 31.5  # the vertical axis; x mirrors to B - 1 - x
 # the jaw is drawn for the turn (see face_edges): a long clean line on the near side down to a chin that has moved
 # with the features, and a short steep curve on the far side.
 R = 13.5
-THETA = math.radians(14)
+THETA = math.radians(20)
 TURN_FULL, TURN_NONE = 48, 54
 
 
@@ -231,10 +231,10 @@ def face_edges(shape: tuple, y: int, female: bool = False) -> tuple[float, float
         t = (y - near_jaw) / (chin - near_jaw)
         left = -near_w + (near_w + c - chin_w) * t ** 1.45
     if y <= far_jaw:
-        right = hw
+        right = hw - 0.5
     else:
         t = (y - far_jaw) / (chin - far_jaw)
-        right = w - (w - c - chin_w) * t ** 1.5
+        right = (w - 0.5) - (w - 0.5 - c - chin_w) * t ** 1.5
     return left, right
 
 
@@ -438,8 +438,9 @@ def pair(rows: list[str], x0: int, y0: int) -> Canvas:
     centre = x0 + (w - 1) / 2 - CX
     near = at(centre, y0) - (w - 1) // 2
     g.put(near, y0, rows)
-    far_rows = [r[::-1][:-2] for r in rows]
-    fw = w - 2
+    trim = 3  # the far feature is foreshortened by the turn
+    far_rows = [r[::-1][:-trim] for r in rows]
+    fw = w - trim
     far = at(-centre, y0) - (fw - 1) // 2
     g.put(far, y0, far_rows)
     return g
@@ -454,8 +455,8 @@ def lashes() -> Canvas:
     g = Canvas()
     near = at(EYE_X + 3.5 - CX) - 3
     g.put(near - 3, EYE_Y - 1, ["l..", ".l."])
-    far_end = at(CX - EYE_X - 3.5) - 3 + 7
-    g.put(far_end, EYE_Y - 1, ["..l", ".l."])
+    far = at(CX - EYE_X - 3.5, EYE_Y) - 2  # as pair() places the far eye, five columns wide
+    g.put(far + 3, EYE_Y - 1, ["..l", ".l."])
     return g
 
 
@@ -773,7 +774,7 @@ def hair(style: str) -> tuple[Canvas, Canvas]:
         for y in range(2, 18, 3):
             front.set(32, y, "H")
     # the hair turns a little with the head: the fringe and parting slide towards the far side, the crown stays
-    front = lean(front, 1.6)
+    front = lean(front, 2.4)
     finish_hair(back, shine=False, rx=rx or 8)
     finish_hair(front, shine=rx > 0, rx=rx or 8)
     return back, front

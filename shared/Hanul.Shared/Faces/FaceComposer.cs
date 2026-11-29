@@ -136,6 +136,7 @@ public static class FaceComposer
     public const int AdultAge = 15;
 
     private static readonly string[] SkinFeatures = { "stone", "veins", "scales", "gills", "frost" };
+    private static readonly string[] FineGarbs = { "wrap", "layered", "robe", "sash", "drape", "mantle", "cloak" };
     private static readonly string[] ArmedPoses = { "hilt", "crossed", "spear", "hilt", "rest", "spear" };
     private static readonly string[] MalePoses = { "crossed", "hilt", "rest", "heart", "clasped", "spear", "scroll" };
     private static readonly string[] FemalePoses = { "clasped", "heart", "fan", "rest", "crossed", "scroll", "fan", "hilt" };
@@ -279,6 +280,33 @@ public static class FaceComposer
         }
 
         string garb = subject.Armoured ? style.Armour : subject.Plain ? style.Plain : style.Garb;
+        // Clothes vary from person to person: half wear their people's usual cut and the rest another fine cut, and
+        // the cloth is dyed lighter, darker or in the accent colour, so a court is not a row of uniforms.
+        int taste = looks.Hidden(LookGene.Trinket) + looks.Hidden(LookGene.Mark) * 7;
+        if (!child && !subject.Armoured && !subject.Plain && taste % 10 >= 5)
+        {
+            garb = FineGarbs[(taste / 10) % FineGarbs.Length];
+        }
+
+        Rgb[] palette = subject.Palette.Select(Rgb.Hex).ToArray();
+        if (!child && palette.Length >= 3)
+        {
+            switch ((taste / 3) % 5)
+            {
+                case 1:
+                    (palette[0], palette[2]) = (palette[2], palette[0]);
+                    break;
+                case 2:
+                    palette[0] = palette[0].Mix(White, 22);
+                    break;
+                case 3:
+                    palette[0] = palette[0].Mix(Black, 24);
+                    break;
+                case 4:
+                    (palette[0], palette[1]) = (palette[1].Mix(Black, 12), palette[0]);
+                    break;
+            }
+        }
         // The bearing is in the blood like the face: some stand with folded arms, some with a hand on the hilt.
         string[] poses = subject.Armoured ? ArmedPoses : subject.Male ? MalePoses : FemalePoses;
         string pose = poses[(looks.Hidden(LookGene.Face) + looks.Hidden(LookGene.Brows) * 3) % poses.Length];
@@ -304,7 +332,7 @@ public static class FaceComposer
             EyeColour = eye,
             OtherEye = other,
             SlitPupils = Shows("dragon_blood"),
-            Palette = subject.Palette.Select(Rgb.Hex).ToArray(),
+            Palette = palette,
             Vein = style.Vein is { } vein ? Rgb.Hex(vein) : null,
             Glow = Shows("radiant") || Shows("dragon_blood"),
             Adult = age >= AdultAge,
