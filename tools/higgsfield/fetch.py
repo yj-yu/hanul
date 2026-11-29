@@ -32,7 +32,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 KIND_DIRS = {
     "portrait": ("tools/higgsfield/library/portraits", "client/assets/portraits", "manifest.json"),
     "keyart": ("tools/higgsfield/library/keyart", "client/assets/keyart", "manifest.json"),
+    "story": ("tools/higgsfield/library/story", "client/assets/story", "manifest.json"),
 }
+
+
+def keep_import(png: pathlib.Path) -> None:
+    """The client reads assets with FileAccess, so every shipped PNG needs a "keep" .import beside it (CI checks)."""
+    marker = png.with_name(png.name + ".import")
+    if not marker.exists():
+        marker.write_text('[remap]\n\nimporter="keep"\n', encoding="utf-8")
 
 
 def load_batch(name: str) -> dict:
@@ -71,7 +79,7 @@ def process_keyart(root: pathlib.Path, src: pathlib.Path, name: str, spec: dict,
     print(f"{name}: native {width}x{height}, {spec['colours']} colours -> {out_dir}")
 
 
-PROCESSORS = {"portrait": process_portrait, "keyart": process_keyart}
+PROCESSORS = {"portrait": process_portrait, "keyart": process_keyart, "story": process_keyart}
 
 
 def update_manifest(root: pathlib.Path, kind: str, batch: dict, item: dict, job: dict, style: dict) -> None:
@@ -130,6 +138,8 @@ def main() -> None:
             update_manifest(root, kind, batch, item, job, style)
         if src.exists():
             PROCESSORS[kind](root, src, item["name"], style["process"], source_dir, out_dir)
+            for png in (root / out_dir).glob(f"{item['name']}_*.png"):
+                keep_import(png)
 
 
 if __name__ == "__main__":

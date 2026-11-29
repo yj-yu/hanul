@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/great_herd_crossing",
+  "names": {
+    "ko": "큰짐승 떼의 행진",
+    "en": "The Great Herd Crossing"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "continents": [
+      "core:continent/byeot"
+    ],
+    "terrains": [
+      "steppe",
+      "river"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "땅이 울린다. 세뿔짐승 떼가 길을 가로질러 끝없이 지나간다.",
+        "en": "The ground shakes; a herd of three-horns crosses the road without end."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "떼가 지나가길 기다린다",
+            "en": "Wait for the herd to pass"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 4
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "지평선 끝까지 이어진 떼를 보며 넋을 놓았다.",
+            "en": "You lose yourself watching the herd stretch to the horizon."
+          }
+        },
+        {
+          "names": {
+            "ko": "떼 사이로 뚫고 간다",
+            "en": "Weave through the herd"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "뿔바람 사냥꾼들이 휘파람으로 박수를 친다.",
+            "en": "Hornwind hunters whistle their applause."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 14
+            },
+            {
+              "kind": "silver",
+              "amount": -10,
+              "max": -2
+            }
+          ],
+          "failText": {
+            "ko": "짓밟힐 뻔했다. 짐이 흩어졌다.",
+            "en": "Nearly trampled; your pack scattered."
+          }
+        }
+      ]
+    }
+  ]
+}

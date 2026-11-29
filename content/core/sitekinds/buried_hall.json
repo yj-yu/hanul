@@ -1,0 +1,68 @@
+{
+  "id": "core:sitekind/buried_hall",
+  "names": {
+    "ko": "묻힌 전각",
+    "en": "Buried Hall"
+  },
+  "text": {
+    "ko": "흙과 풀 아래 기와 지붕 끝이 삐죽 나와 있다. 한 시대의 관청이 통째로 묻혔다.",
+    "en": "The tip of a tiled roof juts from the turf; a whole age's office of state lies buried."
+  },
+  "category": "ruin",
+  "terrains": [
+    "plain",
+    "river",
+    "forest",
+    "hills"
+  ],
+  "weight": 6,
+  "hidden": 35,
+  "rooms": 3,
+  "danger": 28,
+  "silverMin": 8,
+  "silverMax": 26,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 4,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "흙에 묻힌",
+      "en": "Earth-swallowed"
+    },
+    {
+      "ko": "잊힌",
+      "en": "Forgotten"
+    },
+    {
+      "ko": "기울어진",
+      "en": "Leaning"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무너진 계단이 아래로 이어진다. 돌 틈에서 찬 바람이 올라온다.",
+      "en": "A broken stair leads down. Cold air rises between the stones."
+    },
+    {
+      "ko": "벽마다 지워진 글자가 빼곡하다. 누군가 일부러 긁어낸 자국이다.",
+      "en": "Every wall is crowded with effaced writing, scraped away on purpose."
+    },
+    {
+      "ko": "천장이 반쯤 내려앉은 큰 방. 기둥 하나가 위태롭게 버티고 있다.",
+      "en": "A great hall with half its roof fallen in; one pillar holds on."
+    },
+    {
+      "ko": "옛사람의 화로가 아직 따뜻한 것 같다. 그럴 리가 없는데.",
+      "en": "The old hearth almost feels warm. It cannot be."
+    },
+    {
+      "ko": "바닥에 별자리가 새겨져 있다. 몇 개의 별은 이 하늘에 없는 별이다.",
+      "en": "Constellations are cut into the floor; some of the stars are not in this sky."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "core:sitekind/village_yeoubi",
+  "names": {
+    "ko": "여우비 등불 마을",
+    "en": "Yeoubi Lantern Village"
+  },
+  "text": {
+    "ko": "해가 났는데 비가 온다. 빗속에 등불이 줄지어 켜진다.",
+    "en": "The sun shines yet it rains, and lanterns light one by one in the shower."
+  },
+  "category": "village",
+  "people": "core:people/yeoubi",
+  "weight": 3,
+  "hidden": 65,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "reveal",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "여우비 사람들이 수수께끼 셋을 내고, 맞히자 웃으며 문을 연다.",
+    "en": "The Yeoubi set you three riddles and open the gate laughing when you answer."
+  },
+  "prefixes": [
+    {
+      "ko": "여우볕",
+      "en": "Sunshower"
+    },
+    {
+      "ko": "아홉 등불",
+      "en": "Nine-Lantern"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/lantern_stairs",
+  "names": {
+    "ko": "등불계단",
+    "en": "The Lantern Stairs"
+  },
+  "text": {
+    "ko": "산비탈 계단식 논마다 등불이 떠 있다. 물에 비친 등불까지 하늘이 두 개다.",
+    "en": "A lantern floats over every terraced paddy on the slope; with their reflections, there are two skies."
+  },
+  "region": "core:region/lanternterrace",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

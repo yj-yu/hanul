@@ -1,0 +1,40 @@
+{
+  "id": "core:sitekind/hidden_hold",
+  "names": {
+    "ko": "숨은 터전",
+    "en": "Hidden Hold"
+  },
+  "text": {
+    "ko": "겨레가 바깥 사람에게 보이지 않는 터전.",
+    "en": "A home a people keep hidden from outsiders."
+  },
+  "category": "village",
+  "weight": 0,
+  "hidden": 60,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -15
+    },
+    {
+      "kind": "fame",
+      "amount": 5
+    },
+    {
+      "kind": "reveal",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "경계하던 눈빛이 풀리고, 불가에 자리가 하나 났다.",
+    "en": "Wary eyes soften, and a place is made for you at the fire."
+  }
+}

@@ -131,6 +131,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         InitSea();
+        InitExploration(setup.Seed);
     }
 
     public ContentDatabase Content => _content;
@@ -595,6 +596,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteNemesisHash(hasher);
         WriteBackgroundHash(hasher);
         WriteDailyHash(hasher);
+        WriteExploreHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -687,6 +689,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveNemesis(writer);
         SaveBackgrounds(writer);
         SaveDaily(writer);
+        SaveExplore(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -790,6 +793,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadNemesis(reader);
         LoadBackgrounds(reader);
         LoadDaily(reader);
+        LoadExplore(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1032,6 +1036,21 @@ public sealed partial class CampaignWorld : SimWorld
             case HeroProposeCommand propose:
                 HeroPropose(propose);
                 break;
+            case ExploreSiteCommand explore:
+                ExploreSite(explore);
+                break;
+            case SearchRegionCommand search:
+                SearchRegion(search);
+                break;
+            case HireGuideCommand guide:
+                HireGuide(guide);
+                break;
+            case BuyChartCommand chart:
+                BuyChart(chart);
+                break;
+            case MarkMapCommand mark:
+                MarkMap(mark);
+                break;
             case TravelCommand travel:
                 Travel(travel);
                 break;
@@ -1124,6 +1143,7 @@ public sealed partial class CampaignWorld : SimWorld
         DetectEncounters();
         UpdateCaptures();
         TravellersStep();
+        ExplorationStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>

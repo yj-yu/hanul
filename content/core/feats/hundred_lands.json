@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/hundred_lands",
+  "names": {
+    "ko": "백 고을 나그네",
+    "en": "Wanderer of a Hundred Lands"
+  },
+  "text": {
+    "ko": "백 고을을 걸었다.",
+    "en": "Walked a hundred regions."
+  },
+  "kind": "regions",
+  "count": 100,
+  "fame": 20
+}

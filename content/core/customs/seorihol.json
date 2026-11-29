@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/seorihol",
+  "culture": "core:culture/seorihol",
+  "dishes": [
+    {
+      "ko": "훈제 연어와 호밀 죽",
+      "en": "Smoked salmon and rye porridge"
+    },
+    {
+      "ko": "꿀술 한 뿔잔",
+      "en": "A horn of mead"
+    },
+    {
+      "ko": "순록 고기 스튜",
+      "en": "Reindeer stew"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "긴 집의 불은 겨울 내내 꺼뜨리지 않는다.",
+      "en": "The longhouse fire is never let die all winter."
+    },
+    {
+      "ko": "사가 시인이 오면 그 밤은 모두 잠들지 않는다.",
+      "en": "When a saga-poet comes, no one sleeps that night."
+    },
+    {
+      "ko": "배를 띄우기 전 뱃머리에 소금을 뿌린다.",
+      "en": "Salt is thrown on the prow before a ship is launched."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"얼음이 그대를 놓아주기를.\"",
+      "en": "\"May the ice let you go.\""
+    }
+  ]
+}

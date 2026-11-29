@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/tomb_breaker",
+  "names": {
+    "ko": "옛것을 깨운 자",
+    "en": "Waker of the Old"
+  },
+  "text": {
+    "ko": "열다섯 번 탐색을 끝까지 마쳤다.",
+    "en": "Took fifteen delves to the heart."
+  },
+  "kind": "delves",
+  "count": 15,
+  "fame": 18
+}

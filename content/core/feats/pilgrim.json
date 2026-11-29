@@ -1,0 +1,15 @@
+{
+  "id": "core:feat/pilgrim",
+  "names": {
+    "ko": "순례자",
+    "en": "Pilgrim"
+  },
+  "text": {
+    "ko": "사당 여덟 곳을 찾았다.",
+    "en": "Found eight shrines."
+  },
+  "kind": "category",
+  "count": 8,
+  "fame": 8,
+  "category": "shrine"
+}

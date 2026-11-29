@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/misttower",
+  "culture": "core:culture/misttower",
+  "dishes": [
+    {
+      "ko": "안개 속에서 기른 차와 깨 경단",
+      "en": "Mist-grown tea and sesame dumplings"
+    },
+    {
+      "ko": "호수 물고기를 쪄 낸 맑은 찜",
+      "en": "Lake fish steamed clear"
+    },
+    {
+      "ko": "등불 축제의 둥근 달떡",
+      "en": "Round moon-cakes of the lantern feast"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "학자들은 서로 이름 대신 탑 번호로 부른다.",
+      "en": "Scholars call one another by tower numbers instead of names."
+    },
+    {
+      "ko": "안개가 짙은 날은 누구도 큰 소리를 내지 않는다.",
+      "en": "On thick-fog days no one raises their voice."
+    },
+    {
+      "ko": "문서를 빌리려면 시 한 수를 내야 한다.",
+      "en": "To borrow a scroll you must offer a poem."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"안개 너머가 맑기를.\"",
+      "en": "\"May it be clear beyond the mist.\""
+    }
+  ]
+}

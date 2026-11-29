@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/thousand_shrines",
+  "names": {
+    "ko": "카스미노 천 개 사당",
+    "en": "The Thousand Shrines of Kasumino"
+  },
+  "text": {
+    "ko": "산비탈을 따라 붉은 문 천 개가 줄지어 오른다. 가장 안쪽 사당에는 아무도 들어가지 못한다.",
+    "en": "A thousand vermilion gates climb the hillside. No one may enter the innermost shrine."
+  },
+  "region": "core:region/kasumino",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "하늘무녀 아마네가 아마나기의 별조각을 지킨다. 섬주들은 조각을 손에 넣으려 사당 아래에서 칼을 겨눈다.",
+    "en": "The sky-maiden Amane keeps Amanagi's shard; the isle-lords cross swords beneath the shrines to win it."
+  },
+  "fame": 15,
+  "shard": true
+}

@@ -1,0 +1,22 @@
+{
+  "batch": "prologue-2026-11-29",
+  "kind": "story",
+  "about": "Three panels behind the title prologue's three lines (nine stars, the shattered Heavenspire, year 24 of the age of strife).",
+  "items": [
+    {
+      "id": "core:story/prologue_1",
+      "name": "prologue_1",
+      "prompt": "Nine falling stars streak across a night sky over a vast dark continent; where they strike, glowing blue vein-lines of magic spread under the earth like roots of light."
+    },
+    {
+      "id": "core:story/prologue_2",
+      "name": "prologue_2",
+      "prompt": "A colossal ancient pillar of jade and gold that binds the sky shatters into seven glowing fragments under a black moon, the pieces flying across the world as tiny people look up in awe."
+    },
+    {
+      "id": "core:story/prologue_3",
+      "name": "prologue_3",
+      "prompt": "Twenty-four years later: seven rival rulers of different fantasy cultures stand on cliffs around a stormy valley, each holding a glowing fragment, banners of many colours, armies gathering below."
+    }
+  ]
+}

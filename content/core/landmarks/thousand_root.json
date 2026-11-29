@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/thousand_root",
+  "names": {
+    "ko": "긴뿌리골 천년 뿌리",
+    "en": "The Thousand-Year Root"
+  },
+  "text": {
+    "ko": "한 나무의 뿌리가 골짜기 전체를 덮었다. 솔바람 사람들은 이 나무를 할머니라 부른다.",
+    "en": "One tree's roots cover the whole valley; the Solbaram call the tree Grandmother."
+  },
+  "region": "core:region/deeprootglade",
+  "kind": "core:sitekind/wonder",
+  "fame": 10
+}

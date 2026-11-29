@@ -1,0 +1,1574 @@
+using System.Text.Json;
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The open country of the region the hero stands in, walked in pixels: the region's ground and growth, its town at
+/// the heart, roads running out to every neighbour with a milestone at the edge, rivers with bridges, the sea with a
+/// boat at the shore, and the places of the wide world the hero has found (ruins, shrines, caves, lairs, hidden
+/// villages, wonders, star shards). Walking up to a place opens its card (visit, delve room by room, carry the haul
+/// out); walking off along a road sets out for the neighbour and the next region's country is laid out on arrival.
+/// The map's clock keeps running underneath, so the day turns and the road takes its hours.
+/// </summary>
+public partial class FieldView : Control
+{
+    public const int Width = 492;
+    public const int Height = 234;
+    private const int FieldWidth = 960;
+    private const int FieldHeight = 600;
+    private const float HeroSpeed = 52f;
+    private const int SpriteSize = 24;
+    private const float Reach = 22f;
+    private const float RiverHalf = 11f;
+    private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
+    private static readonly Color RoadColor = new("#b99c6b");
+    private static readonly Color RoadEdge = new("#8c7250");
+    private static readonly Color PathColor = new("#a98f62");
+    private static readonly Color WaterColor = new("#3f7fae");
+    private static readonly Color WaterHi = new("#8cc4e6");
+    private static readonly Color Sand = new("#d8c494");
+
+    private readonly List<Exit> _exits = new();
+    private readonly List<FieldSite> _sites = new();
+    private readonly List<GroundArt.Decoration> _decor = new();
+    private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
+    private readonly List<Vector2> _bridges = new();
+    private readonly List<Rect2> _solid = new();
+    private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
+    private readonly List<Vector2> _trail = new();
+    private readonly List<Vector2[]> _roads = new();
+    private readonly List<bool> _roadIsHighway = new();
+    private CampaignRun? _run;
+    private UnitSprites? _sprites;
+    private GroundArt? _ground;
+    private TownArt? _town;
+    private SiteSheet? _art;
+    private ImageTexture? _tile;
+    private ImageTexture? _waterTile;
+    private int _region = -1;
+    private bool _sea;
+    private bool _river;
+    private float _riverPhase;
+    private bool _hasTown;
+    private Vector2 _townAt;
+    private Vector2 _gate;
+    private Vector2 _hero;
+    private Vector2 _camera;
+    private Vector2? _walkTo;
+    private FieldSite? _pendingSite;
+    private Exit? _pendingExit;
+    private bool _faceLeft;
+    private float _walked;
+    private bool _moving;
+    private float _time;
+    private FieldSite? _nearSite;
+    private Exit? _nearExit;
+    private bool _nearGate;
+    private FieldSite? _cardSite;
+    private Panel? _card;
+    private Label? _cardTitle;
+    private Label? _cardSub;
+    private Label? _cardBody;
+    private Label? _cardState;
+    private Label? _cardWhy;
+    private Button? _cardPress;
+    private Button? _cardLeave;
+    private Label? _header;
+    private Label? _footer;
+    private Label? _prompt;
+    private Label? _toast;
+    private Label? _road;
+    private double _toastLeft;
+    private int _lastJournal;
+
+    /// <summary>Raised when the hero walks in at the town gate; the scene opens the walkable town.</summary>
+    public event Action? TownEntered;
+
+    /// <summary>Raised when the hero leaves the fields for the map.</summary>
+    public event Action? Left;
+
+    /// <summary>Raised when the hero asks for the journal (U).</summary>
+    public event Action? JournalWanted;
+
+    public bool Active { get; private set; }
+
+    /// <summary>Screenshot tooling: draw every place of the region as if found (the hero's knowledge is untouched).</summary>
+    public bool Peek { get; set; }
+
+    public bool CardOpen => _card is { Visible: true };
+
+    public int Region => _region;
+
+    public override void _Ready()
+    {
+        Size = new Vector2(Width, Height);
+        ClipContents = true;
+        MouseFilter = MouseFilterEnum.Stop;
+        TextureRepeat = TextureRepeatEnum.Enabled;
+        ZIndex = 2;
+        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.78f), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(top);
+        _header = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.GoldHi);
+        AddChild(_header);
+        var band = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(band);
+        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
+        AddChild(_footer);
+        _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _prompt.Visible = false;
+        AddChild(_prompt);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 18), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
+        _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        AddChild(_toast);
+        _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _road.Visible = false;
+        AddChild(_road);
+        foreach (Node child in GetChildren())
+        {
+            if (child is Control control)
+            {
+                control.MouseFilter = MouseFilterEnum.Ignore;
+            }
+        }
+
+        BuildCard();
+        Visible = false;
+    }
+
+    /// <summary>Lays out the country of the hero's region and puts the hero at its town gate.</summary>
+    public void Enter(CampaignRun run, UnitSprites? sprites)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        _sprites = sprites;
+        _ground ??= GroundArt.Load();
+        _town ??= TownArt.Load();
+        _art ??= SiteSheet.Load();
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int at = run.World.LocationOf(hero);
+        if (at < 0)
+        {
+            return;
+        }
+
+        LayOut(at);
+        _hero = _hasTown ? _gate + new Vector2(0, 18) : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+        _trail.Clear();
+        _walkTo = null;
+        _pendingSite = null;
+        _pendingExit = null;
+        _lastJournal = run.Explorer?.Journal.Count ?? 0;
+        Active = true;
+        Visible = true;
+        _card!.Visible = false;
+        _footer!.Text = Loc.T("WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로");
+        GameAudio.Play("open_001", -10f, 150);
+        QueueRedraw();
+    }
+
+    /// <summary>Screenshot tooling: walks the hero up to the first place of the region and opens its card.</summary>
+    public void OpenFirstCard()
+    {
+        if (_sites.Count > 0)
+        {
+            _hero = _sites[0].Feet + new Vector2(0, 8);
+            OpenCard(_sites[0]);
+        }
+    }
+
+    public void Leave()
+    {
+        Active = false;
+        Visible = false;
+        _card!.Visible = false;
+        Left?.Invoke();
+    }
+
+    /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
+    public void Suspend()
+    {
+        Visible = false;
+        _card!.Visible = false;
+    }
+
+    public void Resume()
+    {
+        if (Active)
+        {
+            Visible = true;
+        }
+    }
+
+    /// <summary>Keys while the fields are shown; returns true when the key was the fields'.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!Active || !Visible || _run is null)
+        {
+            return false;
+        }
+
+        if (CardOpen)
+        {
+            switch (key.Keycode)
+            {
+                case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
+                    PressOn();
+                    return true;
+                case Key.Key2:
+                    WalkOut();
+                    return true;
+                case Key.Escape:
+                    CloseCard();
+                    return true;
+                default:
+                    return key.Keycode is Key.W or Key.A or Key.S or Key.D;
+            }
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Escape:
+                Leave();
+                return true;
+            case Key.E or Key.Enter or Key.KpEnter:
+                Interact();
+                return true;
+            case Key.F:
+                Search();
+                return true;
+            case Key.G:
+                HireGuide();
+                return true;
+            case Key.U:
+                JournalWanted?.Invoke();
+                return true;
+            default:
+                return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
+        }
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (!Active || _run is null || CardOpen)
+        {
+            return;
+        }
+
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            Vector2 at = click.Position + _camera;
+            AcceptEvent();
+            foreach (FieldSite site in _sites)
+            {
+                if (site.Shown(_run, Peek) && site.Hit.Grow(4).HasPoint(at))
+                {
+                    _walkTo = site.Feet + new Vector2(0, 6);
+                    _pendingSite = site;
+                    _pendingExit = null;
+                    return;
+                }
+            }
+
+            foreach (Exit exit in _exits)
+            {
+                if (exit.Point.DistanceTo(at) < 18)
+                {
+                    _walkTo = exit.Point;
+                    _pendingExit = exit;
+                    _pendingSite = null;
+                    return;
+                }
+            }
+
+            if (_hasTown && _gate.DistanceTo(at) < 30)
+            {
+                _walkTo = _gate + new Vector2(0, 10);
+                _pendingSite = null;
+                _pendingExit = null;
+                return;
+            }
+
+            _walkTo = at;
+            _pendingSite = null;
+            _pendingExit = null;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Active || !Visible || _run is null || _run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        _time += (float)delta;
+        CampaignWorld world = _run.World;
+        int at = world.LocationOf(hero);
+        if (at >= 0 && at != _region)
+        {
+            int from = _region;
+            LayOut(at);
+            Exit? back = _exits.Find(e => e.Region == from);
+            _hero = back is not null ? back.Point + (new Vector2(FieldWidth / 2f, FieldHeight / 2f) - back.Point).Normalized() * 28 : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+            _trail.Clear();
+            _walkTo = null;
+            _card!.Visible = false;
+            GameAudio.PlayOneOf("footstep0", 4, -8f, 120, 0.1f, first: 0);
+        }
+
+        bool travelling = hero.TravelTo >= 0;
+        if (travelling)
+        {
+            Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
+            _walkTo = way?.Point;
+            _pendingExit = null;
+            _pendingSite = null;
+            _road!.Visible = true;
+            _road.Text = Loc.F("{0}(으)로 가는 길 · {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+        }
+        else
+        {
+            _road!.Visible = false;
+        }
+
+        if (!CardOpen)
+        {
+            MoveHero((float)delta, travelling);
+        }
+
+        UpdateNear();
+        UpdateHeader(world, hero);
+        if (_cardSite is not null && CardOpen)
+        {
+            RefreshCard();
+        }
+
+        if (_run.Explorer is { } explorer && explorer.Journal.Count != _lastJournal)
+        {
+            for (int i = Math.Max(_lastJournal, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
+            {
+                JournalEntry entry = explorer.Journal[i];
+                if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared)
+                {
+                    Toast(ExploreText.Journal(world, entry, _run.RegionName));
+                }
+            }
+
+            _lastJournal = explorer.Journal.Count;
+        }
+
+        if (_toastLeft > 0 && (_toastLeft -= delta) <= 0)
+        {
+            _toast!.Text = string.Empty;
+        }
+
+        Vector2 view = new(Width, Height);
+        _camera = (_hero - view / 2).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view);
+        _camera = _camera.Round();
+        QueueRedraw();
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private void LayOut(int region)
+    {
+        _region = region;
+        _exits.Clear();
+        _sites.Clear();
+        _decor.Clear();
+        _seas.Clear();
+        _bridges.Clear();
+        _solid.Clear();
+        _townPieces.Clear();
+        _roads.Clear();
+        _roadIsHighway.Clear();
+        CampaignWorld world = _run!.World;
+        Region data = world.RegionData(region);
+        _sea = world.IsSea(region);
+        var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (region * 7919 + 17)));
+        string terrain = data.Terrain.ToString().ToLowerInvariant();
+        _tile = _ground?.Tile(_sea ? "water" : terrain);
+        _waterTile = _ground?.Tile("water");
+        _river = !_sea && data.Terrain == Terrain.River;
+        _riverPhase = (float)rng.NextDouble() * Mathf.Tau;
+        var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+
+        // Exits: one per neighbour, on the border in the neighbour's direction.
+        foreach (int next in world.LinksOf(region))
+        {
+            MapPoint a = data.Position;
+            MapPoint b = world.RegionData(next).Position;
+            var dir = new Vector2(b.X - a.X, b.Y - a.Y);
+            dir = dir == Vector2.Zero ? Vector2.Right : dir.Normalized();
+            float tx = Math.Abs(dir.X) < 1e-4f ? float.MaxValue : (FieldWidth / 2f - 26) / Math.Abs(dir.X);
+            float ty = Math.Abs(dir.Y) < 1e-4f ? float.MaxValue : (FieldHeight / 2f - 26) / Math.Abs(dir.Y);
+            Vector2 point = centre + dir * Math.Min(tx, ty);
+            foreach (Exit other in _exits)
+            {
+                if (other.Point.DistanceTo(point) < 40)
+                {
+                    point += new Vector2(-dir.Y, dir.X) * 44;
+                }
+            }
+
+            point = point.Clamp(new Vector2(20, 24), new Vector2(FieldWidth - 20, FieldHeight - 24));
+            bool toSea = world.IsSea(next);
+            _exits.Add(new Exit(next, point, toSea, !toSea && world.IsRoad(region, next)));
+        }
+
+        if (_sea)
+        {
+            return;
+        }
+
+        // The sea beside a coast: a broad bay behind each exit to open water, a boat at the shore.
+        foreach (Exit exit in _exits)
+        {
+            if (!exit.ToSea)
+            {
+                continue;
+            }
+
+            Vector2 outward = (exit.Point - centre).Normalized();
+            Vector2 bay = exit.Point + outward * 120;
+            _seas.Add((bay, new Vector2(230, 170)));
+        }
+
+        if (_seas.Count == 0 && data.Terrain == Terrain.Coast)
+        {
+            _seas.Add((new Vector2(FieldWidth / 2f, FieldHeight + 90), new Vector2(560, 170)));
+        }
+
+        foreach (Exit exit in _exits)
+        {
+            if (exit.ToSea)
+            {
+                exit.Point = Shore(centre, exit.Point);
+            }
+        }
+
+        // The town at the heart.
+        _hasTown = true;
+        _townAt = centre;
+        _gate = centre + new Vector2(0, 34);
+        LayTown(world, region, rng);
+
+        // Roads from the gate to every exit.
+        foreach (Exit exit in _exits)
+        {
+            Vector2 start = exit.ToSea ? centre + new Vector2(0, 40) : _gate + new Vector2(0, 6);
+            Vector2 end = exit.Point;
+            Vector2 mid = (start + end) / 2 + new Vector2(-(end - start).Y, (end - start).X).Normalized() * (float)(rng.NextDouble() * 60 - 30);
+            var points = new Vector2[14];
+            for (int i = 0; i < points.Length; i++)
+            {
+                float t = i / (points.Length - 1f);
+                points[i] = (1 - t) * (1 - t) * start + 2 * (1 - t) * t * mid + t * t * end;
+            }
+
+            _roads.Add(points);
+            _roadIsHighway.Add(exit.Road);
+            if (_river)
+            {
+                for (int i = 1; i < points.Length; i++)
+                {
+                    if (Math.Sign(points[i - 1].X - RiverX(points[i - 1].Y)) != Math.Sign(points[i].X - RiverX(points[i].Y)))
+                    {
+                        _bridges.Add(new Vector2(RiverX((points[i - 1].Y + points[i].Y) / 2), (points[i - 1].Y + points[i].Y) / 2));
+                        break;
+                    }
+                }
+            }
+        }
+
+        // The places of the wide world.
+        foreach (int id in world.SitesIn(region))
+        {
+            Site site = world.Sites[id];
+            Vector2 feet = centre + new Vector2(site.OffsetX * 9, site.OffsetY * 7);
+            for (int tries = 0; tries < 16 && (IsWater(feet) || _solid.Exists(r => r.Grow(24).HasPoint(feet)) || _sites.Exists(o => o.Feet.DistanceTo(feet) < 56) || _gate.DistanceTo(feet) < 70); tries++)
+            {
+                Vector2 away = feet - centre;
+                feet += (away.LengthSquared() < 1 ? Vector2.Down : away.Normalized()) * 26 + (IsWater(feet) ? (centre - feet).Normalized() * 40 : Vector2.Zero);
+            }
+
+            feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
+            string piece = PieceOf(world, site);
+            Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
+            var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
+            _sites.Add(new FieldSite(id, feet, piece, hit));
+            _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
+        }
+
+        // Growth scattered over the open ground, kept off roads, water, the town and the places.
+        IReadOnlyList<string> pieces = _ground?.OpenPieces(terrain) ?? Array.Empty<string>();
+        int count = data.Terrain switch
+        {
+            Terrain.Forest or Terrain.Jungle => 150,
+            Terrain.Desert or Terrain.Steppe => 45,
+            Terrain.Mountain or Terrain.Hills => 90,
+            _ => 75,
+        };
+        for (int i = 0; i < count && pieces.Count > 0 && _ground is not null; i++)
+        {
+            var feet = new Vector2(rng.Next(8, FieldWidth - 8), rng.Next(20, FieldHeight - 8));
+            if (IsWater(feet) || NearRoad(feet, 14) || _townAt.DistanceTo(feet) < 110 || _sites.Exists(s => s.Feet.DistanceTo(feet) < 36) || _exits.Exists(e => e.Point.DistanceTo(feet) < 30))
+            {
+                continue;
+            }
+
+            if (_ground.Piece(pieces[rng.Next(pieces.Count)], feet) is { } piece)
+            {
+                _decor.Add(piece);
+            }
+        }
+
+        if (_river)
+        {
+            for (int i = 0; i < 18 && _ground is not null; i++)
+            {
+                float y = rng.Next(20, FieldHeight - 10);
+                var feet = new Vector2(RiverX(y) + (rng.Next(2) == 0 ? -1 : 1) * (RiverHalf + 4 + rng.Next(6)), y);
+                if (!NearRoad(feet, 12) && _ground.Piece("reeds", feet) is { } reeds)
+                {
+                    _decor.Add(reeds);
+                }
+            }
+        }
+
+        _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+    }
+
+    private void LayTown(CampaignWorld world, int region, Random rng)
+    {
+        if (_town is null)
+        {
+            return;
+        }
+
+        int development = world.RealmOf(region).Development;
+        string heart = world.IsSeat(region) || development >= 3 ? "office" : "temple";
+        var ring = new List<string> { "house_0", "house_1", "house_2", "tavern", "market" };
+        if (development >= 2)
+        {
+            ring.Add("smithy");
+        }
+
+        // Back row, the heart in the middle; front row either side of the gate.
+        Add(heart, _townAt + new Vector2(0, -24));
+        Add(ring[0], _townAt + new Vector2(-62, -18));
+        Add(ring[1], _townAt + new Vector2(62, -16));
+        Add(ring[3], _townAt + new Vector2(-48, 18));
+        Add(ring[4], _townAt + new Vector2(52, 20));
+        if (ring.Count > 5)
+        {
+            Add(ring[5], _townAt + new Vector2(-96, 10));
+        }
+
+        Add(ring[2], _townAt + new Vector2(96, 4));
+        Add("gate", _gate + new Vector2(0, 2));
+        _townPieces.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
+        _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y - 70, 248, 92));
+        _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y + 22, 100, 14));
+        _solid.Add(new Rect2(_townAt.X + 24, _townAt.Y + 22, 100, 14));
+        _ = rng;
+
+        void Add(string piece, Vector2 feet)
+        {
+            if (_town.Has(piece))
+            {
+                _townPieces.Add((feet, piece));
+            }
+        }
+    }
+
+    private Vector2 Shore(Vector2 from, Vector2 to)
+    {
+        Vector2 last = from;
+        for (int i = 0; i <= 40; i++)
+        {
+            Vector2 p = from.Lerp(to, i / 40f);
+            if (IsWater(p))
+            {
+                return last;
+            }
+
+            last = p;
+        }
+
+        return to;
+    }
+
+    private static string PieceOf(CampaignWorld world, Site site)
+    {
+        if (world.LandmarkOf(site) is { } landmark)
+        {
+            string kind = landmark.Kind.Name;
+            if (kind.Contains("great_ruin", StringComparison.Ordinal) || kind.Contains("hidden_hold", StringComparison.Ordinal))
+            {
+                return "great_ruin";
+            }
+        }
+
+        return world.KindOf(site).Category switch
+        {
+            SiteCategory.Ruin => "ruin",
+            SiteCategory.Shrine => "shrine",
+            SiteCategory.Cave => "cave",
+            SiteCategory.Lair => "lair",
+            SiteCategory.Village => "village",
+            SiteCategory.Wonder => "wonder",
+            SiteCategory.Shard => "shard",
+            SiteCategory.Tomb => "tomb",
+            SiteCategory.Spring => "spring",
+            _ => "relic",
+        };
+    }
+
+    private float RiverX(float y) => FieldWidth * 0.3f + Mathf.Sin(y / 70f + _riverPhase) * 34f + Mathf.Sin(y / 23f) * 6f;
+
+    private bool IsWater(Vector2 p)
+    {
+        if (_sea)
+        {
+            return false;
+        }
+
+        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        {
+            Vector2 d = (p - centre) / radii;
+            if (d.LengthSquared() < 1f)
+            {
+                return true;
+            }
+        }
+
+        return _river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalf;
+    }
+
+    private bool Walkable(Vector2 p)
+    {
+        if (p.X < 4 || p.Y < 16 || p.X > FieldWidth - 4 || p.Y > FieldHeight - 4)
+        {
+            return false;
+        }
+
+        if (_sea)
+        {
+            return true;
+        }
+
+        if (IsWater(p) && !_bridges.Exists(b => b.DistanceTo(p) < 15))
+        {
+            return false;
+        }
+
+        foreach (Rect2 rect in _solid)
+        {
+            if (rect.HasPoint(p))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool NearRoad(Vector2 p, float distance)
+    {
+        foreach (Vector2[] road in _roads)
+        {
+            for (int i = 1; i < road.Length; i++)
+            {
+                if (Geometry2D.GetClosestPointToSegment(p, road[i - 1], road[i]).DistanceTo(p) < distance)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // ---------------------------------------------------------------- movement
+
+    private void MoveHero(float delta, bool travelling)
+    {
+        Vector2 move = Vector2.Zero;
+        if (!travelling)
+        {
+            if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left))
+            {
+                move.X -= 1;
+            }
+
+            if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right))
+            {
+                move.X += 1;
+            }
+
+            if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
+            {
+                move.Y -= 1;
+            }
+
+            if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
+            {
+                move.Y += 1;
+            }
+        }
+
+        if (move != Vector2.Zero)
+        {
+            _walkTo = null;
+            _pendingSite = null;
+            _pendingExit = null;
+        }
+        else if (_walkTo is { } target)
+        {
+            Vector2 to = target - _hero;
+            if (to.Length() < 3f)
+            {
+                _walkTo = null;
+                Arrived();
+            }
+            else
+            {
+                move = to.Normalized();
+            }
+        }
+
+        _moving = move != Vector2.Zero;
+        if (!_moving)
+        {
+            return;
+        }
+
+        move = move.Normalized();
+        float speed = HeroSpeed * (NearRoad(_hero, 8) ? 1.25f : 1f) * (travelling ? 1.4f : 1f);
+        Vector2 step = move * speed * delta;
+        Vector2 next = _hero + step;
+        if (travelling || Walkable(next))
+        {
+            _hero = next;
+        }
+        else if (Walkable(new Vector2(next.X, _hero.Y)))
+        {
+            _hero = new Vector2(next.X, _hero.Y);
+        }
+        else if (Walkable(new Vector2(_hero.X, next.Y)))
+        {
+            _hero = new Vector2(_hero.X, next.Y);
+        }
+        else
+        {
+            _walkTo = null;
+            _moving = false;
+            return;
+        }
+
+        if (Math.Abs(move.X) > 0.1f)
+        {
+            _faceLeft = move.X < 0;
+        }
+
+        _walked += step.Length();
+        if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
+        {
+            _trail.Insert(0, _hero);
+            if (_trail.Count > 40)
+            {
+                _trail.RemoveAt(_trail.Count - 1);
+            }
+        }
+    }
+
+    private void Arrived()
+    {
+        if (_pendingSite is { } site)
+        {
+            _pendingSite = null;
+            OpenCard(site);
+        }
+        else if (_pendingExit is { } exit)
+        {
+            _pendingExit = null;
+            Depart(exit);
+        }
+        else if (_nearGate)
+        {
+            TownEntered?.Invoke();
+        }
+    }
+
+    private void UpdateNear()
+    {
+        _nearSite = null;
+        _nearExit = null;
+        _nearGate = false;
+        float best = Reach;
+        foreach (FieldSite site in _sites)
+        {
+            float d = site.Feet.DistanceTo(_hero);
+            if (site.Shown(_run!, Peek) && d < best + site.Hit.Size.X / 3)
+            {
+                best = d;
+                _nearSite = site;
+            }
+        }
+
+        foreach (Exit exit in _exits)
+        {
+            if (exit.Point.DistanceTo(_hero) < 20)
+            {
+                _nearExit = exit;
+            }
+        }
+
+        _nearGate = _hasTown && _gate.DistanceTo(_hero) < 22;
+        string? text = null;
+        if (_nearSite is { } near)
+        {
+            Site site = _run!.World.Sites[near.Id];
+            text = _run.Explorer is { } ex && ex.Sites[near.Id] == SiteKnowledge.Rumoured
+                ? Loc.T("소문만 들은 곳 · F 로 고을을 뒤져 찾는다")
+                : Loc.F("E {0}", ExploreText.SiteName(_run.World, site));
+        }
+        else if (_nearExit is { } exit)
+        {
+            text = Loc.F("E {0}(으)로 떠난다", _run!.RegionName(exit.Region));
+        }
+        else if (_nearGate)
+        {
+            text = Loc.T("E 마을로 들어간다");
+        }
+
+        bool travelling = _run!.Hero is { TravelTo: >= 0 };
+        _prompt!.Visible = text is not null && !CardOpen && !travelling;
+        if (text is not null)
+        {
+            _prompt.Text = text;
+            Vector2 screen = _hero - _camera;
+            _prompt.Position = new Vector2(Mathf.Clamp(screen.X - 100, 0, Width - 200), Mathf.Clamp(screen.Y - SpriteSize - 14, 16, Height - 30));
+        }
+    }
+
+    private void UpdateHeader(CampaignWorld world, Character hero)
+    {
+        Region data = world.RegionData(_region);
+        string where = _run!.RegionName(_region);
+        int found = 0;
+        int total = 0;
+        if (_run.Explorer is { } explorer)
+        {
+            foreach (int id in world.SitesIn(_region))
+            {
+                total++;
+                if (explorer.Sites[id] >= SiteKnowledge.Found)
+                {
+                    found++;
+                }
+            }
+        }
+
+        string terrain = _sea ? Loc.T("바다") : CampaignScene.TerrainName(data.Terrain);
+        string guide = _run.Explorer is { } ex && ex.Guided(world.Day) ? Loc.F(" · 길잡이 {0}일", ex.GuideUntil - world.Day) : string.Empty;
+        _header!.Text = Loc.F("{0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5}", where, terrain, found, total, guide, hero.Silver);
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    private void Interact()
+    {
+        if (_nearSite is { } site)
+        {
+            if (_run!.Explorer is { } ex && ex.Sites[site.Id] == SiteKnowledge.Rumoured)
+            {
+                Toast(Loc.T("소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다."));
+                return;
+            }
+
+            OpenCard(site);
+        }
+        else if (_nearExit is { } exit)
+        {
+            Depart(exit);
+        }
+        else if (_nearGate)
+        {
+            TownEntered?.Invoke();
+        }
+    }
+
+    private void Depart(Exit exit)
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        if (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true })
+        {
+            _run.March(hero.Army, world.RegionData(exit.Region).Id);
+            Toast(Loc.F("무리를 이끌고 {0}(으)로 행군한다", _run.RegionName(exit.Region)));
+            return;
+        }
+
+        switch (world.TravelObstacle(hero, exit.Region))
+        {
+            case null:
+                _run.Travel(exit.Region);
+                Toast(Loc.F("{0}(으)로 길을 잡는다 · {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
+                GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                break;
+            default:
+                Toast(Loc.T("지금은 길을 떠날 수 없다"));
+                break;
+        }
+    }
+
+    private void Search()
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (_run.World.SearchObstacle(hero) is { } why)
+        {
+            Toast(ExploreText.Obstacle(why));
+            return;
+        }
+
+        _run.SearchRegion();
+        Toast(Loc.F("{0}시간 동안 고을 구석구석을 뒤진다…", CampaignWorld.SearchHours));
+        GameAudio.Play("bookFlip1", -10f, 100);
+    }
+
+    private void HireGuide()
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (_run.World.GuideObstacle(hero) is { } why)
+        {
+            Toast(ExploreText.Obstacle(why) + (why == "silver" ? Loc.F(" (은 {0})", _run.World.GuideCost(_region)) : string.Empty));
+            return;
+        }
+
+        _run.HireGuide();
+        Toast(Loc.F("길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다", _run.World.GuideCost(_region), CampaignWorld.GuideDays));
+        GameAudio.Play("handleCoins", -8f, 100);
+    }
+
+    private void Toast(string text)
+    {
+        _toast!.Text = text;
+        _toastLeft = 4;
+    }
+
+    // ---------------------------------------------------------------- the site card
+
+    private void BuildCard()
+    {
+        _card = Widgets.Panel("panel_title", new Vector2(Width / 2f - 150, 26), new Vector2(300, 160));
+        _card.MouseFilter = MouseFilterEnum.Stop;
+        _cardTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 7), new Vector2(276, 16), UiPalette.GoldHi);
+        _card.AddChild(_cardTitle);
+        _cardSub = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 26), new Vector2(276, 12), UiPalette.CreamLo);
+        _card.AddChild(_cardSub);
+        _cardBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 40), new Vector2(276, 40), UiPalette.Cream);
+        _cardBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _card.AddChild(_cardBody);
+        _cardState = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 82), new Vector2(276, 36), UiPalette.Jade);
+        _cardState.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _card.AddChild(_cardState);
+        _cardWhy = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 118), new Vector2(276, 12), UiPalette.Vermilion);
+        _card.AddChild(_cardWhy);
+        _cardPress = Widgets.Button(Loc.T("들어간다"), new Vector2(12, 130), new Vector2(110, 22), primary: true, small: true);
+        _cardPress.Pressed += PressOn;
+        _card.AddChild(_cardPress);
+        _cardLeave = Widgets.Button(Loc.T("짐 챙겨 나온다"), new Vector2(126, 130), new Vector2(100, 22), small: true);
+        _cardLeave.Pressed += WalkOut;
+        _card.AddChild(_cardLeave);
+        Button close = Widgets.Button(Loc.T("닫기"), new Vector2(230, 130), new Vector2(58, 22), small: true);
+        close.Pressed += CloseCard;
+        _card.AddChild(close);
+        _card.Visible = false;
+        AddChild(_card);
+    }
+
+    private void OpenCard(FieldSite site)
+    {
+        _cardSite = site;
+        _card!.Visible = true;
+        UiFx.PopIn(_card);
+        GameAudio.Play("bookOpen", -10f, 100);
+        RefreshCard();
+    }
+
+    private void CloseCard()
+    {
+        _card!.Visible = false;
+        _cardSite = null;
+    }
+
+    private void PressOn()
+    {
+        if (_run?.Hero is not { } hero || _cardSite is null)
+        {
+            return;
+        }
+
+        if (_run.World.ExploreObstacle(hero, _cardSite.Id) is { } why)
+        {
+            Toast(ExploreText.Obstacle(why));
+            return;
+        }
+
+        _run.ExploreSite(_cardSite.Id, press: true);
+        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
+    }
+
+    private void WalkOut()
+    {
+        if (_run?.Explorer is not { } explorer || _cardSite is null || explorer.DelveSite != _cardSite.Id)
+        {
+            return;
+        }
+
+        _run.ExploreSite(_cardSite.Id, press: false);
+        GameAudio.Play("handleCoins", -10f, 100);
+    }
+
+    private void RefreshCard()
+    {
+        if (_run?.Hero is not { } hero || _cardSite is null || _run.Explorer is not { } explorer)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        Site site = world.Sites[_cardSite.Id];
+        SiteKindDef kind = world.KindOf(site);
+        LandmarkDef? landmark = world.LandmarkOf(site);
+        int rooms = world.RoomsOf(site);
+        _cardTitle!.Text = ExploreText.SiteName(world, site);
+        _cardSub!.Text = rooms > 0
+            ? Loc.F("{0} · {1} · 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
+            : Loc.F("{0} · 둘러볼 곳", ExploreText.Category(kind.Category));
+        string body = (landmark?.Text ?? kind.Text).Local();
+        if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
+        {
+            body += "\n" + lore.Local();
+        }
+
+        _cardBody!.Text = body;
+        bool delving = explorer.DelveSite == site.Id;
+        string state = string.Empty;
+        if (delving)
+        {
+            state = Loc.F("{0}/{1}번째 방 · 상처 {2}/{3} · 짐: 은 {4}, 물건 {5}", explorer.DelveRoom, rooms, explorer.DelveWounds, Explorer.MaxWounds, explorer.HaulSilver, explorer.HaulItems.Count);
+        }
+        else if (world.IsEmptied(site))
+        {
+            state = Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다.");
+        }
+        else if (explorer.Sites[site.Id] == SiteKnowledge.Visited && rooms == 0)
+        {
+            state = Loc.T("이미 다녀온 곳이다.");
+        }
+
+        if (explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
+        {
+            string room = explorer.LastRoomText >= 0 && explorer.LastRoomText < kind.RoomTexts.Count ? kind.RoomTexts[explorer.LastRoomText].Local() + " " : string.Empty;
+            state = (room + ExploreText.Outcome(world, explorer) + "\n" + state).Trim();
+        }
+
+        _cardState!.Text = state;
+        string? why = world.ExploreObstacle(hero, site.Id);
+        _cardWhy!.Text = why is null ? string.Empty : ExploreText.Obstacle(why);
+        _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Disabled = why is not null;
+        _cardLeave!.Visible = delving;
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    public override void _Draw()
+    {
+        if (!Active || _run is null)
+        {
+            return;
+        }
+
+        Vector2 o = -_camera;
+        var field = new Rect2(o, new Vector2(FieldWidth, FieldHeight));
+        if (_tile is not null)
+        {
+            DrawTextureRect(_tile, field, tile: true);
+        }
+        else
+        {
+            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
+        }
+
+        if (_sea)
+        {
+            DrawSeaWaves(o);
+        }
+        else
+        {
+            DrawWater(o);
+            DrawRoads(o);
+        }
+
+        DrawExits(o);
+        var order = new List<(float Y, Action Draw)>();
+        foreach (GroundArt.Decoration piece in _decor)
+        {
+            if (!InView(piece.Feet, 40))
+            {
+                continue;
+            }
+
+            GroundArt.Decoration p = piece;
+            order.Add((p.Feet.Y, () =>
+            {
+                Rect2 dest = p.Destination;
+                DrawTextureRectRegion(_ground!.Decor, new Rect2(dest.Position + o, dest.Size), p.Source);
+            }));
+        }
+
+        foreach ((Vector2 feet, string name) in _townPieces)
+        {
+            Vector2 f = feet;
+            string n = name;
+            order.Add((f.Y, () => DrawTownPiece(n, f + o)));
+        }
+
+        foreach (Vector2 bridge in _bridges)
+        {
+            Vector2 b = bridge;
+            order.Add((b.Y - 20, () => DrawSitePiece("bridge", b + o + new Vector2(0, 11), Colors.White)));
+        }
+
+        foreach (FieldSite site in _sites)
+        {
+            FieldSite s = site;
+            order.Add((s.Feet.Y, () => DrawSite(s, o)));
+        }
+
+        Character? hero = _run.Hero;
+        if (hero is not null)
+        {
+            int follower = 0;
+            foreach (Character person in _run.World.People)
+            {
+                if (follower >= 3 || person.Follows != hero.Id || !person.IsAlive)
+                {
+                    continue;
+                }
+
+                follower++;
+                int index = Math.Min(_trail.Count - 1, follower * 4);
+                if (index < 0)
+                {
+                    break;
+                }
+
+                Vector2 at = _trail[index];
+                Character c = person;
+                bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
+                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, left, _walked + follower * 3, _moving)));
+            }
+
+            order.Add((_hero.Y + 0.1f, () =>
+            {
+                if (_sea)
+                {
+                    DrawSitePiece("boat", _hero + o + new Vector2(0, 8), Colors.White);
+                }
+
+                DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true);
+            }));
+        }
+
+        order.Sort((a, b) => a.Y.CompareTo(b.Y));
+        foreach ((float _, Action draw) in order)
+        {
+            draw();
+        }
+
+        if (_walkTo is { } target && hero is { TravelTo: < 0 })
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f);
+            DrawArc(target + o, pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+        }
+
+        DrawNight(o);
+    }
+
+    private bool InView(Vector2 p, float margin) =>
+        p.X > _camera.X - margin && p.X < _camera.X + Width + margin && p.Y > _camera.Y - margin && p.Y < _camera.Y + Height + margin * 2;
+
+    private void DrawWater(Vector2 o)
+    {
+        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        {
+            DrawEllipse(centre + o, radii + new Vector2(10, 10), Sand);
+            DrawEllipse(centre + o, radii, WaterColor);
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i / 16f * Mathf.Tau + _time * 0.05f;
+                Vector2 at = centre + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.8f);
+                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
+            }
+        }
+
+        if (_river)
+        {
+            int top = (int)Math.Max(0, _camera.Y - 8);
+            int bottom = (int)Math.Min(FieldHeight, _camera.Y + Height + 8);
+            for (int y = top; y < bottom; y += 2)
+            {
+                float x = RiverX(y);
+                DrawRect(new Rect2(x - RiverHalf - 3 + o.X, y + o.Y, RiverHalf * 2 + 6, 2), new Color("#7a8a52"));
+                DrawRect(new Rect2(x - RiverHalf + o.X, y + o.Y, RiverHalf * 2, 2), WaterColor);
+                if ((y + (int)(_time * 12)) % 18 == 0)
+                {
+                    DrawRect(new Rect2(x - 3 + o.X, y + o.Y, 5, 1), WaterHi);
+                }
+            }
+        }
+    }
+
+    private void DrawSeaWaves(Vector2 o)
+    {
+        var rng = new Random(_region * 31 + 7);
+        for (int i = 0; i < 90; i++)
+        {
+            var at = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
+            if (!InView(at, 10))
+            {
+                continue;
+            }
+
+            float wave = Mathf.Sin(_time * 1.2f + i) * 3f;
+            DrawLine(at + o + new Vector2(-5 + wave, 0), at + o + new Vector2(5 + wave, 0), WaterHi, 1f);
+        }
+    }
+
+    private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)
+    {
+        var points = new Vector2[32];
+        for (int i = 0; i < points.Length; i++)
+        {
+            float a = i / (float)points.Length * Mathf.Tau;
+            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
+        }
+
+        DrawColoredPolygon(points, color);
+    }
+
+    private void DrawRoads(Vector2 o)
+    {
+        if (_hasTown)
+        {
+            DrawEllipse(_townAt + o + new Vector2(0, 4), new Vector2(150, 70), new Color(0.75f, 0.64f, 0.45f, 0.35f));
+        }
+
+        for (int r = 0; r < _roads.Count; r++)
+        {
+            Vector2[] road = _roads[r];
+            var shifted = new Vector2[road.Length];
+            for (int i = 0; i < road.Length; i++)
+            {
+                shifted[i] = road[i] + o;
+            }
+
+            bool highway = _roadIsHighway[r];
+            DrawPolyline(shifted, RoadEdge, highway ? 13f : 8f);
+            DrawPolyline(shifted, highway ? RoadColor : PathColor, highway ? 10f : 6f);
+            if (highway)
+            {
+                for (int i = 1; i < shifted.Length; i += 2)
+                {
+                    DrawRect(new Rect2(shifted[i] - new Vector2(1, 1), new Vector2(2, 2)), RoadEdge);
+                }
+            }
+        }
+    }
+
+    private void DrawExits(Vector2 o)
+    {
+        foreach (Exit exit in _exits)
+        {
+            Vector2 at = exit.Point + o;
+            if (exit.ToSea && !_sea)
+            {
+                DrawSitePiece("boat", at + new Vector2(0, 6), Colors.White);
+            }
+            else if (!_sea)
+            {
+                DrawSitePiece("milestone", at, Colors.White);
+            }
+            else
+            {
+                DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
+            }
+
+            bool near = exit == _nearExit;
+            string name = _run!.RegionName(exit.Region);
+            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
+            var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2, 2, Width - size.X - 2), Mathf.Clamp(at.Y - 22, 18, Height - 26));
+            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
+            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
+        }
+    }
+
+    private void DrawSite(FieldSite site, Vector2 o)
+    {
+        Explorer? explorer = _run!.Explorer;
+        SiteKnowledge known = explorer?.Sites[site.Id] ?? SiteKnowledge.Unknown;
+        if (Peek && known < SiteKnowledge.Found)
+        {
+            known = SiteKnowledge.Found;
+        }
+
+        Vector2 feet = site.Feet + o;
+        if (known == SiteKnowledge.Unknown)
+        {
+            if (explorer is not null && explorer.Guided(_run.World.Day))
+            {
+                float glint = 0.4f + 0.4f * Mathf.Sin(_time * 3f + site.Id);
+                DrawCircle(feet - new Vector2(0, 6), 2f, new Color(1f, 0.95f, 0.6f, glint));
+            }
+
+            return;
+        }
+
+        if (known == SiteKnowledge.Rumoured)
+        {
+            float bob = Mathf.Sin(_time * 2f + site.Id) * 2f;
+            DrawArc(feet - new Vector2(0, 8), 12f, 0, Mathf.Tau, 20, new Color(1f, 0.9f, 0.6f, 0.45f), 1f);
+            DrawString(PixelFont.Bold, feet + new Vector2(-4, -4 + bob), "?", HorizontalAlignment.Left, -1, PixelFont.LargeSize + 4, UiPalette.GoldHi);
+            return;
+        }
+
+        Site data = _run.World.Sites[site.Id];
+        bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
+        Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
+        DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
+        DrawSitePiece(site.Piece, feet, tint);
+        if (site.Piece is "shard" or "wonder" && !emptied)
+        {
+            float pulse = 0.25f + 0.15f * Mathf.Sin(_time * 2.5f + site.Id);
+            DrawCircle(feet - new Vector2(0, site.Hit.Size.Y * 0.6f), 14f, new Color(0.6f, 0.85f, 1f, pulse * 0.5f));
+        }
+
+        if (explorer?.DelveSite == site.Id)
+        {
+            DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
+        }
+
+        if (site == _nearSite || site.Feet.DistanceTo(_hero) < 90)
+        {
+            string name = ExploreText.SiteName(_run.World, data);
+            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
+            var tag = new Vector2(feet.X - size.X / 2, feet.Y - site.Hit.Size.Y - 4);
+            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
+            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : site == _nearSite ? UiPalette.GoldHi : UiPalette.Cream);
+        }
+    }
+
+    private void DrawSitePiece(string name, Vector2 feet, Color tint)
+    {
+        if (_art is null || !_art.Has(name))
+        {
+            DrawRect(new Rect2(feet.X - 6, feet.Y - 12, 12, 12), tint);
+            return;
+        }
+
+        TownPiece piece = _art.Get(name);
+        Vector2 size = piece.Source.Size;
+        DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
+    }
+
+    private void DrawTownPiece(string name, Vector2 feet)
+    {
+        TownPiece piece = _town!.Get(name);
+        Vector2 size = piece.Source.Size;
+        var at = new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet));
+        DrawRect(new Rect2(at.X + 2, feet.Y - 2, size.X - 4, 3), Shadow);
+        DrawTextureRectRegion(_town.Sheet, new Rect2(at, size), piece.Source);
+    }
+
+    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false)
+    {
+        ImageTexture? sheet = _sprites?.ForGeneral(culture);
+        DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
+        if (ring)
+        {
+            DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+        }
+
+        if (sheet is null || _sprites is null)
+        {
+            DrawRect(new Rect2(feet.X - 4, feet.Y - 16, 8, 16), UiPalette.Cream);
+            return;
+        }
+
+        int frame = moving ? 1 + (int)(walked / 6f) % 4 : 0;
+        Rect2 src = _sprites.FrameRect(frame);
+        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        if (faceLeft)
+        {
+            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+        }
+
+        DrawTextureRectRegion(sheet, dest, src);
+    }
+
+    private void DrawNight(Vector2 o)
+    {
+        float hour = _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        Color tint = Daylight.Tint(hour);
+        float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
+        if (dark > 0.05f)
+        {
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, Math.Clamp(dark * 0.9f, 0f, 0.55f)));
+        }
+
+        if (Daylight.IsNight(hour))
+        {
+            foreach ((Vector2 feet, string name) in _townPieces)
+            {
+                if (name is "tavern" or "gate" or "office" or "temple")
+                {
+                    float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
+                    DrawCircle(feet + o - new Vector2(0, 10), 16f * pulse, new Color(1f, 0.78f, 0.45f, 0.25f));
+                }
+            }
+
+            foreach (FieldSite site in _sites)
+            {
+                if (_run.Explorer?.DelveSite == site.Id)
+                {
+                    DrawCircle(site.Feet + o + new Vector2(site.Hit.Size.X / 2 + 4, -4), 14f, new Color(1f, 0.6f, 0.3f, 0.3f));
+                }
+            }
+        }
+    }
+
+    /// <summary>A road off the edge of the country to a neighbouring region.</summary>
+    private sealed class Exit
+    {
+        public Exit(int region, Vector2 point, bool toSea, bool road)
+        {
+            Region = region;
+            Point = point;
+            ToSea = toSea;
+            Road = road;
+        }
+
+        public int Region { get; }
+
+        public Vector2 Point { get; set; }
+
+        public bool ToSea { get; }
+
+        public bool Road { get; }
+    }
+
+    /// <summary>A place of the wide world put down in the country.</summary>
+    private sealed class FieldSite
+    {
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit)
+        {
+            Id = id;
+            Feet = feet;
+            Piece = piece;
+            Hit = hit;
+        }
+
+        public int Id { get; }
+
+        public Vector2 Feet { get; }
+
+        public string Piece { get; }
+
+        public Rect2 Hit { get; }
+
+        public bool Shown(CampaignRun run, bool peek = false) => peek || (run.Explorer is { } explorer && explorer.Sites[Id] >= SiteKnowledge.Rumoured);
+    }
+}
+
+/// <summary>The wide-world sheet painted by tools/explorepaint/paint.py: ruins, shrines, caves and the small things of a road.</summary>
+public sealed class SiteSheet
+{
+    private const string Root = "res://assets/explore/";
+    private readonly Dictionary<string, TownPiece> _pieces;
+
+    private SiteSheet(ImageTexture sheet, Dictionary<string, TownPiece> pieces)
+    {
+        Sheet = sheet;
+        _pieces = pieces;
+    }
+
+    public ImageTexture Sheet { get; }
+
+    public bool Has(string name) => _pieces.ContainsKey(name);
+
+    public TownPiece Get(string name) => _pieces.TryGetValue(name, out TownPiece piece) ? piece : new TownPiece(name, new Rect2(0, 0, 0, 0), 0, -1);
+
+    /// <summary>Loads the generated sheet (assets/explore/hf, from tools/higgsfield) when it is there, else the painted one.</summary>
+    public static SiteSheet? Load() => LoadFrom(Root + "hf/") ?? LoadFrom(Root);
+
+    private static SiteSheet? LoadFrom(string root)
+    {
+        string json = Godot.FileAccess.FileExists(root + "sites.json") ? Godot.FileAccess.GetFileAsString(root + "sites.json") : string.Empty;
+        string png = root + "sites.png";
+        if (string.IsNullOrEmpty(json) || !Godot.FileAccess.FileExists(png))
+        {
+            if (root == Root)
+            {
+                GD.PushError("Site art is missing: run tools/explorepaint/paint.py.");
+            }
+
+            return null;
+        }
+
+        using JsonDocument document = JsonDocument.Parse(json);
+        var image = new Image();
+        if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(png)) != Error.Ok)
+        {
+            return null;
+        }
+
+        var pieces = new Dictionary<string, TownPiece>(StringComparer.Ordinal);
+        foreach (JsonProperty pair in document.RootElement.GetProperty("pieces").EnumerateObject())
+        {
+            JsonElement p = pair.Value;
+            var source = new Rect2(p.GetProperty("x").GetInt32(), p.GetProperty("y").GetInt32(), p.GetProperty("w").GetInt32(), p.GetProperty("h").GetInt32());
+            int feet = p.TryGetProperty("feet", out JsonElement f) && f.ValueKind == JsonValueKind.Number ? f.GetInt32() : (int)source.Size.Y;
+            int door = p.TryGetProperty("door", out JsonElement d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : (int)source.Size.X / 2;
+            pieces[pair.Name] = new TownPiece(pair.Name, source, feet, door);
+        }
+
+        return new SiteSheet(ImageTexture.CreateFromImage(image), pieces);
+    }
+}

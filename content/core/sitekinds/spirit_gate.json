@@ -1,0 +1,73 @@
+{
+  "id": "core:sitekind/spirit_gate",
+  "names": {
+    "ko": "정령 문",
+    "en": "Spirit Gate"
+  },
+  "text": {
+    "ko": "붉은 기둥 두 개가 아무것도 없는 숲을 향해 서 있다. 문 너머에서 누군가 지켜본다.",
+    "en": "Two red pillars stand facing empty woods. Something watches from beyond the gate."
+  },
+  "category": "shrine",
+  "terrains": [
+    "forest",
+    "mountain",
+    "coast",
+    "hills"
+  ],
+  "weight": 6,
+  "rooms": 2,
+  "danger": 25,
+  "silverMin": 4,
+  "silverMax": 14,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 4,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -15
+    }
+  ],
+  "visitText": {
+    "ko": "문을 지나자 바람이 멎었다. 무언가 너를 받아들였다.",
+    "en": "As you pass through, the wind stops. Something has let you in."
+  },
+  "prefixes": [
+    {
+      "ko": "붉은",
+      "en": "Vermilion"
+    },
+    {
+      "ko": "천 겹",
+      "en": "Thousandfold"
+    },
+    {
+      "ko": "여우의",
+      "en": "Fox"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "안개",
+      "en": "Mist"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "향이 다 탄 지 오래인데 향내가 남아 있다.",
+      "en": "The incense burned out long ago, yet its scent lingers."
+    },
+    {
+      "ko": "금줄이 걸린 문. 넘어서면 공기가 달라진다.",
+      "en": "A rope of offering hangs across the door; past it the air changes."
+    },
+    {
+      "ko": "돌 위에 작은 제물들이 놓여 있다. 누가 매일 오는 걸까.",
+      "en": "Small offerings lie on the stone. Who comes here every day?"
+    }
+  ]
+}

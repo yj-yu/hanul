@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/solbaram_greatwood",
+  "culture": "core:culture/solbaram_greatwood",
+  "dishes": [
+    {
+      "ko": "꽃꿀로 절인 나무 열매",
+      "en": "Tree fruit steeped in blossom honey"
+    },
+    {
+      "ko": "이슬로 끓인 솔잎 차",
+      "en": "Pine-needle tea brewed from dew"
+    },
+    {
+      "ko": "버섯과 견과로 빚은 빵",
+      "en": "Bread of mushroom and nut"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "나무를 벨 때는 한 그루마다 노래를 한 곡 부른다.",
+      "en": "A song is sung for every tree that is felled."
+    },
+    {
+      "ko": "땅에 발을 대지 않고 하루를 보내는 축일이 있다.",
+      "en": "On one feast day no foot may touch the ground."
+    },
+    {
+      "ko": "나그네에게 잎사귀 하나를 주는데, 길을 잃으면 그 잎을 바람에 날린다.",
+      "en": "Travellers are given a leaf; if lost, they let the wind take it and follow."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"바람이 그대 이름을 기억하기를.\"",
+      "en": "\"May the wind remember your name.\""
+    }
+  ]
+}

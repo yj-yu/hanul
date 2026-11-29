@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/first_steps",
+  "names": {
+    "ko": "첫걸음",
+    "en": "First Steps"
+  },
+  "text": {
+    "ko": "열 고을에 발을 디뎠다.",
+    "en": "Set foot in ten regions."
+  },
+  "kind": "regions",
+  "count": 10,
+  "fame": 3
+}
