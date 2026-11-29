@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -36,6 +37,23 @@ public partial class TitleScene : Node2D
     /// <summary>The prologue plays once per launch; coming back from a battle or a language change skips it.</summary>
     private static bool _introPlayed;
 
+    private readonly List<(string Label, string Icon, Entry Action)> _entries = new();
+    private SaveSlotInfo? _latest;
+    private GameMenu? _menu;
+    private NewGamePanel? _newGame;
+    private CanvasLayer? _layer;
+    private int _openNewGame = -1;
+
+    private enum Entry
+    {
+        Continue,
+        NewCampaign,
+        Load,
+        Skirmish,
+        Settings,
+        Quit,
+    }
+
     /// <summary>Set before the scene reloads for a new language, so the settings card comes back open.</summary>
     private static bool _reopenSettings;
 
@@ -46,6 +64,11 @@ public partial class TitleScene : Node2D
             if (arg.StartsWith("--title-screenshot=", StringComparison.Ordinal))
             {
                 _screenshotPath = arg["--title-screenshot=".Length..];
+            }
+            else if (arg == "--new-game" || arg.StartsWith("--new-game=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the new-game card, optionally stepped to a mode (--new-game=1 hero, 2 skirmish).
+                _openNewGame = arg.Length > "--new-game=".Length ? int.Parse(arg["--new-game=".Length..], CultureInfo.InvariantCulture) : 0;
             }
             else if (arg == "--open-settings")
             {
@@ -59,6 +82,7 @@ public partial class TitleScene : Node2D
 
         UiFx.Still = _screenshotPath is not null;
         var layer = new CanvasLayer();
+        _layer = layer;
         AddChild(layer);
 
         ImageTexture? art = LoadPng(KeyArtPath);
@@ -92,12 +116,28 @@ public partial class TitleScene : Node2D
         layer.AddChild(logo);
         _logo = logo;
 
-        string[] labels = { Loc.T("유세를 시작한다"), Loc.T("소규모 전투"), Loc.T("설정"), Loc.T("나가기") };
-        string[] icons = { "map", "sword", "scroll", "pause" };
-        for (int i = 0; i < labels.Length; i++)
+        // With a save on disk the first entry carries on the latest war; the load list sits under the new game.
+        _latest = SaveSlots.Latest();
+        _entries.Clear();
+        if (_latest is not null)
+        {
+            _entries.Add((Loc.T("이어하기"), "play", Entry.Continue));
+        }
+
+        _entries.Add((Loc.T("유세를 시작한다"), "map", Entry.NewCampaign));
+        if (_latest is not null)
+        {
+            _entries.Add((Loc.T("불러오기"), "scroll", Entry.Load));
+        }
+
+        _entries.Add((Loc.T("소규모 전투"), "sword", Entry.Skirmish));
+        _entries.Add((Loc.T("설정"), "star", Entry.Settings));
+        _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
+        int top = Height - 34 - _entries.Count * 28;
+        for (int i = 0; i < _entries.Count; i++)
         {
             int index = i;
-            Button button = Widgets.Button(labels[i], new Vector2(Width - 176, Height - 146 + i * 28), new Vector2(150, 22), primary: i == 0, icon: icons[i]);
+            Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * 28), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
             button.Alignment = HorizontalAlignment.Left;
             button.MouseEntered += () => Select(index);
             button.Pressed += () => Activate(index);
@@ -106,7 +146,9 @@ public partial class TitleScene : Node2D
             _menuItems.Add(button);
         }
 
-        var tag = Widgets.Text(Loc.T("국경 전쟁 · 가을"), TextStyle.Overlay, new Vector2(Width - 176, Height - 160), new Vector2(150, 12), align: HorizontalAlignment.Right);
+        string tagText = _latest?.Header is { } saved ? saved.Subtitle : Loc.T("국경 전쟁 · 가을");
+        var tag = Widgets.Text(tagText, TextStyle.Overlay, new Vector2(Width - 236, top - 14), new Vector2(210, 12), align: HorizontalAlignment.Right);
+        tag.ClipText = true;
         layer.AddChild(tag);
         _menuItems.Add(tag);
 
@@ -145,11 +187,54 @@ public partial class TitleScene : Node2D
         {
             Reveal(quick: true);
         }
+        _menu = new GameMenu
+        {
+            LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), slot, GetTree()),
+            Caption = Loc.T("저장한 유세를 고른다"),
+            LoadOnly = true,
+        };
+        AddChild(_menu);
         if (_reopenSettings)
         {
             _reopenSettings = false;
             OpenSettings(layer);
         }
+
+        if (_openNewGame >= 0)
+        {
+            _newGame = BuildNewGame();
+            _newGame.Open();
+            for (int i = 0; i < _openNewGame; i++)
+            {
+                _newGame.HandleKey(new InputEventKey { Keycode = Key.Right, Pressed = true });
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--new-game-go"))
+            {
+                _newGame.HandleKey(new InputEventKey { Keycode = Key.Enter, Pressed = true });
+            }
+        }
+    }
+
+    /// <summary>The new-game card, built on first use (it reads the content to list boards and courts).</summary>
+    private NewGamePanel BuildNewGame()
+    {
+        var card = new NewGamePanel(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        card.Started += start =>
+        {
+            GameStart.Pending = start;
+            Campaign.CampaignHandoff.Abandon();
+            Campaign.CampaignHandoff.Run = null;
+            Leave(start.Mode == GameStart.Kind.Skirmish ? Main.BattleScenePath : Main.CampaignScenePath);
+        };
+        (_layer ?? (Node)this).AddChild(card);
+        if (_fade is not null && _fade.GetParent() == _layer)
+        {
+            // Keep the leaving fade above the card.
+            _layer!.MoveChild(_fade, -1);
+        }
+
+        return card;
     }
 
     /// <summary>
@@ -179,6 +264,13 @@ public partial class TitleScene : Node2D
             card.AddChild(pick);
         }
 
+        Button display = Widgets.Button(Loc.T("화면 · 소리"), new Vector2(14, H - 32), new Vector2(96, 22), small: true);
+        display.Pressed += () =>
+        {
+            CloseSettings();
+            _menu?.OpenOptions();
+        };
+        card.AddChild(display);
         Button close = Widgets.Button(Loc.T("닫기") + "  Esc", new Vector2(W - 110, H - 32), new Vector2(96, 22), small: true);
         close.Pressed += CloseSettings;
         card.AddChild(close);
@@ -268,8 +360,15 @@ public partial class TitleScene : Node2D
             return;
         }
 
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
+            return;
+        }
+
+        if (_newGame is { Visible: true } card)
+        {
+            card.HandleKey(key);
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -302,13 +401,13 @@ public partial class TitleScene : Node2D
                 Activate(_selected);
                 break;
             case Key.B:
-                Activate(1);
+                Activate(IndexOf(Entry.Skirmish));
                 break;
             case Key.O:
-                Activate(2);
+                Activate(IndexOf(Entry.Settings));
                 break;
             case Key.Escape:
-                Activate(3);
+                Activate(IndexOf(Entry.Quit));
                 break;
             default:
                 return;
@@ -362,6 +461,14 @@ public partial class TitleScene : Node2D
         logo.AddChild(rule);
         logo.AddChild(Widgets.Text(Loc.T("하늘을 꿰는 축, 천추"), TextStyle.Heading, new Vector2(2, ruleY + 9), color: UiPalette.Cream));
         logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Small, new Vector2(2, ruleY + 27), color: UiPalette.CreamLo));
+        if (Demo.Active)
+        {
+            PanelContainer demo = Widgets.Chip("chip_gold");
+            demo.Position = new Vector2(2, ruleY + 44);
+            demo.AddChild(Widgets.Text(Loc.F("체험판 · 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
+            logo.AddChild(demo);
+        }
+
         return logo;
     }
 
@@ -496,17 +603,29 @@ void fragment() {
             UiFx.Punch(_buttons[index], 0.08f);
         }
 
-        switch (index)
+        switch (_entries[index].Action)
         {
-            case 0:
+            case Entry.Continue when _latest is not null:
                 GameAudio.Play("bookOpen", -6f, 100);
-                Leave(Main.CampaignScenePath);
+                if (Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), _latest.Key, GetTree()) is { } problem)
+                {
+                    _menu?.Toast(Loc.T("불러오지 못했다") + ": " + problem, bad: true);
+                }
+
                 break;
-            case 1:
+            case Entry.NewCampaign:
+                GameAudio.Play("bookOpen", -6f, 100);
+                _newGame ??= BuildNewGame();
+                _newGame.Open();
+                break;
+            case Entry.Load:
+                _menu?.Open(toLoad: true);
+                break;
+            case Entry.Skirmish:
                 GameAudio.Play("drawKnife1", -6f, 100);
                 Leave(Main.BattleScenePath);
                 break;
-            case 2:
+            case Entry.Settings:
                 GameAudio.Play("bookOpen", -6f, 100);
                 OpenSettings(_buttons[index].GetParent());
                 break;
@@ -515,6 +634,8 @@ void fragment() {
                 break;
         }
     }
+
+    private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));
 
     /// <summary>A gradient from clear to the ink colour, downwards or to the right.</summary>
     private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength)

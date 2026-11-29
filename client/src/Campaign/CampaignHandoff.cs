@@ -40,6 +40,13 @@ public static class CampaignHandoff
         return Setup;
     }
 
+    /// <summary>Drops a battle that will not be fought after all (a save was loaded, or the player left for the title).</summary>
+    public static void Abandon()
+    {
+        Battle = null;
+        Setup = null;
+    }
+
     /// <summary>Reads the fought field back into the campaign and clears the hand-off.</summary>
     public static void Finish(BattleWorld field)
     {

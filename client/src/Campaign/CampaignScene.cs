@@ -73,6 +73,12 @@ public partial class CampaignScene : Node2D
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
+    private GameMenu? _menu;
+    private bool _loadingReplacement;
+    private int _lastAutosaveDay;
+
+    /// <summary>Days of campaign time between autosaves.</summary>
+    private const int AutosaveDays = 10;
     private TownPanel? _town;
     private EncounterDialog? _encounterCard;
     private int _encounterPaused;
@@ -108,6 +114,9 @@ public partial class CampaignScene : Node2D
         bool heroSworn = false;
         bool heroQuests = false;
         bool heroTravel = false;
+        string? saveTo = null;
+        string? loadFrom = null;
+        string? menuPage = null;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
@@ -228,6 +237,20 @@ public partial class CampaignScene : Node2D
             {
                 _openRealm = int.Parse(arg["--realm=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--save=", StringComparison.Ordinal))
+            {
+                // Headless check of saving: after the fast-forward the war is written into this slot.
+                saveTo = arg["--save=".Length..];
+            }
+            else if (arg.StartsWith("--load=", StringComparison.Ordinal))
+            {
+                loadFrom = arg["--load=".Length..];
+            }
+            else if (arg.StartsWith("--menu=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the Esc menu on a page (main, save, load).
+                menuPage = arg["--menu=".Length..];
+            }
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
                 _screenshotPath = arg["--map-screenshot=".Length..];
@@ -239,7 +262,32 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        if (CampaignHandoff.Run is null && GameStart.Take() is { Mode: not GameStart.Kind.Skirmish } start)
+        {
+            // Started from the title's new-game card rather than from flags.
+            scenario = start.Scenario;
+            seed = start.Seed;
+            hero = start.Mode == GameStart.Kind.Hero;
+            heroCulture = hero ? start.Culture : null;
+            culture = hero ? null : start.Culture;
+        }
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        if (loadFrom is not null && CampaignHandoff.Run is null)
+        {
+            // --load=SLOT opens a saved war: the hand-off is filled and the scene comes back as a resumed map.
+            if (LoadInto(_content, loadFrom, GetTree()) is { } problem)
+            {
+                GD.PushError($"--load={loadFrom}: {problem}");
+            }
+            else
+            {
+                GD.Print($"loaded {loadFrom} tick={CampaignHandoff.Run!.World.Tick} hash={CampaignHandoff.Run.LastHash:x16}");
+                _loadingReplacement = true;
+                return;
+            }
+        }
+
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         bool fresh = CampaignHandoff.Run is null;
@@ -256,7 +304,7 @@ public partial class CampaignScene : Node2D
                 : CampaignSetup.FromScenario(_content, scenarioId, seed);
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
-            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture)) { Speed = speed, FightOwnBattles = !autoplay || fight };
+            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture)) { Speed = speed, FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
             CampaignHandoff.Run = _run;
             CampaignHandoff.ScenarioName = _scenarioName;
         }
@@ -272,6 +320,21 @@ public partial class CampaignScene : Node2D
         BuildMapLayer();
         PostFx.Attach(this, vignette: 0.30f);
         BuildHud();
+        BuildMenu();
+        _lastAutosaveDay = World.Day;
+        if (menuPage is not null && _menu is not null)
+        {
+            _menu.PauseTree = _screenshotPath is null;
+            _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            if (menuPage == "options")
+            {
+                _menu.OpenOptions();
+            }
+            else
+            {
+                _menu.Open(toLoad: menuPage == "load", toSave: menuPage == "save");
+            }
+        }
         if (!fresh)
         {
             return;
@@ -324,6 +387,12 @@ public partial class CampaignScene : Node2D
         {
         }
 
+        if (saveTo is not null)
+        {
+            string? error = SaveInto(saveTo);
+            GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
+        }
+
         _zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
         if (look is not null && World.TryGetRegionIndex(ContentId.Parse(look), out int lookAt))
         {
@@ -347,6 +416,7 @@ public partial class CampaignScene : Node2D
         ClampCamera();
         if (fight && _run.AwaitingBattle is { } waiting)
         {
+            Autosave();
             CampaignHandoff.Open(_run, waiting);
             _screenshotPath = null;
             GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.BattleScenePath);
@@ -355,12 +425,26 @@ public partial class CampaignScene : Node2D
 
     public override void _Process(double delta)
     {
-        if (_run is null)
+        if (_run is null || _loadingReplacement)
         {
             return;
         }
 
         _run.Update(delta);
+        if (World.Day - _lastAutosaveDay >= AutosaveDays)
+        {
+            Autosave();
+        }
+
+        if (Demo.Active && !_run.Autoplay && World.Day >= Demo.CampaignDays && _menu is { IsOpen: false } demoEnd)
+        {
+            // The demo's war ends here with a thank-you card.
+            demoEnd.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            demoEnd.PauseTree = _screenshotPath is null;
+            demoEnd.OpenDemoEnd();
+            return;
+        }
+
         PlayCampaignSounds(_run.TakeFreshEvents());
         PanWithKeys((float)delta);
         PlaceArmies();
@@ -524,6 +608,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_menu is { IsOpen: true } menu && menu.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_encounterCard is { Visible: true } card && card.HandleKey(key))
         {
             return;
@@ -548,6 +638,7 @@ public partial class CampaignScene : Node2D
         {
             if (key.Keycode is Key.Enter or Key.KpEnter)
             {
+                Autosave();
                 CampaignHandoff.Open(_run, waiting);
                 GetTree().ChangeSceneToFile(Main.BattleScenePath);
             }
@@ -557,7 +648,7 @@ public partial class CampaignScene : Node2D
             }
             else if (key.Keycode == Key.Escape)
             {
-                GetTree().Quit();
+                OpenMenu();
             }
 
             return;
@@ -706,11 +797,129 @@ public partial class CampaignScene : Node2D
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
             case Key.Escape:
-                GetTree().Quit();
+                OpenMenu();
+                break;
+            case Key.F5:
+                QuickSave();
+                break;
+            case Key.F9:
+                if (_menu?.LoadFrom?.Invoke(SaveSlots.Quick) is { } problem)
+                {
+                    _menu.Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
+                }
+
                 break;
             default:
                 break;
         }
+    }
+
+    /// <summary>The Esc menu: save and load slots, back to the title, quit.</summary>
+    private void BuildMenu()
+    {
+        _menu = new GameMenu
+        {
+            SaveTo = slot => _run is null || _screenshotPath is not null ? Loc.T("지금은 저장할 수 없다") : SaveInto(slot),
+            LoadFrom = LoadSlot,
+        };
+        AddChild(_menu);
+    }
+
+    private void OpenMenu()
+    {
+        if (_menu is null || _run is null)
+        {
+            return;
+        }
+
+        _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+        _menu.Open();
+    }
+
+    private void QuickSave()
+    {
+        if (_menu is null)
+        {
+            return;
+        }
+
+        string? error = SaveInto(SaveSlots.Quick);
+        _menu.Toast(error is null ? Loc.T("빠르게 저장했다 · F9로 불러오기") : Loc.F("저장하지 못했다: {0}", error), bad: error is not null);
+    }
+
+    /// <summary>Saves quietly every few campaign days and before every battle the player fights, into the autosave slot.</summary>
+    private void Autosave()
+    {
+        if (_run is null || _run.Autoplay || _screenshotPath is not null)
+        {
+            return;
+        }
+
+        _lastAutosaveDay = World.Day;
+        string? error = SaveInto(SaveSlots.Auto);
+        if (error is not null)
+        {
+            GD.PushWarning($"Autosave failed: {error}");
+        }
+    }
+
+    private string? SaveInto(string slot)
+    {
+        if (_run is null)
+        {
+            return Loc.T("진행 중인 유세가 없다");
+        }
+
+        string who = _run.HeroMode ? _run.Hero?.Shown() ?? Loc.T("떠돌이") : _run.FactionName(_run.PlayerFaction);
+        try
+        {
+            byte[] data = _run.Save(_scenarioName, $"{who} · {_run.Clock(World.Tick)}", string.Empty);
+            return SaveSlots.Write(slot, data);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>Opens a saved war in place of this one; returns why not when the file cannot be used.</summary>
+    private string? LoadSlot(string slot)
+    {
+        if (_content is null)
+        {
+            return Loc.T("콘텐츠가 없다");
+        }
+
+        return LoadInto(_content, slot, GetTree());
+    }
+
+    /// <summary>Restores a slot into the hand-off and opens the map on it; the title screen uses this too.</summary>
+    public static string? LoadInto(ContentDatabase content, string slot, SceneTree tree)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        byte[]? data = SaveSlots.Read(slot);
+        if (data is null)
+        {
+            return Loc.T("빈 칸이다");
+        }
+
+        try
+        {
+            CampaignRun run = CampaignRun.Load(content, data);
+            CampaignHandoff.Abandon();
+            CampaignHandoff.Run = run;
+            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
+            CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+        }
+        catch (InvalidDataException ex)
+        {
+            GD.PushWarning($"Could not load {slot}: {ex}");
+            return Loc.T("이 판의 규칙과 맞지 않는 기록이다");
+        }
+
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
     }
 
     public override void _Draw()
@@ -1350,15 +1559,16 @@ public partial class CampaignScene : Node2D
             ? Loc.T("T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람|Space:멈춤|F1:도움말")
             : Loc.T("H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말");
         string help = _run.HeroMode
-            ? Loc.T("T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
+            ? Loc.T("T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
-            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
+            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(hints, help);
         _hudView.FightPressed += () =>
         {
             if (_run.AwaitingBattle is { } waiting)
             {
+                Autosave();
                 CampaignHandoff.Open(_run, waiting);
                 GetTree().ChangeSceneToFile(Main.BattleScenePath);
             }
