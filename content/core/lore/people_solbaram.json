@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_solbaram",
+  "names": {
+    "ko": "솔바람, 숲겨레",
+    "en": "The Solbaram, folk of the forest"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "노래로 나무와 말하는, 오래 사는 숲의 겨레.",
+    "en": "The long-lived folk who speak to trees in song."
+  },
+  "text": {
+    "ko": "솔바람은 키 크고 가늘며, 피부에 푸른 잎맥이 비친다. 오래 살고, 노래로 나무와 말한다. 그들이 지나간 숲은 길을 내어 주고, 그들을 해친 숲은 길을 감춘다.\n\n엘드마르크 교단은 그들의 노래를 금하지만 숲의 노파들은 그들과 통한다. 솔바람 긴활수의 화살은 다른 누구의 화살보다 멀리 날아간다. 새벽땅의 큰숲이 그들의 첫 고향이라고 한다.",
+    "en": "The Solbaram are tall and slender, with blue leaf-veins showing through their skin. They live long and speak with trees in song. A forest they pass through opens a way for them; a forest they were harmed in hides its paths.\n\nEldmark's Order forbids their songs, but the forest crones speak with them. A Solbaram longbow arrow flies farther than anyone else's. The great forest of the Dawnlands is said to be their first home."
+  },
+  "order": 31,
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "people": "core:people/solbaram"
+}

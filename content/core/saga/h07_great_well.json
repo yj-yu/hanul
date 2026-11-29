@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/h07_great_well",
+  "names": {
+    "ko": "대혈 앞에서",
+    "en": "At a great well"
+  },
+  "text": {
+    "ko": "{hero}가 {region}의 대혈에 닿았다. 발밑에서 맥이 북처럼 울렸다. 멀지 않은 곳에 별조각이 있다. 무당이 아니어도 그 방향을 알 수 있었다.",
+    "en": "{hero} has reached the great well of {region}. The Maek drummed underfoot. A star shard lies not far off; even one who is no shaman could tell which way."
+  },
+  "scope": "hero",
+  "act": 2,
+  "when": {
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae",
+      "core:region/kasumino",
+      "core:region/mirzavan",
+      "core:region/loengard",
+      "core:region/sky_lake",
+      "core:region/tarapura"
+    ]
+  },
+  "lore": [
+    "core:lore/star_shards",
+    "core:lore/maek"
+  ],
+  "fame": 5
+}

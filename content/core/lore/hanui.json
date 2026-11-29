@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/hanui",
+  "names": {
+    "ko": "큰무당 하늬",
+    "en": "Hanui, the Great Shaman"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "흰뫼 하늘못의 지킴이. 나이를 아는 사람이 없다.",
+    "en": "Keeper of the Sky Pond on Huinmoe; nobody knows her age."
+  },
+  "text": {
+    "ko": "하늬는 흰뫼 꼭대기 하늘못 곁에 산다. 대성주가 셋 바뀌는 동안 얼굴이 그대로였다는 말이 있다. 느리고 깊고, 농담을 잘한다. 성주들이 별조각을 꺼내 쓰자고 찾아오면 그녀는 국수를 대접하고 돌려보낸다.\n\n\"조각은 못 속에서 잠을 잔다. 깨우면 배가 고프다고 운다.\" 하늬의 말은 늘 이런 식이다. 웃어넘기는 사람과 밤새 곱씹는 사람이 반반이다.",
+    "en": "Hanui lives beside the Sky Pond at the top of Huinmoe. Three high castellans came and went, it is said, while her face stayed the same. She is slow and deep and fond of jokes. When lords climb up to ask for the shard, she serves them noodles and sends them home.\n\n\"The shard is sleeping in the pond. Wake it and it will cry that it is hungry.\" That is how Hanui talks. Half her listeners laugh it off and half chew on it all night."
+  },
+  "order": 43,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/huinmoe"
+  ]
+}

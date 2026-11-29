@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_karamsar_2",
+  "names": {
+    "ko": "별우물의 관측 기록",
+    "en": "The Star Well's observations"
+  },
+  "text": {
+    "ko": "자이라가 별우물의 관측 기록을 자이간 학당으로 보내 달라 청했다. 조각이 기우는 각도를 계산서에 넣어야 한다고. 사막 길에 모래이리 약탈자가 출몰한다는 소문이 있다.",
+    "en": "Zaira has asked for the Star Well's observations to be sent to the Academy in Zaigan, to add the shard's angle of lean to her reckoning. Moraeiri raiders are rumoured on the desert road."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "minDay": 45
+  },
+  "lore": [
+    "core:lore/star_academy"
+  ],
+  "quest": "core:quest/story_karamsar_reckoning",
+  "questRegion": "core:region/zaigan"
+}

@@ -107,6 +107,10 @@
         "charm"
       ],
       "description": "For an introduction: the ability the court is after; any when omitted."
+    },
+    "story": {
+      "type": "boolean",
+      "description": "A story quest: posted only when a beat of the saga names it, never drawn for the board."
     }
   },
   "$defs": {

@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/first_khan",
+  "names": {
+    "ko": "첫 대칸",
+    "en": "The First Great Khan"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "북방을 휩쓸다 얼음강에서 멈춘 초원의 첫 통일자.",
+    "en": "The steppe's first uniter, stopped at Ice River."
+  },
+  "text": {
+    "ko": "첫 대칸의 이름은 자르가이에서 함부로 부르지 않는다. 초원 사람들은 그를 그저 \"그분\"이라 부른다. 그는 서른 부족을 하나로 묶고, 하늘 아래 울타리가 하나뿐이어야 한다고 말했다.\n\n얼음강에서 돌아온 뒤 그는 다시 말에 오르지 않았다. 흰 무덤 언덕에 묻힐 때 그의 말도 함께 묻혔다. 지금도 북쪽 길의 상단은 그 언덕을 지날 때 공물을 두고 간다.",
+    "en": "In Jargai the first great khan's name is not spoken lightly; the steppe calls him only \"Him\". He bound thirty tribes into one and said there should be only one fence under the sky.\n\nAfter Ice River he never mounted a horse again. When he was buried on the White Barrow, his horse was buried with him. Caravans on the northern road still leave offerings as they pass the hill."
+  },
+  "order": 42,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/white_barrow",
+    "core:region/ice_river"
+  ]
+}

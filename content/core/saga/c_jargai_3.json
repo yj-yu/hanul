@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/c_jargai_3",
+  "names": {
+    "ko": "하늘 아래 울타리 하나",
+    "en": "One fence under the sky"
+  },
+  "text": {
+    "ko": "{court}의 기수들이 얼음강 남쪽 땅을 밟았다. 첫 대칸이 멈춘 자리를 넘어선 것이다. 올가이는 그날 밤 예언을 노래하지 않았다. 다만 조용히 말을 쓰다듬었다.",
+    "en": "The riders of {court} have set foot south of Ice River, past the place where the first great khan was stopped. Olgai sang no prophecy that night, only stroked a horse in silence."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "holds": [
+      "core:region/ice_river"
+    ],
+    "minDay": 30
+  },
+  "lore": [
+    "core:lore/olgai_prophecy"
+  ]
+}

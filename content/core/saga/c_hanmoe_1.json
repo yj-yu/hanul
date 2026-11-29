@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_hanmoe_1",
+  "names": {
+    "ko": "산성 회의",
+    "en": "The council of mountain forts"
+  },
+  "text": {
+    "ko": "바람재 산성에 성주들이 모였다. 북쪽으로 먼저 치자는 젊은 성주들과 산을 지켜야 한다는 어른들이 밤새 다투었다. 결론은 늘 그렇듯 늦었다. 회의가 끝날 무렵 흰뫼 쪽에서 안개가 내려왔다.",
+    "en": "The castellans gathered in the fort of Baramjae. The young lords who wanted to strike north first and the elders who would hold the mountains argued all night. As always, the decision came late. As the council ended, mist came down from Huinmoe."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/hanui",
+    "core:lore/sky_pond"
+  ]
+}

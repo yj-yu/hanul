@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/h02_name_spreads",
+  "names": {
+    "ko": "이름이 퍼지다",
+    "en": "A name spreads"
+  },
+  "text": {
+    "ko": "주막에서 처음 듣는 이야기꾼이 {hero}의 이름을 노래에 넣었다. 조금 부풀려졌지만, 틀린 말은 아니었다. 그날 길벗 연합의 회색 수염 도산이 {hero}에게 술 한 잔을 보냈다.",
+    "en": "A storyteller {hero} had never heard before put {hero}'s name in a song. It was a little inflated, but not untrue. That day Dosan Greybeard of the Gilbeot League sent {hero} a drink."
+  },
+  "scope": "hero",
+  "act": 2,
+  "when": {
+    "fame": 30,
+    "after": [
+      "core:saga/h01_first_road"
+    ]
+  },
+  "lore": [
+    "core:lore/dosan"
+  ],
+  "fame": 3
+}

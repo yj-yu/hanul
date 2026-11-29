@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_karamsar_reckoning",
+  "names": {
+    "ko": "관측 기록 전달",
+    "en": "Carrying the observations"
+  },
+  "text": {
+    "ko": "{court}가 별우물의 관측 기록을 {region}의 별의 학당에 보내려 합니다. 사막 길에 약탈자가 나온다고 합니다.",
+    "en": "{court} wants the Star Well's observations taken to the Star Academy at {region}. Raiders are said to haunt the desert road."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 30,
+  "rewardSilver": 70,
+  "rewardFame": 6,
+  "merit": 10,
+  "story": true
+}

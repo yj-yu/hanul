@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_karamsar",
+  "names": {
+    "ko": "카람사르 오아시스 연합",
+    "en": "The Karamsar Oasis League"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "별의 기하학으로 맥을 흘리는 바람과 별의 오아시스.",
+    "en": "Oases of wind and stars that channel the Maek through star geometry."
+  },
+  "text": {
+    "ko": "카람사르는 별의 기하학이 맥을 길로 만드는 땅이다. 흰 돔 위의 바람탑이 노래하고, 바람씨 망토에는 별자리가 수놓아져 있다. 소금 벌판에서는 돛을 단 모래배가 달린다.\n\n바람의 샤 아래 오아시스 도시들이 반쯤 독립해 있고, 상인 가문과 별의 학당이 정치의 반을 쥐고 있다. 긴 길의 통행세가 이 땅을 먹여 살린다. 카람사르 사람들은 계산이 정확할 때만 술이 강하다고 믿는다.",
+    "en": "Karamsar is a land where star geometry turns the Maek into roads. Wind towers sing above white domes, constellations are embroidered on windseed cloaks, and sail-wagons race across the salt flats.\n\nUnder the Shah of Winds the oasis cities are half free, and the merchant houses and the Star Academy hold half of all power. The tolls of the Long Road feed the land. Karamsar folk believe an art is only strong when its reckoning is exact."
+  },
+  "order": 23,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan",
+    "core:region/safigan"
+  ]
+}

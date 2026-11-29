@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_hanmoe_2",
+  "names": {
+    "ko": "하늘못의 제물",
+    "en": "An offering for the Sky Pond"
+  },
+  "text": {
+    "ko": "큰무당 하늬가 사람을 보냈다. 겨울이 오기 전에 하늘못에 제물을 올려야 한다고. 못 속의 아이가 뒤척인다는 말도 덧붙였다. 길이 닫히기 전에 누군가 흰뫼에 올라야 한다.",
+    "en": "The great shaman Hanui sent word: an offering must be raised to the Sky Pond before winter, and the child in the pond is stirring in its sleep. Someone must climb Huinmoe before the road closes."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "minDay": 50
+  },
+  "lore": [
+    "core:lore/hanui_song"
+  ],
+  "quest": "core:quest/story_hanmoe_offering",
+  "questRegion": "core:region/huinmoe"
+}

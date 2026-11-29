@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/vein_keepers",
+  "names": {
+    "ko": "수맥원",
+    "en": "The Vein Keepers"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "혈을 지키는 것이 유일한 목적인 수행자들의 수도원.",
+    "en": "A monastery of ascetics whose only aim is to guard the wells."
+  },
+  "text": {
+    "ko": "수맥원(守脈院)은 일곱 문화에서 나온 수행자들의 수도원이다. 혈을 지키는 것이 유일한 목적이다. 거친 혈을 진정시키고, 맥짐승을 다스린다. 어느 군주에게도 무릎 꿇지 않는다.\n\n수맥원은 별조각을 너무 서둘러 모으는 자에게 경고를 보낸다. 경고는 두 번까지다. 세 번째에 무슨 일이 일어나는지는 아무도 말하지 않는다.",
+    "en": "The Vein Keepers are a monastery of ascetics drawn from all seven cultures, whose only purpose is to guard the wells. They calm the wild wells and master the vein-beasts, and kneel to no ruler.\n\nThey send warnings to anyone who gathers star shards too quickly. There are at most two warnings. What happens at the third, nobody says."
+  },
+  "order": 30
+}

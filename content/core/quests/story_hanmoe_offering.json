@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_hanmoe_offering",
+  "names": {
+    "ko": "하늘못 제물",
+    "en": "An offering for the Sky Pond"
+  },
+  "text": {
+    "ko": "{court}가 겨울이 오기 전에 {region} 하늘못에 올릴 제물을 보냅니다. 길이 닫히기 전에 올라야 합니다.",
+    "en": "{court} is sending an offering for the Sky Pond at {region}, to be carried up before winter closes the road."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 30,
+  "rewardSilver": 50,
+  "rewardFame": 7,
+  "merit": 10,
+  "story": true
+}

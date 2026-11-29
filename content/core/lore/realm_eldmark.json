@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_eldmark",
+  "names": {
+    "ko": "엘드마르크 왕국",
+    "en": "The Kingdom of Eldmark"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "첫빛의 성유물과 문장, 비의 숲의 왕국.",
+    "en": "A kingdom of rain forests, First Light relics and glowing heraldry."
+  },
+  "text": {
+    "ko": "엘드마르크는 서쪽 끝 비의 숲 왕국이다. 성인의 유물이 맥을 담고, 깃발과 방패의 문장이 빛나며 부대를 묶는다. 기사들은 사냥개 얼굴 면갑을 쓰고 색유리 등롱을 든다.\n\n왕과 공작들의 가신 제도 위에 일광 교단이 땅과 기사단을 쥐고 앉아 있다. 숲의 노파들은 교단보다 오래된 술을 알지만, 들키면 처벌받는다. 돌격 한 번으로 전투를 가르는 나라다.",
+    "en": "Eldmark is the rain-forest kingdom at the western end of the world. Saints' relics hold the Maek, and the heraldry of banners and shields glows and binds units together. Its knights wear hound-faced visors and carry stained-glass lanterns.\n\nAbove a web of king, dukes and vassals sits the Order of First Light, which holds lands and an order of knights of its own. The forest crones know arts older than the Order, but are punished if found out. It is a realm that decides battles with a single charge."
+  },
+  "order": 24,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard",
+    "core:region/greenford"
+  ]
+}

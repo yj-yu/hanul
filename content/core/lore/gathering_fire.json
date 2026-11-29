@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/gathering_fire",
+  "names": {
+    "ko": "하늘 호수와 모임불",
+    "en": "Sky Lake and the gathering fire"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "칸을 뽑는 불과, 칸과 함께 움직이는 조각.",
+    "en": "The fire where khans are chosen, and the shard that moves with the khan."
+  },
+  "text": {
+    "ko": "하늘 호수는 초원 한가운데의 큰 호수다. 호숫가를 따라 칸의 야영지가 움직이고, 부족들은 모임불 둘레에 모여 칸을 뽑는다. 불은 꺼진 적이 없다고 한다.\n\n자르가이의 조각은 땅에 박히지 않았다. 제단 마차에 실려 칸과 함께 움직인다. 올가이는 말한다. \"하늘의 조각이니 땅에 묶일 리가 없지.\"",
+    "en": "Sky Lake is a great lake in the middle of the steppe. The khan's camp moves along its shore, and the tribes gather around the gathering fire to choose a khan. The fire has never gone out, they say.\n\nJargai's shard never lodged in the ground. It rides on an altar wagon and moves with the khan. \"It is a shard of the sky,\" Olgai says. \"Of course the earth cannot hold it.\""
+  },
+  "order": 65,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake"
+  ]
+}

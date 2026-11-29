@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/zaira",
+  "names": {
+    "ko": "별의 학자 자이라",
+    "en": "Zaira, scholar of the stars"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "별조각의 원리를 풀어 천추를 다시 설계하려는 학당의 수석.",
+    "en": "Head of the Star Academy, who would redesign Heavenspire."
+  },
+  "text": {
+    "ko": "자이라 에쉬 카란은 별의 학당의 수석이다. 정확하고 호기심이 많다. 그녀는 별조각이 왜 서로를 부르는지, 천추가 왜 하필 일곱으로 깨졌는지를 숫자로 풀려 한다.\n\n그녀의 계산이 맞다면 천추는 다시 세울 수 있다. 단, 예전과 같은 모양으로는 안 된다고 그녀는 말한다. 학당의 보수파는 그 말을 이단이라 부르고, 수맥원은 경고를 보낸다.",
+    "en": "Zaira esh Karan heads the Star Academy, exact and endlessly curious. She means to work out in numbers why the star shards call to one another and why Heavenspire broke into seven pieces and no other number.\n\nIf her reckoning is right, Heavenspire can be raised again, but not in its old shape, she says. The Academy's old guard call that heresy, and the Vein Keepers send warnings."
+  },
+  "order": 46,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/zaigan",
+    "core:region/mirzavan"
+  ]
+}

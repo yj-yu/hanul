@@ -217,6 +217,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.CreatePeople(setup);
         world.SeedStanding();
         world.InitRealm(setup);
+        world.InitSaga();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -588,6 +589,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteChainHash(hasher);
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
+        WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -678,6 +680,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChains(writer);
         SaveLife(writer);
         SaveNemesis(writer);
+        SaveSagaState(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -779,6 +782,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChains(reader);
         LoadLife(reader);
         LoadNemesis(reader);
+        LoadSagaState(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1357,6 +1361,7 @@ public sealed partial class CampaignWorld : SimWorld
         TournamentDaily(Day);
         RoadEventsDaily();
         LifeDaily();
+        SagaDaily();
     }
 
     /// <summary>

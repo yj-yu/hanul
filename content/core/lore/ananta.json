@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/ananta",
+  "names": {
+    "ko": "떠도는 스승 아난타",
+    "en": "Ananta, the wandering teacher"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "바퀴가 돌 때 사람들이 덜 다치기를 바라는 숨의 길 수행자.",
+    "en": "An ascetic of the Way of Breath who wants fewer hurt when the wheel turns."
+  },
+  "text": {
+    "ko": "아난타는 숨의 길을 걷는 수행자다. 나이를 모르고, 가볍고, 수수께끼 같다. 맨발로 긴 길을 오르내리며 아무 주막에서나 잠들고, 아무 아이에게나 숨 쉬는 법을 가르친다.\n\n\"바퀴는 어차피 돈다. 나는 바퀴 밑에 깔리는 사람이 조금 줄기를 바랄 뿐이다.\" 그는 서두르는 모든 자와 다툰다. 다투는 방식은 웃는 것이다.",
+    "en": "Ananta walks the Way of Breath: of no known age, light-hearted and riddling. Ananta goes barefoot up and down the Long Road, sleeps in any inn and teaches any child how to breathe.\n\n\"The wheel turns anyway. I only hope a few fewer people end up under it.\" Ananta quarrels with everyone in a hurry, and quarrels by laughing."
+  },
+  "order": 48,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/kalatirtha",
+    "core:region/chandrapura"
+  ]
+}

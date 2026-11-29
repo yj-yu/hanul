@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/hanui_song",
+  "names": {
+    "ko": "하늬의 노래",
+    "en": "Hanui's song"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"못 속의 아이를 깨우지 마라. 배가 고프다고 운다.\"",
+    "en": "\"Do not wake the child in the pond. It will cry that it is hungry.\""
+  },
+  "text": {
+    "ko": "하늬가 굿판에서 부르는 노래가 있다.\n\n\"못 속에 아이가 잔다, 별에서 온 아이가. 깨우지 마라, 배가 고프다고 운다. 무엇을 먹느냐 묻거든 산을 먹는다 하리라. 산이 다 먹히면 아이는 다시 하늘로 간다.\"\n\n한뫼 사람들은 이 노래를 자장가로 부른다. 그 뜻을 생각해 본 사람은 많지 않다.",
+    "en": "There is a song Hanui sings at the rites:\n\n\"A child sleeps in the pond, a child come from the stars. Do not wake it; it will cry that it is hungry. If you ask what it eats, it will say it eats mountains. When the mountains are all eaten, the child will go back to the sky.\"\n\nHanmoe folk sing it as a lullaby. Few have thought about what it means."
+  },
+  "order": 91,
+  "cultures": [
+    "core:culture/hanmoe"
+  ]
+}

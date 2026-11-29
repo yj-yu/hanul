@@ -1,0 +1,19 @@
+{
+  "id": "core:quest/story_mahadipa_pilgrims",
+  "names": {
+    "ko": "순례자 호위",
+    "en": "Guarding the pilgrims"
+  },
+  "text": {
+    "ko": "{court}가 {region}으로 가는 순례자들을 지킬 창을 구합니다. 정글 길에 맥짐승이 나옵니다.",
+    "en": "{court} seeks spears to guard the pilgrims bound for {region}; vein-beasts prowl the jungle road."
+  },
+  "kind": "escort",
+  "weight": 1,
+  "days": 40,
+  "rewardSilver": 90,
+  "rewardFame": 9,
+  "merit": 12,
+  "story": true,
+  "needsMen": 60
+}

@@ -55,6 +55,9 @@ public sealed record QuestDef
 
     /// <summary>Posted only as a follow-up to another quest, never on its own.</summary>
     public bool SequelOnly { get; init; }
+
+    /// <summary>A story quest: posted only when a beat of the saga names it, never drawn for the board.</summary>
+    public bool Story { get; init; }
 }
 
 /// <summary>A quest that may follow another, with the odds in a hundred that the court posts it.</summary>
