@@ -1,0 +1,20 @@
+{
+  "id": "core:item/tower_keeper_lamp",
+  "names": {
+    "ko": "옛탑지기의 등불",
+    "en": "Lamp of the Tower Keeper"
+  },
+  "description": {
+    "ko": "옛사람이 탑을 지키며 켜던 등불. 맥이 흐르는 쪽으로 불꽃이 기운다.",
+    "en": "The lamp the old folk lit to keep their towers; its flame leans toward the veins."
+  },
+  "slot": "trinket",
+  "tier": 4,
+  "abilities": {
+    "wisdom": 6,
+    "charm": 2
+  },
+  "value": 1600,
+  "prestige": 12,
+  "unique": true
+}

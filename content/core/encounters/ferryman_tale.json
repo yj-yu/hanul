@@ -1,0 +1,80 @@
+{
+  "id": "core:encounter/ferryman_tale",
+  "names": {
+    "ko": "나루터 사공",
+    "en": "The Ferryman"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "river"
+    ],
+    "ground": "road"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "나룻배 사공이 배를 대며 묻는다. \"건너시려우? 삯은 은 셋이오. 이야기 한 자락이면 깎아 드리지.\"",
+        "en": "The ferryman pulls in and asks, \"Crossing? Three silver. Less if you've a tale to tell.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "삯을 치른다",
+            "en": "Pay the fare"
+          },
+          "cost": 3,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "사공이 강 윗마을 소문을 들려준다.",
+            "en": "The ferryman passes on gossip from upriver."
+          }
+        },
+        {
+          "names": {
+            "ko": "이야기를 들려준다",
+            "en": "Tell him a tale"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "사공이 무릎을 치며 웃더니 강 건너 숨은 곳을 일러 준다.",
+            "en": "He slaps his knee and tells you of a hidden place across the river."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -3
+            }
+          ],
+          "failText": {
+            "ko": "사공이 하품을 한다. 삯은 다 받았다.",
+            "en": "He yawns and takes the full fare."
+          }
+        }
+      ]
+    }
+  ]
+}

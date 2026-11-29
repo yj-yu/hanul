@@ -1,0 +1,18 @@
+{
+  "id": "core:item/guide_frost_wonders",
+  "names": {
+    "ko": "서리땅 경관록",
+    "en": "Wonders of the Frostlands"
+  },
+  "description": {
+    "ko": "서리땅 사가 시인이 읊은 장소들.",
+    "en": "The places the saga-poets of the Frostlands sing of."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 100,
+  "chart": {
+    "continent": "core:continent/seori",
+    "landmarks": true
+  }
+}

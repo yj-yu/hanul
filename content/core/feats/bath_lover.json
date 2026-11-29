@@ -1,0 +1,15 @@
+{
+  "id": "core:feat/bath_lover",
+  "names": {
+    "ko": "물을 아는 이",
+    "en": "Of Waters"
+  },
+  "text": {
+    "ko": "샘과 온천 여섯 곳을 찾았다.",
+    "en": "Found six springs."
+  },
+  "kind": "category",
+  "count": 6,
+  "fame": 6,
+  "category": "spring"
+}

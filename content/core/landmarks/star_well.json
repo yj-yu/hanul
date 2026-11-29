@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/star_well",
+  "names": {
+    "ko": "미르자반 별우물",
+    "en": "The Star Well of Mirzavan"
+  },
+  "text": {
+    "ko": "밤에도 바닥이 빛나는 깊은 우물. 별의 학당 학자들이 줄을 내려 무언가를 재고 있다.",
+    "en": "A deep well whose floor shines even at night; scholars of the star-school lower lines to measure something."
+  },
+  "region": "core:region/mirzavan",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "카람사르의 별조각은 우물 바닥에 있다. 학당은 조각이 하늘의 어느 자리에서 왔는지 계산하는 중이다.",
+    "en": "Karamsar's shard lies at the bottom of the well. The star-school is still reckoning which seat of heaven it fell from."
+  },
+  "fame": 15,
+  "shard": true
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/deephold_forge",
+  "names": {
+    "ko": "둠홀 깊은 대장간",
+    "en": "Deep Forge of Dumhall"
+  },
+  "text": {
+    "ko": "산 밑 세 갈래 굴 끝에 돌메의 큰 대장간이 있다. 망치 소리가 심장 소리처럼 들린다.",
+    "en": "At the end of three tunnels under the mountain lies the great forge of the Dolme; the hammers sound like a heartbeat."
+  },
+  "region": "core:region/dumhall",
+  "kind": "core:sitekind/hidden_hold",
+  "lore": {
+    "ko": "돌메는 이곳에서 처음 별쇠를 다뤘다고 한다. 천추의 쇠도 이 불을 거쳤다는 말이 있다.",
+    "en": "The Dolme say they first worked star-iron here; some claim even the Heavenspire's metal passed through this fire."
+  },
+  "fame": 12
+}

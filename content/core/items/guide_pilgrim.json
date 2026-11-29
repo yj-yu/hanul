@@ -1,0 +1,21 @@
+{
+  "id": "core:item/guide_pilgrim",
+  "names": {
+    "ko": "순례자의 길잡이책",
+    "en": "Pilgrim's Guidebook"
+  },
+  "description": {
+    "ko": "한울의 사당과 약샘, 온천을 모두 적은 순례자용 책.",
+    "en": "A pilgrim's book listing every shrine, healing well and hot spring of Hanul."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 50,
+  "chart": {
+    "continent": "core:continent/hanul",
+    "sites": [
+      "shrine",
+      "spring"
+    ]
+  }
+}

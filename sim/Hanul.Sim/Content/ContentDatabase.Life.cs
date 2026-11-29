@@ -60,6 +60,7 @@ public sealed partial class ContentDatabase
                 Add(_ventures, Parse<VentureDef>(file), d => d.Id, "venture");
                 break;
             default:
+                LoadExplore(file, folder, ns, fileName);
                 break;
         }
 

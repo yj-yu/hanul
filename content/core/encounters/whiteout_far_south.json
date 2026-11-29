@@ -1,0 +1,82 @@
+{
+  "id": "core:encounter/whiteout_far_south",
+  "names": {
+    "ko": "흰 어둠",
+    "en": "The Whiteout"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "continents": [
+      "core:continent/kkeut"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "하늘과 땅이 하얗게 붙었다. 방향을 잃었다. 멀리서 무언가 발을 끄는 소리.",
+        "en": "Sky and ground have fused white; you have lost all direction. Something drags its feet far off."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "나침반과 별을 믿는다",
+            "en": "Trust compass and stars"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "chart",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "방향을 되찾았다. 이 땅에서 살아남는 법을 하나 배웠다.",
+            "en": "You find your bearings, and one more way to survive this land."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 16
+            },
+            {
+              "kind": "busy",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "하루를 눈 속에 웅크려 버텼다.",
+            "en": "You huddle in the snow for a day."
+          }
+        },
+        {
+          "names": {
+            "ko": "눈굴을 파고 기다린다",
+            "en": "Dig a snow hole and wait"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 8
+            },
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

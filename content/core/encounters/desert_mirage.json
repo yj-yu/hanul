@@ -1,0 +1,77 @@
+{
+  "id": "core:encounter/desert_mirage",
+  "names": {
+    "ko": "신기루",
+    "en": "Mirage"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "desert"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "지평선에 물빛 도시가 떠오른다. 가까이 갈수록 멀어진다.",
+        "en": "A city of shining water rises on the horizon, retreating as you approach."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "신기루를 따라간다",
+            "en": "Follow the mirage"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "chart",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "신기루 아래, 진짜 물웅덩이가 있었다. 대상 길잡이의 표식도 있다.",
+            "en": "Beneath the mirage there is real water, and a caravan guide's marker."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "busy",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "한나절을 헤맨 끝에 원래 길로 돌아왔다.",
+            "en": "Half a day lost before you find your road again."
+          }
+        },
+        {
+          "names": {
+            "ko": "눈을 돌리고 길을 간다",
+            "en": "Look away and keep to the road"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

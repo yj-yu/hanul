@@ -1,0 +1,20 @@
+{
+  "id": "core:item/chart_saebyeok",
+  "names": {
+    "ko": "새벽땅 안개 지도",
+    "en": "Mist Map of the Dawnlands"
+  },
+  "description": {
+    "ko": "안개탑 학자들이 그린 지도. 옛탑 자리가 붉게 찍혀 있다.",
+    "en": "Drawn by the Misttower scholars; the old towers are marked in red."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 90,
+  "chart": {
+    "continent": "core:continent/saebyeok",
+    "sites": [
+      "ruin"
+    ]
+  }
+}

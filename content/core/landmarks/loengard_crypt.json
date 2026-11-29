@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/loengard_crypt",
+  "names": {
+    "ko": "로엔가르드 대성당 지하 성소",
+    "en": "Crypt of Loengard Cathedral"
+  },
+  "text": {
+    "ko": "대성당의 종소리가 땅 밑까지 울린다. 성소 문 앞에는 늘 기사 둘이 서 있다.",
+    "en": "The cathedral bells ring down into the earth; two knights always stand before the sanctum door."
+  },
+  "region": "core:region/loengard",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "엘드마르크의 조각은 대사제 오트빈이 쥐고 왕에게도 보여주지 않는다. 왕과 교단의 줄다리기가 이 문 앞에서 벌어진다.",
+    "en": "High Priest Otvin keeps Eldmark's shard and will not show it even to the king; the tug-of-war between crown and church is fought at this door."
+  },
+  "fame": 15,
+  "shard": true
+}

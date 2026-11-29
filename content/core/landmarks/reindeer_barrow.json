@@ -1,0 +1,16 @@
+{
+  "id": "core:landmark/reindeer_barrow",
+  "names": {
+    "ko": "순록무덤 왕의 묘",
+    "en": "Barrow of the Reindeer King"
+  },
+  "text": {
+    "ko": "순록 뿔로 지붕을 얹은 거대한 무덤. 눈이 녹지 않는다.",
+    "en": "A huge barrow roofed with reindeer antlers; the snow on it never melts."
+  },
+  "region": "core:region/reindeerbarrow",
+  "kind": "core:sitekind/great_ruin",
+  "rooms": 4,
+  "danger": 44,
+  "fame": 10
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:landmark/the_mist_tower",
+  "names": {
+    "ko": "안개탑",
+    "en": "The Mist Tower"
+  },
+  "text": {
+    "ko": "구름보다 높은 옛탑. 안개탑 도시연맹의 이름이 이 탑에서 왔다.",
+    "en": "An old tower taller than the clouds; the Misttower League takes its name from it."
+  },
+  "region": "core:region/misttower",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "새벽땅의 옛탑들은 서로 빛으로 말을 주고받았다고 한다. 이 탑이 그 중심이었다.",
+    "en": "The old towers of the Dawnlands are said to have spoken to each other in light; this one was their heart."
+  },
+  "rooms": 6,
+  "danger": 52,
+  "fame": 14
+}

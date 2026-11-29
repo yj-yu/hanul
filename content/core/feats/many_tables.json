@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/many_tables",
+  "names": {
+    "ko": "여러 밥상",
+    "en": "Many Tables"
+  },
+  "text": {
+    "ko": "다섯 문화의 밥상에 앉았다.",
+    "en": "Sat at the tables of five cultures."
+  },
+  "kind": "cuisines",
+  "count": 5,
+  "fame": 5
+}

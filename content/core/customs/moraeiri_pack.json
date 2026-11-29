@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/moraeiri_pack",
+  "culture": "core:culture/moraeiri_pack",
+  "dishes": [
+    {
+      "ko": "날고기와 선인장 열매",
+      "en": "Raw meat and cactus fruit"
+    },
+    {
+      "ko": "모래에 묻어 익힌 도마뱀",
+      "en": "Lizard baked in the sand"
+    },
+    {
+      "ko": "밤이슬을 모은 물",
+      "en": "Water gathered from the night dew"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "무리의 우두머리 앞에서는 눈을 내리깐다.",
+      "en": "Eyes are lowered before the pack leader."
+    },
+    {
+      "ko": "보름달 밤에는 모두 사구 꼭대기에서 운다.",
+      "en": "On full-moon nights they all howl from the dune crests."
+    },
+    {
+      "ko": "길을 묻는 손님에게 냄새로 길을 일러 준다.",
+      "en": "They give directions by scent."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"바람을 등지고 가시오.\"",
+      "en": "\"Go with the wind at your back.\""
+    }
+  ]
+}

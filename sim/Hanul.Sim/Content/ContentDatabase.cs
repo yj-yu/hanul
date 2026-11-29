@@ -490,6 +490,7 @@ public sealed partial class ContentDatabase
 
         ValidateRealm();
         ValidateLife();
+        ValidateExplore();
         foreach (QuestDef quest in _quests.Values)
         {
             if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)

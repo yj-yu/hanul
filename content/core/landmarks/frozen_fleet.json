@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/frozen_fleet",
+  "names": {
+    "ko": "빙하등 얼어붙은 함대",
+    "en": "The Frozen Fleet"
+  },
+  "text": {
+    "ko": "빙하 속에 배 열두 척이 돛을 편 채 갇혀 있다.",
+    "en": "Twelve ships are locked in the glacier with their sails still set."
+  },
+  "region": "core:region/glacierridge",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "어느 왕조가 아홉째 별을 찾아 보낸 함대라고 한다. 돌아온 배는 없었다.",
+    "en": "A fleet some dynasty sent to find the ninth star, they say. None came home."
+  },
+  "rooms": 5,
+  "danger": 58,
+  "hidden": 20,
+  "fame": 18
+}

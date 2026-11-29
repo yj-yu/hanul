@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/pathfinder",
+  "names": {
+    "ko": "길 찾는 이",
+    "en": "Pathfinder"
+  },
+  "text": {
+    "ko": "쉰 곳을 찾아냈다.",
+    "en": "Found fifty sites."
+  },
+  "kind": "sites",
+  "count": 50,
+  "fame": 12
+}

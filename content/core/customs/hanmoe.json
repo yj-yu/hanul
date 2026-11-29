@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/hanmoe",
+  "culture": "core:culture/hanmoe",
+  "dishes": [
+    {
+      "ko": "산나물 비빔밥과 도토리묵",
+      "en": "Mountain-herb rice bowls and acorn jelly"
+    },
+    {
+      "ko": "화로에 구운 멧돼지 꼬치",
+      "en": "Boar skewers grilled over a brazier"
+    },
+    {
+      "ko": "눈 녹인 물로 빚은 송화주",
+      "en": "Pine-pollen wine brewed with snowmelt"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "산성 마을은 해 질 녘이면 문을 닫는다. 늦은 손님은 망루에 이름을 댄다.",
+      "en": "Hill-fort villages shut their gates at dusk; late guests call their names up to the watchtower."
+    },
+    {
+      "ko": "사냥한 짐승의 첫 고기는 산신에게 바친다.",
+      "en": "The first meat of every kill goes to the mountain spirit."
+    },
+    {
+      "ko": "무당의 굿판이 열리면 온 마을이 둘러앉는다.",
+      "en": "When the shaman's rite begins the whole village sits round."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"산이 지켜 주기를.\"",
+      "en": "\"May the mountain keep you.\""
+    }
+  ]
+}

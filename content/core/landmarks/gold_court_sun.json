@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/gold_court_sun",
+  "names": {
+    "ko": "금빛궁 해의 마당",
+    "en": "Sun Court of the Gold Palace"
+  },
+  "text": {
+    "ko": "정오가 되면 마당의 놋쇠 판이 해를 모아 궁 전체가 빛난다.",
+    "en": "At noon the brass plates of the court gather the sun and the whole palace blazes."
+  },
+  "region": "core:region/goldcourt",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

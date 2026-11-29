@@ -1,0 +1,57 @@
+{
+  "id": "core:sitekind/oasis_pool",
+  "names": {
+    "ko": "숨은 오아시스",
+    "en": "Hidden Oasis"
+  },
+  "text": {
+    "ko": "사구 사이에 야자 몇 그루와 맑은 못이 숨어 있다. 대상들은 이곳을 지도에 그리지 않는다.",
+    "en": "A few palms and a clear pool hide among the dunes; caravans never put it on their maps."
+  },
+  "category": "spring",
+  "terrains": [
+    "desert"
+  ],
+  "weight": 7,
+  "hidden": 35,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -20
+    },
+    {
+      "kind": "chart",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "못가에서 쉬던 대상 길잡이가 모래 위에 길을 그려 준다.",
+    "en": "A caravan guide resting by the pool sketches the routes in the sand for you."
+  },
+  "prefixes": [
+    {
+      "ko": "별빛",
+      "en": "Starlit"
+    },
+    {
+      "ko": "푸른",
+      "en": "Blue"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "세 야자",
+      "en": "Three-Palm"
+    }
+  ]
+}

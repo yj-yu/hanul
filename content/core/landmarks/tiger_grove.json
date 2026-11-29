@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/tiger_grove",
+  "names": {
+    "ko": "범골 천년 고목",
+    "en": "Thousand-Year Tree of Beomgol"
+  },
+  "text": {
+    "ko": "줄기 둘레가 집 한 채만 한 느티나무. 범이 그 아래에서 잠든다는 소문이 있다.",
+    "en": "A zelkova whose trunk is as wide as a house; rumour has a tiger sleeping beneath it."
+  },
+  "region": "core:region/beomgol",
+  "kind": "core:sitekind/wonder",
+  "fame": 6
+}
