@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/duel_vengeance",
+  "tone": "challenge",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "드디어 찾았다. 그날의 빚을 갚으러 왔다.",
+        "en": "Found you at last. I've come to collect on that day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...끝까지 쫓아왔구나.",
+        "en": "...You followed me all this way."
+      }
+    }
+  ]
+}

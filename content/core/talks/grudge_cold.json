@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/grudge_cold",
+  "tone": "grudge",
+  "traits": [
+    "cautious",
+    "kind"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "길이 넓으니 서로 비켜 갑시다.",
+        "en": "The road is wide. Let's keep out of each other's way."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...그게 서로 살 길이오.",
+        "en": "...That's how we both live."
+      }
+    }
+  ]
+}

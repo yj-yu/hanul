@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/banter_food",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 국밥은 짜기로 유명하다던데, 정말이오?",
+        "en": "They say the soup in {region} is famously salty. True?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "짜다마다. 대신 술이 술술 넘어가지.",
+        "en": "Salty as the sea. Makes the wine go down easy, though."
+      }
+    }
+  ]
+}

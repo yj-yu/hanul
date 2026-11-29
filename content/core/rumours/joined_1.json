@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/joined_1",
+  "kind": "joined",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {faction}에 출사했다는구먼.",
+    "en": "{a} has entered the service of {faction}."
+  }
+}

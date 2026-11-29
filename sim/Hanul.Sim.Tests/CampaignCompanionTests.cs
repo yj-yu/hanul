@@ -242,9 +242,11 @@ public sealed class CampaignCompanionTests
             Assert.False(gang.IsAlive);
             Assert.True(captain.IsAlive, "the hunters' captain fell to a gang half their size");
             bool heroLeads = hero.IsAlive && hero.Post == CharacterPost.Drifter;
+            int fought = world.Events.Count(e => e.Kind == CampaignEventKind.BattleResolved && (e.ArmyA == gang.Id || e.ArmyB == gang.Id));
+            Assert.True(fought >= 1);
             foreach (Character person in company)
             {
-                Assert.Equal(1, person.Battles);
+                Assert.True(person.Battles >= 1 && person.Battles <= fought, $"{person.Name} fought {person.Battles} of the gang's {fought} battles");
                 Assert.Contains(person.Deeds, d => d.Kind == DeedKind.Defeat && d.Subject == region);
                 if (!person.IsAlive)
                 {

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/avenged_1",
+  "kind": "avenged",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 마침내 숙적 {b:을} 꺾었다네.",
+    "en": "{a} has at last beaten their nemesis {b}."
+  }
+}

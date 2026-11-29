@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/advice_lord",
+  "tone": "advice",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "주군을 고를 때는 깃발보다 사람을 보게.",
+        "en": "When you choose a lord, look at the man, not the banner."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "사람을 어떻게 알아봅니까?",
+        "en": "How do you tell?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "패했을 때 어떻게 하는지 보면 알지.",
+        "en": "Watch what they do when they lose."
+      }
+    }
+  ]
+}

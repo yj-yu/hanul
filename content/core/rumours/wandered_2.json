@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wandered_2",
+  "kind": "wandered",
+  "weight": 1,
+  "text": {
+    "ko": "세상 구경 다닌다는 {a:이} {region}에 들렀대.",
+    "en": "{a}, who goes about seeing the world, stopped at {region}."
+  }
+}

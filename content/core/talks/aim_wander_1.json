@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_wander_1",
+  "tone": "aim",
+  "aim": "wander",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "산 너머엔 뭐가 있을까 늘 궁금했소. 그래서 가 보는 중이오.",
+        "en": "Always wondered what's over the mountains. So I'm going to see."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도 그런 마음으로 길에 나섰소.",
+        "en": "That's what brought me to the road too."
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/stranger_2",
+  "kind": "stranger",
+  "weight": 1,
+  "text": {
+    "ko": "젊은 떠돌이 {a:이} {region} 고갯길을 넘어왔대.",
+    "en": "A youngster called {a} came over the pass into {region}."
+  }
+}

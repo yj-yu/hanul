@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/greet_cheer",
+  "tone": "greeting",
+  "traits": [
+    "charming",
+    "wanderer"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하하, 오늘 날씨 한번 좋구려! 어디로 가시오?",
+        "en": "Ha, what a day! Where are you headed?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "정한 데는 없소. 바람 부는 대로.",
+        "en": "Nowhere in particular. Wherever the wind goes."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나랑 같구려. 반갑소!",
+        "en": "Same as me. Glad to meet you!"
+      }
+    }
+  ]
+}

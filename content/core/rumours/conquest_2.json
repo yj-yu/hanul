@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/conquest_2",
+  "kind": "conquest",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}의 군대가 {region} 성문을 열었다지.",
+    "en": "{faction}'s army opened the gates of {region}."
+  }
+}

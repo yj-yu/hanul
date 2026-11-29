@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/love_flower",
+  "tone": "romance",
+  "traits": [
+    "charming",
+    "kind"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "길가에 핀 꽃인데... 그대 생각이 나서.",
+        "en": "Just a flower by the road... it made me think of you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "참, 별걸 다. ...고맙소.",
+        "en": "Honestly, of all things. ...Thank you."
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/advice_home",
+  "tone": "advice",
+  "traits": [
+    "kind",
+    "pious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "떠돌이도 언젠가는 돌아갈 곳이 있어야 하네.",
+        "en": "Even a wanderer needs somewhere to go back to someday."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "저는 돌아갈 곳이 없습니다.",
+        "en": "I have nowhere."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 만들게. 그게 사는 걸세.",
+        "en": "Then make one. That's what living is."
+      }
+    }
+  ]
+}

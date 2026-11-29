@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/boast_bandits",
+  "tone": "boast",
+  "traits": [
+    "brave"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "도적 열 놈을 혼자 쫓아냈지. 아니, 스무 놈이었나.",
+        "en": "Chased off ten bandits alone. No, twenty, was it."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "다음엔 백 놈이 되겠구려.",
+        "en": "It'll be a hundred next time."
+      }
+    }
+  ]
+}

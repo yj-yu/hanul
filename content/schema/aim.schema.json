@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/aim.schema.json",
+  "title": "Aim",
+  "description": "What a person who is nobody's puppet wants next: ride to a lord's seat, make a name, see a holy place, run down a foe. The kind is a rule the campaign pursues; the weights say which natures lean to it, and fulfilling it gives renown, ease and growth.",
+  "type": "object",
+  "required": ["id", "names", "kind"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:aim/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "kind": { "type": "string", "enum": ["service", "fortune", "glory", "pilgrimage", "vengeance", "love", "homecoming", "learning", "wander", "duty", "rank"] },
+    "weight": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["trait", "weight"],
+        "additionalProperties": false,
+        "properties": {
+          "trait": { "type": "string", "enum": ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"] },
+          "weight": { "type": "integer", "minimum": -10, "maximum": 10 }
+        }
+      }
+    },
+    "days": { "type": "integer", "minimum": 1, "maximum": 720 },
+    "fame": { "type": "integer", "minimum": 0, "maximum": 50 },
+    "stress": { "type": "integer", "minimum": -50, "maximum": 50 },
+    "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
+    "gain": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "abroad": { "type": "boolean" },
+    "sites": { "type": "array", "items": { "type": "string", "enum": ["ruin", "shrine", "cave", "lair", "village", "wonder", "shard", "tomb", "spring", "relic"] } },
+    "friend": { "type": "boolean" }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

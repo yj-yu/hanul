@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/kindred_heart",
+  "names": {
+    "ko": "인연을 찾아",
+    "en": "To Find a Kindred Heart"
+  },
+  "description": {
+    "ko": "길 위에서 마음 맞는 사람을 만나 함께 살림을 꾸린다.",
+    "en": "Meet someone of one's own mind on the road and set up house together."
+  },
+  "kind": "love",
+  "weight": 2,
+  "traits": [
+    {
+      "trait": "charming",
+      "weight": 3
+    },
+    {
+      "trait": "kind",
+      "weight": 1
+    }
+  ],
+  "days": 90,
+  "fame": 2,
+  "stress": -20,
+  "ability": "charm",
+  "gain": 1
+}

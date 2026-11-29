@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_learning_2",
+  "tone": "aim",
+  "aim": "learning",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "병법을 제대로 익히고 싶소. 이름난 장수 밑에서.",
+        "en": "I want to learn war properly, under a famed general."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "좋은 스승을 만나길.",
+        "en": "May you find a good teacher."
+      }
+    }
+  ]
+}

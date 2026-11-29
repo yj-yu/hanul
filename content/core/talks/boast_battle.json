@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/boast_battle",
+  "tone": "boast",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 싸움 알지? 내가 맨 앞에 섰었네.",
+        "en": "You know the fight at {region}? I was in the front rank."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 얘기 벌써 세 번째요.",
+        "en": "That's the third time you've told me."
+      }
+    }
+  ]
+}

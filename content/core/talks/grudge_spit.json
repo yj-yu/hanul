@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/grudge_spit",
+  "tone": "grudge",
+  "traits": [
+    "cruel"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "같은 주막에서 숨 쉬는 것도 역겹군.",
+        "en": "Breathing the same inn's air turns my stomach."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 나가시오. 문은 저쪽이오.",
+        "en": "Then leave. The door's that way."
+      }
+    }
+  ]
+}

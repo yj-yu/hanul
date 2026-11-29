@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/banter_weather",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "비가 사흘째요. 신발이 다 젖었소.",
+        "en": "Third day of rain. My boots are soaked through."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "산 너머는 눈이 온다더구먼. 여기가 낫소.",
+        "en": "Snowing over the mountains, they say. This is better."
+      }
+    }
+  ]
+}

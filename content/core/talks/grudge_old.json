@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/grudge_old",
+  "tone": "grudge",
+  "traits": [
+    "stubborn"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그날 일을 잊은 줄 아나?",
+        "en": "Think I've forgotten that day?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "잊으라고 한 적 없소.",
+        "en": "I never asked you to."
+      }
+    }
+  ]
+}

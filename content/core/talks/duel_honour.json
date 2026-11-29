@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/duel_honour",
+  "tone": "challenge",
+  "traits": [
+    "brave",
+    "pious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내 이름을 걸고 정당하게 겨루자.",
+        "en": "On my name, let's settle this fairly."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "좋다. 증인은 이 주막 사람들이다.",
+        "en": "Good. The whole inn will witness it."
+      }
+    }
+  ]
+}

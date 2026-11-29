@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/fell_2",
+  "kind": "fell",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a}의 시신을 거두었다더라.",
+    "en": "They carried {a}'s body off the field at {region}."
+  }
+}

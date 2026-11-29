@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/victory_1",
+  "kind": "victory",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a:이} {b:을} 크게 깨뜨렸다더군.",
+    "en": "They say {a} broke {b} at {region}."
+  }
+}

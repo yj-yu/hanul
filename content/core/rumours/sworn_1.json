@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/sworn_1",
+  "kind": "sworn",
+  "weight": 1,
+  "text": {
+    "ko": "{a:와} {b:이} {region}에서 의형제를 맺었다네.",
+    "en": "{a} and {b} swore brotherhood at {region}."
+  }
+}

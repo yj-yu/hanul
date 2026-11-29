@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/glory_2",
+  "kind": "glory",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a:이} 도적 떼를 혼자 막아섰대.",
+    "en": "{a} stood alone against a robber band in {region}."
+  }
+}

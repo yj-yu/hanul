@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/rival_needle",
+  "tone": "rivalry",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아직도 그 칼 들고 다니나? 장식인 줄 알았네.",
+        "en": "Still carrying that sword? I thought it was for show."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "시험해 보고 싶으면 언제든지.",
+        "en": "Try it whenever you like."
+      }
+    }
+  ]
+}

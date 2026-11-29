@@ -1,0 +1,27 @@
+{
+  "id": "core:aim/far_shores",
+  "names": {
+    "ko": "먼 바다 건너",
+    "en": "Beyond the Far Shore"
+  },
+  "description": {
+    "ko": "바다 건너 다른 대륙의 땅을 밟아 본다.",
+    "en": "Set foot on the land of another continent across the sea."
+  },
+  "kind": "wander",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "wanderer",
+      "weight": 3
+    },
+    {
+      "trait": "brave",
+      "weight": 1
+    }
+  ],
+  "days": 120,
+  "fame": 8,
+  "stress": -10,
+  "abroad": true
+}

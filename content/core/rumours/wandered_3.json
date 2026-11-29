@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wandered_3",
+  "kind": "wandered",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}의 풍물을 노래로 지어 불렀다더라.",
+    "en": "{a} made a song of the sights of {region}."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/aim_wander_2",
+  "tone": "aim",
+  "aim": "wander",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "바다 건너 다른 대륙까지 가 볼 생각이오.",
+        "en": "I'm thinking of crossing the sea to another continent."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "배삯이 만만치 않을 텐데.",
+        "en": "Passage won't come cheap."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "노를 젓고라도 가야지.",
+        "en": "I'll row if I have to."
+      }
+    }
+  ]
+}

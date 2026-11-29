@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/learned_1",
+  "kind": "learned",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}에서 큰 스승 밑에 글을 익혔대.",
+    "en": "{a} studied under a great teacher in {region}."
+  }
+}

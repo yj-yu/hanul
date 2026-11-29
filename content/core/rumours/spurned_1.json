@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/spurned_1",
+  "kind": "spurned",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {faction} 도성에 찾아갔다가 문전박대를 당했대.",
+    "en": "{a} went to the seat of {faction} and was turned away at the gate."
+  }
+}

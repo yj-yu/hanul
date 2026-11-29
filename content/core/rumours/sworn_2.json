@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/sworn_2",
+  "kind": "sworn",
+  "weight": 1,
+  "text": {
+    "ko": "{a:와} {b}, 한날한시에 죽기로 맹세했다지.",
+    "en": "{a} and {b} swore to die on the same day."
+  }
+}
