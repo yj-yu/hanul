@@ -529,7 +529,7 @@ public partial class TownView : Node2D
         int price = world.InnPrice(_region);
         bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
         _innTitle!.Text = Loc.F("{0} 주막 · 은 {1}", _run.RegionName(_region), hero.Silver);
-        string room = lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
+        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다 · 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
         _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n\n{6}",
             hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room);
     }
