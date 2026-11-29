@@ -103,9 +103,7 @@ public partial class BattleResultPanel : CanvasLayer
         string stratagems = report.Stratagems.Count == 0
             ? Loc.T("쓴 계책 없음")
             : Loc.T("계책:") + " " + string.Join(" · ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
-        _subtitle!.Text = keeper + "
-" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "
-" + stratagems;
+        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "\n" + stratagems;
         _grade!.Text = report.Grade.ToString();
         _grade.AddThemeColorOverride("font_color", report.Grade switch
         {
