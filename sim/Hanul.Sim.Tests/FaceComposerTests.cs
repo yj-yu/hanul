@@ -37,24 +37,30 @@ public sealed class FaceComposerTests
                 foreach (string name in FaceComposer.Pool(style, gene, male: true).Where(n => n != "none"))
                 {
                     Assert.True(book.Part(layer, name) is not null, $"{culture.Id}: {layer} '{name}' was not painted");
+                    Assert.True(book.Part("bust_" + layer, name) is not null, $"{culture.Id}: bust {layer} '{name}' was not painted");
                 }
             }
 
             foreach (string name in style.HairMen.Concat(style.HairWomen))
             {
                 Assert.True(book.Part("hair_front", name) is not null, $"{culture.Id}: hair '{name}' was not painted");
+                Assert.True(book.Part("bust_hair_front", name) is not null, $"{culture.Id}: bust hair '{name}' was not painted");
             }
 
             foreach (string name in new[] { style.Garb, style.Armour, style.Plain })
             {
                 Assert.True(book.Part("garb", name) is not null, $"{culture.Id}: garb '{name}' was not painted");
+                Assert.True(book.Part("bust_garb", name) is not null, $"{culture.Id}: bust garb '{name}' was not painted");
             }
 
             Assert.True(book.Part("crown", style.Crown) is not null, $"{culture.Id}: crown '{style.Crown}'");
+            Assert.True(book.Part("bust_crown", style.QueenCrown) is not null, $"{culture.Id}: bust crown '{style.QueenCrown}'");
             Assert.True(style.Ears == "none" || book.Part("ears", style.Ears) is not null, $"{culture.Id}: ears '{style.Ears}'");
+            Assert.True(style.Ears == "none" || book.Part("bust_ears", style.Ears) is not null, $"{culture.Id}: bust ears '{style.Ears}'");
             foreach (string feature in style.Features)
             {
                 Assert.True(book.Part("feature", feature) is not null, $"{culture.Id}: feature '{feature}'");
+                Assert.True(book.Part("bust_feature", feature) is not null, $"{culture.Id}: bust feature '{feature}'");
             }
 
             Assert.All(style.HairColours, c => Assert.True(book.HasHairColour(c), $"{culture.Id}: hair colour '{c}'"));
@@ -72,8 +78,11 @@ public sealed class FaceComposerTests
         foreach (Character person in world.People)
         {
             FaceSubject subject = FaceSubjects.Of(world, person);
-            byte[] face = FaceComposer.Compose(book, subject);
-            Assert.Equal(book.Size * book.Size * 4, face.Length);
+            FaceChoice choice = FaceComposer.Choose(book, subject);
+            byte[] face = FaceComposer.Compose(book, choice);
+            int size = FaceComposer.SizeOf(book, choice);
+            Assert.Equal(choice.Adult ? book.BustSize : book.Size, size);
+            Assert.Equal(size * size * 4, face.Length);
             for (int i = 3; i < face.Length; i += 4)
             {
                 Assert.Equal(255, face[i]);
@@ -132,7 +141,15 @@ public sealed class FaceComposerTests
         Assert.Equal(youth.Eyes, child.Eyes);
         Assert.True(youth.Adult);
         Assert.False(child.Adult);
-        Assert.NotNull(book.Part("adult_eyes", youth.Eyes));
+        Assert.NotNull(book.Part("bust_eyes", youth.Eyes));
+        Assert.NotNull(book.Part("bust_f_eyes", youth.Eyes));
+        Assert.Equal(64, FaceComposer.SizeOf(book, youth));
+        Assert.Equal(32, FaceComposer.SizeOf(book, child));
+        foreach (string scar in new[] { "eyepatch", "face_scar", "wrinkles", "shadows", "sparkle", "lashes", "blush" })
+        {
+            Assert.NotNull(book.Part("bust_scar", scar));
+        }
+
         Assert.NotEqual(FaceComposer.Compose(book, child), FaceComposer.Compose(book, child with { Adult = true }));
         Assert.NotEqual(FaceComposer.Compose(book, youth), FaceComposer.Compose(book, scarred));
     }

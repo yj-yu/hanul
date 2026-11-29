@@ -83,7 +83,7 @@ public sealed record FaceChoice
 
     public bool Glow { get; init; }
 
-    /// <summary>Drawn with the grown parts (adult_ layers) rather than a child's round ones.</summary>
+    /// <summary>Drawn as a grown person's bust (bust_ layers, <see cref="FaceBook.BustSize"/> a side) rather than a child's round face.</summary>
     public bool Adult { get; init; }
 
     public bool Female { get; init; }
@@ -120,7 +120,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 }
 
 /// <summary>
-/// Turns a person into a 32x32 portrait: picks parts from the culture's pools by the variants the look genes show,
+/// Turns a person into a portrait (a child's 32-pixel round face or a grown person's 64-pixel bust): picks parts from the culture's pools by the variants the look genes show,
 /// lets age, scars, rank and blood change what is drawn, and layers the parts over a backdrop in the culture's colours.
 /// </summary>
 public static class FaceComposer
@@ -302,14 +302,20 @@ public static class FaceComposer
         };
     }
 
-    /// <summary>The face as RGBA bytes, <see cref="FaceBook.Size"/> pixels a side, row by row.</summary>
+    /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels a side, row by row.</summary>
     public static byte[] Compose(FaceBook book, FaceSubject subject) => Compose(book, Choose(book, subject));
+
+    /// <summary>The side of the composed picture: the bust size for grown people when the book has busts.</summary>
+    public static int SizeOf(FaceBook book, FaceChoice choice) => Bust(book, choice) ? book.BustSize : book.Size;
+
+    private static bool Bust(FaceBook book, FaceChoice choice) => choice.Adult && book.BustSize > 0;
 
     public static byte[] Compose(FaceBook book, FaceChoice choice)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(choice);
-        int size = book.Size;
+        bool bust = Bust(book, choice);
+        int size = bust ? book.BustSize : book.Size;
         var pixels = new Rgb?[size * size];
         Backdrop(pixels, size, choice);
 
@@ -327,17 +333,21 @@ public static class FaceComposer
             {
                 's' => skin,
                 'S' => skin.Mix(warmShadow, 24),
-                'k' => skin.Mix(ink, 64),
+                'o' => skin.Mix(warmShadow, 44),
+                'n' => skin.Mix(White, 22),
+                'k' => skin.Mix(ink, bust ? 56 : 64),
                 'p' => skin.Mix(new Rgb(240, 110, 120), 38),
                 'h' => hair,
                 'H' => hair.Mix(new Rgb(24, 12, 34), 30),
                 'j' => hair.Mix(new Rgb(18, 10, 24), 62),
+                'y' => hair.Mix(new Rgb(20, 10, 30), 46),
                 'i' => hair.Mix(White, 32),
                 'e' => iris,
                 'E' => choice.SlitPupils ? Black : iris.Mix(Black, 45),
                 'W' => new Rgb(244, 240, 234),
                 'w' => White,
                 'l' => new Rgb(36, 24, 34),
+                'L' => skin.Mix(new Rgb(36, 24, 34), 50),
                 'r' => skin.Mix(new Rgb(176, 58, 72), choice.Adult && !choice.Female ? 38 : 55),
                 'R' => new Rgb(92, 30, 44),
                 'X' => new Rgb(244, 240, 234),
@@ -371,7 +381,8 @@ public static class FaceComposer
                 return;
             }
 
-            FacePart? part = (choice.Adult ? book.Part("adult_" + layer, name) : null) ?? book.Part(layer, name);
+            FacePart? part = !bust ? book.Part(layer, name)
+                : (choice.Female ? book.Part("bust_f_" + layer, name) : null) ?? book.Part("bust_" + layer, name);
             if (part is null)
             {
                 return;
@@ -414,6 +425,11 @@ public static class FaceComposer
             }
         }
 
+        if (bust && choice.Female && choice.Mark is not ("rosy" or "face_paint"))
+        {
+            Draw("scar", "blush");
+        }
+
         Draw("mark", choice.Mark);
         foreach (string scar in choice.Scars)
         {
@@ -424,7 +440,7 @@ public static class FaceComposer
         }
 
         Draw("eyes", choice.Eyes);
-        if (choice.Adult && choice.Female && choice.Eyes is not ("smiling" or "narrow"))
+        if (bust && choice.Female && choice.Eyes is not ("smiling" or "narrow"))
         {
             Draw("scar", "lashes");
         }
