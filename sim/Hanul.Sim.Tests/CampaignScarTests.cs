@@ -171,7 +171,8 @@ public sealed class CampaignScarTests
         CampaignWorld world = simulation.World;
         var commanders = new List<CampaignAi> { new(0, 0), new(1, 1) };
         int sequence = 0;
-        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay; ran++)
+        // Forty days, and up to sixteen more while a tournament announced towards the end is still to be held.
+        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay || (world.TournamentHost >= 0 && ran < 56 * CampaignWorld.TicksPerDay); ran++)
         {
             foreach (PendingBattle pending in world.PendingBattles.ToList())
             {

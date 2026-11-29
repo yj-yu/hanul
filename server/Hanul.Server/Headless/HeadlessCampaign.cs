@@ -19,6 +19,9 @@ public static class HeadlessCampaign
 
     public const int BattleTickLimit = 12000;
 
+    /// <summary>Fights each tick's battles on all cores (the default); false fights them one after another, for comparing timings.</summary>
+    public static bool ParallelBattles { get; set; } = true;
+
     /// <summary>The border war between two cultures.</summary>
     public static HeadlessCampaignResult Run(ContentDatabase content, ulong seed, int days, ContentId left, ContentId right, TextWriter? chronicle = null)
     {
@@ -55,11 +58,14 @@ public static class HeadlessCampaign
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
             battleClock.Start();
-            for (int i = 0; i < pending.Count; i++)
+            // the day's battles are independent fields: fought on all cores, applied in their order
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, pending, BattleTickLimit, HostPlayerId, sequence, ParallelBattles))
             {
-                simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, sequence++));
-                battles++;
+                simulation.Submit(result);
             }
+
+            sequence += pending.Count;
+            battles += pending.Count;
 
             battleClock.Stop();
             mapClock.Start();
@@ -77,7 +83,7 @@ public static class HeadlessCampaign
                 simulation.Submit(command);
             }
 
-            simulation.Step();
+            simulation.Advance();
             mapClock.Stop();
             foreach (CampaignEvent e in world.Events)
             {
@@ -299,7 +305,7 @@ public static class HeadlessCampaign
             CampaignEventKind.Deserted => $"{e.Amount} unpaid men desert {PersonName(world, e.CharacterA)}'s band",
             CampaignEventKind.FieldRansom => $"{FactionName(world, e.Faction)} pays {PersonName(world, e.CharacterB)} {e.Amount} silver on the field for {PersonName(world, e.CharacterA)}",
             CampaignEventKind.EnteredService => $"{PersonName(world, e.CharacterA)} swears to {FactionName(world, e.Faction)} before {PersonName(world, e.CharacterB)}{(e.ArmyA >= 0 ? " with their band" : string.Empty)}",
-            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver",
+            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver{(e.CharacterA >= 0 ? $", offered to {PersonName(world, e.CharacterA)}" : string.Empty)}",
             CampaignEventKind.MissionTaken => $"{PersonName(world, e.CharacterA)} takes {FactionName(world, e.Faction)}'s errand: {MissionText(world, e)}",
             CampaignEventKind.MissionDone => $"{PersonName(world, e.CharacterA)} carries out {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)}) and is paid {e.Amount} silver",
             CampaignEventKind.MissionFailed => $"{PersonName(world, e.CharacterA)} {(e.Amount > 0 ? "gives up" : "fails")} {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)})",
@@ -331,11 +337,16 @@ public static class HeadlessCampaign
             CampaignEventKind.MarkEarned => $"{PersonName(world, e.CharacterA)} earns the mark {(Hanul.Sim.Campaign.People.BattleMark)e.Value} at {where}",
             CampaignEventKind.TournamentAnnounced => string.Create(CultureInfo.InvariantCulture, $"{FactionName(world, e.Faction)} calls a tournament at {where} for day {e.Value + 1}, purse {e.Amount} silver"),
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
+            CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
+            CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
+            CampaignEventKind.NemesisGone => $"{PersonName(world, e.CharacterA)}'s nemesis {PersonName(world, e.CharacterB)} is dead; the feud is over",
             CampaignEventKind.CalmBroken => string.Create(CultureInfo.InvariantCulture, $"the long calm of {FactionName(world, e.Faction)} breaks: {e.Amount} outlaws rise in {where} (tension {e.Value})"),
             CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
             CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
             CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",
             CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
+            CampaignEventKind.SwornKinship => $"{PersonName(world, e.CharacterA)} swears kinship with {PersonName(world, e.CharacterB)} at {where}",
+            CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -347,6 +358,9 @@ public static class HeadlessCampaign
     {
         MissionKind.HuntOutlaws => $"scatter {ArmyLabel(world, e.ArmyA)} near {world.RegionData(e.Region).Names.En}",
         MissionKind.DriveOut => $"drive the invaders out of {world.RegionData(e.Region).Names.En}",
+        MissionKind.Courier => $"carry word to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Escort => $"escort a party to {world.RegionData(e.Region).Names.En}",
+        MissionKind.Introduce => $"bring {PersonName(world, e.CharacterB)} to court",
         _ => $"take {world.RegionData(e.Region).Names.En}",
     };
 

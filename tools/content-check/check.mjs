@@ -20,14 +20,22 @@ const schemas = {
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
   people: readJson(path.join(schemaDir, "people.schema.json")),
   item: readJson(path.join(schemaDir, "item.schema.json")),
+  itemset: readJson(path.join(schemaDir, "item_set.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
+  blood: readJson(path.join(schemaDir, "blood_trait.schema.json")),
   building: readJson(path.join(schemaDir, "building.schema.json")),
   doctrine: readJson(path.join(schemaDir, "doctrine.schema.json")),
   edict: readJson(path.join(schemaDir, "edict.schema.json")),
   affair: readJson(path.join(schemaDir, "affair.schema.json")),
   focus: readJson(path.join(schemaDir, "focus.schema.json")),
+  quest: readJson(path.join(schemaDir, "quest.schema.json")),
+  skill: readJson(path.join(schemaDir, "skill.schema.json")),
+  activity: readJson(path.join(schemaDir, "activity.schema.json")),
+  encounter: readJson(path.join(schemaDir, "encounter.schema.json")),
+  interaction: readJson(path.join(schemaDir, "interaction.schema.json")),
+  venture: readJson(path.join(schemaDir, "venture.schema.json")),
 };
 
 const errors = [];
@@ -38,10 +46,14 @@ const scenarios = new Map();
 const calendars = new Map();
 const peoples = new Map();
 const items = new Map();
+const itemSets = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
+const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
+const quests = new Map();
+const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -131,12 +143,145 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "itemsets"))) {
+    const set = validateFile(file, schemas.itemset);
+    if (!set) continue;
+    checkId(file, set.id, ns, "itemset");
+    if (itemSets.has(set.id)) errors.push(`${file}: duplicate item set id ${set.id}`);
+    itemSets.set(set.id, { file, set });
+  }
+  for (const file of listJson(path.join(dir, "bloodlines"))) {
+    const blood = validateFile(file, schemas.blood);
+    if (!blood) continue;
+    checkId(file, blood.id, ns, "blood");
+    if (bloods.has(blood.id)) errors.push(`${file}: duplicate blood trait id ${blood.id}`);
+    bloods.set(blood.id, { file, blood });
+  }
   for (const file of listJson(path.join(dir, "events"))) {
     const courtEvent = validateFile(file, schemas.event);
     if (!courtEvent) continue;
     checkId(file, courtEvent.id, ns, "event");
     if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
     events.set(courtEvent.id, { file, courtEvent });
+  }
+  for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (life[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      life[category].set(entry.id, { file, entry });
+    }
+  }
+  for (const file of listJson(path.join(dir, "quests"))) {
+    const quest = validateFile(file, schemas.quest);
+    if (!quest) continue;
+    checkId(file, quest.id, ns, "quest");
+    if (quests.has(quest.id)) errors.push(`${file}: duplicate quest id ${quest.id}`);
+    quests.set(quest.id, { file, quest });
+  }
+}
+
+// Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
+for (const [id, { file, quest }] of quests) {
+  if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
+  if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
+  if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
+  if (quest.kind !== "introduce" && (quest.ability || quest.minAbility !== undefined)) errors.push(`${file}: only an introduction asks for an ability (${id})`);
+  for (const next of quest.followUps ?? []) {
+    if (next.quest === id) errors.push(`${file}: quest ${id} follows itself`);
+    else if (!quests.has(next.quest)) errors.push(`${file}: quest ${id} follows unknown quest ${next.quest}`);
+  }
+  if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
+    errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
+  }
+}
+
+// Blood traits: an upgrade is a higher trait of the same group.
+for (const [id, { file, blood }] of bloods) {
+  if (!blood.upgrade) continue;
+  const higher = bloods.get(blood.upgrade);
+  if (!higher) errors.push(`${file}: ${id} upgrades to unknown ${blood.upgrade}`);
+  else if (higher.blood.group !== blood.group || (higher.blood.tier ?? 0) <= (blood.tier ?? 0)) errors.push(`${file}: ${id} must upgrade to a higher trait of its group`);
+}
+
+// Town life: skills, items, encounters, buildings and cultures named exist; scenes lead only to scenes of their own
+// encounter and every scene can be reached; a range's max lies above its amount; {other} appears only where there is one.
+{
+  const lifeRefs = (file, where, requires) => {
+    if (!requires) return;
+    if (requires.skill && !life.skill.has(requires.skill)) errors.push(`${file}: ${where} needs unknown skill ${requires.skill}`);
+    for (const b of requires.buildings ?? []) if (!realm.building.has(b)) errors.push(`${file}: ${where} needs unknown building ${b}`);
+    for (const c of requires.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: ${where} needs unknown culture ${c}`);
+  };
+  const lifeEffects = (file, where, effects) => {
+    for (const e of effects ?? []) {
+      if (e.skill && !life.skill.has(e.skill)) errors.push(`${file}: ${where} trains unknown skill ${e.skill}`);
+      if (e.item && !items.has(e.item)) errors.push(`${file}: ${where} gives unknown item ${e.item}`);
+      if (e.encounter && !life.encounter.has(e.encounter)) errors.push(`${file}: ${where} opens unknown encounter ${e.encounter}`);
+      if (e.max !== undefined && !(e.max > (e.amount ?? 0))) errors.push(`${file}: ${where} has a ${e.kind} range whose max is not above its amount`);
+      if (e.kind === "ability" && !e.ability) errors.push(`${file}: ${where} raises no named ability`);
+      if (e.kind === "skill" && !e.skill) errors.push(`${file}: ${where} trains no named skill`);
+    }
+  };
+  const lifeCheck = (file, where, check) => {
+    if (!check) return;
+    if (!check.ability && !check.skill) errors.push(`${file}: ${where} checks neither an ability nor a skill`);
+    if (check.skill && !life.skill.has(check.skill)) errors.push(`${file}: ${where} checks unknown skill ${check.skill}`);
+  };
+  const roles = new Map();
+  for (const [id, { file, entry }] of life.skill) {
+    if (entry.role) {
+      if (roles.has(entry.role)) errors.push(`${file}: role ${entry.role} is taken by ${roles.get(entry.role)} already`);
+      roles.set(entry.role, id);
+    }
+  }
+  for (const [id, { file, entry }] of life.activity) {
+    lifeRefs(file, id, entry.requires);
+    lifeCheck(file, id, entry.check);
+    lifeEffects(file, id, entry.success);
+    lifeEffects(file, id, entry.failure);
+    if (!entry.check && (entry.failure ?? []).length > 0) errors.push(`${file}: ${id} has no check, so it never fails; drop failure`);
+  }
+  for (const [id, { file, entry }] of life.encounter) {
+    lifeRefs(file, id, entry.requires);
+    const ids = new Set(entry.scenes.map((s) => s.id));
+    if (ids.size !== entry.scenes.length) errors.push(`${file}: ${id} repeats a scene id`);
+    const reached = new Set([entry.scenes[0].id]);
+    const queue = [entry.scenes[0]];
+    while (queue.length) {
+      const scene = queue.shift();
+      const text = scene.text.ko + scene.text.en;
+      if (!entry.other && text.includes("{other}")) errors.push(`${file}: ${id} scene ${scene.id} names {other} but the encounter has none`);
+      for (const [i, option] of scene.options.entries()) {
+        const where = `${id} scene ${scene.id} answer ${i}`;
+        lifeRefs(file, where, option.requires);
+        lifeCheck(file, where, option.check);
+        lifeEffects(file, where, option.effects);
+        lifeEffects(file, where, option.failEffects);
+        if (!option.check && (option.failEffects || option.failNext || option.failText)) errors.push(`${file}: ${where} cannot fail without a check`);
+        for (const next of [option.next, option.failNext]) {
+          if (!next) continue;
+          if (!ids.has(next)) errors.push(`${file}: ${where} leads to unknown scene ${next}`);
+          else if (!reached.has(next)) {
+            reached.add(next);
+            queue.push(entry.scenes.find((s) => s.id === next));
+          }
+        }
+      }
+    }
+    for (const sid of ids) if (!reached.has(sid)) errors.push(`${file}: ${id} scene ${sid} cannot be reached`);
+  }
+  for (const [id, { file, entry }] of life.interaction) {
+    lifeRefs(file, id, entry.requires);
+    lifeEffects(file, id, entry.success);
+    lifeEffects(file, id, entry.failure);
+    if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} leans on unknown skill ${entry.skill}`);
+    if ((entry.minRelation ?? -100) > (entry.maxRelation ?? 100)) errors.push(`${file}: ${id} minRelation is above maxRelation`);
+  }
+  for (const [id, { file, entry }] of life.venture) {
+    lifeRefs(file, id, entry.requires);
+    if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} leans on unknown skill ${entry.skill}`);
   }
 }
 
@@ -155,6 +300,18 @@ for (const [id, { file, item }] of items) {
   if (item.culture && !cultures.has(item.culture)) errors.push(`${file}: item ${id} references unknown culture ${item.culture}`);
   if (item.slot === "treasure" && ((item.hpPercent ?? 0) || (item.attackPercent ?? 0) || (item.defense ?? 0) || (item.speedPercent ?? 0))) {
     errors.push(`${file}: treasure ${id} carries battle numbers; only worn items may`);
+  }
+  if (item.set && !itemSets.has(item.set)) errors.push(`${file}: item ${id} belongs to unknown set ${item.set}`);
+  if (item.set && item.slot === "treasure") errors.push(`${file}: treasure ${id} is kept, not worn, so it cannot belong to a set`);
+}
+
+// Item sets: bonus counts rise and stay within the pieces that name the set.
+for (const [id, { file, set }] of itemSets) {
+  const pieces = [...items.values()].filter(({ item }) => item.set === id).length;
+  let last = 1;
+  for (const bonus of set.bonuses) {
+    if (bonus.count <= last || bonus.count > pieces) errors.push(`${file}: set ${id} bonus for ${bonus.count} pieces, but counts must rise and it has ${pieces}`);
+    last = bonus.count;
   }
 }
 
@@ -224,6 +381,12 @@ for (const [id, { file, people }] of peoples) {
   }
 }
 for (const [id, { file, culture }] of cultures) {
+  // English spellings of name parts, when given, line up one to one with the Korean parts.
+  for (const [rule, value] of Object.entries(culture.nameRules ?? {})) {
+    if (!value || typeof value !== "object") continue;
+    if (value.partsEn && value.partsEn.length !== value.parts.length) errors.push(`${file}: culture ${id} nameRules.${rule}.partsEn has ${value.partsEn.length} entries for ${value.parts.length} parts`);
+    if (value.suffixesEn && value.suffixesEn.length !== (value.suffixes ?? []).length) errors.push(`${file}: culture ${id} nameRules.${rule}.suffixesEn has ${value.suffixesEn.length} entries for ${(value.suffixes ?? []).length} suffixes`);
+  }
   for (const unitId of culture.units) {
     if (!units.has(unitId)) errors.push(`${file}: culture ${id} lists unknown unit ${unitId}`);
     else if (units.get(unitId).unit.culture !== id) errors.push(`${file}: unit ${unitId} belongs to another culture`);
@@ -300,7 +463,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

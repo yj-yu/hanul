@@ -559,6 +559,15 @@ public enum CampaignEventKind
     /// <summary>The storyteller broke a long calm at the faction's court: outlaws ArmyA (Amount strong) rose in the region at tension Value.</summary>
     CalmBroken,
 
+    /// <summary>CharacterA, beaten twice running by CharacterB, swore them their nemesis at the region.</summary>
+    NemesisSworn,
+
+    /// <summary>CharacterA beat their nemesis CharacterB at last, at the region.</summary>
+    NemesisAvenged,
+
+    /// <summary>CharacterA's nemesis CharacterB is dead; the feud is over.</summary>
+    NemesisGone,
+
     /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
     CompanionJoined,
 
@@ -570,6 +579,48 @@ public enum CampaignEventKind
 
     /// <summary>The court set the region's focus to Value (an index into the focus list, -1 for none).</summary>
     FocusSet,
+
+    /// <summary>The lone rider CharacterA arrived at the region.</summary>
+    Arrived,
+
+    /// <summary>The hero CharacterA and their companion CharacterB swore kinship at the region.</summary>
+    SwornKinship,
+
+    /// <summary>CharacterA and CharacterB were born twins to the mother (People is her id).</summary>
+    TwinsBorn,
+
+    /// <summary>CharacterA was born with the rare blood trait Value (an index into the blood trait list).</summary>
+    BloodTraitBorn,
+
+    /// <summary>The watch of Faction caught CharacterA at the region: Amount silver fined, Value days in the lockup.</summary>
+    Arrested,
+
+    /// <summary>CharacterA founded a venture (Value its id) at the region.</summary>
+    VentureFounded,
+
+    /// <summary>The venture Value of CharacterA closed at the region: its owner died with no heir to take it, or sold it.</summary>
+    VentureClosed,
+
+    /// <summary>An encounter (Value an index into the encounter list) opened for CharacterA at the region, CharacterB playing the other part.</summary>
+    EncounterOpened,
+
+    /// <summary>CharacterA lay down for Amount hours in the region; Value 1 under a roof, 0 rough.</summary>
+    Slept,
+
+    /// <summary>CharacterA dropped from exhaustion and sleeps Amount hours where they fell.</summary>
+    Collapsed,
+
+    /// <summary>CharacterA woke; Value is the fatigue left.</summary>
+    WokeUp,
+
+    /// <summary>CharacterA paid an inn for Amount nights.</summary>
+    Lodged,
+
+    /// <summary>CharacterA ate well for Amount silver.</summary>
+    Dined,
+
+    /// <summary>Someone went through sleeping CharacterA's things and took Amount silver.</summary>
+    Robbed,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -586,6 +637,9 @@ public enum ContractEnd
 
     /// <summary>The captain swore to the court and the band became its army.</summary>
     Enlisted,
+
+    /// <summary>The band was destroyed or scattered without its captain; there is nobody left to pay.</summary>
+    Lost,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

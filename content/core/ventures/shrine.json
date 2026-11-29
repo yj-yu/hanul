@@ -1,0 +1,22 @@
+{
+  "id": "core:venture/shrine",
+  "names": {
+    "ko": "사당",
+    "en": "Shrine"
+  },
+  "text": {
+    "ko": "향을 피우고 복을 비는 사당. 신도가 모이면 시주가 들어온다.",
+    "en": "A shrine of incense and blessings; once the faithful gather, the offerings follow."
+  },
+  "cost": 150,
+  "requires": {
+    "skill": "core:skill/faith",
+    "skillLevel": 2
+  },
+  "income": 1,
+  "maxLevel": 4,
+  "perTenMembers": 2,
+  "membersPerLevel": 30,
+  "fame": 2,
+  "skill": "core:skill/faith"
+}

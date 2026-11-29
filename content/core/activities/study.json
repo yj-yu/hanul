@@ -1,0 +1,44 @@
+{
+  "id": "core:activity/study",
+  "names": {
+    "ko": "글공부",
+    "en": "Study"
+  },
+  "text": {
+    "ko": "서당 툇마루에서 경전을 읽는다.",
+    "en": "Read the classics on the schoolhouse veranda."
+  },
+  "venue": "school",
+  "hours": 6,
+  "cost": 3,
+  "requires": {
+    "ability": "wisdom",
+    "abilityMax": 70
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "wisdom"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/letters"
+    }
+  ],
+  "successText": {
+    "ko": "한 구절이 문득 깨쳐진다.",
+    "en": "A line suddenly makes sense."
+  },
+  "failureText": {
+    "ko": "졸다가 훈장에게 혼났다.",
+    "en": "You nod off and the master scolds you."
+  },
+  "practice": 2
+}

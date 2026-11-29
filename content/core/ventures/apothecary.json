@@ -1,0 +1,22 @@
+{
+  "id": "core:venture/apothecary",
+  "names": {
+    "ko": "약방",
+    "en": "Apothecary"
+  },
+  "text": {
+    "ko": "약재를 달이고 병자를 돌보는 약방.",
+    "en": "An apothecary that brews remedies and tends the sick."
+  },
+  "cost": 140,
+  "requires": {
+    "skill": "core:skill/medicine",
+    "skillLevel": 3,
+    "minDevelopment": 2
+  },
+  "income": 2,
+  "maxLevel": 3,
+  "perDevelopment": 1,
+  "fame": 2,
+  "skill": "core:skill/medicine"
+}

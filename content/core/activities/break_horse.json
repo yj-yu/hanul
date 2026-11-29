@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/break_horse",
+  "names": {
+    "ko": "말 길들이기",
+    "en": "Break a wild horse"
+  },
+  "text": {
+    "ko": "초원의 야생마에 올라탄다.",
+    "en": "Leap onto a wild horse of the steppe."
+  },
+  "venue": "wilds",
+  "hours": 8,
+  "requires": {
+    "terrains": [
+      "steppe"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/pony"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "말이 마침내 고개를 숙였다.",
+    "en": "At last the horse lowers its head."
+  },
+  "failureText": {
+    "ko": "세 번 떨어지고 포기했다.",
+    "en": "Thrown three times; you give up."
+  },
+  "practice": 2
+}

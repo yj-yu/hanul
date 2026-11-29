@@ -1,0 +1,91 @@
+{
+  "id": "core:encounter/rival_hero",
+  "names": {
+    "ko": "또 다른 영웅",
+    "en": "Another wanderer"
+  },
+  "venues": [
+    "road",
+    "tavern"
+  ],
+  "weight": 8,
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "{other}이(가) 같은 고을에 머물고 있다. 눈이 마주치자 {other}이(가) 입꼬리를 올린다.",
+        "en": "{other} is staying in the same town. When your eyes meet, {other}'s mouth curls into a smile."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "인사를 건넨다",
+            "en": "Greet them"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": 6
+            }
+          ],
+          "text": {
+            "ko": "길 위의 사람끼리 통하는 것이 있다.",
+            "en": "People of the road understand each other."
+          }
+        },
+        {
+          "names": {
+            "ko": "술 내기를 청한다",
+            "en": "Challenge them to a drinking match"
+          },
+          "cost": 5,
+          "check": {
+            "difficulty": 45,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": 10
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "{other}이(가) 먼저 쓰러졌다. 깨어나서는 껄껄 웃는다.",
+            "en": "{other} goes under first, and wakes up laughing."
+          },
+          "failEffects": [
+            {
+              "kind": "relation",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "먼저 쓰러졌다. 머리가 깨질 듯하다.",
+            "en": "You go under first; your head is splitting."
+          }
+        },
+        {
+          "names": {
+            "ko": "눈을 내리깐다",
+            "en": "Look away"
+          },
+          "effects": [
+            {
+              "kind": "relation",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

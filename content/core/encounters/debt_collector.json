@@ -1,0 +1,181 @@
+{
+  "id": "core:encounter/debt_collector",
+  "names": {
+    "ko": "빚쟁이",
+    "en": "The debt collector"
+  },
+  "venues": [
+    "tavern",
+    "market"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "험상궂은 사내 둘이 젊은 주모를 둘러싸고 있다. \"이달 안에 빚을 갚지 않으면 이 주막은 우리 거다!\"",
+        "en": "Two thugs have the young landlady cornered. \"Pay up this month or the tavern's ours!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "빚을 대신 갚아 준다",
+            "en": "Pay the debt for her"
+          },
+          "cost": 40,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "주모가 눈물을 흘리며 절을 한다. 앞으로 술값은 받지 않겠다고 한다.",
+            "en": "She bows in tears and swears you'll never pay for a drink again."
+          }
+        },
+        {
+          "names": {
+            "ko": "사내들을 쫓아낸다",
+            "en": "Drive the thugs off"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "사내들이 줄행랑을 쳤다.",
+            "en": "The thugs run for it."
+          },
+          "next": "ringleader",
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "역으로 얻어맞았다. 주모가 몰래 상처를 싸매 준다.",
+            "en": "They beat you instead; the landlady quietly binds your cuts."
+          }
+        },
+        {
+          "names": {
+            "ko": "빚 문서를 살펴본다",
+            "en": "Examine the debt papers"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "이자가 법도를 넘었다. 관아에 고하겠다 하니 사내들이 문서를 찢고 달아났다.",
+            "en": "The interest breaks the law. When you threaten the magistrate, they tear up the bond and flee."
+          },
+          "failText": {
+            "ko": "글이 어려워 알아볼 수 없다.",
+            "en": "The legal script is beyond you."
+          }
+        },
+        {
+          "names": {
+            "ko": "모른 척한다",
+            "en": "Look away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ringleader",
+      "text": {
+        "ko": "이튿날 밤, 사내들의 두목이 직접 찾아왔다. \"우리 애들을 건드렸다지?\"",
+        "en": "The next night their boss comes himself. \"You touched my boys?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "일대일로 붙자 한다",
+            "en": "Challenge him one on one"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 25
+            }
+          ],
+          "text": {
+            "ko": "두목을 꺾었다. 고을에 이름이 퍼진다.",
+            "en": "You beat the boss; the town talks of nothing else."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            },
+            {
+              "kind": "heat",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "두목은 만만치 않았다.",
+            "en": "The boss is no pushover."
+          }
+        },
+        {
+          "names": {
+            "ko": "돈으로 끝낸다",
+            "en": "Settle with silver"
+          },
+          "cost": 25,
+          "text": {
+            "ko": "\"영리하군.\" 두목이 돈을 챙겨 떠난다.",
+            "en": "\"Smart.\" He pockets it and goes."
+          }
+        }
+      ]
+    }
+  ]
+}

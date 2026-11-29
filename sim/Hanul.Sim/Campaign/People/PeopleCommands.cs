@@ -121,6 +121,9 @@ public sealed record DismissBandCommand : SimCommand
 /// </summary>
 public sealed record ClaimHeroCommand : SimCommand
 {
+    /// <summary>Whether the hero lives the daily life: hunger, weariness, meals and beds (a played hero; AI captains feel none of it).</summary>
+    public bool Needs { get; init; }
+
     public required int CharacterId { get; init; }
 }
 
@@ -220,6 +223,25 @@ public sealed record HireCompanionCommand : SimCommand
 
 /// <summary>A hero sends one of their companions away; they stay behind on the road where the company stands.</summary>
 public sealed record DismissCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>
+/// A hero of the road who leads no band rides to a neighbouring region on their own (player id the hero's). A lone rider
+/// is quicker than a column but goes a link at a time, the company rides along, and naming the region they stand in
+/// turns them back.
+/// </summary>
+public sealed record TravelCommand : SimCommand
+{
+    public required int Region { get; init; }
+}
+
+/// <summary>
+/// A hero swears kinship (의형제) with one of their companions (player id the hero's): sworn kin draw no wage, never walk
+/// out over a grudge and lend the hero their blade on top of their role.
+/// </summary>
+public sealed record SwearKinshipCommand : SimCommand
 {
     public required int CharacterId { get; init; }
 }

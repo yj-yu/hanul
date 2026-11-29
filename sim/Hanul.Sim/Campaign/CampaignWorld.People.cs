@@ -386,6 +386,7 @@ public sealed partial class CampaignWorld
         }
 
         DrawTraits(person);
+        FounderBlood(person);
         _people.Add(person);
         if (house is null)
         {
@@ -427,10 +428,14 @@ public sealed partial class CampaignWorld
             Post = CharacterPost.Child,
             Loyalty = 70,
         };
+        // The blood first: the aptitudes it gives set where the abilities start and how fast they grow.
+        InheritBlood(child, father, mother);
         for (int a = 0; a < Character.AbilityCount; a++)
         {
-            child.Set((Ability)a, (father.Get((Ability)a) + mother.Get((Ability)a)) / 8 + Random.NextInt(2, 8));
+            child.Set((Ability)a, EffectiveAptitude(child, (Ability)a) * 2 + Random.NextInt(2, 8));
         }
+
+        AddBloodAbilities(child);
 
         // Blood tells: each of the parents' four traits has three chances in ten to pass down; the rest is drawn fresh.
         CharacterTrait[] pool = { father.TraitA, father.TraitB, mother.TraitA, mother.TraitB };
@@ -506,7 +511,7 @@ public sealed partial class CampaignWorld
     {
         for (int a = 0; a < Character.AbilityCount; a++)
         {
-            child.Raise((Ability)a, 1 + Random.NextInt(3));
+            child.Raise((Ability)a, ChildGrowth(child, (Ability)a));
         }
 
         if (child.Education >= 0 && child.Education < Character.AbilityCount)
@@ -601,9 +606,9 @@ public sealed partial class CampaignWorld
                     break;
                 case CharacterPost.Drifter:
                     person.Silver += DrifterWage;
-                    if (person.Spouse < 0 || !IsHero(person.Spouse))
+                    if (!IsHero(person.Id) && (person.Spouse < 0 || !IsHero(person.Spouse)))
                     {
-                        // A hero's spouse keeps the house where they wed.
+                        // A hero rides where their player sends them, and a hero's spouse keeps the house where they wed.
                         Wander(person);
                     }
 
@@ -759,7 +764,7 @@ public sealed partial class CampaignWorld
             person.Raise(Ability.Command, 1);
         }
 
-        int odds = age < 40 ? 150 : age < 55 ? 50 : age < 65 ? 14 : age < 75 ? 6 : 3;
+        int odds = BloodDeathOdds(person, age < 40 ? 150 : age < 55 ? 50 : age < 65 ? 14 : age < 75 ? 6 : 3);
         if (Random.NextInt(odds) == 0)
         {
             Die(person, day, CampaignEventKind.CharacterDied, person.Faction);
@@ -788,6 +793,7 @@ public sealed partial class CampaignWorld
         PassHeadship(person);
         IntrigueOnDeath(person);
         InheritItems(person, where);
+        LifeOnDeath(person);
         if (person.Spouse >= 0)
         {
             Character? spouse = CharacterById(person.Spouse);
@@ -1132,7 +1138,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        int odds = mother.Children < 3 ? 240 : 600;
+        int odds = BloodBirthOdds(father, mother, mother.Children < 3 ? 240 : 600);
         if (Random.NextInt(odds) != 0)
         {
             return;
@@ -1151,6 +1157,7 @@ public sealed partial class CampaignWorld
 
         Character child = NewChild(father, mother, day, mother.Faction, Math.Max(0, where));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Birth, child.Region, -1, -1, mother.Faction, child.Id, mother.Id));
+        AfterBirth(child, father, mother, day, Math.Max(0, where));
     }
 
     // ---------------------------------------------------------------- what battles and sieges do to people
@@ -1996,6 +2003,8 @@ public sealed partial class CampaignWorld
             hasher.Add(person.LastApproach);
             hasher.Add(person.House);
             hasher.Add(person.Follows);
+            hasher.Add(person.TravelTo);
+            hasher.Add(person.ArriveTick);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 hasher.Add(person.Get((Ability)a));
@@ -2006,6 +2015,12 @@ public sealed partial class CampaignWorld
             {
                 hasher.Add(person.Relations[r].Other);
                 hasher.Add(person.Relations[r].Value);
+            }
+
+            hasher.Add(person.Sworn.Count);
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                hasher.Add(person.Sworn[s]);
             }
 
             hasher.Add(person.Deeds.Count);
@@ -2063,6 +2078,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(person.LastApproach);
             writer.WriteInt32(person.House);
             writer.WriteInt32(person.Follows);
+            writer.WriteInt32(person.TravelTo);
+            writer.WriteInt32(person.ArriveTick);
             for (int a = 0; a < Character.AbilityCount; a++)
             {
                 writer.WriteInt32(person.Get((Ability)a));
@@ -2073,6 +2090,12 @@ public sealed partial class CampaignWorld
             {
                 writer.WriteInt32(person.Relations[r].Other);
                 writer.WriteInt32(person.Relations[r].Value);
+            }
+
+            writer.WriteInt32(person.Sworn.Count);
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                writer.WriteInt32(person.Sworn[s]);
             }
 
             writer.WriteInt32(person.Deeds.Count);
@@ -2137,6 +2160,8 @@ public sealed partial class CampaignWorld
                 LastApproach = reader.ReadInt32(),
                 House = reader.ReadInt32(),
                 Follows = reader.ReadInt32(),
+                TravelTo = reader.ReadInt32(),
+                ArriveTick = reader.ReadInt32(),
             };
             for (int a = 0; a < Character.AbilityCount; a++)
             {
@@ -2147,6 +2172,12 @@ public sealed partial class CampaignWorld
             for (int r = 0; r < relations; r++)
             {
                 person.Relations.Add(new Relation(reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            int sworn = reader.ReadInt32();
+            for (int s = 0; s < sworn; s++)
+            {
+                person.Sworn.Add(reader.ReadInt32());
             }
 
             int deeds = reader.ReadInt32();

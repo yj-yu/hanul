@@ -46,6 +46,134 @@ public sealed partial class CampaignWorld
     /// <summary>In a hundred: a companion is taken when the band they rode with is destroyed (after the fall roll).</summary>
     public const int CompanionCaptureOdds = 15;
 
+    /// <summary>Attack (in a hundred) each blade in the company adds before the cap.</summary>
+    public const int BladeAttack = 3;
+
+    /// <summary>Defence each lieutenant in the company adds before the cap.</summary>
+    public const int LieutenantDefense = 1;
+
+    /// <summary>Silver a steward saves on every companion's daily wage.</summary>
+    public const int StewardSaving = 1;
+
+    /// <summary>Every this many days a counsel eases the hero's stress by one.</summary>
+    public const int CounselDays = 4;
+
+    /// <summary>Every this many days a bard adds one to the hero's renown.</summary>
+    public const int BardDays = 10;
+
+    /// <summary>Most people a hero may swear kinship with.</summary>
+    public const int SwornLimit = 3;
+
+    /// <summary>Least regard, each for the other, before kinship can be sworn.</summary>
+    public const int SwornRelation = 60;
+
+    /// <summary>Attack (in a hundred) each sworn companion adds on top of their role, before the cap.</summary>
+    public const int SwornAttack = 2;
+
+    /// <summary>
+    /// Why the hero cannot swear kinship with the person now: "self", "state" (a child or a prisoner), "post" (only a
+    /// companion riding with the hero), "sworn" (already), "full" (three sworn already), "bond" (regard short on either
+    /// side) or null when they can.
+    /// </summary>
+    public string? SwearObstacle(Character hero, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(person);
+        if (!hero.IsAlive || !person.IsAlive || hero.Id == person.Id)
+        {
+            return "self";
+        }
+
+        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner)
+        {
+            return "state";
+        }
+
+        if (person.Post != CharacterPost.Companion || person.Follows != hero.Id)
+        {
+            return "post";
+        }
+
+        if (hero.IsSwornTo(person.Id))
+        {
+            return "sworn";
+        }
+
+        if (hero.Sworn.Count >= SwornLimit)
+        {
+            return "full";
+        }
+
+        return hero.RelationWith(person.Id) < SwornRelation || person.RelationWith(hero.Id) < SwornRelation ? "bond" : null;
+    }
+
+    private void SwearKinship(SwearKinshipCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        Character? person = CharacterById(command.CharacterId);
+        if (hero is null || person is null || SwearObstacle(hero, person) is not null)
+        {
+            return;
+        }
+
+        Swear(hero, person.Id);
+        Swear(person, hero.Id);
+        hero.ChangeRelation(person.Id, 20);
+        person.ChangeRelation(hero.Id, 20);
+        hero.Fame += 2;
+        person.Loyalty = Character.MaxLoyalty;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SwornKinship, LocationOf(hero), -1, -1, hero.Faction, hero.Id, person.Id));
+        Record(hero, DeedKind.SworeKinship, person.Id);
+        Record(person, DeedKind.SworeKinship, hero.Id);
+    }
+
+    private static void Swear(Character person, int other)
+    {
+        int at = 0;
+        while (at < person.Sworn.Count && person.Sworn[at] < other)
+        {
+            at++;
+        }
+
+        person.Sworn.Insert(at, other);
+    }
+
+    /// <summary>What a companion is to the company: by the ability they are best at.</summary>
+    public static CompanionRole RoleOf(Character companion)
+    {
+        ArgumentNullException.ThrowIfNull(companion);
+        return companion.BestAbility() switch
+        {
+            Ability.Valour => CompanionRole.Blade,
+            Ability.Wisdom => CompanionRole.Counsel,
+            Ability.Command => CompanionRole.Lieutenant,
+            Ability.Governance => CompanionRole.Steward,
+            _ => CompanionRole.Bard,
+        };
+    }
+
+    /// <summary>Whether somebody in the leader's company fills the role.</summary>
+    public bool HasRole(int leader, CompanionRole role)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader && RoleOf(person) == role)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>What a companion of the leader's company is paid a day: the wage, less what a steward saves, never nothing.</summary>
+    public int WageOf(Character leader)
+    {
+        ArgumentNullException.ThrowIfNull(leader);
+        return HasRole(leader.Id, CompanionRole.Steward) ? Math.Max(1, CompanionWage - StewardSaving) : CompanionWage;
+    }
+
     /// <summary>The companions riding with a person, in ascending id order.</summary>
     public int CompanionsOf(int leader, List<Character> into)
     {
@@ -309,12 +437,14 @@ public sealed partial class CampaignWorld
                 person.Region = where;
             }
 
-            if (person.Spouse != leader.Id)
+            if (person.Spouse != leader.Id && !person.IsSwornTo(leader.Id))
             {
-                if (leader.Silver >= CompanionWage)
+                // A spouse and sworn kin share the purse; everyone else draws a wage.
+                int wage = WageOf(leader);
+                if (leader.Silver >= wage)
                 {
-                    leader.Silver -= CompanionWage;
-                    person.Silver += CompanionWage;
+                    leader.Silver -= wage;
+                    person.Silver += wage;
                     person.Loyalty = Math.Min(Character.MaxLoyalty, person.Loyalty + 1);
                 }
                 else
@@ -329,7 +459,7 @@ public sealed partial class CampaignWorld
                 }
             }
 
-            if (person.RelationWith(leader.Id) <= CompanionGrudge || (person.HasTrait(CharacterTrait.Wanderer) && Random.NextInt(RestlessCompanionOdds) == 0))
+            if (!person.IsSwornTo(leader.Id) && (person.RelationWith(leader.Id) <= CompanionGrudge || (person.HasTrait(CharacterTrait.Wanderer) && Random.NextInt(RestlessCompanionOdds) == 0)))
             {
                 PartWays(person, leader, CompanionParting.Restless, where);
                 continue;
@@ -347,17 +477,40 @@ public sealed partial class CampaignWorld
                 person.Raise(leader.BestAbility(), 1);
             }
         }
+
+        // What the company does for its hero: a counsel's calm, a bard's tales.
+        for (int h = 0; h < _heroes.Count; h++)
+        {
+            Character? hero = CharacterById(_heroes[h]);
+            if (hero is null || !hero.IsAlive)
+            {
+                continue;
+            }
+
+            if (Day % CounselDays == 0 && HasRole(hero.Id, CompanionRole.Counsel))
+            {
+                AddStress(hero, -1);
+            }
+
+            if (Day % BardDays == BardDays / 2 && HasRole(hero.Id, CompanionRole.Bard))
+            {
+                hero.Fame++;
+            }
+        }
     }
 
     /// <summary>
     /// What the company adds to the hero's fighting: hit points and attack by the companions' valour (both in a hundred,
-    /// capped), defence by their command.
+    /// capped), defence by their command; every blade adds attack and every lieutenant defence on top, under the same caps.
     /// </summary>
     public (int HpPercent, int AttackPercent, int Defense) CompanionBonus(Character general)
     {
         ArgumentNullException.ThrowIfNull(general);
         int valour = 0;
         int command = 0;
+        int blades = 0;
+        int lieutenants = 0;
+        int sworn = 0;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
@@ -365,10 +518,26 @@ public sealed partial class CampaignWorld
             {
                 valour += EffectiveAbility(person, Ability.Valour);
                 command += EffectiveAbility(person, Ability.Command);
+                if (person.IsSwornTo(general.Id))
+                {
+                    sworn++;
+                }
+
+                switch (RoleOf(person))
+                {
+                    case CompanionRole.Blade:
+                        blades++;
+                        break;
+                    case CompanionRole.Lieutenant:
+                        lieutenants++;
+                        break;
+                    default:
+                        break;
+                }
             }
         }
 
-        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8), Math.Min(MaxCompanionDefense, command / 50));
+        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8 + blades * BladeAttack + sworn * SwornAttack), Math.Min(MaxCompanionDefense, command / 50 + lieutenants * LieutenantDefense));
     }
 
     /// <summary>Every companion of a general who fought counts the battle.</summary>

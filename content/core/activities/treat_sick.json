@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/treat_sick",
+  "names": {
+    "ko": "병자 돌보기",
+    "en": "Treat the sick"
+  },
+  "text": {
+    "ko": "가난한 병자들을 돌보고 약을 지어 준다.",
+    "en": "Tend the poor sick and make up their medicine."
+  },
+  "venue": "school",
+  "hours": 6,
+  "requires": {
+    "skill": "core:skill/medicine",
+    "skillLevel": 2
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 10
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "열이 내렸다. 집안 식구들이 절을 한다.",
+    "en": "The fever breaks; the whole family bows."
+  },
+  "failureText": {
+    "ko": "손쓸 수 없었다.",
+    "en": "There was nothing you could do."
+  },
+  "practice": 2
+}

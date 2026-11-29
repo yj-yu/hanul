@@ -1,0 +1,81 @@
+{
+  "id": "core:event/vault_theft_trail",
+  "names": {
+    "ko": "도둑의 흔적",
+    "en": "The thief's trail"
+  },
+  "text": {
+    "ko": "흔적은 부엌 뒤 쪽문으로, 그리고 오래 궁을 섬긴 늙은 시종의 방으로 이어집니다. {subject}은(는) 그가 병든 손자를 돌본다는 이야기를 들은 적이 있습니다.",
+    "en": "The trail leads out by the kitchen gate and into the room of an old servant who has served for decades. {subject} has heard he nurses a sick grandson."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 1,
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "불러서 직접 묻는다",
+        "en": "Summon him and ask"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 2
+      },
+      "next": {
+        "event": "core:event/vault_theft_confession",
+        "days": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "함정을 놓아 현장을 잡는다",
+        "en": "Set a trap and catch him at it"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "cruel": 1
+      },
+      "next": {
+        "event": "core:event/vault_theft_confession",
+        "days": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "모른 척 덮어 둔다",
+        "en": "Let it lie"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "kind": 2
+      },
+      "against": [
+        "stubborn",
+        "greedy"
+      ]
+    }
+  ]
+}

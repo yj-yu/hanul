@@ -1,0 +1,85 @@
+{
+  "id": "core:encounter/pirate_rumor",
+  "names": {
+    "ko": "해적 지도",
+    "en": "A pirate's chart"
+  },
+  "venues": [
+    "harbour",
+    "tavern"
+  ],
+  "weight": 6,
+  "requires": {
+    "port": true
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "외눈 선원이 탁자에 젖은 지도를 편다. \"해적선이 가라앉은 자리요. 같이 건지면 반씩.\"",
+        "en": "A one-eyed sailor spreads a damp chart on the table. \"Where a pirate ship went down. Help me raise it, half each.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "배를 빌려 나간다",
+            "en": "Hire a boat and go"
+          },
+          "cost": 20,
+          "check": {
+            "difficulty": 50,
+            "ability": "command",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 60,
+              "max": 140
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "궤짝이 올라왔다. 은자가 가득하다!",
+            "en": "A chest comes up, full of silver!"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "풍랑에 겨우 살아 돌아왔다.",
+            "en": "A storm; you barely make it back."
+          }
+        },
+        {
+          "names": {
+            "ko": "지도를 사들인다",
+            "en": "Buy the chart"
+          },
+          "cost": 30,
+          "effects": [
+            {
+              "kind": "cache"
+            }
+          ],
+          "text": {
+            "ko": "선원이 아쉬운 얼굴로 지도를 넘긴다.",
+            "en": "He hands it over with a rueful look."
+          }
+        },
+        {
+          "names": {
+            "ko": "사기꾼이라 여긴다",
+            "en": "Take him for a swindler"
+          }
+        }
+      ]
+    }
+  ]
+}

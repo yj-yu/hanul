@@ -99,10 +99,38 @@ public enum CompanionParting : byte
 
     /// <summary>A wanderer's feet, or a grudge against the hero, took them elsewhere.</summary>
     Restless,
+
+    /// <summary>The hero presented them to a court, which took them in as one of its own.</summary>
+    Introduced,
+}
+
+/// <summary>
+/// What a companion is to the company, by the ability they are best at; each role lends the hero something of its own
+/// (a blade's attack, a lieutenant's defence, a counsel's calm, a steward's thrift, a bard's renown).
+/// </summary>
+public enum CompanionRole : byte
+{
+    /// <summary>Valour: fights beside the hero and sharpens the company's attack.</summary>
+    Blade,
+
+    /// <summary>Wisdom: counsel that eases the hero's mind as the days pass.</summary>
+    Counsel,
+
+    /// <summary>Command: drills the company and stiffens its defence.</summary>
+    Lieutenant,
+
+    /// <summary>Governance: keeps the purse, so the company costs less to feed.</summary>
+    Steward,
+
+    /// <summary>Charm: carries the hero's name from inn to inn.</summary>
+    Bard,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
 public readonly record struct Relation(int Other, int Value);
+
+/// <summary>Copies (1 or 2) of a blood trait (an index into the campaign's blood trait list) a person carries.</summary>
+public readonly record struct Gene(int Trait, int Copies);
 
 /// <summary>
 /// One person of the campaign world: a ruler, a general, a governor, a courtier, a child, a drifter in a tavern or a
@@ -237,11 +265,79 @@ public sealed class Character
     /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
     public int Follows { get; set; } = -1;
 
+    /// <summary>Region a lone rider of the road is on the way to, or -1; only a hero who is a <see cref="CharacterPost.Drifter"/> travels without a band.</summary>
+    public int TravelTo { get; set; } = -1;
+
+    /// <summary>Tick the rider arrives, or -1 when not on the way anywhere.</summary>
+    public int ArriveTick { get; set; } = -1;
+
+    /// <summary>People this one has sworn kinship with (의형제), in ascending id order; the bond outlives the road and the grave.</summary>
+    public List<int> Sworn { get; } = new();
+
+    public bool IsSwornTo(int other) => Sworn.Contains(other);
+
     /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
     public int Stress { get; set; }
 
     /// <summary>Scars of past breaks.</summary>
     public Affliction Afflictions { get; set; }
+
+    /// <summary>자질: the inborn gift for each ability, 1..10, before blood traits; passed down to children and sets how fast a child grows.</summary>
+    public int[] Aptitudes { get; } = { 5, 5, 5, 5, 5 };
+
+    /// <summary>The blood traits the person carries, one or two copies each, in ascending trait index order.</summary>
+    public List<Gene> Genes { get; } = new();
+
+    /// <summary>Copies (0, 1 or 2) of the blood trait at the index.</summary>
+    public int CopiesOf(int trait)
+    {
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                return Genes[i].Copies;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Sets the copies of a blood trait, keeping <see cref="Genes"/> in order; 0 removes it.</summary>
+    public void SetCopies(int trait, int copies)
+    {
+        copies = Math.Clamp(copies, 0, 2);
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                if (copies == 0)
+                {
+                    Genes.RemoveAt(i);
+                }
+                else
+                {
+                    Genes[i] = new Gene(trait, copies);
+                }
+
+                return;
+            }
+
+            if (Genes[i].Trait > trait)
+            {
+                if (copies > 0)
+                {
+                    Genes.Insert(i, new Gene(trait, copies));
+                }
+
+                return;
+            }
+        }
+
+        if (copies > 0)
+        {
+            Genes.Add(new Gene(trait, copies));
+        }
+    }
 
     public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
 
@@ -253,6 +349,12 @@ public sealed class Character
 
     /// <summary>Victories in a row since the last defeat.</summary>
     public int WinStreak { get; set; }
+
+    /// <summary>숙적: the person sworn as nemesis after two defeats running at their hands, or -1.</summary>
+    public int Nemesis { get; set; } = -1;
+
+    /// <summary>The general who beat this one last, or -1.</summary>
+    public int LastBeatenBy { get; set; } = -1;
 
     public bool Has(Scar scar) => (Scars & scar) != 0;
 

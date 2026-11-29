@@ -1,0 +1,186 @@
+name: export
+
+# Builds downloadable game clients (Windows, macOS, Linux) from every push to main and
+# publishes them as workflow artifacts and a rolling "latest" pre-release, so the game can
+# be played without installing Godot.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: export-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  export:
+    name: export clients (godot .NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install Godot .NET and its export templates
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          curl -sSL -o "$HOME/godot/editor.zip" "$BASE/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip"
+          curl -sSL -o "$HOME/godot/templates.tpz" "$BASE/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz"
+          unzip -q "$HOME/godot/editor.zip" -d "$HOME/godot"
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/tpl"
+          mv "$HOME/godot/tpl/templates"/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono/"
+          GODOT=$(find "$HOME/godot" -maxdepth 2 -name 'Godot_v*_mono_linux.x86_64' | head -1)
+          chmod +x "$GODOT"
+          echo "GODOT=$GODOT" >> "$GITHUB_ENV"
+          "$GODOT" --version
+
+      - name: Restore and build the client assembly
+        run: dotnet build client/Hanul.Client.csproj -c Release
+
+      - name: Import project (first headless open)
+        run: |
+          "$GODOT" --headless --path client --import || true
+
+      - name: Export Windows
+        run: |
+          mkdir -p build/windows
+          "$GODOT" --headless --path client --export-release "Windows Desktop" ../build/windows/Hanul.exe
+          cp -r content build/windows/content
+          cp README.md build/windows/
+
+      - name: Export the Windows playtest demo (border war only, ends after 60 days)
+        run: |
+          mkdir -p build/windows-demo
+          "$GODOT" --headless --path client --export-release "Windows Demo" ../build/windows-demo/Heavenspire-Demo.exe
+          cp -r content build/windows-demo/content
+          cp README.md build/windows-demo/
+
+      - name: Export macOS
+        run: |
+          mkdir -p build/macos
+          "$GODOT" --headless --path client --export-release "macOS" ../build/macos/Hanul.zip
+          (cd build/macos && unzip -q Hanul.zip && rm Hanul.zip)
+          cp -r content build/macos/content
+          cp README.md build/macos/
+
+      - name: Export Linux
+        run: |
+          mkdir -p build/linux
+          "$GODOT" --headless --path client --export-release "Linux" ../build/linux/Hanul.x86_64
+          cp -r content build/linux/content
+          cp README.md build/linux/
+
+      - name: Every export must carry its .NET assemblies
+        run: |
+          set -e
+          for d in windows windows-demo macos/*.app/Contents/Resources linux; do
+            ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
+          done
+
+      - name: Smoke-test the Linux build (campaign, 300 ticks, screenshot)
+        run: |
+          sudo apt-get install -y -qq xvfb >/dev/null
+          chmod +x build/linux/Hanul.x86_64
+          cd build/linux && LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./Hanul.x86_64 --rendering-driver opengl3 --audio-driver Dummy -- --campaign --scenario=border --seed=3 --fast-forward=300 --map-screenshot=../smoke.png --screenshot-frame=8 2>&1 | tee ../smoke.log
+          test -s ../smoke.png
+          # An asset the build cannot read is a broken release even when it boots.
+          if grep -E "Missing (UI picture|sound|music|key art|portrait)|Could not (load|decode)|Exception" ../smoke.log; then
+            echo "::error::the exported build could not read some of its assets"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshot
+          path: build/smoke.png
+
+      - name: Zip
+        run: |
+          cd build
+          # Each build gets its own file name (date and commit), so a fresh download never lands as "(1).zip"
+          # next to an old one that gets unpacked by mistake.
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' ../client/project.godot)"
+          TAG="v${VERSION:-0}-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
+          (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
+          (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
+          (cd linux && zip -qr ../Hanul-linux-x86_64-$TAG.zip .)
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-windows-x86_64
+          path: build/Hanul-windows-x86_64-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Heavenspire-Demo-windows-x86_64
+          path: build/Heavenspire-Demo-windows-x86_64-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-macos-universal
+          path: build/Hanul-macos-universal-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-linux-x86_64
+          path: build/Hanul-linux-x86_64-*.zip
+
+      - name: Publish rolling "latest" pre-release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git tag -f latest
+          git push -f origin latest
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Heavenspire.app'. See README.md for controls and command-line flags."
+          if gh release view latest >/dev/null 2>&1; then
+            # Drop the previous build's files so the release holds only this one.
+            for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
+            gh release upload latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --clobber
+            gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
+          else
+            gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
+          fi
+
+  # The exports are built on Linux; this boots the Windows one on a real Windows machine so a build that
+  # crashes there (as the first releases did) is caught, and its log is kept as an artifact.
+  smoke-windows:
+    name: smoke test (windows)
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hanul-windows-x86_64
+      - name: Boot the campaign headless
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-ChildItem Hanul-windows-x86_64-*.zip | Select-Object -First 1).FullName -DestinationPath game
+          Get-ChildItem game | Format-Table Name, Length
+          Get-ChildItem game/data_* -Recurse | Select-Object -First 15 | Format-Table FullName, Length
+          $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300' -NoNewWindow -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Write-Host "exit code: $($p.ExitCode)"
+          Get-Content out.txt -Tail 120
+          Get-Content err.txt -Tail 60
+          New-Item -ItemType Directory -Force logs | Out-Null
+          Copy-Item out.txt, err.txt logs/
+          if (Test-Path "$env:APPDATA/Heavenspire/logs") { Copy-Item "$env:APPDATA/Heavenspire/logs/*" logs/ }
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (Select-String -Path out.txt, err.txt -Pattern 'Unhandled exception|Exception:|Missing (UI picture|sound)' -Quiet) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke-logs
+          path: logs

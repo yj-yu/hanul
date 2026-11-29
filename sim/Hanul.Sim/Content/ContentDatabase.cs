@@ -33,9 +33,12 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
     private readonly SortedDictionary<ContentId, Folk> _peoples = new();
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
+    private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
+    private readonly SortedDictionary<ContentId, BloodTraitDef> _bloodTraits = new();
+    private readonly SortedDictionary<ContentId, QuestDef> _quests = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -135,6 +138,10 @@ public sealed partial class ContentDatabase
     /// <summary>The kinds of item in sorted id order; the campaign draws loot and heirlooms from this list.</summary>
     public IEnumerable<ItemDef> Items => _items.Values;
 
+    public IEnumerable<ItemSetDef> ItemSets => _itemSets.Values;
+
+    public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
+
     public ItemDef GetItem(ContentId id) =>
         _items.TryGetValue(id, out ItemDef? item) ? item : throw new KeyNotFoundException($"Unknown item {id}.");
 
@@ -147,6 +154,17 @@ public sealed partial class ContentDatabase
         _courtEvents.TryGetValue(id, out CourtEventDef? def) ? def : throw new KeyNotFoundException($"Unknown court event {id}.");
 
     public bool TryGetCourtEvent(ContentId id, out CourtEventDef? def) => _courtEvents.TryGetValue(id, out def);
+
+    /// <summary>Blood traits in id order.</summary>
+    public IEnumerable<BloodTraitDef> BloodTraits => _bloodTraits.Values;
+
+    /// <summary>Quests of the road in id order.</summary>
+    public IEnumerable<QuestDef> Quests => _quests.Values;
+
+    public QuestDef GetQuest(ContentId id) =>
+        _quests.TryGetValue(id, out QuestDef? def) ? def : throw new KeyNotFoundException($"Unknown quest {id}.");
+
+    public bool TryGetQuest(ContentId id, out QuestDef? def) => _quests.TryGetValue(id, out def);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -342,6 +360,30 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "itemsets":
+                {
+                    ItemSetDef set = Parse<ItemSetDef>(file);
+                    CheckId(file, set.Id, pack.Namespace, "itemset", fileName);
+                    if (!db._itemSets.TryAdd(set.Id, set))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate item set id {set.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "bloodlines":
+                {
+                    BloodTraitDef blood = Parse<BloodTraitDef>(file);
+                    CheckId(file, blood.Id, pack.Namespace, "blood", fileName);
+                    if (!db._bloodTraits.TryAdd(blood.Id, blood))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate blood trait id {blood.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "events":
                 {
                     CourtEventDef courtEvent = Parse<CourtEventDef>(file);
@@ -349,6 +391,18 @@ public sealed partial class ContentDatabase
                     if (!db._courtEvents.TryAdd(courtEvent.Id, courtEvent))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate court event id {courtEvent.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "quests":
+                {
+                    QuestDef quest = Parse<QuestDef>(file);
+                    CheckId(file, quest.Id, pack.Namespace, "quest", fileName);
+                    if (!db._quests.TryAdd(quest.Id, quest))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate quest id {quest.Id}.");
                     }
 
                     break;
@@ -402,12 +456,76 @@ public sealed partial class ContentDatabase
 
     private void Validate()
     {
+        foreach (BloodTraitDef blood in _bloodTraits.Values)
+        {
+            ValidateBloodTrait(blood);
+        }
+
         foreach (CourtEventDef courtEvent in _courtEvents.Values)
         {
             ValidateCourtEvent(courtEvent);
+            foreach (CourtEventOption option in courtEvent.Options)
+            {
+                if (option.Next is not { } next)
+                {
+                    continue;
+                }
+
+                if (!_courtEvents.TryGetValue(next.Event, out CourtEventDef? step))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"leads on to unknown event {next.Event}.");
+                }
+
+                if (next.Event == courtEvent.Id || next.Days < 1 || next.Odds is < 1 or > 100)
+                {
+                    throw new ContentException(courtEvent.Id.Value, "a follow-up must be another event, at least a day on, at odds 1..100.");
+                }
+
+                if ((step.Subject == CourtEventSubject.Road) != (courtEvent.Subject == CourtEventSubject.Road))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
+                }
+            }
         }
 
         ValidateRealm();
+        ValidateLife();
+        foreach (QuestDef quest in _quests.Values)
+        {
+            if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)
+            {
+                throw new ContentException(quest.Id.Value, "an escort needs men; set needsMen.");
+            }
+
+            if (quest.Kind != QuestKind.Escort && quest.NeedsMen > 0)
+            {
+                throw new ContentException(quest.Id.Value, "only an escort needs men.");
+            }
+
+            if (quest.Ability is { } ability && ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+            {
+                throw new ContentException(quest.Id.Value, $"unknown ability '{ability}'.");
+            }
+
+            foreach (QuestFollowUp next in quest.FollowUps)
+            {
+                if (next.Quest == quest.Id)
+                {
+                    throw new ContentException(quest.Id.Value, "a quest cannot follow itself.");
+                }
+
+                if (!_quests.ContainsKey(next.Quest))
+                {
+                    throw new ContentException(quest.Id.Value, $"follows unknown quest {next.Quest}.");
+                }
+
+                if (next.Odds < 1 || next.Odds > 100)
+                {
+                    throw new ContentException(quest.Id.Value, $"follow-up odds {next.Odds} are not in 1..100.");
+                }
+            }
+        }
+
         foreach (ItemDef item in _items.Values)
         {
             if (item.Culture is { } origin && !_cultures.ContainsKey(origin))
@@ -423,6 +541,26 @@ public sealed partial class ContentDatabase
             if (item.Slot == ItemSlot.Treasure && (item.HpPercent != 0 || item.AttackPercent != 0 || item.Defense != 0 || item.SpeedPercent != 0))
             {
                 throw new ContentException(item.Id.Value, "a treasure is kept, not worn, so it carries no battle numbers.");
+            }
+
+            if (item.Set is { } setId && (!_itemSets.ContainsKey(setId) || item.Slot == ItemSlot.Treasure))
+            {
+                throw new ContentException(item.Id.Value, $"belongs to unknown set {setId}, or is a treasure, which is never worn.");
+            }
+        }
+
+        foreach (ItemSetDef set in _itemSets.Values)
+        {
+            int pieces = _items.Values.Count(i => i.Set == set.Id);
+            int last = 1;
+            foreach (ItemSetBonus bonus in set.Bonuses)
+            {
+                if (bonus.Count <= last || bonus.Count > pieces)
+                {
+                    throw new ContentException(set.Id.Value, $"bonus counts must rise from 2 and stay within its {pieces} pieces.");
+                }
+
+                last = bonus.Count;
             }
         }
 
@@ -605,6 +743,27 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
                 }
             }
+        }
+    }
+
+    private void ValidateBloodTrait(BloodTraitDef def)
+    {
+        foreach (string ability in def.Abilities.Keys.Concat(def.Aptitudes.Keys))
+        {
+            if (!Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(ability, ignoreCase: true, out _) || int.TryParse(ability, out _))
+            {
+                throw new ContentException(def.Id.Value, $"unknown ability '{ability}'.");
+            }
+        }
+
+        if (def.Upgrade is { } upgrade && (!_bloodTraits.TryGetValue(upgrade, out BloodTraitDef? higher) || higher.Group != def.Group || higher.Tier <= def.Tier))
+        {
+            throw new ContentException(def.Id.Value, $"the upgrade {upgrade} must be a higher blood trait of the same group.");
+        }
+
+        if (def.BirthOdds is < 0 or > 1000 || def.CarrierOdds is < 0 or > 1000 || def.MutationOdds is < 0 or > 10000 || def.UpgradeOdds is < 0 or > 100 || def.Twins is < 0 or > 100)
+        {
+            throw new ContentException(def.Id.Value, "odds out of range.");
         }
     }
 

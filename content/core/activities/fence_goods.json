@@ -1,0 +1,31 @@
+{
+  "id": "core:activity/fence_goods",
+  "names": {
+    "ko": "장물 처분",
+    "en": "Fence goods"
+  },
+  "text": {
+    "ko": "뒷골목 장물아비에게 물건을 넘긴다.",
+    "en": "Pass goods to a fence in the back lanes."
+  },
+  "venue": "alley",
+  "hours": 2,
+  "requires": {
+    "minHeat": 10
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 25
+    },
+    {
+      "kind": "heat",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "묻지도 따지지도 않고 값을 쳐 준다.",
+    "en": "No questions asked; he pays."
+  }
+}

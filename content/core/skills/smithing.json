@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/smithing",
+  "names": {
+    "ko": "대장일",
+    "en": "Smithing"
+  },
+  "text": {
+    "ko": "풀무와 모루의 일. 솜씨가 늘면 칼과 갑옷을 손수 벼린다.",
+    "en": "Bellows and anvil; a practised hand forges its own blades and mail."
+  },
+  "ability": "valour"
+}

@@ -1,5 +1,6 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -13,6 +14,27 @@ public static class CampaignHandoff
 
     /// <summary>Korean name of the scenario being played, for the map's heading after a scene change.</summary>
     public static string? ScenarioName { get; set; }
+
+    /// <summary>The scenario word and seed the hero setup was opened for, and what it chose: a made person or one of the world's.</summary>
+    public static string? Scenario { get; set; }
+
+    public static ulong? Seed { get; set; }
+
+    public static ContentId? HeroCulture { get; set; }
+
+    public static HeroSetup? HeroSetup { get; set; }
+
+    public static int HeroPick { get; set; } = -1;
+
+    /// <summary>Forgets the hero choice once the campaign has taken it.</summary>
+    public static void ClearHeroChoice()
+    {
+        HeroSetup = null;
+        HeroPick = -1;
+        Scenario = null;
+        Seed = null;
+        HeroCulture = null;
+    }
 
     public static PendingBattle? Battle { get; private set; }
 
@@ -38,6 +60,13 @@ public static class CampaignHandoff
         ArmyBOnLeft = a.Faction != run.PlayerFaction;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
         return Setup;
+    }
+
+    /// <summary>Drops a battle that will not be fought after all (a save was loaded, or the player left for the title).</summary>
+    public static void Abandon()
+    {
+        Battle = null;
+        Setup = null;
     }
 
     /// <summary>Reads the fought field back into the campaign and clears the hand-off.</summary>

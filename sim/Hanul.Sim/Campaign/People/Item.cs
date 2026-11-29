@@ -159,6 +159,15 @@ public enum DeedKind : byte
 
     /// <summary>Took the person into their company as a companion.</summary>
     TookCompanion,
+
+    /// <summary>Swore kinship with the person.</summary>
+    SworeKinship,
+
+    /// <summary>Swore a nemesis (the person).</summary>
+    SworeNemesis,
+
+    /// <summary>Beat their nemesis (the person) at last.</summary>
+    AvengedNemesis,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

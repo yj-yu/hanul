@@ -96,11 +96,25 @@ public sealed record UnitType
 
     public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
 
-    private UnitTraits? _traits;
+    // -1 until first read; one int so battles fought on several threads read and publish it safely
+    private int _traits = -1;
 
     /// <summary>The tags the battle rules act on, parsed once; tags the rules do not know stay in <see cref="Tags"/> for packs and tools.</summary>
     [JsonIgnore]
-    public UnitTraits Traits => _traits ??= UnitTraitNames.Parse(Tags);
+    public UnitTraits Traits
+    {
+        get
+        {
+            int bits = Volatile.Read(ref _traits);
+            if (bits < 0)
+            {
+                bits = (int)UnitTraitNames.Parse(Tags);
+                Volatile.Write(ref _traits, bits);
+            }
+
+            return (UnitTraits)bits;
+        }
+    }
 }
 
 /// <summary>Unit tags with a meaning in battle. Pikes (<see cref="AntiCavalry"/>) hurt <see cref="Mounted"/> soldiers and blunt their charge; <see cref="ArmorPiercing"/> shots ignore defence.</summary>

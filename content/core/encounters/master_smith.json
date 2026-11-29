@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/master_smith",
+  "names": {
+    "ko": "늙은 장인",
+    "en": "The old master smith"
+  },
+  "venues": [
+    "smithy"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "백발의 대장장이가 {hero}의 손을 유심히 본다. \"손이 좋구먼. 내 마지막 제자가 되어 볼 텐가?\"",
+        "en": "The white-haired smith studies {hero}'s hands. \"Good hands. Would you be my last apprentice?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "무릎을 꿇고 배운다",
+            "en": "Kneel and learn"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 8,
+              "skill": "core:skill/smithing"
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "busy",
+              "amount": 24
+            }
+          ],
+          "text": {
+            "ko": "사흘 밤낮을 망치를 휘둘렀다. 장인이 처음으로 고개를 끄덕였다.",
+            "en": "Three days and nights at the hammer. At last the master nods."
+          }
+        },
+        {
+          "names": {
+            "ko": "비법만 묻는다",
+            "en": "Ask only for his secret"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 4,
+              "skill": "core:skill/smithing"
+            }
+          ],
+          "text": {
+            "ko": "\"쇠는 서두르면 운다.\" 단 한마디였지만 무게가 있었다.",
+            "en": "\"Rush the iron and it weeps.\" One sentence, but it carries weight."
+          },
+          "failText": {
+            "ko": "장인이 등을 돌린다.",
+            "en": "He turns his back."
+          }
+        },
+        {
+          "names": {
+            "ko": "정중히 사양한다",
+            "en": "Decline politely"
+          }
+        }
+      ]
+    }
+  ]
+}

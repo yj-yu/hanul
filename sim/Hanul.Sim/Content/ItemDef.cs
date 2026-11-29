@@ -57,4 +57,7 @@ public sealed record ItemDef
 
     /// <summary>Only one may ever exist in a world: the named legends.</summary>
     public bool Unique { get; init; }
+
+    /// <summary>The set the item belongs to, whose bonuses come with enough of its pieces worn; null for none.</summary>
+    public ContentId? Set { get; init; }
 }

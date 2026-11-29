@@ -1,0 +1,27 @@
+{
+  "id": "core:blood/genius",
+  "names": {
+    "ko": "천재",
+    "en": "Genius"
+  },
+  "text": {
+    "ko": "백 년에 한 번 날 재주. 지혜와 통솔, 치세가 모두 빼어나다.",
+    "en": "A once-in-a-century mind: wisdom, command and governance all excel."
+  },
+  "group": "mind",
+  "tier": 2,
+  "inheritance": "recessive",
+  "abilities": {
+    "wisdom": 15,
+    "command": 5,
+    "governance": 5
+  },
+  "aptitudes": {
+    "wisdom": 3,
+    "governance": 1
+  },
+  "rare": true,
+  "birthOdds": 4,
+  "carrierOdds": 15,
+  "mutationOdds": 2
+}

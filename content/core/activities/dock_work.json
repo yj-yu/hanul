@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/dock_work",
+  "names": {
+    "ko": "부두 짐 부리기",
+    "en": "Unload ships"
+  },
+  "text": {
+    "ko": "배에서 짐을 내리고 창고로 나른다.",
+    "en": "Unload cargo and haul it to the warehouses."
+  },
+  "venue": "harbour",
+  "hours": 8,
+  "requires": {
+    "port": true
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 8
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "어깨에 소금기가 배었다.",
+    "en": "Your shoulders taste of salt."
+  },
+  "encounterOdds": 15
+}

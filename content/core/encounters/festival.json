@@ -1,0 +1,116 @@
+{
+  "id": "core:encounter/festival",
+  "names": {
+    "ko": "고을 잔치",
+    "en": "A town festival"
+  },
+  "venues": [
+    "road",
+    "market"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고을이 잔치로 떠들썩하다. 씨름판, 그네뛰기, 탈춤이 한창이다.",
+        "en": "The town is loud with festival: wrestling, swings, a mask dance in full swing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "씨름판에 나간다",
+            "en": "Enter the wrestling"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 20
+            },
+            {
+              "kind": "item",
+              "item": "core:item/pony"
+            }
+          ],
+          "text": {
+            "ko": "장사로 뽑혔다! 상으로 황소 대신 조랑말을 받았다.",
+            "en": "Named champion! The prize ox turns out to be a pony."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "첫 판에 모래를 먹었다.",
+            "en": "Thrown in the first round."
+          }
+        },
+        {
+          "names": {
+            "ko": "탈춤에 끼어든다",
+            "en": "Join the mask dance"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/performance"
+            }
+          ],
+          "text": {
+            "ko": "말뚝이 탈을 쓰고 양반을 놀렸다. 구경꾼이 배꼽을 잡는다.",
+            "en": "In the servant's mask you mock the nobleman; the crowd is in stitches."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "failText": {
+            "ko": "발이 꼬였지만 다들 웃는다.",
+            "en": "You trip, but everyone laughs."
+          }
+        },
+        {
+          "names": {
+            "ko": "잔치 음식을 즐긴다",
+            "en": "Enjoy the food"
+          },
+          "cost": 2,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

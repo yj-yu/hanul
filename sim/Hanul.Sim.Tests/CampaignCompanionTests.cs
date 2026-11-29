@@ -70,10 +70,12 @@ public sealed class CampaignCompanionTests
             purse = hero.Silver;
             pocket = friend.Silver;
             int heart = friend.Loyalty;
+            int wage = world.WageOf(hero);
+            Assert.Equal(CampaignWorld.RoleOf(friend) == CompanionRole.Steward ? CampaignWorld.CompanionWage - CampaignWorld.StewardSaving : CampaignWorld.CompanionWage, wage);
             StepDays(simulation, 1);
             Assert.Equal(world.LocationOf(hero), friend.Region);
-            Assert.Equal(purse + CampaignWorld.DrifterWage - CampaignWorld.CompanionWage, hero.Silver);
-            Assert.Equal(pocket + CampaignWorld.CompanionWage, friend.Silver);
+            Assert.Equal(purse + CampaignWorld.DrifterWage - wage, hero.Silver);
+            Assert.Equal(pocket + wage, friend.Silver);
             Assert.Equal(heart + 1, friend.Loyalty);
 
             // Only a drifter standing here comes along, for a gift the hero can pay, and never past the company's room.
@@ -161,10 +163,12 @@ public sealed class CampaignCompanionTests
 
             int valour = company.Sum(p => world.EffectiveAbility(p, Ability.Valour));
             int command = company.Sum(p => world.EffectiveAbility(p, Ability.Command));
+            int blades = company.Count(p => CampaignWorld.RoleOf(p) == CompanionRole.Blade);
+            int lieutenants = company.Count(p => CampaignWorld.RoleOf(p) == CompanionRole.Lieutenant);
             (int hpPercent, int attackPercent, int defense) = world.CompanionBonus(hero);
             Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus, valour / 6), hpPercent);
-            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, valour / 8), attackPercent);
-            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionDefense, command / 50), defense);
+            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, valour / 8 + blades * CampaignWorld.BladeAttack), attackPercent);
+            Assert.Equal(Math.Min(CampaignWorld.MaxCompanionDefense, command / 50 + lieutenants * CampaignWorld.LieutenantDefense), defense);
             Assert.True(hpPercent >= 25 && attackPercent >= 20 && defense >= 3, $"a weak company: {hpPercent}/{attackPercent}/{defense}");
             GeneralStats escorted = world.GeneralStatsFor(band);
             Assert.True(escorted.Hp > alone.Hp, "the company adds no hit points");
@@ -406,7 +410,7 @@ public sealed class CampaignCompanionTests
         hero.Silver = 1000;
         Assert.True(world.RoadEventDefs.Count >= 6, "too few events of the road");
         Assert.DoesNotContain(world.CourtOnlyEventDefs, d => d.Subject == CourtEventSubject.Road);
-        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count);
+        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count + world.CourtEventDefs.Count(d => d.ChainOnly));
 
         PendingCourtEvent? pending = AwaitRoadEvent(simulation, hero, 200);
         Assert.NotNull(pending);
@@ -579,13 +583,75 @@ public sealed class CampaignCompanionTests
         Assert.True(roadEvents >= 0, "road events are counted");
         foreach (Character person in company)
         {
-            Assert.True(person.Post is CharacterPost.Companion or CharacterPost.Drifter or CharacterPost.Prisoner || !person.IsAlive, $"{person.Name} ended as {person.Post}");
+            // A companion who parted ways is a drifter again, and a court may well have taken them in since.
+            Assert.True(person.Post is CharacterPost.Companion or CharacterPost.Drifter or CharacterPost.Prisoner or CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor || !person.IsAlive,
+                $"{person.Name} ended as {person.Post}");
         }
 
         WorldInvariants.Check(world, world.Day);
     }
 
     // ---------------------------------------------------------------- helpers
+
+    [Fact]
+    public void SwornKinDrawNoWageNeverWalkOutOverAGrudgeAndLendTheHeroTheirBlade()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int sequence) = Company(700, 2);
+        CampaignWorld world = simulation.World;
+        Character brother = company[0];
+        Character other = company[1];
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+
+        // Regard must run deep both ways; only a companion of the hero's can be sworn, and never the hero themself.
+        Assert.Equal("bond", world.SwearObstacle(hero, brother));
+        hero.ChangeRelation(brother.Id, CampaignWorld.SwornRelation);
+        brother.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
+        Assert.Null(world.SwearObstacle(hero, brother));
+        Character stranger = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != hero.Id);
+        Assert.Equal("post", world.SwearObstacle(hero, stranger));
+        Assert.Equal("self", world.SwearObstacle(hero, hero));
+
+        int attack = world.CompanionBonus(hero).AttackPercent;
+        simulation.Submit(new SwearKinshipCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = brother.Id });
+        simulation.Step();
+        Assert.True(hero.IsSwornTo(brother.Id));
+        Assert.True(brother.IsSwornTo(hero.Id));
+        Assert.Equal("sworn", world.SwearObstacle(hero, brother));
+        Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, attack + CampaignWorld.SwornAttack), world.CompanionBonus(hero).AttackPercent);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SwornKinship && e.CharacterA == hero.Id && e.CharacterB == brother.Id);
+        Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.SworeKinship && d.Subject == brother.Id);
+        Assert.Contains(brother.Deeds, d => d.Kind == DeedKind.SworeKinship && d.Subject == hero.Id);
+
+        // Sworn kin share the purse: no wage changes hands, while the other companion is paid as before.
+        int brotherSilver = brother.Silver;
+        int otherSilver = other.Silver;
+        int wage = world.WageOf(hero);
+        StepDays(simulation, 1);
+        Assert.Equal(brotherSilver, brother.Silver);
+        Assert.Equal(otherSilver + wage, other.Silver);
+
+        // Whatever the grudge, sworn kin stay; the other companion walks out at the same grudge.
+        brother.ChangeRelation(hero.Id, -200);
+        other.ChangeRelation(hero.Id, -200);
+        StepDays(simulation, 1);
+        Assert.Equal(CharacterPost.Companion, brother.Post);
+        Assert.Equal(hero.Id, brother.Follows);
+        Assert.Equal(CharacterPost.Drifter, other.Post);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CompanionLeft && e.CharacterA == other.Id && e.Value == (int)CompanionParting.Restless);
+        WorldInvariants.Check(world, world.Day);
+
+        // The bond is state: hashed, saved and loaded, in order.
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 700, Hanmoe, Cheonwon);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Character twin = restored.CharacterById(hero.Id)!;
+        Assert.Equal(hero.Sworn, twin.Sworn);
+        twin.Sworn.Clear();
+        Assert.NotEqual(Hash(world), Hash(restored));
+    }
 
     private static Simulation<CampaignWorld> Border(ulong seed) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));

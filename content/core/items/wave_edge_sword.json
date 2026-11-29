@@ -16,5 +16,6 @@
   },
   "attackPercent": 10,
   "speedPercent": 5,
-  "value": 160
+  "value": 160,
+  "set": "core:itemset/tide_warrior_gear"
 }

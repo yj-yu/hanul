@@ -1,0 +1,22 @@
+{
+  "id": "core:blood/madness",
+  "names": {
+    "ko": "광증",
+    "en": "Madness"
+  },
+  "text": {
+    "ko": "핏줄에 서린 광기. 마음이 쉬이 무너진다.",
+    "en": "A madness in the blood: the mind breaks easily."
+  },
+  "group": "taint",
+  "tier": -1,
+  "inheritance": "recessive",
+  "abilities": {
+    "charm": -6
+  },
+  "aptitudes": {
+    "wisdom": -1
+  },
+  "stress": 50,
+  "inbred": true
+}

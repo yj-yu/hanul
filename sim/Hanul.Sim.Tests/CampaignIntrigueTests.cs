@@ -58,7 +58,8 @@ public sealed class CampaignIntrigueTests
             scheme.Progress = CampaignWorld.SchemeDone - 1;
             world.ClearEvents();
             StepDays(simulation, 1);
-            Assert.Empty(world.Schemes);
+            // The ruler's plot is resolved either way; courtiers may have begun plots of their own meanwhile.
+            Assert.DoesNotContain(world.Schemes, s => s.Owner == ruler.Id);
             if (victim.IsAlive)
             {
                 continue;
@@ -261,11 +262,12 @@ public sealed class CampaignIntrigueTests
             Assert.All(passed, c => Assert.True(world.HasThroneClaim(c.Id, 0), $"{c.Name} kept no claim"));
             Assert.False(world.HasThroneClaim(heir.Id, 0));
 
-            // The court sours on the new ruler: the malcontents rally to the claimant they like best.
+            // The court sours on the new ruler: the malcontents rally to the claimant they like best. Their loyalty stays above the
+            // mark at which people walk out of a court, so that the claimant is still there to be rallied to.
             Character claimant = passed[0];
             foreach (Character member in world.People.Where(p => p.IsAlive && p.Faction == 0 && p.Id != heir.Id && p.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor))
             {
-                member.Loyalty = 5;
+                member.Loyalty = CampaignWorld.LeavingLoyalty + 5;
                 member.ChangeRelation(claimant.Id, 60);
                 member.ChangeRelation(heir.Id, -60);
             }
@@ -277,9 +279,23 @@ public sealed class CampaignIntrigueTests
             Assert.True(faction.Has(claimant.Id));
             Assert.True(world.FactionPowerPercent(faction) >= 50, $"power {world.FactionPowerPercent(faction)}");
 
-            faction.Discontent = 99;
-            StepDays(simulation, 1);
-            Assert.True(faction.DemandDay >= 0);
+            // At the boiling point the faction demands on the first day it has the weight; those who joined the court since sour on
+            // the heir like the rest, so a fresh recruit's loyalty does not tip the scales back.
+            for (int pressed = 0; pressed < 8 && faction.DemandDay < 0; pressed++)
+            {
+                foreach (Character member in world.People.Where(p => p.IsAlive && p.Faction == 0 && p.Id != heir.Id && !faction.Has(p.Id)
+                    && p.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor))
+                {
+                    member.Loyalty = CampaignWorld.LeavingLoyalty + 5;
+                    member.ChangeRelation(claimant.Id, 60);
+                    member.ChangeRelation(heir.Id, -60);
+                }
+
+                faction.Discontent = 99;
+                StepDays(simulation, 1);
+            }
+
+            Assert.True(faction.DemandDay >= 0, $"seed {seed}: the faction never demanded, at power {world.FactionPowerPercent(faction)}");
             Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FactionDemand && e.Amount == faction.Id);
             simulation.Submit(new AnswerFactionCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, CourtFactionId = faction.Id, Accept = true });
             simulation.Step();

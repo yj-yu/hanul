@@ -24,6 +24,7 @@ internal static class WorldInvariants
             Character person = people[i];
             Assert.Equal(i, person.Id);
             Assert.True(person.House >= 0 && person.House < world.Houses.Count, $"{person.Name} belongs to no house");
+            Assert.True(person.Nemesis != person.Id && person.Nemesis < people.Count, $"{person.Name} has a nemesis outside the world or is their own");
             Assert.True(!person.Has(BattleMark.Hardened) || CampaignWorld.ScarCount(person.Scars) >= CampaignWorld.HardenedScars, $"{person.Name} is hardened with fewer than two scars");
             Assert.Equal(person.Culture, world.Houses[person.House].Culture);
             Assert.True(person.Silver >= 0, $"{person.Name} owes silver");
@@ -68,7 +69,8 @@ internal static class WorldInvariants
                     Assert.True(person.Region >= 0, $"drifter {person.Name} is nowhere");
                     break;
                 case CharacterPost.Child:
-                    Assert.True(person.AgeAt(day, world.DaysPerYear) < Character.AdultAge, $"{person.Name} is a grown child");
+                    // The day's birthdays come with its daily step, at the day's last tick: a child may turn sixteen today and grow up tonight.
+                    Assert.True(person.AgeAt(day - 1, world.DaysPerYear) < Character.AdultAge, $"{person.Name} is a grown child");
                     Assert.True(person.Army < 0 && person.Governs < 0, $"child {person.Name} holds a post");
                     break;
                 case CharacterPost.Ruler:
@@ -126,6 +128,26 @@ internal static class WorldInvariants
             if (person.Post != CharacterPost.Companion)
             {
                 Assert.True(person.Follows < 0, $"{person.Name} follows someone without being a companion");
+            }
+
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                int other = person.Sworn[s];
+                Assert.True(other >= 0 && other < people.Count && other != person.Id, $"{person.Name} is sworn to nobody the world knows");
+                Assert.True(s == 0 || person.Sworn[s - 1] < other, $"{person.Name}'s sworn kin are out of order");
+                Assert.Contains(person.Id, people[other].Sworn);
+            }
+
+            if (person.TravelTo >= 0)
+            {
+                Assert.True(world.MayTravel(person), $"{person.Name} ({person.Post}) is on the way somewhere although they cannot ride alone");
+                Assert.True(person.TravelTo < world.RegionCount && person.TravelTo != person.Region, $"{person.Name} rides nowhere");
+                Assert.Contains(person.TravelTo, world.LinksOf(person.Region));
+                Assert.True(person.ArriveTick >= world.Tick, $"{person.Name} should have arrived by now");
+            }
+            else
+            {
+                Assert.Equal(-1, person.ArriveTick);
             }
 
             if (person.Post is CharacterPost.Child)
@@ -208,9 +230,35 @@ internal static class WorldInvariants
                 Assert.Equal(-1, mission.TargetArmy);
             }
 
+            bool quest = mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.Introduce;
+            Assert.True(quest == (mission.Quest is not null), $"mission {mission.Id} ({mission.Kind}) {(quest ? "comes from no quest" : "claims to be a quest")}");
+            Assert.True(quest == mission.Public, $"mission {mission.Id} ({mission.Kind}) is {(mission.Public ? "" : "not ")}open to the road");
+            Assert.True(mission.OfferedTo == -1 || (mission.Public && mission.OfferedTo >= 0 && mission.OfferedTo < people.Count), $"mission {mission.Id} is offered to nobody the world knows");
+            Assert.True(mission.Needs >= 0 && (mission.Needs == 0 || mission.Kind == MissionKind.Escort), $"mission {mission.Id} ({mission.Kind}) asks for {mission.Needs} men");
+            if (mission.Kind == MissionKind.Introduce)
+            {
+                Assert.True(mission.TargetCharacter >= 0 && mission.TargetCharacter < people.Count, $"introduction {mission.Id} is after nobody");
+                Character sought = people[mission.TargetCharacter];
+                if (world.Tick % CampaignWorld.TicksPerDay == 0)
+                {
+                    // Judged once a day: between judgements the person may have died or been taken in.
+                    Assert.True(sought.IsAlive && sought.Post is CharacterPost.Drifter or CharacterPost.Companion && !world.IsHero(sought.Id),
+                        $"introduction {mission.Id} is after {sought.Name}, who is {(sought.IsAlive ? sought.Post.ToString() : "dead")}");
+                }
+            }
+            else
+            {
+                Assert.Equal(-1, mission.TargetCharacter);
+            }
+
             if (mission.State == MissionState.Open)
             {
                 Assert.Equal(-1, mission.Assignee);
+                if (mission.OfferedTo >= 0 && world.Tick % CampaignWorld.TicksPerDay == 0)
+                {
+                    Assert.True(people[mission.OfferedTo].IsAlive, $"quest {mission.Id} is offered to the late {people[mission.OfferedTo].Name}");
+                }
+
                 continue;
             }
 
@@ -218,7 +266,19 @@ internal static class WorldInvariants
             Assert.True(mission.Assignee >= 0 && mission.Assignee < people.Count, $"mission {mission.Id} is held by nobody");
             Character who = people[mission.Assignee];
             Assert.True(who.IsAlive, $"mission {mission.Id} is held by the late {who.Name}");
-            Assert.Equal(mission.Faction, world.ServiceOf(who));
+            if (mission.Public)
+            {
+                Assert.True(who.Post is not (CharacterPost.Child or CharacterPost.Companion), $"quest {mission.Id} is held by a {who.Post}");
+                Assert.NotEqual(mission.TargetCharacter, who.Id);
+                if (mission.OfferedTo >= 0)
+                {
+                    Assert.Equal(mission.OfferedTo, who.Id);
+                }
+            }
+            else
+            {
+                Assert.Equal(mission.Faction, world.ServiceOf(who));
+            }
             Assert.True(assigned.Add(who.Id), $"{who.Name} holds two errands");
             Assert.Same(mission, world.MissionOf(who.Id));
         }
@@ -316,6 +376,26 @@ internal static class WorldInvariants
         }
 
         CheckIntrigue(world);
+        CheckBlood(world);
+    }
+
+    /// <summary>Aptitudes stay 1..10 and genes are one or two copies of known traits, in ascending order.</summary>
+    private static void CheckBlood(CampaignWorld world)
+    {
+        foreach (Character person in world.People)
+        {
+            foreach (int aptitude in person.Aptitudes)
+            {
+                Assert.InRange(aptitude, CampaignWorld.MinAptitude, CampaignWorld.MaxAptitude);
+            }
+
+            for (int g = 0; g < person.Genes.Count; g++)
+            {
+                Assert.InRange(person.Genes[g].Copies, 1, 2);
+                Assert.InRange(person.Genes[g].Trait, 0, world.BloodTraitDefs.Count - 1);
+                Assert.True(g == 0 || person.Genes[g - 1].Trait < person.Genes[g].Trait, $"{person.Name}'s genes are out of order");
+            }
+        }
     }
 
     /// <summary>Plots, secrets, hooks, claims and factions only ever concern the living and agree with each other.</summary>

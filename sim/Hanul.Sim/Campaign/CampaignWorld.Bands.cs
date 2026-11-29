@@ -313,6 +313,11 @@ public sealed partial class CampaignWorld
         {
             _heroes.Insert(~at, person.Id);
         }
+
+        if (command.Needs)
+        {
+            Daily(person);
+        }
     }
 
     private void RaiseBand(RaiseBandCommand command)
@@ -409,6 +414,15 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ContractSigned, band.Node, band.Id, -1, f, captain.Id, Value: ContractDays, Amount: ContractPay(band)));
         Record(captain, DeedKind.TookContract, f);
+    }
+
+    /// <summary>A hired band that is destroyed or scattered leaves its court's service with it; the court hears of it once.</summary>
+    private void ReleaseContract(Army band, Character? captain)
+    {
+        if (band.Employer >= 0)
+        {
+            EndContract(band, captain, ContractEnd.Lost);
+        }
     }
 
     private void EndContract(Army band, Character? captain, ContractEnd why)

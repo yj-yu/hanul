@@ -1,0 +1,186 @@
+{
+  "id": "core:encounter/drunk_brawler",
+  "names": {
+    "ko": "시비 거는 술꾼",
+    "en": "A drunk spoiling for a fight"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "덩치 큰 술꾼이 {hero}의 어깨를 툭 친다. \"이봐, 내 자리에 앉았잖아!\" 주막 안이 조용해진다.",
+        "en": "A hulking drunk shoves {hero}'s shoulder. \"Oi, that's my seat!\" The tavern goes quiet."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "주먹으로 답한다",
+            "en": "Answer with your fists"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": 3,
+              "max": 8
+            }
+          ],
+          "text": {
+            "ko": "한 방에 술꾼이 평상 너머로 날아갔다. 박수가 터진다.",
+            "en": "One blow sends him over the bench. The room applauds."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "술꾼의 주먹이 먼저 꽂혔다. 눈앞이 번쩍한다.",
+            "en": "His fist lands first. You see stars."
+          },
+          "failNext": "beaten"
+        },
+        {
+          "names": {
+            "ko": "말로 달랜다",
+            "en": "Talk him down"
+          },
+          "check": {
+            "difficulty": 40,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "relation"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "\"형씨, 한잔 받으시오.\" 술꾼이 껄껄 웃는다.",
+            "en": "\"Have one on me, friend.\" He roars with laughter."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "말이 통하지 않는다.",
+            "en": "Words don't reach him."
+          },
+          "failNext": "start"
+        },
+        {
+          "names": {
+            "ko": "술값을 대신 내 준다",
+            "en": "Pay for his drinks"
+          },
+          "cost": 6,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "술꾼이 금세 형님 아우 한다.",
+            "en": "In no time he's calling you brother."
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -1
+            }
+          ],
+          "text": {
+            "ko": "등 뒤로 비웃음이 들린다.",
+            "en": "Laughter follows you out."
+          }
+        }
+      ]
+    },
+    {
+      "id": "beaten",
+      "text": {
+        "ko": "바닥에 쓰러진 {hero}를 술꾼이 내려다본다. 주모가 몽둥이를 들고 나온다.",
+        "en": "{hero} is on the floor with the drunk looming over. The landlady comes out with a club."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "다시 일어선다",
+            "en": "Get back up"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "비틀거리며 일어나 끝내 술꾼을 눕혔다!",
+            "en": "You stagger up and finally lay him out!"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "silver",
+              "amount": -5,
+              "max": 0
+            }
+          ],
+          "failText": {
+            "ko": "두 번째로 쓰러졌다. 주머니가 가벼워진 것 같다.",
+            "en": "Down a second time; your purse feels lighter."
+          }
+        },
+        {
+          "names": {
+            "ko": "주모 뒤로 숨는다",
+            "en": "Hide behind the landlady"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "주모의 몽둥이가 술꾼을 쫓아냈다.",
+            "en": "The landlady's club drives him out."
+          }
+        }
+      ]
+    }
+  ]
+}

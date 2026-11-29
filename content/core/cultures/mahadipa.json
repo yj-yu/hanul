@@ -106,6 +106,18 @@
         "샤마",
         "일라"
       ],
+      "partsEn": [
+        "surya",
+        "chandra",
+        "tara",
+        "ravi",
+        "ananta",
+        "deva",
+        "kumara",
+        "bhima",
+        "shama",
+        "ila"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -117,6 +129,16 @@
         "스와미",
         "가나",
         "마신"
+      ],
+      "suffixesEn": [
+        "sena",
+        "varma",
+        "devi",
+        "pala",
+        "kirti",
+        "swami",
+        "gana",
+        "masin"
       ],
       "examples": [
         "수르야세나",
@@ -136,6 +158,15 @@
         "바지라",
         "샤카"
       ],
+      "partsEn": [
+        "tara",
+        "surya",
+        "chandra",
+        "naga",
+        "kala",
+        "vajra",
+        "shaka"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -144,6 +175,13 @@
         "가르",
         "티르타",
         "드비파"
+      ],
+      "suffixesEn": [
+        "pura",
+        "nagara",
+        "gar",
+        "tirtha",
+        "dvipa"
       ],
       "examples": [
         "타라푸라",
@@ -167,6 +205,20 @@
         "키르티라자",
         "바수",
         "라트나"
+      ],
+      "partsEn": [
+        "Mahapala",
+        "Chandrasena",
+        "Vajra",
+        "Nagaraja",
+        "Taravarma",
+        "Kaladeva",
+        "Suryapala",
+        "Ananta",
+        "Dvipa",
+        "Kirtiraja",
+        "Vasu",
+        "Ratna"
       ],
       "minParts": 1,
       "maxParts": 1,

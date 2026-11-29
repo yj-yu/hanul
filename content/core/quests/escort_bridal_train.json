@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/escort_bridal_train",
+  "names": {
+    "ko": "혼례 행렬 호위",
+    "en": "Escort the bridal train"
+  },
+  "text": {
+    "ko": "{court}의 혼례 행렬이 {region}으로 떠납니다. 열다섯은 거느린 사람이 길을 지켜야 합니다.",
+    "en": "{court}'s bridal train sets out for {region}; somebody with fifteen men must guard the way."
+  },
+  "kind": "escort",
+  "weight": 6,
+  "days": 25,
+  "needsMen": 15,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 8
+}

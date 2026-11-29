@@ -107,6 +107,13 @@ public sealed class CampaignSetup
     /// <summary>How hard the storyteller pushes each court (see <see cref="Campaign.Storyteller"/>).</summary>
     public Storyteller Storyteller { get; init; } = Storyteller.Balanced;
 
+    /// <summary>The player's own person for the hero's road, made as a drifter when the world starts; null when none is asked for.</summary>
+    public HeroSetup? Hero { get; init; }
+
+    /// <summary>The same setup with a made hero (or none) in it.</summary>
+    public CampaignSetup WithHero(HeroSetup? hero) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters) { Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero };
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 
@@ -162,7 +169,7 @@ public sealed class CampaignSetup
     /// <summary>The whole continent: every culture that holds a capital takes the field.</summary>
     public static CampaignSetup WorldWar(ContentDatabase content, ulong seed) => FromScenario(content, WorldWarScenario, seed);
 
-    /// <summary>A scenario id from a command-line word: "border", "world" or a full id.</summary>
+    /// <summary>A scenario id from a command-line word: "border", "world", a bare scenario name such as "five_continents", or a full id.</summary>
     public static ContentId ScenarioId(string word)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -170,6 +177,7 @@ public sealed class CampaignSetup
         {
             "border" => BorderWarScenario,
             "world" => WorldWarScenario,
+            _ when !word.Contains(':', StringComparison.Ordinal) => ContentId.Parse("core:scenario/" + word),
             _ => ContentId.Parse(word),
         };
     }

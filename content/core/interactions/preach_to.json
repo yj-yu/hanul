@@ -1,0 +1,51 @@
+{
+  "id": "core:interaction/preach_to",
+  "names": {
+    "ko": "가르침 전하기",
+    "en": "Preach"
+  },
+  "text": {
+    "ko": "{other}에게 신앙의 가르침을 전한다.",
+    "en": "Share your faith with {other}."
+  },
+  "cooldownDays": 7,
+  "requires": {
+    "skill": "core:skill/faith",
+    "skillLevel": 2
+  },
+  "ability": "charm",
+  "against": "wisdom",
+  "skill": "core:skill/faith",
+  "bonus": 10,
+  "success": [
+    {
+      "kind": "relation",
+      "amount": 4,
+      "max": 8
+    },
+    {
+      "kind": "other_stress",
+      "amount": -10
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation",
+      "amount": -4
+    }
+  ],
+  "successText": {
+    "ko": "{other}의 눈빛이 편안해진다.",
+    "en": "{other}'s eyes grow calm."
+  },
+  "failureText": {
+    "ko": "\"그런 말은 절에서나 하시오.\"",
+    "en": "\"Save it for the temple.\""
+  },
+  "traits": {
+    "pious": 25,
+    "kind": 10,
+    "cruel": -15,
+    "scholarly": -5
+  }
+}

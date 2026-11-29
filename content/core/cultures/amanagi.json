@@ -118,6 +118,30 @@
         "쇼",
         "키"
       ],
+      "partsEn": [
+        "Ama",
+        "ne",
+        "ren",
+        "ji",
+        "kazu",
+        "mi",
+        "haru",
+        "to",
+        "shira",
+        "nui",
+        "saku",
+        "ra",
+        "yu",
+        "na",
+        "ko",
+        "tori",
+        "tsu",
+        "mo",
+        "ri",
+        "kei",
+        "sho",
+        "ki"
+      ],
       "minParts": 2,
       "maxParts": 3,
       "examples": [
@@ -141,6 +165,18 @@
         "쿠모",
         "오"
       ],
+      "partsEn": [
+        "kasu",
+        "kuro",
+        "ao",
+        "shiro",
+        "taka",
+        "izu",
+        "hana",
+        "mina",
+        "kumo",
+        "o"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "suffixes": [
@@ -152,6 +188,16 @@
         "사키",
         "가와",
         "노모리"
+      ],
+      "suffixesEn": [
+        "mino",
+        "shima",
+        "minato",
+        "yama",
+        "hama",
+        "saki",
+        "gawa",
+        "nomori"
       ],
       "examples": [
         "카스미노",
@@ -175,6 +221,20 @@
         "우미노",
         "토모에",
         "미나토야"
+      ],
+      "partsEn": [
+        "Shiranui",
+        "Kuroshima",
+        "Aohama",
+        "Kasumino",
+        "Izusaki",
+        "Takamoto",
+        "Namikawa",
+        "Hoshibara",
+        "Sakurai",
+        "Umino",
+        "Tomoe",
+        "Minatoya"
       ],
       "minParts": 1,
       "maxParts": 1,

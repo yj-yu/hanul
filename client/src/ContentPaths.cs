@@ -10,9 +10,12 @@ public static class ContentPaths
 {
     public static string Resolve()
     {
+        string exeDir = OS.GetExecutablePath().GetBaseDir();
         string[] candidates =
         {
-            System.IO.Path.Combine(OS.GetExecutablePath().GetBaseDir(), "content"),
+            System.IO.Path.Combine(exeDir, "content"),
+            // macOS: the executable sits in Hanul.app/Contents/MacOS; content ships beside the .app bundle.
+            System.IO.Path.GetFullPath(System.IO.Path.Combine(exeDir, "..", "..", "..", "content")),
             System.IO.Path.GetFullPath(System.IO.Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", "content")),
         };
 

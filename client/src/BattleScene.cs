@@ -50,6 +50,7 @@ public partial class BattleScene : Node2D
     private Vector2? _lookAt;
 
     private ContentDatabase? _content;
+    private GameMenu? _menu;
     private IBattleSession? _session;
     private bool _sidesKnown;
     private string? _screenshotPath;
@@ -182,11 +183,21 @@ public partial class BattleScene : Node2D
             }
         }
 
+        if (GameStart.Take() is { Mode: GameStart.Kind.Skirmish } start)
+        {
+            // A skirmish set up on the title's new-game card.
+            leftCulture = start.Culture ?? leftCulture;
+            rightCulture = start.Opponent;
+            seed = start.Seed;
+        }
+
         _seed = seed;
         _autoplay = autoplay;
         _leftCulture = leftCulture;
         _rightCulture = rightCulture;
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
         TextureRepeat = TextureRepeatEnum.Enabled;
@@ -209,6 +220,15 @@ public partial class BattleScene : Node2D
         {
             _session = NewLocalSession();
         }
+
+        // Esc menu: no saving inside a battle (the map autosaved before it), but load, title and quit are there.
+        _menu = new GameMenu
+        {
+            LoadFrom = slot => Campaign.CampaignScene.LoadInto(_content, slot, GetTree()),
+            PauseTree = _session is LocalBattleSession,
+            Caption = CampaignHandoff.Active ? Loc.T("전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨") : Loc.T("소규모 전투"),
+        };
+        AddChild(_menu);
 
         if (!CampaignHandoff.Active && !hourGiven)
         {
@@ -239,8 +259,8 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토", 5));
-        _help.AddChild(Widgets.KeyHints("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살", 5));
+        _help.AddChild(Widgets.KeyHints(GeneralHints(), 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살"), 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -333,11 +353,23 @@ public partial class BattleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_menu is { IsOpen: true } menu && @event is InputEventKey menuKey && menu.HandleKey(menuKey))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_resultShown && @event is InputEventKey { Pressed: true, Echo: false } resultKey)
         {
-            if (resultKey.Keycode == Key.Escape)
+            if (resultKey.Keycode == Key.Escape && CampaignHandoff.Active)
             {
-                GetTree().Quit();
+                // Leaving the result goes back to the map with the outcome, never out of the game.
+                CampaignHandoff.Finish(World);
+                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+            }
+            else if (resultKey.Keycode == Key.Escape)
+            {
+                _menu?.Open();
             }
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && CampaignHandoff.Active)
             {
@@ -347,6 +379,21 @@ public partial class BattleScene : Node2D
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
             {
                 RestartLocalBattle();
+            }
+
+            return;
+        }
+
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            // Esc first lets go of the selected squads, then opens the menu.
+            if (_selectedSquads.Count > 0)
+            {
+                _selectedSquads.Clear();
+            }
+            else
+            {
+                _menu?.Open();
             }
 
             return;
@@ -775,33 +822,43 @@ public partial class BattleScene : Node2D
         return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
+    /// <summary>The general's key hints, from the player's bindings.</summary>
+    private static string GeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill1)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill2)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
     private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
-        if (Input.IsKeyPressed(Key.W))
+        if (KeyBinds.Held(GeneralKey.Up))
         {
             move -= FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.S))
+        if (KeyBinds.Held(GeneralKey.Down))
         {
             move += FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.A))
+        if (KeyBinds.Held(GeneralKey.Left))
         {
             move -= FixVec2.UnitX;
         }
 
-        if (Input.IsKeyPressed(Key.D))
+        if (KeyBinds.Held(GeneralKey.Right))
         {
             move += FixVec2.UnitX;
         }
 
         FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
         var buttons = GeneralButtons.None;
-        if (Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsKeyPressed(Key.Space))
+        if (Input.IsMouseButtonPressed(MouseButton.Left) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
         }
@@ -811,27 +868,27 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Block;
         }
 
-        if (Input.IsKeyPressed(Key.Shift))
+        if (KeyBinds.Held(GeneralKey.Dash))
         {
             buttons |= GeneralButtons.Dash;
         }
 
-        if (Input.IsKeyPressed(Key.Q))
+        if (KeyBinds.Held(GeneralKey.Rally))
         {
             buttons |= GeneralButtons.Rally;
         }
 
-        if (Input.IsKeyPressed(Key.E))
+        if (KeyBinds.Held(GeneralKey.Skill1))
         {
             buttons |= GeneralButtons.Skill1;
         }
 
-        if (Input.IsKeyPressed(Key.R))
+        if (KeyBinds.Held(GeneralKey.Skill2))
         {
             buttons |= GeneralButtons.Skill2;
         }
 
-        if (Input.IsKeyPressed(Key.T))
+        if (KeyBinds.Held(GeneralKey.Duel))
         {
             buttons |= GeneralButtons.Duel;
         }
@@ -953,7 +1010,7 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{OrderName(order)} → {_selectedSquads.Count}개 부대";
+        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
     /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
@@ -973,10 +1030,10 @@ public partial class BattleScene : Node2D
         }
 
         _lastOrder = archers == 0
-            ? "불화살을 쏠 궁병이 없음"
+            ? Loc.T("불화살을 쏠 궁병이 없음")
             : light
-                ? FireRules.Burns(World.Weather) ? $"불화살 (화공: 숲을 태움, 화살 2배 소모) → {archers}개 부대" : "비·눈 속에서는 불이 붙지 않음"
-                : $"불화살 거둠 → {archers}개 부대";
+                ? FireRules.Burns(World.Weather) ? Loc.F("불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대", archers) : Loc.T("비·눈 속에서는 불이 붙지 않음")
+                : Loc.F("불화살 거둠 → {0}개 부대", archers);
     }
 
     private void FormationSelected(FormationKind formation)
@@ -993,26 +1050,26 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{FormationName(formation)} → {_selectedSquads.Count}개 부대";
+        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", FormationName(formation), _selectedSquads.Count);
     }
 
     private static string OrderName(SquadOrderKind order) => order switch
     {
-        SquadOrderKind.MoveTo => "이동",
-        SquadOrderKind.Attack => "공격",
-        SquadOrderKind.Retreat => "후퇴",
-        _ => "정지",
+        SquadOrderKind.MoveTo => Loc.T("이동"),
+        SquadOrderKind.Attack => Loc.T("공격"),
+        SquadOrderKind.Retreat => Loc.T("후퇴"),
+        _ => Loc.T("정지"),
     };
 
     /// <summary>The formation's name and what it is for, shown on the order toast.</summary>
     private static string FormationName(FormationKind formation) => formation switch
     {
-        FormationKind.Column => "종대 (빠른 행군, 측면 취약)",
-        FormationKind.Loose => "산개 (화살에 강함, 백병전 약함)",
-        FormationKind.Square => "방원진 (측후방 없음, 돌격 반감, 느림)",
-        FormationKind.Crane => "학익진 (날개로 감싸 포위, 중앙이 얇음)",
-        FormationKind.Wedge => "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)",
-        _ => "횡대",
+        FormationKind.Column => Loc.T("종대 (빠른 행군, 측면 취약)"),
+        FormationKind.Loose => Loc.T("산개 (화살에 강함, 백병전 약함)"),
+        FormationKind.Square => Loc.T("방원진 (측후방 없음, 돌격 반감, 느림)"),
+        FormationKind.Crane => Loc.T("학익진 (날개로 감싸 포위, 중앙이 얇음)"),
+        FormationKind.Wedge => Loc.T("어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)"),
+        _ => Loc.T("횡대"),
     };
 
     private void Submit(SimCommand command) => _session!.Submit(command);
@@ -1047,10 +1104,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? "Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료"
+            ? Loc.T("Enter 결과를 들고 작전 지도로 돌아가기")
             : _session is LocalBattleSession
-                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
-                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
+                ? Loc.T("Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴")
+                : Loc.T("서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴");
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }
@@ -1076,7 +1133,7 @@ public partial class BattleScene : Node2D
         var lines = new List<string> { $"{_session!.Status}  {outcome}".Trim(), $"hash {_session.LastHash:x8}" };
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)
         {
-            lines.Add("방패를 올렸다");
+            lines.Add(Loc.T("방패를 올렸다"));
         }
 
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;

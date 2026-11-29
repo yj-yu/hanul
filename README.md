@@ -1,4 +1,6 @@
-# 한울 (Hanul)
+# 천추 · HEAVENSPIRE
+
+> 코드명 한울(Hanul). 저장소와 코드 이름은 그대로 두고, 플레이어가 보는 제목만 천추 / HEAVENSPIRE다.
 
 하나의 하늘 아래 일곱 문화가 싸우는 동양 판타지 전쟁 게임. 작전 지도에서 세력을 움직이고, 전장에서는 내 장군이 되어 직접 싸운다.
 도트 그래픽, 실시간 멀티플레이, 데이터로 끝없이 넓어지는 세계. 스팀 출시를 목표로 한다.
@@ -36,6 +38,43 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 ```
 
 클라이언트는 Godot 4 (.NET) 에디터로 `client/project.godot`를 연다.
+
+## 플레이하기
+
+### 1. 그냥 받아서 실행 (설치 없음)
+
+`main`에 푸시될 때마다 [export 워크플로](../../actions/workflows/export.yml)가 Windows/macOS/Linux 빌드를 만든다.
+[Releases의 `latest`](../../releases/tag/latest)에서 OS에 맞는 zip을 받아 풀고 실행하면 된다
+(Windows `Hanul.exe`, macOS `Heavenspire.app`, Linux `Hanul.x86_64`). .NET 런타임은 빌드에 들어 있다.
+macOS는 서명이 없어 처음에 막히면 우클릭 > 열기, 또는 `xattr -dr com.apple.quarantine Heavenspire.app`.
+
+### 2. 소스에서 실행 (개발용)
+
+필요한 것: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), [Godot 4.7.2 **.NET** 판](https://godotengine.org/download)(이름에 `mono`가 붙은 쪽).
+
+```bash
+git clone https://github.com/yj-yu/hanul && cd hanul
+dotnet build Hanul.sln -c Release        # 시뮬·서버
+# Godot .NET 에디터로 client/project.godot 을 열고 F5, 또는:
+godot --path client                      # 타이틀 화면
+godot --path client -- --campaign --scenario=border --seed=7          # 궁정(세력) 플레이
+godot --path client -- --campaign --scenario=border --seed=7 --hero   # 입지전: 떠돌이 영웅 한 사람
+godot --path client -- --skirmish                                     # 전투만
+```
+
+`--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
+타이틀 화면 버튼: 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기.
+
+저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Heavenspire\saves`, macOS `~/Library/Application Support/Heavenspire/saves`, Linux `~/.local/share/Heavenspire/saves`에 있다. 같은 폴더에 설정(`settings.cfg`)과 로그(`logs/godot.log`)도 있다. 기본은 1280×720 창 모드이고 Esc 메뉴의 설정에서 전체 화면과 음량을 바꾼다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
+
+### 조작
+
+| 모드 | 키 |
+|---|---|
+| 지도(세력) | 좌클릭 부대 선택, 우클릭 행군·추격, H 정지, R 약탈, M 합류, Tab 다음 부대, C 궁정, N 내정, Space 멈춤, 1/2/3 속도, F1 도움말, Esc 메뉴(저장·불러오기·타이틀), F5 빠른 저장, F9 빠른 불러오기 |
+| 지도(영웅) | 우클릭 이동(이웃 지역)·행군, B 사람 모으기, K 의뢰, J 입조, L 퇴조, Shift+O 산적행, C 곁의 사람·임무판(Tab 전환, E 길벗/임무 받기, X 내보내기/포기, S 의형제, W 청혼) |
+| 전투(장군 조작) | WASD 이동, Space 공격, Shift 돌진, Q 독전, E/R 문화 기술, T 결투 |
+| 전투(부대 명령) | 1~9 부대 선택, Tab 다음, G 이동(마우스), F 공격, H 대기, B 후퇴, Z/X/C/V 횡대·종대·산개·방진, Esc 선택 해제(선택이 없으면 메뉴) |
 
 ## 원칙
 

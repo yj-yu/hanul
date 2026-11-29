@@ -1,3 +1,5 @@
+using Hanul.Sim.Content;
+
 namespace Hanul.Sim.Campaign.People;
 
 /// <summary>What a court asks of the people it sends out: scatter an outlaw band, drive invaders off a region, or take one.</summary>
@@ -11,6 +13,15 @@ public enum MissionKind : byte
 
     /// <summary>Stand in an enemy region when it falls to the court.</summary>
     TakeRegion,
+
+    /// <summary>A quest of the road: carry something of the court's to one of its regions, setting out from somewhere else.</summary>
+    Courier,
+
+    /// <summary>A quest of the road: bring a party of the court's to one of its regions at the head of enough men.</summary>
+    Escort,
+
+    /// <summary>A quest of the road: bring the named person of the road to the court's seat as your companion; the court takes them in.</summary>
+    Introduce,
 }
 
 public enum MissionState : byte
@@ -34,12 +45,14 @@ public enum FiefLoss : byte
 
 /// <summary>
 /// An errand a court posts for its generals, the captains it hires and the heroes who serve it, with silver, renown and
-/// merit for whoever carries it out and a grudge for whoever lets it lapse. Missions are plain state the campaign world
-/// hashes and saves; closed ones stay a while for the chronicle and are then dropped.
+/// merit for whoever carries it out and a grudge for whoever lets it lapse. A quest is an errand of the road posted from
+/// content and open to anyone who passes the board. Missions are plain state the campaign world hashes and saves; closed
+/// ones stay a while for the chronicle and are then dropped.
 /// </summary>
 public sealed class Mission
 {
-    public Mission(int id, MissionKind kind, int faction, int region, int targetArmy, int issuedDay, int dueDay, int rewardSilver, int rewardFame, int merit)
+    public Mission(int id, MissionKind kind, int faction, int region, int targetArmy, int issuedDay, int dueDay, int rewardSilver, int rewardFame, int merit,
+        ContentId? quest = null, int targetCharacter = -1, int needs = 0, bool isPublic = false, int offeredTo = -1)
     {
         Id = id;
         Kind = kind;
@@ -51,7 +64,27 @@ public sealed class Mission
         RewardSilver = rewardSilver;
         RewardFame = rewardFame;
         Merit = merit;
+        Quest = quest;
+        TargetCharacter = targetCharacter;
+        Needs = needs;
+        Public = isPublic;
+        OfferedTo = offeredTo;
     }
+
+    /// <summary>The person a follow-up quest is offered to, who alone may take it while it is open; -1 for a quest anyone may take.</summary>
+    public int OfferedTo { get; }
+
+    /// <summary>The quest of the content this errand was posted from, or null for a court's own errand.</summary>
+    public ContentId? Quest { get; }
+
+    /// <summary>The person an introduction is after, or -1.</summary>
+    public int TargetCharacter { get; }
+
+    /// <summary>Men the taker must lead to carry it; 0 when a lone rider can.</summary>
+    public int Needs { get; }
+
+    /// <summary>Posted for anyone of the road, sworn to the court or not; a court's own errands go only to its people.</summary>
+    public bool Public { get; }
 
     public int Id { get; }
 

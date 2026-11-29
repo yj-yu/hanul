@@ -1,0 +1,24 @@
+{
+  "id": "core:quest/courier_reply",
+  "names": {
+    "ko": "답신 전달",
+    "en": "The reply"
+  },
+  "text": {
+    "ko": "{court} 조정이 봉서를 전한 그 손에 답신을 맡깁니다. 다른 곳에서 떠나 기한 안에 {region}에 닿으면 됩니다.",
+    "en": "{court} trusts the hands that carried its letter with the reply: set out from elsewhere and stand at {region} before the time runs out."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 15,
+  "rewardSilver": 24,
+  "rewardFame": 3,
+  "merit": 5,
+  "sequelOnly": true,
+  "followUps": [
+    {
+      "quest": "core:quest/escort_envoy",
+      "odds": 30
+    }
+  ]
+}

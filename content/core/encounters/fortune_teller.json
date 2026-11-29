@@ -1,0 +1,123 @@
+{
+  "id": "core:encounter/fortune_teller",
+  "names": {
+    "ko": "장터 점쟁이",
+    "en": "The market fortune-teller"
+  },
+  "venues": [
+    "market",
+    "temple"
+  ],
+  "weight": 8,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "맹인 점쟁이가 {hero}의 소매를 붙든다. \"어허, 귀한 상이로세. 엽전 세 닢이면 앞날을 봐 드리지.\"",
+        "en": "A blind fortune-teller catches {hero}'s sleeve. \"Ah, a noble face. Three coins and I'll read your future.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "점을 본다",
+            "en": "Have it read"
+          },
+          "cost": 3,
+          "next": "reading"
+        },
+        {
+          "names": {
+            "ko": "거짓 점쟁이를 몰아세운다",
+            "en": "Call him a fraud"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/divination"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/divination"
+            }
+          ],
+          "text": {
+            "ko": "\"하하, 들켰구먼. 자네도 이 길에 재주가 있어.\"",
+            "en": "\"Ha, caught me. You've a gift for this yourself.\""
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "점쟁이가 껄껄 웃는다. \"보이지 않는 걸 보려 하지 말게.\"",
+            "en": "He chuckles. \"Don't try to see what can't be seen.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "text": {
+        "ko": "점쟁이가 손을 더듬는다. \"서쪽에서 귀인이 오고... 아, 조심하게. 칼을 맞을 상이야.\"",
+        "en": "He feels your palm. \"A noble comes from the west... ah, beware. I see a blade.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "부적을 산다",
+            "en": "Buy a charm"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "부적을 품에 넣으니 마음이 놓인다.",
+            "en": "With the charm against your chest, you breathe easier."
+          }
+        },
+        {
+          "names": {
+            "ko": "코웃음 친다",
+            "en": "Scoff"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "귀인에 대해 더 묻는다",
+            "en": "Ask about the noble"
+          },
+          "cost": 5,
+          "effects": [
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "점쟁이가 뜻밖에 구체적인 이야기를 해 준다.",
+            "en": "Surprisingly, he gets specific."
+          }
+        }
+      ]
+    }
+  ]
+}

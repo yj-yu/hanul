@@ -623,6 +623,11 @@ public sealed partial class CampaignWorld
             amount -= amount / 4;
         }
 
+        if (amount > 0)
+        {
+            amount = BloodStress(person, amount);
+        }
+
         person.Stress = Math.Clamp(person.Stress + amount, 0, MaxStress);
         if (person.Stress >= MaxStress)
         {
@@ -2376,6 +2381,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventChosen, LocationOf(subject), -1, -1, f, subject.Id, pending.Other, Value: option, Amount: IndexOfEvent(def.Id)));
+        ScheduleFollowUp(chosen, subject, pending);
     }
 
     // ---------------------------------------------------------------- deaths

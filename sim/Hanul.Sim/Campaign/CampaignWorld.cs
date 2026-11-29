@@ -215,6 +215,11 @@ public sealed partial class CampaignWorld : SimWorld
         world.OpenWars(setup.Wars);
         world.SeedSea();
         world.CreatePeople(setup);
+        if (setup.Hero is { } hero)
+        {
+            world.CreateHero(hero);
+        }
+
         world.SeedStanding();
         world.InitRealm(setup);
         world.SetStoryteller(setup.Storyteller);
@@ -584,6 +589,11 @@ public sealed partial class CampaignWorld : SimWorld
         WriteIntrigueHash(hasher);
         WriteScarHash(hasher);
         WriteStoryHash(hasher);
+        WriteBloodHash(hasher);
+        WriteChainHash(hasher);
+        WriteLifeHash(hasher);
+        WriteNemesisHash(hasher);
+        WriteDailyHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -670,6 +680,11 @@ public sealed partial class CampaignWorld : SimWorld
         SaveIntrigue(writer);
         SaveScars(writer);
         SaveStory(writer);
+        SaveBlood(writer);
+        SaveChains(writer);
+        SaveLife(writer);
+        SaveNemesis(writer);
+        SaveDaily(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -767,6 +782,11 @@ public sealed partial class CampaignWorld : SimWorld
         LoadIntrigue(reader);
         LoadScars(reader);
         LoadStory(reader);
+        LoadBlood(reader);
+        LoadChains(reader);
+        LoadLife(reader);
+        LoadNemesis(reader);
+        LoadDaily(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1009,6 +1029,43 @@ public sealed partial class CampaignWorld : SimWorld
             case HeroProposeCommand propose:
                 HeroPropose(propose);
                 break;
+            case TravelCommand travel:
+                Travel(travel);
+                break;
+            case SleepCommand sleep:
+                Sleep(sleep);
+                break;
+            case LodgeCommand lodge:
+                Lodge(lodge);
+                break;
+            case DineCommand dine:
+                Dine(dine);
+                break;
+            case DoActivityCommand activity:
+                DoActivity(activity);
+                break;
+            case AnswerEncounterCommand answerEncounter:
+                AnswerEncounter(answerEncounter);
+                break;
+            case InteractCommand interact:
+                Interact(interact);
+                break;
+            case GambleCommand gamble:
+                Gamble(gamble);
+                break;
+            case FoundVentureCommand found:
+                FoundVenture(found);
+                break;
+            case RaiseVentureCommand raiseVenture:
+                RaiseVenture(raiseVenture);
+                break;
+            case SellVentureCommand sell:
+                SellVenture(sell);
+                break;
+
+            case SwearKinshipCommand swear:
+                SwearKinship(swear);
+                break;
 
             default:
                 break;
@@ -1047,6 +1104,7 @@ public sealed partial class CampaignWorld : SimWorld
             HourlyUpkeep();
             RaidUpkeep();
             DisbandRemnants();
+            DailyHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1062,6 +1120,7 @@ public sealed partial class CampaignWorld : SimWorld
         DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
+        TravellersStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -1208,6 +1267,7 @@ public sealed partial class CampaignWorld : SimWorld
     /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
     private void Disband(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         int region = RegionOf(army);
         if (region >= 0)
@@ -1221,6 +1281,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Pursuing = -1;
         army.Raiding = false;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     private void DailyUpkeep()
@@ -1307,10 +1368,14 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         StorytellerDaily();
+        ChainsDaily();
+        NemesisDaily();
         IntrigueDaily(Day);
         RealmDaily();
         TournamentDaily(Day);
         RoadEventsDaily();
+        LifeDaily();
+        DailyNeeds();
     }
 
     /// <summary>
@@ -1631,6 +1696,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void Destroy(Army army)
     {
+        Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         army.State = ArmyState.Destroyed;
         army.Path.Clear();
@@ -1638,6 +1704,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Raiding = false;
         AddWeariness(SideOf(army), 8);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
+        ReleaseContract(army, captain);
     }
 
     /// <summary>A beaten army turns back along its link, or leaves for the nearest friendly neighbour.</summary>

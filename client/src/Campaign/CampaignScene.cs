@@ -41,7 +41,7 @@ public partial class CampaignScene : Node2D
     private static readonly Color Selection = new("#fff6dc");
     private static readonly Color BattleColor = new("#c8321e");
     private static readonly Color PathColor = new("#4a3a2a");
-    private static readonly Color Sea = new("#2b4f7f");
+    private static readonly Color Sea = new("#1a3862");
     private static readonly Color LabelHalo = new("#efe6d0");
 
     private readonly Dictionary<int, Color> _factionColor = new();
@@ -55,13 +55,20 @@ public partial class CampaignScene : Node2D
     private Control? _clip;
     private readonly MapWeather _weather = new();
     private CampaignMapArt? _art;
+    private MapLife? _life;
+    private float _seasonSpring = -1f;
+    private string? _seasonOverride;
+    private float _hourOverride = -1f;
+    private float _seasonAutumn = -1f;
+    private float _seasonWinter = -1f;
     private Sprite2D? _picture;
     private Sprite2D? _territory;
     private Vector2 _fitOrigin;
     private Vector2 _fitMin;
     private float _fitScale = 1f;
-    private string _scenarioName = "국경 전쟁";
+    private string _scenarioName = Loc.T("국경 전쟁");
     private int _selectedArmy = -1;
+    private bool _savedByHand;
     private int _hoverRegion = -1;
     private int _pausedSpeed = 8;
     private float _zoom = 1f;
@@ -73,6 +80,19 @@ public partial class CampaignScene : Node2D
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
+    private GameMenu? _menu;
+    private bool _loadingReplacement;
+    private int _lastAutosaveDay;
+
+    /// <summary>Days of campaign time between autosaves.</summary>
+    private const int AutosaveDays = 10;
+    private TownPanel? _town;
+    private EncounterDialog? _encounterCard;
+    private int _encounterPaused;
+    private int _openTown = -1;
+    private TownView? _townView;
+    private bool _enterTown;
+    private bool _openInn;
     private int _openRealm = -1;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
@@ -101,6 +121,12 @@ public partial class CampaignScene : Node2D
         bool heroServe = false;
         bool heroOutlaw = false;
         int heroCompanions = 0;
+        bool heroSworn = false;
+        bool heroQuests = false;
+        bool heroTravel = false;
+        string? saveTo = null;
+        string? loadFrom = null;
+        string? menuPage = null;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
@@ -150,6 +176,25 @@ public partial class CampaignScene : Node2D
                 hero = true;
                 heroCompanions = int.Parse(arg["--hero-companions=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--hero-sworn")
+            {
+                // The hero swears kinship with the first companion gathered, for screenshots of the road page.
+                hero = true;
+                heroSworn = true;
+            }
+            else if (arg == "--hero-quests")
+            {
+                // The court of the land the hero stands in posts one quest of each kind, for screenshots of the board.
+                hero = true;
+                heroQuests = true;
+            }
+            else if (arg == "--hero-travel")
+            {
+                // The hero takes the first quest of the board they can and rides toward it, for screenshots of the road.
+                hero = true;
+                heroQuests = true;
+                heroTravel = true;
+            }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
                 select = int.Parse(arg["--select=".Length..], CultureInfo.InvariantCulture);
@@ -186,6 +231,15 @@ public partial class CampaignScene : Node2D
             {
                 zoom = float.Parse(arg["--zoom=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--map-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: paint the terrain in this season whatever the calendar says.
+                _seasonOverride = arg["--map-season=".Length..];
+            }
+            else if (arg.StartsWith("--map-hour=", StringComparison.Ordinal))
+            {
+                _hourOverride = float.Parse(arg["--map-hour=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 look = arg["--look=".Length..];
@@ -194,9 +248,37 @@ public partial class CampaignScene : Node2D
             {
                 _openCourt = arg["--court=".Length..];
             }
+            else if (arg.StartsWith("--town=", StringComparison.Ordinal))
+            {
+                _openTown = int.Parse(arg["--town=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--walk")
+            {
+                // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
+                _enterTown = true;
+            }
+            else if (arg == "--inn")
+            {
+                _enterTown = true;
+                _openInn = true;
+            }
             else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
             {
                 _openRealm = int.Parse(arg["--realm=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--save=", StringComparison.Ordinal))
+            {
+                // Headless check of saving: after the fast-forward the war is written into this slot.
+                saveTo = arg["--save=".Length..];
+            }
+            else if (arg.StartsWith("--load=", StringComparison.Ordinal))
+            {
+                loadFrom = arg["--load=".Length..];
+            }
+            else if (arg.StartsWith("--menu=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the Esc menu on a page (main, save, load).
+                menuPage = arg["--menu=".Length..];
             }
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
@@ -209,7 +291,33 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        if (CampaignHandoff.Run is null && GameStart.Take() is { Mode: not GameStart.Kind.Skirmish } start)
+        {
+            // Started from the title's new-game card rather than from flags.
+            scenario = start.Scenario;
+            seed = start.Seed;
+            hero = start.Mode == GameStart.Kind.Hero;
+            heroCulture = hero ? start.Culture : null;
+            culture = hero ? null : start.Culture;
+        }
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        if (loadFrom is not null && CampaignHandoff.Run is null)
+        {
+            // --load=SLOT opens a saved war: the hand-off is filled and the scene comes back as a resumed map.
+            if (LoadInto(_content, loadFrom, GetTree()) is { } problem)
+            {
+                GD.PushError($"--load={loadFrom}: {problem}");
+            }
+            else
+            {
+                GD.Print($"loaded {loadFrom} tick={CampaignHandoff.Run!.World.Tick} hash={CampaignHandoff.Run.LastHash:x16}");
+                _loadingReplacement = true;
+                return;
+            }
+        }
+
+        NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         bool fresh = CampaignHandoff.Run is null;
         if (CampaignHandoff.Run is { } resumed)
@@ -219,13 +327,33 @@ public partial class CampaignScene : Node2D
         }
         else
         {
+            // The hero setup screen hands over the scenario, the seed and the person it made or picked.
+            if (CampaignHandoff.Scenario is { } handedScenario)
+            {
+                scenario = handedScenario;
+            }
+
+            if (CampaignHandoff.Seed is { } handedSeed)
+            {
+                seed = handedSeed;
+            }
+
+            int heroPick = CampaignHandoff.HeroPick;
+            HeroSetup? madeHero = CampaignHandoff.HeroSetup;
+            hero |= heroPick >= 0 || madeHero is not null;
+            CampaignHandoff.ClearHeroChoice();
             ContentId scenarioId = CampaignSetup.ScenarioId(scenario);
             CampaignSetup setup = scenarioId == CampaignSetup.BorderWarScenario
                 ? CampaignSetup.BorderWar(_content, seed, ContentId.Parse(left), ContentId.Parse(right))
                 : CampaignSetup.FromScenario(_content, scenarioId, seed);
+            if (madeHero is not null)
+            {
+                setup = setup.WithHero(madeHero);
+            }
+
             int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
-            _scenarioName = _content.GetScenario(scenarioId).Names.Ko;
-            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture)) { Speed = speed, FightOwnBattles = !autoplay || fight };
+            _scenarioName = _content.GetScenario(scenarioId).Names.Local();
+            _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick) { Speed = speed, FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
             CampaignHandoff.Run = _run;
             CampaignHandoff.ScenarioName = _scenarioName;
         }
@@ -238,9 +366,31 @@ public partial class CampaignScene : Node2D
 
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
+        _life = new MapLife(World, _art?.RoadBends(World, FitOf));
         BuildMapLayer();
+        BuildTownView();
         PostFx.Attach(this, vignette: 0.30f);
         BuildHud();
+        BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
+        BuildMenu();
+        _lastAutosaveDay = World.Day;
+        if (menuPage is not null && _menu is not null)
+        {
+            _menu.PauseTree = _screenshotPath is null;
+            _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            if (menuPage == "options")
+            {
+                _menu.OpenOptions();
+            }
+            else if (menuPage == "keys")
+            {
+                _menu.OpenKeys();
+            }
+            else
+            {
+                _menu.Open(toLoad: menuPage == "load", toSave: menuPage == "save");
+            }
+        }
         if (!fresh)
         {
             return;
@@ -274,8 +424,38 @@ public partial class CampaignScene : Node2D
             GatherCompany(heroCompanions);
         }
 
+        if (heroSworn && _run.HeroMode)
+        {
+            SwearWithFirstCompanion();
+        }
+
+        if (heroQuests && _run.HeroMode)
+        {
+            PostQuestsHere();
+        }
+
+        if (heroTravel && _run.HeroMode)
+        {
+            SetOutOnAQuest();
+        }
+
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
         {
+        }
+
+        if (saveTo is not null)
+        {
+            string? error = SaveInto(saveTo);
+            GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
+        }
+
+        if (_enterTown && _run.HeroMode)
+        {
+            EnterTown();
+            if (_openInn)
+            {
+                _townView?.HandleKey(new InputEventKey { Keycode = Key.E, Pressed = true });
+            }
         }
 
         _zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
@@ -301,6 +481,7 @@ public partial class CampaignScene : Node2D
         ClampCamera();
         if (fight && _run.AwaitingBattle is { } waiting)
         {
+            Autosave();
             CampaignHandoff.Open(_run, waiting);
             _screenshotPath = null;
             GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.BattleScenePath);
@@ -309,18 +490,42 @@ public partial class CampaignScene : Node2D
 
     public override void _Process(double delta)
     {
-        if (_run is null)
+        if (_run is null || _loadingReplacement)
         {
             return;
         }
 
         _run.Update(delta);
+        if (World.Day - _lastAutosaveDay >= AutosaveDays)
+        {
+            Autosave();
+        }
+
+        if (Demo.Active && !_run.Autoplay && World.Day >= Demo.CampaignDays && _menu is { IsOpen: false } demoEnd)
+        {
+            // The demo's war ends here with a thank-you card.
+            demoEnd.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            demoEnd.PauseTree = _screenshotPath is null;
+            demoEnd.OpenDemoEnd();
+            return;
+        }
+
         PlayCampaignSounds(_run.TakeFreshEvents());
-        PanWithKeys((float)delta);
+        bool inTown = _townView is { Active: true };
+        if (_clip is not null)
+        {
+            _clip.Visible = !inTown;
+        }
+
+        if (!inTown)
+        {
+            PanWithKeys((float)delta);
+        }
         PlaceArmies();
         UpdateMapArt();
-        float hour = World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        float hour = MapHour;
         _weather.Update(delta, World.CurrentSeason?.Id, hour, MapFrame);
+        _life?.Update(delta, new Rect2(FitFromScreen(MapArea.Position), MapArea.Size / _zoom));
         if (_clip is not null)
         {
             _clip.Modulate = Daylight.MapTint(hour);
@@ -358,6 +563,21 @@ public partial class CampaignScene : Node2D
         }
 
         _realm?.Refresh();
+        if (_openTown >= 0 && _town is not null && _run.HeroMode)
+        {
+            // Screenshot tooling: open the town screen on a page (0 deeds .. 4 skills) without a keypress.
+            _town.Open(_run, _openTown);
+            _openTown = -1;
+        }
+
+        if (_encounterCard is not null && _encounterCard.Watch(_run) && _run.Speed > 0)
+        {
+            // A scene of the town life waits for an answer: the map stands still until the card closes.
+            _encounterPaused = _run.Speed;
+            _run.Speed = 0;
+        }
+
+        _town?.Refresh();
         QueueRedraw();
         _map?.QueueRedraw();
 
@@ -372,6 +592,11 @@ public partial class CampaignScene : Node2D
     public override void _UnhandledInput(InputEvent @event)
     {
         if (_run is null)
+        {
+            return;
+        }
+
+        if (_townView is { Active: true } && @event is InputEventMouse)
         {
             return;
         }
@@ -428,11 +653,53 @@ public partial class CampaignScene : Node2D
                     GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                 }
             }
+            else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy < 0 && _run.AwaitingBattle is null && _run.HeroMode && _run.Hero is { } rider && World.MayTravel(rider))
+            {
+                // A hero with no band rides on their own: a neighbouring region at a time.
+                int region = RegionAt(at);
+                if (region >= 0)
+                {
+                    switch (World.TravelObstacle(rider, region))
+                    {
+                        case null:
+                            _run.Travel(region);
+                            _run.Note(region == rider.Region
+                                ? Loc.T("발길을 돌린다")
+                                : Loc.F("{0}으로 길을 잡는다 · {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
+                            GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            break;
+                        case "far":
+                            _run.Note(Loc.T("홀몸으로는 이웃한 고을로만 간다"));
+                            break;
+                        case "here":
+                            _run.Note(Loc.T("이미 여기 서 있다"));
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
 
             return;
         }
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        if (_menu is { IsOpen: true } menu && menu.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_encounterCard is { Visible: true } card && card.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_town is { Visible: true } town && town.HandleKey(key))
         {
             return;
         }
@@ -447,10 +714,16 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_run.AwaitingBattle is null && _townView is { Active: true } walk && walk.HandleKey(key))
+        {
+            return;
+        }
+
         if (_run.AwaitingBattle is { } waiting)
         {
             if (key.Keycode is Key.Enter or Key.KpEnter)
             {
+                Autosave();
                 CampaignHandoff.Open(_run, waiting);
                 GetTree().ChangeSceneToFile(Main.BattleScenePath);
             }
@@ -460,7 +733,7 @@ public partial class CampaignScene : Node2D
             }
             else if (key.Keycode == Key.Escape)
             {
-                GetTree().Quit();
+                OpenMenu();
             }
 
             return;
@@ -492,6 +765,9 @@ public partial class CampaignScene : Node2D
             case Key.Tab:
                 SelectNextArmy();
                 break;
+            case Key.Enter or Key.KpEnter when _run.HeroMode:
+                EnterTown();
+                break;
             case Key.B when _run.HeroMode:
                 RaiseBand(key.ShiftPressed ? 30 : 10);
                 break;
@@ -504,12 +780,23 @@ public partial class CampaignScene : Node2D
             case Key.L when _run.HeroMode:
                 if (_run.Hero is { Faction: >= 0, Post: not CharacterPost.Prisoner } leaving)
                 {
-                    _run.Note($"{PeopleText.Subject(leaving.Name)} {PeopleText.Object(_run.FactionName(leaving.Faction))} 떠나 길 위로 나선다");
+                    _run.Note(Loc.F("{0} {1} 떠나 길 위로 나선다", PeopleText.Subject(leaving.Shown()), PeopleText.Object(_run.FactionName(leaving.Faction))));
                     _run.LeaveService();
                 }
                 else
                 {
-                    _run.Note("떠날 궁정이 없다");
+                    _run.Note(Loc.T("떠날 궁정이 없다"));
+                }
+
+                break;
+            case Key.T when _run.HeroMode:
+                if (_town is not null)
+                {
+                    _court?.Close();
+                    _realm?.Close();
+                    _town.Open(_run);
+                    _encounterCard?.Recall(_run);
+                    GameAudio.Play("bookOpen", -8f, 100);
                 }
 
                 break;
@@ -529,7 +816,7 @@ public partial class CampaignScene : Node2D
                 }
                 else
                 {
-                    _run.Note("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다");
+                    _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
                 }
 
                 break;
@@ -598,11 +885,131 @@ public partial class CampaignScene : Node2D
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
             case Key.Escape:
-                GetTree().Quit();
+                OpenMenu();
+                break;
+            case Key.F5:
+                QuickSave();
+                break;
+            case Key.F9:
+                if (_menu?.LoadFrom?.Invoke(SaveSlots.Quick) is { } problem)
+                {
+                    _menu.Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
+                }
+
                 break;
             default:
                 break;
         }
+    }
+
+    /// <summary>The Esc menu: save and load slots, back to the title, quit.</summary>
+    private void BuildMenu()
+    {
+        _menu = new GameMenu
+        {
+            SaveTo = slot => _run is null || _screenshotPath is not null ? Loc.T("지금은 저장할 수 없다") : SaveInto(slot),
+            LoadFrom = LoadSlot,
+        };
+        AddChild(_menu);
+    }
+
+    private void OpenMenu()
+    {
+        if (_menu is null || _run is null)
+        {
+            return;
+        }
+
+        _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+        _menu.Open();
+    }
+
+    private void QuickSave()
+    {
+        if (_menu is null)
+        {
+            return;
+        }
+
+        string? error = SaveInto(SaveSlots.Quick);
+        _menu.Toast(error is null ? Loc.T("빠르게 저장했다 · F9로 불러오기") : Loc.F("저장하지 못했다: {0}", error), bad: error is not null);
+    }
+
+    /// <summary>Saves quietly every few campaign days and before every battle the player fights, into the autosave slot.</summary>
+    private void Autosave()
+    {
+        if (_run is null || _run.Autoplay || _screenshotPath is not null)
+        {
+            return;
+        }
+
+        _lastAutosaveDay = World.Day;
+        string? error = SaveInto(SaveSlots.Auto);
+        if (error is not null)
+        {
+            GD.PushWarning($"Autosave failed: {error}");
+        }
+    }
+
+    private string? SaveInto(string slot)
+    {
+        if (_run is null)
+        {
+            return Loc.T("진행 중인 유세가 없다");
+        }
+
+        string who = _run.HeroMode ? _run.Hero?.Shown() ?? Loc.T("떠돌이") : _run.FactionName(_run.PlayerFaction);
+        try
+        {
+            byte[] data = _run.Save(_scenarioName, $"{who} · {_run.Clock(World.Tick)}", string.Empty);
+            string? problem = SaveSlots.Write(slot, data);
+            _savedByHand |= problem is null && slot != SaveSlots.Auto;
+            return problem;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>Opens a saved war in place of this one; returns why not when the file cannot be used.</summary>
+    private string? LoadSlot(string slot)
+    {
+        if (_content is null)
+        {
+            return Loc.T("콘텐츠가 없다");
+        }
+
+        return LoadInto(_content, slot, GetTree());
+    }
+
+    /// <summary>Restores a slot into the hand-off and opens the map on it; the title screen uses this too.</summary>
+    public static string? LoadInto(ContentDatabase content, string slot, SceneTree tree)
+    {
+        ArgumentNullException.ThrowIfNull(tree);
+        byte[]? data = SaveSlots.Read(slot);
+        if (data is null)
+        {
+            return Loc.T("빈 칸이다");
+        }
+
+        try
+        {
+            CampaignRun run = CampaignRun.Load(content, data);
+            CampaignHandoff.Abandon();
+            CampaignHandoff.Run = run;
+            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
+            CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+        }
+        catch (InvalidDataException ex)
+        {
+            GD.PushWarning($"Could not load {slot}: {ex}");
+            return Loc.T("이 판의 규칙과 맞지 않는 기록이다");
+        }
+
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
     }
 
     public override void _Draw()
@@ -633,14 +1040,20 @@ public partial class CampaignScene : Node2D
         else if (World.CurrentSeason?.Tint is { } tint)
         {
             var wash = new Color(tint);
-            wash.A = SeasonWash;
+            wash.A = _art.Terrain is null ? SeasonWash : SeasonWash * 0.35f;
             canvas.DrawRect(MapFrame, wash);
         }
 
+        bool night = Daylight.IsNight(MapHour);
+        float unit = _fitScale * _zoom;
+        Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawRegions(canvas);
+        _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawArmies(canvas);
+        DrawHero(canvas);
+        _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
 
@@ -658,7 +1071,7 @@ public partial class CampaignScene : Node2D
         AddChild(clip);
         if (_art is not null)
         {
-            _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest };
+            _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Terrain };
             _territory = new Sprite2D { Texture = _art.Ids, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Overlay };
             clip.AddChild(_picture);
             clip.AddChild(_territory);
@@ -668,6 +1081,67 @@ public partial class CampaignScene : Node2D
         _map = new MapLayer(this) { Position = -MapFrame.Position };
         clip.AddChild(_map);
         _clip = clip;
+    }
+
+    private void BuildTownView()
+    {
+        _townView = new TownView { Position = MapFrame.Position };
+        AddChild(_townView);
+        _townView.VenueEntered += venue =>
+        {
+            if (_town is null || _run is null)
+            {
+                return;
+            }
+
+            _court?.Close();
+            _realm?.Close();
+            _town.VenueFilter = venue;
+            _town.Open(_run, 0);
+            _encounterCard?.Recall(_run);
+            GameAudio.Play("bookOpen", -8f, 100);
+        };
+        _townView.PersonMet += _ =>
+        {
+            if (_town is null || _run is null)
+            {
+                return;
+            }
+
+            _court?.Close();
+            _realm?.Close();
+            _town.VenueFilter = null;
+            _town.Open(_run, 1);
+        };
+        _townView.Left += () => _run?.Note(Loc.T("마을을 나섰다"));
+    }
+
+    /// <summary>The hero walks into the town of the region they stand in.</summary>
+    private void EnterTown()
+    {
+        if (_townView is null || _run?.Hero is not { IsAlive: true } hero)
+        {
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        if (at < 0 || World.IsSea(at))
+        {
+            _run.Note(Loc.T("들어갈 마을이 없다 · 고을에 서 있어야 한다"));
+            return;
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            _run.Note(Loc.T("길 위에서는 마을에 들를 수 없다"));
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _town?.Close();
+        _townView.Enter(_run, _sprites, at);
+        _run.Note(Loc.F("{0} 마을로 들어섰다", _run.RegionName(at)));
     }
 
     /// <summary>Fits every region into the map area at zoom 1; the camera and zoom move that picture.</summary>
@@ -728,14 +1202,46 @@ public partial class CampaignScene : Node2D
         var scale = new Vector2(factor, factor);
         _picture.Position = topLeft;
         _picture.Scale = scale;
+        // whole texels on screen stay crisp; a world shrunk below a pixel a texel is averaged, not aliased
+        _picture.TextureFilter = factor >= 1f ? TextureFilterEnum.Nearest : TextureFilterEnum.LinearWithMipmaps;
         _territory.Position = topLeft;
         _territory.Scale = scale;
+        UpdateTerrainLife();
         _art.SetOwners(r =>
         {
             int owner = World.Regions[r].Owner;
             return owner >= 0 && _factionColor.TryGetValue(owner, out Color colour) ? colour : null;
         });
     }
+
+    /// <summary>
+    /// Eases the terrain shader's season weights towards the current season (so a change of season sweeps in over a
+    /// few seconds), dims cloud shadows at night and shows the clouds' tops only while a whole world is in view.
+    /// </summary>
+    private void UpdateTerrainLife()
+    {
+        if (_art?.Terrain is null)
+        {
+            return;
+        }
+
+        string season = _seasonOverride ?? World.CurrentSeason?.Id.ToString() ?? string.Empty;
+        float ease = _seasonSpring < 0f ? 1f : Math.Clamp((float)GetProcessDeltaTime() * 0.8f, 0f, 1f);
+        _seasonSpring = Mathf.Lerp(_seasonSpring, season.EndsWith("spring", StringComparison.Ordinal) ? 1f : 0f, ease);
+        _seasonAutumn = Mathf.Lerp(_seasonAutumn, season.EndsWith("autumn", StringComparison.Ordinal) ? 1f : 0f, ease);
+        _seasonWinter = Mathf.Lerp(_seasonWinter, season.EndsWith("winter", StringComparison.Ordinal) ? 1f : 0f, ease);
+        float hour = MapHour;
+        float daylight = Mathf.Clamp(Mathf.Min(hour - 5f, 20f - hour) / 2f, 0f, 1f);
+        float unit = _fitScale * _zoom;
+        float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
+        _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+    }
+
+    /// <summary>A map-unit point in fitted coordinates (zoom 1, before the camera).</summary>
+    private Vector2 FitOf(Vector2 units) => _fitOrigin + (units - _fitMin) * _fitScale;
+
+    /// <summary>The hour the map is lit for: the world's clock, unless a screenshot fixed it.</summary>
+    private float MapHour => _hourOverride >= 0f ? _hourOverride : World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
 
     /// <summary>Screen position of a point of the fitted picture under the current camera and zoom.</summary>
     private Vector2 Screen(Vector2 fit) => (MapArea.GetCenter() + (fit - _camera) * _zoom).Round();
@@ -1037,7 +1543,7 @@ public partial class CampaignScene : Node2D
             }
             else if (banners && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
-                if (Daylight.IsNight(World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour))
+                if (Daylight.IsNight(MapHour))
                 {
                     DrawLamps(canvas, p, data.Capital, r);
                 }
@@ -1064,8 +1570,38 @@ public partial class CampaignScene : Node2D
 
             if (labels || (data.Capital && capitalLabels) || r == _hoverRegion || r == destination)
             {
-                DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, 80);
+                DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Local(), 80);
             }
+        }
+    }
+
+    /// <summary>A troop ship under an army at sea: a dark hull rocking on the swell with a wake behind.</summary>
+    private static void DrawArmyShip(CanvasItem canvas, Vector2 at, int seed)
+    {
+        float bob = MathF.Sin((float)Time.GetTicksMsec() / 380f + seed) > 0.2f ? -1f : 0f;
+        var wake = new Color(0.86f, 0.94f, 0.96f, 0.7f);
+        for (int w = 1; w <= 4; w++)
+        {
+            canvas.DrawRect(new Rect2(at.X - 10 - w * 3, at.Y + 3 + (w % 2), 2, 1), new Color(wake, wake.A * (1f - w / 5f)));
+        }
+
+        canvas.DrawRect(new Rect2(at.X - 10, at.Y + bob, 20, 3), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X - 11, at.Y - 1 + bob, 3, 2), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X + 8, at.Y - 2 + bob, 3, 3), new Color("#5a3a22"));
+        canvas.DrawRect(new Rect2(at.X - 9, at.Y + bob, 18, 1), new Color("#8a5c38"));
+        canvas.DrawRect(new Rect2(at.X - 10, at.Y + 3 + bob, 20, 1), Ink);
+    }
+
+    /// <summary>Dust kicked up behind a marching army, a few puffs that fade as they fall back.</summary>
+    private static void DrawMarchDust(CanvasItem canvas, Vector2 at, int seed)
+    {
+        float time = Time.GetTicksMsec() / 1000f;
+        for (int k = 0; k < 3; k++)
+        {
+            float age = (time * 1.2f + k / 3f + seed * 0.21f) % 1f;
+            var c = new Color(0.78f, 0.70f, 0.56f, 0.5f * (1f - age));
+            float size = 1f + MathF.Floor(age * 2.5f);
+            canvas.DrawRect(new Rect2(MathF.Round(at.X - 6 - age * 6 + k * 4), MathF.Round(at.Y + 3 - age * 3), size, size), c);
         }
     }
 
@@ -1118,8 +1654,56 @@ public partial class CampaignScene : Node2D
             Vector2 p = Screen(_regionPixels[battle.Region]) + new Vector2(0, -26);
             canvas.DrawLine(p + new Vector2(-6, -6), p + new Vector2(6, 6), BattleColor, 2);
             canvas.DrawLine(p + new Vector2(6, -6), p + new Vector2(-6, 6), BattleColor, 2);
-            canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), "전투", HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
+            canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), Loc.T("전투"), HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
         }
+    }
+
+    /// <summary>The player's hero when they lead no army: a rider at their region, or on the road between two while travelling.</summary>
+    private void DrawHero(CanvasItem canvas)
+    {
+        Character? hero = _run?.Hero;
+        if (hero is null || !_run!.HeroMode || !hero.IsAlive || hero.Army >= 0)
+        {
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        if (at < 0 || at >= _regionPixels.Length)
+        {
+            return;
+        }
+
+        Vector2 fit = _regionPixels[at];
+        bool riding = hero.TravelTo >= 0 && hero.TravelTo < _regionPixels.Length;
+        if (riding)
+        {
+            int whole = Mathf.Max(1, World.TravelTicks(at, hero.TravelTo));
+            float progress = Mathf.Clamp(1f - (hero.ArriveTick - World.Tick) / (float)whole, 0f, 1f);
+            fit = fit.Lerp(_regionPixels[hero.TravelTo], progress);
+        }
+
+        Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
+        if (_fitScale * _zoom < 0.3f)
+        {
+            canvas.DrawRect(new Rect2(p.X - 2, p.Y - 2, 5, 5), Ink);
+            canvas.DrawRect(new Rect2(p.X - 1, p.Y - 1, 3, 3), HeroColor);
+            canvas.DrawArc(p, 5, 0, Mathf.Tau, 16, HeroColor, 1);
+            return;
+        }
+
+        ImageTexture? sheet = _sprites?.ForGeneral(hero.Culture);
+        if (sheet is not null && _sprites is not null)
+        {
+            int size = _sprites.FrameSize;
+            canvas.DrawTextureRectRegion(sheet, new Rect2(p.X - size / 2f, p.Y - size + 4, size, size), _sprites.FrameRect(0));
+        }
+        else
+        {
+            canvas.DrawRect(new Rect2(p.X - 3, p.Y - 9, 6, 9), HeroColor);
+        }
+
+        canvas.DrawArc(p + new Vector2(0, 2), 8, 0, Mathf.Tau, 20, HeroColor, 1);
+        canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 12), riding ? Loc.T("길 위") : Loc.T("나"), HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
     }
 
     private void DrawArmies(CanvasItem canvas)
@@ -1149,11 +1733,32 @@ public partial class CampaignScene : Node2D
                 continue;
             }
 
+            bool marching = army.Node < 0;
+            bool afloat = army.Node >= 0 ? World.IsSea(army.Node) : World.IsSea(army.EdgeFrom) || World.IsSea(army.EdgeTo);
+            if (afloat)
+            {
+                DrawArmyShip(canvas, at, army.Id);
+            }
+            else if (marching)
+            {
+                DrawMarchDust(canvas, at, army.Id);
+            }
+
             ImageTexture? sheet = army.Militia ? null : _sprites?.ForGeneral(army.Culture);
             if (sheet is not null && _sprites is not null)
             {
                 int size = _sprites.FrameSize;
-                canvas.DrawTextureRectRegion(sheet, new Rect2(at.X - size / 2f, at.Y - size + 4, size, size), _sprites.FrameRect(0));
+                // on the road the general walks; at sea they stand on deck
+                int frame = marching && !afloat ? 1 + (int)((Time.GetTicksMsec() / 150 + (ulong)army.Id) % 4) : 0;
+                float lift = afloat ? 3 : 0;
+                bool facingLeft = marching && army.EdgeTo >= 0 && _regionPixels[army.EdgeTo].X < _regionPixels[army.EdgeFrom].X;
+                var rect = new Rect2(at.X - size / 2f, at.Y - size + 4 - lift, facingLeft ? -size : size, size);
+                if (facingLeft)
+                {
+                    rect.Position += new Vector2(size, 0);
+                }
+
+                canvas.DrawTextureRectRegion(sheet, rect, _sprites.FrameRect(frame));
             }
             else if (army.Militia)
             {
@@ -1182,6 +1787,43 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>The first-war guide, for a court war the player runs by hand and has not finished the guide for yet.</summary>
+    private void BuildFirstSteps(bool force)
+    {
+        if (_run is null || _hudLayer is null || _run.HeroMode || _run.Autoplay || (!force && FirstSteps.Seen()))
+        {
+            return;
+        }
+
+        CampaignRun run = _run;
+        int player = run.PlayerFaction;
+        int startSpeed = run.Speed;
+        bool speedTouched = false;
+        int ownedAtStart = Owned(player);
+        var guide = new FirstSteps();
+        guide.Add(Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
+        guide.Add(Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
+        guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
+        guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
+        guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        _hudLayer.AddChild(guide);
+    }
+
+    private int Owned(int faction)
+    {
+        int owned = 0;
+        for (int r = 0; r < World.RegionCount; r++)
+        {
+            if (World.Regions[r].Owner == faction)
+            {
+                owned++;
+            }
+        }
+
+        return owned;
+    }
+
     private void BuildHud()
     {
         var layer = new CanvasLayer();
@@ -1190,18 +1832,19 @@ public partial class CampaignScene : Node2D
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
         string hints = _run!.HeroMode
-            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군|H:정지|R:약탈|C:곁의 사람·길벗|Space:멈춤|F1:도움말"
-            : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
+            ? Loc.T("Enter:마을로|T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말")
+            : Loc.T("H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말");
         string help = _run.HeroMode
-            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
-                + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
-            : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
-                + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
+            ? Loc.T("Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+                + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
+            : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
+                + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(hints, help);
         _hudView.FightPressed += () =>
         {
             if (_run.AwaitingBattle is { } waiting)
             {
+                Autosave();
                 CampaignHandoff.Open(_run, waiting);
                 GetTree().ChangeSceneToFile(Main.BattleScenePath);
             }
@@ -1217,6 +1860,19 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);
+        _town = new TownPanel();
+        layer.AddChild(_town);
+        _encounterCard = new EncounterDialog();
+        layer.AddChild(_encounterCard);
+        _encounterCard.Closed += () =>
+        {
+            if (_encounterPaused > 0 && _run!.Speed == 0)
+            {
+                _run.Speed = _encounterPaused;
+            }
+
+            _encounterPaused = 0;
+        };
     }
 
     private void UpdateHud()
@@ -1239,13 +1895,13 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        string standing = run.HeroMode ? HeroStanding(run) : $"{run.FactionName(run.PlayerFaction)} · 영토 {owned}/{World.LandRegions.Count}";
+        string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
-        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? "멈춤" : $"{run.Speed}×{(run.Autoplay ? " 자동" : string.Empty)}");
+        _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
-        _hudView.Chip("zoom", "map", _zoom > 1.01f ? $"확대 {_zoom:0.0}×" : string.Empty);
-        _hudView.Chip("winner", "crown", run.Winner >= 0 ? $"{run.FactionName(run.Winner)} 천하통일" : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
+        _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
+        _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
 
         var info = new StringBuilder();
         var stats = new List<(string Icon, string Value)>();
@@ -1260,26 +1916,26 @@ public partial class CampaignScene : Node2D
             title = run.ArmyName(army.Id);
             subtitle = $"{StateName(army.State)} · {where}";
             stats.Add(("men", $"{army.Strength}/{army.FullStrength}"));
-            stats.Add(("food", $"{army.Food.FloorToInt()}일"));
-            stats.Add(("morale", $"사기 {army.Morale.FloorToInt()}"));
-            stats.Add(("fatigue", $"피로 {army.Fatigue.FloorToInt()}"));
+            stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
+            stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
+            stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
             if (army.Pursuing >= 0)
             {
-                info.Append("추격: ").Append(run.ArmyName(army.Pursuing)).Append('\n');
+                info.Append(Loc.T("추격: ")).Append(run.ArmyName(army.Pursuing)).Append('\n');
             }
 
             if (army.Raiding)
             {
-                info.Append("약탈 중 (R로 멈춤)").Append('\n');
+                info.Append(Loc.T("약탈 중 (R로 멈춤)")).Append('\n');
             }
 
-            info.Append("전투 ").Append(army.Victories).Append('승').Append(' ').Append(army.Battles - army.Victories).Append("패\n");
+            info.Append(Loc.F("전투 {0}승 {1}패", army.Victories, army.Battles - army.Victories)).Append('\n');
             foreach (ArmySquad squad in army.Squads)
             {
-                info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Ko).Append(' ').Append(squad.Count);
+                info.Append("· ").Append(_content!.GetUnit(squad.Unit).Names.Local()).Append(' ').Append(squad.Count);
                 if (squad.Mercenary)
                 {
-                    info.Append(" (용병)");
+                    info.Append(Loc.T(" (용병)"));
                 }
 
                 info.Append('\n');
@@ -1289,29 +1945,30 @@ public partial class CampaignScene : Node2D
         {
             Region data = World.RegionData(_hoverRegion);
             RegionState state = World.Regions[_hoverRegion];
-            title = data.Names.Ko + (data.Capital ? " ★" : string.Empty);
+            title = data.Names.Local() + (data.Capital ? " ★" : string.Empty);
             subtitle = $"{TerrainName(data.Terrain)} · {run.FactionName(state.Owner)}";
             stats.Add(("food", $"{state.Food}/{data.Food}"));
-            stats.Add(("men", $"징집 {state.Recruits}"));
-            stats.Add(("castle", $"성벽 {data.City.Walls}"));
+            stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
+            stats.Add(("castle", Loc.F("성벽 {0}", data.City.Walls)));
             if (data.Capital)
             {
-                stats.Add(("crown", "수도"));
+                stats.Add(("crown", Loc.T("수도")));
             }
 
             if (state.CapturingFaction >= 0)
             {
-                info.Append(run.FactionName(state.CapturingFaction)).Append(" 점령 중 ").Append(state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion)).Append('%').Append('\n');
+                info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction), state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion))).Append('\n');
             }
         }
         else
         {
-            title = "정세";
-            subtitle = "부대나 지역을 살핀다";
-            info.Append("부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다");
+            title = Loc.T("정세");
+            subtitle = Loc.T("부대나 지역을 살핀다");
+            info.Append(Loc.T("부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다"));
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
+        _hudView.NextStep(NextStepHint(army));
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
@@ -1321,64 +1978,74 @@ public partial class CampaignScene : Node2D
         Character? hero = run.Hero;
         if (hero is null)
         {
-            return "영웅 없음";
+            return Loc.T("영웅 없음");
         }
 
         var text = new StringBuilder();
-        text.Append(hero.Name).Append(" · 은 ").Append(hero.Silver).Append(" · 명망 ").Append(hero.Fame).Append(" · ");
+        text.Append(Loc.F("{0} · 은 {1} · 명망 {2}", hero.Shown(), hero.Silver, hero.Fame)).Append(" · ");
         int at = World.LocationOf(hero);
-        string where = at >= 0 ? run.RegionName(at) : "길 위";
+        string where = at >= 0 ? run.RegionName(at) : Loc.T("길 위");
         switch (hero.Post)
         {
             case CharacterPost.Drifter:
-                text.Append("유랑 중, ").Append(where);
+                text.Append(Loc.F("유랑 중, {0}", where));
+                if (hero.TravelTo >= 0)
+                {
+                    text.Append(" → ").Append(run.RegionName(hero.TravelTo)).Append(" (").Append(World.TravelHoursLeft(hero)).Append(Loc.T("시간)"));
+                }
+
                 break;
             case CharacterPost.Captain:
                 Army? band = World.ArmyById(hero.Army);
-                text.Append("부대장 ").Append(band?.Strength ?? 0).Append("명 (급료 ").Append(band is null ? 0 : CampaignWorld.WagesOf(band)).Append("/일)");
+                text.Append(Loc.F("부대장 {0}명 (급료 {1}/일)", band?.Strength ?? 0, band is null ? 0 : CampaignWorld.WagesOf(band)));
                 if (band is { Employer: >= 0 })
                 {
-                    text.Append(" · ").Append(run.FactionName(band.Employer)).Append(" 의뢰 ").Append(Math.Max(0, band.ContractUntil - World.Day)).Append("일 남음");
+                    text.Append(" · ").Append(Loc.F("{0} 의뢰 {1}일 남음", run.FactionName(band.Employer), Math.Max(0, band.ContractUntil - World.Day)));
                 }
 
                 break;
             case CharacterPost.Chief:
                 Army? gang = World.ArmyById(hero.Army);
-                text.Append("도적 두목 ").Append(gang?.Strength ?? 0).Append("명 · 노획 ").Append(gang?.Loot ?? 0)
-                    .Append(" · 현상금 ").Append(gang is null ? 0 : World.BountyOf(gang)).Append(" · 사면금 ").Append(CampaignWorld.PardonFee(hero));
+                text.Append(Loc.T("도적 두목 ")).Append(gang?.Strength ?? 0).Append(Loc.T("명 · 노획 ")).Append(gang?.Loot ?? 0)
+                    .Append(Loc.T(" · 현상금 ")).Append(gang is null ? 0 : World.BountyOf(gang)).Append(Loc.T(" · 사면금 ")).Append(CampaignWorld.PardonFee(hero));
                 break;
             case CharacterPost.Prisoner:
-                text.Append(run.FactionName(hero.HeldBy)).Append("의 포로");
+                text.Append(Loc.F("{0}의 포로", run.FactionName(hero.HeldBy)));
                 break;
             default:
                 text.Append(run.FactionName(hero.Faction)).Append(' ').Append(PeopleText.Post(hero.Post));
                 break;
         }
 
+        if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
+        {
+            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty).Append(Loc.F(" · 허기 {0} · 피로 {1}", daily.Hunger, daily.Fatigue));
+        }
+
         if (hero.Spouse >= 0)
         {
-            text.Append(" · 배우자 ").Append(run.PersonName(hero.Spouse));
+            text.Append(Loc.T(" · 배우자 ")).Append(run.PersonName(hero.Spouse));
         }
 
         if (hero.Children > 0)
         {
-            text.Append(" · 자녀 ").Append(hero.Children);
+            text.Append(Loc.T(" · 자녀 ")).Append(hero.Children);
         }
 
         int company = World.CompanionCount(hero.Id);
         if (company > 0)
         {
-            text.Append(" · 길벗 ").Append(company).Append('/').Append(CampaignWorld.CompanionSlots(hero));
+            text.Append(Loc.T(" · 길벗 ")).Append(company).Append('/').Append(CampaignWorld.CompanionSlots(hero));
         }
 
         if (run.HeroPendingEvent() is not null)
         {
-            text.Append(" · ⚑ 사건 (C)");
+            text.Append(Loc.T(" · ⚑ 사건 (C)"));
         }
 
         if (hero.Faction >= 0 && hero.Post is not (CharacterPost.Ruler or CharacterPost.Prisoner))
         {
-            text.Append(" · ").Append(run.RankTitle(hero)).Append(" · 공적 ").Append(hero.Merit);
+            text.Append(" · ").Append(run.RankTitle(hero)).Append(Loc.T(" · 공적 ")).Append(hero.Merit);
             if (hero.Rank < Character.MaxRank)
             {
                 text.Append('/').Append(Character.RankMerit[hero.Rank + 1]);
@@ -1387,13 +2054,13 @@ public partial class CampaignScene : Node2D
 
         if (hero.Fief >= 0)
         {
-            text.Append(" · 봉토 ").Append(run.RegionName(hero.Fief));
+            text.Append(Loc.T(" · 봉토 ")).Append(run.RegionName(hero.Fief));
         }
 
         Mission? errand = World.MissionOf(hero.Id);
         if (errand is not null)
         {
-            text.Append(" · 임무 ").Append(PeopleText.MissionName(errand.Kind)).Append(' ').Append(run.MissionTarget(errand)).Append(" (D-").Append(Math.Max(0, errand.DueDay - World.Day)).Append(')');
+            text.Append(Loc.T(" · 임무 ")).Append(PeopleText.MissionName(errand.Kind)).Append(' ').Append(run.MissionTarget(errand)).Append(" (D-").Append(Math.Max(0, errand.DueDay - World.Day)).Append(')');
         }
 
         return text.ToString();
@@ -1412,14 +2079,14 @@ public partial class CampaignScene : Node2D
         int at = World.LocationOf(hero);
         if (at < 0 || hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain))
         {
-            run.Note("길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다");
+            run.Note(Loc.T("길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다"));
             return;
         }
 
         UnitType? unit = CheapestFoot(World.RecruitsOf(at));
         if (unit is null)
         {
-            run.Note("이 땅에는 따라나설 병종이 없다");
+            run.Note(Loc.T("이 땅에는 따라나설 병종이 없다"));
             return;
         }
 
@@ -1427,7 +2094,7 @@ public partial class CampaignScene : Node2D
         int count = Math.Min(wanted, Math.Min(World.Regions[at].Recruits, hero.Silver / price));
         if (count <= 0)
         {
-            run.Note(World.Regions[at].Recruits <= 0 ? $"{run.RegionName(at)}에는 모을 사람이 없다" : $"은이 모자란다 (한 사람에 은 {price})");
+            run.Note(World.Regions[at].Recruits <= 0 ? Loc.F("{0}에는 모을 사람이 없다", run.RegionName(at)) : Loc.F("은이 모자란다 (한 사람에 은 {0})", price));
             return;
         }
 
@@ -1436,11 +2103,11 @@ public partial class CampaignScene : Node2D
         {
             run.Note(obstacle switch
             {
-                "hostile" => "이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다",
-                "recruits" => "모을 사람이 모자란다",
-                "silver" => "은이 모자란다",
-                "unit" => "이 땅의 사람들은 그 병종으로 서지 않는다",
-                _ => "지금은 사람을 모을 수 없다",
+                "hostile" => Loc.T("이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다"),
+                "recruits" => Loc.T("모을 사람이 모자란다"),
+                "silver" => Loc.T("은이 모자란다"),
+                "unit" => Loc.T("이 땅의 사람들은 그 병종으로 서지 않는다"),
+                _ => Loc.T("지금은 사람을 모을 수 없다"),
             });
             return;
         }
@@ -1455,14 +2122,14 @@ public partial class CampaignScene : Node2D
         Character? hero = run.Hero;
         if (hero is null || hero.Post != CharacterPost.Captain)
         {
-            run.Note("의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자)");
+            run.Note(Loc.T("의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자)"));
             return;
         }
 
         Army? band = World.ArmyById(hero.Army);
         if (band is { Employer: >= 0 })
         {
-            run.Note($"{run.FactionName(band.Employer)}의 의뢰를 접는다");
+            run.Note(Loc.F("{0}의 의뢰를 접는다", run.FactionName(band.Employer)));
             run.Contract(-1);
             return;
         }
@@ -1471,7 +2138,7 @@ public partial class CampaignScene : Node2D
         int owner = at >= 0 ? World.Regions[at].Owner : -1;
         if (owner < 0)
         {
-            run.Note("의뢰를 맡길 궁정이 없는 땅이다");
+            run.Note(Loc.T("의뢰를 맡길 궁정이 없는 땅이다"));
             return;
         }
 
@@ -1481,12 +2148,12 @@ public partial class CampaignScene : Node2D
         {
             run.Note(obstacle switch
             {
-                "band" => "부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다",
-                "bound" => "이미 의뢰를 맡고 있다",
-                "place" => $"{name}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다",
-                "peace" => $"{PeopleText.Topic(name)} 지금 싸우는 상대가 없다",
-                "small" => "부대가 열 명은 되어야 의뢰를 준다",
-                _ => $"{name}의 금고가 비어 급료를 줄 수 없다",
+                "band" => Loc.T("부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다"),
+                "bound" => Loc.T("이미 의뢰를 맡고 있다"),
+                "place" => Loc.F("{0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다", name),
+                "peace" => Loc.F("{0} 지금 싸우는 상대가 없다", PeopleText.Topic(name)),
+                "small" => Loc.T("부대가 열 명은 되어야 의뢰를 준다"),
+                _ => Loc.F("{0}의 금고가 비어 급료를 줄 수 없다", name),
             });
             return;
         }
@@ -1506,7 +2173,7 @@ public partial class CampaignScene : Node2D
 
         if (hero.Post is not (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
         {
-            run.Note("이미 궁정에 몸을 담고 있다 (L로 떠날 수 있다)");
+            run.Note(Loc.T("이미 궁정에 몸을 담고 있다 (L로 떠날 수 있다)"));
             return;
         }
 
@@ -1514,7 +2181,7 @@ public partial class CampaignScene : Node2D
         int owner = at >= 0 ? World.Regions[at].Owner : -1;
         if (owner < 0)
         {
-            run.Note("섬길 궁정이 없는 땅이다");
+            run.Note(Loc.T("섬길 궁정이 없는 땅이다"));
             return;
         }
 
@@ -1524,21 +2191,103 @@ public partial class CampaignScene : Node2D
         {
             run.Note(obstacle switch
             {
-                "ruler" => $"{name}에는 맹세를 받을 군주가 없다",
-                "battle" => "싸움이 끝난 뒤에 하자",
-                "silver" => $"사면금으로 은 {CampaignWorld.PardonFee(hero)}이 필요하다 (지금 {hero.Silver})",
-                "place" => $"{name}의 땅이나 군대 곁에서만 맹세할 수 있다",
-                _ => "지금은 입조할 수 없다",
+                "ruler" => Loc.F("{0}에는 맹세를 받을 군주가 없다", name),
+                "battle" => Loc.T("싸움이 끝난 뒤에 하자"),
+                "silver" => Loc.F("사면금으로 은 {0}이 필요하다 (지금 {1})", CampaignWorld.PardonFee(hero), hero.Silver),
+                "place" => Loc.F("{0}의 땅이나 군대 곁에서만 맹세할 수 있다", name),
+                _ => Loc.T("지금은 입조할 수 없다"),
             });
             return;
         }
 
         if (hero.Post == CharacterPost.Chief)
         {
-            run.Note($"은 {CampaignWorld.PardonFee(hero)}을 내고 {name}의 사면을 받는다 · 패거리는 {name}의 군대가 된다");
+            run.Note(Loc.F("은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다", CampaignWorld.PardonFee(hero), name, name));
         }
 
         run.EnterService(owner);
+    }
+
+    /// <summary>--hero-quests: the court that owns the land the hero stands in posts one quest of each kind it can, for screenshots of the board.</summary>
+    private void PostQuestsHere()
+    {
+        Character? hero = _run!.Hero;
+        int at = hero is null ? -1 : World.LocationOf(hero);
+        int board = at >= 0 ? World.Regions[at].Owner : -1;
+        if (board < 0)
+        {
+            return;
+        }
+
+        var posted = new HashSet<QuestKind>();
+        foreach (QuestDef def in World.QuestDefs)
+        {
+            if (posted.Add(def.Kind))
+            {
+                World.PostQuest(board, def);
+            }
+        }
+    }
+
+    /// <summary>--hero-travel: the hero takes the first open quest of the board they may and rides a region toward it.</summary>
+    private void SetOutOnAQuest()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        int at = hero is null ? -1 : World.LocationOf(hero);
+        if (hero is null || at < 0 || !World.MayTravel(hero))
+        {
+            return;
+        }
+
+        int goal = -1;
+        foreach (Mission mission in World.Missions)
+        {
+            if (mission.Public && mission.State == MissionState.Open && mission.Faction == World.Regions[at].Owner && World.TakeObstacle(hero, mission) is null)
+            {
+                run.TakeMission(hero.Id, mission.Id);
+                run.StepOnce();
+                goal = mission.Kind == MissionKind.Introduce ? World.CapitalOf(mission.Faction) : mission.Region;
+                break;
+            }
+        }
+
+        // The first region on the shortest road toward the goal, or simply the first neighbour.
+        int next = World.LinksOf(at).Count > 0 ? World.LinksOf(at)[0] : -1;
+        if (goal >= 0 && goal != at)
+        {
+            var previous = new Dictionary<int, int> { [at] = at };
+            var queue = new Queue<int>();
+            queue.Enqueue(at);
+            while (queue.Count > 0 && !previous.ContainsKey(goal))
+            {
+                int here = queue.Dequeue();
+                foreach (int link in World.LinksOf(here))
+                {
+                    if (previous.TryAdd(link, here))
+                    {
+                        queue.Enqueue(link);
+                    }
+                }
+            }
+
+            if (previous.ContainsKey(goal))
+            {
+                int step = goal;
+                while (previous[step] != at)
+                {
+                    step = previous[step];
+                }
+
+                next = step;
+            }
+        }
+
+        if (next >= 0 && World.TravelObstacle(hero, next) is null)
+        {
+            run.Travel(next);
+            run.StepOnce();
+        }
     }
 
     /// <summary>--hero-companions=N: drifters are brought to the hero, made willing and asked along, one a tick, for screenshots of the company.</summary>
@@ -1573,6 +2322,29 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>--hero-sworn: regard is deepened both ways and the hero swears kinship with their first companion.</summary>
+    private void SwearWithFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                hero.ChangeRelation(person.Id, CampaignWorld.SwornRelation);
+                person.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
+                run.SwearKinship(person.Id);
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
     /// <summary>Shift+O: the hero takes to the hills, gathering outlaws where they stand or turning their band outlaw.</summary>
     private void TurnOutlaw()
     {
@@ -1588,18 +2360,18 @@ public partial class CampaignScene : Node2D
         {
             run.Note(obstacle switch
             {
-                "post" => hero.Post == CharacterPost.Chief ? "이미 산에 들어 있다 (J로 사면금을 내고 귀순한다)" : "길 위의 떠돌이나 부대장만 산으로 들어갈 수 있다 (L로 궁정을 떠난다)",
-                "age" => "아직 어리다",
-                "place" => "어디에도 서 있지 않다",
-                "guarded" => "군대가 지키는 땅에서는 패거리를 모을 수 없다",
-                "unit" => "이 땅에는 따라나설 사람이 없다",
-                "band" => "부대가 한 곳에 쉬고 있을 때만 산으로 들어간다",
-                _ => "지금은 산으로 들어갈 수 없다",
+                "post" => hero.Post == CharacterPost.Chief ? Loc.T("이미 산에 들어 있다 (J로 사면금을 내고 귀순한다)") : Loc.T("길 위의 떠돌이나 부대장만 산으로 들어갈 수 있다 (L로 궁정을 떠난다)"),
+                "age" => Loc.T("아직 어리다"),
+                "place" => Loc.T("어디에도 서 있지 않다"),
+                "guarded" => Loc.T("군대가 지키는 땅에서는 패거리를 모을 수 없다"),
+                "unit" => Loc.T("이 땅에는 따라나설 사람이 없다"),
+                "band" => Loc.T("부대가 한 곳에 쉬고 있을 때만 산으로 들어간다"),
+                _ => Loc.T("지금은 산으로 들어갈 수 없다"),
             });
             return;
         }
 
-        run.Note($"{PeopleText.Subject(hero.Name)} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {CampaignWorld.PardonFee(hero)}부터)");
+        run.Note(Loc.F("{0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터)", PeopleText.Subject(hero.Shown()), CampaignWorld.PardonFee(hero)));
         run.TurnOutlaw();
     }
 
@@ -1685,12 +2457,30 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>What the player can usefully do next, in one line under the info card.</summary>
+    private string NextStepHint(Army? army)
+    {
+        if (_run!.AwaitingBattle is not null)
+        {
+            return Loc.T("적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다");
+        }
+
+        if (army is null)
+        {
+            return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
+        }
+
+        return army.Node >= 0
+            ? Loc.T("오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다")
+            : Loc.T("행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼");
+    }
+
     private void UpdatePrompt()
     {
         PendingBattle? waiting = _run!.AwaitingBattle;
         _hudView!.Prompt(waiting is null
             ? null
-            : $"{_run.RegionName(waiting.Region)}에서 {PeopleText.Subject(_run.ArmyName(waiting.ArmyA))} {PeopleText.With(_run.ArmyName(waiting.ArmyB))} 맞섰다");
+            : Loc.F("{0}에서 {1} {2} 맞섰다", _run.RegionName(waiting.Region), PeopleText.Subject(_run.ArmyName(waiting.ArmyA)), PeopleText.With(_run.ArmyName(waiting.ArmyB))));
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch
@@ -1709,24 +2499,24 @@ public partial class CampaignScene : Node2D
 
     private static string TerrainName(Terrain terrain) => terrain switch
     {
-        Terrain.Plain => "평야",
-        Terrain.River => "강가",
-        Terrain.Coast => "바닷가",
-        Terrain.Forest => "숲",
-        Terrain.Hills => "구릉",
-        Terrain.Mountain => "산악",
-        Terrain.Steppe => "초원",
-        Terrain.Desert => "사막",
-        Terrain.Jungle => "밀림",
+        Terrain.Plain => Loc.T("평야"),
+        Terrain.River => Loc.T("강가"),
+        Terrain.Coast => Loc.T("바닷가"),
+        Terrain.Forest => Loc.T("숲"),
+        Terrain.Hills => Loc.T("구릉"),
+        Terrain.Mountain => Loc.T("산악"),
+        Terrain.Steppe => Loc.T("초원"),
+        Terrain.Desert => Loc.T("사막"),
+        Terrain.Jungle => Loc.T("밀림"),
         _ => terrain.ToString(),
     };
 
     private static string StateName(ArmyState state) => state switch
     {
-        ArmyState.Idle => "주둔",
-        ArmyState.Marching => "행군",
-        ArmyState.InBattle => "교전",
-        _ => "전멸",
+        ArmyState.Idle => Loc.T("주둔"),
+        ArmyState.Marching => Loc.T("행군"),
+        ArmyState.InBattle => Loc.T("교전"),
+        _ => Loc.T("전멸"),
     };
 
     /// <summary>The node that draws the map inside the clipping frame; the scene paints into it.</summary>

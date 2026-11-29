@@ -1,0 +1,27 @@
+{
+  "id": "core:activity/buy_pony",
+  "names": {
+    "ko": "조랑말 사기",
+    "en": "Buy a pony"
+  },
+  "text": {
+    "ko": "우시장에서 튼튼한 조랑말을 흥정한다.",
+    "en": "Haggle for a sturdy pony at the livestock market."
+  },
+  "venue": "market",
+  "hours": 2,
+  "cost": 45,
+  "requires": {
+    "minDevelopment": 2
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/pony"
+    }
+  ],
+  "successText": {
+    "ko": "고집은 세도 발은 튼튼하다.",
+    "en": "Stubborn, but sure-footed."
+  }
+}

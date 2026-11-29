@@ -1,0 +1,13 @@
+{
+  "id": "core:skill/arms",
+  "names": {
+    "ko": "무예",
+    "en": "Arms"
+  },
+  "text": {
+    "ko": "검, 창, 맨주먹. 대련과 결투, 수련장에서 늘고 겨루기에서 빛난다.",
+    "en": "Sword, spear and bare fists; grows in the yard and shows in every bout and duel."
+  },
+  "ability": "valour",
+  "role": "arms"
+}

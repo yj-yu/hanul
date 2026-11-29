@@ -1,0 +1,32 @@
+{
+  "id": "core:activity/temple_chores",
+  "names": {
+    "ko": "절 일 돕기",
+    "en": "Help at the temple"
+  },
+  "text": {
+    "ko": "마당을 쓸고 공양간에서 일손을 돕는다.",
+    "en": "Sweep the courtyard and help in the kitchen."
+  },
+  "venue": "temple",
+  "hours": 6,
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 3,
+      "skill": "core:skill/faith"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "stress",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "스님이 합장하며 고마워한다.",
+    "en": "The monk thanks you with joined palms."
+  }
+}

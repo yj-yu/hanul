@@ -1,0 +1,36 @@
+{
+  "id": "core:interaction/death_duel",
+  "names": {
+    "ko": "생사결",
+    "en": "Duel to the death"
+  },
+  "text": {
+    "ko": "{other}와(과) 목숨을 건 승부를 겨룬다. 진 쪽은 살아남지 못한다.",
+    "en": "Fight {other} to the death; the loser does not walk away."
+  },
+  "cooldownDays": 60,
+  "maxRelation": -40,
+  "posts": [
+    "drifter",
+    "courtier",
+    "general",
+    "governor",
+    "captain",
+    "chief"
+  ],
+  "special": "death_duel",
+  "success": [
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "{other}이(가) 쓰러졌다. 피비린내가 가시지 않는다.",
+    "en": "{other} falls. The smell of blood lingers."
+  },
+  "failureText": {
+    "ko": "마지막으로 본 것은 하늘이었다.",
+    "en": "The last thing you see is the sky."
+  }
+}

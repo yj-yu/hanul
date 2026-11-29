@@ -1,0 +1,25 @@
+{
+  "id": "core:venture/caravan",
+  "names": {
+    "ko": "대상",
+    "en": "Caravan"
+  },
+  "text": {
+    "ko": "낙타와 말에 짐을 싣고 모래와 초원을 건너는 대상.",
+    "en": "Camels and horses laden for the crossing of sand and steppe."
+  },
+  "cost": 260,
+  "requires": {
+    "terrains": [
+      "desert",
+      "steppe"
+    ],
+    "skill": "core:skill/trade",
+    "skillLevel": 2
+  },
+  "income": 4,
+  "maxLevel": 4,
+  "perDevelopment": 2,
+  "fame": 2,
+  "skill": "core:skill/trade"
+}

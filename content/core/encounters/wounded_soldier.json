@@ -1,0 +1,80 @@
+{
+  "id": "core:encounter/wounded_soldier",
+  "names": {
+    "ko": "버려진 병사",
+    "en": "A soldier left behind"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "길가 도랑에 다친 병사가 쓰러져 있다. 깃발을 보니 이 땅을 다투는 군대 소속이다.",
+        "en": "A wounded soldier lies in the roadside ditch, wearing the colours of an army fighting over this land."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "치료해 준다",
+            "en": "Tend his wounds"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/medicine"
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "병사가 군대의 행방을 일러 준다.",
+            "en": "He tells you where his army went."
+          }
+        },
+        {
+          "names": {
+            "ko": "가진 것을 뒤진다",
+            "en": "Search his belongings"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5,
+              "max": 20
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "그냥 지나친다",
+            "en": "Walk on"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

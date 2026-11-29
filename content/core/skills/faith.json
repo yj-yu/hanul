@@ -1,0 +1,12 @@
+{
+  "id": "core:skill/faith",
+  "names": {
+    "ko": "신앙",
+    "en": "Faith"
+  },
+  "text": {
+    "ko": "기도와 설법, 제사. 사당을 세우고 신도를 모은다.",
+    "en": "Prayer, preaching and rites; it raises shrines and gathers the faithful."
+  },
+  "ability": "charm"
+}
