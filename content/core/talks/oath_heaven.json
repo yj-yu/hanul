@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/oath_heaven",
+  "tone": "oath",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "한날한시에 태어나진 못했어도 한날한시에 죽기를 원하오.",
+        "en": "Not born on the same day, we ask to die on the same day."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "하늘과 땅이 증인이오. 오늘부터 형제요.",
+        "en": "Heaven and earth bear witness. From today we are kin."
+      }
+    }
+  ]
+}

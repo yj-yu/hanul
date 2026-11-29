@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/duel_3",
+  "kind": "duel",
+  "weight": 1,
+  "text": {
+    "ko": "{b:이} {a}에게 지고 얼굴에 흉터가 남았대.",
+    "en": "{b} lost to {a} and carries the scar."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "core:aim/holy_mountain",
+  "names": {
+    "ko": "영산 순례",
+    "en": "Pilgrimage to a Holy Height"
+  },
+  "description": {
+    "ko": "먼 곳의 이름난 성지나 기이한 땅에 한 번은 가 본다.",
+    "en": "See a famous holy place or wonder of the world once in one's life."
+  },
+  "kind": "pilgrimage",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "pious",
+      "weight": 4
+    },
+    {
+      "trait": "cautious",
+      "weight": 1
+    }
+  ],
+  "days": 120,
+  "fame": 5,
+  "stress": -25,
+  "ability": "wisdom",
+  "gain": 1,
+  "sites": [
+    "shrine",
+    "wonder",
+    "spring"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/tournament_3",
+  "kind": "tournament",
+  "weight": 1,
+  "text": {
+    "ko": "천하의 고수들이 모였는데 마지막에 웃은 건 {a}, 그 사람이라네.",
+    "en": "All the best blades came, and it was {a} in the end."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/tournament_1",
+  "kind": "tournament",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 무예 대회에서 {a:이} 우승했다더군!",
+    "en": "{a} took the prize at the {region} tournament!"
+  }
+}

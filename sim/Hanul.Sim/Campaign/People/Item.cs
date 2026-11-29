@@ -180,6 +180,15 @@ public enum DeedKind : byte
 
     /// <summary>Was raised from the commoners of a manor at the region into the court.</summary>
     RoseFromCommons,
+
+    /// <summary>Saw an aim through (subject: the aim's index).</summary>
+    FulfilledAim,
+
+    /// <summary>Won a duel (subject: the other).</summary>
+    WonDuel,
+
+    /// <summary>Lost a duel (subject: the other).</summary>
+    LostDuel,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

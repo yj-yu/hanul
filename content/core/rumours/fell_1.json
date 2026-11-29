@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/fell_1",
+  "kind": "fell",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}에서 전사했다는구먼.",
+    "en": "{a} fell in battle at {region}."
+  }
+}

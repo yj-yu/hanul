@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/conquest_1",
+  "kind": "conquest",
+  "weight": 1,
+  "text": {
+    "ko": "{region:이} {faction}의 손에 떨어졌다네.",
+    "en": "{region} has fallen to {faction}."
+  }
+}

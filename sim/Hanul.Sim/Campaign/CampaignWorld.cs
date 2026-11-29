@@ -136,6 +136,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         InitSea();
         InitExploration(setup.Seed);
+        InitSouls(setup.Seed, setup.Drifters);
     }
 
     public ContentDatabase Content => _content;
@@ -239,6 +240,7 @@ public sealed partial class CampaignWorld : SimWorld
             world.CreateHero(hero);
         }
 
+        world.EnsureSouls();
         world.SeedStanding();
         world.InitRealm(setup);
         world.InitManors();
@@ -522,7 +524,11 @@ public sealed partial class CampaignWorld : SimWorld
         }
     }
 
-    public void ClearEvents() => _events.Clear();
+    public void ClearEvents()
+    {
+        _events.Clear();
+        _eventScan = 0;
+    }
 
     public override void WriteHash(StateHasher hasher)
     {
@@ -628,6 +634,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
+        WriteSoulHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -730,6 +737,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCities(writer);
         SaveLooks(writer);
         SaveAgendas(writer);
+        SaveSouls(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -843,6 +851,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCities(reader);
         LoadLooks(reader);
         LoadAgendas(reader);
+        LoadSouls(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1293,6 +1302,7 @@ public sealed partial class CampaignWorld : SimWorld
         UpdateCaptures();
         TravellersStep();
         ExplorationStep();
+        SoulsStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -1555,6 +1565,7 @@ public sealed partial class CampaignWorld : SimWorld
         MonstersDaily(Day);
         RoadEventsDaily();
         LifeDaily();
+        SoulsDaily();
         DailyNeeds();
         AgendaDaily();
     }

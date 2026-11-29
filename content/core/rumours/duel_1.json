@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/duel_1",
+  "kind": "duel",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 장터에서 {a:와} {b:이} 칼을 맞댔는데 {a:이} 이겼대.",
+    "en": "{a} and {b} crossed swords in the {region} market; {a} won."
+  }
+}

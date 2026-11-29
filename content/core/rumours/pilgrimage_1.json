@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/pilgrimage_1",
+  "kind": "pilgrimage",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 먼 길을 걸어 {region} 성지에 다녀왔대.",
+    "en": "{a} walked the long road to the holy place in {region}."
+  }
+}

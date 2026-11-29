@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/greet_inn",
+  "tone": "greeting",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 자리 비었소? 주막이 꽉 찼구려.",
+        "en": "This seat free? The inn's packed."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "앉으시오. 길동무는 많을수록 좋지.",
+        "en": "Sit. The more company on the road the better."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "고맙소. 술 한 잔 내가 사리다.",
+        "en": "Thanks. The next cup's on me."
+      }
+    }
+  ]
+}

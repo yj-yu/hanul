@@ -849,9 +849,35 @@ public sealed partial class CampaignRun
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
                 or CampaignEventKind.SiteCleared or CampaignEventKind.Landfall or CampaignEventKind.FeatEarned or CampaignEventKind.ChartStudied
                 or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
+            // People's own lives: what they set out to do is for the book (I), what touches us or where we stand is news.
+            CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
+            CampaignEventKind.Arrived => !Near(e.CharacterA),
+            CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
+            CampaignEventKind.AimFulfilled or CampaignEventKind.SoughtService or CampaignEventKind.Duelled =>
+                !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region) && (ViewFaction < 0 || e.Faction != ViewFaction),
             CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
             _ => false,
         };
+    }
+
+    /// <summary>The hero, or someone riding in the hero's company.</summary>
+    private bool Near(int characterId) =>
+        characterId >= 0 && HeroMode && HeroId >= 0 && (characterId == HeroId || World.CharacterById(characterId)?.Follows == HeroId);
+
+    /// <summary>The region the hero stands in, or one of the played court's own.</summary>
+    private bool HereOrOurs(int region)
+    {
+        if (region < 0)
+        {
+            return false;
+        }
+
+        if (HeroMode)
+        {
+            return Hero is { } hero && World.LocationOf(hero) == region;
+        }
+
+        return ViewFaction >= 0 && World.Regions[region].Owner == ViewFaction;
     }
 
     private string SchemeLine(CampaignEvent e) => (SchemeKind)e.Value switch
@@ -996,6 +1022,9 @@ public sealed partial class CampaignRun
         return season is null ? Loc.F("{0}년 {1}일", year, day % perYear + 1) : Loc.F("{0}년 {1} {2}일", year, season.Names.Local(), inSeason + 1);
     }
 
+    /// <summary>The name of an aim by its index in the campaign's list.</summary>
+    public string AimName(int index) => index >= 0 && index < World.AimList.Count ? World.AimList[index].Names.Local() : Loc.T("뜻");
+
     /// <summary>One line of a chronicle in Korean.</summary>
     public string DescribeDeed(Deed deed) => deed.Kind switch
     {
@@ -1036,6 +1065,9 @@ public sealed partial class CampaignRun
         DeedKind.TookCompanion => Loc.F("{0} 길벗으로 맞았다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.SworeKinship => Loc.F("{0}하고 의형제를 맺었다", PersonName(deed.Subject)),
         DeedKind.RoseFromCommons => Loc.F("{0} 장원의 백성에서 관직에 올랐다", RegionName(deed.Subject)),
+        DeedKind.FulfilledAim => Loc.F("뜻을 이루었다: {0}", AimName(deed.Subject)),
+        DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
+        DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -1223,6 +1255,15 @@ public sealed partial class CampaignRun
             CampaignEventKind.CompanionJoined => Loc.F("{0} {1} {2}에서 {3}의 길벗이 되었다{4}", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
             CampaignEventKind.CompanionRefused => Loc.F("{0} {1} {2}의 길벗이 되기를 마다했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.CompanionLeft => Loc.F("{0} {1} {2}에서 {3}의 곁을 떠났다 ({4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), PeopleText.Parting((CompanionParting)e.Value)),
+            CampaignEventKind.AimTaken => Loc.F("{0} {1} 뜻을 세웠다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AimName(e.Value)),
+            CampaignEventKind.AimAbandoned => Loc.F("{0} {1} 뜻을 접었다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AimName(e.Value)),
+            CampaignEventKind.AimFulfilled => Loc.F("{0} {1} {2}에서 뜻을 이루었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), where, AimName(e.Value)),
+            CampaignEventKind.SoughtService => e.Value == 1
+                ? Loc.F("{0} {1} {2}에 찾아가 {3}의 사람이 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, FactionName(e.Faction))
+                : Loc.F("{0} {1} {2}에 출사를 청했으나 {3}에게 거절당했다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PersonName(e.CharacterB)),
+            CampaignEventKind.SoulsMet => Loc.F("{0} {1}에서 {2} {3} 이야기를 나눴다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB))),
+            CampaignEventKind.Duelled => Loc.F("{0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4}", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(PersonName(e.CharacterB)), e.Value == 1 ? Loc.T(" (흉터가 남았다)") : string.Empty),
+            CampaignEventKind.WandererAppeared => Loc.F("{0} 낯선 나그네 {1} {2}에 나타났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
             CampaignEventKind.Slept => e.Value == 1 ? Loc.F("{0} {1} {2}의 객방에서 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where) : Loc.F("{0} {1} {2}에서 한데 잠을 잤다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),

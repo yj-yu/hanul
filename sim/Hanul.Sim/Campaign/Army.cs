@@ -688,6 +688,27 @@ public enum CampaignEventKind
     /// <summary>CharacterA inherited the holding (manor Value) of CharacterB.</summary>
     ManorInherited,
 
+    /// <summary>CharacterA took up aim Value (an index into the aim list), bound for region Amount (-1: none), after CharacterB (-1: nobody).</summary>
+    AimTaken,
+
+    /// <summary>CharacterA saw aim Value through, in the region.</summary>
+    AimFulfilled,
+
+    /// <summary>CharacterA gave aim Value up as out of reach.</summary>
+    AimAbandoned,
+
+    /// <summary>CharacterA offered themselves at the seat of the court (Faction, ruled by CharacterB); Value 1 taken in, 0 turned away.</summary>
+    SoughtService,
+
+    /// <summary>CharacterA and CharacterB sat down together in the region and had talk Value (an index into the talk list, -1: none); feelings moved by Amount.</summary>
+    SoulsMet,
+
+    /// <summary>CharacterA beat CharacterB in a duel in the region; Value 1 when the loser carries a scar; Amount is the talk had.</summary>
+    Duelled,
+
+    /// <summary>A newcomer, CharacterA, came down onto the roads in the region.</summary>
+    WandererAppeared,
+
     /// <summary>CharacterA swore the oath Value (an index into the oath list); CharacterB the nemesis named, Amount the target (person or region).</summary>
     OathSworn,
 

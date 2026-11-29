@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/glory_1",
+  "kind": "glory",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 무명이 {region}까지 자자하다네.",
+    "en": "{a}'s name is on every tongue as far as {region}."
+  }
+}

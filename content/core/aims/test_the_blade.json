@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/test_the_blade",
+  "names": {
+    "ko": "칼을 시험하러",
+    "en": "To Test the Blade"
+  },
+  "description": {
+    "ko": "소문난 고수가 있다는 곳으로 가서 실력을 겨룬다.",
+    "en": "Go where a famed blade is said to be and cross swords."
+  },
+  "kind": "glory",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "brave",
+      "weight": 2
+    },
+    {
+      "trait": "cruel",
+      "weight": 1
+    }
+  ],
+  "days": 50,
+  "fame": 4,
+  "stress": 0,
+  "ability": "valour",
+  "gain": 2
+}

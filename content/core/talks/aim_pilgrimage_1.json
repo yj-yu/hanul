@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_pilgrimage_1",
+  "tone": "aim",
+  "aim": "pilgrimage",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "먼 성지에 순례를 가는 길이오. 죽기 전에 한 번은 봐야지.",
+        "en": "On pilgrimage to a far holy place. I want to see it once before I die."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "가호가 있기를.",
+        "en": "May heaven go with you."
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/friend_cup",
+  "tone": "friendly",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "자네를 만나니 객지 같지가 않네.",
+        "en": "Meeting you, it doesn't feel like a strange land."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도 그렇네. 한 잔 더 하세.",
+        "en": "Same here. Another cup."
+      }
+    }
+  ]
+}

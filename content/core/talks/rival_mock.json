@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/rival_mock",
+  "tone": "rivalry",
+  "traits": [
+    "cruel"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 싸움에서 도망쳤다며?",
+        "en": "I hear you ran at {region}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "물러선 거요. 살아야 또 싸우지.",
+        "en": "Fell back. You have to live to fight again."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "말은 잘하는구먼.",
+        "en": "Nice words."
+      }
+    }
+  ]
+}

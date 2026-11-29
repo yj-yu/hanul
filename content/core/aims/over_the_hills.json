@@ -1,0 +1,24 @@
+{
+  "id": "core:aim/over_the_hills",
+  "names": {
+    "ko": "산 너머 세상",
+    "en": "What Lies Over the Hills"
+  },
+  "description": {
+    "ko": "가 보지 못한 먼 고을까지 발길 닿는 대로 간다.",
+    "en": "Go wherever the feet lead, to towns never seen."
+  },
+  "kind": "wander",
+  "weight": 2,
+  "traits": [
+    {
+      "trait": "wanderer",
+      "weight": 5
+    }
+  ],
+  "days": 60,
+  "fame": 3,
+  "stress": -15,
+  "ability": "charm",
+  "gain": 1
+}

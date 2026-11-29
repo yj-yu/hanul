@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/cleared_1",
+  "kind": "cleared",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}의 옛 터 깊은 곳까지 들어갔다 나왔대.",
+    "en": "{a} went to the heart of the old place in {region} and came out."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_fortune_2",
+  "tone": "aim",
+  "aim": "fortune",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "큰 장이 서는 고을로 가는 중이오. 한밑천 잡아야지.",
+        "en": "Heading to a big market town. Time to make a stake."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "길 조심하시오. 장삿길엔 도적이 꼬이니.",
+        "en": "Mind the road. Bandits love a trader."
+      }
+    }
+  ]
+}

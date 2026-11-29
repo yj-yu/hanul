@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/homecoming_2",
+  "kind": "homecoming",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 사람들이 {a:을} 반겼다는구먼.",
+    "en": "The folk of {region} welcomed {a} home."
+  }
+}
