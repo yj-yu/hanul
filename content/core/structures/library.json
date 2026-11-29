@@ -1,0 +1,17 @@
+{
+  "id": "core:structure/library",
+  "names": {
+    "ko": "장서각",
+    "en": "Library"
+  },
+  "shape": "library",
+  "district": "civic",
+  "width": 4,
+  "depth": 3,
+  "unique": true,
+  "cost": 200,
+  "development": 5,
+  "buildings": [
+    "core:building/great_library"
+  ]
+}

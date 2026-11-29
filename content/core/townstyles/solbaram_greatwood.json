@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/solbaram_greatwood",
+  "culture": "core:culture/solbaram_greatwood",
+  "layout": "scattered",
+  "wall": "hedge",
+  "roof": "leaf",
+  "dwelling": "round_hut",
+  "street": "moss",
+  "landmark": "great_tree",
+  "colors": {
+    "wall": "#8a6a46",
+    "roof": "#5a9a4a",
+    "trim": "#c8d890",
+    "accent": "#f0e0a0"
+  },
+  "trees": [
+    "giant",
+    "fern",
+    "oak"
+  ]
+}

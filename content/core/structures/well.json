@@ -1,0 +1,20 @@
+{
+  "id": "core:structure/well",
+  "names": {
+    "ko": "우물",
+    "en": "Well"
+  },
+  "shape": "well",
+  "district": "green",
+  "width": 1,
+  "depth": 1,
+  "decor": true,
+  "cost": 15,
+  "buildings": [
+    "core:building/stepwell"
+  ],
+  "workshops": [
+    "core:workshop/well",
+    "core:workshop/brine_well"
+  ]
+}

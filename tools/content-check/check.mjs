@@ -41,6 +41,8 @@ const schemas = {
   venture: readJson(path.join(schemaDir, "venture.schema.json")),
   ware: readJson(path.join(schemaDir, "ware.schema.json")),
   estate: readJson(path.join(schemaDir, "estate.schema.json")),
+  structure: readJson(path.join(schemaDir, "structure.schema.json")),
+  townstyle: readJson(path.join(schemaDir, "townstyle.schema.json")),
   sitekind: readJson(path.join(schemaDir, "sitekind.schema.json")),
   landmark: readJson(path.join(schemaDir, "landmark.schema.json")),
   feat: readJson(path.join(schemaDir, "feat.schema.json")),
@@ -74,6 +76,7 @@ const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
 const manor = { ware: new Map(), estate: new Map() };
+const town = { structure: new Map(), townstyle: new Map() };
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
 const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
 let fileCount = 0;
@@ -226,6 +229,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       checkId(file, entry.id, ns, category);
       if (manor[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
       manor[category].set(entry.id, { file, entry });
+    }
+  }
+  for (const [category, folder] of [["structure", "structures"], ["townstyle", "townstyles"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (town[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      town[category].set(entry.id, { file, entry });
     }
   }
   for (const [category, folder] of [["sitekind", "sitekinds"], ["landmark", "landmarks"], ["feat", "feats"], ["customs", "customs"], ["landscape", "landscapes"]]) {
@@ -422,6 +434,28 @@ for (const [, { file, entry }] of manor.estate) {
   if (entry.mood && !(entry.recipe && entry.serves > 0)) errors.push(`${file}: a building that lifts the mood when supplied needs a recipe and the number it serves`);
   if (entry.category === "hall") { halls++; if (!entry.unique) errors.push(`${file}: the hall is unique`); }
 }
+// Town plans: structures stand for buildings that exist; one style per culture; each venue has a structure.
+const venues = new Map();
+const standsFor = new Map();
+for (const [, { file, entry }] of town.structure) {
+  for (const b of entry.buildings ?? []) {
+    known(realm.building, b, file, "building");
+    if (standsFor.has(b)) errors.push(`${file}: building ${b} already stands as ${standsFor.get(b)}`);
+    standsFor.set(b, entry.id);
+  }
+  if (entry.venue && !entry.seat) {
+    if (venues.has(entry.venue)) errors.push(`${file}: venue ${entry.venue} already has ${venues.get(entry.venue)}`);
+    venues.set(entry.venue, entry.id);
+  }
+  if (entry.venue && !entry.unique) errors.push(`${file}: a venue's structure is unique`);
+  if (entry.decor && entry.venue) errors.push(`${file}: decor has no door, so it cannot be a venue`);
+}
+const styled = new Set();
+for (const [, { file, entry }] of town.townstyle) {
+  known(cultures, entry.culture, file, "culture");
+  if (styled.has(entry.culture)) errors.push(`${file}: culture ${entry.culture} has two town styles`);
+  styled.add(entry.culture);
+}
 if (manor.estate.size > 0 && halls !== 1) errors.push(`estates: exactly one estate building is the hall (found ${halls})`);
 for (const [, { file, entry }] of realm.building) {
   known(cultures, entry.culture, file, "culture");
@@ -569,7 +603,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${town.structure.size} structures, ${town.townstyle.size} town styles)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

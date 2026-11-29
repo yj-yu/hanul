@@ -1,0 +1,14 @@
+{
+  "id": "core:structure/pond",
+  "names": {
+    "ko": "연못",
+    "en": "Pond"
+  },
+  "shape": "pond",
+  "district": "green",
+  "width": 3,
+  "depth": 2,
+  "decor": true,
+  "cost": 50,
+  "development": 4
+}

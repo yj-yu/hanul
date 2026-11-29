@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/barga_clans",
+  "culture": "core:culture/barga_clans",
+  "layout": "ring",
+  "wall": "snow",
+  "roof": "hide",
+  "dwelling": "tent",
+  "street": "snow",
+  "landmark": "fire_ring",
+  "colors": {
+    "wall": "#8a6e52",
+    "roof": "#a88a66",
+    "trim": "#e8eef4",
+    "accent": "#7ad0e0"
+  },
+  "trees": [
+    "fir",
+    "birch"
+  ]
+}

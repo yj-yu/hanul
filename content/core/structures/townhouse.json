@@ -1,0 +1,18 @@
+{
+  "id": "core:structure/townhouse",
+  "names": {
+    "ko": "이층 집",
+    "en": "Townhouse"
+  },
+  "shape": "townhouse",
+  "district": "residential",
+  "width": 3,
+  "depth": 2,
+  "cost": 70,
+  "weight": 4,
+  "development": 4,
+  "storeys": 2,
+  "workshops": [
+    "core:workshop/tiled_house"
+  ]
+}

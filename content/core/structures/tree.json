@@ -1,0 +1,13 @@
+{
+  "id": "core:structure/tree",
+  "names": {
+    "ko": "나무",
+    "en": "Tree"
+  },
+  "shape": "tree",
+  "district": "green",
+  "width": 1,
+  "depth": 1,
+  "decor": true,
+  "cost": 5
+}
