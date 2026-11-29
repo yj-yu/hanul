@@ -1,0 +1,72 @@
+{
+  "id": "core:encounter/shrine_keeper",
+  "names": {
+    "ko": "사당지기",
+    "en": "The shrine keeper"
+  },
+  "venues": [
+    "temple"
+  ],
+  "weight": 5,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "늙은 사당지기가 무너진 담을 고칠 일손을 찾고 있다.",
+        "en": "An old shrine keeper is looking for hands to mend a fallen wall."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "하루 일을 돕는다",
+            "en": "Help for a day"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 8
+            },
+            {
+              "kind": "stress",
+              "amount": -10
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "땀 흘린 만큼 마음이 가벼워졌다.",
+            "en": "Your heart is lighter for the sweat."
+          }
+        },
+        {
+          "names": {
+            "ko": "은을 시주한다",
+            "en": "Give silver"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -12
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "사당지기가 합장하며 복을 빈다.",
+            "en": "The keeper presses palms together and wishes you luck."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나간다",
+            "en": "Pass by"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:oath/victories",
+  "names": {
+    "ko": "무훈의 맹세",
+    "en": "Oath of Deeds"
+  },
+  "description": {
+    "ko": "석 달 안에 세 번 이기겠다는 맹세.",
+    "en": "A vow to win three battles within the season."
+  },
+  "kind": "victories",
+  "days": 60,
+  "goal": 3,
+  "abilities": {
+    "command": 2
+  },
+  "reward": {
+    "command": 1
+  },
+  "rewardFame": 12,
+  "rewardCalm": 15,
+  "breakFame": 8,
+  "breakStress": 15
+}

@@ -612,6 +612,15 @@ public sealed partial class CampaignRun
     /// <summary>The hero's map of the world, or null outside the hero's road.</summary>
     public Explorer? Explorer => HeroMode ? World.ExplorerOf(HeroId) : null;
 
+    /// <summary>The hero swears an oath aloud.</summary>
+    public void SwearOath(ContentId oath)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SwearOathCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Oath = oath });
+        }
+    }
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void SwearKinship(int characterId)
     {

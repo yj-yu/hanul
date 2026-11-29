@@ -1,0 +1,76 @@
+{
+  "id": "core:event/tax_farmer_offer",
+  "names": {
+    "ko": "세금 청부업자",
+    "en": "The tax farmer"
+  },
+  "text": {
+    "ko": "한 상인이 {subject}에게 다음 해 세금을 미리 은으로 바치겠다며 징세권을 달라고 합니다.",
+    "en": "A merchant offers {subject} next year's taxes in silver now, in return for the right to collect them."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "받아들인다",
+        "en": "Accept"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 60
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "조건을 깎는다",
+        "en": "Haggle the terms"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 25
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "greedy": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "백성을 생각해 거절한다",
+        "en": "Refuse, for the people's sake"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "pious": 1
+      }
+    }
+  ]
+}
