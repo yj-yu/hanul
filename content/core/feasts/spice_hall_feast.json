@@ -1,0 +1,29 @@
+{
+  "id": "core:feast/spice_hall_feast",
+  "names": {
+    "ko": "향신료 궁전 만찬",
+    "en": "Spice Hall Banquet"
+  },
+  "description": {
+    "ko": "백 가지 향신료와 춤꾼, 금 접시가 오가는 화려한 만찬.",
+    "en": "A dazzling banquet of a hundred spices, dancers and golden plates."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "cost": 70,
+  "calm": 10,
+  "fame": 5,
+  "honour": 10,
+  "snub": 7,
+  "toast": {
+    "ko": "이 맛처럼 우리 나라의 이름도 멀리 퍼지기를.",
+    "en": "May our realm's name travel as far as these spices have."
+  },
+  "toastAbility": "governance",
+  "toastDifficulty": 65,
+  "toastLoyalty": 5,
+  "toastStress": 8
+}

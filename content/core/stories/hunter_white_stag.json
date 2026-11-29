@@ -1,0 +1,21 @@
+{
+  "id": "core:story/hunter_white_stag",
+  "names": {
+    "ko": "흰 사슴의 맹세",
+    "en": "The Oath of the White Stag"
+  },
+  "text": {
+    "ko": "아버지가 평생 쫓던 흰 사슴을 끝내 잡겠다고 무덤 앞에서 맹세했다. 이번 겨울이 마지막 기회다.",
+    "en": "At their father's grave they swore to bring down the white stag he hunted all his life. This winter is the last chance."
+  },
+  "backgrounds": [
+    "core:background/hunter"
+  ],
+  "ability": "valour",
+  "difficulty": 70,
+  "cost": 5,
+  "loyalty": 18,
+  "growth": 4,
+  "fame": 3,
+  "refusal": 25
+}

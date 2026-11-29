@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Godot;
 using Hanul.Sim.Content;
 
@@ -26,9 +27,110 @@ public static class PortraitArt
     public static ImageTexture? Hero(string cultureKey, bool woman, int size) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_{size}");
 
     /// <summary>
+    /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
+    /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
+    /// </summary>
+    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        bool follows = person.Id == playedHero || (person.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && person.Follows == playedHero);
+        if (!follows || (person.Id != playedHero && SharesHeroPortrait(world, person, playedHero)))
+        {
+            return null;
+        }
+
+        // The half-body bust matches the frames of the other busts where a panel has room for it; else the square portrait.
+        bool woman = person.Sex == Hanul.Sim.Campaign.People.Sex.Female;
+        return (bust ? HeroBust(person.Culture.Name, woman) : null) ?? Hero(person.Culture.Name, woman, size);
+    }
+
+    // One painted portrait per culture and sex: a companion keeps their genetic face when the hero or an earlier
+    // companion already wears that portrait, so no two people of the party share a face.
+    private static bool SharesHeroPortrait(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character person, int playedHero)
+    {
+        foreach (Hanul.Sim.Campaign.People.Character other in world.People)
+        {
+            if (other.Id == person.Id || !other.IsAlive || other.Culture != person.Culture || other.Sex != person.Sex)
+            {
+                continue;
+            }
+
+            if (other.Id == playedHero || (other.Id < person.Id && other.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && other.Follows == playedHero))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The same hero as a 64x80 half-body bust, the frame of the procedural FaceArt busts, so both can sit side by side.
     /// </summary>
     public static ImageTexture? HeroBust(string cultureKey, bool woman) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_64x80");
+
+    private static readonly Dictionary<string, AtlasTexture[]?> BustSheets = new();
+
+    /// <summary>
+    /// One of a culture's eight painted 64x80 busts (tools/higgsfield bust sheets, four women and four men), picked
+    /// steadily by a seed such as a person id, or null when the culture has no sheet. Same frame as FaceArt busts.
+    /// </summary>
+    public static AtlasTexture? CultureBust(string cultureKey, bool woman, int seed)
+    {
+        AtlasTexture[]? sheet = BustSheet(cultureKey);
+        if (sheet is null)
+        {
+            return null;
+        }
+
+        int pick = ((seed % 4) + 4) % 4;
+        return sheet[(woman ? 0 : 4) + pick];
+    }
+
+    private static AtlasTexture[]? BustSheet(string cultureKey)
+    {
+        if (BustSheets.TryGetValue(cultureKey, out AtlasTexture[]? cached))
+        {
+            return cached;
+        }
+
+        AtlasTexture[]? result = null;
+        ImageTexture? atlas = Load($"hf/busts_{cultureKey}");
+        string jsonPath = $"{Root}hf/busts_{cultureKey}.json";
+        if (atlas is not null && Godot.FileAccess.FileExists(jsonPath))
+        {
+            using JsonDocument doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(jsonPath));
+            JsonElement pieces = doc.RootElement.GetProperty("pieces");
+            var frames = new AtlasTexture[8];
+            bool complete = true;
+            for (int i = 0; i < 8; i++)
+            {
+                string name = (i < 4 ? "f" : "m") + (i % 4);
+                if (!pieces.TryGetProperty(name, out JsonElement piece))
+                {
+                    complete = false;
+                    break;
+                }
+
+                frames[i] = new AtlasTexture
+                {
+                    Atlas = atlas,
+                    Region = new Rect2(piece.GetProperty("x").GetInt32(), piece.GetProperty("y").GetInt32(),
+                        piece.GetProperty("w").GetInt32(), piece.GetProperty("h").GetInt32()),
+                };
+            }
+
+            result = complete ? frames : null;
+        }
+
+        BustSheets[cultureKey] = result;
+        return result;
+    }
 
     private static ImageTexture? Load(string key)
     {
@@ -58,9 +160,14 @@ public static class PortraitArt
     }
 
     /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
+    /// <summary>The height a picture shown <paramref name="size"/> wide takes: taller than wide for a half-body bust.</summary>
+    public static int HeightFor(Texture2D? picture, int size) =>
+        picture is null || picture.GetHeight() <= picture.GetWidth() ? size : size * picture.GetHeight() / picture.GetWidth();
+
     public static Control Framed(Texture2D? portrait, int size, Color border, Vector2 position)
     {
-        var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
+        int high = HeightFor(portrait, size);
+        var frame = new Panel { Position = position, Size = new Vector2(size + 4, high + 4) };
         // A rounded frame in the UI kit's ink with the side's colour as trim and a soft drop shadow.
         var style = new StyleBoxFlat
         {
@@ -81,7 +188,7 @@ public static class PortraitArt
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
                 Position = new Vector2(2, 2),
-                Size = new Vector2(size, size),
+                Size = new Vector2(size, high),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             });

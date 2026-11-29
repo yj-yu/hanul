@@ -5,7 +5,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// Chronicle lines for the lighter side of the war: tournaments, festivals, scars and battle marks, nemeses,
-/// oaths and legendary quests.
+/// oaths, legendary quests, monsters, court feasts, companions' stories and tavern cards.
 /// </summary>
 public sealed partial class CampaignRun
 {
@@ -30,11 +30,52 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegendWon => e.Value >= 0
                 ? Loc.F("{0} {1} 전설의 임무를 마치고 {2} 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(ItemName(e.Value)))
                 : Loc.F("{0} {1} 전설의 임무를 마치고 은 {2}을(를) 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.MonsterAppeared => Loc.F("{0} {1}에 {2} 나타나 곳간을 노린다", when, where, PeopleText.Subject(MonsterName(e.Value))),
+            CampaignEventKind.MonsterSlain => e.CharacterA >= 0
+                ? Loc.F("{0} {1} {2}에서 {3} 쓰러뜨렸다 (현상금 은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(MonsterName(e.Value)), e.ArmyB)
+                : Loc.F("{0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다", when, FactionName(e.Faction), where, PeopleText.Object(MonsterName(e.Value))),
+            CampaignEventKind.MonsterHuntFailed => Loc.F("{0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(MonsterName(e.Value))),
+            CampaignEventKind.MonsterLeft => Loc.F("{0} {1} {2}을(를) 떠났다", when, PeopleText.Subject(MonsterName(e.Value)), where),
             CampaignEventKind.FestivalKept => Loc.F("{0} {1} {2}에서 {3} 열었다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(FestivalName(e.Value))),
             CampaignEventKind.FestivalContestWon => Loc.F("{0} {1} 겨루기에서 {2} 이겼다 (은 {3})", when, FestivalName(e.Value), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.CardsWon => Loc.F("{0} {1} {2}의 주막에서 {3}에게 패 놀이로 이겼다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value), e.Amount),
+            CampaignEventKind.CardsLost => Loc.F("{0} {1} {2}의 주막에서 {3}에게 패 놀이로 졌다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value), e.Amount),
+            CampaignEventKind.CardsDrawn => Loc.F("{0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value)),
+            CampaignEventKind.StoryTold => Loc.F("{0} {1} {2}에게 사연을 털어놓았다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), StoryName(e.Value)),
+            CampaignEventKind.StoryKept => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
+            CampaignEventKind.StoryFailed => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 도왔으나 뜻을 이루지 못했다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
+            CampaignEventKind.StorySpurned => e.Amount > 0
+                ? Loc.F("{0} {1} {2}의 사연을 외면했다. {2}은(는) 떠났다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA))
+                : Loc.F("{0} {1} {2}의 사연을 외면했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
+            CampaignEventKind.FeastHeld => e.CharacterB >= 0
+                ? Loc.F("{0} {1} {2}에서 {3} 열었다 (은 {4}). 상석에는 {5} 앉았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(FeastName(e.Value)), e.Amount, PeopleText.Subject(PersonName(e.CharacterB)))
+                : Loc.F("{0} {1} {2}에서 {3} 열었다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(FeastName(e.Value)), e.Amount),
+            CampaignEventKind.FeastSnubbed => Loc.F("{0} {1} 상석을 {2}에게 빼앗기고 토라졌다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.FeastToast => e.Amount > 0
+                ? Loc.F("{0} {1}의 건배사가 좌중을 울렸다: \"{2}\"", when, PersonName(e.CharacterA), FeastToast(e.Value))
+                : Loc.F("{0} {1}의 건배사가 싸늘하게 식었다: \"{2}\"", when, PersonName(e.CharacterA), FeastToast(e.Value)),
+            CampaignEventKind.FeastIncident => Loc.F("{0} {1}의 연회에서 {2}: {3}", when, PersonName(e.CharacterB), PersonName(e.CharacterA), IncidentName(e.Value)),
             _ => null,
         };
     }
+
+    private string MonsterName(int index) =>
+        index >= 0 && index < World.MonsterDefs.Count ? World.MonsterDefs[index].Names.Local() : Loc.T("괴수");
+
+    private string RivalName(int index) =>
+        index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
+
+    private string StoryName(int index) =>
+        index >= 0 && index < World.StoryDefs.Count ? World.StoryDefs[index].Names.Local() : Loc.T("옛 사연");
+
+    private string FeastName(int index) =>
+        index >= 0 && index < World.FeastDefs.Count ? World.FeastDefs[index].Names.Local() : Loc.T("연회");
+
+    private string FeastToast(int index) =>
+        index >= 0 && index < World.FeastDefs.Count ? World.FeastDefs[index].Toast.Local() : Loc.T("우리를 위하여!");
+
+    private string IncidentName(int index) =>
+        index >= 0 && index < World.FeastIncidentDefs.Count ? World.FeastIncidentDefs[index].Names.Local() : Loc.T("작은 소동");
 
     private string FestivalName(int index) =>
         index >= 0 && index < World.FestivalDefs.Count ? World.FestivalDefs[index].Names.Local() : Loc.T("축제");

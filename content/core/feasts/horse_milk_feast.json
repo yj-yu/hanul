@@ -1,0 +1,29 @@
+{
+  "id": "core:feast/horse_milk_feast",
+  "names": {
+    "ko": "마유주 잔치",
+    "en": "Mare's Milk Feast"
+  },
+  "description": {
+    "ko": "초원의 천막에서 마유주를 돌리고 씨름과 노래로 밤을 새우는 잔치.",
+    "en": "Mare's milk passed round the steppe tents, with wrestling and song till dawn."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/barga_clans"
+  ],
+  "cost": 35,
+  "calm": 8,
+  "fame": 3,
+  "honour": 9,
+  "snub": 6,
+  "toast": {
+    "ko": "말이 지치지 않듯 우리 맹세도 지치지 않으리.",
+    "en": "As our horses never tire, so our oaths shall never tire."
+  },
+  "toastAbility": "valour",
+  "toastDifficulty": 50,
+  "toastLoyalty": 4,
+  "toastStress": 6
+}

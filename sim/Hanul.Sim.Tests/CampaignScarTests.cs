@@ -171,8 +171,19 @@ public sealed class CampaignScarTests
         CampaignWorld world = simulation.World;
         var commanders = new List<CampaignAi> { new(0, 0), new(1, 1) };
         int sequence = 0;
-        // Forty days, and up to sixteen more while a tournament announced towards the end is still to be held.
-        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay || (world.TournamentHost >= 0 && ran < 56 * CampaignWorld.TicksPerDay); ran++)
+
+        // A court needs twice the purse in hand to host; give both a war chest so the tournament does not hang on how
+        // the court events of the first weeks happened to fall.
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            world.Factions[f].Silver += CampaignWorld.TournamentPurse * 3;
+        }
+
+        // Forty days, and up to sixteen more while a tournament announced towards the end is still to be held; scars and
+        // marks are rolled, so the war runs on (up to a hundred and twenty days) until the first one has fallen.
+        bool scarredOrMarked = false;
+        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay || (world.TournamentHost >= 0 && ran < 56 * CampaignWorld.TicksPerDay)
+            || (!scarredOrMarked && ran < 120 * CampaignWorld.TicksPerDay); ran++)
         {
             foreach (PendingBattle pending in world.PendingBattles.ToList())
             {
@@ -188,6 +199,7 @@ public sealed class CampaignScarTests
             }
 
             simulation.Step();
+            scarredOrMarked = scarredOrMarked || world.Events.Any(e => e.Kind is CampaignEventKind.Scarred or CampaignEventKind.MarkEarned);
             if (ran % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
             {
                 WorldInvariants.Check(world, world.Day);

@@ -12,8 +12,8 @@
   "culture": "core:culture/barga_clans",
   "terrain": "steppe",
   "position": {
-    "x": 426,
-    "y": 70
+    "x": 456,
+    "y": 100
   },
   "city": {
     "names": {

@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/one_eyed_dealer",
+  "names": {
+    "ko": "외눈 노름꾼",
+    "en": "The One-Eyed Gambler"
+  },
+  "description": {
+    "ko": "첫 판을 일부러 내주고 끝에서 뒤집는 것으로 이름난 노름꾼.",
+    "en": "A gambler known for giving away the first round and turning the game at the end."
+  },
+  "habit": "sly",
+  "skill": 2,
+  "stake": 15,
+  "fame": 2
+}

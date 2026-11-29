@@ -1,0 +1,240 @@
+{
+  "sheet": "ships.png",
+  "anims": {
+    "ship_junk": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          0,
+          52,
+          44
+        ],
+        [
+          52,
+          0,
+          52,
+          44
+        ]
+      ]
+    },
+    "ship_junk_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          44,
+          52,
+          44
+        ],
+        [
+          52,
+          44,
+          52,
+          44
+        ]
+      ]
+    },
+    "trader_junk": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          88,
+          16,
+          14
+        ],
+        [
+          16,
+          88,
+          16,
+          14
+        ]
+      ]
+    },
+    "trader_junk_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          102,
+          16,
+          14
+        ],
+        [
+          16,
+          102,
+          16,
+          14
+        ]
+      ]
+    },
+    "ship_longship": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          116,
+          52,
+          44
+        ],
+        [
+          52,
+          116,
+          52,
+          44
+        ]
+      ]
+    },
+    "ship_longship_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          160,
+          52,
+          44
+        ],
+        [
+          52,
+          160,
+          52,
+          44
+        ]
+      ]
+    },
+    "trader_longship": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          204,
+          16,
+          14
+        ],
+        [
+          16,
+          204,
+          16,
+          14
+        ]
+      ]
+    },
+    "trader_longship_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          218,
+          16,
+          14
+        ],
+        [
+          16,
+          218,
+          16,
+          14
+        ]
+      ]
+    },
+    "ship_dhow": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          232,
+          52,
+          44
+        ],
+        [
+          52,
+          232,
+          52,
+          44
+        ]
+      ]
+    },
+    "ship_dhow_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          276,
+          52,
+          44
+        ],
+        [
+          52,
+          276,
+          52,
+          44
+        ]
+      ]
+    },
+    "trader_dhow": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          320,
+          16,
+          14
+        ],
+        [
+          16,
+          320,
+          16,
+          14
+        ]
+      ]
+    },
+    "trader_dhow_sail": {
+      "fps": 2,
+      "frames": [
+        [
+          0,
+          334,
+          16,
+          14
+        ],
+        [
+          16,
+          334,
+          16,
+          14
+        ]
+      ]
+    }
+  },
+  "ships": {
+    "cultures": {
+      "core:culture/amanagi": "junk",
+      "core:culture/barga_clans": "longship",
+      "core:culture/black_sails": "junk",
+      "core:culture/byeotnuri": "dhow",
+      "core:culture/cheonwon": "junk",
+      "core:culture/dolme_deephold": "longship",
+      "core:culture/dueok_fireisles": "dhow",
+      "core:culture/eldmark": "longship",
+      "core:culture/garam_thrones": "dhow",
+      "core:culture/haein_tidecourt": "junk",
+      "core:culture/hanmoe": "junk",
+      "core:culture/hornwind": "longship",
+      "core:culture/jargai": "dhow",
+      "core:culture/karamsar": "dhow",
+      "core:culture/mahadipa": "dhow",
+      "core:culture/misttower": "junk",
+      "core:culture/moraeiri_pack": "dhow",
+      "core:culture/seorihol": "longship",
+      "core:culture/solbaram_greatwood": "longship",
+      "core:culture/untamed": "junk",
+      "core:culture/yeoubi_markets": "junk"
+    },
+    "default": "junk",
+    "waterline": {
+      "junk": 41,
+      "longship": 40,
+      "dhow": 40
+    }
+  }
+}

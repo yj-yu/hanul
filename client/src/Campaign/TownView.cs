@@ -48,6 +48,13 @@ public partial class TownView : Node2D
     private bool _moving;
     private Placed? _atDoor;
     private bool _atGate;
+    private readonly List<Vector2> _walkPath = new();
+    private Placed? _pendingDoor;
+    private Npc? _pendingNpc;
+    private bool _pendingGate;
+    private bool _pendingKeeper;
+    private float _stuck;
+    private DoorCard? _card;
     private Npc? _nearNpc;
     private Label? _prompt;
     private Label? _footer;
@@ -75,7 +82,10 @@ public partial class TownView : Node2D
 
     public bool Active { get; private set; }
 
-    public bool InnOpen => _inn is { Visible: true };
+    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true };
+
+    /// <summary>The card a door opens (office, barracks…); the scene fills it with <see cref="DoorCard.Open"/>.</summary>
+    public DoorCard Card => _card!;
 
     public int Region => _region;
 
@@ -103,6 +113,9 @@ public partial class TownView : Node2D
         AddChild(_footer);
         BuildBuilder();
         BuildInnCard();
+        _card = new DoorCard();
+        AddChild(_card);
+        _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
     }
 
@@ -128,6 +141,8 @@ public partial class TownView : Node2D
         Active = true;
         Visible = true;
         _inn!.Visible = false;
+        _card!.Visible = false;
+        ClearWalk();
         CloseBuilder();
         PeopleIntoStreets();
         _footer!.Text = WalkHint();
@@ -140,13 +155,14 @@ public partial class TownView : Node2D
         Active = false;
         Visible = false;
         _inn!.Visible = false;
+        _card!.Visible = false;
         CloseBuilder();
         Left?.Invoke();
     }
 
     private string WalkHint() => MayArrange()
-        ? Loc.T("WASD 걷기 · 문 앞에서 E 들어가기 · 사람 앞 E 말 걸기 · B 마을 꾸미기 · T 저잣거리 · Esc 나가기")
-        : Loc.T("WASD/방향키 걷기 · 문 앞에서 E 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
+        ? Loc.T("WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E 말 걸기 · B 마을 꾸미기 · T 저잣거리 · Esc 나가기")
+        : Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
 
     private bool MayArrange() => _run is not null && _run.World.MayArrange(_run.PlayerId, _region);
 
@@ -157,6 +173,11 @@ public partial class TownView : Node2D
         if (!Active || _run is null)
         {
             return false;
+        }
+
+        if (_card is { Visible: true } card)
+        {
+            return card.HandleKey(key);
         }
 
         if (InnOpen)
@@ -206,6 +227,191 @@ public partial class TownView : Node2D
         if (Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
+        }
+    }
+
+    /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        {
+            return;
+        }
+
+        Vector2 local = GetLocalMousePosition();
+        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - 14)
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        ClearWalk();
+        Vector2 at = ToWorld(local);
+        if (Inside)
+        {
+            _pendingKeeper = at.DistanceTo(_keeper - new Vector2(0, 8)) < 14f;
+            _walkPath.Add(_pendingKeeper ? _keeper + new Vector2(_hero.X < _keeper.X ? -12 : 12, 6) : at);
+            return;
+        }
+
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Venue is not null && placed.Door is { } door && new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(at))
+            {
+                _pendingDoor = placed;
+                WalkTo(TileCentre(door));
+                return;
+            }
+        }
+
+        foreach (Npc npc in _npcs)
+        {
+            if (npc.Id >= 0 && !npc.Indoors && npc.Position.DistanceTo(at + new Vector2(0, 8)) < 12)
+            {
+                _pendingNpc = npc;
+                WalkTo(npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 1));
+                return;
+            }
+        }
+
+        Vector2I tile = TileOf(at);
+        _pendingGate = _plan.InBounds(tile.X, tile.Y) && _plan[tile.X, tile.Y] == TownTile.Gate;
+        WalkTo(at);
+    }
+
+    private void ClearWalk()
+    {
+        _walkPath.Clear();
+        _pendingDoor = null;
+        _pendingNpc = null;
+        _pendingGate = false;
+        _pendingKeeper = false;
+        _stuck = 0;
+    }
+
+    /// <summary>Lays a walk to the point over open tiles, so the hero goes round houses rather than into them.</summary>
+    private void WalkTo(Vector2 goal)
+    {
+        TownPlan plan = _plan!;
+        Vector2I from = TileOf(_hero);
+        Vector2I to = TileOf(goal);
+        if (!plan.InBounds(to.X, to.Y) || _blocked[to.Y * plan.Width + to.X])
+        {
+            to = NearestStreet(to);
+            goal = TileCentre(to);
+        }
+
+        var came = new int[plan.Tiles.Length];
+        Array.Fill(came, -1);
+        int start = Index(from);
+        int end = to.Y * plan.Width + to.X;
+        var queue = new Queue<int>();
+        queue.Enqueue(start);
+        came[start] = start;
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            if (i == end)
+            {
+                break;
+            }
+
+            int x = i % plan.Width;
+            int y = i / plan.Width;
+            foreach ((int dx, int dy) in Steps)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+                int n = ny * plan.Width + nx;
+                if (plan.InBounds(nx, ny) && came[n] < 0 && !_blocked[n])
+                {
+                    came[n] = i;
+                    queue.Enqueue(n);
+                }
+            }
+        }
+
+        if (came[end] < 0)
+        {
+            ClearWalk();
+            return;
+        }
+
+        var tiles = new List<Vector2>();
+        for (int i = end; i != start; i = came[i])
+        {
+            tiles.Add(TileCentre(new Vector2I(i % plan.Width, i / plan.Width)));
+        }
+
+        tiles.Reverse();
+        if (tiles.Count > 0)
+        {
+            tiles.RemoveAt(tiles.Count - 1);
+        }
+
+        _walkPath.AddRange(tiles);
+        _walkPath.Add(goal);
+    }
+
+    /// <summary>The click's goal is reached: go through the door, out the gate, or greet whoever was clicked.</summary>
+    private void Arrive()
+    {
+        Placed? door = _pendingDoor;
+        Npc? npc = _pendingNpc;
+        bool gate = _pendingGate;
+        bool keeper = _pendingKeeper;
+        ClearWalk();
+        if (Inside)
+        {
+            if (keeper && _nearKeeper)
+            {
+                TalkToKeeper();
+            }
+
+            return;
+        }
+
+        UpdatePrompts();
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate))
+        {
+            Interact();
+        }
+    }
+
+    /// <summary>The way the clicked walk goes this frame (zero when there is none or a key took over).</summary>
+    private Vector2 WalkStep(Vector2 keys)
+    {
+        if (keys != Vector2.Zero)
+        {
+            ClearWalk();
+            return keys;
+        }
+
+        while (_walkPath.Count > 0 && _walkPath[0].DistanceTo(_hero) < 2f)
+        {
+            _walkPath.RemoveAt(0);
+            if (_walkPath.Count == 0)
+            {
+                Arrive();
+                return Vector2.Zero;
+            }
+        }
+
+        return _walkPath.Count > 0 ? _walkPath[0] - _hero : Vector2.Zero;
+    }
+
+    /// <summary>A wall in the way: give up on the click after a moment instead of walking on the spot.</summary>
+    private void CheckStuck(Vector2 before, float delta)
+    {
+        if (_walkPath.Count == 0)
+        {
+            return;
+        }
+
+        _stuck = _hero.DistanceTo(before) < 0.05f ? _stuck + delta : 0;
+        if (_stuck > 0.6f)
+        {
+            ClearWalk();
         }
     }
 
@@ -649,15 +855,16 @@ public partial class TownView : Node2D
 
     private void MoveHero(float delta)
     {
-        Vector2 move = HeldDirection();
+        Vector2 move = WalkStep(HeldDirection());
         _moving = move != Vector2.Zero;
         if (!_moving)
         {
             return;
         }
 
+        Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
-        move = move.Normalized() * speed * delta;
+        move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
         if (move.X != 0)
         {
             _faceLeft = move.X < 0;
@@ -675,6 +882,7 @@ public partial class TownView : Node2D
             _hero = next;
         }
 
+        CheckStuck(before, delta);
         _walked += move.Length();
         if (_walked > 10f)
         {
@@ -972,7 +1180,13 @@ public partial class TownView : Node2D
         }
 
         string? text = _atDoor is { } at
-            ? at.Venue == "tavern" ? Loc.T("E 주막 (끼니·방·일·노름)") : Loc.F("E {0}", LifeText.Venue(at.Venue!))
+            ? at.Venue switch
+            {
+                "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
+                "office" => Loc.T("E 관아 (출사·내정·일거리)"),
+                "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
+                _ => Loc.F("E {0}", LifeText.Venue(at.Venue!)),
+            }
             : _atGate
                 ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
                 : _nearNpc is { } near && _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : null;
@@ -1199,6 +1413,12 @@ public partial class TownView : Node2D
 
         PaintSmoke(canvas, view);
         PaintSigns(canvas, view);
+        if (_walkPath.Count > 0 && !InnOpen)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            canvas.DrawArc(_walkPath[^1], pulse, 0, Mathf.Tau, 12, new Color(UiPalette.GoldHi, 0.8f), 1f);
+        }
+
         if (hero is not null && !Building && _run.World.IsAsleep(hero))
         {
             float bob = Mathf.Sin(_time * 2f) * 2f;

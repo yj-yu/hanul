@@ -208,11 +208,12 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 move = HeldDirection();
+        Vector2 move = WalkStep(HeldDirection());
         _moving = move != Vector2.Zero;
         if (_moving)
         {
-            move = move.Normalized() * HeroSpeed * delta;
+            Vector2 before = _hero;
+            move = move.Normalized() * Mathf.Min(HeroSpeed * delta, Math.Max(move.Length(), 0.5f));
             if (move.X != 0)
             {
                 _faceLeft = move.X < 0;
@@ -230,6 +231,7 @@ public partial class TownView
                 _hero = next;
             }
 
+            CheckStuck(before, delta);
             _walked += move.Length();
         }
 

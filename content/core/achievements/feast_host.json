@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/feast_host",
+  "names": {
+    "ko": "잔치를 베푸는 군주",
+    "en": "Generous Host"
+  },
+  "description": {
+    "ko": "군주로서 궁정 연회를 세 번 열었다.",
+    "en": "Throw three court feasts as a ruler."
+  },
+  "event": "FeastHeld",
+  "subject": "hero",
+  "count": 3,
+  "silver": 30
+}

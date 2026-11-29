@@ -209,6 +209,22 @@ public sealed partial class CampaignWorld
                 record.Meals++;
             }
 
+            // Say it once each time a line is crossed, so the chronicle warns before the body gives out.
+            int hungerStage = record.Hunger >= MaxNeed ? 2 : record.Hunger >= HungryHunger ? 1 : 0;
+            if (hungerStage > record.HungerWarned)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Hungry, where, -1, -1, -1, hero.Id, Value: hungerStage));
+            }
+
+            record.HungerWarned = hungerStage;
+            int fatigueStage = record.Fatigue >= 90 ? 2 : record.Fatigue >= WearyFatigue ? 1 : 0;
+            if (fatigueStage > record.FatigueWarned)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Weary, where, -1, -1, -1, hero.Id, Value: fatigueStage));
+            }
+
+            record.FatigueWarned = fatigueStage;
+
             if (record.Fatigue >= CollapseFatigue)
             {
                 BedDown(hero, record, NightHours, collapsed: true);
@@ -424,6 +440,8 @@ public sealed partial class CampaignWorld
             hasher.Add(r.Nights);
             hasher.Add(r.RoughNights);
             hasher.Add(r.StarvingDays);
+            hasher.Add(r.HungerWarned);
+            hasher.Add(r.FatigueWarned);
         }
     }
 
@@ -446,6 +464,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(r.Nights);
             writer.WriteInt32(r.RoughNights);
             writer.WriteInt32(r.StarvingDays);
+            writer.WriteInt32(r.HungerWarned);
+            writer.WriteInt32(r.FatigueWarned);
         }
     }
 
@@ -469,6 +489,8 @@ public sealed partial class CampaignWorld
                 Nights = reader.ReadInt32(),
                 RoughNights = reader.ReadInt32(),
                 StarvingDays = reader.ReadInt32(),
+                HungerWarned = reader.ReadInt32(),
+                FatigueWarned = reader.ReadInt32(),
             };
             _daily.Add(r.Person, r);
         }
@@ -513,4 +535,10 @@ public sealed class DailyRecord
     public int RoughNights { get; set; }
 
     public int StarvingDays { get; set; }
+
+    /// <summary>The hunger stage last announced (0 fed, 1 hungry, 2 starving), so each line is called out once.</summary>
+    public int HungerWarned { get; set; }
+
+    /// <summary>The fatigue stage last announced (0 fresh, 1 weary, 2 near collapse).</summary>
+    public int FatigueWarned { get; set; }
 }

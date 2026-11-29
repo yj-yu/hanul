@@ -78,6 +78,7 @@ public static class PeopleText
         CompanionParting.LeaderLost => Loc.T("주인을 잃음"),
         CompanionParting.Restless => Loc.T("발길 따라"),
         CompanionParting.Introduced => Loc.T("천거되어 입조"),
+        CompanionParting.Spurned => Loc.T("사연을 외면당함"),
         _ => why.ToString(),
     };
 
