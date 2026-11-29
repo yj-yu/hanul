@@ -122,9 +122,14 @@ public sealed partial class CampaignWorld
             JoinHouse(person, house);
         }
 
+        // The family home stands in the town they set out from: a free bed whenever they come back.
+        Daily(person).Home = region;
         _createdHero = person.Id;
         return person.Id;
     }
+
+    /// <summary>The region where the person has a home to sleep in for free, or -1.</summary>
+    public int HomeOf(Character person) => DailyOf(person.Id)?.Home ?? -1;
 
     private int HeroOrigin(HeroSetup setup)
     {
