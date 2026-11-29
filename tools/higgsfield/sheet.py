@@ -107,8 +107,10 @@ def cut(sheet: Image.Image, cols: int, rows: int, index: int, alpha_min: int = 3
     if parts:
         keep = np.zeros_like(solid)
         biggest = int(parts[0].sum())
-        for part in parts:
-            if part.sum() >= biggest * 0.02:
+        for i, part in enumerate(parts):
+            # A non-main part on the cell edge is a neighbour's overhang cut in half: drop it.
+            edge = part[0].any() or part[-1].any() or part[:, 0].any() or part[:, -1].any()
+            if part.sum() >= biggest * 0.02 and (i == 0 or not edge):
                 keep |= part
         solid = keep
     a[..., 3] = np.where(solid, np.maximum(a[..., 3], 255 if alpha_min > 32 else 0), 0)
@@ -142,7 +144,18 @@ def main() -> None:
     parser.add_argument("--root", default=str(HERE.parent.parent))
     args = parser.parse_args()
     root = pathlib.Path(args.root)
-    spec = json.loads((HERE / "sheets.json").read_text(encoding="utf-8"))["atlases"][args.atlas]
+    sheets = json.loads((HERE / "sheets.json").read_text(encoding="utf-8"))
+    if args.atlas.startswith("town_") and args.atlas not in sheets["atlases"]:
+        # Every culture's town atlas shares one cell order and piece table; only the source sheet differs.
+        shared = sheets["town_pieces"]
+        culture = args.atlas[len("town_"):]
+        spec = {"format": "town", "png": f"client/assets/town/hf/{culture}.png", "json": f"client/assets/town/hf/{culture}.json",
+                "colours": 32, "width": 512, "pieces": shared["pieces"],
+                "outline": True, "sheets": [{"source": args.atlas, "grid": shared["grid"],
+                                             "cells": [None if i in shared["overrides"].get(args.atlas, []) else c
+                                                       for i, c in enumerate(shared["cells"])]}]}
+    else:
+        spec = sheets["atlases"][args.atlas]
     SRC.mkdir(parents=True, exist_ok=True)
     if args.fetch:
         for job in json.loads(pathlib.Path(args.fetch).read_text(encoding="utf-8"))["jobs"]:
@@ -151,15 +164,24 @@ def main() -> None:
 
     pieces, meta = {}, {}
     for sheet in spec["sheets"]:
-        picture = Image.open(SRC / f"{sheet['source']}.png").convert("RGBA")
+        source = SRC / f"{sheet['source']}.png"
+        if not source.exists():
+            source = source.with_suffix(".webp")  # newer sheets are kept as WebP (lossless alpha) to stay small
+        picture = Image.open(source).convert("RGBA")
         cols, rows = sheet["grid"]
         for index, name in enumerate(sheet["cells"]):
             if name is None:
                 continue
-            box = spec["pieces"][name]
-            w, h = box["w"], box["h"]
+            box = dict(spec["pieces"][name])
+            w = box["w"]
+            piece = cut(picture, cols, rows, index, sheet.get("alpha_min", 32))
+            if "h" not in box:
+                # Width-bound pieces (town structures): the footprint fixes the width, the art decides the height.
+                inner = w - 2 if spec.get("outline", True) else w
+                box["h"] = round(piece.height * inner / piece.width) + (1 if spec.get("outline", True) else 0)
+            h = box["h"]
             inner_w, inner_h = (w - 2, h - 1) if spec.get("outline", True) else (w, h)
-            sprite = quantise(shrink(cut(picture, cols, rows, index, sheet.get("alpha_min", 32)), inner_w, inner_h, box.get("stretch", False)), spec.get("colours", 32))
+            sprite = quantise(shrink(piece, inner_w, inner_h, box.get("stretch", False)), spec.get("colours", 32))
             canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
             ox = (w - sprite.width) // 2
             oy = h - sprite.height - (1 if spec.get("outline", True) else 0) if spec.get("anchor", "feet") == "feet" else (h - sprite.height) // 2
@@ -182,9 +204,11 @@ def main() -> None:
         entry = {"x": x, "y": y, "w": box["w"], "h": box["h"]}
         if fmt == "manor":
             entry["rise"] = box.get("rise", 0)
-        elif fmt == "sites":
+        elif fmt in ("sites", "town"):
             entry["feet"] = box["h"]
             entry["door"] = box.get("door", box["w"] // 2)
+            if fmt == "town":
+                entry["view"] = name.split(":")[1]
         entries[name] = entry
     doc = {"version": 1, "source": "tools/higgsfield/sheet.py", "pieces": entries}
     if fmt == "manor":
