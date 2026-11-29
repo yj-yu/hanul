@@ -312,7 +312,7 @@ public sealed partial class CampaignRun
         _simulation.Step();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e) && !QuietRealmEvent(e))
+            if (!Hidden(e) && !QuietRealmEvent(e) && !HiddenSaga(e))
             {
                 _chronicle.Add(Describe(e));
             }
@@ -988,7 +988,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
             CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
-            _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }
