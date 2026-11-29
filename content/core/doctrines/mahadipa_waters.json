@@ -1,0 +1,28 @@
+{
+  "id": "core:doctrine/mahadipa_waters",
+  "names": {
+    "ko": "물의 법",
+    "en": "Law of Waters"
+  },
+  "description": {
+    "ko": "우물과 저수지를 나라가 지킨다.",
+    "en": "The realm keeps the wells and reservoirs."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/mahadipa",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 20
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

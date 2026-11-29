@@ -1,0 +1,27 @@
+{
+  "id": "core:edict/great_hunt",
+  "names": {
+    "ko": "대사냥",
+    "en": "Great Hunt"
+  },
+  "description": {
+    "ko": "온 부족이 몰이 사냥을 나간다.",
+    "en": "Every clan rides out for the great drive."
+  },
+  "upkeep": 3,
+  "culture": "core:culture/jargai",
+  "effects": [
+    {
+      "stat": "food",
+      "value": 25
+    },
+    {
+      "stat": "rest",
+      "value": 3
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ]
+}

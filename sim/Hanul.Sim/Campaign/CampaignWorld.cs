@@ -216,6 +216,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.SeedSea();
         world.CreatePeople(setup);
         world.SeedStanding();
+        world.InitRealm(setup);
         return world;
     }
 
@@ -577,6 +578,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteDiplomacyHash(hasher);
         WriteBandsHash(hasher);
         WriteServiceHash(hasher);
+        WriteRealmHash(hasher);
         WriteSeaHash(hasher);
         WriteIntrigueHash(hasher);
         WriteScarHash(hasher);
@@ -661,6 +663,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveDiplomacy(writer);
         SaveBands(writer);
         SaveService(writer);
+        SaveRealm(writer);
         SaveSea(writer);
         SaveIntrigue(writer);
         SaveScars(writer);
@@ -756,6 +759,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadDiplomacy(reader);
         LoadBands(reader);
         LoadService(reader);
+        LoadRealm(reader);
         LoadSea(reader);
         LoadIntrigue(reader);
         LoadScars(reader);
@@ -955,6 +959,30 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case GrantFiefCommand grant:
                 GrantFief(grant);
+                break;
+            case BuildCommand build:
+                Build(build);
+                break;
+            case CancelBuildCommand cancel:
+                CancelBuild(cancel);
+                break;
+            case HurryBuildCommand hurry:
+                HurryBuild(hurry);
+                break;
+            case ResearchCommand research:
+                Research(research);
+                break;
+            case EdictCommand edict:
+                Edict(edict);
+                break;
+            case TaxCommand tax:
+                SetTax(tax);
+                break;
+            case AnswerAffairCommand answer:
+                AnswerAffair(answer);
+                break;
+            case RaiseArmyCommand raise:
+                RaiseArmy(raise);
                 break;
             case ExploreCommand explore:
                 Explore(explore);
@@ -1195,7 +1223,7 @@ public sealed partial class CampaignWorld : SimWorld
         Fix64 ration = season?.FoodUse ?? Fix64.One;
         for (int i = 0; i < _regions.Length; i++)
         {
-            int max = _regionData[i].Food;
+            int max = FoodCap(i);
             int regrown = Math.Max(1, (Fix64.FromInt(Math.Max(1, max / 10)) * harvest).FloorToInt());
             _regions[i].Food = Math.Min(max, _regions[i].Food + regrown);
             if (_regions[i].Owner >= 0)
@@ -1272,6 +1300,7 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         IntrigueDaily(Day);
+        RealmDaily();
         TournamentDaily(Day);
         RoadEventsDaily();
     }
@@ -1455,7 +1484,7 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     /// <summary>Men a held region raises a day: one per thirty food, and a governor adds one per twenty points of governance.</summary>
-    public int RecruitsPerDay(int region) => Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay) + (GovernorOf(region)?.Governance ?? 0) / 20;
+    public int RecruitsPerDay(int region) => RealmRecruits(region, Math.Max(1, _regionData[region].Food / FoodPerRecruitPerDay) + (GovernorOf(region)?.Governance ?? 0) / 20);
 
     public int RecruitCap(int region) => Math.Max(RecruitsPerDay(region), _regionData[region].Food / 2);
 
@@ -1559,7 +1588,7 @@ public sealed partial class CampaignWorld : SimWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MilitiaRaised, r, militia.Id, -1, owner));
     }
 
-    public int CaptureTicksRequired(int region) => Math.Max(1, _regionData[region].City.Walls) * CaptureHoursPerWall * TicksPerHour;
+    public int CaptureTicksRequired(int region) => Math.Max(1, WallsOf(region)) * CaptureHoursPerWall * TicksPerHour;
 
     private void ApplySurvivors(Army army, IReadOnlyList<int> survivors)
     {

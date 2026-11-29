@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/mandate_proclaimed",
+  "names": {
+    "ko": "천명 선포",
+    "en": "Mandate Proclaimed"
+  },
+  "description": {
+    "ko": "천자가 하늘의 뜻을 온 나라에 알린다.",
+    "en": "The Son of Heaven proclaims Heaven's will to the realm."
+  },
+  "upkeep": 5,
+  "culture": "core:culture/cheonwon",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 10
+    },
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ]
+}

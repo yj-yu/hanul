@@ -1,0 +1,20 @@
+{
+  "id": "core:doctrine/land_reform",
+  "names": {
+    "ko": "균전제",
+    "en": "Land Reform"
+  },
+  "description": {
+    "ko": "땅을 고르게 나누어 농사꾼을 붙든다. 보와 수로가 열린다.",
+    "en": "Shares out the land to keep the farmers; opens weirs and canals."
+  },
+  "branch": "economy",
+  "tier": 1,
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

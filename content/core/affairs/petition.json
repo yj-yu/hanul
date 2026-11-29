@@ -1,0 +1,49 @@
+{
+  "id": "core:affair/petition",
+  "names": {
+    "ko": "백성의 청원",
+    "en": "Petition"
+  },
+  "description": {
+    "ko": "고을 백성들이 관아 앞에 모여 무거운 세를 호소한다.",
+    "en": "The townsfolk gather at the magistrate's gate against heavy dues."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 6,
+    "orderBelow": 50
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "물리친다",
+        "en": "Turn them away"
+      },
+      "effect": {
+        "order": -6
+      }
+    },
+    {
+      "names": {
+        "ko": "세를 덜어준다",
+        "en": "Lighten their dues"
+      },
+      "effect": {
+        "silver": -60,
+        "order": 12
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "탐관을 벌한다",
+        "en": "Punish the greedy officials"
+      },
+      "effect": {
+        "order": 8,
+        "prestige": -5
+      },
+      "ai": 1
+    }
+  ]
+}

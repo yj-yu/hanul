@@ -689,6 +689,7 @@ public sealed partial class CampaignWorld
     {
         _fiefHolders ??= new int[_regions.Length];
         IndexFiefs(_fiefHolders);
+        ClearRealmIncome();
         for (int r = 0; r < _regions.Length; r++)
         {
             int owner = _regions[r].Owner;
@@ -697,12 +698,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int income = _regionData[r].Food / 10;
-            Character? governor = GovernorOf(r);
-            if (governor is not null)
-            {
-                income += governor.Governance / 10;
-            }
+            int income = RegionIncome(r);
+            NoteRealmIncome(owner, income);
 
             int share = 0;
             Character? holder = _fiefHolders![r] >= 0 ? _people[_fiefHolders[r]] : null;
@@ -1343,6 +1340,7 @@ public sealed partial class CampaignWorld
     /// <summary>The governor of a region that changes hands is taken three times in ten; otherwise they flee to the seat, or to the road if their faction holds nothing.</summary>
     private void OnRegionCaptured(int region, int captor)
     {
+        RealmRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);
@@ -1571,11 +1569,12 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (other.Faction != f && IsHero(other.Id))
+        if (IsHero(a.Id) || IsHero(b.Id))
         {
-            // A hero on the road or in another court marries by their own choice, not a court's envoys.
-            other.LastApproach = Day;
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, LocationOf(other), -1, -1, f, other == b ? a.Id : b.Id, other.Id));
+            // A played hero, on the road or sworn to this very court, marries by their own choice, not a court's envoys.
+            Character hero = IsHero(b.Id) ? b : a;
+            hero.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, Math.Max(0, LocationOf(hero)), -1, -1, f, hero == b ? a.Id : b.Id, hero.Id));
             return;
         }
 

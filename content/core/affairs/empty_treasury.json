@@ -1,0 +1,51 @@
+{
+  "id": "core:affair/empty_treasury",
+  "names": {
+    "ko": "빈 곳간",
+    "en": "Empty Treasury"
+  },
+  "description": {
+    "ko": "관리들의 녹봉을 줄 은이 없다.",
+    "en": "There is no silver for the officials' stipends."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 12,
+    "silverBelow": 40,
+    "minDay": 20,
+    "cooldown": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "녹봉을 미룬다",
+        "en": "Delay the stipends"
+      },
+      "effect": {
+        "realmOrder": -4
+      }
+    },
+    {
+      "names": {
+        "ko": "특별세를 걷는다",
+        "en": "Levy a special tax"
+      },
+      "effect": {
+        "silver": 120,
+        "realmOrder": -8
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "왕실 보물을 판다",
+        "en": "Sell crown treasures"
+      },
+      "effect": {
+        "silver": 80,
+        "prestige": -10
+      },
+      "ai": 2
+    }
+  ]
+}

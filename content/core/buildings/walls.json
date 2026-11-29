@@ -1,0 +1,23 @@
+{
+  "id": "core:building/walls",
+  "names": {
+    "ko": "성벽 보강",
+    "en": "Strengthened Walls"
+  },
+  "description": {
+    "ko": "돌을 더 쌓고 문을 쇠로 감싼다.",
+    "en": "More stone on the wall, iron on the gate."
+  },
+  "cost": 150,
+  "days": 10,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

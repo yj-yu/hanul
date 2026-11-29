@@ -1,0 +1,22 @@
+{
+  "id": "core:edict/land_clearing",
+  "names": {
+    "ko": "개간령",
+    "en": "Land Clearing"
+  },
+  "description": {
+    "ko": "숲을 태우고 새 밭을 연다.",
+    "en": "Burns the woods to open new fields."
+  },
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": -3
+    }
+  ]
+}

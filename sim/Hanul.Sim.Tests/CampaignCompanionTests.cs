@@ -445,7 +445,16 @@ public sealed class CampaignCompanionTests
         Assert.DoesNotContain(world.PendingCourtEvents, p => p.Id == pending!.Id);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CourtEventChosen && e.CharacterA == hero.Id && e.Faction == -1);
 
-        // Captains of the road meet the same fortunes and answer by their nature on the spot.
+        // Captains of the road meet the same fortunes and answer by their nature on the spot. Make sure the road has a
+        // chief to meet them: outlaws gather by chance, and two chiefless gangs may hold the land's whole share of them.
+        for (int r = 0; r < world.RegionCount && !world.People.Any(p => p.IsAlive && p.Faction < 0 && p.Post is CharacterPost.Captain or CharacterPost.Chief); r++)
+        {
+            if (!world.RegionData(r).IsSea && !world.Armies.Any(a => a.IsAlive && a.Node == r))
+            {
+                world.SpawnOutlaws(r);
+            }
+        }
+
         var bands = new BandsAi(hero.Id);
         bool captainAnswered = false;
         for (int day = 0; day < 150 && !captainAnswered; day++)
@@ -516,6 +525,13 @@ public sealed class CampaignCompanionTests
         (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int sequence) = Company(360, 2);
         CampaignWorld world = simulation.World;
         hero.Silver = Math.Max(hero.Silver, 300);
+        foreach (Character person in company)
+        {
+            // The count below measures pay and goodwill, not a wanderer's one-in-240 itch to leave.
+            person.TraitA = person.TraitA == CharacterTrait.Wanderer ? CharacterTrait.Loyal : person.TraitA;
+            person.TraitB = person.TraitB == CharacterTrait.Wanderer ? CharacterTrait.Loyal : person.TraitB;
+        }
+
         var commanders = new List<CampaignAi> { new(0, 0), new(1, 1) };
         var bands = new BandsAi(hero.Id);
         int roadEvents = 0;

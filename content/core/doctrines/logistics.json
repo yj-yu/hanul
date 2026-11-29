@@ -1,0 +1,27 @@
+{
+  "id": "core:doctrine/logistics",
+  "names": {
+    "ko": "병참학",
+    "en": "Logistics"
+  },
+  "description": {
+    "ko": "군량과 쉼터를 길마다 둔다.",
+    "en": "Rations and rest on every road."
+  },
+  "branch": "war",
+  "tier": 3,
+  "cost": 220,
+  "requires": [
+    "core:doctrine/conscription"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "food",
+      "value": 10
+    }
+  ]
+}

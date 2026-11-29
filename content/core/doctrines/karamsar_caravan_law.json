@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/karamsar_caravan_law",
+  "names": {
+    "ko": "대상의 법",
+    "en": "Caravan Law"
+  },
+  "description": {
+    "ko": "바람은 길을 알고, 대상은 법을 안다.",
+    "en": "The wind knows the road, and the caravans know the law."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/karamsar",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    }
+  ]
+}

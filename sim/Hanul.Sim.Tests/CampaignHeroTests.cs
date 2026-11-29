@@ -159,12 +159,12 @@ public sealed class CampaignHeroTests
         int food = world.Regions[region].Food;
         Character? chief = world.CharacterById(outlaws.General);
         int hoard = chief?.Silver ?? 0;
-        StepDays(simulation, 2);
+        int net = StepDaysCounting(simulation, 2, owner);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RaidBegun && e.ArmyA == outlaws.Id);
         Assert.True(outlaws.Loot > 0, "outlaws took no silver");
         Assert.True(world.Regions[region].Food < food, "the granary was not touched");
         // What the lord lost is what the band carries plus what its chief, if it has one, has banked.
-        Assert.Equal(treasury - outlaws.Loot - ((chief?.Silver ?? 0) - hoard) + 2 * IncomeOf(world, owner), world.Factions[owner].Silver);
+        Assert.Equal(treasury - outlaws.Loot - ((chief?.Silver ?? 0) - hoard) + net, world.Factions[owner].Silver);
         Assert.Equal(-1, world.Regions[region].CapturingFaction);
         WorldInvariants.Check(world, world.Day);
     }
@@ -239,8 +239,8 @@ public sealed class CampaignHeroTests
 
         int treasury = world.Factions[0].Silver;
         int pay = CampaignWorld.ContractPay(band);
-        StepDays(simulation, 1);
-        Assert.Equal(treasury + IncomeOf(world, 0) - pay, world.Factions[0].Silver);
+        int net = StepDaysCounting(simulation, 1, 0);
+        Assert.Equal(treasury + net - pay, world.Factions[0].Silver);
         Assert.True(hero.Silver > 50 - CampaignWorld.WagesOf(band), "the captain was not paid");
 
         band.ContractUntil = world.Day - 1;
@@ -487,19 +487,18 @@ public sealed class CampaignHeroTests
         }
     }
 
-    /// <summary>What a faction's regions pay in a day, as the world counts it.</summary>
-    private static int IncomeOf(CampaignWorld world, int faction)
+    /// <summary>Steps whole days and adds up what the court's treasury gained from its own realm: taxes, less works' upkeep and soldiers' wages.</summary>
+    private static int StepDaysCounting(Simulation<CampaignWorld> simulation, int days, int faction)
     {
-        int income = 0;
-        for (int r = 0; r < world.RegionCount; r++)
+        int net = 0;
+        for (int d = 0; d < days; d++)
         {
-            if (world.Regions[r].Owner == faction)
-            {
-                income += world.RegionData(r).Food / 10 + (world.GovernorOf(r)?.Governance ?? 0) / 10;
-            }
+            StepDays(simulation, 1);
+            FactionRealm realm = simulation.World.RealmOfFaction(faction);
+            net += realm.LastIncome - realm.LastUpkeep - realm.LastWages;
         }
 
-        return income;
+        return net;
     }
 
     private static ulong Hash(CampaignWorld world)

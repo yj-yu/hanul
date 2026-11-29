@@ -1,0 +1,27 @@
+{
+  "id": "core:doctrine/centralisation",
+  "names": {
+    "ko": "중앙 집권",
+    "en": "Centralisation"
+  },
+  "description": {
+    "ko": "지방의 힘을 조정으로 모은다.",
+    "en": "Draws the provinces' power to the court."
+  },
+  "branch": "statecraft",
+  "tier": 3,
+  "cost": 220,
+  "requires": [
+    "core:doctrine/bureaucracy"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "edict_slots",
+      "value": 1
+    }
+  ]
+}

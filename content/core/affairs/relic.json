@@ -1,0 +1,41 @@
+{
+  "id": "core:affair/relic",
+  "names": {
+    "ko": "옛 유물",
+    "en": "Old Relic"
+  },
+  "description": {
+    "ko": "밭을 갈던 농부가 옛 천추 시대의 유물을 캐냈다.",
+    "en": "A farmer's plough turned up a relic of the old Thousand Autumns."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 4,
+    "developmentAtLeast": 2,
+    "cooldown": 240
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "수도로 보낸다",
+        "en": "Send it to the capital"
+      },
+      "effect": {
+        "prestige": 10,
+        "order": -3
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "그 자리에 사당을 세운다",
+        "en": "Raise a shrine where it lay"
+      },
+      "effect": {
+        "building": "core:building/shrine",
+        "order": 4
+      },
+      "ai": 2
+    }
+  ]
+}

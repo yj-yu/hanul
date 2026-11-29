@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/mountain_rite",
+  "names": {
+    "ko": "산신제",
+    "en": "Rite of the Mountain Spirit"
+  },
+  "description": {
+    "ko": "봉우리마다 제를 올린다.",
+    "en": "Rites on every peak."
+  },
+  "upkeep": 4,
+  "culture": "core:culture/hanmoe",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 8
+    },
+    {
+      "stat": "rest",
+      "value": 2
+    }
+  ]
+}

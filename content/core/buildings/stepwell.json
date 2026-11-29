@@ -1,0 +1,24 @@
+{
+  "id": "core:building/stepwell",
+  "names": {
+    "ko": "계단 우물",
+    "en": "Stepwell"
+  },
+  "description": {
+    "ko": "땅 깊이 내려가는 돌계단 우물. 가뭄에도 물이 있다.",
+    "en": "Stone stairs down to deep water; there is water even in drought."
+  },
+  "cost": 160,
+  "days": 10,
+  "culture": "core:culture/mahadipa",
+  "effects": [
+    {
+      "stat": "food",
+      "value": 30
+    },
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ]
+}

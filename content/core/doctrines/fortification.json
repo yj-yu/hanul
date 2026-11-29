@@ -1,0 +1,21 @@
+{
+  "id": "core:doctrine/fortification",
+  "names": {
+    "ko": "축성술",
+    "en": "Fortification"
+  },
+  "description": {
+    "ko": "산을 끼고 성을 쌓는 법. 산성이 열린다.",
+    "en": "How to fold walls into a mountain; opens fortresses."
+  },
+  "branch": "war",
+  "tier": 1,
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1,
+      "terrain": "mountain"
+    }
+  ]
+}

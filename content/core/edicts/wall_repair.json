@@ -1,0 +1,19 @@
+{
+  "id": "core:edict/wall_repair",
+  "names": {
+    "ko": "성곽 수리령",
+    "en": "Wall Repair"
+  },
+  "description": {
+    "ko": "고을마다 성을 손본다.",
+    "en": "Every town mends its walls."
+  },
+  "upkeep": 4,
+  "doctrine": "core:doctrine/fortification",
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ]
+}

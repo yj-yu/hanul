@@ -1,0 +1,28 @@
+{
+  "id": "core:building/wave_shrine",
+  "names": {
+    "ko": "파도 신궁",
+    "en": "Wave Shrine"
+  },
+  "description": {
+    "ko": "파도 위에 선 붉은 문. 바다와 칼의 신을 모신다.",
+    "en": "A red gate standing on the waves, for the gods of sea and blade."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/amanagi",
+  "doctrine": "core:doctrine/amanagi_revelation",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 4
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

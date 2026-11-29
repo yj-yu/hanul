@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/eldmark_charters",
+  "names": {
+    "ko": "자유 도시 헌장",
+    "en": "Free City Charters"
+  },
+  "description": {
+    "ko": "도시에 헌장을 주고 세금을 받는다.",
+    "en": "Charters for the cities, taxes in return."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/eldmark",
+  "requires": [
+    "core:doctrine/eldmark_oath_orders",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

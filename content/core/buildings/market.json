@@ -1,0 +1,19 @@
+{
+  "id": "core:building/market",
+  "names": {
+    "ko": "장터",
+    "en": "Market"
+  },
+  "description": {
+    "ko": "닷새마다 서는 장. 세금이 모이는 첫 자리.",
+    "en": "A market every fifth day; the first place taxes gather."
+  },
+  "cost": 110,
+  "days": 8,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 20
+    }
+  ]
+}

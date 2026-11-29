@@ -1,0 +1,29 @@
+{
+  "id": "core:doctrine/hanmoe_militia",
+  "names": {
+    "ko": "의병 전통",
+    "en": "Righteous Militia"
+  },
+  "description": {
+    "ko": "나라가 부르지 않아도 마을이 일어선다.",
+    "en": "Villages rise even when the court does not call."
+  },
+  "branch": "war",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/hanmoe",
+  "requires": [
+    "core:doctrine/hanmoe_fortresses",
+    "core:doctrine/conscription"
+  ],
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 25
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:building/pearl_divers",
+  "names": {
+    "ko": "진주 잠녀 마을",
+    "en": "Pearl Divers"
+  },
+  "description": {
+    "ko": "바다에 들어가 진주를 따온다.",
+    "en": "Divers go down for pearls."
+  },
+  "cost": 150,
+  "days": 10,
+  "good": "core:good/pearls",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 25
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

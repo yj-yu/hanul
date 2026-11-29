@@ -1,0 +1,53 @@
+{
+  "id": "core:affair/wandering_scholar",
+  "names": {
+    "ko": "떠도는 학자",
+    "en": "Wandering Scholar"
+  },
+  "description": {
+    "ko": "이름난 학자가 궁 앞에 와서 쓰일 곳을 찾는다.",
+    "en": "A renowned scholar comes to the palace gate looking for a place."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 6,
+    "silverAtLeast": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Send them away"
+      },
+      "effect": {}
+    },
+    {
+      "names": {
+        "ko": "후원한다",
+        "en": "Become their patron"
+      },
+      "effect": {
+        "silver": -80,
+        "learning": 60
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "관직을 준다",
+        "en": "Give them an office"
+      },
+      "effect": {
+        "silver": -40,
+        "modifiers": [
+          {
+            "stat": "learning",
+            "value": 2
+          }
+        ],
+        "days": 48
+      },
+      "ai": 1
+    }
+  ]
+}

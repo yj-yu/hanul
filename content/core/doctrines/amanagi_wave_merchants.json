@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/amanagi_wave_merchants",
+  "names": {
+    "ko": "파도 상인",
+    "en": "Wave Merchants"
+  },
+  "description": {
+    "ko": "섬과 섬 사이의 배가 은을 실어 나른다.",
+    "en": "Boats between the islands carry silver."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/amanagi",
+  "requires": [
+    "core:doctrine/amanagi_blade",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15,
+      "terrain": "coast"
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}
