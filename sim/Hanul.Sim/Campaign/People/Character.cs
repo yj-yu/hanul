@@ -268,6 +268,11 @@ public sealed class Character
     /// <summary>Tick the rider arrives, or -1 when not on the way anywhere.</summary>
     public int ArriveTick { get; set; } = -1;
 
+    /// <summary>People this one has sworn kinship with (의형제), in ascending id order; the bond outlives the road and the grave.</summary>
+    public List<int> Sworn { get; } = new();
+
+    public bool IsSwornTo(int other) => Sworn.Contains(other);
+
     /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
     public int Stress { get; set; }
 

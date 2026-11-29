@@ -233,3 +233,12 @@ public sealed record TravelCommand : SimCommand
 {
     public required int Region { get; init; }
 }
+
+/// <summary>
+/// A hero swears kinship (의형제) with one of their companions (player id the hero's): sworn kin draw no wage, never walk
+/// out over a grudge and lend the hero their blade on top of their role.
+/// </summary>
+public sealed record SwearKinshipCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}

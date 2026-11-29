@@ -2010,6 +2010,12 @@ public sealed partial class CampaignWorld
                 hasher.Add(person.Relations[r].Value);
             }
 
+            hasher.Add(person.Sworn.Count);
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                hasher.Add(person.Sworn[s]);
+            }
+
             hasher.Add(person.Deeds.Count);
             for (int d = 0; d < person.Deeds.Count; d++)
             {
@@ -2077,6 +2083,12 @@ public sealed partial class CampaignWorld
             {
                 writer.WriteInt32(person.Relations[r].Other);
                 writer.WriteInt32(person.Relations[r].Value);
+            }
+
+            writer.WriteInt32(person.Sworn.Count);
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                writer.WriteInt32(person.Sworn[s]);
             }
 
             writer.WriteInt32(person.Deeds.Count);
@@ -2153,6 +2165,12 @@ public sealed partial class CampaignWorld
             for (int r = 0; r < relations; r++)
             {
                 person.Relations.Add(new Relation(reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            int sworn = reader.ReadInt32();
+            for (int s = 0; s < sworn; s++)
+            {
+                person.Sworn.Add(reader.ReadInt32());
             }
 
             int deeds = reader.ReadInt32();
