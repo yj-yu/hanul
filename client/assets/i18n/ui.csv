@@ -118,7 +118,6 @@ R 폭로,R expose
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 "T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","T town (work at the tavern, market, smithy and back alleys, dealing with people, gambling, business, skills; answer encounters with 1-6) · B recruit (10, Shift 30) · K take/drop a contract · J enter service (chiefs pay a pardon) · L leave service · Shift+O go to the hills as an outlaw chief · right-click march/pursue (band), alone: travel to a neighbouring town · H halt · R raid · C court/people (E take companion, X dismiss, S swear kinship, W propose, Shift+W 100 silver gift, 1-4 answer road events, Tab the local task board: courier, escort, introduce) · Space pause · 1/2/3 speed · F5 quick save · F9 quick load · Esc menu\n\n"
 T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말,T:Town|B:Recruit|K:Contract|J:Serve|L:Leave|Shift+O:Outlaw|Right-click:March·Travel|H:Halt|R:Raid|C:People·Tasks|Space:Pause|F1:Help
-WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토,WASD:Move|Left-click:Attack|Right-click:Block|Shift:Charge|Q:Rally|E/R:Culture skills|T:Duel
 [col] 개발,Dev
 [col] 건물,Bldg
 [col] 단,T
@@ -387,7 +386,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}: {1} 쪽을 택했다,{0}: chose {1}
 {0}: {1}을(를) 꾸미기 시작한다,{0}: starts plotting {1}
 "{0}: 고을 {1} · 번영 {2} · 평균 질서 {3} · 교리 {4} · 칙령 {5} · {6} · 하루 수입 {7}, 유지 {8}, 녹봉 {9}","{0}: towns {1} · prosperity {2} · average order {3} · doctrines {4} · edicts {5} · {6} · daily income {7}, upkeep {8}, wages {9}"
+{0}: 새 키를 누르세요…,{0}: press a new key…
 {0}: 위업 {1}이 든다 (지금 {2}),{0}: costs {1} renown (have {2})
+{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토,{0}:Move|Left-click:Attack|Right-click:Block|{1}:Charge|{2}:Rally|{3}/{4}:Culture skills|{5}:Duel
 {0}[{1} 의뢰],{0} [{1} contract]
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
@@ -542,6 +543,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 계승권,succession
 계승법 {0},Succession: {0}
 고관,High official
+"고르고 Enter, 새 키를 누른다 · Esc 취소","Pick, Enter, then press the new key · Esc cancels"
 고를 용병단이 없다,No band to choose
 고마운 분들,Thanks
 고용 가능,For hire
@@ -557,6 +559,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 곳간{0}%,food{0}%
 공{0:+0;-0}%,Atk{0:+0;-0}%
 공격,Attack
+공격 (좌클릭도),Attack (left click too)
 공금 횡령,embezzlement
 공략,Conquest
 공사,Work
@@ -606,6 +609,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 사람,that person
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
+그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
@@ -613,6 +617,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 글꼴,Fonts
 급료가 끊겼다,wages stopped
 급료가 밀림,unpaid
+기본 키로 돌렸다,Keys reset to the defaults
+기본값으로,Reset to defaults
 기습!,Ambush!
 기한,Due
 기한 안에 해내지 못했다,missed the deadline on
@@ -720,6 +726,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 돌격의 충격을 받지 않고 언덕에서 더 세게 친다,Takes no charge shock and hits harder on hills
 돌발,Stone-footed
 돌아가기,Back
+돌진,Charge
 동맹,Alliance
 동맹 파기,Break alliance
 동맹: ,Allies: 
@@ -783,6 +790,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무품,Unranked
 문서 위조,forgery
 문화,Culture
+문화 기술 1,Culture skill 1
+문화 기술 2,Culture skill 2
 물건,an item
 물건: {0},item: {0}
 물리쳤다,rejected
@@ -987,6 +996,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
 쓸 수 없는 약점이다,That hook cannot be used
 아는 이 {0}명,{0} know
+아래로,Down
 아무 데서나 (가장 이름난 떠돌이),Anywhere (the most renowned drifter)
 아무 일 없음,nothing happened
 아이,Child
@@ -1043,6 +1053,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영웅이 없다,There is no hero
 영지,Realm
 오간 제안,Offers
+오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
 온 나라 질서,realm-wide order
@@ -1052,6 +1063,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 왕가,Royal house
 왕권 견제,curb the crown
 외교,Diplomacy
+왼쪽으로,Left
 요구 중 Y/N,demanding Y/N
 요구를 물리쳤다 · 칼이 뽑힌다,Demand rejected · swords are drawn
 요구를 받아들였다,Demand accepted
@@ -1065,6 +1077,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 우리 편,Your side
 우울,melancholy
 우호,Friendly
+위로,Up
 유랑,Drifter
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
@@ -1114,6 +1127,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 사건의 답은 1~{0},This event takes answers 1-{0}
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이동,Move
+이동 · {0},Move · {0}
 이들 손에 쓰러진 병사는 아군 사기를 두 배로 꺾는다,Each soldier they fell shakes the enemy twice as hard
 이름,Name
 이름난 가문,Notable house
@@ -1143,6 +1157,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일 남음)\n, days left)\n
 일 전에 내걸림, days ago
 "일 전의 일 · 폭로하면 명성을 잃고, 살인은 피해자 가문이 원수가 된다"," days ago · exposing it costs them fame, and a murder makes the victim's house a foe"
+일기토,Duel
 일기토 승리!,Duel won!
 일기토!,Duel!
 일이 끝났다.,Done.
@@ -1208,6 +1223,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정해지지 않음,not chosen
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
 조우!,Clash!
+조작 키,Controls
+조작 키 · 전장의 장수,Controls · your general in battle
 조작법,Controls
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind

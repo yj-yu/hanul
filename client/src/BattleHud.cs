@@ -314,12 +314,12 @@ public partial class BattleTopHud : Control
     private void PresentSlots(General general)
     {
         int shown = 0;
-        Fill(shown++, "Q", Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks);
+        Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
-            Fill(shown++, k == 0 ? "E" : "R", ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total);
+            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total);
         }
 
         for (int i = shown; i < _slots.Count; i++)

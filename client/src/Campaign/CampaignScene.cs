@@ -330,6 +330,10 @@ public partial class CampaignScene : Node2D
             {
                 _menu.OpenOptions();
             }
+            else if (menuPage == "keys")
+            {
+                _menu.OpenKeys();
+            }
             else
             {
                 _menu.Open(toLoad: menuPage == "load", toSave: menuPage == "save");
