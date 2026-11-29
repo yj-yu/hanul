@@ -777,6 +777,24 @@ public enum CampaignEventKind
 
     /// <summary>A work in the region's town was finished: Value is the workshop or district index, Amount 0 a district, 1 a new workshop, 2 a level.</summary>
     CityWorkDone,
+
+    /// <summary>The year's harvest in the region's town came in at Value percent of a fair one (told when lean or rich).</summary>
+    CityHarvest,
+
+    /// <summary>The region's town became famed for specialty Value (an index into the specialty list).</summary>
+    CitySpecialtyFamed,
+
+    /// <summary>Merchant house Value was founded in the region's town.</summary>
+    MerchantHouseFounded,
+
+    /// <summary>Merchant house Value of the region's town went under.</summary>
+    MerchantHouseFailed,
+
+    /// <summary>Merchant house Value of the region's town let Amount units of grain it held back onto the market.</summary>
+    HoardReleased,
+
+    /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
+    HoardSeized,
 }
 
 /// <summary>Why a band's contract ended.</summary>

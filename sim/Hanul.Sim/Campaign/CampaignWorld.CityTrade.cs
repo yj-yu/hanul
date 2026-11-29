@@ -170,6 +170,7 @@ public sealed partial class CampaignWorld
     private void TradeDaily(bool[] attended)
     {
         CityRules rules = _cityRules!;
+        int[] carts = HouseCartsByRegion();
         for (int i = 0; i < _routes.Count; i++)
         {
             TradeRoute route = _routes[i];
@@ -190,15 +191,19 @@ public sealed partial class CampaignWorld
 
             City a = _cities[route.A]!;
             City b = _cities[route.B]!;
-            long capacity = (long)RouteCapacity(route) * 1000 * dt;
+            // The houses of both ends add their trains to what the town's own merchants carry.
+            int houseCarts = carts[route.A] + carts[route.B];
+            long capacity = ((long)RouteCapacity(route) + (long)houseCarts * CartLoad) * 1000 * dt;
+            long full = capacity;
             int cost = route.Cost;
             _tradeOffers.Clear();
             for (int c = 0; c < _commodityDefs.Length; c++)
             {
+                // A famed make fetches its premium abroad.
                 int pa = rules.PriceOf(a, c);
                 int pb = rules.PriceOf(b, c);
-                long forward = (long)pb * (1000 - cost) - (long)pa * 1050;
-                long back = (long)pa * (1000 - cost) - (long)pb * 1050;
+                long forward = (long)pb * (100 + a.Premium[c]) / 100 * (1000 - cost) - (long)pa * 1050;
+                long back = (long)pa * (100 + b.Premium[c]) / 100 * (1000 - cost) - (long)pb * 1050;
                 if (forward > 0)
                 {
                     _tradeOffers.Add((c, true, forward * 1000 / pa));
@@ -211,6 +216,7 @@ public sealed partial class CampaignWorld
 
             _tradeOffers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
             long value = 0;
+            long profit = 0;
             for (int o = 0; o < _tradeOffers.Count && capacity > 0; o++)
             {
                 (int c, bool forward, _) = _tradeOffers[o];
@@ -229,7 +235,17 @@ public sealed partial class CampaignWorld
                 from.Carried[c] -= amount;
                 to.Carried[c] += amount;
                 capacity -= amount;
-                value += amount * rules.PriceOf(from, c) / 1000;
+                long bought = amount * rules.PriceOf(from, c) / 1000;
+                long sold = amount * rules.PriceOf(to, c) / 1000 * (100 + from.Premium[c]) / 100 * (1000 - cost) / 1000;
+                value += bought;
+                profit += Math.Max(0, sold - bought);
+            }
+
+            if (houseCarts > 0 && profit > 0)
+            {
+                // The houses take the profit of the share of the load their carts carried.
+                long share = profit * Math.Min(full, (long)houseCarts * CartLoad * 1000 * dt) / Math.Max(1, full);
+                ShareProfit(route.A, route.B, houseCarts, share);
             }
 
             a.TradeValue += value;

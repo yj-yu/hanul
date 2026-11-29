@@ -1,0 +1,20 @@
+{
+  "id": "core:specialty/river_rice",
+  "names": {
+    "ko": "강변 햅쌀",
+    "en": "Riverbank rice"
+  },
+  "description": {
+    "ko": "큰 강이 실어 온 흙에서 자란 쌀.",
+    "en": "Rice grown in the silt the great river brings."
+  },
+  "commodity": "core:commodity/rice",
+  "workshop": "core:workshop/paddy",
+  "levels": 8,
+  "output": 15,
+  "premium": 25,
+  "terrain": [
+    "river",
+    "plain"
+  ]
+}

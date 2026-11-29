@@ -82,7 +82,8 @@
             "order",
             "promotion",
             "corruption",
-            "build"
+            "build",
+            "speculation"
           ]
         },
         "value": {

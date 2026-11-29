@@ -12,6 +12,49 @@ internal static class CityStewardship
     /// <summary>Silver the clerks keep back in the coffer.</summary>
     public const int Reserve = 10;
 
+    /// <summary>In a lean year with grain dear, the clerks put in force the policy that curbs hoarding most, if any is open to them.</summary>
+    private static void Famine(CampaignWorld world, CityRules rules, City city)
+    {
+        if (city.Harvest >= 90)
+        {
+            return;
+        }
+
+        bool dear = false;
+        foreach (int c in rules.KindMembers[(int)CommodityKind.Staple])
+        {
+            dear |= city.Price[c] >= 180 && city.Desired[c] > 0;
+        }
+
+        if (!dear)
+        {
+            return;
+        }
+
+        IReadOnlyList<PolicyDef> policies = world.PolicyList;
+        int best = -1;
+        int curb = 0;
+        for (int p = 0; p < policies.Count; p++)
+        {
+            int value = 0;
+            foreach (CityModifier m in policies[p].Effects)
+            {
+                value += m.Stat == CityStat.Speculation ? m.Value : 0;
+            }
+
+            if (value < curb && world.PolicyObstacle(city, p) is null)
+            {
+                best = p;
+                curb = value;
+            }
+        }
+
+        if (best >= 0 && !city.Policies[best])
+        {
+            world.Enact(city, best);
+        }
+    }
+
     public static void Run(CampaignWorld world, CityRules rules, City city, CityStats stats, long[] workforce, long[] wanted)
     {
         IReadOnlyList<OfficeDef> offices = world.OfficeList;
@@ -23,6 +66,7 @@ internal static class CityStewardship
             }
         }
 
+        Famine(world, rules, city);
         if (city.Projects.Count > 0 || city.Coffer < Reserve * 200L)
         {
             return;

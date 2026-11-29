@@ -12,6 +12,10 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, GuildDef> _guilds = new();
     private readonly SortedDictionary<ContentId, TaxDef> _taxes = new();
     private readonly SortedDictionary<ContentId, CityTierDef> _tiers = new();
+    private readonly SortedDictionary<ContentId, SpecialtyDef> _specialties = new();
+
+    /// <summary>Famous makes in ascending id order; towns number their marks in this order.</summary>
+    public IEnumerable<SpecialtyDef> Specialties => _specialties.Values;
 
     /// <summary>Commodities in ascending id order; towns number their markets in this order.</summary>
     public IEnumerable<CommodityDef> Commodities => _commodities.Values;
@@ -64,6 +68,9 @@ public sealed partial class ContentDatabase
             case "tiers":
                 Add(_tiers, Parse<CityTierDef>(file), d => d.Id, "tier");
                 break;
+            case "specialties":
+                Add(_specialties, Parse<SpecialtyDef>(file), d => d.Id, "specialty");
+                break;
             default:
                 break;
         }
@@ -80,6 +87,27 @@ public sealed partial class ContentDatabase
 
     private void ValidateCity()
     {
+        foreach (SpecialtyDef s in _specialties.Values)
+        {
+            if (!_commodities.ContainsKey(s.Commodity) || !_workshops.TryGetValue(s.Workshop, out WorkshopDef? w) || s.Levels <= 0 || s.Output < 0 || s.Premium < 0)
+            {
+                throw new ContentException(s.Id.Value, "a specialty names a known commodity and workshop, levels from 1 and no negative bonus.");
+            }
+
+            if (!w.Outputs.Any(o => o.Commodity == s.Commodity))
+            {
+                throw new ContentException(s.Id.Value, $"workshop {s.Workshop} does not make {s.Commodity}.");
+            }
+
+            foreach (ContentId g in s.Goods)
+            {
+                if (!_goods.ContainsKey(g))
+                {
+                    throw new ContentException(s.Id.Value, $"unknown good {g}.");
+                }
+            }
+        }
+
         foreach (CommodityDef c in _commodities.Values)
         {
             if (c.Price <= 0 || c.Tier < 1 || c.Spoil is < 0 or > 1000)

@@ -1,0 +1,19 @@
+{
+  "id": "core:specialty/cloud_silk",
+  "names": {
+    "ko": "구름비단",
+    "en": "Cloud silk"
+  },
+  "description": {
+    "ko": "구름처럼 가볍다는 비단.",
+    "en": "Silk said to be light as cloud."
+  },
+  "commodity": "core:commodity/silk",
+  "workshop": "core:workshop/silk_loom",
+  "levels": 2,
+  "output": 25,
+  "premium": 80,
+  "goods": [
+    "core:good/silk"
+  ]
+}

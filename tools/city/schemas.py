@@ -6,7 +6,7 @@ import sys
 
 root = sys.argv[1] if len(sys.argv) > 1 else "content"
 KINDS = ["staple", "food", "drink", "cloth", "raw", "material", "tool", "luxury", "learning", "faith", "remedy", "arms"]
-STATS = ["output", "approval", "growth", "housing", "trade", "storage", "spoil", "tax", "upkeep", "order", "promotion", "corruption", "build"]
+STATS = ["output", "approval", "growth", "housing", "trade", "storage", "spoil", "tax", "upkeep", "order", "promotion", "corruption", "build", "speculation"]
 TERRAIN = ["plain", "river", "coast", "forest", "hills", "mountain", "steppe", "desert", "jungle"]
 
 
@@ -75,6 +75,10 @@ S = {
                                                                                             "properties": {"rate": NAT, "approval": INT}}}}),
     "tier": schema("Hanul town tier", "A town tier; tiers past the last listed go on by rule.", "tier",
                    ["rank", "population", "districts"], {"rank": NAT, "population": NAT, "districts": {"type": "integer", "minimum": 1}}),
+    "specialty": schema("Hanul town specialty", "A famous make (명품): a town whose workshop reaches the levels, on the right land, makes more of the commodity and sells it dear abroad.", "specialty",
+                        ["commodity", "workshop", "levels"], {"commodity": ref("commodity"), "workshop": ref("workshop"), "levels": {"type": "integer", "minimum": 1},
+                                                              "terrain": {"$ref": "#/$defs/terrain"}, "goods": {"type": "array", "items": ref("good")},
+                                                              "output": NAT, "premium": NAT})
 }
 for name, sch in S.items():
     with open(os.path.join(root, "schema", f"{name}.schema.json"), "w", encoding="utf-8") as f:

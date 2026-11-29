@@ -141,6 +141,9 @@ public enum CityStat
 
     /// <summary>Percent cut from the cost and time of works.</summary>
     Build,
+
+    /// <summary>Percent added to how much grain the merchant houses buy up and hold back in a lean year; -100 forbids it.</summary>
+    Speculation,
 }
 
 /// <summary>One number a district, workshop, office, policy or guild adds to a town, optionally only for one class or commodity kind.</summary>
@@ -393,4 +396,36 @@ public sealed record CityTierDef
     public required int Population { get; init; }
 
     public required int Districts { get; init; }
+}
+
+/// <summary>
+/// A famous make (명품), loaded from <c>content/&lt;pack&gt;/specialties/</c>: a town whose workshop stands at the levels,
+/// on the listed land or with one of the listed goods, makes more of the commodity and sells it dear in other towns.
+/// </summary>
+public sealed record SpecialtyDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    public required ContentId Commodity { get; init; }
+
+    public required ContentId Workshop { get; init; }
+
+    /// <summary>Levels of the workshop the town must hold in all.</summary>
+    public required int Levels { get; init; }
+
+    /// <summary>The land it needs, any of them; none means any land.</summary>
+    public IReadOnlyList<Terrain> Terrain { get; init; } = Array.Empty<Terrain>();
+
+    /// <summary>Region goods it needs, any of them; none means none needed.</summary>
+    public IReadOnlyList<ContentId> Goods { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Percent added to what the town makes of the commodity.</summary>
+    public int Output { get; init; }
+
+    /// <summary>Percent over the market price it fetches in other towns.</summary>
+    public int Premium { get; init; }
 }

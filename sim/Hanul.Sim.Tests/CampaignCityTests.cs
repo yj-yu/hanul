@@ -284,4 +284,154 @@ public sealed class CampaignCityTests
         Assert.True(carried > 0);
         Assert.True(trade > 0);
     }
+
+    private static int[] Staples(CampaignWorld world) =>
+        Enumerable.Range(0, world.CommodityList.Count).Where(c => world.CommodityList[c].Kind == CommodityKind.Staple).ToArray();
+
+    private static void SetHarvest(CampaignWorld world, int harvest)
+    {
+        foreach (City city in world.Cities)
+        {
+            city.Harvest = harvest;
+            city.HarvestYear = world.Day / world.DaysPerYear;
+        }
+    }
+
+    [Fact]
+    public void EachTownDrawsItsHarvestOnceAYear()
+    {
+        Simulation<CampaignWorld> simulation = Border(11);
+        Days(simulation, 9);
+        var harvests = new List<int>();
+        foreach (City city in simulation.World.Cities)
+        {
+            Assert.Equal(0, city.HarvestYear);
+            Assert.InRange(city.Harvest, 40, 124);
+            harvests.Add(city.Harvest);
+        }
+
+        Assert.True(harvests.Distinct().Count() > 3, "harvests should differ from town to town");
+        Days(simulation, 9);
+        Assert.Equal(harvests, simulation.World.Cities.Select(c => c.Harvest).ToList());
+    }
+
+    [Fact]
+    public void ALeanYearMakesGrainDear()
+    {
+        Simulation<CampaignWorld> lean = Border(4);
+        Simulation<CampaignWorld> rich = Border(4);
+        SetHarvest(lean.World, 45);
+        SetHarvest(rich.World, 120);
+        Days(lean, 24);
+        Days(rich, 24);
+        int[] staples = Staples(lean.World);
+        long Mean(CampaignWorld w) => w.Cities.Sum(c => staples.Sum(s => (long)c.Price[s])) / Math.Max(1, w.Cities.Count());
+        _output.WriteLine($"staple price index lean {Mean(lean.World)} rich {Mean(rich.World)}");
+        Assert.True(Mean(lean.World) > Mean(rich.World) + 10);
+    }
+
+    [Fact]
+    public void HousesHoardGrainInALeanYearAndABanMakesThemSell()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        MerchantHouse house = world.FoundHouse(city);
+        house.Capital = 2_000_000;
+        SetHarvest(world, 60);
+        int[] staples = Staples(world);
+        foreach (int s in staples)
+        {
+            city.Price[s] = 140;
+        }
+
+        Days(simulation, 6);
+        _output.WriteLine($"hoard {house.Hoarded / 1000} capital {house.Capital / 100} speculation {world.SpeculationOf(city)}");
+        Assert.True(house.Hoarded > 0, "a house should buy up grain in a lean year");
+
+        simulation.Submit(Cmd(world, 0, new CityPolicyCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Policy = ContentId.Parse("core:policy/forbid_hoarding"), On = true }));
+        Days(simulation, 2);
+        Assert.Equal(0, world.SpeculationOf(city));
+        Assert.Equal(0, house.Hoarded);
+    }
+
+    [Fact]
+    public void AGovernorMaySeizeAHoardAndLevyAHouseOnceASeason()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        Days(simulation, 1);
+        MerchantHouse house = world.FoundHouse(city);
+        house.Capital = 100_000;
+        int grain = Staples(world)[0];
+        house.Hoard[grain] = 50_000;
+        long stock = city.Stock[grain];
+        simulation.Submit(Cmd(world, 1, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Seize }));
+        simulation.Step();
+        Assert.Equal(50_000, house.Hoard[grain]);
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Seize }));
+        simulation.Step();
+        Assert.Equal(0, house.Hoarded);
+        Assert.True(city.Stock[grain] >= stock + 50_000 - 5_000);
+
+        long capital = house.Capital;
+        long coffer = city.Coffer;
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));
+        simulation.Step();
+        Assert.Equal(capital - capital / 5, house.Capital);
+        Assert.Equal(coffer + capital / 5, city.Coffer);
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));
+        simulation.Step();
+        Assert.Equal(capital - capital / 5, house.Capital);
+    }
+
+    [Fact]
+    public void HousesRunCartsOnTheRoadsAndEarn()
+    {
+        Simulation<CampaignWorld> simulation = Border(6);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        foreach (int r in world.TradeRoutes.Select(t => t.A).Distinct().Take(6).ToList())
+        {
+            world.FoundHouse(world.CityAt(r)!);
+        }
+
+        Days(simulation, 30);
+        _output.WriteLine($"{world.MerchantHouses.Count} houses on {world.TradeRoutes.Count} roads");
+        foreach (MerchantHouse house in world.MerchantHouses)
+        {
+            _output.WriteLine($"{house.Family} at {world.RegionData(house.Home).Id} capital {house.Capital / 100} carts {house.Carts} earned {house.Earned / 100}");
+        }
+
+        Assert.Contains(world.MerchantHouses, h => h.Earned > 0);
+    }
+
+    [Fact]
+    public void HousesAndHarvestsSaveAndLoadExactly()
+    {
+        Simulation<CampaignWorld> first = Border(5);
+        Days(first, 3);
+        City city = first.World.CityAt(first.World.CapitalOf(0))!;
+        MerchantHouse house = first.World.FoundHouse(city);
+        house.Hoard[Staples(first.World)[0]] = 12_345;
+        house.HoardCost = 678;
+        house.LastLevyDay = 2;
+        Days(first, 2);
+        var writer = new SimWriter();
+        first.World.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(first.World), Hash(copy));
+        MerchantHouse loaded = copy.MerchantHouseById(house.Id)!;
+        Assert.Equal(house.Family, loaded.Family);
+        Assert.Equal(house.Hoarded, loaded.Hoarded);
+        Assert.Equal(city.Harvest, copy.CityAt(city.Region)!.Harvest);
+        var second = new Simulation<CampaignWorld>(copy);
+        Days(first, 5);
+        Days(second, 5);
+        Assert.Equal(Hash(first.World), Hash(second.World));
+    }
 }

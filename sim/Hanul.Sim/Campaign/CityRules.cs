@@ -127,6 +127,15 @@ internal sealed class CityRules
             WorkshopEffects[w] = Resolve(def.Effects);
         }
 
+        IReadOnlyList<SpecialtyDef> specialties = world.SpecialtyList;
+        SpecialtyCommodity = new int[specialties.Count];
+        SpecialtyWorkshop = new int[specialties.Count];
+        for (int i = 0; i < specialties.Count; i++)
+        {
+            SpecialtyCommodity[i] = world.CommodityIndexOf(specialties[i].Commodity);
+            SpecialtyWorkshop[i] = world.WorkshopIndexOf(specialties[i].Workshop);
+        }
+
         // Grain first, then the rest in id order, so a new town is fed before it is furnished.
         SeedOrder = Enumerable.Range(0, workshops.Count)
             .Where(w => workshops[w].Seed)
@@ -185,6 +194,10 @@ internal sealed class CityRules
     public int[] WorkshopDistrict { get; }
 
     public int[] WorkshopClass { get; }
+
+    public int[] SpecialtyCommodity { get; }
+
+    public int[] SpecialtyWorkshop { get; }
 
     public (int Commodity, int Amount)[][] Inputs { get; }
 
@@ -392,6 +405,61 @@ internal sealed class CityRules
         return Math.Max(staple ? 0 : 1, Math.Min(byWorkers, byWant));
     }
 
+    /// <summary>
+    /// A new year's harvest for the town, from its own stream: mostly fair to good, now and then lean, and one year in
+    /// twelve or so a blight. Lean and rich years are told.
+    /// </summary>
+    private static void DrawHarvest(City city, CampaignWorld.CityDay day)
+    {
+        int year = day.Day / Math.Max(1, day.DaysPerYear);
+        if (city.HarvestYear == year)
+        {
+            return;
+        }
+
+        bool first = city.HarvestYear < 0;
+        city.HarvestYear = year;
+        int roll = city.Random.NextInt(100);
+        city.Harvest = roll < 8 ? 40 + city.Random.NextInt(25) : roll < 25 ? 70 + city.Random.NextInt(20) : 90 + city.Random.NextInt(35);
+        if (!first && (city.Harvest < 80 || city.Harvest >= 118))
+        {
+            city.News.Add(new CampaignEvent(day.Tick, CampaignEventKind.CityHarvest, city.Region, -1, -1, day.Owner, Value: city.Harvest));
+        }
+    }
+
+    /// <summary>
+    /// Which famous makes the town holds now (the workshop at its levels, on the right land, with the right goods),
+    /// what each adds to the town's own output (returned per commodity) and the premium its make fetches abroad.
+    /// </summary>
+    private int[] Fame(City city, CampaignWorld.CityDay day, bool announce)
+    {
+        int[] output = new int[_c];
+        Array.Clear(city.Premium);
+        IReadOnlyList<SpecialtyDef> specialties = _world.SpecialtyList;
+        Region region = _world.RegionData(city.Region);
+        for (int s = 0; s < specialties.Count; s++)
+        {
+            SpecialtyDef def = specialties[s];
+            bool held = city.LevelsOf(SpecialtyWorkshop[s]) >= def.Levels
+                && (def.Terrain.Count == 0 || def.Terrain.Contains(region.Terrain))
+                && (def.Goods.Count == 0 || def.Goods.Any(g => region.Goods.Contains(g)));
+            if (held && !city.Famed[s] && announce)
+            {
+                city.News.Add(new CampaignEvent(day.Tick, CampaignEventKind.CitySpecialtyFamed, city.Region, -1, -1, day.Owner, Value: s));
+            }
+
+            city.Famed[s] = held;
+            if (held)
+            {
+                int c = SpecialtyCommodity[s];
+                output[c] += def.Output;
+                city.Premium[c] = Math.Max(city.Premium[c], def.Premium);
+            }
+        }
+
+        return output;
+    }
+
     public List<CampaignEvent> TakeEvents(City city)
     {
         var news = new List<CampaignEvent>(city.News);
@@ -447,8 +515,12 @@ internal sealed class CityRules
             }
 
             city.TradeCapacity = TradeCapacity(city, stats);
+            Fame(city, day, announce: false);
             return;
         }
+
+        DrawHarvest(city, day);
+        int[] famed = Fame(city, day, announce: true);
 
         // Making: workshops that need nothing first, then those that work up what the others made.
         long[] made = new long[_c];
@@ -495,7 +567,13 @@ internal sealed class CityRules
                 for (int o = 0; o < outputs.Length; o++)
                 {
                     int c = outputs[o].Commodity;
-                    int bonus = Math.Max(-90, stats.Get(CityStat.Output, cls, Kind[c]) + governance / 10);
+                    int bonus = stats.Get(CityStat.Output, cls, Kind[c]) + governance / 10 + famed[c];
+                    if (Kind[c] == (int)CommodityKind.Staple)
+                    {
+                        bonus += city.Harvest - 100;
+                    }
+
+                    bonus = Math.Max(-90, bonus);
                     long units = (long)outputs[o].Amount * 1000 * w.Level * dt * run / 1000 * (100 + bonus) / 100;
                     stock[c] += units;
                     made[c] += units;

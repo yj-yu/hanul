@@ -251,4 +251,8 @@ public static class NameExtensions
 
     public static string Shown(this Hanul.Sim.Campaign.People.House house) =>
         Loc.IsEnglish ? NameRoman.Romanize(house.Name, house.Culture.ToString()) : house.Name;
+
+    /// <summary>The family a merchant house trades under, in the player's script.</summary>
+    public static string Shown(this Hanul.Sim.Campaign.MerchantHouse house) =>
+        Loc.IsEnglish ? NameRoman.Romanize(house.Family, house.Culture.ToString()) : house.Family;
 }

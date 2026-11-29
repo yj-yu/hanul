@@ -34,7 +34,7 @@ public partial class CityPanel : Panel
     // Row ids on the policy page: policies first, then taxes.
     private const int RowTax = 1;
 
-    private static string[] PageNames => new[] { Loc.T("개요"), Loc.T("장터"), Loc.T("짓기"), Loc.T("관아"), Loc.T("시책"), Loc.T("조합") };
+    private static string[] PageNames => new[] { Loc.T("개요"), Loc.T("장터"), Loc.T("짓기"), Loc.T("관아"), Loc.T("시책"), Loc.T("조합"), Loc.T("상단") };
 
     private static (string Title, int X)[][] Columns => new[]
     {
@@ -44,6 +44,7 @@ public partial class CityPanel : Panel
         new[] { (Loc.T("관직"), 10), (Loc.T("맡은 이"), 100), (Loc.T("재주"), 210), (Loc.T("녹봉"), 248), (Loc.T("효과"), 284), (Loc.T("상태"), 500) },
         new[] { (Loc.T("시책"), 10), (Loc.T("갈래"), 110), (Loc.T("유지"), 166), (Loc.T("효과"), 200), (Loc.T("상태"), 500) },
         new[] { (Loc.T("조합"), 10), (Loc.T("계층"), 110), (Loc.T("세력"), 170), (Loc.T("효과"), 214), (Loc.T("상태"), 500) },
+        new[] { (Loc.T("상단"), 10), (Loc.T("밑천"), 110), (Loc.T("수레"), 176), (Loc.T("어제 벌이"), 216), (Loc.T("모은 벌이"), 280), (Loc.T("쌓은 곡식"), 350), (Loc.T("상태"), 430) },
     };
 
     private enum Page
@@ -54,6 +55,7 @@ public partial class CityPanel : Panel
         Offices,
         Policies,
         Guilds,
+        Houses,
     }
 
     private CampaignRun? _run;
@@ -97,7 +99,7 @@ public partial class CityPanel : Panel
         _highlight.Visible = false;
         AddChild(_highlight);
 
-        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(372, 14), UiPalette.GoldHi);
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(PanelWidth - 40 - PageNames.Length * 34, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
         _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -272,7 +274,7 @@ public partial class CityPanel : Panel
             return key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3);
         }
 
-        bool acts = key.Keycode is Key.Enter or Key.KpEnter or Key.X or Key.P or Key.R or Key.S or Key.F or Key.K or Key.Left or Key.Right;
+        bool acts = key.Keycode is Key.Enter or Key.KpEnter or Key.X or Key.P or Key.R or Key.S or Key.F or Key.K or Key.L or Key.Left or Key.Right;
         if (acts && !world.MayGovern(_run.PlayerId, _region))
         {
             Notice(Loc.T("이 고을을 다스릴 권한이 없다 (보기만 할 수 있다)"));
@@ -308,6 +310,7 @@ public partial class CityPanel : Panel
             Page.Offices => OfficesKey(key, world, city),
             Page.Policies => PoliciesKey(key, world, city),
             Page.Guilds => GuildsKey(key, world, city),
+            Page.Houses => HousesKey(key, world),
             _ => key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3),
         };
     }
@@ -543,6 +546,43 @@ public partial class CityPanel : Panel
         return true;
     }
 
+    private bool HousesKey(InputEventKey key, CampaignWorld world)
+    {
+        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house)
+        {
+            return false;
+        }
+
+        string name = HouseName(house);
+        if (key.Keycode == Key.K)
+        {
+            if (house.Hoarded <= 0)
+            {
+                Notice(Loc.F("{0}에는 쌓아 둔 곡식이 없다", name));
+                return true;
+            }
+
+            _run!.CityHouse(_region, id, HouseAction.Seize);
+            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.Units(house.Hoarded)));
+            GameAudio.Play("bookFlip1", -8f, 100);
+            return true;
+        }
+
+        int wait = house.LastLevyDay + CampaignWorld.LevyDays - world.Day;
+        if (wait > 0)
+        {
+            Notice(Loc.F("{0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시)", name, wait));
+            return true;
+        }
+
+        _run!.CityHouse(_region, id, HouseAction.Levy);
+        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, CityText.Silver(house.Capital / 5)));
+        GameAudio.Play("handleCoins", -6f, 100);
+        return true;
+    }
+
+    private static string HouseName(MerchantHouse house) => Loc.F("{0}씨 상단", house.Shown());
+
     // ---------------------------------------------------------------- rows
 
     /// <summary>Rebuilds the page from the world; cheap enough to run every frame while open.</summary>
@@ -590,6 +630,10 @@ public partial class CityPanel : Panel
             case Page.Policies:
                 CollectPolicies(world, city);
                 break;
+            case Page.Houses:
+                CollectHouses(world, city);
+                head += Loc.F(" · 상단 {0}/{1}", _rows.Count, CampaignWorld.HousesPerTown);
+                break;
             default:
                 CollectGuilds(world, city);
                 break;
@@ -616,6 +660,7 @@ public partial class CityPanel : Panel
             Page.Build => Loc.T("Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
             Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
             Page.Policies => Loc.T("Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만") + common,
+            Page.Houses => Loc.T("K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다") + common,
             _ => Loc.T("Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다") + common,
         };
         Lay();
@@ -658,7 +703,7 @@ public partial class CityPanel : Panel
             int index = city.Price[c];
             Color tint = index >= 160 ? UiPalette.Vermilion : index <= 60 ? UiPalette.Sky : UiPalette.Cream;
             long moved = city.Moved[c];
-            Row(c, tint, def.Names.Local(), CityText.KindName(def.Kind), CityText.Units(city.Stock[c]), CityText.Units(city.Desired[c]), world.PriceOf(city, c).ToString(),
+            Row(c, tint, (city.Premium[c] > 0 ? "★ " : string.Empty) + def.Names.Local(), CityText.KindName(def.Kind), CityText.Units(city.Stock[c]), CityText.Units(city.Desired[c]), world.PriceOf(city, c).ToString(),
                 index + "%", CityText.Units(city.Made[c]), CityText.Units(city.Used[c]), (moved > 0 ? "+" : string.Empty) + CityText.Units(moved), def.Price.ToString());
         }
     }
@@ -797,6 +842,22 @@ public partial class CityPanel : Panel
         }
     }
 
+    private void CollectHouses(CampaignWorld world, City city)
+    {
+        foreach (MerchantHouse house in world.HousesAt(_region))
+        {
+            bool hoards = house.Hoarded > 0;
+            Color tint = hoards ? UiPalette.Vermilion : house.LastProfit > 0 ? UiPalette.Jade : UiPalette.Cream;
+            string state = hoards ? Loc.T("곡식을 쌓아 두는 중") : house.Capital < 0 ? Loc.T("빚에 몰림") : Loc.F("{0}일째", world.Day - house.FoundedDay);
+            Row(house.Id, tint, HouseName(house), CityText.Silver(house.Capital), house.Carts.ToString(), CityText.Silver(house.LastProfit), CityText.Silver(house.Earned),
+                hoards ? CityText.Units(house.Hoarded) : "-", state);
+        }
+    }
+
+    /// <summary>The famous makes the town holds now, by name.</summary>
+    private static string Specialties(CampaignWorld world, City city) =>
+        string.Join(", ", Enumerable.Range(0, world.SpecialtyList.Count).Where(s => city.Famed[s]).Select(s => world.SpecialtyList[s].Names.Local()));
+
     // ---------------------------------------------------------------- detail
 
     private string Ledger(CampaignWorld world, City city)
@@ -804,10 +865,17 @@ public partial class CityPanel : Panel
         long next = world.TierPopulation(city.Tier + 1);
         string tier = Loc.F("다음 등급 {0}: {1}명", CityText.TierName(world, city.Tier + 1), next.ToString("N0"));
         string money = Loc.F("하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%)", CityText.Silver(city.LastTaxes), CityText.Silver(city.LastUpkeep), CityText.Silver(city.LastSkimmed), city.LastRemitted, city.Remit);
-        string trade = Loc.F("교역 은 {0} · 상단 수레 {1} · 질서 {2}{3} · 민심 {4}", CityText.Silver(city.TradeValue), city.TradeCapacity, city.OrderBonus >= 0 ? "+" : string.Empty, city.OrderBonus, city.AverageApproval);
+        string trade = Loc.F("교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4}", CityText.Silver(city.TradeValue), city.TradeCapacity, city.OrderBonus >= 0 ? "+" : string.Empty, city.OrderBonus, city.AverageApproval);
         string steward = city.Steward ? Loc.T("아전이 고을 일을 맡아 비면 사람을 들이고 모자란 것을 짓는다.") : Loc.T("고을 일을 직접 챙긴다.");
         string owing = city.Owing > 0 ? Loc.F(" 밀린 녹봉 은 {0}.", CityText.Silver(city.Owing)) : string.Empty;
-        return tier + "\n" + money + "\n" + trade + "\n" + steward + owing;
+        string harvest = Loc.F("올해 거둠 {0} ({1}%) · 매점 {2}%", CityText.HarvestName(city.Harvest), city.Harvest, world.SpeculationOf(city));
+        string famed = Specialties(world, city);
+        if (famed.Length > 0)
+        {
+            harvest += " · " + Loc.F("명품: {0}", famed);
+        }
+
+        return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
     }
 
     private string Detail(CampaignWorld world, City city, int row)
@@ -819,7 +887,8 @@ public partial class CityPanel : Panel
                 CommodityDef def = world.CommodityList[row];
                 string spoil = def.Spoil > 0 ? Loc.F(" · 날마다 {0}‰ 상한다", def.Spoil) : string.Empty;
                 return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("{0} · 등급 {1}부터 · 평소 값 {2}푼{3}", CityText.KindName(def.Kind), def.Tier, def.Price, spoil)
-                    + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays);
+                    + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays)
+                    + (city.Premium[row] > 0 ? "\n" + Loc.F("★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.", city.Premium[row]) : string.Empty);
             }
 
             case Page.Build:
@@ -864,6 +933,18 @@ public partial class CityPanel : Panel
                 PolicyDef def = world.PolicyList[row];
                 string mood = string.Join(", ", def.Approval.Select(a => (a.Class is { } c && world.ClassIndexOf(c) is int k && k >= 0 ? world.ClassList[k].Names.Local() : Loc.T("모두")) + (a.Value >= 0 ? " +" : " ") + a.Value));
                 return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects)) + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+            }
+
+            case Page.Houses:
+            {
+                if (world.MerchantHouseById(row) is not MerchantHouse house)
+                {
+                    return string.Empty;
+                }
+
+                string hoard = house.Hoarded > 0 ? Loc.F(" · 곡식 {0}을 은 {1}에 사 쌓아 두었다", CityText.Units(house.Hoarded), CityText.Silver(house.HoardCost)) : string.Empty;
+                return Loc.F("{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard)
+                    + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
             }
 
             case Page.Guilds:
