@@ -79,7 +79,7 @@ jobs:
         run: |
           set -e
           for d in windows macos/Hanul.app/Contents/Resources linux; do
-            ls -d build/$d/data_Hanul_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
+            ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
           done
 
       - name: Smoke-test the Linux build (campaign, 300 ticks, screenshot)
