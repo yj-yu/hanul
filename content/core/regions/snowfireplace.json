@@ -1,0 +1,52 @@
+{
+  "id": "core:region/snowfireplace",
+  "names": {
+    "ko": "눈불터",
+    "en": "Snowfireplace"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Barga Snow Clans in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "steppe",
+  "position": {
+    "x": 426,
+    "y": 70
+  },
+  "city": {
+    "names": {
+      "ko": "눈불터",
+      "en": "Snowfireplace"
+    },
+    "walls": 1
+  },
+  "food": 51,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/longnightfield"
+    },
+    {
+      "region": "core:region/reindeerbarrow",
+      "road": true
+    },
+    {
+      "region": "core:region/rimeknoll",
+      "road": true
+    },
+    {
+      "region": "core:region/sea_outer_frost_sea"
+    },
+    {
+      "region": "core:region/sea_rough_frost_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

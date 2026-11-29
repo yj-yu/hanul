@@ -1,0 +1,50 @@
+{
+  "id": "core:region/veinfen",
+  "names": {
+    "ko": "맥늪",
+    "en": "Veinfen"
+  },
+  "description": {
+    "ko": "새벽땅의 구릉. 아직 어느 깃발도 꽂히지 않았고, 철이 난다.",
+    "en": "Rolling hills of Saebyeokttang, the Dawnlands where no banner flies yet; it yields iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "hills",
+  "position": {
+    "x": 1608,
+    "y": 1129
+  },
+  "city": {
+    "names": {
+      "ko": "맥늪",
+      "en": "Veinfen"
+    },
+    "walls": 0
+  },
+  "food": 58,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/cloudtower"
+    },
+    {
+      "region": "core:region/lanternterrace"
+    },
+    {
+      "region": "core:region/panyalake"
+    },
+    {
+      "region": "core:region/toothpeak"
+    },
+    {
+      "region": "core:region/sea_deep_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    }
+  ]
+}

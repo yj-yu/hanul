@@ -1,0 +1,47 @@
+{
+  "id": "core:region/yukiquay",
+  "names": {
+    "ko": "유키나루",
+    "en": "Yukiquay"
+  },
+  "description": {
+    "ko": "새벽땅 여우비 등불장터의 바닷가. 소금·향료가 난다.",
+    "en": "A stretch of coast of the Yeoubi Lantern Markets in Saebyeokttang, the Dawnlands, yielding salt and spice."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/yeoubi_markets",
+  "terrain": "coast",
+  "position": {
+    "x": 1707,
+    "y": 757
+  },
+  "city": {
+    "names": {
+      "ko": "유키나루",
+      "en": "Yukiquay"
+    },
+    "walls": 1
+  },
+  "food": 77,
+  "port": true,
+  "goods": [
+    "core:good/salt",
+    "core:good/spice"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/moonlane",
+      "road": true
+    },
+    {
+      "region": "core:region/silklane"
+    },
+    {
+      "region": "core:region/silkmarket",
+      "road": true
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea_2"
+    }
+  ]
+}

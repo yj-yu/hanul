@@ -1,0 +1,45 @@
+{
+  "id": "core:region/saltwell",
+  "names": {
+    "ko": "소금우물",
+    "en": "Saltwell"
+  },
+  "description": {
+    "ko": "볕땅 모래이리 큰무리의 구릉. 철이 난다.",
+    "en": "Rolling hills of the Moraeiri Great Pack in Byeotttang, the Sunlands, yielding iron."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/moraeiri_pack",
+  "terrain": "hills",
+  "position": {
+    "x": 418,
+    "y": 879
+  },
+  "city": {
+    "names": {
+      "ko": "소금우물",
+      "en": "Saltwell"
+    },
+    "walls": 2
+  },
+  "food": 59,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/maluspire"
+    },
+    {
+      "region": "core:region/redwarren"
+    },
+    {
+      "region": "core:region/sarapass",
+      "road": true
+    },
+    {
+      "region": "core:region/saropool",
+      "road": true
+    }
+  ]
+}

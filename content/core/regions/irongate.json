@@ -1,0 +1,50 @@
+{
+  "id": "core:region/irongate",
+  "names": {
+    "ko": "쇠문",
+    "en": "Irongate"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 깊은 숲. 목재·모피가 난다.",
+    "en": "Deep forest of the Dolme Deephold in the Frostlands, yielding timber and furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "forest",
+  "position": {
+    "x": 230,
+    "y": 249
+  },
+  "city": {
+    "names": {
+      "ko": "쇠문",
+      "en": "Irongate"
+    },
+    "walls": 2
+  },
+  "food": 52,
+  "goods": [
+    "core:good/timber",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bardelve"
+    },
+    {
+      "region": "core:region/barpeak"
+    },
+    {
+      "region": "core:region/deeppeak"
+    },
+    {
+      "region": "core:region/dumpeak"
+    },
+    {
+      "region": "core:region/irondelve"
+    },
+    {
+      "region": "core:region/stonemine"
+    }
+  ]
+}

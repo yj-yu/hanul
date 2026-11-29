@@ -1,0 +1,45 @@
+{
+  "id": "core:region/sea_deep_dawn_sea",
+  "names": {
+    "ko": "깊은 새벽바다",
+    "en": "Deep Dawn Sea"
+  },
+  "description": {
+    "ko": "동쪽 바다. 검은 돛의 터이고 여름이면 태풍이 분다.",
+    "en": "The eastern sea, haunt of the Black Sails and of summer typhoons."
+  },
+  "kind": "sea",
+  "continent": "core:continent/dawn_sea",
+  "culture": "core:culture/untamed",
+  "terrain": "coast",
+  "position": {
+    "x": 1574,
+    "y": 1238
+  },
+  "city": {
+    "names": {
+      "ko": "깊은 새벽바다",
+      "en": "Deep Dawn Sea"
+    },
+    "walls": 0
+  },
+  "food": 0,
+  "neighbours": [
+    {
+      "region": "core:region/sea_outer_dawn_sea"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_western_ice_sea"
+    },
+    {
+      "region": "core:region/glacierfen"
+    },
+    {
+      "region": "core:region/veinfen"
+    }
+  ],
+  "opensDay": 30
+}

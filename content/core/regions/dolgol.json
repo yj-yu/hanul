@@ -8,11 +8,12 @@
     "ko": "바위 골짜기의 산성 마을. 백수관 쪽 산길과 흰뫼 쪽 고개가 만난다.",
     "en": "A hill-fort village in a stony valley where the Baeksu track meets the pass to Huinmoe."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "hills",
   "position": {
-    "x": 325,
-    "y": 115
+    "x": 1025,
+    "y": 515
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 40,
+  "goods": [
+    "core:good/tea",
+    "core:good/furs"
+  ],
   "neighbours": [
     {
       "region": "core:region/baeksugwan"

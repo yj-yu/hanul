@@ -1,0 +1,44 @@
+{
+  "id": "core:region/lanterntower",
+  "names": {
+    "ko": "등불탑",
+    "en": "Lanterntower"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 강가의 들. 책이 난다.",
+    "en": "River meadows of the Misttower League in Saebyeokttang, the Dawnlands, yielding books."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "river",
+  "position": {
+    "x": 1581,
+    "y": 1002
+  },
+  "city": {
+    "names": {
+      "ko": "등불탑",
+      "en": "Lanterntower"
+    },
+    "walls": 2
+  },
+  "food": 103,
+  "port": true,
+  "goods": [
+    "core:good/books"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/cloudtower"
+    },
+    {
+      "region": "core:region/starlake"
+    },
+    {
+      "region": "core:region/startower"
+    },
+    {
+      "region": "core:region/sea_southern_dawn_sea_2"
+    }
+  ]
+}

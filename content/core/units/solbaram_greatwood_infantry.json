@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/solbaram_greatwood_infantry",
+  "culture": "core:culture/solbaram_greatwood",
+  "role": "infantry",
+  "names": {
+    "ko": "그늘칼",
+    "en": "Shade Blades"
+  },
+  "description": {
+    "ko": "숲에서 속도를 잃지 않는 칼잡이.",
+    "en": "Swordsmen who lose no pace among the trees."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 13,
+    "defense": 4,
+    "speed": "1.8",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "tachi"
+  },
+  "tags": [
+    "melee",
+    "forest_born"
+  ]
+}

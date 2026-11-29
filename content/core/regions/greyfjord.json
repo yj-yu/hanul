@@ -1,0 +1,44 @@
+{
+  "id": "core:region/greyfjord",
+  "names": {
+    "ko": "회색피오르",
+    "en": "Greyfjord"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 모피가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 287,
+    "y": 336
+  },
+  "city": {
+    "names": {
+      "ko": "회색피오르",
+      "en": "Greyfjord"
+    },
+    "walls": 2
+  },
+  "food": 55,
+  "port": true,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/dumpeak"
+    },
+    {
+      "region": "core:region/holmhaven"
+    },
+    {
+      "region": "core:region/stonemine"
+    },
+    {
+      "region": "core:region/sea_inner_frost_sea"
+    }
+  ]
+}

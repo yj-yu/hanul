@@ -1,0 +1,51 @@
+{
+  "id": "core:region/reindeerbarrow",
+  "names": {
+    "ko": "순록무덤",
+    "en": "Reindeerbarrow"
+  },
+  "description": {
+    "ko": "서리땅 바르가 눈부족의 거친 벌판. 모피가 난다.",
+    "en": "Open grassland of the Barga Snow Clans in the Frostlands, yielding furs."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/barga_clans",
+  "terrain": "steppe",
+  "position": {
+    "x": 374,
+    "y": 96
+  },
+  "city": {
+    "names": {
+      "ko": "순록무덤",
+      "en": "Reindeerbarrow"
+    },
+    "walls": 1
+  },
+  "food": 65,
+  "goods": [
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilmine",
+      "road": true
+    },
+    {
+      "region": "core:region/barmine"
+    },
+    {
+      "region": "core:region/berhaven"
+    },
+    {
+      "region": "core:region/longnightfield"
+    },
+    {
+      "region": "core:region/snowfireplace",
+      "road": true
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

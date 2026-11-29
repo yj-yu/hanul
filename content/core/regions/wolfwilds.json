@@ -1,0 +1,41 @@
+{
+  "id": "core:region/wolfwilds",
+  "names": {
+    "ko": "늑대숲",
+    "en": "Wolfwilds"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 철·상아가 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields iron and ivory."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 1200,
+    "y": 1410
+  },
+  "city": {
+    "names": {
+      "ko": "늑대숲",
+      "en": "Wolfwilds"
+    },
+    "walls": 0
+  },
+  "food": 41,
+  "goods": [
+    "core:good/iron",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/crimsonhollow"
+    },
+    {
+      "region": "core:region/hoarden"
+    }
+  ],
+  "peoples": [
+    "core:people/barga"
+  ]
+}

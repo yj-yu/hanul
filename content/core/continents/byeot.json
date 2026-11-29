@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/byeot",
+  "names": {
+    "ko": "볕땅",
+    "en": "Byeotttang, the Sunlands"
+  },
+  "description": {
+    "ko": "향료바다 건너 남서쪽. 큰 사막과 사바나, 거대한 강과 정글의 띠.",
+    "en": "South-west across the Spice Sea: great desert and savanna, a giant river and a belt of jungle."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "core:region/skahaven",
+  "names": {
+    "ko": "스카나루",
+    "en": "Skahaven"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Frosthall Compact in the Frostlands, yielding gems."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "mountain",
+  "position": {
+    "x": 574,
+    "y": 297
+  },
+  "city": {
+    "names": {
+      "ko": "스카나루",
+      "en": "Skahaven"
+    },
+    "walls": 1
+  },
+  "food": 37,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurobay"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/holmhall"
+    },
+    {
+      "region": "core:region/icehall"
+    },
+    {
+      "region": "core:region/icestone"
+    },
+    {
+      "region": "core:region/longshipbay"
+    }
+  ],
+  "peoples": [
+    "core:people/dolme"
+  ]
+}

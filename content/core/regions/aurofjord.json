@@ -1,0 +1,50 @@
+{
+  "id": "core:region/aurofjord",
+  "names": {
+    "ko": "오로피오르",
+    "en": "Aurofjord"
+  },
+  "description": {
+    "ko": "서리홀 맹약의 도읍. 서리땅 서리홀 맹약의 깊은 숲. 목재·철이 난다.",
+    "en": "Seat of the Frosthall Compact. Deep forest of the Frosthall Compact in the Frostlands, yielding timber and iron."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 433,
+    "y": 284
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "오로피오르",
+      "en": "Aurofjord"
+    },
+    "walls": 3
+  },
+  "food": 69,
+  "goods": [
+    "core:good/timber",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/aurohall",
+      "road": true
+    },
+    {
+      "region": "core:region/aurostone"
+    },
+    {
+      "region": "core:region/holmfjord"
+    },
+    {
+      "region": "core:region/northstone",
+      "road": true
+    },
+    {
+      "region": "core:region/runecliff"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "달의 도시. 정글 가장자리의 사원 도시로 천원 쪽 교역을 맡는다.",
     "en": "City of the moon, a temple city at the jungle's edge handling the trade with Cheonwon."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "jungle",
   "position": {
-    "x": 290,
-    "y": 230
+    "x": 990,
+    "y": 630
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 70,
+  "goods": [
+    "core:good/spice",
+    "core:good/gems"
+  ],
   "neighbours": [
     {
       "region": "core:region/changgangjin"

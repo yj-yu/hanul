@@ -1,0 +1,43 @@
+{
+  "id": "core:region/volcanopeak",
+  "names": {
+    "ko": "화산봉",
+    "en": "Volcanopeak"
+  },
+  "description": {
+    "ko": "두억 불섬 족장회의 도읍. 바람섬 열도 두억 불섬 족장회의 험한 산. 철·보석이 난다.",
+    "en": "Seat of the Dueok Fire-Isle Chieftains. Steep mountains of the Dueok Fire-Isle Chieftains in the Windward Isles, yielding iron and gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/dueok_fireisles",
+  "terrain": "mountain",
+  "position": {
+    "x": 1319,
+    "y": 821
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "화산봉",
+      "en": "Volcanopeak"
+    },
+    "walls": 3
+  },
+  "food": 46,
+  "port": true,
+  "goods": [
+    "core:good/iron",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/firecave"
+    },
+    {
+      "region": "core:region/hornbay"
+    },
+    {
+      "region": "core:region/sea_rough_dawn_sea"
+    }
+  ]
+}

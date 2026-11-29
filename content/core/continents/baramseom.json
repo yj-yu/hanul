@@ -1,0 +1,11 @@
+{
+  "id": "core:continent/baramseom",
+  "names": {
+    "ko": "바람섬 열도",
+    "en": "The Windward Isles"
+  },
+  "description": {
+    "ko": "한울과 새벽땅 사이의 화산섬 사슬과 산호초. 해적의 소굴이자 징검다리 항로.",
+    "en": "A chain of volcanic islands and reefs between Hanul and the Dawnlands: pirate lairs and stepping-stone lanes."
+  }
+}

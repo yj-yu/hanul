@@ -1,0 +1,41 @@
+{
+  "id": "core:region/blackcape",
+  "names": {
+    "ko": "검은곶",
+    "en": "Blackcape"
+  },
+  "description": {
+    "ko": "볕땅의 강가의 들. 아직 어느 깃발도 꽂히지 않았고, 진주가 난다.",
+    "en": "River meadows of Byeotttang, the Sunlands where no banner flies yet; it yields pearls."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/untamed",
+  "terrain": "river",
+  "position": {
+    "x": 212,
+    "y": 1141
+  },
+  "city": {
+    "names": {
+      "ko": "검은곶",
+      "en": "Blackcape"
+    },
+    "walls": 0
+  },
+  "food": 100,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bonehollow"
+    },
+    {
+      "region": "core:region/oldridge"
+    },
+    {
+      "region": "core:region/sea_white_spice_sea"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "core:region/lakelake",
+  "names": {
+    "ko": "호수호수",
+    "en": "Lakelake"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 철이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1610,
+    "y": 882
+  },
+  "city": {
+    "names": {
+      "ko": "호수호수",
+      "en": "Lakelake"
+    },
+    "walls": 2
+  },
+  "food": 43,
+  "port": true,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxquay"
+    },
+    {
+      "region": "core:region/kitocity"
+    },
+    {
+      "region": "core:region/startower"
+    },
+    {
+      "region": "core:region/sea_northern_dawn_sea_2"
+    }
+  ]
+}

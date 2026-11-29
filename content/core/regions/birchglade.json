@@ -1,0 +1,52 @@
+{
+  "id": "core:region/birchglade",
+  "names": {
+    "ko": "자작골",
+    "en": "Birchglade"
+  },
+  "description": {
+    "ko": "새벽땅 솔바람 큰숲의 깊은 숲. 모피·목재가 난다.",
+    "en": "Deep forest of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding furs and timber."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "forest",
+  "position": {
+    "x": 1752,
+    "y": 332
+  },
+  "city": {
+    "names": {
+      "ko": "자작골",
+      "en": "Birchglade"
+    },
+    "walls": 1
+  },
+  "food": 63,
+  "goods": [
+    "core:good/furs",
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchbough"
+    },
+    {
+      "region": "core:region/bonewilds",
+      "road": true
+    },
+    {
+      "region": "core:region/dawnbough",
+      "road": true
+    },
+    {
+      "region": "core:region/greenglade"
+    },
+    {
+      "region": "core:region/mosswood"
+    },
+    {
+      "region": "core:region/wildwellspring"
+    }
+  ]
+}

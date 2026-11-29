@@ -1,0 +1,49 @@
+{
+  "id": "core:region/kitocity",
+  "names": {
+    "ko": "키토도시",
+    "en": "Kitocity"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding gems."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1656,
+    "y": 889
+  },
+  "city": {
+    "names": {
+      "ko": "키토도시",
+      "en": "Kitocity"
+    },
+    "walls": 2
+  },
+  "food": 44,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/foxquay"
+    },
+    {
+      "region": "core:region/lakelake"
+    },
+    {
+      "region": "core:region/lanterncity"
+    },
+    {
+      "region": "core:region/moonlane"
+    },
+    {
+      "region": "core:region/panyatower"
+    },
+    {
+      "region": "core:region/startower"
+    }
+  ]
+}

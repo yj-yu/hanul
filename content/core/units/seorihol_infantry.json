@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/seorihol_infantry",
+  "culture": "core:culture/seorihol",
+  "role": "infantry",
+  "names": {
+    "ko": "서리홀 방패꾼",
+    "en": "Frosthall Shieldmen"
+  },
+  "description": {
+    "ko": "둥근 방패를 겹쳐 세운 피오르 전사. 갑판에서 싸우듯 물러서지 않는다.",
+    "en": "Fjord warriors behind overlapping round shields who give no ground, as on a deck."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 6,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 66,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "eldmark_mail",
+    "helmet": "nasal_helm",
+    "weapon": "arming_sword",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

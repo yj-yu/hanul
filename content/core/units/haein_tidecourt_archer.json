@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/haein_tidecourt_archer",
+  "culture": "core:culture/haein_tidecourt",
+  "role": "archer",
+  "names": {
+    "ko": "소라 투사",
+    "en": "Conch Casters"
+  },
+  "description": {
+    "ko": "소라 나팔로 물살을 쏘아 보낸다.",
+    "en": "Conch horns that cast spears of water."
+  },
+  "stats": {
+    "hp": 145,
+    "attack": 14,
+    "defense": 3,
+    "speed": "1.5",
+    "range": "4",
+    "morale": 55,
+    "cost": 50,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "conch"
+  },
+  "tags": [
+    "ranged",
+    "amphibious"
+  ]
+}

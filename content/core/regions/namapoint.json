@@ -1,0 +1,41 @@
+{
+  "id": "core:region/namapoint",
+  "names": {
+    "ko": "나마곶",
+    "en": "Namapoint"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 험한 산. 보석이 난다.",
+    "en": "Steep mountains of the Haein Tide Court in the Windward Isles, yielding gems."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "mountain",
+  "position": {
+    "x": 1382,
+    "y": 528
+  },
+  "city": {
+    "names": {
+      "ko": "나마곶",
+      "en": "Namapoint"
+    },
+    "walls": 2
+  },
+  "food": 42,
+  "port": true,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/corallagoon"
+    },
+    {
+      "region": "core:region/deeppalace"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ]
+}

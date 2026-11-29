@@ -8,11 +8,12 @@
     "ko": "하늘못이 있는 흰 봉우리. 무당들의 땅이고 겨울이면 길이 닫힌다.",
     "en": "The white peak of the Sky Pond, land of the shamans; its paths close in winter."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "mountain",
   "position": {
-    "x": 365,
-    "y": 90
+    "x": 1065,
+    "y": 490
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 30,
+  "goods": [
+    "core:good/timber"
+  ],
   "neighbours": [
     {
       "region": "core:region/baramjae"

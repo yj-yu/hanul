@@ -1,0 +1,37 @@
+{
+  "id": "core:region/wolfridge",
+  "names": {
+    "ko": "늑대등",
+    "en": "Wolfridge"
+  },
+  "description": {
+    "ko": "끝땅의 험한 산. 아직 어느 깃발도 꽂히지 않았고, 보석이 난다.",
+    "en": "Steep mountains of Kkeutttang, the Last Land where no banner flies yet; it yields gems."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "mountain",
+  "position": {
+    "x": 845,
+    "y": 1390
+  },
+  "city": {
+    "names": {
+      "ko": "늑대등",
+      "en": "Wolfridge"
+    },
+    "walls": 0
+  },
+  "food": 38,
+  "goods": [
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/ashenhollow"
+    },
+    {
+      "region": "core:region/icepeak"
+    }
+  ]
+}

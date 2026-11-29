@@ -1,0 +1,47 @@
+{
+  "id": "core:region/kitolake",
+  "names": {
+    "ko": "키토호수",
+    "en": "Kitolake"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 강가의 들. 책·진주가 난다.",
+    "en": "River meadows of the Misttower League in Saebyeokttang, the Dawnlands, yielding books and pearls."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "river",
+  "position": {
+    "x": 1793,
+    "y": 1053
+  },
+  "city": {
+    "names": {
+      "ko": "키토호수",
+      "en": "Kitolake"
+    },
+    "walls": 2
+  },
+  "food": 103,
+  "goods": [
+    "core:good/books",
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/lakecol"
+    },
+    {
+      "region": "core:region/laketower"
+    },
+    {
+      "region": "core:region/lanterncol"
+    },
+    {
+      "region": "core:region/mistterrace"
+    },
+    {
+      "region": "core:region/misttower"
+    }
+  ]
+}

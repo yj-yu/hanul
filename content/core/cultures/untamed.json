@@ -1,0 +1,200 @@
+{
+  "id": "core:culture/untamed",
+  "names": {
+    "ko": "주인 없는 땅",
+    "en": "The Untamed Lands"
+  },
+  "adjective": {
+    "ko": "야생",
+    "en": "Untamed"
+  },
+  "tagline": {
+    "ko": "여기에는 아직 아무 깃발도 꽂히지 않았다.",
+    "en": "No banner has yet been planted here."
+  },
+  "palette": {
+    "base": "#7F8A7A",
+    "accent1": "#B9A88A",
+    "accent2": "#5A6A5A",
+    "dark": "#22261F",
+    "light": "#EEF0EA"
+  },
+  "banner": "star",
+  "generalSprite": {
+    "body": "cloth",
+    "helmet": "hanmoe_hood",
+    "weapon": "dao",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "wild_howl",
+        "kind": "terror",
+        "names": {
+          "ko": "야생의 울음",
+          "en": "Wild Howl"
+        },
+        "description": {
+          "ko": "야생의 울음: 둘레 적 부대의 사기가 꺾인다.",
+          "en": "Wild Howl: Nearby enemy squads lose heart."
+        },
+        "cooldown": 40,
+        "stamina": 35,
+        "radius": "7",
+        "power": 12
+      },
+      {
+        "id": "hunters_mist",
+        "kind": "fog",
+        "names": {
+          "ko": "사냥꾼의 안개",
+          "en": "Hunter's Mist"
+        },
+        "description": {
+          "ko": "사냥꾼의 안개: 둘레 적 사격 부대가 잠시 쏘지 못한다.",
+          "en": "Hunter's Mist: Enemy archers nearby cannot loose for a while."
+        },
+        "cooldown": 45,
+        "stamina": 30,
+        "radius": "7",
+        "power": 0,
+        "duration": 5
+      }
+    ]
+  },
+  "succession": "strongest",
+  "ranks": [
+    {
+      "ko": "개척민",
+      "en": "Settler"
+    },
+    {
+      "ko": "사냥꾼",
+      "en": "Hunter"
+    },
+    {
+      "ko": "길잡이",
+      "en": "Guide"
+    },
+    {
+      "ko": "두령",
+      "en": "Headman"
+    },
+    {
+      "ko": "변경의 주인",
+      "en": "Lord of the Frontier"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "가",
+        "나",
+        "다",
+        "라",
+        "마",
+        "바",
+        "사",
+        "아",
+        "자",
+        "하",
+        "로",
+        "미"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "거친",
+        "잿빛",
+        "맥",
+        "짐승",
+        "얼음",
+        "옛",
+        "검은",
+        "끝",
+        "불",
+        "뼈",
+        "서리",
+        "안개",
+        "늑대",
+        "이빨",
+        "유황",
+        "빙하",
+        "고요",
+        "버려진",
+        "붉은",
+        "별똥"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "벌",
+        "골",
+        "혈",
+        "봉",
+        "숲",
+        "굴",
+        "곶",
+        "등",
+        "늪"
+      ]
+    },
+    "family": {
+      "parts": [
+        "떠돌이",
+        "사냥꾼",
+        "개척",
+        "변경",
+        "들개",
+        "산비"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/untamed_infantry",
+    "core:unit/untamed_spear",
+    "core:unit/untamed_archer"
+  ],
+  "music": {
+    "instruments": [
+      "bone whistle",
+      "wind"
+    ],
+    "meter": "free",
+    "mood": {
+      "ko": "바람 소리뿐",
+      "en": "Only the wind"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "말뚝 울타리",
+      "en": "Stake fences"
+    },
+    "roofs": {
+      "ko": "나무껍질 지붕",
+      "en": "Bark roofs"
+    },
+    "landmark": {
+      "ko": "거친 혈",
+      "en": "A wild wellspring"
+    },
+    "layout": {
+      "ko": "흩어진 개척촌",
+      "en": "Scattered frontier steadings"
+    }
+  }
+}

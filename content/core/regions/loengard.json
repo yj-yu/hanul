@@ -8,11 +8,12 @@
     "ko": "서쪽 끝의 왕도. 대성당 지하의 성소 위에 돌성이 서 있고, 긴 길이 여기서 시작된다.",
     "en": "Royal seat of the far west, a stone castle above the sanctuary beneath the great cathedral, where the long road begins."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/eldmark",
   "terrain": "river",
   "position": {
-    "x": 45,
-    "y": 140
+    "x": 745,
+    "y": 540
   },
   "capital": true,
   "city": {
@@ -23,6 +24,10 @@
     "walls": 3
   },
   "food": 90,
+  "goods": [
+    "core:good/timber",
+    "core:good/iron"
+  ],
   "neighbours": [
     {
       "region": "core:region/brantholm"

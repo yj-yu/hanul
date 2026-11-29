@@ -1,0 +1,57 @@
+{
+  "id": "core:region/misttower",
+  "names": {
+    "ko": "안개탑",
+    "en": "Misttower"
+  },
+  "description": {
+    "ko": "안개탑 도시연맹의 도읍. 새벽땅 안개탑 도시연맹의 험한 산. 철이 난다.",
+    "en": "Seat of the Misttower League. Steep mountains of the Misttower League in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "mountain",
+  "position": {
+    "x": 1710,
+    "y": 1029
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "안개탑",
+      "en": "Misttower"
+    },
+    "walls": 3
+  },
+  "food": 44,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kitolake"
+    },
+    {
+      "region": "core:region/kitotower"
+    },
+    {
+      "region": "core:region/lakecol"
+    },
+    {
+      "region": "core:region/laketower"
+    },
+    {
+      "region": "core:region/lanterncity",
+      "road": true
+    },
+    {
+      "region": "core:region/lanternterrace"
+    },
+    {
+      "region": "core:region/panyalake"
+    },
+    {
+      "region": "core:region/starlake"
+    }
+  ]
+}

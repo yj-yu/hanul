@@ -1,0 +1,54 @@
+{
+  "id": "core:region/dawnbough",
+  "names": {
+    "ko": "새벽가지",
+    "en": "Dawnbough"
+  },
+  "description": {
+    "ko": "솔바람 큰숲의 도읍. 새벽땅 솔바람 큰숲의 험한 산. 철이 난다.",
+    "en": "Seat of the Solbaram Greatwood. Steep mountains of the Solbaram Greatwood in Saebyeokttang, the Dawnlands, yielding iron."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/solbaram_greatwood",
+  "terrain": "mountain",
+  "position": {
+    "x": 1709,
+    "y": 274
+  },
+  "capital": true,
+  "city": {
+    "names": {
+      "ko": "새벽가지",
+      "en": "Dawnbough"
+    },
+    "walls": 3
+  },
+  "food": 40,
+  "goods": [
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/birchbough"
+    },
+    {
+      "region": "core:region/birchglade",
+      "road": true
+    },
+    {
+      "region": "core:region/dawntower"
+    },
+    {
+      "region": "core:region/dawnwood"
+    },
+    {
+      "region": "core:region/eltower"
+    },
+    {
+      "region": "core:region/greenwood"
+    },
+    {
+      "region": "core:region/mosswood"
+    }
+  ]
+}

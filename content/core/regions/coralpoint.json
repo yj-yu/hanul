@@ -1,0 +1,41 @@
+{
+  "id": "core:region/coralpoint",
+  "names": {
+    "ko": "산호곶",
+    "en": "Coralpoint"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 바닷가. 목재가 난다.",
+    "en": "A stretch of coast of the Haein Tide Court in the Windward Isles, yielding timber."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "coast",
+  "position": {
+    "x": 1319,
+    "y": 456
+  },
+  "city": {
+    "names": {
+      "ko": "산호곶",
+      "en": "Coralpoint"
+    },
+    "walls": 1
+  },
+  "food": 69,
+  "port": true,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/conchisle"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/haein"
+  ]
+}

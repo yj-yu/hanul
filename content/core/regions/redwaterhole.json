@@ -1,0 +1,49 @@
+{
+  "id": "core:region/redwaterhole",
+  "names": {
+    "ko": "붉은물웅덩이",
+    "en": "Redwaterhole"
+  },
+  "description": {
+    "ko": "볕땅 뿔바람 부족연맹의 정글. 상아가 난다.",
+    "en": "Jungle of the Hornwind Tribes in Byeotttang, the Sunlands, yielding ivory."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/hornwind",
+  "terrain": "jungle",
+  "position": {
+    "x": 512,
+    "y": 1116
+  },
+  "city": {
+    "names": {
+      "ko": "붉은물웅덩이",
+      "en": "Redwaterhole"
+    },
+    "walls": 1
+  },
+  "food": 61,
+  "goods": [
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterisle"
+    },
+    {
+      "region": "core:region/dusttrail"
+    },
+    {
+      "region": "core:region/reedferry"
+    },
+    {
+      "region": "core:region/saroferry"
+    },
+    {
+      "region": "core:region/windkraal"
+    }
+  ],
+  "peoples": [
+    "core:people/garam"
+  ]
+}

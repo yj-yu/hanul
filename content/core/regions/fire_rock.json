@@ -8,11 +8,12 @@
     "ko": "붉은 바위 언덕의 봉화 터. 서쪽 왕국과 사막을 한눈에 본다.",
     "en": "Beacon ground on the red rock hills, overlooking the western kingdom and the desert alike."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/jargai",
   "terrain": "steppe",
   "position": {
-    "x": 130,
-    "y": 65
+    "x": 830,
+    "y": 465
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 40,
+  "goods": [
+    "core:good/horses",
+    "core:good/salt"
+  ],
   "neighbours": [
     {
       "region": "core:region/bergenburg"

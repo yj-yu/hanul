@@ -8,11 +8,12 @@
     "ko": "갯벌 너머의 섬 포구. 쇠등배를 짓는 조선소가 있고, 열도의 검은 돛이 가장 먼저 닿는 땅이다.",
     "en": "Island harbour beyond the mudflats, where the iron-backed ships are built and the isles' black sails make landfall first."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",
   "terrain": "coast",
   "position": {
-    "x": 385,
-    "y": 205
+    "x": 1085,
+    "y": 605
   },
   "city": {
     "names": {
@@ -22,6 +23,11 @@
     "walls": 1
   },
   "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/furs"
+  ],
   "neighbours": [
     {
       "region": "core:region/beomgol"
@@ -34,6 +40,9 @@
     },
     {
       "region": "core:region/maenaru"
+    },
+    {
+      "region": "core:region/sea_northern_spice_sea"
     }
   ],
   "peoples": [

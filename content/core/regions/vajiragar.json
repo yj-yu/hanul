@@ -8,11 +8,12 @@
     "ko": "구름산맥 기슭의 요새. 전투 코끼리를 기르는 왕실 목장이 있다.",
     "en": "Fortress at the foot of the Cloud Mountains, with the royal paddocks where the war elephants are raised."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/mahadipa",
   "terrain": "hills",
   "position": {
-    "x": 185,
-    "y": 235
+    "x": 885,
+    "y": 635
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 2
   },
   "food": 50,
+  "goods": [
+    "core:good/spice"
+  ],
   "neighbours": [
     {
       "region": "core:region/ansupo"

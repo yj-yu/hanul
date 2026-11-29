@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/black_sails_spear",
+  "culture": "core:culture/black_sails",
+  "role": "spear",
+  "names": {
+    "ko": "갈고리창",
+    "en": "Boarding Hooks"
+  },
+  "description": {
+    "ko": "배를 끌어당기던 갈고리 창.",
+    "en": "Hooked poles once used to drag ships in."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 6,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 58,
+    "cost": 40,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "light_armor",
+    "helmet": "jingasa",
+    "weapon": "naginata"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry"
+  ]
+}

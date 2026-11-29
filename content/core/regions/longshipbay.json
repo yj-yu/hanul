@@ -1,0 +1,43 @@
+{
+  "id": "core:region/longshipbay",
+  "names": {
+    "ko": "긴배만",
+    "en": "Longshipbay"
+  },
+  "description": {
+    "ko": "서리땅 서리홀 맹약의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Frosthall Compact in the Frostlands, yielding timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/seorihol",
+  "terrain": "forest",
+  "position": {
+    "x": 607,
+    "y": 348
+  },
+  "city": {
+    "names": {
+      "ko": "긴배만",
+      "en": "Longshipbay"
+    },
+    "walls": 1
+  },
+  "food": 66,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/frostness"
+    },
+    {
+      "region": "core:region/holmhall"
+    },
+    {
+      "region": "core:region/skahaven"
+    },
+    {
+      "region": "core:region/skastone"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "검은 바위의 곶. 검은 돛 해적의 뿌리가 된 곳이라 지금도 밤에 등불을 켜지 않는다.",
     "en": "Cape of black rock, birthplace of the Black Sail pirates; to this day no lamp is lit there at night."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",
   "terrain": "coast",
   "position": {
-    "x": 450,
-    "y": 215
+    "x": 1150,
+    "y": 615
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 50,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
   "neighbours": [
     {
       "region": "core:region/fujigama"
@@ -31,6 +36,9 @@
     },
     {
       "region": "core:region/hanahara"
+    },
+    {
+      "region": "core:region/sea_western_dawn_sea_2"
     }
   ],
   "peoples": [

@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/hornwind_infantry",
+  "culture": "core:culture/hornwind",
+  "role": "infantry",
+  "names": {
+    "ko": "뿔바람 전사",
+    "en": "Hornwind Warriors"
+  },
+  "description": {
+    "ko": "가죽 방패와 짧은 창의 사바나 전사.",
+    "en": "Savanna warriors with hide shields and short spears."
+  },
+  "stats": {
+    "hp": 165,
+    "attack": 12,
+    "defense": 4,
+    "speed": "1.8",
+    "range": "1.2",
+    "morale": 62,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "spear",
+    "shield": "round_shield"
+  },
+  "tags": [
+    "melee"
+  ]
+}

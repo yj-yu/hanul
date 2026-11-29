@@ -1,0 +1,189 @@
+{
+  "id": "core:culture/dolme_deephold",
+  "names": {
+    "ko": "돌메 깊은홀",
+    "en": "Dolme Deephold"
+  },
+  "adjective": {
+    "ko": "깊은홀",
+    "en": "Deephold"
+  },
+  "tagline": {
+    "ko": "약속은 돌에 새긴다. 돌은 잊지 않는다.",
+    "en": "Promises are cut in stone, and stone does not forget."
+  },
+  "palette": {
+    "base": "#6E6A73",
+    "accent1": "#C9A24A",
+    "accent2": "#8E3B2E",
+    "dark": "#25232A",
+    "light": "#EDE6D8"
+  },
+  "banner": "mountain",
+  "generalSprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "arming_sword",
+    "cape": "general_cape"
+  },
+  "general": {
+    "hp": 600,
+    "attack": 45,
+    "defense": 11,
+    "speed": "3.1",
+    "reach": "1.5",
+    "stamina": 105,
+    "skills": [
+      {
+        "id": "stone_vow",
+        "kind": "bind",
+        "names": {
+          "ko": "돌의 서약",
+          "en": "Vow of Stone"
+        },
+        "description": {
+          "ko": "돌의 서약: 둘레 아군 부대가 마음을 굳혀 잠시 무너지지 않는다.",
+          "en": "Vow of Stone: Nearby friendly squads steady and cannot break for a while."
+        },
+        "cooldown": 40,
+        "stamina": 30,
+        "radius": "7",
+        "power": 14,
+        "duration": 5
+      },
+      {
+        "id": "hammer_ring",
+        "kind": "sweep",
+        "names": {
+          "ko": "망치 울림",
+          "en": "Ringing Hammer"
+        },
+        "description": {
+          "ko": "망치 울림: 장군 둘레의 모든 것을 후려친다.",
+          "en": "Ringing Hammer: Everything around the general is struck."
+        },
+        "cooldown": 30,
+        "stamina": 35,
+        "radius": "3",
+        "power": 68
+      }
+    ]
+  },
+  "succession": "eldest",
+  "ranks": [
+    {
+      "ko": "광부",
+      "en": "Delver"
+    },
+    {
+      "ko": "갱장",
+      "en": "Gallery Master"
+    },
+    {
+      "ko": "홀장",
+      "en": "Hall Master"
+    },
+    {
+      "ko": "깊은장",
+      "en": "Deep Lord"
+    },
+    {
+      "ko": "산왕",
+      "en": "Mountain King"
+    }
+  ],
+  "nameRules": {
+    "given": {
+      "parts": [
+        "둠",
+        "바",
+        "그",
+        "롬",
+        "두르",
+        "칸",
+        "모",
+        "브",
+        "란",
+        "도",
+        "굼",
+        "히",
+        "르"
+      ],
+      "minParts": 2,
+      "maxParts": 2
+    },
+    "place": {
+      "parts": [
+        "둠",
+        "칸",
+        "바르",
+        "깊은",
+        "쇠",
+        "금맥",
+        "모루",
+        "돌"
+      ],
+      "minParts": 1,
+      "maxParts": 1,
+      "suffixes": [
+        "홀",
+        "굴",
+        "문",
+        "봉",
+        "갱"
+      ]
+    },
+    "family": {
+      "parts": [
+        "돌수염",
+        "쇠망치",
+        "깊은굴",
+        "회색바위",
+        "금맥",
+        "모루",
+        "석판"
+      ],
+      "minParts": 1,
+      "maxParts": 1
+    },
+    "familyFirst": false,
+    "separator": " "
+  },
+  "units": [
+    "core:unit/dolme_deephold_infantry",
+    "core:unit/dolme_deephold_spear",
+    "core:unit/dolme_deephold_archer",
+    "core:unit/dolme_deephold_cavalry"
+  ],
+  "music": {
+    "instruments": [
+      "anvil",
+      "deep drum",
+      "stone bells",
+      "bass chant"
+    ],
+    "meter": "heavy 3/4 hammer swing",
+    "mood": {
+      "ko": "돌 속에 울리는 모루 장단",
+      "en": "Anvil rhythms ringing in the stone"
+    }
+  },
+  "architecture": {
+    "walls": {
+      "ko": "산을 깎은 돌문",
+      "en": "Gates hewn from the mountain"
+    },
+    "roofs": {
+      "ko": "지붕 없는 바위 천장",
+      "en": "Roofless vaults of living rock"
+    },
+    "landmark": {
+      "ko": "맥 등불이 타는 큰 홀",
+      "en": "The great hall lit by vein lamps"
+    },
+    "layout": {
+      "ko": "층층이 내려가는 갱도 도시",
+      "en": "A city of galleries stepping down into the deep"
+    }
+  }
+}

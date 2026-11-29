@@ -1,0 +1,42 @@
+{
+  "id": "core:region/deepisle",
+  "names": {
+    "ko": "깊은섬",
+    "en": "Deepisle"
+  },
+  "description": {
+    "ko": "바람섬 열도 해인 물궁정의 바닷가. 목재·소금이 난다.",
+    "en": "A stretch of coast of the Haein Tide Court in the Windward Isles, yielding timber and salt."
+  },
+  "continent": "core:continent/baramseom",
+  "culture": "core:culture/haein_tidecourt",
+  "terrain": "coast",
+  "position": {
+    "x": 1291,
+    "y": 637
+  },
+  "city": {
+    "names": {
+      "ko": "깊은섬",
+      "en": "Deepisle"
+    },
+    "walls": 1
+  },
+  "food": 63,
+  "port": true,
+  "goods": [
+    "core:good/timber",
+    "core:good/salt"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/namapalace"
+    },
+    {
+      "region": "core:region/sea_blue_dawn_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/haein"
+  ]
+}

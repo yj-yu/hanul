@@ -1,0 +1,51 @@
+{
+  "id": "core:region/dummine",
+  "names": {
+    "ko": "둠갱",
+    "en": "Dummine"
+  },
+  "description": {
+    "ko": "서리땅 돌메 깊은홀의 깊은 숲. 목재가 난다.",
+    "en": "Deep forest of the Dolme Deephold in the Frostlands, yielding timber."
+  },
+  "continent": "core:continent/seori",
+  "culture": "core:culture/dolme_deephold",
+  "terrain": "forest",
+  "position": {
+    "x": 269,
+    "y": 133
+  },
+  "city": {
+    "names": {
+      "ko": "둠갱",
+      "en": "Dummine"
+    },
+    "walls": 1
+  },
+  "food": 64,
+  "goods": [
+    "core:good/timber"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/anvilmine",
+      "road": true
+    },
+    {
+      "region": "core:region/barmine"
+    },
+    {
+      "region": "core:region/deeppeak",
+      "road": true
+    },
+    {
+      "region": "core:region/dumhall"
+    },
+    {
+      "region": "core:region/irondelve"
+    }
+  ],
+  "peoples": [
+    "core:people/solbaram"
+  ]
+}

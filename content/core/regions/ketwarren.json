@@ -1,0 +1,48 @@
+{
+  "id": "core:region/ketwarren",
+  "names": {
+    "ko": "케트굴",
+    "en": "Ketwarren"
+  },
+  "description": {
+    "ko": "볕땅 모래이리 큰무리의 구릉. 차·철이 난다.",
+    "en": "Rolling hills of the Moraeiri Great Pack in Byeotttang, the Sunlands, yielding tea and iron."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/moraeiri_pack",
+  "terrain": "hills",
+  "position": {
+    "x": 323,
+    "y": 818
+  },
+  "city": {
+    "names": {
+      "ko": "케트굴",
+      "en": "Ketwarren"
+    },
+    "walls": 2
+  },
+  "food": 68,
+  "port": true,
+  "goods": [
+    "core:good/tea",
+    "core:good/iron"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/kadotree"
+    },
+    {
+      "region": "core:region/ketwell"
+    },
+    {
+      "region": "core:region/redtree"
+    },
+    {
+      "region": "core:region/redwarren"
+    },
+    {
+      "region": "core:region/sea_western_spice_sea"
+    }
+  ]
+}

@@ -8,11 +8,12 @@
     "ko": "한수 상류의 나루 고을. 운하와 둑으로 물을 다스리고, 긴 길 북쪽 길의 관문 세를 거둔다.",
     "en": "Ferry county on the upper Hansu, taming the river with canals and dikes and collecting the gate toll of the north road."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
   "terrain": "river",
   "position": {
-    "x": 180,
-    "y": 100
+    "x": 880,
+    "y": 500
   },
   "city": {
     "names": {
@@ -22,6 +23,10 @@
     "walls": 1
   },
   "food": 100,
+  "goods": [
+    "core:good/silk",
+    "core:good/salt"
+  ],
   "neighbours": [
     {
       "region": "core:region/black_vale"

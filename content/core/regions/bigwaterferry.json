@@ -1,0 +1,53 @@
+{
+  "id": "core:region/bigwaterferry",
+  "names": {
+    "ko": "큰물나루",
+    "en": "Bigwaterferry"
+  },
+  "description": {
+    "ko": "볕땅 가람 강왕좌의 거친 벌판. 말이 난다.",
+    "en": "Open grassland of the Garam River Thrones in Byeotttang, the Sunlands, yielding horses."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/garam_thrones",
+  "terrain": "steppe",
+  "position": {
+    "x": 442,
+    "y": 990
+  },
+  "city": {
+    "names": {
+      "ko": "큰물나루",
+      "en": "Bigwaterferry"
+    },
+    "walls": 2
+  },
+  "food": 61,
+  "goods": [
+    "core:good/horses"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterlevee",
+      "road": true
+    },
+    {
+      "region": "core:region/goldspring",
+      "road": true
+    },
+    {
+      "region": "core:region/maluspire"
+    },
+    {
+      "region": "core:region/reedferry"
+    },
+    {
+      "region": "core:region/saropool",
+      "road": true
+    },
+    {
+      "region": "core:region/windkraal",
+      "road": true
+    }
+  ]
+}

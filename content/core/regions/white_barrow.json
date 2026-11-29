@@ -8,11 +8,12 @@
     "ko": "옛 칸들의 흰 돌무덤 언덕. 북쪽 길의 상단이 공물을 두고 지난다.",
     "en": "Hill of the old khans' white stone barrows, where caravans on the north road leave tribute as they pass."
   },
+  "continent": "core:continent/hanul",
   "culture": "core:culture/jargai",
   "terrain": "hills",
   "position": {
-    "x": 185,
-    "y": 50
+    "x": 885,
+    "y": 450
   },
   "city": {
     "names": {
@@ -22,6 +23,9 @@
     "walls": 1
   },
   "food": 40,
+  "goods": [
+    "core:good/furs"
+  ],
   "neighbours": [
     {
       "region": "core:region/fire_rock",

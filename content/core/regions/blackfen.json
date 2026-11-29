@@ -1,0 +1,42 @@
+{
+  "id": "core:region/blackfen",
+  "names": {
+    "ko": "검은늪",
+    "en": "Blackfen"
+  },
+  "description": {
+    "ko": "끝땅의 거친 벌판. 아직 어느 깃발도 꽂히지 않았고, 말·모피가 난다.",
+    "en": "Open grassland of Kkeutttang, the Last Land where no banner flies yet; it yields horses and furs."
+  },
+  "continent": "core:continent/kkeut",
+  "culture": "core:culture/untamed",
+  "terrain": "steppe",
+  "position": {
+    "x": 1285,
+    "y": 1375
+  },
+  "city": {
+    "names": {
+      "ko": "검은늪",
+      "en": "Blackfen"
+    },
+    "walls": 0
+  },
+  "food": 57,
+  "port": true,
+  "goods": [
+    "core:good/horses",
+    "core:good/furs"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/crimsonhollow"
+    },
+    {
+      "region": "core:region/icefen"
+    },
+    {
+      "region": "core:region/sea_outer_dawn_sea"
+    }
+  ]
+}

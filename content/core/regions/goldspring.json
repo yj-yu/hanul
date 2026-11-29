@@ -1,0 +1,49 @@
+{
+  "id": "core:region/goldspring",
+  "names": {
+    "ko": "금빛샘",
+    "en": "Goldspring"
+  },
+  "description": {
+    "ko": "볕땅 볕누리 왕국의 거친 벌판. 모피·금이 난다.",
+    "en": "Open grassland of the Byeotnuri Sun Kingdom in Byeotttang, the Sunlands, yielding furs and gold."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/byeotnuri",
+  "terrain": "steppe",
+  "position": {
+    "x": 396,
+    "y": 1018
+  },
+  "city": {
+    "names": {
+      "ko": "금빛샘",
+      "en": "Goldspring"
+    },
+    "walls": 2
+  },
+  "food": 65,
+  "goods": [
+    "core:good/furs",
+    "core:good/gold"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/bigwaterferry",
+      "road": true
+    },
+    {
+      "region": "core:region/goldcourt",
+      "road": true
+    },
+    {
+      "region": "core:region/maluspire"
+    },
+    {
+      "region": "core:region/windkraal"
+    },
+    {
+      "region": "core:region/windwaterhole"
+    }
+  ]
+}

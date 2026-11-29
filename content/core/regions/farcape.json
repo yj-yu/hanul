@@ -1,0 +1,44 @@
+{
+  "id": "core:region/farcape",
+  "names": {
+    "ko": "끝곶",
+    "en": "Farcape"
+  },
+  "description": {
+    "ko": "새벽땅의 너른 들. 아직 어느 깃발도 꽂히지 않았고, 차·상아가 난다.",
+    "en": "Broad fields of Saebyeokttang, the Dawnlands where no banner flies yet; it yields tea and ivory."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1796,
+    "y": 1139
+  },
+  "city": {
+    "names": {
+      "ko": "끝곶",
+      "en": "Farcape"
+    },
+    "walls": 0
+  },
+  "food": 90,
+  "goods": [
+    "core:good/tea",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/crimsonpeak"
+    },
+    {
+      "region": "core:region/lakecol"
+    },
+    {
+      "region": "core:region/mistterrace"
+    },
+    {
+      "region": "core:region/wolfden"
+    }
+  ]
+}

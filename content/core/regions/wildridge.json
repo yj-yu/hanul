@@ -1,0 +1,48 @@
+{
+  "id": "core:region/wildridge",
+  "names": {
+    "ko": "거친등",
+    "en": "Wildridge"
+  },
+  "description": {
+    "ko": "볕땅의 정글. 아직 어느 깃발도 꽂히지 않았고, 향료·상아가 난다.",
+    "en": "Jungle of Byeotttang, the Sunlands where no banner flies yet; it yields spice and ivory."
+  },
+  "continent": "core:continent/byeot",
+  "culture": "core:culture/untamed",
+  "terrain": "jungle",
+  "position": {
+    "x": 327,
+    "y": 1255
+  },
+  "city": {
+    "names": {
+      "ko": "거친등",
+      "en": "Wildridge"
+    },
+    "walls": 0
+  },
+  "food": 69,
+  "port": true,
+  "goods": [
+    "core:good/spice",
+    "core:good/ivory"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/threehornplain"
+    },
+    {
+      "region": "core:region/toothhollow"
+    },
+    {
+      "region": "core:region/toothridge"
+    },
+    {
+      "region": "core:region/windtrail"
+    },
+    {
+      "region": "core:region/sea_still_ice_sea"
+    }
+  ]
+}

@@ -662,7 +662,7 @@ public sealed partial class CampaignWorld
         for (int k = 0; k < links.Length; k++)
         {
             int to = links[(start + k) % links.Length];
-            if (!ArmyStandsAt(to))
+            if (!ArmyStandsAt(to) && !_sea[to])
             {
                 pick = to;
                 break;
@@ -671,8 +671,9 @@ public sealed partial class CampaignWorld
 
         if (pick < 0)
         {
-            if (flee)
+            if (flee || _sea[links[start]])
             {
+                // Outlaws have no ships: the shore is as far as they run.
                 return;
             }
 

@@ -1,0 +1,31 @@
+{
+  "id": "core:unit/untamed_infantry",
+  "culture": "core:culture/untamed",
+  "role": "infantry",
+  "names": {
+    "ko": "변경 개척민",
+    "en": "Frontier Settlers"
+  },
+  "description": {
+    "ko": "거친 땅을 일구다 칼을 든 개척민.",
+    "en": "Settlers of the wild land who took up blades."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 12,
+    "defense": 5,
+    "speed": "1.6",
+    "range": "1.2",
+    "morale": 57,
+    "cost": 35,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "cloth",
+    "helmet": "hanmoe_hood",
+    "weapon": "dao"
+  },
+  "tags": [
+    "melee"
+  ]
+}

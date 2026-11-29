@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/dolme_deephold_infantry",
+  "culture": "core:culture/dolme_deephold",
+  "role": "infantry",
+  "names": {
+    "ko": "깊은홀 수호병",
+    "en": "Deephold Wardens"
+  },
+  "description": {
+    "ko": "돌 방패를 든 홀의 수호병. 언덕에서 더 굳세다.",
+    "en": "Hall wardens behind stone shields, sterner still on a slope."
+  },
+  "stats": {
+    "hp": 180,
+    "attack": 12,
+    "defense": 8,
+    "speed": "1.3",
+    "range": "1.2",
+    "morale": 72,
+    "cost": 75,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "arming_sword",
+    "shield": "stone_shield"
+  },
+  "tags": [
+    "melee",
+    "stone_footed"
+  ]
+}

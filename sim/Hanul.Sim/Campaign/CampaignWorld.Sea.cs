@@ -30,7 +30,7 @@ public sealed partial class CampaignWorld
     public const int ExploreCost = 60;
 
     /// <summary>Most silver a day one trade partner can bring a court.</summary>
-    public const int TradeCapPerPartner = 40;
+    public const int TradeCapPerPartner = 12;
 
     /// <summary>Chance in a hundred each day that a fleet at sea meets a storm; far higher in a closed season.</summary>
     public const int StormChance = 3;
@@ -249,7 +249,8 @@ public sealed partial class CampaignWorld
             return true;
         }
 
-        return _regionData[from].Port && SeaOpen(to);
+        // Putting to sea takes a harbour, an open lane and enough of the court's ships for every man.
+        return _regionData[from].Port && SeaOpen(to) && (army.Ships > 0 || _factions[army.Faction].Ships >= ShipsNeeded(army));
     }
 
     private static bool Contains(IReadOnlyList<string> list, string value)
@@ -592,8 +593,8 @@ public sealed partial class CampaignWorld
     /// <summary>
     /// Reckons each court's goods and trade partners and pays the day's silver. A court earns a third of the worth of
     /// every good it holds. It trades with every court it is not at war with and can reach: across a land border, or
-    /// by sea from one of its harbours over open waters it knows to a harbour of theirs. A partner pays the worth of
-    /// every good it holds that the court lacks (twice over by sea), up to <see cref="TradeCapPerPartner"/>.
+    /// by sea from one of its harbours over open waters it knows to a harbour of theirs. A partner pays
+    /// half the worth of every good it holds that the court lacks (the full worth by sea), up to <see cref="TradeCapPerPartner"/>.
     /// Regions under raid produce nothing.
     /// </summary>
     private void Trade(bool events, bool pay)
@@ -723,7 +724,7 @@ public sealed partial class CampaignWorld
                 }
 
                 partners |= bit;
-                trade += Math.Min(TradeCapPerPartner, byLand ? worth : worth * 2);
+                trade += Math.Min(TradeCapPerPartner, byLand ? worth / 2 : worth);
             }
 
             int fromGoods = 0;
@@ -731,7 +732,7 @@ public sealed partial class CampaignWorld
             {
                 if (held[f, g])
                 {
-                    fromGoods += _goods[g].Value / 3;
+                    fromGoods += Math.Max(1, _goods[g].Value / 3);
                 }
             }
 
@@ -763,8 +764,8 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>
-    /// Sends navigators from the court out over a sea region it knows and can sail today: the waters within two
-    /// lanes of it and every harbour on them come out of the fog.
+    /// Sends navigators from the court out over a sea region it knows and can sail today: the waters next to it come out
+    /// of the fog, and where those lanes are open too, the harbours on their far shores.
     /// </summary>
     private void Explore(ExploreCommand command)
     {
@@ -777,26 +778,23 @@ public sealed partial class CampaignWorld
 
         int before = KnownCount(f);
         _factions[f].Silver -= ExploreCost;
-        var frontier = new List<int> { sea };
-        for (int hop = 0; hop < 2; hop++)
+        int[] links = _links[sea];
+        for (int k = 0; k < links.Length; k++)
         {
-            var next = new List<int>();
-            foreach (int s in frontier)
+            int r = links[k];
+            Reveal(f, r);
+            if (_sea[r] && SeaOpen(r))
             {
-                int[] links = _links[s];
-                for (int k = 0; k < links.Length; k++)
+                // A lane the navigators can sail today: they follow it and sight the coasts at its far end.
+                int[] far = _links[r];
+                for (int j = 0; j < far.Length; j++)
                 {
-                    int r = links[k];
-                    bool fresh = !Knows(f, r);
-                    Reveal(f, r);
-                    if (_sea[r] && fresh)
+                    if (!_sea[far[j]])
                     {
-                        next.Add(r);
+                        Reveal(f, far[j]);
                     }
                 }
             }
-
-            frontier = next;
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SeaExplored, sea, -1, -1, f, Amount: KnownCount(f) - before));
@@ -818,12 +816,12 @@ public sealed partial class CampaignWorld
                 return true;
             }
 
-            if (_sea[links[k]])
+            if (_sea[links[k]] && SeaOpen(links[k]))
             {
                 int[] far = _links[links[k]];
                 for (int j = 0; j < far.Length; j++)
                 {
-                    if (!Knows(faction, far[j]))
+                    if (!_sea[far[j]] && !Knows(faction, far[j]))
                     {
                         return true;
                     }

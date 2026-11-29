@@ -1,0 +1,47 @@
+{
+  "id": "core:region/lanternlake",
+  "names": {
+    "ko": "등불호수",
+    "en": "Lanternlake"
+  },
+  "description": {
+    "ko": "새벽땅 안개탑 도시연맹의 강가의 들. 진주가 난다.",
+    "en": "River meadows of the Misttower League in Saebyeokttang, the Dawnlands, yielding pearls."
+  },
+  "continent": "core:continent/saebyeok",
+  "culture": "core:culture/misttower",
+  "terrain": "river",
+  "position": {
+    "x": 1835,
+    "y": 967
+  },
+  "city": {
+    "names": {
+      "ko": "등불호수",
+      "en": "Lanternlake"
+    },
+    "walls": 1
+  },
+  "food": 92,
+  "port": true,
+  "goods": [
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/laketower"
+    },
+    {
+      "region": "core:region/lanterncol"
+    },
+    {
+      "region": "core:region/mistcity"
+    },
+    {
+      "region": "core:region/sea_eastern_dawn_sea_2"
+    },
+    {
+      "region": "core:region/sea_inner_dawn_sea"
+    }
+  ]
+}
