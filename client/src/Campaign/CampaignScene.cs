@@ -59,7 +59,7 @@ public partial class CampaignScene : Node2D
     private ShipArt? _ships;
     private MapLayer? _map;
     private Control? _clip;
-    private readonly MapWeather _weather = new();
+    private readonly MapWeather _weather = new() { Art = FxArt.Load("weather") };
     private CampaignMapArt? _art;
     private MapLife? _life;
     private MapMarks? _marks;
