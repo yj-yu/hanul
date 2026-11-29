@@ -117,9 +117,14 @@ public static class PortraitArt
     }
 
     /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
+    /// <summary>The height a picture shown <paramref name="size"/> wide takes: taller than wide for a half-body bust.</summary>
+    public static int HeightFor(Texture2D? picture, int size) =>
+        picture is null || picture.GetHeight() <= picture.GetWidth() ? size : size * picture.GetHeight() / picture.GetWidth();
+
     public static Control Framed(Texture2D? portrait, int size, Color border, Vector2 position)
     {
-        var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
+        int high = HeightFor(portrait, size);
+        var frame = new Panel { Position = position, Size = new Vector2(size + 4, high + 4) };
         // A rounded frame in the UI kit's ink with the side's colour as trim and a soft drop shadow.
         var style = new StyleBoxFlat
         {
@@ -140,7 +145,7 @@ public static class PortraitArt
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
                 Position = new Vector2(2, 2),
-                Size = new Vector2(size, size),
+                Size = new Vector2(size, high),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             });
