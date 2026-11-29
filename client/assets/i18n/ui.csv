@@ -1776,7 +1776,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지도 장수가 있는 큰 고을이어야 한다,Needs a bigger town with a map-seller
 지도 처음 보기,Reset view
 지도를 펼쳐 보았다 ({0}),Studied a chart ({0})
-"지도에서 고을 위에 마우스를 두고 I를 누르거나, ,/. 로 다스리는 고을을 고른다.","Hover a town on the map and press I, or pick a town you govern with ,/."
+"지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.","Hover a town on the map and press Shift+N, or pick a town you govern with ,/."
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
 지도에서 내 부대를 왼쪽 클릭해 고른다,Left-click one of your armies on the map

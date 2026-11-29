@@ -1,6 +1,6 @@
 namespace Hanul.Client.Campaign;
 
-/// <summary>The campaign map's hook for the town screen (고을 살림): I opens the town the player runs or points at.</summary>
+/// <summary>The campaign map's hook for the town screen (고을 살림): Shift+N opens the town the player runs or points at.</summary>
 public partial class CampaignScene
 {
     private CityPanel? _city;

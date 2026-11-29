@@ -10,7 +10,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The town screen (고을 살림): a town's classes and their mood, its market with stock and prices, the districts and
+/// The town screen (고을 살림, Shift+N): a town's classes and their mood, its market with stock and prices, the districts and
 /// workshops it can raise, the offices and who sits in them, its policies and taxes, and its guilds. Anyone may look;
 /// the keys that change things work only where the player may govern. Every action becomes a command through
 /// <see cref="CampaignRun"/>.
@@ -129,7 +129,7 @@ public partial class CityPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
-        AddChild(PanelChrome.CloseButton(PanelWidth, "I / Esc", () =>
+        AddChild(PanelChrome.CloseButton(PanelWidth, "Shift+N / Esc", () =>
         {
             Close();
             GameAudio.Play("bookClose", -8f, 100);
@@ -240,7 +240,8 @@ public partial class CityPanel : Panel
         CampaignWorld world = _run.World;
         switch (key.Keycode)
         {
-            case Key.I or Key.Escape:
+            case Key.Escape:
+            case Key.N when key.ShiftPressed:
                 Close();
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
@@ -559,7 +560,7 @@ public partial class CityPanel : Panel
         if (world.CityAt(_region) is not City city)
         {
             _title!.Text = Loc.T("고을이 없다");
-            _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 I를 누르거나, ,/. 로 다스리는 고을을 고른다.");
+            _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
             Lay();
             return;
         }
@@ -621,7 +622,7 @@ public partial class CityPanel : Panel
         if (_footer.Text != _actionsFor)
         {
             _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "I/Esc");
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "Esc");
         }
 
         PaintTabs();
