@@ -163,7 +163,7 @@ jobs:
           Get-Content err.txt -Tail 60
           New-Item -ItemType Directory -Force logs | Out-Null
           Copy-Item out.txt, err.txt logs/
-          if (Test-Path "$env:APPDATA/Godot/app_userdata/Hanul/logs") { Copy-Item "$env:APPDATA/Godot/app_userdata/Hanul/logs/*" logs/ }
+          if (Test-Path "$env:APPDATA/Heavenspire/logs") { Copy-Item "$env:APPDATA/Heavenspire/logs/*" logs/ }
           if ($p.ExitCode -ne 0) { exit 1 }
           if (Select-String -Path out.txt, err.txt -Pattern 'Unhandled exception|Exception:|Missing (UI picture|sound)' -Quiet) { exit 1 }
       - uses: actions/upload-artifact@v4

@@ -72,7 +72,7 @@ public sealed partial class NewGamePanel : Control
         _card = Widgets.Panel("panel", new Vector2((640 - CardWidth) / 2f, (360 - CardHeight) / 2f), new Vector2(CardWidth, CardHeight));
         _card.PivotOffset = _card.Size / 2f;
         AddChild(_card);
-        _card.AddChild(Widgets.Text("새 판 짜기", TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
+        _card.AddChild(Widgets.Text(Loc.T("새 판 짜기"), TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
         for (int i = 0; i < 4; i++)
         {
             int index = i;
@@ -96,13 +96,13 @@ public sealed partial class NewGamePanel : Control
         _about = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(18, 150), new Vector2(CardWidth - 36, 60));
         _about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_about);
-        _start = Widgets.Button("시작한다", new Vector2(CardWidth - 136, CardHeight - 36), new Vector2(118, 24), primary: true, icon: "play");
+        _start = Widgets.Button(Loc.T("시작한다"), new Vector2(CardWidth - 136, CardHeight - 36), new Vector2(118, 24), primary: true, icon: "play");
         _start.Pressed += Start;
         _card.AddChild(_start);
-        Button back = Widgets.Button("돌아가기", new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
+        Button back = Widgets.Button(Loc.T("돌아가기"), new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
         back.Pressed += Close;
         _card.AddChild(back);
-        HBoxContainer hints = Widgets.KeyHints("↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기");
+        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기"));
         hints.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + CardHeight) / 2f + 6);
         AddChild(hints);
         Refresh();
@@ -221,36 +221,36 @@ public sealed partial class NewGamePanel : Control
             return;
         }
 
-        Set(0, "하는 방식", _mode switch
+        Set(0, Loc.T("하는 방식"), _mode switch
         {
-            GameStart.Kind.Court => "세력 · 한 나라의 궁정을 이끈다",
-            GameStart.Kind.Hero => "입지전 · 떠돌이 한 사람으로 산다",
-            _ => "소규모 전투 · 한 판 싸움",
+            GameStart.Kind.Court => Loc.T("세력 · 한 나라의 궁정을 이끈다"),
+            GameStart.Kind.Hero => Loc.T("입지전 · 떠돌이 한 사람으로 산다"),
+            _ => Loc.T("소규모 전투 · 한 판 싸움"),
         });
         if (_mode == GameStart.Kind.Skirmish)
         {
-            Set(1, "우리 편", _armies[_side].Names.Ko);
-            Set(2, "상대", _armies[_opponent].Names.Ko);
-            _about.Text = "두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B).";
+            Set(1, Loc.T("우리 편"), _armies[_side].Names.Local());
+            Set(2, Loc.T("상대"), _armies[_opponent].Names.Local());
+            _about.Text = Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B).");
         }
         else
         {
             Scenario scenario = CurrentScenario;
             List<FactionSetup> factions = FactionsOf(scenario);
-            Set(1, "판", scenario.Names.Ko);
+            Set(1, Loc.T("판"), scenario.Names.Local());
             if (_mode == GameStart.Kind.Hero)
             {
-                Set(2, "출신", _side == 0 ? "아무 데서나 (가장 이름난 떠돌이)" : factions[_side - 1].Names.Ko);
+                Set(2, Loc.T("출신"), _side == 0 ? Loc.T("아무 데서나 (가장 이름난 떠돌이)") : factions[_side - 1].Names.Local());
             }
             else
             {
-                Set(2, "세력", factions[Math.Clamp(_side, 0, factions.Count - 1)].Names.Ko);
+                Set(2, Loc.T("세력"), factions[Math.Clamp(_side, 0, factions.Count - 1)].Names.Local());
             }
 
-            _about.Text = scenario.Description?.Ko ?? string.Empty;
+            _about.Text = scenario.Description?.Local() ?? string.Empty;
         }
 
-        Set(3, "시드", _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Set(3, Loc.T("시드"), _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Focus(_row);
     }
 

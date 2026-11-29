@@ -108,6 +108,20 @@
         "얀",
         "쿠"
       ],
+      "partsEn": [
+        "sa",
+        "ra",
+        "ke",
+        "t",
+        "a",
+        "nu",
+        "r",
+        "ha",
+        "mi",
+        "z",
+        "yan",
+        "ku"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -122,6 +136,16 @@
         "사라",
         "케트"
       ],
+      "partsEn": [
+        "Sand",
+        "Red",
+        "Dry",
+        "Night",
+        "Jackal",
+        "Salt",
+        "Sara",
+        "Ket"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -130,6 +154,13 @@
         "굴",
         "길목",
         "돌탑"
+      ],
+      "suffixesEn": [
+        "well",
+        "hill",
+        "warren",
+        "pass",
+        "cairn"
       ]
     },
     "family": {
@@ -140,6 +171,14 @@
         "마른바람",
         "우물뼈",
         "붉은귀"
+      ],
+      "partsEn": [
+        "Sandfoot",
+        "Nighteye",
+        "Longtail",
+        "Drywind",
+        "Wellbone",
+        "Redear"
       ],
       "minParts": 1,
       "maxParts": 1

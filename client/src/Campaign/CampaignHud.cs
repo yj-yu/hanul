@@ -79,7 +79,7 @@ public sealed partial class CampaignHud : Control
         Panel log = Widgets.Panel("panel", new Vector2(6, 270), new Vector2(ViewWidth - 12, 66), 0.96f);
         AddChild(log);
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
-        log.AddChild(Widgets.Text("연대기", TextStyle.Muted, new Vector2(20, 4)));
+        log.AddChild(Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4)));
         for (int i = 0; i < LogLines; i++)
         {
             Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(ViewWidth - 32, 11));
@@ -97,7 +97,7 @@ public sealed partial class CampaignHud : Control
 
         _helpSheet = Widgets.Panel("panel_title", new Vector2(70, 70), new Vector2(500, 120));
         _helpSheet.Visible = false;
-        _helpSheet.AddChild(Widgets.Text("조작법", TextStyle.Heading, new Vector2(12, 7), color: UiPalette.GoldHi));
+        _helpSheet.AddChild(Widgets.Text(Loc.T("조작법"), TextStyle.Heading, new Vector2(12, 7), color: UiPalette.GoldHi));
         Label helpText = Widgets.Text(help, TextStyle.Small, new Vector2(12, 26), new Vector2(476, 88));
         helpText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _helpSheet.AddChild(helpText);
@@ -178,7 +178,7 @@ public sealed partial class CampaignHud : Control
         {
             int index = first + i;
             Label label = _logLabels[i];
-            label.Text = index < lines.Count ? lines[index] : i == 0 && lines.Count == 0 ? "아직 아무 일도 없다" : string.Empty;
+            label.Text = index < lines.Count ? lines[index] : i == 0 && lines.Count == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
             int age = Math.Min(lines.Count, LogLines) - 1 - i;
             label.AddThemeColorOverride("font_color", age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted);
         }
@@ -231,15 +231,15 @@ public sealed partial class CampaignHud : Control
         _prompt.Visible = false;
         AddChild(_prompt);
         _prompt.AddChild(new TextureRect { Texture = UiKit.Icon("sword"), Position = new Vector2(12, 10), MouseFilter = MouseFilterEnum.Ignore });
-        _promptTitle = Widgets.Text("조우!", TextStyle.Title, new Vector2(25, 4), color: UiPalette.Vermilion);
+        _promptTitle = Widgets.Text(Loc.T("조우!"), TextStyle.Title, new Vector2(25, 4), color: UiPalette.Vermilion);
         _prompt.AddChild(_promptTitle);
         _promptText = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 28), new Vector2(width - 24, 36));
         _promptText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.AddChild(_promptText);
-        Button fight = Widgets.Button("직접 지휘  Enter", new Vector2(12, height - 32), new Vector2(136, 22), primary: true, icon: "sword");
+        Button fight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, height - 32), new Vector2(136, 22), primary: true, icon: "sword");
         fight.Pressed += () => FightPressed?.Invoke();
         _prompt.AddChild(fight);
-        Button auto = Widgets.Button("자동 전투  A", new Vector2(width - 148, height - 32), new Vector2(136, 22), icon: "play");
+        Button auto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(width - 148, height - 32), new Vector2(136, 22), icon: "play");
         auto.Pressed += () => AutoPressed?.Invoke();
         _prompt.AddChild(auto);
     }

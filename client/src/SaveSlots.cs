@@ -26,9 +26,9 @@ public static class SaveSlots
 
     public static string LabelOf(string key) => key switch
     {
-        Auto => "자동 저장",
-        Quick => "빠른 저장",
-        _ => $"{key}번 칸",
+        Auto => Loc.T("자동 저장"),
+        Quick => Loc.T("빠른 저장"),
+        _ => Loc.F("{0}번 칸", key),
     };
 
     public static string PathOf(string key) => $"{Dir}/{key}{Extension}";
@@ -89,7 +89,7 @@ public static class SaveSlots
         Error made = DirAccess.MakeDirRecursiveAbsolute(Dir);
         if (made != Error.Ok && made != Error.AlreadyExists)
         {
-            return $"저장 폴더를 만들 수 없다 ({made})";
+            return Loc.F("저장 폴더를 만들 수 없다 ({0})", made);
         }
 
         string path = PathOf(key);
@@ -98,7 +98,7 @@ public static class SaveSlots
         {
             if (file is null)
             {
-                return $"파일을 열 수 없다 ({Godot.FileAccess.GetOpenError()})";
+                return Loc.F("파일을 열 수 없다 ({0})", Godot.FileAccess.GetOpenError());
             }
 
             file.StoreBuffer(data);
@@ -107,7 +107,7 @@ public static class SaveSlots
         using DirAccess? dir = DirAccess.Open(Dir);
         if (dir is null)
         {
-            return "저장 폴더를 열 수 없다";
+            return Loc.T("저장 폴더를 열 수 없다");
         }
 
         if (dir.FileExists(key + Extension))
@@ -116,7 +116,7 @@ public static class SaveSlots
         }
 
         Error moved = dir.Rename(key + Extension + ".tmp", key + Extension);
-        return moved == Error.Ok ? null : $"파일을 옮길 수 없다 ({moved})";
+        return moved == Error.Ok ? null : Loc.F("파일을 옮길 수 없다 ({0})", moved);
     }
 
     public static byte[]? Read(string key)

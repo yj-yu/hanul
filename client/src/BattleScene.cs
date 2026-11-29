@@ -194,6 +194,7 @@ public partial class BattleScene : Node2D
         _rightCulture = rightCulture;
 
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
         TextureRepeat = TextureRepeatEnum.Enabled;
@@ -222,7 +223,7 @@ public partial class BattleScene : Node2D
         {
             LoadFrom = slot => Campaign.CampaignScene.LoadInto(_content, slot, GetTree()),
             PauseTree = _session is LocalBattleSession,
-            Caption = CampaignHandoff.Active ? "전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨" : "소규모 전투",
+            Caption = CampaignHandoff.Active ? Loc.T("전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨") : Loc.T("소규모 전투"),
         };
         AddChild(_menu);
 
@@ -255,8 +256,8 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토", 5));
-        _help.AddChild(Widgets.KeyHints("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형", 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토"), 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형"), 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -950,7 +951,7 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{OrderName(order)} → {_selectedSquads.Count}개 부대";
+        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
     private void FormationSelected(FormationKind formation)
@@ -967,24 +968,24 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{FormationName(formation)} → {_selectedSquads.Count}개 부대";
+        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", FormationName(formation), _selectedSquads.Count);
     }
 
     private static string OrderName(SquadOrderKind order) => order switch
     {
-        SquadOrderKind.MoveTo => "이동",
-        SquadOrderKind.Attack => "공격",
-        SquadOrderKind.Retreat => "후퇴",
-        _ => "정지",
+        SquadOrderKind.MoveTo => Loc.T("이동"),
+        SquadOrderKind.Attack => Loc.T("공격"),
+        SquadOrderKind.Retreat => Loc.T("후퇴"),
+        _ => Loc.T("정지"),
     };
 
     /// <summary>The formation's name and what it is for, shown on the order toast.</summary>
     private static string FormationName(FormationKind formation) => formation switch
     {
-        FormationKind.Column => "종대 (빠른 행군, 측면 취약)",
-        FormationKind.Loose => "산개 (화살에 강함, 백병전 약함)",
-        FormationKind.Square => "방진 (측후방 없음, 돌격 반감, 느림)",
-        _ => "횡대",
+        FormationKind.Column => Loc.T("종대 (빠른 행군, 측면 취약)"),
+        FormationKind.Loose => Loc.T("산개 (화살에 강함, 백병전 약함)"),
+        FormationKind.Square => Loc.T("방진 (측후방 없음, 돌격 반감, 느림)"),
+        _ => Loc.T("횡대"),
     };
 
     private void Submit(SimCommand command) => _session!.Submit(command);
@@ -1019,10 +1020,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? "Enter 결과를 들고 작전 지도로 돌아가기"
+            ? Loc.T("Enter 결과를 들고 작전 지도로 돌아가기")
             : _session is LocalBattleSession
-                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴"
-                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴";
+                ? Loc.T("Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴")
+                : Loc.T("서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴");
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }
@@ -1048,7 +1049,7 @@ public partial class BattleScene : Node2D
         var lines = new List<string> { $"{_session!.Status}  {outcome}".Trim(), $"hash {_session.LastHash:x8}" };
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)
         {
-            lines.Add("방패를 올렸다");
+            lines.Add(Loc.T("방패를 올렸다"));
         }
 
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;

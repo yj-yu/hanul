@@ -223,25 +223,25 @@ public sealed partial class GameMenu : CanvasLayer
         switch (page)
         {
             case Page.Main:
-                _heading.Text = "잠시 멈춤";
+                _heading.Text = Loc.T("잠시 멈춤");
                 _footnote.Text = Caption;
-                AddEntry("계속하기", "play", Close, primary: true);
-                AddEntry("저장하기", "scroll", () => Show(Page.Save), disabled: SaveTo is null);
-                AddEntry("불러오기", "map", () => Show(Page.Load), disabled: LoadFrom is null);
-                AddEntry("설정", "star", () => Show(Page.Options));
-                AddEntry("타이틀로", "castle", () => Confirm("title", "타이틀로 (저장 안 한 진행은 사라짐)", ToTitle));
-                AddEntry("게임 종료", "pause", () => Confirm("quit", "정말 끝낼까? 다시 누르면 종료", () => GetTree().Quit()));
+                AddEntry(Loc.T("계속하기"), "play", Close, primary: true);
+                AddEntry(Loc.T("저장하기"), "scroll", () => Show(Page.Save), disabled: SaveTo is null);
+                AddEntry(Loc.T("불러오기"), "map", () => Show(Page.Load), disabled: LoadFrom is null);
+                AddEntry(Loc.T("설정"), "star", () => Show(Page.Options));
+                AddEntry(Loc.T("타이틀로"), "castle", () => Confirm("title", Loc.T("타이틀로 (저장 안 한 진행은 사라짐)"), ToTitle));
+                AddEntry(Loc.T("게임 종료"), "pause", () => Confirm("quit", Loc.T("정말 끝낼까? 다시 누르면 종료"), () => GetTree().Quit()));
                 break;
             case Page.Options:
-                _heading.Text = "설정";
-                _footnote.Text = "←→ 또는 클릭으로 바꾼다 · 바로 저장된다";
-                AddOption(() => $"화면 · {GameOptions.ScreenName(GameOptions.Screen)}", step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
-                AddOption(() => $"창 크기 · {GameOptions.WindowSizes[GameOptions.WindowSize].X}×{GameOptions.WindowSizes[GameOptions.WindowSize].Y}", step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
-                AddOption(() => $"수직 동기화 · {(GameOptions.VSync ? "켬" : "끔")}", _ => GameOptions.VSync = !GameOptions.VSync);
-                AddOption(() => $"전체 음량 · {Meter(GameOptions.MasterVolume)}", step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
-                AddOption(() => $"음악 · {Meter(GameOptions.MusicVolume)}", step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
-                AddOption(() => $"효과음 · {Meter(GameOptions.EffectsVolume)}", step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
-                AddEntry("돌아가기", null, () =>
+                _heading.Text = Loc.T("설정");
+                _footnote.Text = Loc.T("←→ 또는 클릭으로 바꾼다 · 바로 저장된다");
+                AddOption(() => Loc.F("화면 · {0}", GameOptions.ScreenName(GameOptions.Screen)), step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
+                AddOption(() => Loc.F("창 크기 · {0}×{1}", GameOptions.WindowSizes[GameOptions.WindowSize].X, GameOptions.WindowSizes[GameOptions.WindowSize].Y), step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
+                AddOption(() => Loc.F("수직 동기화 · {0}", GameOptions.VSync ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.VSync = !GameOptions.VSync);
+                AddOption(() => Loc.F("전체 음량 · {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
+                AddOption(() => Loc.F("음악 · {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
+                AddOption(() => Loc.F("효과음 · {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                AddEntry(Loc.T("돌아가기"), null, () =>
                 {
                     if (LoadOnly)
                     {
@@ -255,14 +255,14 @@ public sealed partial class GameMenu : CanvasLayer
                 break;
             case Page.Save:
             case Page.Load:
-                _heading.Text = page == Page.Save ? "어느 칸에 저장할까" : "어느 기록을 열까";
+                _heading.Text = page == Page.Save ? Loc.T("어느 칸에 저장할까") : Loc.T("어느 기록을 열까");
                 _footnote.Text = SaveSlots.FolderOnDisk;
                 foreach (SaveSlotInfo slot in SaveSlots.List())
                 {
                     AddSlot(slot, page);
                 }
 
-                AddEntry("돌아가기", null, () =>
+                AddEntry(Loc.T("돌아가기"), null, () =>
                 {
                     if (LoadOnly)
                     {
@@ -283,7 +283,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         string line = slot.Header is { } header
             ? $"{slot.Label} · {header.Subtitle} · {SaveSlots.Stamp(slot.ModifiedUnix)}"
-            : slot.Problem is not null ? $"{slot.Label} · 열 수 없는 기록" : $"{slot.Label} · 비어 있음";
+            : slot.Problem is not null ? Loc.F("{0} · 열 수 없는 기록", slot.Label) : Loc.F("{0} · 비어 있음", slot.Label);
         bool disabled = page == Page.Save ? slot.Key == SaveSlots.Auto : slot.Header is null;
         Button button = AddEntry(line, null, () => PickSlot(slot, page), disabled: disabled, small: true);
         button.Alignment = HorizontalAlignment.Left;
@@ -296,7 +296,7 @@ public sealed partial class GameMenu : CanvasLayer
         {
             if (slot.Header is not null && _armed != slot.Key)
             {
-                Arm(slot.Key, $"{slot.Label} 덮어쓰기? 다시 누르면 저장");
+                Arm(slot.Key, Loc.F("{0} 덮어쓰기? 다시 누르면 저장", slot.Label));
                 return;
             }
 
@@ -304,12 +304,12 @@ public sealed partial class GameMenu : CanvasLayer
             if (error is null)
             {
                 Close();
-                Toast($"{slot.Label}에 저장했다");
+                Toast(Loc.F("{0}에 저장했다", slot.Label));
                 GameAudio.Play("confirmation_001", -6f, 80);
             }
             else
             {
-                Toast($"저장하지 못했다: {error}", bad: true);
+                Toast(Loc.F("저장하지 못했다: {0}", error), bad: true);
             }
 
             return;
@@ -318,7 +318,7 @@ public sealed partial class GameMenu : CanvasLayer
         string? problem = LoadFrom?.Invoke(slot.Key);
         if (problem is not null)
         {
-            Toast($"불러오지 못했다: {problem}", bad: true);
+            Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
         }
         else
         {

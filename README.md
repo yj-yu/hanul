@@ -1,4 +1,6 @@
-# 한울 (Hanul)
+# 천추 · HEAVENSPIRE
+
+> 코드명 한울(Hanul). 저장소와 코드 이름은 그대로 두고, 플레이어가 보는 제목만 천추 / HEAVENSPIRE다.
 
 하나의 하늘 아래 일곱 문화가 싸우는 동양 판타지 전쟁 게임. 작전 지도에서 세력을 움직이고, 전장에서는 내 장군이 되어 직접 싸운다.
 도트 그래픽, 실시간 멀티플레이, 데이터로 끝없이 넓어지는 세계. 스팀 출시를 목표로 한다.
@@ -63,7 +65,7 @@ godot --path client -- --skirmish                                     # 전투�
 `--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
 타이틀 화면 버튼: 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기.
 
-저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Godot\app_userdata\Hanul\saves`, macOS `~/Library/Application Support/Godot/app_userdata/Hanul/saves`, Linux `~/.local/share/godot/app_userdata/Hanul/saves`에 있다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
+저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Heavenspire\saves`, macOS `~/Library/Application Support/Heavenspire/saves`, Linux `~/.local/share/Heavenspire/saves`에 있다. 같은 폴더에 설정(`settings.cfg`)과 로그(`logs/godot.log`)도 있다. 기본은 1280×720 창 모드이고 Esc 메뉴의 설정에서 전체 화면과 음량을 바꾼다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
 
 ### 조작
 

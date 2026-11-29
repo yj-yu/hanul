@@ -581,7 +581,7 @@ public sealed partial class CampaignRun
     public string CourtEventText(PendingCourtEvent pending)
     {
         CourtEventDef def = Content.GetCourtEvent(pending.EventId);
-        return def.Text.Ko.Replace("{subject}", PersonName(pending.Subject)).Replace("{other}", PersonName(pending.Other));
+        return def.Text.Local().Replace("{subject}", PersonName(pending.Subject)).Replace("{other}", PersonName(pending.Other));
     }
 
     /// <summary>Whether the chronicle keeps quiet about the event: other people's plots and choices are nobody's business.</summary>
@@ -600,8 +600,8 @@ public sealed partial class CampaignRun
 
     private string SchemeLine(CampaignEvent e) => (SchemeKind)e.Value switch
     {
-        SchemeKind.Network => $"{FactionName(e.Amount)} 궁정에 {IntrigueText.Scheme(SchemeKind.Network)}",
-        SchemeKind.Fabricate => $"{RegionName(e.Amount)}에 대한 {IntrigueText.Scheme(SchemeKind.Fabricate)}",
+        SchemeKind.Network => Loc.F("{0} 궁정에 {1}", FactionName(e.Amount), IntrigueText.Scheme(SchemeKind.Network)),
+        SchemeKind.Fabricate => Loc.F("{0}에 대한 {1}", RegionName(e.Amount), IntrigueText.Scheme(SchemeKind.Fabricate)),
         var kind => $"{PersonName(e.CharacterB)} {IntrigueText.Scheme(kind)}",
     };
 
@@ -622,7 +622,7 @@ public sealed partial class CampaignRun
 
         if (mission.Kind == MissionKind.Escort)
         {
-            return $"{RegionName(mission.Region)} ({mission.Needs}명 이상)";
+            return Loc.F("{0} ({1}명 이상)", RegionName(mission.Region), mission.Needs);
         }
 
         if (mission.Kind != MissionKind.HuntOutlaws)
@@ -632,8 +632,8 @@ public sealed partial class CampaignRun
 
         Army? band = World.ArmyById(mission.TargetArmy);
         int at = band is { IsAlive: true, Node: >= 0 } ? band.Node : mission.Region;
-        string who = band is { General: >= 0 } ? $"{PersonName(band.General)} 패거리" : "도적";
-        return $"{RegionName(at)} 근처 {who} {band?.Strength ?? 0}명";
+        string who = band is { General: >= 0 } ? Loc.F("{0} 패거리", PersonName(band.General)) : Loc.T("도적");
+        return Loc.F("{0} 근처 {1} {2}명", RegionName(at), who, band?.Strength ?? 0);
     }
 
     /// <summary>What the court asks in a quest's own words, with the court, the destination and the person filled in; null for a court's own errand.</summary>
@@ -647,7 +647,7 @@ public sealed partial class CampaignRun
         }
 
         int region = mission.Kind == MissionKind.Introduce ? World.CapitalOf(mission.Faction) : mission.Region;
-        return def.Text.Ko.Replace("{court}", FactionName(mission.Faction)).Replace("{region}", RegionName(region)).Replace("{target}", PersonName(mission.TargetCharacter));
+        return def.Text.Local().Replace("{court}", FactionName(mission.Faction)).Replace("{region}", RegionName(region)).Replace("{target}", PersonName(mission.TargetCharacter));
     }
 
     /// <summary>The title a rank carries at a court, in the court's own culture; "무품" for none.</summary>
@@ -661,7 +661,7 @@ public sealed partial class CampaignRun
         if (faction >= 0 && faction < World.Factions.Count && Content.TryGetCulture(World.Factions[faction].Culture, out Culture? culture)
             && culture?.Ranks is { } ranks && rank - 1 < ranks.Count)
         {
-            return ranks[rank - 1].Ko;
+            return ranks[rank - 1].Local();
         }
 
         return PeopleText.RankTitle(rank);
@@ -673,10 +673,10 @@ public sealed partial class CampaignRun
         return RankTitle(person.Faction, person.Rank);
     }
 
-    public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Ko : "무주";
+    public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Local() : Loc.T("무주");
 
     /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
-    public string CultureName(ContentId culture) => Content.TryGetCulture(culture, out Culture? found) && found is not null ? found.Names.Ko : culture.ToString();
+    public string CultureName(ContentId culture) => Content.TryGetCulture(culture, out Culture? found) && found is not null ? found.Names.Local() : culture.ToString();
 
     /// <summary>Sends envoys to a drifter; the world answers with a CharacterRecruited or CharacterRefused event.</summary>
     public void Recruit(int characterId)
@@ -724,7 +724,7 @@ public sealed partial class CampaignRun
         _simulation.Submit(new AnswerOfferCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, OfferId = offerId, Accept = accept });
     }
 
-    public string ItemName(int itemId) => World.ItemById(itemId) is { } item ? World.ItemDefOf(item).Names.Ko : "물건";
+    public string ItemName(int itemId) => World.ItemById(itemId) is { } item ? World.ItemDefOf(item).Names.Local() : Loc.T("물건");
 
     /// <summary>A campaign day as a date: 3년 봄 12일, or so many years before the world began.</summary>
     public string DayText(int day)
@@ -732,54 +732,54 @@ public sealed partial class CampaignRun
         int perYear = Math.Max(1, World.DaysPerYear);
         if (day < 0)
         {
-            return $"{(-day + perYear - 1) / perYear}년 전";
+            return Loc.F("{0}년 전", (-day + perYear - 1) / perYear);
         }
 
         (Season? season, int inSeason) = World.SeasonOf(day);
         int year = day / perYear + 1;
-        return season is null ? $"{year}년 {day % perYear + 1}일" : $"{year}년 {season.Names.Ko} {inSeason + 1}일";
+        return season is null ? Loc.F("{0}년 {1}일", year, day % perYear + 1) : Loc.F("{0}년 {1} {2}일", year, season.Names.Local(), inSeason + 1);
     }
 
     /// <summary>One line of a chronicle in Korean.</summary>
     public string DescribeDeed(Deed deed) => deed.Kind switch
     {
-        DeedKind.Victory => $"{RegionName(deed.Subject)}에서 이겼다",
-        DeedKind.Defeat => $"{RegionName(deed.Subject)}에서 졌다",
-        DeedKind.Captured => $"{FactionName(deed.Subject)}에 사로잡혔다",
-        DeedKind.Freed => $"{PeopleText.Subject(FactionName(deed.Subject))} 풀어 주었다",
-        DeedKind.Escaped => $"{RegionName(deed.Subject)}에서 빠져나왔다",
-        DeedKind.Married => $"{PeopleText.With(PersonName(deed.Subject))} 혼인했다",
-        DeedKind.Child => $"{PeopleText.Subject(PersonName(deed.Subject))} 태어났다",
-        DeedKind.Crowned => $"{FactionName(deed.Subject)}의 군주가 되었다",
-        DeedKind.NamedHeir => $"{PersonName(deed.Subject)}의 후계가 되었다",
-        DeedKind.Recruited => $"{PeopleText.Object(FactionName(deed.Subject))} 섬기기 시작했다",
-        DeedKind.Left => $"{PeopleText.Object(FactionName(deed.Subject))} 떠났다",
-        DeedKind.Appointed => $"{PeopleText.Object(ArmyName(deed.Subject))} 맡았다",
-        DeedKind.TookRegion => $"{PeopleText.Object(RegionName(deed.Subject))} 손에 넣었다",
-        DeedKind.GotItem => $"{PeopleText.Object(ItemName(deed.Subject))} 얻었다",
-        DeedKind.ScatteredOutlaws => $"{RegionName(deed.Subject)}에서 도적떼를 소탕했다",
-        DeedKind.RaisedBand => $"{RegionName(deed.Subject)}에서 부대를 일으켰다",
-        DeedKind.TookContract => $"{FactionName(deed.Subject)}의 의뢰를 받았다",
-        DeedKind.SworeService => $"{PeopleText.Object(FactionName(deed.Subject))} 섬기기로 맹세했다",
-        DeedKind.DidMission => $"{RegionName(deed.Subject)}에서 조정의 임무를 해냈다",
-        DeedKind.FailedMission => $"{RegionName(deed.Subject)}의 임무를 그르쳤다",
-        DeedKind.RoseInRank => $"{deed.Subject}품의 격에 올랐다",
-        DeedKind.GotFief => $"{PeopleText.Object(RegionName(deed.Subject))} 봉토로 받았다",
-        DeedKind.LostFief => $"봉토 {PeopleText.Object(RegionName(deed.Subject))} 잃었다",
-        DeedKind.InheritedFief => $"봉토 {PeopleText.Object(RegionName(deed.Subject))} 물려받았다",
-        DeedKind.SchemeDone => "꾸미던 일을 이루었다",
-        DeedKind.PlotExposed => "음모가 드러났다",
-        DeedKind.BrokeDown => $"마음이 무너졌다({IntrigueText.Afflictions((Affliction)deed.Subject)})",
-        DeedKind.Deposed => $"{FactionName(deed.Subject)}의 옥좌에서 밀려났다",
-        DeedKind.WonClaim => $"명분대로 {PeopleText.Object(RegionName(deed.Subject))} 되찾았다",
-        DeedKind.TookLegacy => $"가문에 {IntrigueText.Legacy((LegacyTrack)deed.Subject)} 유산을 세웠다",
-        DeedKind.TurnedOutlaw => $"{RegionName(deed.Subject)}에서 산으로 들어가 도적 두목이 되었다",
-        DeedKind.Pardoned => $"{FactionName(deed.Subject)}의 사면을 받고 입조했다",
-        DeedKind.JoinedCompany => $"{PersonName(deed.Subject)}의 길벗이 되었다",
-        DeedKind.PartedWays => $"{PersonName(deed.Subject)}의 곁을 떠났다",
-        DeedKind.TookCompanion => $"{PeopleText.Object(PersonName(deed.Subject))} 길벗으로 맞았다",
-        DeedKind.SworeKinship => $"{PersonName(deed.Subject)}하고 의형제를 맺었다",
-        _ => "가문을 세웠다",
+        DeedKind.Victory => Loc.F("{0}에서 이겼다", RegionName(deed.Subject)),
+        DeedKind.Defeat => Loc.F("{0}에서 졌다", RegionName(deed.Subject)),
+        DeedKind.Captured => Loc.F("{0}에 사로잡혔다", FactionName(deed.Subject)),
+        DeedKind.Freed => Loc.F("{0} 풀어 주었다", PeopleText.Subject(FactionName(deed.Subject))),
+        DeedKind.Escaped => Loc.F("{0}에서 빠져나왔다", RegionName(deed.Subject)),
+        DeedKind.Married => Loc.F("{0} 혼인했다", PeopleText.With(PersonName(deed.Subject))),
+        DeedKind.Child => Loc.F("{0} 태어났다", PeopleText.Subject(PersonName(deed.Subject))),
+        DeedKind.Crowned => Loc.F("{0}의 군주가 되었다", FactionName(deed.Subject)),
+        DeedKind.NamedHeir => Loc.F("{0}의 후계가 되었다", PersonName(deed.Subject)),
+        DeedKind.Recruited => Loc.F("{0} 섬기기 시작했다", PeopleText.Object(FactionName(deed.Subject))),
+        DeedKind.Left => Loc.F("{0} 떠났다", PeopleText.Object(FactionName(deed.Subject))),
+        DeedKind.Appointed => Loc.F("{0} 맡았다", PeopleText.Object(ArmyName(deed.Subject))),
+        DeedKind.TookRegion => Loc.F("{0} 손에 넣었다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.GotItem => Loc.F("{0} 얻었다", PeopleText.Object(ItemName(deed.Subject))),
+        DeedKind.ScatteredOutlaws => Loc.F("{0}에서 도적떼를 소탕했다", RegionName(deed.Subject)),
+        DeedKind.RaisedBand => Loc.F("{0}에서 부대를 일으켰다", RegionName(deed.Subject)),
+        DeedKind.TookContract => Loc.F("{0}의 의뢰를 받았다", FactionName(deed.Subject)),
+        DeedKind.SworeService => Loc.F("{0} 섬기기로 맹세했다", PeopleText.Object(FactionName(deed.Subject))),
+        DeedKind.DidMission => Loc.F("{0}에서 조정의 임무를 해냈다", RegionName(deed.Subject)),
+        DeedKind.FailedMission => Loc.F("{0}의 임무를 그르쳤다", RegionName(deed.Subject)),
+        DeedKind.RoseInRank => Loc.F("{0}품의 격에 올랐다", deed.Subject),
+        DeedKind.GotFief => Loc.F("{0} 봉토로 받았다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.LostFief => Loc.F("봉토 {0} 잃었다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.InheritedFief => Loc.F("봉토 {0} 물려받았다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.SchemeDone => Loc.T("꾸미던 일을 이루었다"),
+        DeedKind.PlotExposed => Loc.T("음모가 드러났다"),
+        DeedKind.BrokeDown => Loc.F("마음이 무너졌다({0})", IntrigueText.Afflictions((Affliction)deed.Subject)),
+        DeedKind.Deposed => Loc.F("{0}의 옥좌에서 밀려났다", FactionName(deed.Subject)),
+        DeedKind.WonClaim => Loc.F("명분대로 {0} 되찾았다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.TookLegacy => Loc.F("가문에 {0} 유산을 세웠다", IntrigueText.Legacy((LegacyTrack)deed.Subject)),
+        DeedKind.TurnedOutlaw => Loc.F("{0}에서 산으로 들어가 도적 두목이 되었다", RegionName(deed.Subject)),
+        DeedKind.Pardoned => Loc.F("{0}의 사면을 받고 입조했다", FactionName(deed.Subject)),
+        DeedKind.JoinedCompany => Loc.F("{0}의 길벗이 되었다", PersonName(deed.Subject)),
+        DeedKind.PartedWays => Loc.F("{0}의 곁을 떠났다", PersonName(deed.Subject)),
+        DeedKind.TookCompanion => Loc.F("{0} 길벗으로 맞았다", PeopleText.Object(PersonName(deed.Subject))),
+        DeedKind.SworeKinship => Loc.F("{0}하고 의형제를 맺었다", PersonName(deed.Subject)),
+        _ => Loc.T("가문을 세웠다"),
     };
 
     public void Educate(int childId, Ability focus)
@@ -793,7 +793,7 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>Korean name of a people by world index; a stranger's name for anything else.</summary>
-    public string PeopleName(int people) => people >= 0 && people < World.PeopleCount ? World.FolkOf(people).Names.Ko : "낯선 겨레";
+    public string PeopleName(int people) => people >= 0 && people < World.PeopleCount ? World.FolkOf(people).Names.Local() : Loc.T("낯선 겨레");
 
     /// <summary>Hires the people's band into the army; the sim checks village, standing, silver and room.</summary>
     public void HireBand(int armyId, ContentId people, int band) =>
@@ -803,17 +803,17 @@ public sealed partial class CampaignRun
     public void DismissBand(int armyId, int squad) =>
         _simulation.Submit(new DismissBandCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Squad = squad });
 
-    public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Ko : "들판";
+    public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Local() : Loc.T("들판");
 
     public string ArmyName(int armyId)
     {
         Army? army = World.ArmyById(armyId);
         if (army is null)
         {
-            return $"{armyId}군";
+            return Loc.F("{0}군", armyId);
         }
 
-        return $"{ArmyLabel(armyId)}({army.Strength}명)";
+        return Loc.F("{0}({1}명)", ArmyLabel(armyId), army.Strength);
     }
 
     /// <summary>An army's name without its strength: a court's army or levy, an outlaw band, or a captain's band.</summary>
@@ -822,51 +822,51 @@ public sealed partial class CampaignRun
         Army? army = World.ArmyById(armyId);
         if (army is null)
         {
-            return $"{armyId}군";
+            return Loc.F("{0}군", armyId);
         }
 
         if (army.Outlaw)
         {
-            return army.General >= 0 ? $"{PersonName(army.General)} 패거리" : "도적떼";
+            return army.General >= 0 ? Loc.F("{0} 패거리", PersonName(army.General)) : Loc.T("도적떼");
         }
 
         if (army.Free)
         {
-            string captain = army.General >= 0 ? PersonName(army.General) : "주인 없는";
-            return army.Employer >= 0 ? $"{captain} 부대[{FactionName(army.Employer)} 의뢰]" : $"{captain} 부대";
+            string band = army.General >= 0 ? Loc.F("{0} 부대", PersonName(army.General)) : Loc.T("주인 없는 부대");
+            return army.Employer >= 0 ? Loc.F("{0}[{1} 의뢰]", band, FactionName(army.Employer)) : band;
         }
 
-        return army.Militia ? $"{FactionName(army.Faction)} 민병" : $"{FactionName(army.Faction)} {army.Id + 1}군";
+        return army.Militia ? Loc.F("{0} 민병", FactionName(army.Faction)) : Loc.F("{0} {1}군", FactionName(army.Faction), army.Id + 1);
     }
 
     /// <summary>A person's full name in their culture's order, or "누군가" for a name the world no longer knows.</summary>
-    public string PersonName(int characterId) => World.CharacterById(characterId)?.Name ?? "누군가";
+    public string PersonName(int characterId) => World.CharacterById(characterId)?.Shown() ?? Loc.T("누군가");
 
     /// <summary>"봄 12일 07시" while the seasons turn, "12일 07시" when they do not.</summary>
     public string Clock(int tick)
     {
         (Season? season, int day) = World.SeasonAt(tick);
-        string hour = $"{tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour:00}시";
-        return season is null ? $"{tick / CampaignWorld.TicksPerDay + 1}일 {hour}" : $"{season.Names.Ko} {day + 1}일 {hour}";
+        string hour = Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
+        return season is null ? Loc.F("{0}일 {1}", tick / CampaignWorld.TicksPerDay + 1, hour) : Loc.F("{0} {1}일 {2}", season.Names.Local(), day + 1, hour);
     }
 
     private string MissionLine(CampaignEvent e) => (MissionKind)e.Value switch
     {
-        MissionKind.HuntOutlaws => $"{RegionName(e.Region)} 근처의 도적떼 토벌",
-        MissionKind.DriveOut => $"{RegionName(e.Region)}의 침입자 축출",
-        MissionKind.Courier => $"{RegionName(e.Region)}까지 심부름",
-        MissionKind.Escort => $"{RegionName(e.Region)}까지 호위",
-        MissionKind.Introduce => $"{PersonName(e.CharacterB)} 천거",
-        _ => $"{RegionName(e.Region)} 공략",
+        MissionKind.HuntOutlaws => Loc.F("{0} 근처의 도적떼 토벌", RegionName(e.Region)),
+        MissionKind.DriveOut => Loc.F("{0}의 침입자 축출", RegionName(e.Region)),
+        MissionKind.Courier => Loc.F("{0}까지 심부름", RegionName(e.Region)),
+        MissionKind.Escort => Loc.F("{0}까지 호위", RegionName(e.Region)),
+        MissionKind.Introduce => Loc.F("{0} 천거", PersonName(e.CharacterB)),
+        _ => Loc.F("{0} 공략", RegionName(e.Region)),
     };
 
     private static string ContractEndName(ContractEnd why) => why switch
     {
-        ContractEnd.Expired => "기한이 찼다",
-        ContractEnd.Unpaid => "급료가 끊겼다",
-        ContractEnd.Quit => "스스로 떠났다",
-        ContractEnd.Lost => "부대가 흩어졌다",
-        _ => "입조했다",
+        ContractEnd.Expired => Loc.T("기한이 찼다"),
+        ContractEnd.Unpaid => Loc.T("급료가 끊겼다"),
+        ContractEnd.Quit => Loc.T("스스로 떠났다"),
+        ContractEnd.Lost => Loc.T("부대가 흩어졌다"),
+        _ => Loc.T("입조했다"),
     };
 
     private string Describe(CampaignEvent e)
@@ -875,119 +875,119 @@ public sealed partial class CampaignRun
         string where = RegionName(e.Region);
         return e.Kind switch
         {
-            CampaignEventKind.FleetSailed => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} 배 {e.Amount}척으로 {where}에서 {RegionName(e.Value)}(으)로 출항했다",
-            CampaignEventKind.FleetHeld => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 배가 모자라 출항하지 못했다 (필요 {e.Amount}척)",
-            CampaignEventKind.FleetLanded => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에 상륙했다",
-            CampaignEventKind.NavalBattle => $"{when} {where} 해전: {PeopleText.Subject(ArmyName(e.ArmyA))} {PeopleText.Object(ArmyName(e.ArmyB))} 꺾었다 (이긴 쪽 {e.Value}명, 진 쪽 {e.Amount}명 수장)",
-            CampaignEventKind.Storm => $"{when} {where}에서 {PeopleText.Subject(ArmyName(e.ArmyA))} 폭풍을 만나 {e.Amount}명을 잃었다",
-            CampaignEventKind.SeaLaneOpened => $"{when} {where}의 뱃길이 열렸다",
-            CampaignEventKind.SeaExplored => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에 항해사를 보내 {e.Amount}곳을 새로 알았다",
-            CampaignEventKind.ContinentSighted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(World.Content.GetContinent(World.ContinentList[e.Value]).Names.Ko)} 발견했다",
-            CampaignEventKind.TradeOpened => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}와(과) 교역을 텄다",
-            CampaignEventKind.FleetRaised => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에 함대를 띄웠다: {ArmyName(e.ArmyA)} (배 {e.Amount}척)",
-            CampaignEventKind.TradeCut => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}와(과)의 교역이 끊겼다",
-            CampaignEventKind.BattleOpened => $"{when} {where}에서 조우: {ArmyName(e.ArmyA)} 대 {ArmyName(e.ArmyB)}",
+            CampaignEventKind.FleetSailed => Loc.F("{0} {1} 배 {2}척으로 {3}에서 {4}(으)로 출항했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), e.Amount, where, RegionName(e.Value)),
+            CampaignEventKind.FleetHeld => Loc.F("{0} {1} {2}에서 배가 모자라 출항하지 못했다 (필요 {3}척)", when, PeopleText.Subject(ArmyName(e.ArmyA)), where, e.Amount),
+            CampaignEventKind.FleetLanded => Loc.F("{0} {1} {2}에 상륙했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
+            CampaignEventKind.NavalBattle => Loc.F("{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)", when, where, PeopleText.Subject(ArmyName(e.ArmyA)), PeopleText.Object(ArmyName(e.ArmyB)), e.Value, e.Amount),
+            CampaignEventKind.Storm => Loc.F("{0} {1}에서 {2} 폭풍을 만나 {3}명을 잃었다", when, where, PeopleText.Subject(ArmyName(e.ArmyA)), e.Amount),
+            CampaignEventKind.SeaLaneOpened => Loc.F("{0} {1}의 뱃길이 열렸다", when, where),
+            CampaignEventKind.SeaExplored => Loc.F("{0} {1} {2}에 항해사를 보내 {3}곳을 새로 알았다", when, PeopleText.Subject(FactionName(e.Faction)), where, e.Amount),
+            CampaignEventKind.ContinentSighted => Loc.F("{0} {1} {2}에서 {3} 발견했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(World.Content.GetContinent(World.ContinentList[e.Value]).Names.Local())),
+            CampaignEventKind.TradeOpened => Loc.F("{0} {1} {2}와(과) 교역을 텄다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.FleetRaised => Loc.F("{0} {1} {2}에 함대를 띄웠다: {3} (배 {4}척)", when, PeopleText.Subject(FactionName(e.Faction)), where, ArmyName(e.ArmyA), e.Amount),
+            CampaignEventKind.TradeCut => Loc.F("{0} {1} {2}와(과)의 교역이 끊겼다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.BattleOpened => Loc.F("{0} {1}에서 조우: {2} 대 {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
             CampaignEventKind.BattleResolved => e.Faction >= 0
-                ? $"{when} {where} 전투, {FactionName(e.Faction)} 승리: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}"
-                : $"{when} {where} 전투 무승부: {ArmyName(e.ArmyA)} / {ArmyName(e.ArmyB)}",
-            CampaignEventKind.RegionCaptured => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(where)} 차지했다",
-            CampaignEventKind.ArmyDestroyed => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 사라졌다",
-            CampaignEventKind.ArmyStarving => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 굶주린다",
-            CampaignEventKind.ArmyDisbanded => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {where}에서 해산해 징집병이 되었다",
-            CampaignEventKind.MilitiaRaised => $"{when} {where}의 백성이 무기를 들었다: {ArmyName(e.ArmyA)}",
-            CampaignEventKind.RaidBegun => $"{when} {PeopleText.Subject(ArmyName(e.ArmyA))} {PeopleText.Object(where)} 약탈하기 시작했다",
-            CampaignEventKind.RegionPlundered => $"{when} {PeopleText.Subject(where)} {ArmyName(e.ArmyA)}에게 남김없이 털렸다",
-            CampaignEventKind.ArmyMerged => $"{when} {PeopleText.Subject(ArmyLabel(e.ArmyA))} {where}에서 {ArmyName(e.ArmyB)}에 합류했다",
-            CampaignEventKind.CharacterRecruited => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 등용했다",
-            CampaignEventKind.CharacterRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 제안을 거절했다",
-            CampaignEventKind.CharacterLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PeopleText.Object(FactionName(e.Faction))} 떠나 {where}에서 유랑을 시작했다",
+                ? Loc.F("{0} {1} 전투, {2} 승리: {3} / {4}", when, where, FactionName(e.Faction), ArmyName(e.ArmyA), ArmyName(e.ArmyB))
+                : Loc.F("{0} {1} 전투 무승부: {2} / {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
+            CampaignEventKind.RegionCaptured => Loc.F("{0} {1} {2} 차지했다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(where)),
+            CampaignEventKind.ArmyDestroyed => Loc.F("{0} {1} {2}에서 사라졌다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
+            CampaignEventKind.ArmyStarving => Loc.F("{0} {1} {2}에서 굶주린다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
+            CampaignEventKind.ArmyDisbanded => Loc.F("{0} {1} {2}에서 해산해 징집병이 되었다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
+            CampaignEventKind.MilitiaRaised => Loc.F("{0} {1}의 백성이 무기를 들었다: {2}", when, where, ArmyName(e.ArmyA)),
+            CampaignEventKind.RaidBegun => Loc.F("{0} {1} {2} 약탈하기 시작했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), PeopleText.Object(where)),
+            CampaignEventKind.RegionPlundered => Loc.F("{0} {1} {2}에게 남김없이 털렸다", when, PeopleText.Subject(where), ArmyName(e.ArmyA)),
+            CampaignEventKind.ArmyMerged => Loc.F("{0} {1} {2}에서 {3}에 합류했다", when, PeopleText.Subject(ArmyLabel(e.ArmyA)), where, ArmyName(e.ArmyB)),
+            CampaignEventKind.CharacterRecruited => Loc.F("{0} {1} {2}에서 {3} 등용했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.CharacterRefused => Loc.F("{0} {1} {2}의 제안을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
+            CampaignEventKind.CharacterLeft => Loc.F("{0} {1} {2} 떠나 {3}에서 유랑을 시작했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(FactionName(e.Faction)), where),
             CampaignEventKind.CharacterAppointed => e.ArmyA >= 0
-                ? $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {ArmyName(e.ArmyA)}의 장수가 되었다"
-                : $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에 임명되었다",
-            CampaignEventKind.Marriage => $"{when} {PeopleText.With(PersonName(e.CharacterA))} {PeopleText.Subject(PersonName(e.CharacterB))} {where}에서 혼인했다",
-            CampaignEventKind.MarriageRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}의 청혼을 거절했다",
-            CampaignEventKind.Birth => $"{when} {where}에서 {PeopleText.Subject(PersonName(e.CharacterB))} {PeopleText.Object(PersonName(e.CharacterA))} 낳았다",
-            CampaignEventKind.ComingOfAge => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 성년이 되어 궁정에 들었다",
-            CampaignEventKind.TwinsBorn => $"{when} {PeopleText.Subject(PersonName(e.People))} 쌍둥이 {PersonName(e.CharacterA)}·{PeopleText.Object(PersonName(e.CharacterB))} 낳았다",
-            CampaignEventKind.BloodTraitBorn => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PeopleText.Object(BloodText.Name(World, e.Value))} 타고 태어났다",
-            CampaignEventKind.CharacterDied => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 세상을 떠났다",
-            CampaignEventKind.CharacterFell => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PeopleText.Object(ArmyName(e.ArmyA))} 이끌다 전사했다",
-            CampaignEventKind.CharacterCaptured => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 사로잡았다",
-            CampaignEventKind.CharacterEscaped => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}(으)로 몸을 피했다",
-            CampaignEventKind.CharacterReleased => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(PersonName(e.CharacterA))} 풀어주었다",
-            CampaignEventKind.CharacterExecuted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleText.Object(PersonName(e.CharacterA))} 처형했다",
-            CampaignEventKind.RulerSucceeded => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 새 군주가 되었다",
-            CampaignEventKind.BandHired => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {where}에서 {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에 들였다",
-            CampaignEventKind.BandDismissed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에서 내보냈다",
-            CampaignEventKind.BandFell => $"{when} {ArmyName(e.ArmyA)}의 {PeopleName(e.People)} 용병단이 {where}에서 마지막 하나까지 쓰러졌다",
-            CampaignEventKind.HeirNamed => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PeopleText.Object(PersonName(e.CharacterA))} 후계로 세웠다",
-            CampaignEventKind.TruceSigned => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 혼인으로 두 해의 휴전을 맺었다",
-            CampaignEventKind.HouseRose => $"{when} {PersonName(e.CharacterA)}의 가문이 {PeopleText.RankName((HouseRank)e.Value)}의 반열에 올랐다",
-            CampaignEventKind.ItemFound => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PeopleText.Object(ItemName(e.Value))} 얻었다",
-            CampaignEventKind.ItemGiven => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}에게 {PeopleText.Object(ItemName(e.Value))} 내렸다",
-            CampaignEventKind.ItemTaken => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 패한 {PersonName(e.CharacterB)}에게서 {PeopleText.Object(ItemName(e.Value))} 빼앗았다",
-            CampaignEventKind.ItemInherited => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 세상을 떠난 {PersonName(e.CharacterB)}의 {PeopleText.Object(ItemName(e.Value))} 물려받았다",
-            CampaignEventKind.WarDeclared => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 전쟁을 선포했다",
-            CampaignEventKind.PeaceOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 화친을 청했다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
-            CampaignEventKind.PeaceMade => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 화친을 맺고 한 해의 휴전에 들어갔다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
-            CampaignEventKind.AllianceOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 동맹을 청했다",
-            CampaignEventKind.AllianceFormed => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 동맹을 맺었다",
-            CampaignEventKind.AllianceBroken => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}과의 동맹을 깨뜨렸다",
-            CampaignEventKind.GiftSent => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 은 {e.Amount}을 선물로 보냈다",
-            CampaignEventKind.RansomOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 몸값으로 은 {e.Amount}을 {FactionName(e.Value)}에 요구했다",
-            CampaignEventKind.RansomPaid => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
-            CampaignEventKind.OfferRefused => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안을 물리쳤다",
-            CampaignEventKind.OfferLapsed => $"{when} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안이 답을 듣지 못하고 지나갔다",
-            CampaignEventKind.OutlawsGathered => $"{when} {where}에 도적 {e.Amount}명이 모여들었다{(e.CharacterA >= 0 ? $"; {PeopleText.Subject(PersonName(e.CharacterA))} 두목이 되었다" : string.Empty)}",
-            CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 {(e.CharacterB >= 0 ? PersonName(e.CharacterB) + " 패거리를" : "도적떼를")} 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
-            CampaignEventKind.TurnedOutlaw => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 이끌고 산으로 들어갔다",
-            CampaignEventKind.Pardoned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 두목 {PeopleText.Object(PersonName(e.CharacterA))} 은 {e.Amount}에 사면하고 {PersonName(e.CharacterB)} 앞에서 받아들였다",
-            CampaignEventKind.Arrived => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에 닿았다",
-            CampaignEventKind.CompanionJoined => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 길벗이 되었다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
-            CampaignEventKind.CompanionRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 길벗이 되기를 마다했다",
-            CampaignEventKind.CompanionLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 곁을 떠났다 ({PeopleText.Parting((CompanionParting)e.Value)})",
-            CampaignEventKind.SwornKinship => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}하고 의형제를 맺었다",
-            CampaignEventKind.BandRaised => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 모아 부대를 일으켰다",
-            CampaignEventKind.BandGrew => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 더 모았다",
-            CampaignEventKind.ContractSigned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 부대와 {e.Value}일, 하루 은 {e.Amount}의 의뢰를 맺었다",
-            CampaignEventKind.ContractEnded => $"{when} {PersonName(e.CharacterA)}의 부대가 {FactionName(e.Faction)}의 의뢰에서 벗어났다 ({ContractEndName((ContractEnd)e.Value)})",
-            CampaignEventKind.Deserted => $"{when} {PersonName(e.CharacterA)}의 부대에서 급료를 못 받은 {e.Amount}명이 달아났다",
-            CampaignEventKind.FieldRansom => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterB)}에게 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
-            CampaignEventKind.EnteredService => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)} 앞에서 {FactionName(e.Faction)}에 충성을 맹세했다{(e.ArmyA >= 0 ? " (부대와 함께)" : string.Empty)}",
-            CampaignEventKind.MissionPosted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 임무를 내걸었다: {MissionLine(e)} (은 {e.Amount}){(e.CharacterA >= 0 ? $" — {PersonName(e.CharacterA)}에게 이어진 임무" : string.Empty)}",
-            CampaignEventKind.MissionTaken => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무를 맡았다: {MissionLine(e)}",
-            CampaignEventKind.MissionDone => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무({MissionLine(e)})를 해내고 은 {e.Amount}을 받았다",
-            CampaignEventKind.MissionFailed => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무({MissionLine(e)})를 {(e.Amount > 0 ? "스스로 내려놓았다" : "기한 안에 해내지 못했다")}",
-            CampaignEventKind.MissionWithdrawn => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 임무({MissionLine(e)})를 거두었다",
-            CampaignEventKind.Promoted => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 {RankTitle(e.Faction, e.Value)}에 올랐다",
-            CampaignEventKind.FiefGranted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}에게 {PeopleText.Object(RegionName(e.Region))} 봉토로 내렸다",
+                ? Loc.F("{0} {1} {2}의 장수가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), ArmyName(e.ArmyA))
+                : Loc.F("{0} {1} {2}에 임명되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
+            CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
+            CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.ComingOfAge => Loc.F("{0} {1} 성년이 되어 궁정에 들었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}·{3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),
+            CampaignEventKind.BloodTraitBorn => Loc.F("{0} {1} {2} 타고 태어났다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(BloodText.Name(World, e.Value))),
+            CampaignEventKind.CharacterDied => Loc.F("{0} {1} {2}에서 세상을 떠났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.CharacterFell => Loc.F("{0} {1} {2}에서 {3} 이끌다 전사했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ArmyName(e.ArmyA))),
+            CampaignEventKind.CharacterCaptured => Loc.F("{0} {1} {2}에서 {3} 사로잡았다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.CharacterEscaped => Loc.F("{0} {1} {2}(으)로 몸을 피했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.CharacterReleased => Loc.F("{0} {1} {2} 풀어주었다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.CharacterExecuted => Loc.F("{0} {1} {2}에서 {3} 처형했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.RulerSucceeded => Loc.F("{0} {1} {2}의 새 군주가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
+            CampaignEventKind.BandHired => Loc.F("{0} {1} {2}에서 {3} 용병단을 {4}에 들였다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleName(e.People), ArmyName(e.ArmyA)),
+            CampaignEventKind.BandDismissed => Loc.F("{0} {1} {2} 용병단을 {3}에서 내보냈다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleName(e.People), ArmyName(e.ArmyA)),
+            CampaignEventKind.BandFell => Loc.F("{0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다", when, ArmyName(e.ArmyA), PeopleName(e.People), where),
+            CampaignEventKind.HeirNamed => Loc.F("{0} {1} {2} 후계로 세웠다", when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.TruceSigned => Loc.F("{0} {1} {2} 혼인으로 두 해의 휴전을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
+            CampaignEventKind.HouseRose => Loc.F("{0} {1}의 가문이 {2}의 반열에 올랐다", when, PersonName(e.CharacterA), PeopleText.RankName((HouseRank)e.Value)),
+            CampaignEventKind.ItemFound => Loc.F("{0} {1} {2}에서 {3} 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.ItemGiven => Loc.F("{0} {1} {2}에게 {3} 내렸다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.ItemTaken => Loc.F("{0} {1} 패한 {2}에게서 {3} 빼앗았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.ItemInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(ItemName(e.Value))),
+            CampaignEventKind.WarDeclared => Loc.F("{0} {1} {2}에 전쟁을 선포했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.PeaceOffered => Loc.F("{0} {1} {2}에 화친을 청했다{3}", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
+            CampaignEventKind.PeaceMade => Loc.F("{0} {1} {2} 화친을 맺고 한 해의 휴전에 들어갔다{3}", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value)), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
+            CampaignEventKind.AllianceOffered => Loc.F("{0} {1} {2}에 동맹을 청했다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.AllianceFormed => Loc.F("{0} {1} {2} 동맹을 맺었다", when, PeopleText.With(FactionName(e.Faction)), PeopleText.Subject(FactionName(e.Value))),
+            CampaignEventKind.AllianceBroken => Loc.F("{0} {1} {2}과의 동맹을 깨뜨렸다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value)),
+            CampaignEventKind.GiftSent => Loc.F("{0} {1} {2}에 은 {3}을 선물로 보냈다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), e.Amount),
+            CampaignEventKind.RansomOffered => Loc.F("{0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Amount, FactionName(e.Value)),
+            CampaignEventKind.RansomPaid => Loc.F("{0} {1} 은 {2}을 치르고 {3} 되찾았다", when, PeopleText.Subject(FactionName(e.Faction)), e.Amount, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.OfferRefused => Loc.F("{0} {1} {2}의 {3} 제안을 물리쳤다", when, PeopleText.Subject(FactionName(e.Faction)), FactionName(e.Value), PeopleText.ActionName((DiplomaticAction)e.Amount)),
+            CampaignEventKind.OfferLapsed => Loc.F("{0} {1}의 {2} 제안이 답을 듣지 못하고 지나갔다", when, FactionName(e.Value), PeopleText.ActionName((DiplomaticAction)e.Amount)),
+            CampaignEventKind.OutlawsGathered => Loc.F("{0} {1}에 도적 {2}명이 모여들었다{3}", when, where, e.Amount, (e.CharacterA >= 0 ? Loc.F("; {0} 두목이 되었다", PeopleText.Subject(PersonName(e.CharacterA))) : string.Empty)),
+            CampaignEventKind.OutlawsScattered => Loc.F("{0} {1} {2}에서 {3} 흩어버렸다; {4} 은 {5}을 거두었다", when, PeopleText.Subject(ArmyName(e.ArmyB)), where, (e.CharacterB >= 0 ? PersonName(e.CharacterB) + Loc.T(" 패거리를") : Loc.T("도적떼를")), PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction)), e.Amount),
+            CampaignEventKind.TurnedOutlaw => Loc.F("{0} {1} {2}에서 {3}명을 이끌고 산으로 들어갔다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Pardoned => Loc.F("{0} {1} 두목 {2} 은 {3}에 사면하고 {4} 앞에서 받아들였다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA)), e.Amount, PersonName(e.CharacterB)),
+            CampaignEventKind.Arrived => Loc.F("{0} {1} {2}에 닿았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.CompanionJoined => Loc.F("{0} {1} {2}에서 {3}의 길벗이 되었다{4}", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
+            CampaignEventKind.CompanionRefused => Loc.F("{0} {1} {2}의 길벗이 되기를 마다했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.CompanionLeft => Loc.F("{0} {1} {2}에서 {3}의 곁을 떠났다 ({4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), PeopleText.Parting((CompanionParting)e.Value)),
+            CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
+            CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
+            CampaignEventKind.ContractEnded => Loc.F("{0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3})", when, PersonName(e.CharacterA), FactionName(e.Faction), ContractEndName((ContractEnd)e.Value)),
+            CampaignEventKind.Deserted => Loc.F("{0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다", when, PersonName(e.CharacterA), e.Amount),
+            CampaignEventKind.FieldRansom => Loc.F("{0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterB), e.Amount, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.EnteredService => Loc.F("{0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4}", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), FactionName(e.Faction), (e.ArmyA >= 0 ? Loc.T(" (부대와 함께)") : string.Empty)),
+            CampaignEventKind.MissionPosted => Loc.F("{0} {1} 임무를 내걸었다: {2} (은 {3}){4}", when, PeopleText.Subject(FactionName(e.Faction)), MissionLine(e), e.Amount, (e.CharacterA >= 0 ? Loc.F(" — {0}에게 이어진 임무", PersonName(e.CharacterA)) : string.Empty)),
+            CampaignEventKind.MissionTaken => Loc.F("{0} {1} {2}의 임무를 맡았다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e)),
+            CampaignEventKind.MissionDone => Loc.F("{0} {1} {2}의 임무({3})를 해내고 은 {4}을 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e), e.Amount),
+            CampaignEventKind.MissionFailed => Loc.F("{0} {1} {2}의 임무({3})를 {4}", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e), (e.Amount > 0 ? Loc.T("스스로 내려놓았다") : Loc.T("기한 안에 해내지 못했다"))),
+            CampaignEventKind.MissionWithdrawn => Loc.F("{0} {1} 임무({2})를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), MissionLine(e)),
+            CampaignEventKind.Promoted => Loc.F("{0} {1} {2}의 {3}에 올랐다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), RankTitle(e.Faction, e.Value)),
+            CampaignEventKind.FiefGranted => Loc.F("{0} {1} {2}에게 {3} 봉토로 내렸다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), PeopleText.Object(RegionName(e.Region))),
             CampaignEventKind.FiefLost => (FiefLoss)e.Value switch
             {
-                FiefLoss.Conquered => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 봉토 {PeopleText.Object(RegionName(e.Region))} 적에게 잃었다",
-                FiefLoss.Left => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 궁정을 떠나며 봉토 {PeopleText.Object(RegionName(e.Region))} 내놓았다",
-                _ => $"{when} {PersonName(e.CharacterA)}의 봉토 {PeopleText.Subject(RegionName(e.Region))} 이을 사람 없이 조정에 돌아갔다",
+                FiefLoss.Conquered => Loc.F("{0} {1} 봉토 {2} 적에게 잃었다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(RegionName(e.Region))),
+                FiefLoss.Left => Loc.F("{0} {1} 궁정을 떠나며 봉토 {2} 내놓았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(RegionName(e.Region))),
+                _ => Loc.F("{0} {1}의 봉토 {2} 이을 사람 없이 조정에 돌아갔다", when, PersonName(e.CharacterA), PeopleText.Subject(RegionName(e.Region))),
             },
-            CampaignEventKind.FiefInherited => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 세상을 떠난 {PersonName(e.CharacterB)}의 봉토 {PeopleText.Object(RegionName(e.Region))} 물려받았다",
-            CampaignEventKind.SchemeStarted => $"{when} 음모를 꾸미기 시작했다: {SchemeLine(e)}",
-            CampaignEventKind.SchemeSucceeded => $"{when} 음모가 이루어졌다: {SchemeLine(e)}",
-            CampaignEventKind.SchemeFailed => $"{when} 음모가 수포로 돌아갔다: {SchemeLine(e)}",
-            CampaignEventKind.SchemeExposed => $"{when} {PersonName(e.CharacterA)}의 음모가 드러났다: {SchemeLine(e)}",
-            CampaignEventKind.Murdered => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 의문의 죽음을 맞았다",
-            CampaignEventKind.SecretUncovered => $"{when} 첩보 담당 {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}의 비밀({IntrigueText.Secret((SecretKind)e.Value)})을 캐냈다",
-            CampaignEventKind.SecretExposed => $"{when} {PersonName(e.CharacterA)}의 비밀이 세상에 드러났다: {IntrigueText.Secret((SecretKind)e.Value)}",
-            CampaignEventKind.HookUsed => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 약점을 쥐고 {IntrigueText.Demand((HookDemand)e.Value)}했다",
-            CampaignEventKind.StressBreak => $"{when} {PersonName(e.CharacterA)}의 마음이 무너졌다{(e.Value != 0 ? $" ({IntrigueText.Afflictions((Affliction)e.Value)})" : string.Empty)}",
-            CampaignEventKind.ClaimGained => $"{when} {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} {(e.Value == (int)ClaimKind.Throne ? FactionName(e.Faction) + "의 옥좌" : where)}에 대한 {IntrigueText.Claim((ClaimKind)e.Value)} 명분을 얻었다",
-            CampaignEventKind.ClaimPressed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(where)} 내세워 {FactionName(e.Value)}에 명분 전쟁을 일으켰다",
-            CampaignEventKind.ClaimWon => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 명분대로 {PeopleText.Object(where)} 되찾고 {FactionName(e.Value)}과의 전쟁을 끝냈다",
-            CampaignEventKind.SpymasterAppointed => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PeopleText.Object(PersonName(e.CharacterA))} 첩보 담당으로 세웠다",
-            CampaignEventKind.FactionFormed => $"{when} {FactionName(e.Faction)} 궁정에 {IntrigueText.Faction((CourtFactionKind)e.Value)}가 생겼다 (우두머리 {PersonName(e.CharacterA)})",
-            CampaignEventKind.FactionDemand => $"{when} {FactionName(e.Faction)}의 {IntrigueText.Faction((CourtFactionKind)e.Value)}가 군주에게 요구를 들이밀었다",
-            CampaignEventKind.FactionAnswered => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {IntrigueText.Faction((CourtFactionKind)e.Amount)}의 요구를 {(e.Value == 1 ? "받아들였다" : "물리쳤다")}",
-            CampaignEventKind.Revolt => $"{when} {FactionName(e.Faction)}에서 {IntrigueText.Faction((CourtFactionKind)e.Amount)}가 들고일어났다: {(e.Value == 1 ? "반란 성공" : "진압됨")}",
-            CampaignEventKind.LegacyUnlocked => $"{when} {PersonName(e.CharacterA)}의 가문이 {IntrigueText.Legacy((LegacyTrack)e.Value)} {e.Amount}단계 유산을 세웠다",
-            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? "길 위의 사건" : "궁정 사건")}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Ko : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? " · C 곁의 사람에서 1~4로 답한다" : string.Empty)}",
-            CampaignEventKind.CourtEventChosen => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {(e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Ko : "?")} 쪽을 택했다",
+            CampaignEventKind.FiefInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(RegionName(e.Region))),
+            CampaignEventKind.SchemeStarted => Loc.F("{0} 음모를 꾸미기 시작했다: {1}", when, SchemeLine(e)),
+            CampaignEventKind.SchemeSucceeded => Loc.F("{0} 음모가 이루어졌다: {1}", when, SchemeLine(e)),
+            CampaignEventKind.SchemeFailed => Loc.F("{0} 음모가 수포로 돌아갔다: {1}", when, SchemeLine(e)),
+            CampaignEventKind.SchemeExposed => Loc.F("{0} {1}의 음모가 드러났다: {2}", when, PersonName(e.CharacterA), SchemeLine(e)),
+            CampaignEventKind.Murdered => Loc.F("{0} {1} {2}에서 의문의 죽음을 맞았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.SecretUncovered => Loc.F("{0} 첩보 담당 {1} {2}의 비밀({3})을 캐냈다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), IntrigueText.Secret((SecretKind)e.Value)),
+            CampaignEventKind.SecretExposed => Loc.F("{0} {1}의 비밀이 세상에 드러났다: {2}", when, PersonName(e.CharacterA), IntrigueText.Secret((SecretKind)e.Value)),
+            CampaignEventKind.HookUsed => Loc.F("{0} {1} {2}의 약점을 쥐고 {3}했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), IntrigueText.Demand((HookDemand)e.Value)),
+            CampaignEventKind.StressBreak => Loc.F("{0} {1}의 마음이 무너졌다{2}", when, PersonName(e.CharacterA), (e.Value != 0 ? $" ({IntrigueText.Afflictions((Affliction)e.Value)})" : string.Empty)),
+            CampaignEventKind.ClaimGained => Loc.F("{0} {1} {2}에 대한 {3} 명분을 얻었다", when, PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction)), (e.Value == (int)ClaimKind.Throne ? FactionName(e.Faction) + Loc.T("의 옥좌") : where), IntrigueText.Claim((ClaimKind)e.Value)),
+            CampaignEventKind.ClaimPressed => Loc.F("{0} {1} {2} 내세워 {3}에 명분 전쟁을 일으켰다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(where), FactionName(e.Value)),
+            CampaignEventKind.ClaimWon => Loc.F("{0} {1} 명분대로 {2} 되찾고 {3}과의 전쟁을 끝냈다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(where), FactionName(e.Value)),
+            CampaignEventKind.SpymasterAppointed => Loc.F("{0} {1} {2} 첩보 담당으로 세웠다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.FactionFormed => Loc.F("{0} {1} 궁정에 {2}가 생겼다 (우두머리 {3})", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Value), PersonName(e.CharacterA)),
+            CampaignEventKind.FactionDemand => Loc.F("{0} {1}의 {2}가 군주에게 요구를 들이밀었다", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Value)),
+            CampaignEventKind.FactionAnswered => Loc.F("{0} {1} {2}의 요구를 {3}", when, PeopleText.Subject(PersonName(e.CharacterB)), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("받아들였다") : Loc.T("물리쳤다"))),
+            CampaignEventKind.Revolt => Loc.F("{0} {1}에서 {2}가 들고일어났다: {3}", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("반란 성공") : Loc.T("진압됨"))),
+            CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
+            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
+            CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
             _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
         };
     }

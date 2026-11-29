@@ -36,9 +36,9 @@ public static class GameOptions
 
     public static string ScreenName(ScreenMode mode) => mode switch
     {
-        ScreenMode.Fullscreen => "전체 화면",
-        ScreenMode.Borderless => "테두리 없는 전체 화면",
-        _ => "창 모드",
+        ScreenMode.Fullscreen => Loc.T("전체 화면"),
+        ScreenMode.Borderless => Loc.T("테두리 없는 전체 화면"),
+        _ => Loc.T("창 모드"),
     };
 
     /// <summary>Reads the file once and applies it; a missing or damaged file leaves the defaults.</summary>

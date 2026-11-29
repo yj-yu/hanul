@@ -37,7 +37,7 @@ public partial class Main : Node
         }
         catch (System.IO.DirectoryNotFoundException ex)
         {
-            ShowFatal("게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다.", ex.Message);
+            ShowFatal(Loc.T("게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다."), ex.Message);
             return;
         }
 
@@ -57,7 +57,7 @@ public partial class Main : Node
         layer.AddChild(new ColorRect { Color = new Color("#0d0b14"), Size = new Vector2(640, 360) });
         var label = new Label
         {
-            Text = $"{message}\n\n{detail}\n\n로그: {LogPath}\n\nEsc 또는 Enter: 종료",
+            Text = $"{message}\n\n{detail}\n\n" + Loc.F("로그: {0}", LogPath) + "\n\n" + Loc.T("Esc 또는 Enter: 종료"),
             Position = new Vector2(24, 24),
             Size = new Vector2(592, 312),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,

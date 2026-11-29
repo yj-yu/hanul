@@ -109,6 +109,20 @@
         "온",
         "베"
       ],
+      "partsEn": [
+        "a",
+        "mal",
+        "ka",
+        "do",
+        "nya",
+        "ru",
+        "se",
+        "bu",
+        "ta",
+        "i",
+        "on",
+        "be"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -123,6 +137,16 @@
         "세부",
         "붉은"
       ],
+      "partsEn": [
+        "Gold",
+        "Sun",
+        "Brass",
+        "Longgrass",
+        "Kado",
+        "Malu",
+        "Sebu",
+        "Red"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -131,6 +155,13 @@
         "나무",
         "샘",
         "탑"
+      ],
+      "suffixesEn": [
+        "veld",
+        "palace",
+        "tree",
+        "spring",
+        "tower"
       ]
     },
     "family": {
@@ -141,6 +172,14 @@
         "긴풀",
         "사자갈기",
         "붉은흙"
+      ],
+      "partsEn": [
+        "Goldmask",
+        "Sunsong",
+        "Brass",
+        "Longgrass",
+        "Lionmane",
+        "Redearth"
       ],
       "minParts": 1,
       "maxParts": 1

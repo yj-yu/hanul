@@ -108,6 +108,20 @@
         "모",
         "타"
       ],
+      "partsEn": [
+        "na",
+        "ma",
+        "i",
+        "ru",
+        "o",
+        "a",
+        "se",
+        "ni",
+        "hu",
+        "re",
+        "mo",
+        "ta"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -121,6 +135,15 @@
         "깊은",
         "푸른"
       ],
+      "partsEn": [
+        "Coral",
+        "Wave",
+        "Conch",
+        "Foam",
+        "Nama",
+        "Deep",
+        "Blue"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -129,6 +152,13 @@
         "궁",
         "만",
         "곶"
+      ],
+      "suffixesEn": [
+        "isle",
+        "reef",
+        "palace",
+        "lagoon",
+        "point"
       ]
     },
     "family": {
@@ -139,6 +169,14 @@
         "푸른지느",
         "깊은물",
         "흰거품"
+      ],
+      "partsEn": [
+        "Coralear",
+        "Longwave",
+        "Conchsong",
+        "Bluefin",
+        "Deepwater",
+        "Whitefoam"
       ],
       "minParts": 1,
       "maxParts": 1
