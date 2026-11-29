@@ -60,6 +60,13 @@ jobs:
           cp -r content build/windows/content
           cp README.md build/windows/
 
+      - name: Export the Windows playtest demo (border war only, ends after 60 days)
+        run: |
+          mkdir -p build/windows-demo
+          "$GODOT" --headless --path client --export-release "Windows Demo" ../build/windows-demo/Heavenspire-Demo.exe
+          cp -r content build/windows-demo/content
+          cp README.md build/windows-demo/
+
       - name: Export macOS
         run: |
           mkdir -p build/macos
@@ -78,7 +85,7 @@ jobs:
       - name: Every export must carry its .NET assemblies
         run: |
           set -e
-          for d in windows macos/Hanul.app/Contents/Resources linux; do
+          for d in windows windows-demo macos/Hanul.app/Contents/Resources linux; do
             ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
           done
 
@@ -101,23 +108,31 @@ jobs:
       - name: Zip
         run: |
           cd build
-          (cd windows && zip -qr ../Hanul-windows-x86_64.zip .)
-          (cd macos && zip -qr ../Hanul-macos-universal.zip .)
-          (cd linux && zip -qr ../Hanul-linux-x86_64.zip .)
+          # Each build gets its own file name (date and commit), so a fresh download never lands as "(1).zip"
+          # next to an old one that gets unpacked by mistake.
+          TAG="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
+          (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
+          (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
+          (cd linux && zip -qr ../Hanul-linux-x86_64-$TAG.zip .)
           ls -la
 
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-windows-x86_64
-          path: build/Hanul-windows-x86_64.zip
+          path: build/Hanul-windows-x86_64-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Heavenspire-Demo-windows-x86_64
+          path: build/Heavenspire-Demo-windows-x86_64-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-macos-universal
-          path: build/Hanul-macos-universal.zip
+          path: build/Hanul-macos-universal-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-linux-x86_64
-          path: build/Hanul-linux-x86_64.zip
+          path: build/Hanul-linux-x86_64-*.zip
 
       - name: Publish rolling "latest" pre-release
         if: github.ref == 'refs/heads/main'
@@ -127,10 +142,44 @@ jobs:
           set -euo pipefail
           git tag -f latest
           git push -f origin latest
-          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest build/Hanul-*.zip --clobber
+            # Drop the previous build's files so the release holds only this one.
+            for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
+            gh release upload latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --clobber
             gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
           else
-            gh release create latest build/Hanul-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
+            gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
           fi
+
+  # The exports are built on Linux; this boots the Windows one on a real Windows machine so a build that
+  # crashes there (as the first releases did) is caught, and its log is kept as an artifact.
+  smoke-windows:
+    name: smoke test (windows)
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hanul-windows-x86_64
+      - name: Boot the campaign headless
+        shell: pwsh
+        run: |
+          Expand-Archive (Get-ChildItem Hanul-windows-x86_64-*.zip | Select-Object -First 1).FullName -DestinationPath game
+          Get-ChildItem game | Format-Table Name, Length
+          Get-ChildItem game/data_* -Recurse | Select-Object -First 15 | Format-Table FullName, Length
+          $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300' -NoNewWindow -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Write-Host "exit code: $($p.ExitCode)"
+          Get-Content out.txt -Tail 120
+          Get-Content err.txt -Tail 60
+          New-Item -ItemType Directory -Force logs | Out-Null
+          Copy-Item out.txt, err.txt logs/
+          if (Test-Path "$env:APPDATA/Heavenspire/logs") { Copy-Item "$env:APPDATA/Heavenspire/logs/*" logs/ }
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (Select-String -Path out.txt, err.txt -Pattern 'Unhandled exception|Exception:|Missing (UI picture|sound)' -Quiet) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke-logs
+          path: logs
