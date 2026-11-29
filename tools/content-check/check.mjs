@@ -27,6 +27,7 @@ const schemas = {
   doctrine: readJson(path.join(schemaDir, "doctrine.schema.json")),
   edict: readJson(path.join(schemaDir, "edict.schema.json")),
   affair: readJson(path.join(schemaDir, "affair.schema.json")),
+  focus: readJson(path.join(schemaDir, "focus.schema.json")),
 };
 
 const errors = [];
@@ -40,7 +41,7 @@ const items = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
-const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map() };
+const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -114,7 +115,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (peoples.has(people.id)) errors.push(`${file}: duplicate people id ${people.id}`);
     peoples.set(people.id, { file, people });
   }
-  for (const [category, folder] of [["building", "buildings"], ["doctrine", "doctrines"], ["edict", "edicts"], ["affair", "affairs"]]) {
+  for (const [category, folder] of [["building", "buildings"], ["doctrine", "doctrines"], ["edict", "edicts"], ["affair", "affairs"], ["focus", "focuses"]]) {
     for (const file of listJson(path.join(dir, folder))) {
       const entry = validateFile(file, schemas[category]);
       if (!entry) continue;
@@ -176,6 +177,9 @@ for (const [id, { file, entry }] of realm.doctrine) {
 }
 for (const [, { file, entry }] of realm.edict) {
   known(cultures, entry.culture, file, "culture");
+  known(realm.doctrine, entry.doctrine, file, "doctrine");
+}
+for (const [, { file, entry }] of realm.focus) {
   known(realm.doctrine, entry.doctrine, file, "doctrine");
 }
 for (const [, { file, entry }] of realm.affair) {

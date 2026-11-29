@@ -107,6 +107,44 @@ public sealed class CampaignRealmTests
     }
 
     [Fact]
+    public void ARegionsFocusShiftsWhatItYieldsAndTakesAMonthToTurnAgain()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        ContentId commerce = ContentId.Parse("core:focus/commerce");
+        ContentId levy = ContentId.Parse("core:focus/levy");
+        ContentId market = ContentId.Parse("core:focus/great_market");
+        int income = world.RegionIncome(seat);
+        int recruits = world.RecruitsPerDay(seat);
+
+        Assert.Equal("doctrine", world.FocusObstacle(0, seat, world.FocusIndexOf(market)));
+        Assert.Equal("held", world.FocusObstacle(1, seat, world.FocusIndexOf(commerce)));
+        simulation.Submit(new SetFocusCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = seat, Focus = commerce });
+        simulation.Step();
+        Assert.Equal(world.FocusIndexOf(commerce), world.RealmOf(seat).Focus);
+        Assert.True(world.RegionIncome(seat) > income, "a market town should pay more");
+        Assert.True(world.RecruitsPerDay(seat) <= recruits, "a market town sends fewer young men to the colours");
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FocusSet && e.Region == seat);
+
+        simulation.Submit(new SetFocusCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, Region = seat, Focus = levy });
+        simulation.Step();
+        Assert.Equal(world.FocusIndexOf(commerce), world.RealmOf(seat).Focus);
+        Assert.Equal("turning", world.FocusObstacle(0, seat, world.FocusIndexOf(levy)));
+
+        Days(simulation, CampaignWorld.FocusTurnDays);
+        Assert.Null(world.FocusObstacle(0, seat, world.FocusIndexOf(levy)));
+        simulation.Submit(new SetFocusCommand { Tick = world.Tick, PlayerId = 0, Sequence = 2, Region = seat, Focus = levy });
+        simulation.Step();
+        Assert.Equal(world.FocusIndexOf(levy), world.RealmOf(seat).Focus);
+        Assert.True(world.RecruitsPerDay(seat) > recruits, "a levy sends more young men");
+
+        world.ForceCapture(seat, 1);
+        Assert.Equal(-1, world.RealmOf(seat).Focus);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AnUpgradeNeedsItsDoctrineAndReplacesWhatStood()
     {
         Simulation<CampaignWorld> simulation = Border();

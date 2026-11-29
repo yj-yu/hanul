@@ -969,6 +969,9 @@ public sealed partial class CampaignWorld : SimWorld
             case HurryBuildCommand hurry:
                 HurryBuild(hurry);
                 break;
+            case SetFocusCommand focus:
+                SetFocus(focus);
+                break;
             case ResearchCommand research:
                 Research(research);
                 break;

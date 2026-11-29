@@ -7,6 +7,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, DoctrineDef> _doctrines = new();
     private readonly SortedDictionary<ContentId, EdictDef> _edicts = new();
     private readonly SortedDictionary<ContentId, AffairDef> _affairs = new();
+    private readonly SortedDictionary<ContentId, FocusDef> _focuses = new();
 
     /// <summary>Buildings in ascending id order; the campaign numbers them in this order.</summary>
     public IEnumerable<BuildingDef> Buildings => _buildings.Values;
@@ -32,6 +33,9 @@ public sealed partial class ContentDatabase
     public AffairDef GetAffair(ContentId id) =>
         _affairs.TryGetValue(id, out AffairDef? affair) ? affair : throw new KeyNotFoundException($"Unknown affair {id}.");
 
+    /// <summary>Region focuses in ascending id order.</summary>
+    public IEnumerable<FocusDef> Focuses => _focuses.Values;
+
     private void LoadRealm(ContentFile file, string folder, string ns, string fileName)
     {
         switch (folder)
@@ -47,6 +51,9 @@ public sealed partial class ContentDatabase
                 break;
             case "affairs":
                 Add(_affairs, Parse<AffairDef>(file), a => a.Id, "affair");
+                break;
+            case "focuses":
+                Add(_focuses, Parse<FocusDef>(file), f => f.Id, "focus");
                 break;
             default:
                 break;
@@ -135,6 +142,12 @@ public sealed partial class ContentDatabase
             CheckCulture(e.Id, e.Culture);
             CheckDoctrine(e.Id, e.Doctrine);
             CheckModifiers(e.Id, e.Effects, realmScope: true);
+        }
+
+        foreach (FocusDef focus in _focuses.Values)
+        {
+            CheckDoctrine(focus.Id, focus.Doctrine);
+            CheckModifiers(focus.Id, focus.Effects, realmScope: false);
         }
 
         foreach (AffairDef a in _affairs.Values)

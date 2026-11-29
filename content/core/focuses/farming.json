@@ -1,0 +1,25 @@
+{
+  "id": "core:focus/farming",
+  "names": {
+    "ko": "농경",
+    "en": "Farming"
+  },
+  "description": {
+    "ko": "들을 넓히고 물길을 돌려 곡식을 늘린다. 장사는 조금 줄어든다.",
+    "en": "Fields are widened and ditches dug; trade thins a little."
+  },
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 2
+    },
+    {
+      "stat": "food",
+      "value": 25
+    },
+    {
+      "stat": "income",
+      "value": -10
+    }
+  ]
+}

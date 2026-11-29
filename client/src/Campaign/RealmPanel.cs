@@ -26,7 +26,7 @@ public partial class RealmPanel : Panel
 
     private static readonly (string Title, int X)[][] Columns =
     {
-        new[] { ("고을", 10), ("개발", 104), ("성장", 136), ("질서", 186), ("수입", 240), ("건물", 272), ("공사", 306), ("산물", 470) },
+        new[] { ("고을", 10), ("개발", 104), ("성장", 136), ("질서", 186), ("수입", 240), ("건물", 272), ("공사", 306), ("방침", 404), ("산물", 470) },
         new[] { ("건물", 10), ("값", 122), ("일", 156), ("유지", 180), ("효과", 210), ("상태", 470) },
         new[] { ("교리", 10), ("갈래", 132), ("단", 172), ("학문", 194), ("효과", 232), ("상태", 470) },
         new[] { ("칙령", 10), ("유지", 110), ("효과", 144), ("상태", 470) },
@@ -279,6 +279,34 @@ public partial class RealmPanel : Panel
             return true;
         }
 
+        if (key.Keycode == Key.F && Picked(out int land))
+        {
+            int wait = world.FocusWait(land);
+            if (wait > 0)
+            {
+                Notice($"방침을 바꾼 지 얼마 안 됐다 · {wait}일 뒤에 다시");
+                return true;
+            }
+
+            // The next focus the court may set here, wrapping round through "none".
+            int count = world.FocusList.Count;
+            int current = world.RealmOf(land).Focus;
+            for (int step = 1; step <= count + 1; step++)
+            {
+                int next = (current + 1 + step) % (count + 1) - 1;
+                if (world.FocusObstacle(f, land, next) is null)
+                {
+                    _run!.SetFocus(land, next >= 0 ? world.FocusList[next].Id : null);
+                    Notice(next >= 0 ? $"{_run.RegionName(land)}의 방침: {world.FocusList[next].Names.Ko} ({Effects(world.FocusList[next].Effects)})" : $"{_run.RegionName(land)}의 방침을 거두었다");
+                    GameAudio.Play("bookFlip1", -8f, 100);
+                    return true;
+                }
+            }
+
+            Notice("지금 고를 수 있는 방침이 없다");
+            return true;
+        }
+
         if (key.Keycode is Key.Enter or Key.KpEnter or Key.E && Picked(out int region))
         {
             _region = region;
@@ -516,7 +544,7 @@ public partial class RealmPanel : Panel
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, f, _rows[_selected]);
         _footer!.Text = _page switch
         {
-            Page.Lands => "↑↓ 고르기 · Enter 그 고을 건설로 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기",
+            Page.Lands => "↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기",
             Page.Works => "↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽",
             Page.Doctrines => "Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽",
             Page.Edicts => "Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽",
@@ -559,8 +587,9 @@ public partial class RealmPanel : Panel
             string project = realm.Project >= 0 ? $"{world.BuildingList[realm.Project].Names.Ko} {realm.ProjectDays}일" : "-";
             string goods = string.Join(" ", world.RealmGoodsOf(r).Select(g => world.GoodsList[g].Names.Ko));
             Color tint = realm.Order < CampaignWorld.RebelOrder ? UiPalette.Vermilion : realm.Order < 40 ? UiPalette.Gold : UiPalette.Cream;
+            string focus = realm.Focus >= 0 ? world.FocusList[realm.Focus].Names.Ko : "-";
             Row(r, tint, (world.IsSeat(r) ? "★" : string.Empty) + _run!.RegionName(r), realm.Development.ToString(), $"{realm.Growth}/{CampaignWorld.GrowthNeeded(realm.Development)}",
-                $"{realm.Order}{trend}{realm.OrderTarget}", world.RegionIncome(r).ToString(), $"{realm.Buildings.Count}/{world.SlotsOf(r)}", project, goods);
+                $"{realm.Order}{trend}{realm.OrderTarget}", world.RegionIncome(r).ToString(), $"{realm.Buildings.Count}/{world.SlotsOf(r)}", project, focus, goods);
         }
     }
 
@@ -750,6 +779,8 @@ public partial class RealmPanel : Panel
                 string buildings = realm.Buildings.Count == 0 ? "없음" : string.Join(", ", realm.Buildings.Select(b => world.BuildingList[b].Names.Ko));
                 return $"{world.RegionData(row).Names.Ko} · 질서가 {Math.Clamp(o.Total, 0, 100)}로 향한다: {string.Join(" · ", parts)}\n"
                     + $"건물: {buildings} · 성장 +{world.GrowthPerDay(row)}/일 · 장정 {world.Regions[row].Recruits} (+{world.RecruitsPerDay(row)}/일) · 성벽 {world.WallsOf(row)}\n"
+                    + (realm.Focus >= 0 ? $"방침 {world.FocusList[realm.Focus].Names.Ko}: {Effects(world.FocusList[realm.Focus].Effects)}" : "방침 없음 (F로 정하기)")
+                    + (world.FocusWait(row) > 0 ? $" · {world.FocusWait(row)}일 뒤 바꿀 수 있음 · " : " · ")
                     + $"군대 {world.FieldArmiesOf(f)}/{world.ArmyCapOf(f)} · 이 고을에서 일으키면 은 {world.RaisePrice(f, row)} · 병사 녹봉 하루 {world.WagesOf(f)}"
                     + (realm.Order < CampaignWorld.RebelOrder ? "\n질서가 무너지면 반란이 일어나고, 더 떨어지면 옛 주인에게 돌아설 수 있다." : string.Empty);
             }
@@ -848,7 +879,7 @@ public partial class RealmPanel : Panel
     {
         (string Title, int X)[] columns = Columns[(int)_page];
         int stride = VisibleRows + 1;
-        while (_cells.Count < 8 * stride)
+        while (_cells.Count < Columns.Max(c => c.Length) * stride)
         {
             var label = new Label { ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
             PixelFont.Apply(label, small: true);

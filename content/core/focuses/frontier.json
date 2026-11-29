@@ -1,0 +1,26 @@
+{
+  "id": "core:focus/frontier",
+  "names": {
+    "ko": "개척",
+    "en": "Settlement"
+  },
+  "description": {
+    "ko": "빈 땅에 사람을 들여 마을을 세운다. 아직 거칠고 가난하다.",
+    "en": "Settlers are brought to empty land; it is still rough and poor."
+  },
+  "doctrine": "core:doctrine/land_reform",
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 4
+    },
+    {
+      "stat": "income",
+      "value": -20
+    },
+    {
+      "stat": "order",
+      "value": -3
+    }
+  ]
+}
