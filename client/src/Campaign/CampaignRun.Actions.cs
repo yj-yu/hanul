@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Hanul.Shared.Actions;
+using Hanul.Shared.Sense;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The action registry of a run: the catalog of everything the player can do, the advisor that scores it by the hero's
+/// needs, the typed search over it, and the one place that turns a chosen option into a command, a panel or a key.
+/// </summary>
+public sealed partial class CampaignRun
+{
+    private const string SensePath = "res://assets/sense/sense.bin";
+
+    private static ActionContent? _actionContent;
+    private static SenseModel? _sense;
+    private static bool _senseTried;
+
+    private ActionAdvisor? _advisor;
+    private ActionSearch? _search;
+
+    /// <summary>The run's advisor, built on first use.</summary>
+    public ActionAdvisor Advisor => _advisor ??= new ActionAdvisor(ActionCatalog.Build(World, LoadActionContent()));
+
+    /// <summary>The run's typed search; uses the embedding model when it shipped, letters alone otherwise.</summary>
+    public ActionSearch Search => _search ??= new ActionSearch(Advisor.Catalog, LoadSense());
+
+    /// <summary>The person who acts from the menu: the hero, or the ruler of the player's realm.</summary>
+    public Character? Actor => HeroMode
+        ? Hero
+        : PlayerFaction >= 0 && PlayerFaction < World.Factions.Count ? World.CharacterById(World.Factions[PlayerFaction].Ruler) : null;
+
+    /// <summary>The context of a menu opened on a person, a town place, or the actor alone; null when nobody can act.</summary>
+    public ActionContext? ActionContextFor(int person = -1, string? venue = null)
+    {
+        if (Actor is not { IsAlive: true } actor)
+        {
+            return null;
+        }
+
+        Character? other = person >= 0 && person != actor.Id ? World.CharacterById(person) : null;
+        return new ActionContext { World = World, Actor = actor, HeroMode = HeroMode, Person = other, Venue = venue };
+    }
+
+    /// <summary>
+    /// Does an option. Returns the line to show, and sets <paramref name="hotkey"/> when the option is a key the caller
+    /// should press once the menu is closed.
+    /// </summary>
+    public string RunAction(ActionOption option, out string? hotkey)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        hotkey = null;
+        ActionEntry entry = option.Entry;
+        string name = entry.Names.Local();
+        if (!option.Open)
+        {
+            return LifeText.Obstacle(option.Obstacle);
+        }
+
+        if (entry.Builtin is { Hotkey: { } key })
+        {
+            hotkey = key;
+            return name;
+        }
+
+        Character? actor = Actor;
+        int silver = actor?.Silver ?? 0;
+        switch (entry.Kind)
+        {
+            case ActionKind.Activity:
+                DoActivity(World.ActivityList[entry.Index].Id);
+                break;
+            case ActionKind.Interaction:
+                Interact(option.Person, World.InteractionList[entry.Index].Id);
+                break;
+            case ActionKind.Venture:
+                FoundVenture(World.VentureList[entry.Index].Id);
+                break;
+            default:
+                switch (entry.Builtin!.Verb)
+                {
+                    case "dine":
+                        Dine();
+                        break;
+                    case "lodge":
+                        Lodge(1);
+                        break;
+                    case "sleep":
+                        Sleep(8);
+                        break;
+                    case "gamble":
+                        Gamble(ActionAdvisor.GameOf(entry.Builtin), Math.Max(1, Math.Min(ActionAdvisor.MenuStake, silver)), 1, false);
+                        break;
+                    case "hire_companion":
+                        HireCompanion(option.Person);
+                        break;
+                    case "swear_kinship":
+                        SwearKinship(option.Person);
+                        break;
+                    case "propose":
+                        ProposeAsHero(option.Person, 0);
+                        break;
+                    case "search_region":
+                        SearchRegion();
+                        break;
+                    case "hire_guide":
+                        HireGuide();
+                        break;
+                    case "travel":
+                        return Loc.T("지도에서 갈 고을을 오른쪽 클릭하세요");
+                    default:
+                        return name;
+                }
+
+                break;
+        }
+
+        if (Speed <= 0)
+        {
+            StepOnce();
+        }
+
+        Note(Loc.F("행동: {0}", name));
+        return name;
+    }
+
+    private static ActionContent LoadActionContent() =>
+        _actionContent ??= ActionContent.LoadDirectory(ContentPaths.Resolve());
+
+    private static SenseModel? LoadSense()
+    {
+        if (_senseTried)
+        {
+            return _sense;
+        }
+
+        _senseTried = true;
+        try
+        {
+            if (Godot.FileAccess.FileExists(SensePath))
+            {
+                _sense = SenseModel.Load(Godot.FileAccess.GetFileAsBytes(SensePath));
+            }
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException)
+        {
+            GD.PushWarning($"sense model not loaded, keyword search only: {e.Message}");
+            _sense = null;
+        }
+
+        return _sense;
+    }
+}

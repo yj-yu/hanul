@@ -14,6 +14,7 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
+ (낱말로만 찾음), (by keywords only)
  (부대와 함께), (with the band)
  (용병), (mercenary)
  (은 {0}), (silver {0})
@@ -453,6 +454,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 패거리,{0}'s gang
 {0} 풀어 주었다,was freed by {0}
 {0} 풀어주었다,Released {0}
+{0} 한다.,{0}.
 {0} 향해: {1},To {0}: {1}
 {0} 헐었다,Pulled down the {0}
 {0} 혼인했다,married {0}
@@ -516,6 +518,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 {1} 가르친다,Teaching {0}: {1}
 {0}에게 {1} 내린다 · 충성과 정이 오른다,Grants {1} to {0} · loyalty and affection rise
 {0}에게 {1} 봉토로 내린다 · 수입의 1/4이 그의 몫이 된다,Grants {1} to {0} as a fief · a quarter of its income becomes theirs
+{0}에게 무엇을 할까?,What to do with {0}?
 {0}에게 사람을 보냈다,Sent an envoy to {0}
 {0}에는 맹세를 받을 군주가 없다,{0} has no ruler to swear to
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
@@ -527,6 +530,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 길을 나섰다,Set out from {0}
 {0}에서 길잡이를 샀다 (은 {1}),Hired a guide in {0} ({1} silver)
 {0}에서 도적떼를 소탕했다,cleared the outlaws at {0}
+{0}에서 무엇을 할까?,What to do at the {0}?
 {0}에서 부대를 일으켰다,raised a band at {0}
 {0}에서 빠져나왔다,escaped from {0}
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
@@ -582,6 +586,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·봉,·fief
 ·착용,·worn
 ·후계,·heir
+… 그 밖에 {0}가지,… and {0} more
 ←→ 또는 클릭으로 바꾼다 · 바로 저장된다,←→ or click to change · saved at once
 ↑↓ · 휠: 넘기기,↑↓ · wheel: scroll
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take companion · X dismiss companion · S swear kinship · W propose (Shift+W: 100 silver gift) · 1-4 answer events · recruiting is the ruler's work · Tab next page · C/Esc close
@@ -603,6 +608,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
 − 일꾼,− Worker
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
+「{0}」 같은 일을 말하는구나.,Something like “{0}”.
+「{0}」 쪽이구나. 이런 일이 있다.,"So, “{0}”. Here is what you can do."
+「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.,“{0}” is done with someone. Pick a person in town.
 가까이,Zoom in
 가망,Odds
 가문,Houses
@@ -797,6 +805,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 꾸미던 일을 이루었다,Carried a plot through
 끔,Off
 나,Me
+나: {0},Me: {0}
 나가기,Quit
 나그네,the traveller
 나는 기혼,you are married
@@ -830,6 +839,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.","No tasks are posted. The court posts tasks when outlaws enter its land, enemies invade or war breaks out, and now and then courier, escort and introduction tasks too."
 내력,Wins
 내용,What
+내정·경영,Rule
 냉담,Cold
 넉넉히,plenty
 넓은 영토,wide lands
@@ -892,6 +902,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 대청,Hall
 대청은 헐 수 없다,The hall cannot be pulled down
 대할 일,Dealing
+대화·관계,Talk
 더 깊이 (1),Deeper (1)
 더 서두를 수 없다,It cannot be rushed any further
 더 키울 수 없다,cannot grow further
@@ -939,6 +950,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 등급,Grade
 등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
 따라가기,Follow
+딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다.,Nothing fits that exactly. Here is what is worth doing now.
 땄다,won
 땅,Lands
 땅: {0},ground: {0}
@@ -1011,6 +1023,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
 무승부,Draw
 무심,Neutral
+무엇을 할까,What to do
 무용,Valour
 무용 계승,Strongest
 무장한 백성이 없다 · 병영과 무기를 갖추고 병사를 세운다,"No armed commoners · build barracks, stock arms and appoint soldiers"
@@ -1153,6 +1166,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
+사이 {0} · 명성 {1},Bond {0} · Fame {1}
 사이가 맞지 않는다,your bond is not right
 사전,Codex
 사지! 결사항전,Death ground! No surrender
@@ -1185,6 +1199,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 샘,Spring
 생김새,Look
 생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
+생활,Life
 서 있음,standing
 서 있음 {0}/{1}일,standing {0}/{1} days
 서당,School
@@ -1370,6 +1385,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다.,No one here worth talking to. Large towns and capitals have more people.
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여행 일지,Travel journal
+여행·탐험,Travel
 연구 중 {0}/{1},studying {0}/{1}
 연대기,Chronicle
 열 수 있다,can open
@@ -1427,6 +1443,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유혹,seduce
 은 {0},silver {0}
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
+은 {0} · 명성 {1} · 시름 {2},Silver {0} · Fame {1} · Stress {2}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
@@ -1508,6 +1525,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 있다,already built
 이야기꾼,Bard
 이어하기,Continue
+이제 무엇을 할까?,What now?
 익힌 솜씨가 아직 없다,No skills learned yet
 인망,Renown
 "인사: ""{0}""","Greeting: ""{0}"""
@@ -1516,6 +1534,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일 남음)\n, days left)\n
 일 전에 내걸림, days ago
 "일 전의 일 · 폭로하면 명성을 잃고, 살인은 피해자 가문이 원수가 된다"," days ago · exposing it costs them fame, and a murder makes the victim's house a foe"
+일·생계,Work
 일기토,Duel
 일기토 승,Duels won
 일기토 승리!,Duel won!
@@ -1589,6 +1608,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전쟁,War
 전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
 전쟁 피로,war weariness
+전쟁·군사,War
 전체,All
 전체 음량 · {0},Master volume · {0}
 전체 화면,Fullscreen
@@ -1637,7 +1657,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지 (지혜),Wisdom
 지금,now
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
+지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
 지금 처지로는 할 수 없다,not in your present state
+지금 추천,Suggested now
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 맹세할 수 없다,Cannot swear it now
@@ -1658,6 +1680,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지도 장수가 있는 큰 고을이어야 한다,Needs a bigger town with a map-seller
 지도 처음 보기,Reset view
 지도를 펼쳐 보았다 ({0}),Studied a chart ({0})
+지도에서 갈 고을을 오른쪽 클릭하세요,Right-click the town to go to on the map
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
 지도에서 내 부대를 왼쪽 클릭해 고른다,Left-click one of your armies on the map
@@ -1732,6 +1755,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 최고관,Grand official
 추격: ,Pursuing: 
 추대,Elective
+추천,Tip
 출사 강요,force service
 출신,Origin
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
@@ -1813,6 +1837,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로 {0},Fatigue {0}
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
+"하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
 하나만 지을 수 있다,Only one allowed
 하는 방식,Mode
 하는 일,Used for
@@ -1840,6 +1865,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 해안,Coast
 행군,Marching
 행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
+행동: {0},Did: {0}
 행적: ,Deeds: 
 "허기 {0} · 피로 {1} · {2}시\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n\n{6}","Hunger {0} · fatigue {1} · {2}h\n\n1  Eat a meal ({3} silver) — hunger gone, stress eased a little\n2  Lodge for the night ({4} silver) — lies down by itself at {5}h\n3  Lie down now — eight hours, rough if there is no room\n\n{6}"
 헐기 (Del),Demolish (Del)

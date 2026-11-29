@@ -61,6 +61,7 @@ public static class HotkeyTable
 
 
         // Both ways of playing. Pause and the speeds live on the clickable speed chip at the top instead of the bar.
+        new("map.act", HotkeyScope.Map, "Slash", "무엇을 할까"),
         new("map.halt", HotkeyScope.Map, "H", "정지"),
         new("map.raid", HotkeyScope.Map, "R", "약탈"),
         new("map.merge", HotkeyScope.Map, "M", "합류"),
