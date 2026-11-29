@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "AI-generated general portraits. src/*_512.png are the half-size captures of the 1024px generations; <culture>_general.png is the 128px native picture that tools/portraits/process.py recovers from them (block sampling, 32 colours, no dither). The client sizes under client/assets/portraits/ are regenerated with the same tool; never hand-edit the PNGs.",
+  "about": "AI-generated general portraits in a fantasy-fusion style: every culture mixes several real-world aesthetics with invented elements (vein magic, creatures, materials) so none reads as one real nation. src/*_512.png are the half-size captures of the 1024px generations; <culture>_general.png is the 128px native picture that tools/portraits/process.py recovers from them (block sampling, 32 colours, no dither). The client sizes under client/assets/portraits/ are regenerated with the same tool; never hand-edit the PNGs.",
   "tool": "python3 tools/portraits/process.py --in content/core/art/portraits/src/<culture>_general_512.png --name <culture>_general --native 128 --source content/core/art/portraits --out client/assets/portraits",
   "generator": {
     "service": "Figma MCP generate_image",
@@ -13,44 +13,52 @@
     "core:culture/hanmoe": {
       "file": "hanmoe_general.png",
       "source": "src/hanmoe_general_512.png",
-      "figma_node": "1:2",
-      "prompt": "Pixel art portrait, bust of a stern mountain-clan general from an East Asian inspired fantasy world, facing slightly left, wearing teal-green lamellar armour with dark red cord accents and a black iron helmet with a small crest, weathered face with a short beard, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:3",
+      "prompt": "Pixel art portrait, bust of a mountain-confederation warlord of an invented fantasy world, facing slightly left: slate-grey stone-scale armour with celadon-green and vermilion knotwork, a black iron helm crowned with bronze antlers hung with small bells, white mist-lines painted across a weathered bearded face, a pine-bough and bone talisman, a whispering horn bow over the shoulder; a mixed highland fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     },
     "core:culture/cheonwon": {
       "file": "cheonwon_general.png",
       "source": "src/cheonwon_general_512.png",
-      "figma_node": "1:3",
-      "prompt": "Pixel art portrait, bust of an imperial field marshal from a Chinese-inspired fantasy empire that claims the Mandate of Heaven, facing slightly right, wearing crimson brigandine armour studded with gold rivets, a teal silk sash and an ornate gilded helmet with a red plume, long thin moustache, calm commanding expression, middle-aged, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:2",
+      "prompt": "Pixel art portrait, bust of an imperial field marshal of an invented fantasy empire of living script, facing slightly right: armour of vermilion lacquered paper-scale inscribed with faintly glowing black ink characters, a jade half-mask covering the upper face, a tall black crown-hat ringed with a bronze halo of floating script, long dark hair, an ink-brush sceptre; a mixed fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     },
     "core:culture/amanagi": {
       "file": "amanagi_general.png",
       "source": "src/amanagi_general_512.png",
       "figma_node": "2:2",
-      "prompt": "Pixel art portrait, bust of a stoic island warlord from a Japanese-inspired fantasy archipelago, facing slightly left, wearing deep indigo-blue lacquered plate armour (dō) laced with orange silk cords, a kabuto helmet with a crescent-moon crest and a pale pink cord, clean-shaven sharp face, calm resolute expression, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "prompt": "Pixel art portrait, bust of a stoic island warlord from a Japanese-inspired fantasy archipelago, facing slightly left, wearing deep indigo-blue lacquered plate armour (dō) laced with orange silk cords, a kabuto helmet with a crescent-moon crest and a pale pink cord, clean-shaven sharp face, calm resolute expression, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 1,
+      "pending": "v2 generated as Figma node 3:4 (thousand-spirit isles sword-lord: indigo lacquer with coral and mother-of-pearl, wave-crest helm with a spirit-flame, sea-silk cloak, spirit-marks) but not yet captured: the Figma MCP call limit was hit on 2026-11-29; capture it when the limit resets."
     },
     "core:culture/karamsar": {
       "file": "karamsar_general.png",
       "source": "src/karamsar_general_512.png",
-      "figma_node": "2:3",
-      "prompt": "Pixel art portrait, bust of a shrewd emir-general of a desert oasis confederation in a Persian-inspired fantasy world, facing slightly right, wearing a golden-sand coloured mail hauberk, a turquoise silk sash and cloak with a blue star emblem, a tall spired steel helm wrapped with a white turban and a mail aventail, dark beard with a sharp pointed tip, wise narrowed eyes, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:5",
+      "prompt": "Pixel art portrait, bust of an astronomer-emir of a star-oasis league in an invented fantasy world, facing slightly right: gold-sand mail under turquoise geometric tile-plates, a tall spired helm with a silver star-dial crest, a wind-spirit cloak embroidered with glowing constellations, kohl-lined keen eyes, a pointed dark beard; a mixed desert-astral fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     },
     "core:culture/eldmark": {
       "file": "eldmark_general.png",
       "source": "src/eldmark_general_512.png",
-      "figma_node": "2:4",
-      "prompt": "Pixel art portrait, bust of a grizzled knight-marshal of a northern medieval kingdom in a European-inspired fantasy world, facing slightly left, wearing a burgundy surcoat with a gold shield emblem over polished steel plate armour, a bascinet helmet with the visor raised showing a scarred weathered face with a blond moustache, blue cloak clasp, stern expression, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:6",
+      "prompt": "Pixel art portrait, bust of a knight-marshal of a rain-forest sun-relic kingdom in an invented fantasy world, facing slightly left: steel plate etched with glowing gold heraldic sigils, a burgundy tabard with a cobalt sunburst, a hound-faced visor raised over a scarred face with a pale moustache, a stained-glass relic lantern at the shoulder, oak leaves and antler charms; a mixed western-forest fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     },
     "core:culture/jargai": {
       "file": "jargai_general.png",
       "source": "src/jargai_general_512.png",
-      "figma_node": "2:5",
-      "prompt": "Pixel art portrait, bust of a fierce steppe khan from a Mongol-inspired fantasy horse-lord khanate, facing slightly right, wearing a sky-blue deel coat under brown leather lamellar armour, a conical spiked helmet trimmed with fur and a red horsetail plume, braided black hair, thin drooping moustache, hawk-like piercing eyes, wind-burned face, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:7",
+      "prompt": "Pixel art portrait, bust of a sky-herd khan in an invented fantasy world, facing slightly right: brown leather lamellar with sky-blue silk and gold stag-and-wolf ornaments, a fur-trimmed helm crested with eagle feathers and a lightning-blue tassel, blue sky-lines painted over the cheekbones, braided hair with bone rings, a great eagle perched behind the shoulder; a mixed steppe-tundra fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     },
     "core:culture/mahadipa": {
       "file": "mahadipa_general.png",
       "source": "src/mahadipa_general_512.png",
-      "figma_node": "2:6",
-      "prompt": "Pixel art portrait, bust of a proud maharaja-general of a southern united kingdom in an Indian-inspired fantasy world, facing slightly left, wearing saffron-orange scale armour (kavach) with teal silk and crimson accents, a tall ornate golden crown-helmet (kirita) set with a lotus emblem, gold earrings, a full dark beard, dignified serene expression, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border."
+      "figma_node": "3:8",
+      "prompt": "Pixel art portrait, bust of a wheel-kingdom general of the monsoon jungles in an invented fantasy world, facing slightly left: saffron scale armour with peacock-teal silk, bronze many-faced-god shoulder masks, a tall golden lotus crown-helm with a glowing mandala halo, a full dark beard, calm eyes with a small third-eye mark; a mixed jungle-temple fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2
     }
   }
 }
