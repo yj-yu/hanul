@@ -110,7 +110,8 @@ jobs:
           cd build
           # Each build gets its own file name (date and commit), so a fresh download never lands as "(1).zip"
           # next to an old one that gets unpacked by mistake.
-          TAG="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' ../client/project.godot)"
+          TAG="v${VERSION:-0}-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
           (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
           (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
           (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
