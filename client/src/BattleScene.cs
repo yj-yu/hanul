@@ -39,6 +39,9 @@ public partial class BattleScene : Node2D
     private BattleGround? _groundLayer;
     private List<GroundArt.Decoration>? _decor;
     private string _terrain = "plain";
+    private BattleWeather _weather = BattleWeather.Clear;
+    private BattleWeatherFx? _sky;
+    private double _nextLightning = 9;
     private Vector2? _lookAt;
 
     private ContentDatabase? _content;
@@ -142,6 +145,11 @@ public partial class BattleScene : Node2D
                 // battlefield for a local skirmish; any other word, such as "flat", gives the featureless benchmark field.
                 _terrain = arg["--terrain=".Length..];
             }
+            else if (arg.StartsWith("--weather=", StringComparison.Ordinal))
+            {
+                // Sky over a local skirmish: clear, rain, fog or snow. Campaign battles bring the season's draw.
+                _weather = Enum.Parse<BattleWeather>(arg["--weather=".Length..], ignoreCase: true);
+            }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
                 // Pre-selects squads by id for screenshots, e.g. --select=0,1 shows their routes.
@@ -204,6 +212,12 @@ public partial class BattleScene : Node2D
         _light = new CanvasModulate { Color = Daylight.FieldTint(_hour) };
         AddChild(_light);
         _postFx = PostFx.Attach(this);
+
+        // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
+        var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
+        AddChild(skyLayer);
+        _sky = new BattleWeatherFx();
+        skyLayer.AddChild(_sky);
 
         var hudLayer = new CanvasLayer();
         AddChild(hudLayer);
@@ -273,6 +287,7 @@ public partial class BattleScene : Node2D
         }
 
         _fx.Update(delta);
+        UpdateSky(delta);
         float alpha = _session.TickFraction;
         Vector2 target = _lookAt ?? (LocalGeneralId >= 0
             ? _fx.GeneralAt(LocalGeneralId, alpha)
@@ -773,6 +788,34 @@ public partial class BattleScene : Node2D
     }
 
     /// <summary>Sword hits for the soldiers who fell since the last frame, a rustle when a squad breaks.</summary>
+    /// <summary>Keeps the drawn sky on the battle's weather, greys the light to match, and lets a storm flash now and then.</summary>
+    private void UpdateSky(double delta)
+    {
+        if (_sky is null)
+        {
+            return;
+        }
+
+        _sky.Show(World.Weather);
+        _sky.Step(delta, _camPos);
+        if (_light is not null)
+        {
+            _light.Color = BattleWeatherFx.Tint(World.Weather, Daylight.FieldTint(_hour));
+        }
+
+        if (World.Weather == BattleWeather.Rain && _screenshotPath is null)
+        {
+            _nextLightning -= delta;
+            if (_nextLightning <= 0)
+            {
+                _nextLightning = 14 + 18 * GD.Randf();
+                PostFx.Flash(_postFx, new Color(0.95f, 0.97f, 1f, 0.35f), 0.25f);
+                _fx.Kick(1.5f);
+                GameAudio.Play("chop", -14f, 0, 0.3f);
+            }
+        }
+    }
+
     private void PlayBattleSounds()
     {
         int alive = 0;
@@ -824,7 +867,7 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? "no squad selected" : $"{order} → {_selectedSquads.Count} squad(s)";
+        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{OrderName(order)} → {_selectedSquads.Count}개 부대";
     }
 
     private void FormationSelected(FormationKind formation)
@@ -841,15 +884,32 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = $"{formation} → {_selectedSquads.Count} squad(s)";
+        _lastOrder = _selectedSquads.Count == 0 ? "선택한 부대 없음" : $"{FormationName(formation)} → {_selectedSquads.Count}개 부대";
     }
+
+    private static string OrderName(SquadOrderKind order) => order switch
+    {
+        SquadOrderKind.MoveTo => "이동",
+        SquadOrderKind.Attack => "공격",
+        SquadOrderKind.Retreat => "후퇴",
+        _ => "정지",
+    };
+
+    /// <summary>The formation's name and what it is for, shown on the order toast.</summary>
+    private static string FormationName(FormationKind formation) => formation switch
+    {
+        FormationKind.Column => "종대 (빠른 행군, 측면 취약)",
+        FormationKind.Loose => "산개 (화살에 강함, 백병전 약함)",
+        FormationKind.Square => "방진 (측후방 없음, 돌격 반감, 느림)",
+        _ => "횡대",
+    };
 
     private void Submit(SimCommand command) => _session!.Submit(command);
 
     private LocalBattleSession NewLocalSession()
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
-        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain);
+        BattleSetup setup = BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
 
