@@ -2,8 +2,10 @@
 """Paints the campaign map of a scenario from the region content, in the pixel-art style of the game.
 
 For each scenario it writes three files into the output folder:
-  <name>.png       the picture: sea and shallows, coasts, terrain, rivers, roads, region borders and walled cities
-  <name>_ids.png   one texel per picture texel: 0 for sea, i + 1 for the i-th region of the sidecar's "regions" list
+  <name>.png       the picture: sea and shallows, coasts, terrain, rivers, roads, sea lanes, harbours, region borders
+                   and walled cities
+  <name>_ids.png   one texel per picture texel: 0 where no region is, i + 1 for the i-th region of the sidecar's
+                   "regions" list, stored as red = low byte and green = high byte; sea regions own their open water
   <name>.json      the sidecar: where the picture lies in map units, its texels per unit, the fitted scale the client
                    must use for region points, and the region order of the id picture
 
@@ -27,7 +29,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 AREA_W, AREA_H, FRAME_MARGIN = 456, 178, 18
-SNAP = [4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25]
+SNAP = [4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 1.0 / 8.0, 1.0 / 12.0, 1.0 / 16.0]
+# A big world is fitted small at zoom 1 but painted no coarser than the 60-region continent, so zooming in stays sharp.
+MIN_TEXELS_PER_UNIT = 4.0 / 3.0
+# Sea a big picture keeps around its outermost regions, in map units; the frame behind it is painted sea too.
+MAX_MARGIN = 120.0
 
 PALETTE = {
     "sea": (43, 79, 127),
@@ -53,6 +59,8 @@ PALETTE = {
     "track": (154, 133, 106),
     "border": (58, 47, 36),
     "ink": (43, 33, 23),
+    "lane": (150, 190, 226),
+    "lane_late": (98, 136, 182),
 }
 
 ICON_INK = {
@@ -74,7 +82,16 @@ ICON_INK = {
     "S": (150, 142, 126),  # stone shade
     "k": (43, 33, 23),     # gate
     "n": (86, 72, 54),     # pole
+    "a": (232, 226, 206),  # anchor
 }
+
+ANCHOR = """
+..a..
+.a.a.
+..a..
+a.a.a
+.aaa.
+"""
 
 MOUNTAIN_BIG = """
 ....w....
@@ -289,8 +306,15 @@ class Painter:
         for f in sorted((content / "core" / "regions").glob("*.json")):
             r = self.load_json(f)
             regions[r["id"]] = r
-        wanted = self.scenario.get("regions") or sorted(regions)
+        # the same regions as ContentDatabase.RegionsOf: the listed ones, else the listed continents, else all
+        if self.scenario.get("regions"):
+            wanted = sorted(self.scenario["regions"])
+        elif self.scenario.get("continents"):
+            wanted = sorted(i for i, r in regions.items() if r.get("continent") in self.scenario["continents"])
+        else:
+            wanted = sorted(regions)
         self.regions = [regions[i] for i in wanted]
+        self.is_sea = [r.get("kind") == "sea" for r in self.regions]
         self.index = {r["id"]: i for i, r in enumerate(self.regions)}
         self.cultures = {}
         for f in sorted((content / "core" / "cultures").glob("*.json")):
@@ -314,11 +338,15 @@ class Painter:
         span_x = max(1, self.max_x - self.min_x)
         span_y = max(1, self.max_y - self.min_y)
         self.scale = snap(min(AREA_W / span_x, AREA_H / span_y))
-        self.k = 2 * self.scale  # texels per map unit: full detail at zoom 2, crisp halves at zoom 1, doubles at zoom 4
+        # texels per map unit: full detail at zoom 2, crisp halves at zoom 1, doubles at zoom 4
+        self.k = max(2 * self.scale, MIN_TEXELS_PER_UNIT)
         slack_x = (AREA_W - span_x * self.scale) / 2 + FRAME_MARGIN
         slack_y = (AREA_H - span_y * self.scale) / 2 + FRAME_MARGIN
         self.margin_x = slack_x / self.scale + 8
         self.margin_y = slack_y / self.scale + 8
+        if self.k > 2 * self.scale:
+            self.margin_x = min(self.margin_x, MAX_MARGIN)
+            self.margin_y = min(self.margin_y, MAX_MARGIN)
         self.origin_x = self.min_x - self.margin_x
         self.origin_y = self.min_y - self.margin_y
         self.width = int(math.ceil((span_x + 2 * self.margin_x) * self.k))
@@ -342,20 +370,28 @@ class Painter:
         px, py = self.X + wx, self.Y + wy
         best = np.full(shape, np.inf)
         ids = np.full(shape, -1, dtype=np.int32)
+        sea_best = np.full(shape, np.inf)
+        sea_ids = np.full(shape, -1, dtype=np.int32)
         for i, r in enumerate(self.regions):
             d = np.hypot(px - r["position"]["x"], py - r["position"]["y"])
-            closer = d < best
-            best[closer] = d[closer]
-            ids[closer] = i
+            into, into_ids = (sea_best, sea_ids) if self.is_sea[i] else (best, ids)
+            closer = d < into
+            into[closer] = d[closer]
+            into_ids[closer] = i
         self.ids = ids
         self.best = best
-        reach = np.array([22.0 if r["terrain"] == "coast" else 36.0 for r in self.regions])
+        spread = self.spread()
+        reach = np.array([(22.0 if r["terrain"] == "coast" else 36.0) * spread[i] for i, r in enumerate(self.regions)])
         coast_noise = (fbm(shape, max(6, int(14 * self.k)), self.rng, octaves=4) - 0.5) * 30
-        land = best < reach[ids] + coast_noise
-        for a, b, _road in self.links():
+        land = (ids >= 0) & (best < reach[np.maximum(ids, 0)] + coast_noise)
+        for a, b, _road, sea_lane in self.links():
+            if sea_lane:
+                continue
             pa = (a["position"]["x"], a["position"]["y"])
             pb = (b["position"]["x"], b["position"]["y"])
-            land |= segment_distance(self.X, self.Y, pa, pb) < 11
+            land |= segment_distance(self.X, self.Y, pa, pb) < 11 * spread[self.index[a["id"]]]
+        # the water a fleet sails stays water, however close the shores
+        land &= ~(sea_best < 12)
         # ocean = the sea connected to the picture's edge; ponds become land, lakes wide enough to hold a boat stay
         sea = ~land
         seed = np.zeros_like(sea)
@@ -369,12 +405,28 @@ class Painter:
         self.land = land
         self.sea = ~land
         self.ids[self.sea] = -1
+        # each open-water texel belongs to its nearest sea region, out to where the lanes give way to open ocean
+        self.sea_ids = np.where(self.sea & ocean & ~lakes & (sea_best < 150), sea_ids, -1) if any(self.is_sea) else None
         self.shallow1 = self.sea & dilate(land, max(2, int(2 * self.k)))
         self.shallow2 = self.sea & dilate(land, max(4, int(5 * self.k)))
         self.beach = land & dilate(self.sea, max(1, int(1.0 * self.k))) & (self.wave_noise_for_beach() > 0.42)
         self.inner = land & ~dilate(self.sea, max(3, int(3 * self.k)))
         self.terrain_noise = fbm(shape, max(4, int(6 * self.k)), self.rng, octaves=2)
         self.wave_noise = fbm(shape, max(6, int(10 * self.k)), self.rng, octaves=2)
+
+    def spread(self) -> list[float]:
+        """How much wider than the Hanul continent's (median link 45 units) each region's landmass is laid out."""
+        by_continent: dict[str, list[float]] = {}
+        for r in self.regions:
+            if r.get("kind") == "sea":
+                continue
+            ds = [math.dist((r["position"]["x"], r["position"]["y"]), (o["position"]["x"], o["position"]["y"]))
+                  for o in (self.regions[self.index[n["region"]]] for n in r.get("neighbours", []) if n["region"] in self.index)
+                  if o.get("kind") != "sea"]
+            if ds:
+                by_continent.setdefault(r.get("continent", ""), []).append(sum(ds) / len(ds))
+        factor = {c: (m / 45.0 if m > 50.0 else 1.0) for c, m in ((c, sorted(v)[len(v) // 2]) for c, v in by_continent.items())}
+        return [factor.get(r.get("continent", ""), 1.0) for r in self.regions]
 
     def wave_noise_for_beach(self) -> np.ndarray:
         return fbm((self.height, self.width), max(6, int(12 * self.k)), self.rng, octaves=2)
@@ -390,7 +442,8 @@ class Painter:
                 if key in seen:
                     continue
                 seen.add(key)
-                yield r, self.regions[self.index[other]], bool(n.get("road"))
+                b = self.regions[self.index[other]]
+                yield r, b, bool(n.get("road")), r.get("kind") == "sea" or b.get("kind") == "sea"
 
     # ----- painting -----------------------------------------------------------------------------------------------
 
@@ -420,6 +473,7 @@ class Painter:
         self.paint_borders()
         self.paint_rivers()
         self.paint_roads()
+        self.paint_lanes()
         self.paint_icons()
         self.paint_cities()
 
@@ -488,7 +542,9 @@ class Painter:
     def paint_roads(self) -> None:
         draw_img = Image.fromarray(self.img)
         draw = ImageDraw.Draw(draw_img)
-        for a, b, road in self.links():
+        for a, b, road, sea_lane in self.links():
+            if sea_lane:
+                continue
             ax, ay = self.texel(a["position"]["x"], a["position"]["y"])
             bx, by = self.texel(b["position"]["x"], b["position"]["y"])
             length = math.hypot(bx - ax, by - ay)
@@ -511,6 +567,29 @@ class Painter:
                 self.dashed(draw, [(x, y - 1) for x, y in points], PALETTE["road_light"], 1, dash, gap)
             else:
                 self.dashed(draw, points, PALETTE["track"], 1, max(1, int(1 * self.k)), int(3 * self.k))
+        self.img = np.array(draw_img)
+
+    def paint_lanes(self) -> None:
+        """Sea lanes as dotted wakes from harbour to open water; lanes shut until a later age are darker."""
+        draw_img = Image.fromarray(self.img)
+        draw = ImageDraw.Draw(draw_img)
+        dash, gap = max(1, int(1.5 * self.k)), max(2, int(3 * self.k))
+        for a, b, _road, sea_lane in self.links():
+            if not sea_lane:
+                continue
+            late = max(int(a.get("opensDay", 0)), int(b.get("opensDay", 0))) > 0
+            points = [self.texel(a["position"]["x"], a["position"]["y"]), self.texel(b["position"]["x"], b["position"]["y"])]
+            # start a harbour's lane at its shore so the wake does not cross the town
+            for end, region in ((0, a), (1, b)):
+                if region.get("kind") != "sea":
+                    other = points[1 - end]
+                    x, y = points[end]
+                    d = math.hypot(other[0] - x, other[1] - y) or 1.0
+                    pull = min(0.45, 10 * self.k / d)
+                    points[end] = (x + (other[0] - x) * pull, y + (other[1] - y) * pull)
+            steps = max(2, int(math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]) // 2))
+            line = [(points[0][0] + (points[1][0] - points[0][0]) * t / steps, points[0][1] + (points[1][1] - points[0][1]) * t / steps) for t in range(steps + 1)]
+            self.dashed(draw, line, PALETTE["lane_late" if late else "lane"], max(1, int(self.k)), dash, gap)
         self.img = np.array(draw_img)
 
     @staticmethod
@@ -618,6 +697,10 @@ class Painter:
 
     def paint_cities(self) -> None:
         for r in self.regions:
+            if r.get("kind") == "sea":
+                continue
+            if r.get("port"):
+                self.paint_anchor(r)
             culture = self.cultures.get(r["culture"], {})
             palette = culture.get("palette", {})
             roof = hex_rgb(palette.get("accent1", "#8b4a2a"))
@@ -628,15 +711,32 @@ class Painter:
             rows = rows_of(pattern)
             self.stamp(int(x), int(y) + len(rows) * self.icon_scale // 2, pattern, {"r": roof, "f": flag, "O": ICON_INK["o"]})
 
+    def paint_anchor(self, r: dict) -> None:
+        """An anchor on the water beside a harbour, towards its first sea lane."""
+        seas = [self.regions[self.index[n["region"]]] for n in r.get("neighbours", []) if n["region"] in self.index and self.regions[self.index[n["region"]]].get("kind") == "sea"]
+        if not seas:
+            return
+        x, y = r["position"]["x"], r["position"]["y"]
+        sx, sy = seas[0]["position"]["x"], seas[0]["position"]["y"]
+        d = math.hypot(sx - x, sy - y) or 1.0
+        ax, ay = self.texel(x + (sx - x) / d * 13, y + (sy - y) / d * 13)
+        self.stamp(int(ax), int(ay) + 3 * self.icon_scale, ANCHOR)
+
     # ----- output -------------------------------------------------------------------------------------------------
 
     def write(self, out: pathlib.Path) -> None:
         out.mkdir(parents=True, exist_ok=True)
         Image.fromarray(self.img, "RGB").save(out / f"{self.name}.png", optimize=True)
-        ids = np.where(self.ids < 0, 0, self.ids + 1).astype(np.uint8)
-        Image.fromarray(ids, "L").save(out / f"{self.name}_ids.png", optimize=True)
+        # region id + 1 split over red (low byte) and green (high byte), 0 where no region is
+        ids = np.where(self.ids < 0, 0, self.ids + 1)
+        if self.sea_ids is not None:
+            ids = np.where(self.sea_ids >= 0, self.sea_ids + 1, ids)
+        rgb = np.zeros((self.height, self.width, 3), dtype=np.uint8)
+        rgb[..., 0] = ids & 0xFF
+        rgb[..., 1] = ids >> 8
+        Image.fromarray(rgb, "RGB").save(out / f"{self.name}_ids.png", optimize=True)
         sidecar = {
-            "version": 1,
+            "version": 2,
             "scenario": self.scenario["id"],
             "originX": self.origin_x,
             "originY": self.origin_y,
