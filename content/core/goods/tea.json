@@ -1,0 +1,12 @@
+{
+  "id": "core:good/tea",
+  "names": {
+    "ko": "차",
+    "en": "Tea"
+  },
+  "description": {
+    "ko": "구름산맥과 한뫼 능선의 찻잎.",
+    "en": "Tea leaves of the Cloud Mountains and the Hanmoe ridges."
+  },
+  "value": 4
+}

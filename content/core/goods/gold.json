@@ -1,0 +1,12 @@
+{
+  "id": "core:good/gold",
+  "names": {
+    "ko": "금",
+    "en": "Gold"
+  },
+  "description": {
+    "ko": "볕땅 사바나 강바닥의 사금과 해의 맥이 서린 금.",
+    "en": "Gold dust of the Byeotttang river beds, warm with the sun-vein."
+  },
+  "value": 8
+}

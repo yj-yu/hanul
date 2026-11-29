@@ -82,6 +82,74 @@ public sealed partial class CampaignWorld
     public bool Trades(int faction, int other) =>
         ValidFaction(faction) && ValidFaction(other) && (_tradePartners[faction] & (1UL << other)) != 0;
 
+    /// <summary>Indices into <see cref="GoodsList"/> of the goods the faction holds in some region today, ascending.</summary>
+    public IReadOnlyList<int> HeldGoods(int faction)
+    {
+        var held = new bool[_goods.Length];
+        for (int i = 0; i < _landRegions.Length; i++)
+        {
+            int r = _landRegions[i];
+            if (ValidFaction(faction) && _regions[r].Owner == faction)
+            {
+                foreach (int g in _regionGoods[r])
+                {
+                    held[g] = true;
+                }
+            }
+        }
+
+        var list = new List<int>();
+        for (int g = 0; g < held.Length; g++)
+        {
+            if (held[g])
+            {
+                list.Add(g);
+            }
+        }
+
+        return list;
+    }
+
+    /// <summary>Indices into <see cref="GoodsList"/> of the goods the faction lacks but gets from its trade partners (as reckoned yesterday), ascending.</summary>
+    public IReadOnlyList<int> ImportsOf(int faction)
+    {
+        var list = new List<int>();
+        if (!ValidFaction(faction))
+        {
+            return list;
+        }
+
+        var own = new bool[_goods.Length];
+        var brought = new bool[_goods.Length];
+        foreach (int g in HeldGoods(faction))
+        {
+            own[g] = true;
+        }
+
+        for (int i = 0; i < _landRegions.Length; i++)
+        {
+            int r = _landRegions[i];
+            int owner = _regions[r].Owner;
+            if (owner >= 0 && owner != faction && Trades(faction, owner))
+            {
+                foreach (int g in _regionGoods[r])
+                {
+                    brought[g] = true;
+                }
+            }
+        }
+
+        for (int g = 0; g < _goods.Length; g++)
+        {
+            if (brought[g] && !own[g])
+            {
+                list.Add(g);
+            }
+        }
+
+        return list;
+    }
+
     /// <summary>Whether the faction's people have seen the region; a free band, outside every court, knows the ground it walks.</summary>
     public bool Knows(int faction, int region) =>
         !ValidFaction(faction) || (_known[faction][region >> 6] & (1UL << (region & 63))) != 0;

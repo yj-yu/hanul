@@ -1,0 +1,12 @@
+{
+  "id": "core:good/spice",
+  "names": {
+    "ko": "향료",
+    "en": "Spice"
+  },
+  "description": {
+    "ko": "후추와 계피와 맥향. 향료바다의 이름이 여기서 왔다.",
+    "en": "Pepper, cinnamon and vein-incense; the Spice Sea is named for them."
+  },
+  "value": 6
+}
