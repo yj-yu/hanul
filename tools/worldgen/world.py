@@ -71,6 +71,9 @@ SEA_COUNT = 45
 # between them narrow into seas and straits. Region ids, links and lanes come from the sketch and stay the same; the
 # sea regions follow the shores around them (see drift()).
 DRIFT = {"hanul": (0, 0), "seori": (30, 30), "byeot": (85, -5), "saebyeok": (-95, 20), "baramseom": (-12, 15), "kkeut": (10, -105)}
+# A continent may also lean: each region moves a further -k * (y - y0) in x below y0. The Windward Isles' southern
+# chain swings west into the open middle of the Spice Sea, the northern isles stay off Hanul's coast.
+SHEAR = {"baramseom": (0.4, 640)}
 # The closest a sea region may lie to a land region after the drift, in map units.
 SEA_CLEARANCE = 46
 # How far beyond the outermost land region a sea region may lie.
@@ -609,7 +612,8 @@ class World:
             sketch[key] = np.array([(r["x"], r["y"]) for r in land if r["continent"] == key], dtype=float)
         for r in land:
             dx, dy = DRIFT[r["continent"]]
-            r["x"] += dx
+            k, y0 = SHEAR.get(r["continent"], (0.0, 0.0))
+            r["x"] += dx - int(round(k * max(0, r["y"] - y0)))
             r["y"] += dy
         moved = np.array(hanul + [(r["x"], r["y"]) for r in land], dtype=float)
         lo, hi = moved.min(axis=0) - SEA_RIM, moved.max(axis=0) + SEA_RIM

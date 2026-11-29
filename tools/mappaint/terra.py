@@ -39,6 +39,8 @@ TERRAIN_REACH = {"coast": 0.62, "river": 0.9, "plain": 1.0, "forest": 1.05, "hil
                  "steppe": 1.1, "desert": 1.1, "jungle": 1.0}
 # The widest a region's land may reach, in units: beyond this the distance field is not computed.
 WINDOW = 230.0
+# How much of the open water beyond 150 units from another continent's shore the land grows into.
+GAP_GROWTH = 0.5
 
 
 class Noise:
@@ -228,6 +230,17 @@ class LandShaper:
         owner = np.maximum(ids, 0)
         has = ids >= 0
         reach = np.where(has, reach_of[owner], 0.0).astype(np.float32)
+        # the nearest land of another continent: straits are cut where it is close, and where it is far the land
+        # spreads out into the open water, so wide oceans narrow into seas
+        mine = np.array([cont_index[continent_of(r)] if r.get("kind") != "sea" else -1 for r in regions])[owner]
+        other = np.full(shape, np.inf, dtype=np.float32)
+        for j in range(len(conts)):
+            other = np.where(mine != j, np.minimum(other, cont_best[j]), other)
+        del cont_best
+        with np.errstate(invalid="ignore"):
+            # only towards another continent: the outer rim of the world stays open ocean
+            open_gap = np.where(np.isfinite(other), np.clip(other - best - 150.0, 0.0, 140.0), 0.0)
+        reach = reach + np.where(has, GAP_GROWTH * open_gap, 0.0).astype(np.float32)
         char_keys = ("amp", "fjord", "isles", "lakes", "gulf")
         per_region = {k: np.array([CHARACTER.get(continent_of(r), DEFAULT_CHARACTER)[k] if r.get("kind") != "sea" else 0.0
                                    for r in regions], dtype=np.float32) for k in char_keys}
@@ -280,7 +293,30 @@ class LandShaper:
             width = 6 + 0.5 * np.maximum(0, from_port - 8 * spread[p.index[port["id"]]])
             np.minimum(bay[sy, sx], d - width, out=bay[sy, sx])
             lane_line[sy, sx] |= (d < 3.5) & (from_port > 14 * spread[p.index[port["id"]]])
-        field = np.minimum(field, bay * 3.0 + shore_noise * 0.4)
+        field = np.minimum(field, (bay + 14 * mid) * 3.0 + shore_noise * 0.8)
+        # the lanes between seas stay open: a strait at least a few units wide wherever a lane runs, so seas the land
+        # grew round are still joined to the ocean
+        strait = np.full(shape, np.inf, dtype=np.float32)
+        land_pts = np.array([(r["position"]["x"], r["position"]["y"]) for r in everything if r.get("kind") != "sea"], dtype=float)
+        done = set()
+        for a in seas:
+            for nb in a.get("neighbours", []):
+                b = by_id.get(nb["region"])
+                if b is None or b.get("kind") != "sea" or (b["id"], a["id"]) in done:
+                    continue
+                done.add((a["id"], b["id"]))
+                pa = (a["position"]["x"], a["position"]["y"])
+                pb = (b["position"]["x"], b["position"]["y"])
+                # only a lane through open water: one that passes close by a town crosses land and is left alone
+                ts = np.linspace(0, 1, 12)
+                lx, ly = pa[0] + (pb[0] - pa[0]) * ts, pa[1] + (pb[1] - pa[1]) * ts
+                if np.min(np.hypot(land_pts[:, None, 0] - lx[None], land_pts[:, None, 1] - ly[None])) < 60:
+                    continue
+                sy, sx = self.span(pa, pb, 30)
+                if sy.start >= sy.stop or sx.start >= sx.stop:
+                    continue
+                np.minimum(strait[sy, sx], segment_distance(X[sy, sx], Y[sy, sx], pa, pb) - 5, out=strait[sy, sx])
+        field = np.minimum(field, (strait + 22 * mid + 10 * big) * 2.0 + shore_noise * 0.5)
 
         # fjords: long narrow channels from ridged noise, only near the shore
         ridges = n.fbm(PX * 1.0, PY * 0.55, 46, 4, 0.5, ridged=True)
@@ -329,13 +365,8 @@ class LandShaper:
             water[sy, sx] |= np.hypot(X[sy, sx] - x, Y[sy, sx] - y) < 26
         if len(conts) > 1:
             own = np.where(has, best, np.inf)
-            other = np.full(shape, np.inf, dtype=np.float32)
-            mine = np.array([cont_index[continent_of(r)] if r.get("kind") != "sea" else -1 for r in regions])[owner]
-            for j in range(len(conts)):
-                other = np.where(mine != j, np.minimum(other, cont_best[j]), other)
             with np.errstate(invalid="ignore"):
                 water |= has & (other - own < 34 + 60 * big + 30 * mid)
-        del cont_best
 
         # a harbour's bay may cut a neighbour's link that runs along the shore in front of it: the road crosses the
         # mouth on a causeway or a ferry instead of walling the harbour in
