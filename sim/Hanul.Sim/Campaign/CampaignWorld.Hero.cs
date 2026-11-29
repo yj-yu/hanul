@@ -1,0 +1,510 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// The made hero and the daily life of every hero claimed with needs: a person built from a <see cref="HeroSetup"/> when the
+/// world starts, and the hours after that, in which a hero on the road gets hungry and tired, buys meals and rooms
+/// (or sleeps rough and risks their purse), beds down at night by themselves and collapses when driven too far.
+/// Heroes leading an army, in a lockup or in chains are fed and bedded by others and feel none of it.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    public const int NightHours = 8;
+
+    /// <summary>Hour of the day a free hero turns in by themselves when tired enough.</summary>
+    public const int BedHour = 22;
+
+    public const int HungerPerHour = 3;
+
+    public const int FatiguePerHour = 2;
+
+    /// <summary>Fatigue a lodged hero sheds in an hour of sleep; sleeping rough sheds <see cref="RoughRestPerHour"/>.</summary>
+    public const int RestPerHour = 12;
+
+    public const int RoughRestPerHour = 7;
+
+    /// <summary>Hunger from which a hero with silver buys a plain meal on their own.</summary>
+    public const int AutoMealHunger = 60;
+
+    public const int MealPrice = 1;
+
+    public const int MealFill = 60;
+
+    public const int DinnerPrice = 3;
+
+    /// <summary>Fatigue from which a free hero turns in at <see cref="BedHour"/>.</summary>
+    public const int SleepyFatigue = 30;
+
+    /// <summary>At this fatigue a hero drops where they stand.</summary>
+    public const int CollapseFatigue = 100;
+
+    public const int WearyFatigue = 70;
+
+    public const int HungryHunger = 70;
+
+    /// <summary>Odds in a hundred that someone goes through a rough sleeper's things.</summary>
+    public const int RoughRobberyOdds = 15;
+
+    public const int MaxNeed = 100;
+
+    private readonly SortedDictionary<int, DailyRecord> _daily = new();
+    private int _createdHero = -1;
+
+    /// <summary>The person the setup's hero became, or -1 when none was asked for.</summary>
+    public int CreatedHero => _createdHero;
+
+    /// <summary>The daily record of a hero living the daily life (claimed with <see cref="ClaimHeroCommand.Needs"/>), or null.</summary>
+    public DailyRecord? DailyOf(int person) => _daily.TryGetValue(person, out DailyRecord? record) ? record : null;
+
+    public bool IsAsleep(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return DailyOf(person.Id) is { } record && record.SleepUntil > Tick;
+    }
+
+    /// <summary>Whether the hero's needs count: alive, grown, free of army, chains and lockup.</summary>
+    public bool FeelsNeeds(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return person.IsAlive && person.Post is not (CharacterPost.Child or CharacterPost.Prisoner) && person.HeldBy < 0 && person.Army < 0
+            && IsAdultOrHero(person) && !IsJailed(person);
+    }
+
+    private bool IsAdultOrHero(Character person) => person.IsAdultAt(Day, DaysPerYear) || IsHero(person.Id);
+
+    /// <summary>Price of a night at an inn where the person stands: one silver, plus one for each step of the town's development past a hamlet.</summary>
+    public int InnPrice(int region) => region >= 0 && region < _regions.Length ? 1 + Math.Max(0, _regionRealm[region].Development - 1) : 1;
+
+    /// <summary>Whether there is a town to buy a meal or a room in: a land region with an owner or a hamlet at least.</summary>
+    public bool HasTown(int region) => region >= 0 && region < _regions.Length && !_sea[region];
+
+    // ---------------------------------------------------------------- creation
+
+    /// <summary>Makes the setup's hero as a drifter with the asked-for abilities and traits, standing in their origin.</summary>
+    private int CreateHero(HeroSetup setup)
+    {
+        if (setup.Validate(_content) is { } why)
+        {
+            throw new ArgumentException($"The hero setup is not valid: {why}.", nameof(setup));
+        }
+
+        Culture culture = _content.GetCulture(setup.Culture);
+        int region = HeroOrigin(setup);
+        // Born half a year off the start, so the first birthday (and its yearly roll of the dice) is not day one.
+        int birthDay = Day - setup.Age * DaysPerYear - DaysPerYear / 2;
+        var person = new Character(_people.Count, culture.Id, setup.Sex, setup.GivenName.Trim(), setup.FamilyName.Trim(), culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
+        {
+            Faction = -1,
+            Post = CharacterPost.Drifter,
+            Region = region,
+            Silver = setup.Silver,
+            TraitA = setup.TraitA,
+            TraitB = setup.TraitB,
+        };
+        for (int a = 0; a < Character.AbilityCount; a++)
+        {
+            person.Set((Ability)a, setup.Abilities[a]);
+        }
+
+        FounderBlood(person);
+        _people.Add(person);
+        House? house = FindHouse(culture.Id, person.FamilyName);
+        if (house is null)
+        {
+            FoundHouse(person.FamilyName, culture.Id, person);
+        }
+        else
+        {
+            JoinHouse(person, house);
+        }
+
+        // The family home stands in the town they set out from: a free bed whenever they come back.
+        Daily(person).Home = region;
+        _createdHero = person.Id;
+        return person.Id;
+    }
+
+    /// <summary>The region where the person has a home to sleep in for free, or -1.</summary>
+    public int HomeOf(Character person) => DailyOf(person.Id)?.Home ?? -1;
+
+    private int HeroOrigin(HeroSetup setup)
+    {
+        if (setup.Origin is { } origin && TryGetRegionIndex(origin, out int asked) && !_sea[asked])
+        {
+            return asked;
+        }
+
+        for (int i = 0; i < _landRegions.Length; i++)
+        {
+            if (_regionData[_landRegions[i]].Culture == setup.Culture)
+            {
+                return _landRegions[i];
+            }
+        }
+
+        return _landRegions[0];
+    }
+
+    // ---------------------------------------------------------------- the hours
+
+    private DailyRecord Daily(Character person)
+    {
+        if (!_daily.TryGetValue(person.Id, out DailyRecord? record))
+        {
+            record = new DailyRecord(person.Id);
+            _daily.Add(person.Id, record);
+        }
+
+        return record;
+    }
+
+    /// <summary>Each hour, every hero living the daily life grows hungrier and wearier, eats when they can, and turns in at night.</summary>
+    private void DailyHourly()
+    {
+        foreach (KeyValuePair<int, DailyRecord> pair in _daily)
+        {
+            Character? hero = CharacterById(pair.Key);
+            if (hero is null || !hero.IsAlive)
+            {
+                continue;
+            }
+
+            DailyRecord record = pair.Value;
+            if (!FeelsNeeds(hero))
+            {
+                // Somebody else feeds and beds them: the camp, the gaoler, the captor.
+                record.Hunger = Math.Max(0, record.Hunger - MealFill);
+                record.Fatigue = Math.Max(0, record.Fatigue - RestPerHour);
+                record.SleepUntil = -1;
+                continue;
+            }
+
+            int hourNext = (Tick + 1) % TicksPerDay / TicksPerHour;
+            if (record.SleepUntil > Tick)
+            {
+                int rest = record.RoughSleep ? RoughRestPerHour : RestPerHour;
+                record.Fatigue = Math.Max(0, record.Fatigue - rest);
+                record.Hunger = Math.Min(MaxNeed, record.Hunger + 1);
+                if (record.SleepUntil <= Tick + 1)
+                {
+                    record.SleepUntil = -1;
+                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.WokeUp, LocationOf(hero), -1, -1, -1, hero.Id, Value: record.Fatigue));
+                }
+
+                continue;
+            }
+
+            record.Hunger = Math.Min(MaxNeed, record.Hunger + HungerPerHour);
+            record.Fatigue = Math.Min(MaxNeed, record.Fatigue + FatiguePerHour);
+            int where = LocationOf(hero);
+            if (record.Hunger >= AutoMealHunger && hero.Silver >= MealPrice && HasTown(where) && !IsBusy(hero) && hero.TravelTo < 0)
+            {
+                hero.Silver -= MealPrice;
+                record.Hunger = Math.Max(0, record.Hunger - MealFill);
+                record.Meals++;
+            }
+
+            if (record.Fatigue >= CollapseFatigue)
+            {
+                BedDown(hero, record, NightHours, collapsed: true);
+            }
+            else if (hourNext == BedHour && record.Fatigue >= SleepyFatigue && !IsBusy(hero) && hero.TravelTo < 0)
+            {
+                BedDown(hero, record, NightHours, collapsed: false);
+            }
+        }
+    }
+
+    /// <summary>Puts the hero to sleep: in their paid room or home when they have one here, in a room they pay for now, or rough.</summary>
+    private void BedDown(Character hero, DailyRecord record, int hours, bool collapsed)
+    {
+        int where = LocationOf(hero);
+        bool lodged = (record.LodgedRegion == where && record.LodgedUntilDay >= Day) || record.Home == where;
+        if (!lodged && !collapsed && HasTown(where) && hero.Silver >= InnPrice(where))
+        {
+            hero.Silver -= InnPrice(where);
+            record.LodgedRegion = where;
+            record.LodgedUntilDay = Day;
+            record.Nights++;
+            lodged = true;
+        }
+
+        record.RoughSleep = !lodged;
+        record.SleepUntil = Tick + 1 + hours * TicksPerHour;
+        LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, record.SleepUntil);
+        if (!lodged)
+        {
+            record.RoughNights++;
+            if (Random.NextInt(100) < RoughRobberyOdds && hero.Silver > 0)
+            {
+                int taken = Math.Min(hero.Silver, 5 + Random.NextInt(10));
+                hero.Silver -= taken;
+                hero.Stress += 2;
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, where, -1, -1, -1, hero.Id, Amount: taken));
+            }
+        }
+
+        _events.Add(new CampaignEvent(Tick, collapsed ? CampaignEventKind.Collapsed : CampaignEventKind.Slept, where, -1, -1, -1, hero.Id, Value: lodged ? 1 : 0, Amount: hours));
+    }
+
+    /// <summary>Once a day the needs take their toll: a weary or hungry hero frets, a starving one loses face.</summary>
+    private void DailyNeeds()
+    {
+        foreach (KeyValuePair<int, DailyRecord> pair in _daily)
+        {
+            Character? hero = CharacterById(pair.Key);
+            DailyRecord record = pair.Value;
+            if (hero is null || !hero.IsAlive || !FeelsNeeds(hero))
+            {
+                continue;
+            }
+
+            if (record.Fatigue >= WearyFatigue)
+            {
+                hero.Stress += record.Fatigue >= 90 ? 4 : 2;
+            }
+
+            if (record.Hunger >= HungryHunger)
+            {
+                hero.Stress += record.Hunger >= MaxNeed ? 4 : 2;
+            }
+
+            if (record.Hunger >= MaxNeed)
+            {
+                record.StarvingDays++;
+                if (record.StarvingDays >= 2 && hero.Fame > 0)
+                {
+                    hero.Fame--;
+                }
+            }
+            else
+            {
+                record.StarvingDays = 0;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    /// <summary>Why the hero cannot do a thing of the daily life now: "self", "state", "army", "jailed", "travel", "busy", "asleep", "place", or null.</summary>
+    public string? DailyObstacle(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!person.IsAlive)
+        {
+            return "self";
+        }
+
+        if (person.Post is CharacterPost.Child or CharacterPost.Prisoner || person.HeldBy >= 0 || !IsAdultOrHero(person))
+        {
+            return "state";
+        }
+
+        if (person.Army >= 0)
+        {
+            return "army";
+        }
+
+        if (IsJailed(person))
+        {
+            return "jailed";
+        }
+
+        if (person.TravelTo >= 0)
+        {
+            return "travel";
+        }
+
+        if (IsAsleep(person))
+        {
+            return "asleep";
+        }
+
+        if (IsBusy(person))
+        {
+            return "busy";
+        }
+
+        return HasTown(LocationOf(person)) ? null : "place";
+    }
+
+    public string? LodgeObstacle(Character person, int nights)
+    {
+        if (DailyObstacle(person) is { } why)
+        {
+            return why;
+        }
+
+        if (nights < 1 || nights > 30)
+        {
+            return "nights";
+        }
+
+        return person.Silver >= InnPrice(LocationOf(person)) * nights ? null : "silver";
+    }
+
+    public string? DineObstacle(Character person) =>
+        DailyObstacle(person) ?? (person.Silver >= DinnerPrice ? null : "silver");
+
+    private void Sleep(SleepCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || DailyObstacle(hero) is not null || command.Hours < 1 || command.Hours > 16)
+        {
+            return;
+        }
+
+        BedDown(hero, Daily(hero), command.Hours, collapsed: false);
+    }
+
+    private void Lodge(LodgeCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || LodgeObstacle(hero, command.Nights) is not null)
+        {
+            return;
+        }
+
+        int where = LocationOf(hero);
+        DailyRecord record = Daily(hero);
+        hero.Silver -= InnPrice(where) * command.Nights;
+        int from = record.LodgedRegion == where && record.LodgedUntilDay >= Day ? record.LodgedUntilDay : Day - 1;
+        record.LodgedRegion = where;
+        record.LodgedUntilDay = from + command.Nights;
+        record.Nights += command.Nights;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Lodged, where, -1, -1, -1, hero.Id, Amount: command.Nights));
+    }
+
+    private void Dine(DineCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || DineObstacle(hero) is not null)
+        {
+            return;
+        }
+
+        DailyRecord record = Daily(hero);
+        hero.Silver -= DinnerPrice;
+        record.Hunger = 0;
+        record.Fatigue = Math.Max(0, record.Fatigue - 5);
+        hero.Stress = Math.Max(0, hero.Stress - 2);
+        record.Meals++;
+        LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, Tick + TicksPerHour);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Dined, LocationOf(hero), -1, -1, -1, hero.Id, Amount: DinnerPrice));
+    }
+
+    // ---------------------------------------------------------------- hash and save
+
+    private void WriteDailyHash(StateHasher hasher)
+    {
+        hasher.Add(_createdHero);
+        hasher.Add(_daily.Count);
+        foreach (KeyValuePair<int, DailyRecord> pair in _daily)
+        {
+            DailyRecord r = pair.Value;
+            hasher.Add(r.Person);
+            hasher.Add(r.Hunger);
+            hasher.Add(r.Fatigue);
+            hasher.Add(r.SleepUntil);
+            hasher.Add(r.RoughSleep ? 1 : 0);
+            hasher.Add(r.LodgedRegion);
+            hasher.Add(r.LodgedUntilDay);
+            hasher.Add(r.Home);
+            hasher.Add(r.Meals);
+            hasher.Add(r.Nights);
+            hasher.Add(r.RoughNights);
+            hasher.Add(r.StarvingDays);
+        }
+    }
+
+    private void SaveDaily(SimWriter writer)
+    {
+        writer.WriteInt32(_createdHero);
+        writer.WriteInt32(_daily.Count);
+        foreach (KeyValuePair<int, DailyRecord> pair in _daily)
+        {
+            DailyRecord r = pair.Value;
+            writer.WriteInt32(r.Person);
+            writer.WriteInt32(r.Hunger);
+            writer.WriteInt32(r.Fatigue);
+            writer.WriteInt32(r.SleepUntil);
+            writer.WriteInt32(r.RoughSleep ? 1 : 0);
+            writer.WriteInt32(r.LodgedRegion);
+            writer.WriteInt32(r.LodgedUntilDay);
+            writer.WriteInt32(r.Home);
+            writer.WriteInt32(r.Meals);
+            writer.WriteInt32(r.Nights);
+            writer.WriteInt32(r.RoughNights);
+            writer.WriteInt32(r.StarvingDays);
+        }
+    }
+
+    private void LoadDaily(SimReader reader)
+    {
+        _createdHero = reader.ReadInt32();
+        _daily.Clear();
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            var r = new DailyRecord(reader.ReadInt32())
+            {
+                Hunger = reader.ReadInt32(),
+                Fatigue = reader.ReadInt32(),
+                SleepUntil = reader.ReadInt32(),
+                RoughSleep = reader.ReadInt32() != 0,
+                LodgedRegion = reader.ReadInt32(),
+                LodgedUntilDay = reader.ReadInt32(),
+                Home = reader.ReadInt32(),
+                Meals = reader.ReadInt32(),
+                Nights = reader.ReadInt32(),
+                RoughNights = reader.ReadInt32(),
+                StarvingDays = reader.ReadInt32(),
+            };
+            _daily.Add(r.Person, r);
+        }
+    }
+}
+
+/// <summary>What the days do to one played hero: how hungry and tired they are, where they sleep and what they have paid for.</summary>
+public sealed class DailyRecord
+{
+    public DailyRecord(int person)
+    {
+        Person = person;
+    }
+
+    public int Person { get; }
+
+    /// <summary>0 (fed) .. 100 (starving).</summary>
+    public int Hunger { get; set; }
+
+    /// <summary>0 (fresh) .. 100 (dropping).</summary>
+    public int Fatigue { get; set; }
+
+    /// <summary>Tick the hero wakes at, or -1 while awake.</summary>
+    public int SleepUntil { get; set; } = -1;
+
+    /// <summary>Whether the current sleep is under the sky.</summary>
+    public bool RoughSleep { get; set; }
+
+    /// <summary>Region of the inn room paid for, or -1.</summary>
+    public int LodgedRegion { get; set; } = -1;
+
+    /// <summary>Last campaign day the room is paid through.</summary>
+    public int LodgedUntilDay { get; set; } = -1;
+
+    /// <summary>Region of a home of the hero's own, or -1.</summary>
+    public int Home { get; set; } = -1;
+
+    public int Meals { get; set; }
+
+    public int Nights { get; set; }
+
+    public int RoughNights { get; set; }
+
+    public int StarvingDays { get; set; }
+}

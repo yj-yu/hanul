@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "scenario": "core:scenario/five_continents",
   "originX": -100.0,
   "originY": -100.0,
@@ -308,5 +308,591 @@
     "core:region/yukiquay",
     "core:region/yukisaki",
     "core:region/zaigan"
+  ],
+  "roads": [
+    {
+      "a": "core:region/ansupo",
+      "b": "core:region/namgyojin",
+      "bend": [
+        913.104,
+        602.281
+      ]
+    },
+    {
+      "a": "core:region/anvilmine",
+      "b": "core:region/dummine",
+      "bend": [
+        301.744,
+        135.273
+      ]
+    },
+    {
+      "a": "core:region/anvilmine",
+      "b": "core:region/reindeerbarrow",
+      "bend": [
+        353.735,
+        122.594
+      ]
+    },
+    {
+      "a": "core:region/aurofjord",
+      "b": "core:region/aurohall",
+      "bend": [
+        444.032,
+        256.041
+      ]
+    },
+    {
+      "a": "core:region/aurofjord",
+      "b": "core:region/northstone",
+      "bend": [
+        404.138,
+        287.153
+      ]
+    },
+    {
+      "a": "core:region/aurohall",
+      "b": "core:region/longnightfield",
+      "bend": [
+        443.073,
+        181.997
+      ]
+    },
+    {
+      "a": "core:region/baramjae",
+      "b": "core:region/maenaru",
+      "bend": [
+        1077.853,
+        536.676
+      ]
+    },
+    {
+      "a": "core:region/baramjae",
+      "b": "core:region/solbeol",
+      "bend": [
+        1046.736,
+        544.583
+      ]
+    },
+    {
+      "a": "core:region/bigwaterferry",
+      "b": "core:region/bigwaterlevee",
+      "bend": [
+        470.613,
+        981.003
+      ]
+    },
+    {
+      "a": "core:region/bigwaterferry",
+      "b": "core:region/goldspring",
+      "bend": [
+        421.794,
+        1008.59
+      ]
+    },
+    {
+      "a": "core:region/bigwaterferry",
+      "b": "core:region/saropool",
+      "bend": [
+        453.378,
+        959.008
+      ]
+    },
+    {
+      "a": "core:region/bigwaterferry",
+      "b": "core:region/windkraal",
+      "bend": [
+        446.311,
+        1033.555
+      ]
+    },
+    {
+      "a": "core:region/bigwaterlevee",
+      "b": "core:region/bluepool",
+      "bend": [
+        527.271,
+        982.35
+      ]
+    },
+    {
+      "a": "core:region/bigwaterlevee",
+      "b": "core:region/garamlevee",
+      "bend": [
+        503.679,
+        941.618
+      ]
+    },
+    {
+      "a": "core:region/birchglade",
+      "b": "core:region/bonewilds",
+      "bend": [
+        1733.807,
+        357.226
+      ]
+    },
+    {
+      "a": "core:region/birchglade",
+      "b": "core:region/dawnbough",
+      "bend": [
+        1731.962,
+        301.916
+      ]
+    },
+    {
+      "a": "core:region/black_vale",
+      "b": "core:region/fire_rock",
+      "bend": [
+        829.057,
+        490.811
+      ]
+    },
+    {
+      "a": "core:region/black_vale",
+      "b": "core:region/nurdos",
+      "bend": [
+        808.302,
+        549.1
+      ]
+    },
+    {
+      "a": "core:region/bluepool",
+      "b": "core:region/reedferry",
+      "bend": [
+        523.289,
+        1015.461
+      ]
+    },
+    {
+      "a": "core:region/bonewaste",
+      "b": "core:region/brimstonewilds",
+      "bend": [
+        1740.347,
+        473.013
+      ]
+    },
+    {
+      "a": "core:region/bonewaste",
+      "b": "core:region/veinden",
+      "bend": [
+        1723.064,
+        551.917
+      ]
+    },
+    {
+      "a": "core:region/bonewilds",
+      "b": "core:region/brimstonewilds",
+      "bend": [
+        1737.022,
+        414.251
+      ]
+    },
+    {
+      "a": "core:region/bukgwan",
+      "b": "core:region/nakunseong",
+      "bend": [
+        982.947,
+        539.373
+      ]
+    },
+    {
+      "a": "core:region/bukgwan",
+      "b": "core:region/solbeol",
+      "bend": [
+        1015.897,
+        547.309
+      ]
+    },
+    {
+      "a": "core:region/canalmarket",
+      "b": "core:region/veinden",
+      "bend": [
+        1709.578,
+        608.657
+      ]
+    },
+    {
+      "a": "core:region/canalmarket",
+      "b": "core:region/yukimarket",
+      "bend": [
+        1713.786,
+        641.716
+      ]
+    },
+    {
+      "a": "core:region/cheonghahyeon",
+      "b": "core:region/nakunseong",
+      "bend": [
+        958.613,
+        524.444
+      ]
+    },
+    {
+      "a": "core:region/cheonghahyeon",
+      "b": "core:region/taegyeong",
+      "bend": [
+        936.918,
+        528.459
+      ]
+    },
+    {
+      "a": "core:region/deeppeak",
+      "b": "core:region/dummine",
+      "bend": [
+        240.581,
+        158.093
+      ]
+    },
+    {
+      "a": "core:region/deeppeak",
+      "b": "core:region/irondelve",
+      "bend": [
+        244.399,
+        188.663
+      ]
+    },
+    {
+      "a": "core:region/dustwaterhole",
+      "b": "core:region/windkraal",
+      "bend": [
+        421.202,
+        1107.972
+      ]
+    },
+    {
+      "a": "core:region/dustwaterhole",
+      "b": "core:region/windwaterhole",
+      "bend": [
+        384.627,
+        1102.443
+      ]
+    },
+    {
+      "a": "core:region/fire_rock",
+      "b": "core:region/white_barrow",
+      "bend": [
+        857.782,
+        458.536
+      ]
+    },
+    {
+      "a": "core:region/garamlevee",
+      "b": "core:region/sarapass",
+      "bend": [
+        492.896,
+        873.871
+      ]
+    },
+    {
+      "a": "core:region/geonjeongju",
+      "b": "core:region/hwagungwan",
+      "bend": [
+        858.953,
+        554.709
+      ]
+    },
+    {
+      "a": "core:region/geonjeongju",
+      "b": "core:region/taegyeong",
+      "bend": [
+        905.0,
+        553.84
+      ]
+    },
+    {
+      "a": "core:region/goldcourt",
+      "b": "core:region/goldspring",
+      "bend": [
+        366.128,
+        1004.785
+      ]
+    },
+    {
+      "a": "core:region/goldcourt",
+      "b": "core:region/kadotree",
+      "bend": [
+        325.167,
+        946.073
+      ]
+    },
+    {
+      "a": "core:region/goldcourt",
+      "b": "core:region/windwaterhole",
+      "bend": [
+        345.041,
+        1031.876
+      ]
+    },
+    {
+      "a": "core:region/greenford",
+      "b": "core:region/hartmark",
+      "bend": [
+        794.689,
+        545.934
+      ]
+    },
+    {
+      "a": "core:region/greenford",
+      "b": "core:region/loengard",
+      "bend": [
+        762.5,
+        541.995
+      ]
+    },
+    {
+      "a": "core:region/hansuhyeon",
+      "b": "core:region/pyeongyangjin",
+      "bend": [
+        897.168,
+        504.825
+      ]
+    },
+    {
+      "a": "core:region/hansuhyeon",
+      "b": "core:region/white_barrow",
+      "bend": [
+        886.774,
+        475.427
+      ]
+    },
+    {
+      "a": "core:region/irondelve",
+      "b": "core:region/skabay",
+      "bend": [
+        300.319,
+        224.453
+      ]
+    },
+    {
+      "a": "core:region/iwaminato",
+      "b": "core:region/kasumino",
+      "bend": [
+        1160.46,
+        540.919
+      ]
+    },
+    {
+      "a": "core:region/iwaminato",
+      "b": "core:region/maenaru",
+      "bend": [
+        1117.034,
+        551.691
+      ]
+    },
+    {
+      "a": "core:region/kadotree",
+      "b": "core:region/redwarren",
+      "bend": [
+        345.98,
+        871.931
+      ]
+    },
+    {
+      "a": "core:region/kalatirtha",
+      "b": "core:region/namgyojin",
+      "bend": [
+        940.331,
+        629.917
+      ]
+    },
+    {
+      "a": "core:region/kalatirtha",
+      "b": "core:region/tarapura",
+      "bend": [
+        941.629,
+        667.5
+      ]
+    },
+    {
+      "a": "core:region/lanterncity",
+      "b": "core:region/misttower",
+      "bend": [
+        1695.394,
+        992.193
+      ]
+    },
+    {
+      "a": "core:region/lanterncity",
+      "b": "core:region/panyatower",
+      "bend": [
+        1686.888,
+        934.087
+      ]
+    },
+    {
+      "a": "core:region/loengard",
+      "b": "core:region/ridbruck",
+      "bend": [
+        756.783,
+        564.287
+      ]
+    },
+    {
+      "a": "core:region/longnightfield",
+      "b": "core:region/rimeknoll",
+      "bend": [
+        461.589,
+        108.325
+      ]
+    },
+    {
+      "a": "core:region/mirzavan",
+      "b": "core:region/nurdos",
+      "bend": [
+        801.003,
+        610.0
+      ]
+    },
+    {
+      "a": "core:region/mirzavan",
+      "b": "core:region/ridbruck",
+      "bend": [
+        784.406,
+        613.028
+      ]
+    },
+    {
+      "a": "core:region/mirzavan",
+      "b": "core:region/safigan",
+      "bend": [
+        833.442,
+        650.698
+      ]
+    },
+    {
+      "a": "core:region/moonlane",
+      "b": "core:region/panyatower",
+      "bend": [
+        1700.06,
+        875.988
+      ]
+    },
+    {
+      "a": "core:region/moonlane",
+      "b": "core:region/yukiquay",
+      "bend": [
+        1699.098,
+        797.712
+      ]
+    },
+    {
+      "a": "core:region/nagagar",
+      "b": "core:region/safigan",
+      "bend": [
+        874.958,
+        680.166
+      ]
+    },
+    {
+      "a": "core:region/nagagar",
+      "b": "core:region/tarapura",
+      "bend": [
+        920.0,
+        684.74
+      ]
+    },
+    {
+      "a": "core:region/nakunseong",
+      "b": "core:region/taegyeong",
+      "bend": [
+        948.045,
+        546.907
+      ]
+    },
+    {
+      "a": "core:region/namgyojin",
+      "b": "core:region/taegyeong",
+      "bend": [
+        933.474,
+        579.919
+      ]
+    },
+    {
+      "a": "core:region/northstone",
+      "b": "core:region/skabay",
+      "bend": [
+        354.521,
+        258.38
+      ]
+    },
+    {
+      "a": "core:region/pyeongyangjin",
+      "b": "core:region/taegyeong",
+      "bend": [
+        926.782,
+        526.073
+      ]
+    },
+    {
+      "a": "core:region/redwarren",
+      "b": "core:region/sandcairn",
+      "bend": [
+        408.358,
+        825.073
+      ]
+    },
+    {
+      "a": "core:region/reedferry",
+      "b": "core:region/windkraal",
+      "bend": [
+        465.811,
+        1054.039
+      ]
+    },
+    {
+      "a": "core:region/reindeerbarrow",
+      "b": "core:region/snowfireplace",
+      "bend": [
+        402.26,
+        87.52
+      ]
+    },
+    {
+      "a": "core:region/rimeknoll",
+      "b": "core:region/snowfireplace",
+      "bend": [
+        455.679,
+        71.064
+      ]
+    },
+    {
+      "a": "core:region/saltwell",
+      "b": "core:region/sarapass",
+      "bend": [
+        440.301,
+        858.976
+      ]
+    },
+    {
+      "a": "core:region/saltwell",
+      "b": "core:region/saropool",
+      "bend": [
+        432.818,
+        904.937
+      ]
+    },
+    {
+      "a": "core:region/sandcairn",
+      "b": "core:region/sarapass",
+      "bend": [
+        454.267,
+        817.467
+      ]
+    },
+    {
+      "a": "core:region/silkmarket",
+      "b": "core:region/yukimarket",
+      "bend": [
+        1705.03,
+        687.2
+      ]
+    },
+    {
+      "a": "core:region/silkmarket",
+      "b": "core:region/yukiquay",
+      "bend": [
+        1712.674,
+        733.279
+      ]
+    }
   ]
 }

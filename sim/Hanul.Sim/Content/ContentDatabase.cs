@@ -33,6 +33,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
     private readonly SortedDictionary<ContentId, Folk> _peoples = new();
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
+    private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -136,6 +137,10 @@ public sealed partial class ContentDatabase
 
     /// <summary>The kinds of item in sorted id order; the campaign draws loot and heirlooms from this list.</summary>
     public IEnumerable<ItemDef> Items => _items.Values;
+
+    public IEnumerable<ItemSetDef> ItemSets => _itemSets.Values;
+
+    public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
     public ItemDef GetItem(ContentId id) =>
         _items.TryGetValue(id, out ItemDef? item) ? item : throw new KeyNotFoundException($"Unknown item {id}.");
@@ -355,6 +360,18 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "itemsets":
+                {
+                    ItemSetDef set = Parse<ItemSetDef>(file);
+                    CheckId(file, set.Id, pack.Namespace, "itemset", fileName);
+                    if (!db._itemSets.TryAdd(set.Id, set))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate item set id {set.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "bloodlines":
                 {
                     BloodTraitDef blood = Parse<BloodTraitDef>(file);
@@ -524,6 +541,26 @@ public sealed partial class ContentDatabase
             if (item.Slot == ItemSlot.Treasure && (item.HpPercent != 0 || item.AttackPercent != 0 || item.Defense != 0 || item.SpeedPercent != 0))
             {
                 throw new ContentException(item.Id.Value, "a treasure is kept, not worn, so it carries no battle numbers.");
+            }
+
+            if (item.Set is { } setId && (!_itemSets.ContainsKey(setId) || item.Slot == ItemSlot.Treasure))
+            {
+                throw new ContentException(item.Id.Value, $"belongs to unknown set {setId}, or is a treasure, which is never worn.");
+            }
+        }
+
+        foreach (ItemSetDef set in _itemSets.Values)
+        {
+            int pieces = _items.Values.Count(i => i.Set == set.Id);
+            int last = 1;
+            foreach (ItemSetBonus bonus in set.Bonuses)
+            {
+                if (bonus.Count <= last || bonus.Count > pieces)
+                {
+                    throw new ContentException(set.Id.Value, $"bonus counts must rise from 2 and stay within its {pieces} pieces.");
+                }
+
+                last = bonus.Count;
             }
         }
 

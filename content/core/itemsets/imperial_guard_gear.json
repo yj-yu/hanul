@@ -1,0 +1,20 @@
+{
+  "id": "core:itemset/imperial_guard_gear",
+  "names": {
+    "ko": "금군의 차림",
+    "en": "Imperial Guard Gear"
+  },
+  "description": {
+    "ko": "청동 비늘 갑옷과 구름 칼. 천원 금군의 정식 차림.",
+    "en": "Bronze lamellar and cloud dao, the regulation kit of Cheonwon's guard."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "defense": 1,
+      "abilities": {
+        "command": 2
+      }
+    }
+  ]
+}

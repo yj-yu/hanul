@@ -14,5 +14,6 @@
   "hpPercent": 15,
   "defense": 2,
   "speedPercent": -10,
-  "value": 260
+  "value": 260,
+  "set": "core:itemset/rainbow_court_gear"
 }

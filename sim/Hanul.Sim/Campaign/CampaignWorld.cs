@@ -215,6 +215,11 @@ public sealed partial class CampaignWorld : SimWorld
         world.OpenWars(setup.Wars);
         world.SeedSea();
         world.CreatePeople(setup);
+        if (setup.Hero is { } hero)
+        {
+            world.CreateHero(hero);
+        }
+
         world.SeedStanding();
         world.InitRealm(setup);
         world.SetStoryteller(setup.Storyteller);
@@ -588,6 +593,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteChainHash(hasher);
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
+        WriteDailyHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -678,6 +684,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChains(writer);
         SaveLife(writer);
         SaveNemesis(writer);
+        SaveDaily(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -779,6 +786,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChains(reader);
         LoadLife(reader);
         LoadNemesis(reader);
+        LoadDaily(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1024,6 +1032,15 @@ public sealed partial class CampaignWorld : SimWorld
             case TravelCommand travel:
                 Travel(travel);
                 break;
+            case SleepCommand sleep:
+                Sleep(sleep);
+                break;
+            case LodgeCommand lodge:
+                Lodge(lodge);
+                break;
+            case DineCommand dine:
+                Dine(dine);
+                break;
             case DoActivityCommand activity:
                 DoActivity(activity);
                 break;
@@ -1087,6 +1104,7 @@ public sealed partial class CampaignWorld : SimWorld
             HourlyUpkeep();
             RaidUpkeep();
             DisbandRemnants();
+            DailyHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1357,6 +1375,7 @@ public sealed partial class CampaignWorld : SimWorld
         TournamentDaily(Day);
         RoadEventsDaily();
         LifeDaily();
+        DailyNeeds();
     }
 
     /// <summary>

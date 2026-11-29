@@ -11,7 +11,7 @@
     "en": "The backbone of the khanate: on tireless steppe horses they keep the distance, shoot, and fall back when chased."
   },
   "stats": {
-    "hp": 150,
+    "hp": 160,
     "attack": 13,
     "defense": 3,
     "speed": "3.2",

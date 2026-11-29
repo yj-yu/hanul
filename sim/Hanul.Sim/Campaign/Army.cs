@@ -603,6 +603,24 @@ public enum CampaignEventKind
 
     /// <summary>An encounter (Value an index into the encounter list) opened for CharacterA at the region, CharacterB playing the other part.</summary>
     EncounterOpened,
+
+    /// <summary>CharacterA lay down for Amount hours in the region; Value 1 under a roof, 0 rough.</summary>
+    Slept,
+
+    /// <summary>CharacterA dropped from exhaustion and sleeps Amount hours where they fell.</summary>
+    Collapsed,
+
+    /// <summary>CharacterA woke; Value is the fatigue left.</summary>
+    WokeUp,
+
+    /// <summary>CharacterA paid an inn for Amount nights.</summary>
+    Lodged,
+
+    /// <summary>CharacterA ate well for Amount silver.</summary>
+    Dined,
+
+    /// <summary>Someone went through sleeping CharacterA's things and took Amount silver.</summary>
+    Robbed,
 }
 
 /// <summary>Why a band's contract ended.</summary>

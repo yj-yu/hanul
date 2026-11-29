@@ -12,5 +12,6 @@
   "tier": 2,
   "culture": "core:culture/jargai",
   "speedPercent": 20,
-  "value": 200
+  "value": 200,
+  "set": "core:itemset/steppe_rider_gear"
 }

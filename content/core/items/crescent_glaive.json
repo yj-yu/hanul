@@ -15,5 +15,6 @@
     "valour": 2
   },
   "attackPercent": 10,
-  "value": 150
+  "value": 150,
+  "set": "core:itemset/star_road_caravan_gear"
 }

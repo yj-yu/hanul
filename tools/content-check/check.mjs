@@ -20,6 +20,7 @@ const schemas = {
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
   people: readJson(path.join(schemaDir, "people.schema.json")),
   item: readJson(path.join(schemaDir, "item.schema.json")),
+  itemset: readJson(path.join(schemaDir, "item_set.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -45,6 +46,7 @@ const scenarios = new Map();
 const calendars = new Map();
 const peoples = new Map();
 const items = new Map();
+const itemSets = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
@@ -140,6 +142,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, item.id, ns, "item");
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
+  }
+  for (const file of listJson(path.join(dir, "itemsets"))) {
+    const set = validateFile(file, schemas.itemset);
+    if (!set) continue;
+    checkId(file, set.id, ns, "itemset");
+    if (itemSets.has(set.id)) errors.push(`${file}: duplicate item set id ${set.id}`);
+    itemSets.set(set.id, { file, set });
   }
   for (const file of listJson(path.join(dir, "bloodlines"))) {
     const blood = validateFile(file, schemas.blood);
@@ -292,6 +301,18 @@ for (const [id, { file, item }] of items) {
   if (item.slot === "treasure" && ((item.hpPercent ?? 0) || (item.attackPercent ?? 0) || (item.defense ?? 0) || (item.speedPercent ?? 0))) {
     errors.push(`${file}: treasure ${id} carries battle numbers; only worn items may`);
   }
+  if (item.set && !itemSets.has(item.set)) errors.push(`${file}: item ${id} belongs to unknown set ${item.set}`);
+  if (item.set && item.slot === "treasure") errors.push(`${file}: treasure ${id} is kept, not worn, so it cannot belong to a set`);
+}
+
+// Item sets: bonus counts rise and stay within the pieces that name the set.
+for (const [id, { file, set }] of itemSets) {
+  const pieces = [...items.values()].filter(({ item }) => item.set === id).length;
+  let last = 1;
+  for (const bonus of set.bonuses) {
+    if (bonus.count <= last || bonus.count > pieces) errors.push(`${file}: set ${id} bonus for ${bonus.count} pieces, but counts must rise and it has ${pieces}`);
+    last = bonus.count;
+  }
 }
 
 // Realm content: the cultures, doctrines, buildings and goods named exist; doctrine rows only look back.
@@ -442,7 +463,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

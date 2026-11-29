@@ -199,8 +199,8 @@ public partial class BattleTopHud : Control
 
     private readonly List<Slot> _slots = new();
 
-    /// <summary>Raised with a slot's key ("Q", "E", "R") when the player clicks it.</summary>
-    public event Action<string>? SlotClicked;
+    /// <summary>Raised with a slot's place (0 rally, 1 first skill, 2 second) when the player clicks it.</summary>
+    public event Action<int>? SlotClicked;
     private ColorRect? _hp;
     private ColorRect? _stamina;
     private Label? _hpText;
@@ -334,12 +334,12 @@ public partial class BattleTopHud : Control
     private void PresentSlots(General general)
     {
         int shown = 0;
-        Fill(shown++, "Q", Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks, Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다"));
+        Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks, Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다"));
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
-            Fill(shown++, k == 0 ? "E" : "R", ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total, Loc.Of(skill.Names));
+            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total, Loc.Of(skill.Names));
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -387,6 +387,7 @@ public partial class BattleTopHud : Control
             Panel panel = Widgets.Panel("card_selected", new Vector2(PanelX + _slots.Count * (SlotSize + nameWidth + 1), 27), new Vector2(SlotSize, SlotSize));
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
+            int at = _slots.Count;
             AddChild(panel);
             var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
@@ -400,7 +401,7 @@ public partial class BattleTopHud : Control
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
-                    SlotClicked?.Invoke(((Label)key.GetChild(0)).Text);
+                    SlotClicked?.Invoke(at);
                     panel.AcceptEvent();
                 }
             };

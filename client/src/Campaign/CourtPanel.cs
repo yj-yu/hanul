@@ -1834,6 +1834,13 @@ public partial class CourtPanel : Panel
             text.Append(" · ").Append(Loc.F("{0} 솜씨", _run!.CultureName(origin)));
         }
 
+        if (owner is not null && def.Set is { } setId && world.Content.TryGetItemSet(setId, out ItemSetDef? set))
+        {
+            int worn = world.SetsWorn(owner).Where(w => w.Set.Id == setId).Select(w => w.Pieces).FirstOrDefault();
+            int pieces = world.Content.Items.Count(i => i.Set == setId);
+            text.Append(" · ").Append(Loc.F("세트 {0} {1}/{2}", set!.Names.Local(), worn, pieces));
+        }
+
         if (def.Description is not null)
         {
             text.Append('\n').Append(def.Description.Local());

@@ -58,6 +58,9 @@ public struct Projectile
 
     public int Attack { get; set; }
 
+    /// <summary>A fire arrow: it can set woods alight where it lands, and the burn terrifies whoever it hits.</summary>
+    public bool Flaming { get; set; }
+
     /// <summary>Interpolated position for rendering; the simulation only uses the landing point.</summary>
     public FixVec2 CurrentPosition =>
         TotalTicks <= 0 ? Target : FixVec2.Lerp(Origin, Target, Fix64.FromFraction(TotalTicks - TicksLeft, TotalTicks));

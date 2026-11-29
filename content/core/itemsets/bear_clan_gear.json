@@ -1,0 +1,26 @@
+{
+  "id": "core:itemset/bear_clan_gear",
+  "names": {
+    "ko": "곰 부족의 차림",
+    "en": "Bear Clan Gear"
+  },
+  "description": {
+    "ko": "산사람 장인이 한 벌로 지은 사냥 차림. 갖출수록 산의 기운이 몸에 붙는다.",
+    "en": "Hunting gear the mountain smiths make as one suit; the more of it worn, the more the mountain stays with you."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "abilities": {
+        "valour": 2
+      }
+    },
+    {
+      "count": 3,
+      "hpPercent": 10,
+      "abilities": {
+        "command": 2
+      }
+    }
+  ]
+}

@@ -51,6 +51,7 @@ if (options.HeadlessDays > 0)
     CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
         ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
         : CampaignSetup.FromScenario(content, scenario, options.Seed);
+    HeadlessCampaign.ParallelBattles = !options.SerialBattles;
     HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
@@ -78,7 +79,7 @@ if (options.HeadlessTicks > 0)
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} flank={result.FlankHits} rear={result.RearHits} duels={result.Duels} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} flank={result.FlankHits} rear={result.RearHits} duels={result.Duels} encircled={result.Encircled} disordered={result.DisorderedHits} burned={result.Burned} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }
