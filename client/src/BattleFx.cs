@@ -1,0 +1,430 @@
+using Godot;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// Presentation-only feedback for the battlefield: soldier and general positions interpolated between simulation
+/// ticks, hit flashes, blood and dust, sword slashes, shouted callouts when a squad breaks or rallies, and camera
+/// shake. It reads the world and never writes to it, so lockstep peers stay in step whatever it draws.
+/// </summary>
+public sealed class BattleFx
+{
+    private const int MaxParticles = 900;
+    private const float FlashSeconds = 0.12f;
+    private const float SlashSeconds = 0.16f;
+    private const float CalloutSeconds = 1.1f;
+
+    private static readonly Color BloodDark = new(0.52f, 0.07f, 0.08f);
+    private static readonly Color BloodBright = new(0.80f, 0.14f, 0.12f);
+    private static readonly Color Dust = new(0.66f, 0.58f, 0.42f);
+    private static readonly Color RoutColor = new("#ff6b5a");
+    private static readonly Color RallyColor = new("#ffd27a");
+    private static readonly Color BrokenColor = new("#c9c9c9");
+
+    private struct Particle
+    {
+        public Vector2 P;
+        public Vector2 V;
+        public float Life;
+        public float MaxLife;
+        public float Size;
+        public Color C;
+        public float Gravity;
+        public bool Grows;
+    }
+
+    private struct Callout
+    {
+        public Vector2 P;
+        public string Text;
+        public float Life;
+        public Color C;
+    }
+
+    private struct Slash
+    {
+        public Vector2 P;
+        public float Angle;
+        public float Life;
+        public Color C;
+    }
+
+    private readonly List<Particle> _particles = new(MaxParticles);
+    private readonly List<Callout> _callouts = new();
+    private readonly List<Slash> _slashes = new();
+    private readonly Random _random = new(7);
+    private BattleWorld? _world;
+    private int _tick = -1;
+    private Vector2[] _prevPos = Array.Empty<Vector2>();
+    private Vector2[] _currPos = Array.Empty<Vector2>();
+    private int[] _prevHp = Array.Empty<int>();
+    private SoldierState[] _prevState = Array.Empty<SoldierState>();
+    private float[] _flash = Array.Empty<float>();
+    private Vector2[] _gPrev = Array.Empty<Vector2>();
+    private Vector2[] _gCurr = Array.Empty<Vector2>();
+    private int[] _gHp = Array.Empty<int>();
+    private int[] _gSwing = Array.Empty<int>();
+    private float[] _gFlash = Array.Empty<float>();
+    private SquadState[] _sqState = Array.Empty<SquadState>();
+    private int[] _sqRallies = Array.Empty<int>();
+    private float _shake;
+
+    /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
+    public bool Bound => _world is not null;
+
+    /// <summary>Soldiers who died in the latest tick.</summary>
+    public int FallenThisTick { get; private set; }
+
+    /// <summary>Set for one frame when the local general lost health in the latest tick.</summary>
+    public bool LocalGeneralHit { get; private set; }
+
+    /// <summary>The camera offset for this frame.</summary>
+    public Vector2 ShakeOffset { get; private set; }
+
+    /// <summary>Reads the world once per frame: binds a new battle, and on a new tick shifts the snapshots and spawns the feedback.</summary>
+    public void Sync(BattleWorld world, int localGeneral)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (!ReferenceEquals(world, _world))
+        {
+            Bind(world);
+        }
+
+        LocalGeneralHit = false;
+        FallenThisTick = 0;
+        if (world.Tick != _tick)
+        {
+            Advance(world, localGeneral);
+            _tick = world.Tick;
+        }
+    }
+
+    /// <summary>Where a soldier is drawn this frame, between the last two ticks.</summary>
+    public Vector2 SoldierAt(int index, float alpha) => _prevPos[index].Lerp(_currPos[index], alpha);
+
+    /// <summary>Where a general is drawn this frame, between the last two ticks.</summary>
+    public Vector2 GeneralAt(int index, float alpha) => _gPrev[index].Lerp(_gCurr[index], alpha);
+
+    /// <summary>0 when calm, up to 1 right after a hit.</summary>
+    public float Flash(int soldier) => _flash[soldier] / FlashSeconds;
+
+    public float GeneralFlash(int general) => _gFlash[general] / FlashSeconds;
+
+    /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
+    public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
+
+    /// <summary>Moves particles and fades flashes, slashes, callouts and the shake.</summary>
+    public void Update(double delta)
+    {
+        float dt = (float)Math.Min(delta, 0.1);
+        for (int i = _particles.Count - 1; i >= 0; i--)
+        {
+            Particle p = _particles[i];
+            p.Life -= dt;
+            if (p.Life <= 0)
+            {
+                _particles[i] = _particles[^1];
+                _particles.RemoveAt(_particles.Count - 1);
+                continue;
+            }
+
+            p.V.Y += p.Gravity * dt;
+            p.P += p.V * dt;
+            if (p.Gravity > 0 && p.Life < p.MaxLife * 0.45f)
+            {
+                // Blood lands and stays as a stain for the rest of its life.
+                p.V = Vector2.Zero;
+                p.Gravity = 0;
+            }
+
+            if (p.Grows)
+            {
+                p.Size += 2.5f * dt;
+            }
+
+            _particles[i] = p;
+        }
+
+        for (int i = _callouts.Count - 1; i >= 0; i--)
+        {
+            Callout c = _callouts[i];
+            c.Life -= dt;
+            c.P.Y -= 9f * dt;
+            if (c.Life <= 0)
+            {
+                _callouts.RemoveAt(i);
+            }
+            else
+            {
+                _callouts[i] = c;
+            }
+        }
+
+        for (int i = _slashes.Count - 1; i >= 0; i--)
+        {
+            Slash s = _slashes[i];
+            s.Life -= dt;
+            if (s.Life <= 0)
+            {
+                _slashes.RemoveAt(i);
+            }
+            else
+            {
+                _slashes[i] = s;
+            }
+        }
+
+        for (int i = 0; i < _flash.Length; i++)
+        {
+            _flash[i] = Math.Max(0, _flash[i] - dt);
+        }
+
+        for (int i = 0; i < _gFlash.Length; i++)
+        {
+            _gFlash[i] = Math.Max(0, _gFlash[i] - dt);
+        }
+
+        _shake *= MathF.Exp(-9f * dt);
+        if (_shake < 0.15f)
+        {
+            _shake = 0;
+            ShakeOffset = Vector2.Zero;
+        }
+        else
+        {
+            ShakeOffset = new Vector2(Jitter() * _shake, Jitter() * _shake);
+        }
+    }
+
+    /// <summary>Draws blood and dust under the callouts, slashes and shouted words; call after the soldiers.</summary>
+    public void Draw(CanvasItem canvas, Font font)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(font);
+        for (int i = 0; i < _particles.Count; i++)
+        {
+            Particle p = _particles[i];
+            float fade = Math.Min(1f, p.Life / (p.MaxLife * 0.5f));
+            float size = MathF.Round(p.Size);
+            canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
+        }
+
+        for (int i = 0; i < _slashes.Count; i++)
+        {
+            Slash s = _slashes[i];
+            float t = s.Life / SlashSeconds;
+            float sweep = 0.9f;
+            canvas.DrawArc(s.P, 13f, s.Angle - sweep, s.Angle + sweep * (2f * t - 1f) + sweep, 12, new Color(s.C, 0.85f * t), 2f);
+            canvas.DrawArc(s.P, 9f, s.Angle - sweep * 0.6f, s.Angle + sweep * 0.6f, 8, new Color(1f, 1f, 1f, 0.6f * t), 1f);
+        }
+
+        for (int i = 0; i < _callouts.Count; i++)
+        {
+            Callout c = _callouts[i];
+            float t = c.Life / CalloutSeconds;
+            float alpha = t > 0.7f ? 1f : t / 0.7f;
+            var at = new Vector2(MathF.Round(c.P.X - 20f), MathF.Round(c.P.Y));
+            canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
+            canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, new Color(c.C, alpha));
+        }
+    }
+
+    private void Bind(BattleWorld world)
+    {
+        _world = world;
+        _tick = world.Tick;
+        ReadOnlySpan<Soldier> soldiers = world.Soldiers;
+        _prevPos = new Vector2[soldiers.Length];
+        _currPos = new Vector2[soldiers.Length];
+        _prevHp = new int[soldiers.Length];
+        _prevState = new SoldierState[soldiers.Length];
+        _flash = new float[soldiers.Length];
+        for (int i = 0; i < soldiers.Length; i++)
+        {
+            _currPos[i] = _prevPos[i] = Pixels(soldiers[i].Position);
+            _prevHp[i] = soldiers[i].Hp;
+            _prevState[i] = soldiers[i].State;
+        }
+
+        int generals = world.Generals.Count;
+        _gPrev = new Vector2[generals];
+        _gCurr = new Vector2[generals];
+        _gHp = new int[generals];
+        _gSwing = new int[generals];
+        _gFlash = new float[generals];
+        for (int i = 0; i < generals; i++)
+        {
+            _gCurr[i] = _gPrev[i] = Pixels(world.Generals[i].Position);
+            _gHp[i] = world.Generals[i].Hp;
+            _gSwing[i] = world.Generals[i].AttackCooldown;
+        }
+
+        _sqState = new SquadState[world.Squads.Count];
+        _sqRallies = new int[world.Squads.Count];
+        for (int i = 0; i < world.Squads.Count; i++)
+        {
+            _sqState[i] = world.Squads[i].State;
+            _sqRallies[i] = world.Squads[i].Rallies;
+        }
+
+        _particles.Clear();
+        _callouts.Clear();
+        _slashes.Clear();
+        _shake = 0;
+    }
+
+    private void Advance(BattleWorld world, int localGeneral)
+    {
+        ReadOnlySpan<Soldier> soldiers = world.Soldiers;
+        int fallen = 0;
+        for (int i = 0; i < soldiers.Length; i++)
+        {
+            ref readonly Soldier s = ref soldiers[i];
+            _prevPos[i] = _currPos[i];
+            _currPos[i] = Pixels(s.Position);
+            bool wasAlive = _prevState[i] is SoldierState.Fighting or SoldierState.Routing;
+            if (wasAlive && s.State == SoldierState.Dead)
+            {
+                fallen++;
+                Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
+                Burst(_currPos[i], 3, blood: false);
+            }
+            else if (s.IsAlive && s.Hp < _prevHp[i])
+            {
+                _flash[i] = FlashSeconds;
+                Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
+            }
+            else if (s.IsAlive && s.MovingTicks > 0)
+            {
+                UnitType unit = world.UnitTypeAt(s.UnitIndex);
+                int every = unit.Sprite.Mount is null ? 14 : 5;
+                if ((world.Tick + s.Id) % every == 0)
+                {
+                    Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
+                }
+            }
+
+            _prevHp[i] = s.Hp;
+            _prevState[i] = s.State;
+        }
+
+        FallenThisTick = fallen;
+        if (fallen >= 3)
+        {
+            Kick(Math.Min(4.5f, 0.7f * fallen));
+        }
+
+        for (int i = 0; i < world.Generals.Count; i++)
+        {
+            General g = world.Generals[i];
+            _gPrev[i] = _gCurr[i];
+            _gCurr[i] = Pixels(g.Position);
+            if (g.IsAlive && g.Hp < _gHp[i])
+            {
+                _gFlash[i] = FlashSeconds;
+                Burst(_gCurr[i] + new Vector2(0, -10), 5, blood: true);
+                if (i == localGeneral)
+                {
+                    LocalGeneralHit = true;
+                }
+            }
+
+            if (g.IsAlive && g.AttackCooldown == BattleWorld.SwingCooldownTicks && _gSwing[i] != BattleWorld.SwingCooldownTicks)
+            {
+                float angle = (float)g.Facing.ToDouble();
+                _slashes.Add(new Slash { P = _gCurr[i] + new Vector2(0, -10), Angle = angle, Life = SlashSeconds, C = new Color(1f, 0.95f, 0.8f) });
+            }
+
+            for (int k = 0; k < g.Stats.Skills.Count && k < General.MaxSkills; k++)
+            {
+                int total = g.Stats.Skills[k].Cooldown * Sim.Core.SimClock.BattleTicksPerSecond;
+                if (g.SkillCooldowns[k] == total && total > 0)
+                {
+                    Kick(g.Stats.Skills[k].Kind == GeneralSkillKind.Sweep ? 4f : 2f);
+                    Burst(_gCurr[i], 10, blood: false);
+                }
+            }
+
+            _gHp[i] = g.Hp;
+            _gSwing[i] = g.AttackCooldown;
+        }
+
+        for (int i = 0; i < world.Squads.Count; i++)
+        {
+            Squad squad = world.Squads[i];
+            Vector2 anchor = Pixels(squad.Anchor) + new Vector2(0, -26);
+            if (squad.State == SquadState.Routing && _sqState[i] != SquadState.Routing)
+            {
+                _callouts.Add(new Callout { P = anchor, Text = "와해!", Life = CalloutSeconds, C = RoutColor });
+            }
+            else if (squad.State == SquadState.Destroyed && _sqState[i] != SquadState.Destroyed)
+            {
+                _callouts.Add(new Callout { P = anchor, Text = "전멸", Life = CalloutSeconds, C = BrokenColor });
+            }
+
+            if (squad.Rallies > _sqRallies[i])
+            {
+                _callouts.Add(new Callout { P = anchor, Text = "집결!", Life = CalloutSeconds, C = RallyColor });
+            }
+
+            _sqState[i] = squad.State;
+            _sqRallies[i] = squad.Rallies;
+        }
+
+        foreach (Projectile projectile in world.Projectiles)
+        {
+            if (projectile.TicksLeft <= 1)
+            {
+                Puff(Pixels(projectile.Target), 1);
+            }
+        }
+    }
+
+    private void Burst(Vector2 at, int count, bool blood)
+    {
+        for (int i = 0; i < count && _particles.Count < MaxParticles; i++)
+        {
+            float angle = (float)(_random.NextDouble() * Math.Tau);
+            float speed = blood ? 18f + 42f * (float)_random.NextDouble() : 6f + 14f * (float)_random.NextDouble();
+            var velocity = new Vector2(MathF.Cos(angle) * speed, MathF.Sin(angle) * speed * 0.6f - (blood ? 20f : 8f));
+            float life = blood ? 0.35f + 0.35f * (float)_random.NextDouble() : 0.45f + 0.4f * (float)_random.NextDouble();
+            _particles.Add(new Particle
+            {
+                P = at,
+                V = velocity,
+                Life = life,
+                MaxLife = life,
+                Size = blood ? (_random.Next(3) == 0 ? 2f : 1f) : 2f,
+                C = blood ? BloodDark.Lerp(BloodBright, (float)_random.NextDouble()) : new Color(Dust, 0.55f),
+                Gravity = blood ? 190f : 0f,
+                Grows = !blood,
+            });
+        }
+    }
+
+    private void Puff(Vector2 at, int count)
+    {
+        for (int i = 0; i < count && _particles.Count < MaxParticles; i++)
+        {
+            float life = 0.35f + 0.3f * (float)_random.NextDouble();
+            _particles.Add(new Particle
+            {
+                P = at + new Vector2(0, -1),
+                V = new Vector2(Jitter() * 6f, -5f - 4f * (float)_random.NextDouble()),
+                Life = life,
+                MaxLife = life,
+                Size = 1.5f,
+                C = new Color(Dust, 0.4f),
+                Gravity = 0f,
+                Grows = true,
+            });
+        }
+    }
+
+    private float Jitter() => (float)(_random.NextDouble() * 2.0 - 1.0);
+
+    private static Vector2 Pixels(Sim.Numerics.FixVec2 tiles) =>
+        new((float)tiles.X.ToDouble() * BattleScene.PixelsPerTile, (float)tiles.Y.ToDouble() * BattleScene.PixelsPerTile);
+}

@@ -18,6 +18,8 @@ public partial class TitleScene : Node2D
     private int _screenshotFrame = 4;
     private int _frames;
     private Label? _hint;
+    private ColorRect? _fade;
+    private bool _leaving;
     private double _blink;
 
     public override void _Ready()
@@ -40,7 +42,7 @@ public partial class TitleScene : Node2D
         ImageTexture? art = LoadPng(KeyArtPath);
         if (art is not null)
         {
-            layer.AddChild(new TextureRect
+            var picture = new TextureRect
             {
                 Texture = art,
                 Position = Vector2.Zero,
@@ -48,7 +50,11 @@ public partial class TitleScene : Node2D
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 TextureFilter = CanvasItem.TextureFilterEnum.Linear,
-            });
+                PivotOffset = new Vector2(Width / 2f, Height / 2f),
+            };
+            layer.AddChild(picture);
+            // A slow push-in keeps the painting alive while the menu waits.
+            picture.CreateTween().TweenProperty(picture, "scale", new Vector2(1.06f, 1.06f), 45.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
         }
         else
         {
@@ -87,8 +93,43 @@ public partial class TitleScene : Node2D
         credit.AddThemeColorOverride("font_color", new Color(1f, 1f, 1f, 0.55f));
         layer.AddChild(credit);
 
+        _fade = new ColorRect { Color = Colors.Black, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
+        layer.AddChild(_fade);
+        if (_screenshotPath is null)
+        {
+            Tween fadeIn = _fade.CreateTween();
+            fadeIn.TweenInterval(0.15);
+            fadeIn.TweenProperty(_fade, "color:a", 0f, 1.4).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+        }
+        else
+        {
+            // Screenshot tooling wants the finished picture, not the fade.
+            _fade.Color = new Color(0f, 0f, 0f, 0f);
+        }
+
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
+    }
+
+    /// <summary>Fades to black with the music and then changes scene, so leaving the title is not a cut.</summary>
+    private void Leave(string scenePath)
+    {
+        if (_leaving)
+        {
+            return;
+        }
+
+        _leaving = true;
+        GameAudio.FadeOutMusic(0.5f);
+        if (_fade is null)
+        {
+            GetTree().ChangeSceneToFile(scenePath);
+            return;
+        }
+
+        Tween tween = _fade.CreateTween();
+        tween.TweenProperty(_fade, "color:a", 1f, 0.55).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.In);
+        tween.TweenCallback(Callable.From(() => GetTree().ChangeSceneToFile(scenePath)));
     }
 
     public override void _Process(double delta)
@@ -110,7 +151,7 @@ public partial class TitleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving)
         {
             return;
         }
@@ -121,13 +162,11 @@ public partial class TitleScene : Node2D
             case Key.KpEnter:
             case Key.Space:
                 GameAudio.Play("bookOpen", -6f, 100);
-                GameAudio.StopMusic();
-                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+                Leave(Main.CampaignScenePath);
                 break;
             case Key.B:
                 GameAudio.Play("drawKnife1", -6f, 100);
-                GameAudio.StopMusic();
-                GetTree().ChangeSceneToFile(Main.BattleScenePath);
+                Leave(Main.BattleScenePath);
                 break;
             case Key.Escape:
                 GetTree().Quit();

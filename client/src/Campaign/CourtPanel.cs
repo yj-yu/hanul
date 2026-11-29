@@ -63,6 +63,7 @@ public partial class CourtPanel : Panel
     private Control? _portrait;
     private Color _accent = Colors.White;
     private int _noticeFrames;
+    private Tween? _tween;
 
     /// <summary>Which list the panel shows.</summary>
     public enum Page
@@ -113,11 +114,44 @@ public partial class CourtPanel : Panel
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _accent = accent;
+        bool wasOpen = Visible && _tween is null;
         Visible = true;
+        if (!wasOpen)
+        {
+            _tween?.Kill();
+            PivotOffset = Size / 2;
+            Modulate = new Color(1f, 1f, 1f, 0f);
+            Scale = new Vector2(0.94f, 0.94f);
+            _tween = CreateTween().SetParallel();
+            _tween.TweenProperty(this, "modulate:a", 1f, 0.12);
+            _tween.TweenProperty(this, "scale", Vector2.One, 0.18).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
+        }
+
         Refresh();
     }
 
-    public void Close() => Visible = false;
+    /// <summary>Fades the panel out and hides it.</summary>
+    public void Close()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        _tween?.Kill();
+        PivotOffset = Size / 2;
+        _tween = CreateTween().SetParallel();
+        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
+        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
+        _tween.Chain().TweenCallback(Callable.From(() =>
+        {
+            Visible = false;
+            Modulate = Colors.White;
+            Scale = Vector2.One;
+            _tween = null;
+        }));
+    }
 
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
     public void Show(string page)

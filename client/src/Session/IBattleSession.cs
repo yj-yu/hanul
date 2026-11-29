@@ -30,6 +30,9 @@ public interface IBattleSession : IDisposable
     /// <summary>False while an autopilot plays for the user.</summary>
     bool AcceptsInput { get; }
 
+    /// <summary>How far the clock is into the next tick, 0..1, so the scene can interpolate positions between ticks.</summary>
+    float TickFraction { get; }
+
     /// <summary>Advances as far as this session may; <paramref name="sampleInput"/> is called once per tick that needs the player's input.</summary>
     void Update(double delta, Func<GeneralInputCommand> sampleInput);
 

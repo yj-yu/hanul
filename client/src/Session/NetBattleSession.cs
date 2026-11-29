@@ -46,6 +46,9 @@ public sealed class NetBattleSession : IBattleSession
 
     public bool AcceptsInput => Ready && _client.GeneralId >= 0;
 
+    /// <summary>Lockstep ticks arrive when they arrive; the scene draws the latest one.</summary>
+    public float TickFraction => 1f;
+
     public void Update(double delta, Func<GeneralInputCommand> sampleInput)
     {
         ArgumentNullException.ThrowIfNull(sampleInput);

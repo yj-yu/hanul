@@ -43,6 +43,8 @@ public sealed class LocalBattleSession : IBattleSession
 
     public bool AcceptsInput => _autoPilot is null;
 
+    public float TickFraction => (float)System.Math.Clamp(_accumulator / TickSeconds, 0.0, 1.0);
+
     public void Update(double delta, Func<GeneralInputCommand> sampleInput)
     {
         ArgumentNullException.ThrowIfNull(sampleInput);

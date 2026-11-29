@@ -21,6 +21,9 @@ public static class CampaignHandoff
     /// <summary>True when the player's army is army B and so was laid out on the left (side 0) for them to command.</summary>
     public static bool ArmyBOnLeft { get; private set; }
 
+    /// <summary>Hour of the campaign day the battle opened at; lights the field.</summary>
+    public static int Hour { get; private set; } = 12;
+
     public static bool Active => Run is not null && Battle is not null && Setup is not null;
 
     /// <summary>Lays out the field for a waiting battle with the player's army on side 0.</summary>
@@ -30,6 +33,7 @@ public static class CampaignHandoff
         ArgumentNullException.ThrowIfNull(battle);
         Run = run;
         Battle = battle;
+        Hour = run.World.HourOfDay;
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
         ArmyBOnLeft = a.Faction != run.PlayerFaction;
         Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);

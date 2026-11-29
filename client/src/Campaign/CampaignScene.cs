@@ -49,6 +49,8 @@ public partial class CampaignScene : Node2D
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private MapLayer? _map;
+    private Control? _clip;
+    private readonly MapWeather _weather = new();
     private CampaignMapArt? _art;
     private Sprite2D? _picture;
     private Sprite2D? _territory;
@@ -192,6 +194,7 @@ public partial class CampaignScene : Node2D
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
         BuildMapLayer();
+        PostFx.Attach(this, vignette: 0.30f);
         BuildHud();
         if (!fresh)
         {
@@ -230,6 +233,13 @@ public partial class CampaignScene : Node2D
         PanWithKeys((float)delta);
         PlaceArmies();
         UpdateMapArt();
+        float hour = World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        _weather.Update(delta, World.CurrentSeason?.Id, hour, MapFrame);
+        if (_clip is not null)
+        {
+            _clip.Modulate = Daylight.MapTint(hour);
+        }
+
         _hoverRegion = RegionAt(GetLocalMousePosition());
         if (_selectedArmy >= 0 && World.ArmyById(_selectedArmy) is not { IsAlive: true })
         {
@@ -485,6 +495,7 @@ public partial class CampaignScene : Node2D
         DrawRegions(canvas);
         DrawBattles(canvas);
         DrawArmies(canvas);
+        _weather.Draw(canvas);
     }
 
     private void BuildMapLayer()
@@ -510,6 +521,7 @@ public partial class CampaignScene : Node2D
 
         _map = new MapLayer(this) { Position = -MapFrame.Position };
         clip.AddChild(_map);
+        _clip = clip;
     }
 
     /// <summary>Fits every region into the map area at zoom 1; the camera and zoom move that picture.</summary>
@@ -850,6 +862,11 @@ public partial class CampaignScene : Node2D
             }
             else if (state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
+                if (Daylight.IsNight(World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour))
+                {
+                    DrawLamps(canvas, p, data.Capital, r);
+                }
+
                 DrawBanner(canvas, p, banner, data.Capital);
             }
 
@@ -874,6 +891,22 @@ public partial class CampaignScene : Node2D
             {
                 DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Ko, 80);
             }
+        }
+    }
+
+    /// <summary>Lamplight in a town after dark: a warm halo and a few bright points, more of them in a capital.</summary>
+    private static void DrawLamps(CanvasItem canvas, Vector2 city, bool capital, int seed)
+    {
+        float flicker = 0.85f + 0.15f * MathF.Sin((float)Time.GetTicksMsec() / 140f + seed);
+        var warm = new Color(1f, 0.82f, 0.45f);
+        canvas.DrawCircle(city, capital ? 9f : 6f, new Color(warm, 0.10f * flicker));
+        canvas.DrawCircle(city, capital ? 5f : 3.5f, new Color(warm, 0.22f * flicker));
+        int lamps = capital ? 4 : 2;
+        for (int i = 0; i < lamps; i++)
+        {
+            float a = seed * 1.7f + i * (Mathf.Tau / lamps);
+            Vector2 at = city + new Vector2(MathF.Cos(a) * 3f, MathF.Sin(a) * 2f);
+            canvas.DrawRect(new Rect2(MathF.Round(at.X), MathF.Round(at.Y), 1, 1), new Color(warm, flicker));
         }
     }
 

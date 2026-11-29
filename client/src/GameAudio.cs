@@ -145,6 +145,19 @@ public static class GameAudio
         _musicName = name;
     }
 
+    /// <summary>Brings the music down over <paramref name="seconds"/> and stops it; nothing happens when none plays.</summary>
+    public static void FadeOutMusic(float seconds)
+    {
+        if (_music is null || !GodotObject.IsInstanceValid(_music) || !_music.Playing)
+        {
+            return;
+        }
+
+        Tween tween = _music.CreateTween();
+        tween.TweenProperty(_music, "volume_db", -40f, seconds);
+        tween.TweenCallback(Callable.From(StopMusic));
+    }
+
     public static void StopMusic()
     {
         if (_music is not null && GodotObject.IsInstanceValid(_music))
