@@ -20,8 +20,26 @@ public sealed class Simulation<TWorld>
 
     public CommandQueue Commands { get; } = new();
 
-    /// <summary>Hash of the world after the most recent <see cref="Step"/>; zero before the first step.</summary>
-    public ulong LastHash { get; private set; }
+    /// <summary>
+    /// Hash of the world after the most recent <see cref="Step"/> or <see cref="Advance"/>; zero before the first step.
+    /// After <see cref="Advance"/> it is worked out when first read.
+    /// </summary>
+    public ulong LastHash
+    {
+        get
+        {
+            if (_hashStale)
+            {
+                _lastHash = HashNow();
+                _hashStale = false;
+            }
+
+            return _lastHash;
+        }
+    }
+
+    private ulong _lastHash;
+    private bool _hashStale;
 
     /// <summary>Commands executed by the most recent <see cref="Step"/>, in execution order.</summary>
     public IReadOnlyList<SimCommand> LastCommands { get; private set; } = Array.Empty<SimCommand>();
@@ -42,15 +60,28 @@ public sealed class Simulation<TWorld>
     /// <summary>Runs one tick and returns the resulting state hash.</summary>
     public ulong Step()
     {
+        Advance();
+        return LastHash;
+    }
+
+    /// <summary>
+    /// Runs one tick without hashing it. For single-player loops that do not compare hashes every tick (the campaign
+    /// map hashes three hundred regions and every living person); lockstep peers use <see cref="Step"/>.
+    /// </summary>
+    public void Advance()
+    {
         List<SimCommand> due = Commands.Drain(World.Tick);
         World.Advance(due);
         LastCommands = due;
+        _hashStale = true;
+    }
 
+    private ulong HashNow()
+    {
         _hasher.Reset();
         _hasher.Add(World.Tick);
         World.WriteHash(_hasher);
-        LastHash = _hasher.Finish();
-        return LastHash;
+        return _hasher.Finish();
     }
 
     public void Run(int ticks)

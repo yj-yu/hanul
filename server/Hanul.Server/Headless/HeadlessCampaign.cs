@@ -55,9 +55,10 @@ public static class HeadlessCampaign
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
             battleClock.Start();
-            for (int i = 0; i < pending.Count; i++)
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, pending, BattleTickLimit, HostPlayerId, sequence))
             {
-                simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, sequence++));
+                simulation.Submit(result);
+                sequence++;
                 battles++;
             }
 
@@ -77,7 +78,7 @@ public static class HeadlessCampaign
                 simulation.Submit(command);
             }
 
-            simulation.Step();
+            simulation.Advance();
             mapClock.Stop();
             foreach (CampaignEvent e in world.Events)
             {

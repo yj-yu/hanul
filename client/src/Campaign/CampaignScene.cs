@@ -1622,7 +1622,7 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}");
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}");
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");

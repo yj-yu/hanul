@@ -23,24 +23,46 @@ public abstract class SimWorld
 
     public DeterministicRandom Random { get; private set; }
 
+    /// <summary>
+    /// Counts the moments the state may have changed (each <see cref="Advance"/> and each load), so read-only queries
+    /// between two steps can be remembered for that stretch. Not part of the state: it is never hashed or saved.
+    /// </summary>
+    public int Revision { get; private set; }
+
+    /// <summary>True while commands apply and the world steps: state is in flux and nothing read may be remembered.</summary>
+    protected bool Advancing { get; private set; }
+
     /// <summary>Applies the given commands (already in execution order) and then steps the world once.</summary>
     public void Advance(IReadOnlyList<SimCommand> commands)
     {
         ArgumentNullException.ThrowIfNull(commands);
-        for (int i = 0; i < commands.Count; i++)
+        Revision++;
+        Advancing = true;
+        try
         {
-            SimCommand command = commands[i];
-            if (command.Tick != Tick)
+            for (int i = 0; i < commands.Count; i++)
             {
-                throw new InvalidOperationException($"Command scheduled for tick {command.Tick} applied at tick {Tick}.");
+                SimCommand command = commands[i];
+                if (command.Tick != Tick)
+                {
+                    throw new InvalidOperationException($"Command scheduled for tick {command.Tick} applied at tick {Tick}.");
+                }
+
+                Apply(command);
             }
 
-            Apply(command);
+            Step();
+            Tick++;
         }
-
-        Step();
-        Tick++;
+        finally
+        {
+            Advancing = false;
+            Revision++;
+        }
     }
+
+    /// <summary>Tells remembered queries that the state changed outside a step (a test or tool editing it directly).</summary>
+    public void Touch() => Revision++;
 
     /// <summary>Feeds all state that defines the world into the hasher, in a fixed order.</summary>
     public abstract void WriteHash(StateHasher hasher);
@@ -70,6 +92,7 @@ public abstract class SimWorld
     protected void LoadHeader(SimReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);
+        Revision++;
         ulong seed = reader.ReadUInt64();
         if (seed != Seed)
         {

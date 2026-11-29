@@ -1040,16 +1040,19 @@ public sealed partial class CampaignAi
     {
         int best = -1;
         Fix64 bestCost = Fix64.FromInt(GuardReach);
-        MarchTable table = world.MarchTable(army, army.Node);
+        int[] threats = ThreatsWithDestinations(world);
+        MarchTable? table = null;
         for (int r = 0; r < world.RegionCount; r++)
         {
-            if (world.Regions[r].Owner != Faction || !table.Reaches(r))
+            // Cheap tests first: on a quiet front no region is threatened and the march search is never run.
+            int threat = threats[r];
+            if (threat == 0 || world.Regions[r].Owner != Faction || Outmatched(army.Strength, threat))
             {
                 continue;
             }
 
-            int threat = Threat(world, r, includeDestinations: true);
-            if (threat == 0 || Outmatched(army.Strength, threat))
+            table ??= world.MarchTable(army, army.Node);
+            if (!table.Reaches(r))
             {
                 continue;
             }
@@ -1063,6 +1066,42 @@ public sealed partial class CampaignAi
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// <see cref="Threat"/> with destinations for every region in one pass over the armies: an army standing in a
+    /// region, marching into it, or bound for it as its last stop.
+    /// </summary>
+    private int[] ThreatsWithDestinations(CampaignWorld world)
+    {
+        var threats = new int[world.RegionCount];
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army other = armies[i];
+            if (!other.IsAlive || !world.HostileTo(other, Faction))
+            {
+                continue;
+            }
+
+            if (other.Node >= 0)
+            {
+                threats[other.Node] += other.Strength;
+                continue;
+            }
+
+            if (other.EdgeTo >= 0)
+            {
+                threats[other.EdgeTo] += other.Strength;
+            }
+
+            if (other.Path.Count > 0 && other.Path[^1] != other.EdgeTo && other.Path[^1] >= 0)
+            {
+                threats[other.Path[^1]] += other.Strength;
+            }
+        }
+
+        return threats;
     }
 
     private ArmyMoveCommand Move(CampaignWorld world, Army army, int target) => new()
