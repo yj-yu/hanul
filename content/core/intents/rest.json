@@ -1,0 +1,56 @@
+{
+  "id": "core:intent/rest",
+  "category": "life",
+  "names": {
+    "ko": "쉬기",
+    "en": "Rest"
+  },
+  "reason": {
+    "ko": "시름이 깊다",
+    "en": "Your stress runs high"
+  },
+  "examples": {
+    "ko": [
+      "쉬고 싶어",
+      "좀 쉬자",
+      "피곤해",
+      "지쳤어",
+      "스트레스 풀기",
+      "마음을 달래고 싶다",
+      "기분 전환",
+      "휴식",
+      "머리를 식히자",
+      "힘들어",
+      "놀고 싶다",
+      "여유를 갖자",
+      "시름을 덜자",
+      "한숨 돌리자"
+    ],
+    "en": [
+      "I want to rest",
+      "relax",
+      "relieve stress",
+      "take a break",
+      "I am tired",
+      "unwind",
+      "have fun"
+    ]
+  },
+  "links": {
+    "effects": [
+      "stress-"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "stress",
+      "above": 40,
+      "weight": 45
+    },
+    {
+      "stat": "stress",
+      "above": 70,
+      "weight": 30
+    }
+  ]
+}

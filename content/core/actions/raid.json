@@ -1,0 +1,15 @@
+{
+  "id": "core:action/raid",
+  "category": "war",
+  "names": {
+    "ko": "약탈하기",
+    "en": "Raid"
+  },
+  "text": {
+    "ko": "고른 부대가 머문 땅을 턴다.",
+    "en": "The chosen army plunders the land it stands on."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.raid"
+}

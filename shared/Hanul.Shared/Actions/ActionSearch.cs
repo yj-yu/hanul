@@ -1,0 +1,109 @@
+using Hanul.Shared.Sense;
+
+namespace Hanul.Shared.Actions;
+
+/// <summary>One answer of a typed search: an option and how close it came, and the intent it was found through, if any.</summary>
+public sealed record ActionMatch(ActionOption Option, float Score, int Intent);
+
+/// <summary>
+/// The typed "무엇을 하고 싶나요?" search: the player's words are matched against every catalog entry's name and
+/// description and against the many ways of saying each intent, by the embedding model when it is there and by shared
+/// letters always (so it still works, more bluntly, without the model). An intent hit lifts every action that serves it.
+/// </summary>
+public sealed class ActionSearch
+{
+    /// <summary>Below this a match is not offered.</summary>
+    public const float Floor = 0.30f;
+
+    private readonly ActionCatalog _catalog;
+    private readonly SenseModel? _model;
+    private readonly List<Facet>[] _entryFacets;
+    private readonly List<Facet>[] _intentFacets;
+
+    public ActionSearch(ActionCatalog catalog, SenseModel? model)
+    {
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _model = model;
+        _entryFacets = catalog.Entries.Select(e => e.SearchText(false).Concat(e.SearchText(true)).Select(MakeFacet).ToList()).ToArray();
+        _intentFacets = catalog.Intents.Select(i =>
+            new[] { i.Names.Ko, i.Names.En }.Concat(i.Examples.Ko).Concat(i.Examples.En).Select(MakeFacet).ToList()).ToArray();
+    }
+
+    /// <summary>Whether the embedding model is in use (otherwise letters only).</summary>
+    public bool HasModel => _model is not null;
+
+    /// <summary>How close the query is to each intent, 0..1.</summary>
+    public float[] IntentScores(string query)
+    {
+        Facet q = MakeFacet(query ?? string.Empty);
+        return _intentFacets.Select(f => Best(q, f)).ToArray();
+    }
+
+    /// <summary>The options that best answer the query, open ones first within a near tie.</summary>
+    public List<ActionMatch> Search(string query, IReadOnlyList<ActionOption> options, int count = 6)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return new List<ActionMatch>();
+        }
+
+        Facet q = MakeFacet(query);
+        float[] intents = _intentFacets.Select(f => Best(q, f)).ToArray();
+        var index = new Dictionary<ActionEntry, int>();
+        for (int i = 0; i < _catalog.Entries.Count; i++)
+        {
+            index[_catalog.Entries[i]] = i;
+        }
+
+        var matches = new List<ActionMatch>();
+        foreach (ActionOption option in options)
+        {
+            float direct = Best(q, _entryFacets[index[option.Entry]]);
+            float through = 0;
+            int intent = -1;
+            foreach (int i in option.Entry.Intents)
+            {
+                if (intents[i] - 0.04f > through)
+                {
+                    through = intents[i] - 0.04f;
+                    intent = i;
+                }
+            }
+
+            float score = Math.Max(direct, through);
+            if (direct >= through)
+            {
+                intent = -1;
+            }
+
+            score += option.Open ? 0.03f : 0f;
+            score += Math.Min(option.Score, 100) * 0.0004f;
+            if (score >= Floor)
+            {
+                matches.Add(new ActionMatch(option, score, intent));
+            }
+        }
+
+        return matches.OrderByDescending(m => m.Score).Take(count).ToList();
+    }
+
+    private Facet MakeFacet(string text) => new(_model?.Embed(text), TextMatch.Grams(text));
+
+    private float Best(Facet q, List<Facet> facets)
+    {
+        float best = 0;
+        foreach (Facet f in facets)
+        {
+            float letters = TextMatch.Score(q.Grams, f.Grams);
+            float score = q.Vector is { } qv && f.Vector is { } fv
+                ? 0.85f * SenseModel.Similarity(qv, fv) + 0.3f * letters
+                : 0.75f * letters;
+            best = Math.Max(best, score);
+        }
+
+        return best;
+    }
+
+    private sealed record Facet(float[]? Vector, HashSet<string> Grams);
+}

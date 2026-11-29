@@ -1,0 +1,65 @@
+{
+  "id": "core:intent/befriend",
+  "category": "talk",
+  "names": {
+    "ko": "친해지기",
+    "en": "Make friends"
+  },
+  "reason": {
+    "ko": "가까운 사람이 없다",
+    "en": "No one is close to you"
+  },
+  "examples": {
+    "ko": [
+      "친구를 사귀고 싶어",
+      "친해지고 싶다",
+      "이 사람과 가까워지고 싶어",
+      "사이 좋게 지내고 싶다",
+      "말을 걸어 보자",
+      "이야기 나누기",
+      "수다 떨고 싶어",
+      "정을 쌓고 싶다",
+      "인맥을 넓히고 싶어",
+      "마음을 얻고 싶다",
+      "호감을 사고 싶어",
+      "사람을 사귀자",
+      "동무가 필요해",
+      "외로워",
+      "벗을 만들고 싶다"
+    ],
+    "en": [
+      "I want to make friends",
+      "get closer to this person",
+      "chat with someone",
+      "build a friendship",
+      "win their favour",
+      "I feel lonely",
+      "talk to people"
+    ]
+  },
+  "links": {
+    "effects": [
+      "relation+"
+    ],
+    "interactions": [
+      "core:interaction/chat",
+      "core:interaction/share_drink",
+      "core:interaction/gift_small",
+      "core:interaction/flatter",
+      "core:interaction/play_music",
+      "core:interaction/treat"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "friends",
+      "below": 1,
+      "weight": 30
+    },
+    {
+      "stat": "relation",
+      "below": 20,
+      "weight": 15
+    }
+  ]
+}

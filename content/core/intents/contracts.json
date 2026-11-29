@@ -1,0 +1,45 @@
+{
+  "id": "core:intent/contracts",
+  "category": "work",
+  "names": {
+    "ko": "의뢰와 일감",
+    "en": "Contracts and jobs"
+  },
+  "reason": {
+    "ko": "떠돌이 무리에게 일감이 필요하다",
+    "en": "Your band needs work"
+  },
+  "examples": {
+    "ko": [
+      "의뢰를 받고 싶어",
+      "일감을 찾자",
+      "용병 일",
+      "현상금 사냥",
+      "호위 일",
+      "심부름",
+      "임무를 받자",
+      "방을 보자",
+      "퀘스트"
+    ],
+    "en": [
+      "take a contract",
+      "find a job",
+      "mercenary work",
+      "bounty hunting",
+      "escort duty",
+      "accept a quest"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/contract",
+      "core:action/quest_board"
+    ],
+    "venues": [
+      "office"
+    ],
+    "activities": [
+      "core:activity/bounty_board"
+    ]
+  }
+}

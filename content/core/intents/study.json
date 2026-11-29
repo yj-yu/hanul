@@ -1,0 +1,38 @@
+{
+  "id": "core:intent/study",
+  "category": "life",
+  "names": {
+    "ko": "공부와 글",
+    "en": "Study"
+  },
+  "examples": {
+    "ko": [
+      "공부하고 싶어",
+      "책을 읽자",
+      "글을 배우자",
+      "지식을 쌓고 싶다",
+      "과거 시험",
+      "학문",
+      "시를 짓자",
+      "경전 공부",
+      "똑똑해지고 싶어"
+    ],
+    "en": [
+      "study",
+      "read books",
+      "learn letters",
+      "sit the exam",
+      "become wiser",
+      "write poetry"
+    ]
+  },
+  "links": {
+    "venues": [
+      "school"
+    ],
+    "skills": [
+      "core:skill/letters",
+      "core:skill/medicine"
+    ]
+  }
+}

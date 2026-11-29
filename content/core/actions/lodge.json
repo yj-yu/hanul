@@ -1,0 +1,15 @@
+{
+  "id": "core:action/lodge",
+  "category": "life",
+  "names": {
+    "ko": "여관에 묵기",
+    "en": "Take a room"
+  },
+  "text": {
+    "ko": "여관에 하룻밤 방을 잡는다.",
+    "en": "Rent a room at the inn for the night."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "lodge"
+}

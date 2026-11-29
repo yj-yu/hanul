@@ -1,0 +1,15 @@
+{
+  "id": "core:action/travel",
+  "category": "travel",
+  "names": {
+    "ko": "다른 고을로 길 떠나기",
+    "en": "Set out for another town"
+  },
+  "text": {
+    "ko": "지도에서 갈 고을을 누른다.",
+    "en": "Click the town to go to on the map."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "travel"
+}

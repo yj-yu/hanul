@@ -1,0 +1,36 @@
+{
+  "id": "core:intent/court",
+  "category": "rule",
+  "names": {
+    "ko": "궁정과 가문",
+    "en": "Court and house"
+  },
+  "examples": {
+    "ko": [
+      "궁정을 보자",
+      "신하를 임명하자",
+      "가문을 키우자",
+      "후계자를 정하자",
+      "음모를 꾸미자",
+      "비밀을 캐자",
+      "외교",
+      "동맹을 맺자",
+      "혼사를 맺어 주자",
+      "벼슬을 내리자"
+    ],
+    "en": [
+      "open the court",
+      "appoint officers",
+      "name an heir",
+      "plot a scheme",
+      "diplomacy",
+      "make an alliance"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/court",
+      "core:action/people"
+    ]
+  }
+}

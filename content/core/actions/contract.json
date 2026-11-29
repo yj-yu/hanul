@@ -1,0 +1,15 @@
+{
+  "id": "core:action/contract",
+  "category": "work",
+  "names": {
+    "ko": "의뢰 받기",
+    "en": "Take a contract"
+  },
+  "text": {
+    "ko": "세력에 무리를 빌려주고 삯을 받는다.",
+    "en": "Hire your band out to a power for pay."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.contract"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/next_army",
+  "category": "war",
+  "names": {
+    "ko": "다음 부대 고르기",
+    "en": "Next army"
+  },
+  "text": {
+    "ko": "거느린 다음 부대를 고른다.",
+    "en": "Select your next army."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.next_army"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/fields",
+  "category": "travel",
+  "names": {
+    "ko": "들판 걷기",
+    "en": "Walk the fields"
+  },
+  "text": {
+    "ko": "고을 밖 들판을 걸으며 살핀다.",
+    "en": "Walk the fields outside town."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.fields"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/oath",
+  "category": "war",
+  "names": {
+    "ko": "서약하기",
+    "en": "Swear an oath"
+  },
+  "text": {
+    "ko": "평생 지킬 맹세를 세운다.",
+    "en": "Swear an oath to keep for life."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.oath"
+}

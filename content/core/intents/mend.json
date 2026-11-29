@@ -1,0 +1,40 @@
+{
+  "id": "core:intent/mend",
+  "category": "talk",
+  "names": {
+    "ko": "화해하기",
+    "en": "Make peace"
+  },
+  "reason": {
+    "ko": "사이가 틀어진 사람이 있다",
+    "en": "Someone here bears you a grudge"
+  },
+  "examples": {
+    "ko": [
+      "화해하고 싶어",
+      "사과하고 싶다",
+      "사이를 풀고 싶어",
+      "원한을 풀자",
+      "오해를 풀고 싶다",
+      "용서를 빌자"
+    ],
+    "en": [
+      "make peace",
+      "apologise",
+      "patch things up",
+      "end the feud"
+    ]
+  },
+  "links": {
+    "interactions": [
+      "core:interaction/reconcile"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "relation",
+      "below": -20,
+      "weight": 40
+    }
+  ]
+}

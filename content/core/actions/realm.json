@@ -1,0 +1,15 @@
+{
+  "id": "core:action/realm",
+  "category": "rule",
+  "names": {
+    "ko": "나라 살피기",
+    "en": "Govern the realm"
+  },
+  "text": {
+    "ko": "세금, 건물, 칙령, 학문과 나랏일을 본다.",
+    "en": "Taxes, works, edicts, learning and affairs of state."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.realm"
+}

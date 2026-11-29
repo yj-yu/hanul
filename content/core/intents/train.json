@@ -1,0 +1,47 @@
+{
+  "id": "core:intent/train",
+  "category": "life",
+  "names": {
+    "ko": "무예 수련",
+    "en": "Train at arms"
+  },
+  "reason": {
+    "ko": "칼솜씨가 아직 무디다",
+    "en": "Your arms are still green"
+  },
+  "examples": {
+    "ko": [
+      "수련하고 싶어",
+      "강해지고 싶다",
+      "무예를 익히자",
+      "칼 쓰는 법",
+      "싸움 실력을 키우고 싶어",
+      "몸을 단련하자",
+      "훈련",
+      "검술",
+      "활쏘기 연습",
+      "말 타기 연습",
+      "병법을 익히자",
+      "힘을 기르자"
+    ],
+    "en": [
+      "train",
+      "get stronger",
+      "practise swordplay",
+      "martial training",
+      "learn tactics",
+      "ride horses"
+    ]
+  },
+  "links": {
+    "venues": [
+      "yard"
+    ],
+    "skills": [
+      "core:skill/arms"
+    ],
+    "effects": [
+      "ability+"
+    ]
+  }
+}

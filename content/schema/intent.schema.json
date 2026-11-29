@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/intent.schema.json",
+  "title": "Intent",
+  "description": "Something a player may want (\"돈을 벌고 싶다\"): ways of saying it for the typed action search, the actions that serve it, and the hero's needs that make the action menu recommend it.",
+  "type": "object",
+  "required": [
+    "id",
+    "category",
+    "names",
+    "examples",
+    "links"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:intent/[a-z][a-z0-9_-]*$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "talk",
+        "work",
+        "war",
+        "rule",
+        "travel",
+        "life"
+      ],
+      "description": "The big group of the action menu it belongs to."
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "reason": {
+      "$ref": "#/$defs/localized",
+      "description": "Shown beside a recommendation this intent caused."
+    },
+    "examples": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 3
+        },
+        "en": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Actions that serve it: by effect ('silver+', 'stress-'), venue, skill id, interaction special, content id, built-in action id or kind ('gamble', 'venture').",
+      "properties": {
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "venues": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "specials": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "activities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "interactions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "stat",
+          "weight"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stat": {
+            "type": "string",
+            "enum": [
+              "silver",
+              "stress",
+              "fame",
+              "heat",
+              "hunger",
+              "fatigue",
+              "companions",
+              "friends",
+              "unmarried",
+              "masterless",
+              "relation"
+            ]
+          },
+          "below": {
+            "type": "integer"
+          },
+          "above": {
+            "type": "integer"
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

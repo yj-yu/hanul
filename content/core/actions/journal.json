@@ -1,0 +1,15 @@
+{
+  "id": "core:action/journal",
+  "category": "travel",
+  "names": {
+    "ko": "여행 일지 보기",
+    "en": "Open the journal"
+  },
+  "text": {
+    "ko": "가 본 곳, 이룬 일, 지도를 본다.",
+    "en": "Places seen, feats done and charts held."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.journal"
+}
