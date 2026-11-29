@@ -1,3 +1,4 @@
+using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
 namespace Hanul.Sim.Campaign;
@@ -123,8 +124,10 @@ public sealed class CityGuild
 /// </summary>
 public sealed class City
 {
-    public City(int region, int classes, int commodities, int offices, int policies, int taxes, int guilds, ulong seed)
+    public City(int region, int classes, int commodities, int offices, int policies, int taxes, int guilds, int specialties, ulong seed)
     {
+        Premium = new int[commodities];
+        Famed = new bool[specialties];
         Region = region;
         People = new int[classes];
         Approval = new int[classes];
@@ -155,6 +158,18 @@ public sealed class City
     }
 
     public int Region { get; }
+
+    /// <summary>This year's harvest in percent of a fair one: what the grain fields bring in.</summary>
+    public int Harvest { get; set; } = 100;
+
+    /// <summary>The year the harvest was drawn for; a new year draws a new one.</summary>
+    public int HarvestYear { get; set; } = -1;
+
+    /// <summary>Per specialty, whether the town is famed for it now.</summary>
+    public bool[] Famed { get; }
+
+    /// <summary>Per commodity, the percent over price the town's own make fetches abroad (its fame).</summary>
+    public int[] Premium { get; }
 
     public int[] People { get; }
 
@@ -351,4 +366,69 @@ public static class CityObstacle
     public const string MaxLevel = "max_level";
     public const string Queue = "queue";
     public const string Person = "person";
+}
+
+/// <summary>
+/// A merchant house (상단): a family firm based in a town that runs carts on the town's roads for profit, grows its
+/// capital and its train, and in a lean year may buy up grain and hold it back until the price is high.
+/// </summary>
+public sealed class MerchantHouse
+{
+    public MerchantHouse(int id, int home, string family, ContentId culture, int commodities, int foundedDay)
+    {
+        Id = id;
+        Home = home;
+        Family = family;
+        Culture = culture;
+        Hoard = new long[commodities];
+        FoundedDay = foundedDay;
+    }
+
+    public int Id { get; }
+
+    /// <summary>The region whose town the house is based in.</summary>
+    public int Home { get; }
+
+    /// <summary>The family name the house trades under.</summary>
+    public string Family { get; }
+
+    public ContentId Culture { get; }
+
+    public int FoundedDay { get; }
+
+    /// <summary>Money in 푼.</summary>
+    public long Capital { get; set; }
+
+    /// <summary>Carts (or boats) in its train; each carries goods on the roads from home.</summary>
+    public int Carts { get; set; }
+
+    /// <summary>Profit in 푼 over the last day it traded.</summary>
+    public long LastProfit { get; set; }
+
+    /// <summary>Profit in 푼 over its life; how famous the house is.</summary>
+    public long Earned { get; set; }
+
+    /// <summary>Grain it holds back, per commodity in thousandths of a unit.</summary>
+    public long[] Hoard { get; }
+
+    /// <summary>What it paid for the grain it holds, in 푼.</summary>
+    public long HoardCost { get; set; }
+
+    /// <summary>The last day the governor levied the house; once a season.</summary>
+    public int LastLevyDay { get; set; } = int.MinValue / 2;
+
+    /// <summary>Thousandths of a unit held back in all.</summary>
+    public long Hoarded
+    {
+        get
+        {
+            long sum = 0;
+            for (int c = 0; c < Hoard.Length; c++)
+            {
+                sum += Hoard[c];
+            }
+
+            return sum;
+        }
+    }
 }

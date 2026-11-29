@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul town specialty",
+  "description": "A famous make (명품): a town whose workshop reaches the levels, on the right land, makes more of the commodity and sells it dear abroad.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "commodity",
+    "workshop",
+    "levels"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:specialty/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "commodity": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+    },
+    "workshop": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:workshop/[a-z][a-z0-9_-]*$"
+    },
+    "levels": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "terrain": {
+      "$ref": "#/$defs/terrain"
+    },
+    "goods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:good/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "output": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "premium": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "output",
+            "approval",
+            "growth",
+            "housing",
+            "trade",
+            "storage",
+            "spoil",
+            "tax",
+            "upkeep",
+            "order",
+            "promotion",
+            "corruption",
+            "build",
+            "speculation"
+          ]
+        },
+        "value": {
+          "type": "integer"
+        },
+        "class": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+        },
+        "kind": {
+          "enum": [
+            "staple",
+            "food",
+            "drink",
+            "cloth",
+            "raw",
+            "material",
+            "tool",
+            "luxury",
+            "learning",
+            "faith",
+            "remedy",
+            "arms"
+          ]
+        }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "commodity",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "commodity": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "terrain": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "modifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    }
+  }
+}

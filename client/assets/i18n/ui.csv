@@ -37,6 +37,7 @@ ko,en
  · 갑옷, · armour
  · 개발 {0} 이상, · development {0}+
  · 고을 개발에 따라 더, · more with the town's development
+ · 곡식 {0}을 은 {1}에 사 쌓아 두었다, · holds {0} grain bought for {1} silver
  · 공적 , · merit 
  · 교리 {0} 필요, · needs doctrine {0}
  · 구역 {0}/{1}, · districts {0}/{1}
@@ -67,6 +68,7 @@ ko,en
  · 봉토 , · fief 
  · 봉토 {0}, · Fief {0}
  · 사면금 , · pardon fee 
+ · 상단 {0}/{1}, · houses {0}/{1}
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
@@ -172,6 +174,7 @@ E로 맡을 수 있다.,Press E to take it.
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
 Godot Engine · MIT 라이선스,Godot Engine · MIT licence
 Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
+K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다,K seize hoarded grain · L levy the house (once a season) · houses rise by themselves where merchants are many and trade is good
 "Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 N 나라를 다스린다 · 천하를 하나로,N rule your realm · unite all under heaven
@@ -592,6 +595,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}: {1} 쪽을 택했다,{0}: chose {1}
 {0}: {1}단 ({2}),{0}: level {1} ({2})
 {0}: {1}을(를) 꾸미기 시작한다,{0}: starts plotting {1}
+{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3},{0}: founded on day {1} · {2} carts haul on the town's roads and share the profit{3}
 "{0}: 고을 {1} · 번영 {2} · 평균 질서 {3} · 교리 {4} · 칙령 {5} · {6} · 하루 수입 {7}, 유지 {8}, 녹봉 {9}","{0}: towns {1} · prosperity {2} · average order {3} · doctrines {4} · edicts {5} · {6} · daily income {7}, upkeep {8}, wages {9}"
 {0}: 새 키를 누르세요…,{0}: press a new key…
 {0}: 위업 {1}이 든다 (지금 {2}),{0}: costs {1} renown (have {2})
@@ -629,6 +633,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}시간,{0} h
 {0}시간 더 걸림,{0} h longer
 {0}시간 동안 고을 구석구석을 뒤진다…,Combing the region for {0} hours…
+{0}씨 상단,House of {0}
 {0}에 '{1}' 표시를 남겼다,Marked {0}: '{1}'
 {0}에 {1}의 몸값 은 {2}을 요구했다 · 사흘 안에 답이 온다,Asked {0} for {2} silver to ransom {1} · an answer comes within three days
 {0}에 {1}이(가) 있다는 소문을 들었다,Heard of {1} in {0}
@@ -638,6 +643,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 버려져 있다 · 땅을 쥔 군주가 거둔다,Lies abandoned in {0} · whoever holds the land claims it
 {0}에 사로잡혔다,was captured by {0}
 {0}에 은 100을 선물로 보냈다 · 호감 +10,Sent {0} a gift of 100 silver · regard +10
+{0}에 은 {1}을 부과한다,Levy {1} silver on {0}
 {0}에 입조한다,Swear to {0}
 {0}에 장원을 세운다 (은 {1}),Founding a manor in {0} ({1} silver)
 {0}에 저장했다,Saved to {0}
@@ -661,6 +667,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 사람을 보냈다,Sent an envoy to {0}
 {0}에는 맹세를 받을 군주가 없다,{0} has no ruler to swear to
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
+{0}에는 쌓아 둔 곡식이 없다,{0} holds no grain
 {0}에는 이미 봉토의 주인({1})이 있다,{0} already has a fief holder ({1})
 {0}에서 {1} {2} 맞섰다,"At {0}, {1} faces {2}"
 {0}에서 {1} 나란히 싸워 이겼다,fought side by side with {1} at {0} and won
@@ -687,6 +694,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 이겼다,won at {0}
 {0}에서 졌다,lost at {0}
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
+{0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시),{0} was already levied this season (again in {1} days)
 {0}와(과) 놀려면 판돈 은 {1}이(가) 필요하다,Playing {0} takes a stake of {1} silver
 {0}월,Month {0}
 {0}으로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
@@ -706,6 +714,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 {1}에 합류하러 간다,Ride to join {1} at {0}
 {0}의 가장 깊은 곳에 닿았다 (은 {1}),Reached the heart of {0} ({1} silver)
 {0}의 곁을 떠났다,Left {0}
+{0}의 곡식 {1}을 거두어 장에 푼다,Seize {1} grain from {0} and put it on the market
 {0}의 군영 · 머무는 군대 {1} · 모병할 장정 {2}명\n{3},Barracks of {0} · armies here {1} · {2} men to levy\n{3}
 {0}의 군영으로 길을 나선다,Setting out for the camp at {0}
 {0}의 군주가 되었다,became ruler of {0}
@@ -742,6 +751,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}일간 {1},{1} for {0} days
 {0}일마다 명망 +1,fame +1 every {0} days
 {0}일마다 스트레스 -1,stress -1 every {0} days
+{0}일째,day {0}
 {0}전 {1}승,"{0} battles, {1} won"
 {0}편,Side {0}
 {0}품의 격에 올랐다,rose to rank {0}
@@ -774,6 +784,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
 − 일꾼,− Worker
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
+★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.,★ This town's famous make: it sells {0}% dearer abroad.
 「{0}」 같은 일을 말하는구나.,Something like “{0}”.
 「{0}」 쪽이구나. 이런 일이 있다.,"So, “{0}”. Here is what you can do."
 「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.,“{0}” is done with someone. Pick a person in town.
@@ -884,6 +895,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고토 회복,old lands
 고향 {0}에 돌아왔다,came home to {0}
 곡식,Grain
+곡식 거래,Grain trade
+곡식을 쌓아 두는 중,Hoarding grain
 곳,Where
 곳간,Stores
 곳간 {0}/{1}/{2},store {0}/{1}/{2}
@@ -933,7 +946,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 교리 {0},doctrines {0}
 교리: ,Doctrines: 
 교역,Trade
-교역 은 {0} · 상단 수레 {1} · 질서 {2}{3} · 민심 {4},Trade {0} silver · merchant carts {1} · order {2}{3} · mood {4}
+교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4},Trade {0} silver · road loads {1} · order {2}{3} · mood {4}
 교유 · 사람을 찾아간다,Socialize · call on someone
 교전,In battle
 구릉,Hills
@@ -1171,10 +1184,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 대장간,Smithy
 대청,Hall
 대청은 헐 수 없다,The hall cannot be pulled down
+대풍,Bumper
 대할 일,Dealing
 대화,Talk
 대화·관계,People
 대회 우승자,Champion
+대흉,Famine
 더 깊이 (1),Deeper (1)
 더 서두를 수 없다,It cannot be rushed any further
 더 올릴 수 없다,Cannot go higher
@@ -1274,6 +1289,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 매력,Charm
 매복,Ambush
 매인 일이 없다,Nothing due
+매점,Speculation
 맨손,bare hands
 맹세,Oath
 맹약,Sworn
@@ -1305,7 +1321,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명성 {0}+,fame {0}+
 명소,Landmarks
 명품,Fine
+명품: {0},Famous makes: {0}
 모두,Everyone
+모은 벌이,Earned
 모을 사람이 모자란다,Not enough people to gather
 목숨을 건다,Deadly
 목책,palisade
@@ -1356,6 +1374,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 민심: {0},Mood: {0}
 밀림,Jungle
 밀통,affair
+밑천,Capital
 바다,Sea
 바닷가,Coast
 바람,Wanted
@@ -1470,6 +1489,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빈 방이었다,found an empty room
 빈 자리,Vacant
 빈 칸이다,That slot is empty
+빚에 몰림,In debt
 빠르게,Fast
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
 빠른 저장,Quick save
@@ -1523,6 +1543,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 살인,murder
 삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다.,"Heavenspire, which bound it for three hundred years, broke into seven shards on the night of the black moon."
 상급 관원,Senior official
+상단,Houses
 상대,Opponent
 상대 명성 {0},their fame {0}
 상대 시름 {0},their stress {0}
@@ -1621,6 +1642,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기,Skills grow with work · a higher tier raises the odds of the same work and opens new work · Tab next page · T/Esc close
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
+수레,Carts
 수련장,Yard
 수배 방,Wanted Notices
 수염,Beard
@@ -1683,6 +1705,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 싸움에서 짐,Beaten in battle
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
 싸움이 끝남,the fighting ended
+쌓은 곡식,Hoard
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
 쓰러지거나 사로잡힘,fell or was taken
@@ -1752,6 +1775,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어린,Wedge
 "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
 어림,too young
+어제 벌이,Last profit
 언어,언어
 얻는 것,Gains
 얼굴형,Face shape
@@ -1806,6 +1830,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옥살이 {0}일,{0} days in jail
 옥에 갇혀 있다,in jail
 온 나라 질서,realm-wide order
+올해 거둠 {0} ({1}%) · 매점 {2}%,This year's harvest {0} ({1}%) · speculation {2}%
 옷감,Cloth
 옹립파,Claimant faction
 와해!,Broken!
@@ -2327,6 +2352,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 편한 궁정도 두고 길로 나설 수 있다,May leave even a comfortable court for the road
 펼 수 있다,Available
 펼 수 있음,can enact
+평년,Fair
 평민,Commoners
 평소 값,Base
 평야,Plains
@@ -2349,6 +2375,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 표시,Marks
 표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab,On the target (picked on the Court page): M murder · U seduce · H sway · on the land under the mouse: F fabricate claim · K spy network · Z make target spymaster · 1-4 answer events · Y/N factions · R expose · L/S/J hooks · P claim war · Shift+1-5 legacies · Tab
 표적: ,Target: 
+풍년,Good
 풍습: {0},Custom: {0}
 피로,Weariness
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
@@ -2434,5 +2461,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴식사기{0},rest morale{0}
 휴양 · 쉬며 몸을 돌본다,Rest · look after yourself
 휴전,Truce
+흉년,Lean
+"흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
 힘{0} 수련{1},B{0} drill{1}

@@ -24,6 +24,9 @@ public sealed partial class CampaignRun
     public void CityRun(int region, int? remit, bool? steward) =>
         _simulation.Submit(new CityRunCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Remit = remit, Steward = steward });
 
+    public void CityHouse(int region, int house, HouseAction action) =>
+        _simulation.Submit(new CityHouseCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, House = house, Action = action });
+
     public void CityFund(int region, int silver) =>
         _simulation.Submit(new CityFundCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Silver = silver });
 

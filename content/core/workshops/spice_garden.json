@@ -1,0 +1,28 @@
+{
+  "id": "core:workshop/spice_garden",
+  "names": {
+    "ko": "향신료밭",
+    "en": "Spice garden"
+  },
+  "description": {
+    "ko": "후추와 계피를 기르는 더운 땅의 밭.",
+    "en": "Pepper and cinnamon grown in hot country."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 50,
+  "cost": 80,
+  "days": 20,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/spice",
+      "amount": 3
+    }
+  ],
+  "tier": 2,
+  "seed": true,
+  "goods": [
+    "core:good/spice"
+  ]
+}

@@ -47,6 +47,7 @@ public sealed partial class CampaignWorld
     private GuildDef[] _guildDefs = Array.Empty<GuildDef>();
     private TaxDef[] _taxDefs = Array.Empty<TaxDef>();
     private CityTierDef[] _tierDefs = Array.Empty<CityTierDef>();
+    private SpecialtyDef[] _specialtyDefs = Array.Empty<SpecialtyDef>();
     private CityRules? _cityRules;
     private City?[] _cities = Array.Empty<City?>();
     private readonly List<TradeRoute> _routes = new();
@@ -78,6 +79,11 @@ public sealed partial class CampaignWorld
 
     /// <summary>The listed tiers by rank; <see cref="TierPopulation"/> carries them on past the last.</summary>
     public IReadOnlyList<CityTierDef> TierList => _tierDefs;
+
+    public IReadOnlyList<SpecialtyDef> SpecialtyList => _specialtyDefs;
+
+    /// <summary>The merchant houses of the world in id order.</summary>
+    public IReadOnlyList<MerchantHouse> MerchantHouses => _merchantHouses;
 
     public IReadOnlyList<TradeRoute> TradeRoutes => _routes;
 
@@ -218,6 +224,9 @@ public sealed partial class CampaignWorld
         _guildDefs = _content.Guilds.ToArray();
         _taxDefs = _content.Taxes.ToArray();
         _tierDefs = _content.Tiers.ToArray();
+        _specialtyDefs = _content.Specialties.ToArray();
+        _merchantHouses.Clear();
+        _nextMerchantHouseId = 0;
         _cities = new City?[_regions.Length];
         _citySilver = new int[_factions.Length];
         _routes.Clear();
@@ -240,7 +249,7 @@ public sealed partial class CampaignWorld
     }
 
     private City NewCity(int region) =>
-        new(region, _classDefs.Length, _commodityDefs.Length, _officeDefs.Length, _policyDefs.Length, _taxDefs.Length, _guildDefs.Length,
+        new(region, _classDefs.Length, _commodityDefs.Length, _officeDefs.Length, _policyDefs.Length, _taxDefs.Length, _guildDefs.Length, _specialtyDefs.Length,
             Seed ^ CityStream ^ ((ulong)(region + 1) * 0x9E3779B97F4A7C15UL));
 
     /// <summary>
@@ -570,6 +579,7 @@ public sealed partial class CampaignWorld
 
         _cityDirty = true;
         TradeDaily(attended);
+        HousesDaily();
         for (int r = 0; r < _cities.Length; r++)
         {
             if (_cities[r] is City city)
@@ -785,6 +795,7 @@ public sealed partial class CampaignWorld
         }
 
         AddAll(hasher, _citySilver);
+        WriteMerchantHouseState(hasher);
     }
 
     private static void AddAll(StateHasher hasher, int[] values)
@@ -909,6 +920,7 @@ public sealed partial class CampaignWorld
         }
 
         WriteAll(writer, _citySilver);
+        SaveMerchantHouses(writer);
     }
 
     private static void WriteAll(SimWriter writer, int[] values)
@@ -1039,6 +1051,7 @@ public sealed partial class CampaignWorld
         }
 
         ReadAll(reader, _citySilver);
+        LoadMerchantHouses(reader);
         _cityDirty = true;
     }
 

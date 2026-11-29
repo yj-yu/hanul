@@ -1,0 +1,24 @@
+{
+  "id": "core:specialty/rock_salt",
+  "names": {
+    "ko": "암염",
+    "en": "Rock salt"
+  },
+  "description": {
+    "ko": "땅속 깊은 우물에서 끓인 붉은 소금.",
+    "en": "Red salt boiled from deep wells."
+  },
+  "commodity": "core:commodity/salt",
+  "workshop": "core:workshop/brine_well",
+  "levels": 3,
+  "output": 20,
+  "premium": 40,
+  "terrain": [
+    "desert",
+    "steppe",
+    "mountain"
+  ],
+  "goods": [
+    "core:good/salt"
+  ]
+}

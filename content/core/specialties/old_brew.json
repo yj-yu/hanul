@@ -1,0 +1,21 @@
+{
+  "id": "core:specialty/old_brew",
+  "names": {
+    "ko": "명주",
+    "en": "Famous brew"
+  },
+  "description": {
+    "ko": "좋은 물과 쌀로 빚은 이름난 술.",
+    "en": "Wine famous for its water and rice."
+  },
+  "commodity": "core:commodity/wine",
+  "workshop": "core:workshop/brewery",
+  "levels": 4,
+  "output": 15,
+  "premium": 40,
+  "terrain": [
+    "river",
+    "plain",
+    "hills"
+  ]
+}

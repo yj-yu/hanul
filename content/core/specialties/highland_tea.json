@@ -1,0 +1,20 @@
+{
+  "id": "core:specialty/highland_tea",
+  "names": {
+    "ko": "운무차",
+    "en": "Cloudmist tea"
+  },
+  "description": {
+    "ko": "안개 낀 산비탈에서 딴 차. 먼 고을 사람들이 이름만 듣고 찾는다.",
+    "en": "Tea from misty slopes; far towns ask for it by name."
+  },
+  "commodity": "core:commodity/tea",
+  "workshop": "core:workshop/tea_garden",
+  "levels": 3,
+  "output": 25,
+  "premium": 60,
+  "terrain": [
+    "hills",
+    "mountain"
+  ]
+}

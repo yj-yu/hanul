@@ -21,6 +21,10 @@
       "stat": "spoil",
       "value": -15,
       "kind": "staple"
+    },
+    {
+      "stat": "speculation",
+      "value": -50
     }
   ],
   "approval": [

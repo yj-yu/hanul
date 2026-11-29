@@ -102,3 +102,23 @@ public sealed record CityGuildCommand : SimCommand
 
     public required GuildAction Action { get; init; }
 }
+
+/// <summary>What a governor does to a merchant house of their town.</summary>
+public enum HouseAction : byte
+{
+    /// <summary>Take the grain it holds back and put it on the market (merchants sour).</summary>
+    Seize,
+
+    /// <summary>Take a fifth of its capital into the town coffer, once a season (merchants sour).</summary>
+    Levy,
+}
+
+/// <summary>The governor's hand on a merchant house based in their town.</summary>
+public sealed record CityHouseCommand : SimCommand
+{
+    public required int Region { get; init; }
+
+    public required int House { get; init; }
+
+    public required HouseAction Action { get; init; }
+}

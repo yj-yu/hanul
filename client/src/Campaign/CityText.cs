@@ -22,6 +22,7 @@ public static class CityText
         CityStat.Order => Loc.T("질서"),
         CityStat.Promotion => Loc.T("신분 상승"),
         CityStat.Corruption => Loc.T("부패"),
+        CityStat.Speculation => Loc.T("매점"),
         _ => Loc.T("공사"),
     };
 
@@ -52,6 +53,16 @@ public static class CityText
     };
 
     /// <summary>The group a town policy belongs to; one policy of a group at a time.</summary>
+    /// <summary>How the year's harvest reads: 대풍 to 대흉.</summary>
+    public static string HarvestName(int harvest) => harvest switch
+    {
+        >= 118 => Loc.T("대풍"),
+        >= 100 => Loc.T("풍년"),
+        >= 90 => Loc.T("평년"),
+        >= 70 => Loc.T("흉년"),
+        _ => Loc.T("대흉"),
+    };
+
     public static string GroupName(string group) => group switch
     {
         "port" => Loc.T("포구"),
@@ -61,6 +72,7 @@ public static class CityText
         "spending" => Loc.T("씀씀이"),
         "market" => Loc.T("장시"),
         "local" => Loc.T("향촌"),
+        "grain" => Loc.T("곡식 거래"),
         _ => group,
     };
 

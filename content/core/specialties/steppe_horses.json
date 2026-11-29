@@ -1,0 +1,23 @@
+{
+  "id": "core:specialty/steppe_horses",
+  "names": {
+    "ko": "초원 준마",
+    "en": "Steppe chargers"
+  },
+  "description": {
+    "ko": "하루에 천 리를 간다는 초원의 말.",
+    "en": "Steppe horses said to run a thousand li a day."
+  },
+  "commodity": "core:commodity/horses",
+  "workshop": "core:workshop/stud",
+  "levels": 2,
+  "output": 30,
+  "premium": 70,
+  "terrain": [
+    "steppe",
+    "plain"
+  ],
+  "goods": [
+    "core:good/horses"
+  ]
+}
