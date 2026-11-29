@@ -5,7 +5,7 @@ namespace Hanul.SpriteGen;
 /// <summary>Maps role characters to colours for one culture or people: its palette and skin, plus fixed metal and wood tones.</summary>
 public sealed class SpritePalette
 {
-    private const string Roles = ".ksSbBdcChHmMwWleoOLR";
+    private const string Roles = ".ksSbBdcChHmMwWleoOLREp";
     private readonly Dictionary<char, Rgba> _colors = new();
 
     private SpritePalette()
@@ -58,6 +58,8 @@ public sealed class SpritePalette
         p._colors['W'] = wood.Shade(-0.3);
         p._colors['l'] = light;
         p._colors['e'] = dark.Shade(-0.7);
+        p._colors['E'] = new Rgba(248, 248, 252, 255);
+        p._colors['p'] = new Rgba((byte)(skin.R * 0.6 + 236 * 0.4), (byte)(skin.G * 0.6 + 110 * 0.4), (byte)(skin.B * 0.6 + 130 * 0.4), 255);
         p._colors['o'] = coat.Body;
         p._colors['O'] = coat.Body.Shade(-0.3);
         p._colors['L'] = baseColor.Shade(-0.3);

@@ -1,4 +1,6 @@
 # long_spear: sprite part, see content/core/sprites/README.md for the legend
+.......................
+.......................
 ......................k
 .....................km
 ....................kmk

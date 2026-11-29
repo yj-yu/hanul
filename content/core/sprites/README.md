@@ -22,7 +22,13 @@ when the unit is mounted instead of rising with the rider, for standards planted
 | `m`  | metal                  | `M`  | metal shade                 |
 | `w`  | wood                   | `W`  | wood shade                  |
 | `e`  | eye                    | `o`/`O` | mount coat / shade       |
+| `E`  | eye highlight (white)  | `p`  | cheek blush (skin + pink)   |
 | `L`  | back leg (base shade)  | `R`  | front leg (base)            |
+
+Proportions are cute: on the usual `@offset 4,4` grid the head fills rows 2-10 and is ten columns wide
+(3-12) with a two-pixel eye at rows 5-6, the torso rows 11-16 with the hands on row 14, and the legs rows
+17-19. A helmet's brim sits on row 4, just above the eyes; a hood's sides run down to row 8. A weapon is
+drawn on the full canvas with its grip at the hand on canvas row 18.
 
 Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, attack 0-1, dead.
 Add a new look by adding a part file and naming it in a unit's `sprite` block; no code changes needed.
