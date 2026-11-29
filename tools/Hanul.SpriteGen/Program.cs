@@ -6,6 +6,8 @@ using Hanul.SpriteGen;
 // hanul-spritegen --content <dir> --out <dir>
 string? contentRoot = null;
 string? outDir = null;
+string? facePreview = null;
+string facesJson = "client/assets/faces/faces.json";
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -16,10 +18,22 @@ for (int i = 0; i < args.Length; i++)
         case "--out":
             outDir = args[++i];
             break;
+        case "--face-preview":
+            facePreview = args[++i];
+            break;
+        case "--faces":
+            facesJson = args[++i];
+            break;
         default:
             Console.Error.WriteLine($"Unknown argument '{args[i]}'. Usage: hanul-spritegen --content <dir> --out <dir>");
             return 2;
     }
+}
+
+if (contentRoot is not null && facePreview is not null)
+{
+    FacePreview.Write(ContentDatabase.LoadDirectory(contentRoot), facesJson, facePreview, 7);
+    return 0;
 }
 
 if (contentRoot is null || outDir is null)

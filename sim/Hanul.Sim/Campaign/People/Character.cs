@@ -291,6 +291,9 @@ public sealed class Character
     /// <summary>The blood traits the person carries, one or two copies each, in ascending trait index order.</summary>
     public List<Gene> Genes { get; } = new();
 
+    /// <summary>용모: the face genome, two alleles of every look gene; the client draws the portrait from what shows.</summary>
+    public Looks Looks { get; } = new();
+
     /// <summary>Copies (0, 1 or 2) of the blood trait at the index.</summary>
     public int CopiesOf(int trait)
     {
