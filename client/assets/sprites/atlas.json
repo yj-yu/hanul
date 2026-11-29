@@ -131,5 +131,72 @@
     "core:unit/yeoubi_markets_infantry": "units/yeoubi_markets_infantry.png",
     "core:unit/yeoubi_markets_spear": "units/yeoubi_markets_spear.png",
     "core:unit/yeoubi_shadows": "units/yeoubi_shadows.png"
+  },
+  "folk": {
+    "looks": [
+      {
+        "id": "farmer",
+        "sex": "male"
+      },
+      {
+        "id": "farmwife",
+        "sex": "female"
+      },
+      {
+        "id": "merchant",
+        "sex": "male"
+      },
+      {
+        "id": "scholar",
+        "sex": "male"
+      },
+      {
+        "id": "monk",
+        "sex": "any"
+      },
+      {
+        "id": "elder",
+        "sex": "male"
+      },
+      {
+        "id": "lady",
+        "sex": "female"
+      },
+      {
+        "id": "porter",
+        "sex": "male"
+      },
+      {
+        "id": "youth",
+        "sex": "male"
+      },
+      {
+        "id": "maid",
+        "sex": "female"
+      }
+    ],
+    "sheets": {
+      "core:culture/amanagi": "units/folk_amanagi.png",
+      "core:culture/barga_clans": "units/folk_barga_clans.png",
+      "core:culture/black_sails": "units/folk_black_sails.png",
+      "core:culture/byeotnuri": "units/folk_byeotnuri.png",
+      "core:culture/cheonwon": "units/folk_cheonwon.png",
+      "core:culture/dolme_deephold": "units/folk_dolme_deephold.png",
+      "core:culture/dueok_fireisles": "units/folk_dueok_fireisles.png",
+      "core:culture/eldmark": "units/folk_eldmark.png",
+      "core:culture/garam_thrones": "units/folk_garam_thrones.png",
+      "core:culture/haein_tidecourt": "units/folk_haein_tidecourt.png",
+      "core:culture/hanmoe": "units/folk_hanmoe.png",
+      "core:culture/hornwind": "units/folk_hornwind.png",
+      "core:culture/jargai": "units/folk_jargai.png",
+      "core:culture/karamsar": "units/folk_karamsar.png",
+      "core:culture/mahadipa": "units/folk_mahadipa.png",
+      "core:culture/misttower": "units/folk_misttower.png",
+      "core:culture/moraeiri_pack": "units/folk_moraeiri_pack.png",
+      "core:culture/seorihol": "units/folk_seorihol.png",
+      "core:culture/solbaram_greatwood": "units/folk_solbaram_greatwood.png",
+      "core:culture/untamed": "units/folk_untamed.png",
+      "core:culture/yeoubi_markets": "units/folk_yeoubi_markets.png"
+    }
   }
 }

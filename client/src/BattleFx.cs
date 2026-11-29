@@ -59,6 +59,17 @@ public sealed class BattleFx
         public Color C;
     }
 
+    /// <summary>A one-shot animation from the effects sheet: a hit spark, a dust cloud, a puff of smoke.</summary>
+    private struct Effect
+    {
+        public string Name;
+        public Vector2 P;
+        public float Age;
+        public bool Flip;
+    }
+
+    private const int MaxEffects = 160;
+    private readonly List<Effect> _effects = new(MaxEffects);
     private readonly List<Particle> _particles = new(MaxParticles);
     private readonly List<Callout> _callouts = new();
     private readonly List<Slash> _slashes = new();
@@ -131,6 +142,9 @@ public sealed class BattleFx
 
     public float GeneralFlash(int general) => _gFlash[general] / FlashSeconds;
 
+    /// <summary>The painted effects sheet; without it only the plain particles are drawn.</summary>
+    public FxArt? Art { get; set; }
+
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
     public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
 
@@ -164,6 +178,20 @@ public sealed class BattleFx
             }
 
             _particles[i] = p;
+        }
+
+        for (int i = _effects.Count - 1; i >= 0; i--)
+        {
+            Effect e = _effects[i];
+            e.Age += dt;
+            if (Art is null || e.Age >= Art.Duration(e.Name))
+            {
+                _effects[i] = _effects[^1];
+                _effects.RemoveAt(_effects.Count - 1);
+                continue;
+            }
+
+            _effects[i] = e;
         }
 
         for (int i = _callouts.Count - 1; i >= 0; i--)
@@ -228,6 +256,23 @@ public sealed class BattleFx
             float fade = Math.Min(1f, p.Life / (p.MaxLife * 0.5f));
             float size = MathF.Round(p.Size);
             canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
+        }
+
+        if (Art is not null)
+        {
+            for (int i = 0; i < _effects.Count; i++)
+            {
+                Effect e = _effects[i];
+                int frame = Art.FrameAt(e.Name, e.Age, loop: false);
+                if (e.Name == "spark")
+                {
+                    Art.DrawTurned(canvas, e.Name, frame, e.P, e.Flip ? MathF.PI / 2f : 0f, Colors.White);
+                }
+                else
+                {
+                    Art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.9f));
+                }
+            }
         }
 
         for (int i = 0; i < _slashes.Count; i++)
@@ -333,11 +378,16 @@ public sealed class BattleFx
                 fallen++;
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
                 Burst(_currPos[i], 3, blood: false);
+                Play("dust", _currPos[i] + new Vector2(0, 2));
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
                 _flash[i] = FlashSeconds;
                 Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
+                if (((uint)(world.Tick + s.Id) % 3) == 0)
+                {
+                    Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                }
             }
             else if (s.IsAlive && s.MovingTicks > 0)
             {
@@ -432,6 +482,8 @@ public sealed class BattleFx
                 _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = Loc.T("기습!"), Life = CalloutSeconds * 1.5f, C = AmbushColor });
                 Kick(3.5f);
                 Burst(anchor + new Vector2(0, 26), 14, blood: false);
+                Play("dust", anchor + new Vector2(-8, 30));
+                Play("dust", anchor + new Vector2(8, 28));
                 _sqAmbushes[i] = squad.Ambushes;
             }
 
@@ -485,6 +537,7 @@ public sealed class BattleFx
         });
         Kick(fromBehind ? 2.5f : 1.2f);
         Burst(anchor + new Vector2(0, 26), fromBehind ? 10 : 6, blood: false);
+        Play("dust", anchor + new Vector2(0, 30));
         _sqShoutTick[i] = world.Tick;
         _sqRear[i] = squad.RearHits;
         _sqFlank[i] = squad.FlankHits;
@@ -556,6 +609,7 @@ public sealed class BattleFx
         if (world.GateHp < _gateHp && world.GateHp > 0 && (world.Tick % 4) == 0)
         {
             Burst(gate + new Vector2(Jitter() * 12f, -8 + Jitter() * 20f), 2, blood: false);
+            Play("spark", gate + new Vector2(-12 + Jitter() * 4f, Jitter() * 20f));
             Kick(0.4f);
         }
 
@@ -564,9 +618,25 @@ public sealed class BattleFx
             _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = Loc.T("성문 함락!"), Life = CalloutSeconds * 2.5f, C = RearColor });
             Kick(6f);
             Burst(gate, 30, blood: false);
+            for (int k = 0; k < 6; k++)
+            {
+                Play("smoke", gate + new Vector2(Jitter() * 14f, 10 + Jitter() * 26f));
+                Play("dust", gate + new Vector2(Jitter() * 18f, 14 + Jitter() * 26f));
+            }
         }
 
         _gateHp = world.GateHp;
+    }
+
+    /// <summary>Starts a one-shot effect from the sheet, if there is room and the sheet has it.</summary>
+    private void Play(string name, Vector2 at)
+    {
+        if (Art is null || _effects.Count >= MaxEffects || Art.FrameCount(name) == 0)
+        {
+            return;
+        }
+
+        _effects.Add(new Effect { Name = name, P = at.Round(), Flip = _random.Next(2) == 0 });
     }
 
     private void Burst(Vector2 at, int count, bool blood)

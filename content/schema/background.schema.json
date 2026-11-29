@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/background.schema.json",
+  "title": "Background",
+  "description": "Where a person of the road comes from. A drifter gets the background that fits the ability they are best at; it decides which ability grows with their victories as a companion and shifts their fee, wage and starting goodwill.",
+  "type": "object",
+  "required": ["id", "names", "growth"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:background/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "growth": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
+    "feePercent": { "type": "integer", "minimum": -50, "maximum": 100 },
+    "wage": { "type": "integer", "minimum": -2, "maximum": 5 },
+    "loyalty": { "type": "integer", "minimum": -30, "maximum": 30 }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

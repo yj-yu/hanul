@@ -68,11 +68,45 @@ foreach (Folk people in content.Peoples)
     }
 }
 
+// Townsfolk: one sheet per culture with a row per look from sprites/folk.json, in the culture's colours and
+// with the head its own soldiers wear (fox, jackal, giant ...); hair gives way to their ears.
+FolkLook[] looks = FolkLook.Load(contentRoot);
+var folkSheets = new SortedDictionary<string, string>(StringComparer.Ordinal);
+foreach (Culture culture in content.Cultures)
+{
+    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    // On a non-human head hair gives way to the ears the culture's general wears (fox, jackal), else to nothing.
+    string? ears = culture.GeneralSprite?.Helmet is { } helm && helm.EndsWith("_ears", StringComparison.Ordinal) ? helm : null;
+    var rows = new List<Rgba[,]>();
+    foreach (FolkLook look in looks)
+    {
+        string hat = head is not null && look.Hat.StartsWith("hair_", StringComparison.Ordinal) ? ears ?? "bare" : look.Hat;
+        var kit = new SpriteKit { Body = look.Body, Helmet = hat, Weapon = look.Tool, Head = head };
+        rows.Add(SpriteComposer.Sheet(kit, parts, SpritePalette.For(culture, MountCoat.ForMount(null))));
+    }
+
+    if (rows.Count == 0)
+    {
+        continue;
+    }
+
+    string relative = "units/folk_" + culture.Id.Name + ".png";
+    File.WriteAllBytes(Path.Combine(outDir, relative), PngWriter.Encode(SpriteComposer.Stack(rows)));
+    File.WriteAllText(Path.Combine(outDir, relative) + ".import", "[remap]\n\nimporter=\"keep\"\n");
+    folkSheets[culture.Id.Value] = relative;
+    written++;
+}
+
 var document = new
 {
     frameSize = SpriteComposer.FrameSize,
     frames = SpriteComposer.FrameNames,
     sheets = atlas,
+    folk = new
+    {
+        looks = looks.Select(l => new { id = l.Id, sex = l.Sex }).ToArray(),
+        sheets = folkSheets,
+    },
 };
 var options = new JsonSerializerOptions { WriteIndented = true };
 File.WriteAllText(Path.Combine(outDir, "atlas.json"), JsonSerializer.Serialize(document, options) + "\n");

@@ -1423,7 +1423,7 @@ public partial class CourtPanel : Panel
                 "age" => Loc.T("아직 어리다"),
                 "full" => Loc.F("길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다", CampaignWorld.CompanionSlots(hero)),
                 "place" => Loc.T("같은 땅에 서 있어야 길벗으로 삼을 수 있다"),
-                "silver" => Loc.F("길벗으로 맞을 은이 모자란다 (필요 {0})", CampaignWorld.CompanionFee(hero, person)),
+                "silver" => Loc.F("길벗으로 맞을 은이 모자란다 (필요 {0})", world.HireFee(hero, person)),
                 "wait" => Loc.F("거절당한 뒤 열흘은 기다려야 한다 ({0}일)", CampaignWorld.RefusalDays - (world.Day - person.LastApproach)),
                 _ => Loc.T("지금은 길벗으로 삼을 수 없다"),
             });
@@ -1431,7 +1431,7 @@ public partial class CourtPanel : Panel
         }
 
         _run.HireCompanion(person.Id);
-        Notice(Loc.F("{0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3}", PeopleText.Topic(person.Shown()), world.CompanionChance(hero, person), CampaignWorld.CompanionFee(hero, person), CampaignWorld.CompanionWage));
+        Notice(Loc.F("{0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3}", PeopleText.Topic(person.Shown()), world.CompanionChance(hero, person), world.HireFee(hero, person), world.WageOf(hero, person)));
         GameAudio.PlayInterface("click", 3, -8f);
         return true;
     }
@@ -1667,6 +1667,11 @@ public partial class CourtPanel : Panel
         if (person.Battles > 0)
         {
             text.Append(" · ").Append(Loc.F("{0}전 {1}승", person.Battles, person.Victories));
+        }
+
+        if (world.BackgroundOf(person) is { } background)
+        {
+            text.Append(" · ").Append(Loc.F("출신 {0} (승리로 {1} 성장)", background.Names.Local(), PeopleText.Ability(world.GrowthOf(person))));
         }
 
         if (person.Post == CharacterPost.Companion && person.Follows == _run.HeroId)

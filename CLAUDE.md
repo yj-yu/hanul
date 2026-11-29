@@ -18,6 +18,7 @@ dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/ass
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
+python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows)
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
 python3 tools/explore/content.py --content content                             # regenerate site kinds, landmarks, feats, charts, customs, landscapes, road encounters
 ```
@@ -39,7 +40,8 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Content is data: cultures, units, events, regions are JSON under `content/<pack>/`, validated by `content/schema/`.
 - Ids are `namespace:category/name`, lowercase (`core:unit/hanmoe_archer`). Never hard-code an id in sim code paths that content should drive.
 - Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
-- Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
+- Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Townsfolk looks are listed in
+  `content/<pack>/sprites/folk.json` and composed into one `folk_<culture>.png` per culture. Never hand-edit the PNGs.
 - Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
   words, whether it gets a bar button). Handlers switch on `Hotkeys.Match(key, scope…)`, the bottom bars are built from
   the table, and `HotkeyTableTests` fails when two commands share a key in one active set. Add a row before adding a case.

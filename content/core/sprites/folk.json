@@ -1,0 +1,15 @@
+{
+  "comment": "Townsfolk looks composed by tools/Hanul.SpriteGen for every culture: one sheet per culture, one row per look, the unit frames per row. Hats named hair_* are dropped for cultures whose generals have a non-human head.",
+  "looks": [
+    { "id": "farmer", "sex": "male", "body": "farmer_wrap", "hat": "straw_hat", "tool": "hoe" },
+    { "id": "farmwife", "sex": "female", "body": "long_skirt", "hat": "headscarf", "tool": "basket" },
+    { "id": "merchant", "sex": "male", "body": "apron_coat", "hat": "merchant_cap", "tool": "coin_pouch" },
+    { "id": "scholar", "sex": "male", "body": "scholar_robe", "hat": "tall_brim_hat", "tool": "folding_fan" },
+    { "id": "monk", "sex": "any", "body": "monk_robe", "hat": "bare", "tool": "ringed_staff" },
+    { "id": "elder", "sex": "male", "body": "scholar_robe", "hat": "hair_elder", "tool": "cane" },
+    { "id": "lady", "sex": "female", "body": "long_skirt", "hat": "hair_bun", "tool": "folding_fan" },
+    { "id": "porter", "sex": "male", "body": "farmer_wrap", "hat": "hair_band", "tool": "carry_frame" },
+    { "id": "youth", "sex": "male", "body": "apron_coat", "hat": "hair_topknot", "tool": "basket" },
+    { "id": "maid", "sex": "female", "body": "farmer_wrap", "hat": "hair_short", "tool": "basket" }
+  ]
+}

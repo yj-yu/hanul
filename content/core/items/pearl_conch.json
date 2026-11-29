@@ -1,0 +1,20 @@
+{
+  "id": "core:item/pearl_conch",
+  "names": {
+    "ko": "진주 소라나팔",
+    "en": "Pearl Conch"
+  },
+  "description": {
+    "ko": "섬 무사들이 바다 위에서 신호를 보내는 진주빛 소라나팔.",
+    "en": "A pearl-sheened conch the island warriors blow to signal across the sea."
+  },
+  "slot": "trinket",
+  "tier": 3,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "command": 1,
+    "charm": 1
+  },
+  "value": 300,
+  "set": "core:itemset/tide_warrior_gear"
+}

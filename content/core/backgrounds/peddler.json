@@ -1,0 +1,13 @@
+{
+  "id": "core:background/peddler",
+  "names": {
+    "ko": "보부상",
+    "en": "Peddler"
+  },
+  "description": {
+    "ko": "등짐을 지고 장터를 도는 장사꾼. 셈이 빨라 품삯도 덜 받는다.",
+    "en": "A pedlar who walks the market circuit with a pack; quick with sums, and takes a smaller wage."
+  },
+  "growth": "governance",
+  "wage": -1
+}

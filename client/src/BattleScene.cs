@@ -40,6 +40,7 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
     private UnitSprites? _sprites;
     private GroundArt? _ground;
+    private FxArt? _fxArt;
     private BattleGround? _groundLayer;
     private List<GroundArt.Decoration>? _decor;
     private string _terrain = "plain";
@@ -214,6 +215,8 @@ public partial class BattleScene : Node2D
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
+        _fxArt = FxArt.Load();
+        _fx.Art = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
         _groundLayer = new BattleGround { ShowBehindParent = true };
         AddChild(_groundLayer);
@@ -573,6 +576,39 @@ public partial class BattleScene : Node2D
         }
 
         ulong now = Time.GetTicksMsec();
+        if (_fxArt is { } art)
+        {
+            // Painted fire: two tongues of flame per cell on their own beat, a drift of smoke and the odd ember.
+            float seconds = now / 1000f;
+            foreach (int cell in fires.Burning)
+            {
+                float x = cell % size * PixelsPerTile;
+                float y = cell / size * PixelsPerTile;
+                DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+                for (int k = 0; k < 2; k++)
+                {
+                    float offset = (cell * 7 + k * 5) % 11 / 11f;
+                    int frame = art.FrameAt("flame", seconds + offset, loop: true);
+                    art.DrawStanding(this, "flame", frame, new Vector2(x + 5 + k * 6, y + PixelsPerTile), Colors.White, k == 0 ? 0.75f : 0.6f);
+                }
+
+                float cycle = art.Duration("smoke");
+                float age = (seconds + cell % 13 * 0.37f) % (cycle * 1.6f);
+                if (age < cycle)
+                {
+                    art.DrawStanding(this, "smoke", art.FrameAt("smoke", age, loop: false), new Vector2(x + 8 + age * 4f, y - 6 - age * 10f), new Color(1f, 1f, 1f, 0.7f));
+                }
+
+                int emberBeat = (int)((now / 120 + (ulong)cell * 5) % 10);
+                if (emberBeat < 3)
+                {
+                    art.DrawStanding(this, "ember", emberBeat, new Vector2(x + 3 + cell % 9, y - 4 - emberBeat * 4), Colors.White);
+                }
+            }
+
+            return;
+        }
+
         foreach (int cell in fires.Burning)
         {
             float x = cell % size * PixelsPerTile;
@@ -794,10 +830,23 @@ public partial class BattleScene : Node2D
             Vector2 from = origin.Lerp(landing, t);
             float lift = 4f * t * (1f - t) * System.Math.Min(24f, (ToPixels(projectile.Target) - ToPixels(projectile.Origin)).Length() / 8f);
             Vector2 lifted = (from - new Vector2(0, lift)).Round();
-            DrawLine(lifted, lifted + direction * 5, projectile.Flaming ? FireArrowColor : ArrowColor);
-            if (projectile.Flaming)
+            if (_fxArt is { } art)
             {
-                DrawRect(new Rect2(lifted + direction * 5 - new Vector2(1, 1), new Vector2(2, 2)), FlameColors[(int)(Time.GetTicksMsec() / 60) % FlameColors.Length]);
+                // The painted arrow follows the arc: nose up on the way out, down as it falls.
+                float span = (landing - origin).Length();
+                float rise = 4f * (1f - 2f * t) * System.Math.Min(24f, span / 8f);
+                Vector2 heading = (landing - origin) - new Vector2(0, rise);
+                string name = projectile.Flaming ? "fire_arrow" : "arrow";
+                int frame = art.FrameAt(name, Time.GetTicksMsec() / 1000f, loop: true);
+                art.DrawTurned(this, name, frame, lifted + direction * 2, heading.Angle(), Colors.White);
+            }
+            else
+            {
+                DrawLine(lifted, lifted + direction * 5, projectile.Flaming ? FireArrowColor : ArrowColor);
+                if (projectile.Flaming)
+                {
+                    DrawRect(new Rect2(lifted + direction * 5 - new Vector2(1, 1), new Vector2(2, 2)), FlameColors[(int)(Time.GetTicksMsec() / 60) % FlameColors.Length]);
+                }
             }
 
             DrawRect(new Rect2(from.Round() + new Vector2(-1, -1), new Vector2(2, 1)), new Color(0f, 0f, 0f, 0.25f));

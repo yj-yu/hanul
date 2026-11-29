@@ -245,10 +245,26 @@ public partial class TownView : Node2D
                 continue;
             }
 
-            var npc = new Npc(person.Id, person.Culture) { Position = RandomStreetPoint() };
+            // Lords and captains walk in their war gear; everyone else in the clothes of the town.
+            bool armed = person.Post is CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
+            int look = armed || _sprites is null ? -1 : _sprites.FolkLookFor(person.Sex == Sex.Female, person.Id);
+            var npc = new Npc(person.Id, person.Culture, look) { Position = RandomStreetPoint() };
             npc.Target = npc.Position;
             _npcs.Add(npc);
             count++;
+        }
+
+        // Townsfolk nobody can talk to, so the street is never empty: more of them in a richer town.
+        if (_sprites is { FolkLooks.Count: > 0 } sprites)
+        {
+            int crowd = 4 + Math.Min(development, 5) + (seat ? 2 : 0);
+            for (int i = 0; i < crowd; i++)
+            {
+                int look = _rng.Next(sprites.FolkLooks.Count);
+                var folk = new Npc(-1, data.Culture, look) { Position = RandomStreetPoint(), Wait = (float)_rng.NextDouble() * 3f };
+                folk.Target = folk.Position;
+                _npcs.Add(folk);
+            }
         }
     }
 
@@ -429,6 +445,11 @@ public partial class TownView : Node2D
             float best = 14f;
             foreach (Npc npc in _npcs)
             {
+                if (npc.Id < 0)
+                {
+                    continue;
+                }
+
                 float d = npc.Position.DistanceTo(_hero);
                 if (d < best)
                 {
@@ -623,7 +644,7 @@ public partial class TownView : Node2D
         foreach (Npc npc in _npcs)
         {
             Npc n = npc;
-            order.Add((n.Position.Y, () => DrawPerson(n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0)));
+            order.Add((n.Position.Y, () => DrawPerson(n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0, look: n.Look)));
         }
 
         Character? hero = _run.Hero;
@@ -705,9 +726,10 @@ public partial class TownView : Node2D
         }
     }
 
-    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false)
+    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, int look = -1)
     {
-        ImageTexture? sheet = _sprites?.ForGeneral(culture);
+        ImageTexture? folkSheet = look >= 0 ? _sprites?.ForFolk(culture) : null;
+        ImageTexture? sheet = folkSheet ?? _sprites?.ForGeneral(culture);
         DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
         if (ring)
         {
@@ -721,7 +743,7 @@ public partial class TownView : Node2D
         }
 
         int frame = moving ? 1 + (int)(walked / 6f) % 4 : 0;
-        Rect2 src = _sprites.FrameRect(frame);
+        Rect2 src = folkSheet is not null ? _sprites.FolkRect(look, frame) : _sprites.FrameRect(frame);
         var dest = new Rect2(feet.X - SpriteSize / 2f, feet.Y - SpriteSize + 3, SpriteSize, SpriteSize);
         if (faceLeft)
         {
@@ -766,13 +788,18 @@ public partial class TownView : Node2D
 
     private sealed class Npc
     {
-        public Npc(int id, ContentId culture)
+        public Npc(int id, ContentId culture, int look)
         {
             Id = id;
             Culture = culture;
+            Look = look;
         }
 
+        /// <summary>The person's id, or -1 for a townsperson nobody can talk to.</summary>
         public int Id { get; }
+
+        /// <summary>Row in the culture's folk sheet, or -1 to walk in the general's sheet.</summary>
+        public int Look { get; }
 
         public ContentId Culture { get; }
 

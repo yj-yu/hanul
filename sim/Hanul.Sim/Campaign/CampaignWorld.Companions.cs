@@ -322,7 +322,7 @@ public sealed partial class CampaignWorld
             return "place";
         }
 
-        if (hero.Silver < CompanionFee(hero, person))
+        if (hero.Silver < HireFee(hero, person))
         {
             return "silver";
         }
@@ -348,7 +348,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        int fee = CompanionFee(hero, person);
+        int fee = HireFee(hero, person);
         hero.Silver -= fee;
         person.Silver += fee;
         person.Post = CharacterPost.Companion;
@@ -357,7 +357,7 @@ public sealed partial class CampaignWorld
         person.Region = where;
         person.Army = -1;
         person.Governs = -1;
-        person.Loyalty = CompanionStartingLoyalty;
+        JoinWithBackground(person);
         person.ChangeRelation(hero.Id, 10);
         hero.ChangeRelation(person.Id, 10);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionJoined, where, -1, -1, hero.Faction, person.Id, hero.Id, Amount: fee));
@@ -440,7 +440,7 @@ public sealed partial class CampaignWorld
             if (person.Spouse != leader.Id && !person.IsSwornTo(leader.Id))
             {
                 // A spouse and sworn kin share the purse; everyone else draws a wage.
-                int wage = WageOf(leader);
+                int wage = WageOf(leader, person);
                 if (leader.Silver >= wage)
                 {
                     leader.Silver -= wage;
@@ -576,7 +576,7 @@ public sealed partial class CampaignWorld
             general.ChangeRelation(person.Id, 2);
             if (person.Victories % 2 == 0)
             {
-                person.Raise(Ability.Valour, 1);
+                person.Raise(GrowthOf(person), 1);
             }
 
             AddStress(person, -3);
