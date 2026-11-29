@@ -234,6 +234,12 @@ public sealed partial class CampaignWorld
             return "trait";
         }
 
+        if (requires.Calling is { } calling && (LifeOf(person.Id) is not { Calling: >= 0 } life
+            || CallingList[life.Calling].Id != calling || life.CallingRank < requires.CallingRank))
+        {
+            return "calling";
+        }
+
         if (requires.Married && person.Spouse < 0)
         {
             return "married";
@@ -328,6 +334,7 @@ public sealed partial class CampaignWorld
         int score = check.Ability is { } ability
             ? person.Get(AbilityOf(ability)) + (check.Skill is null ? 0 : level * 6)
             : 10 + level * 12;
+        score += CallingBonus(person, check.Skill);
         return Math.Clamp(50 + (score - check.Difficulty) * 3 / 2, 5, 95);
     }
 
@@ -602,6 +609,9 @@ public sealed partial class CampaignWorld
                 case LifeEffectKind.Cure:
                     person.Afflictions = Affliction.None;
                     break;
+                case LifeEffectKind.SellWares:
+                    tally.Detail = SellWares(person, amount);
+                    break;
             }
         }
     }
@@ -873,6 +883,7 @@ public sealed partial class CampaignWorld
             }
         }
 
+        CallingsDaily();
         VenturesDaily();
     }
 
@@ -923,6 +934,9 @@ public sealed partial class CampaignWorld
             hasher.Add(record.JailedUntil);
             hasher.Add(record.CacheRegion);
             hasher.Add(record.LastRegion);
+            hasher.Add(record.Calling);
+            hasher.Add(record.CallingRank);
+            hasher.Add(record.ExamDay);
             hasher.Add(record.Asked.Count);
             for (int i = 0; i < record.Asked.Count; i++)
             {
@@ -980,6 +994,9 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(record.JailedUntil);
             writer.WriteInt32(record.CacheRegion);
             writer.WriteInt32(record.LastRegion);
+            writer.WriteInt32(record.Calling);
+            writer.WriteInt32(record.CallingRank);
+            writer.WriteInt32(record.ExamDay);
             writer.WriteInt32(record.Asked.Count);
             for (int i = 0; i < record.Asked.Count; i++)
             {
@@ -1043,6 +1060,9 @@ public sealed partial class CampaignWorld
             record.JailedUntil = reader.ReadInt32();
             record.CacheRegion = reader.ReadInt32();
             record.LastRegion = reader.ReadInt32();
+            record.Calling = reader.ReadInt32();
+            record.CallingRank = reader.ReadInt32();
+            record.ExamDay = reader.ReadInt32();
             int asked = reader.ReadInt32();
             for (int i = 0; i < asked; i++)
             {

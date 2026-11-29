@@ -35,6 +35,7 @@ const schemas = {
   encounter: readJson(path.join(schemaDir, "encounter.schema.json")),
   interaction: readJson(path.join(schemaDir, "interaction.schema.json")),
   venture: readJson(path.join(schemaDir, "venture.schema.json")),
+  calling: readJson(path.join(schemaDir, "calling.schema.json")),
 };
 
 const errors = [];
@@ -51,7 +52,7 @@ const events = new Map();
 const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
-const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
+const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map(), calling: new Map() };
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -155,7 +156,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
     events.set(courtEvent.id, { file, courtEvent });
   }
-  for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"]]) {
+  for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"], ["calling", "callings"]]) {
     for (const file of listJson(path.join(dir, folder))) {
       const entry = validateFile(file, schemas[category]);
       if (!entry) continue;
@@ -202,6 +203,8 @@ for (const [id, { file, blood }] of bloods) {
   const lifeRefs = (file, where, requires) => {
     if (!requires) return;
     if (requires.skill && !life.skill.has(requires.skill)) errors.push(`${file}: ${where} needs unknown skill ${requires.skill}`);
+    if (requires.calling && !life.calling.has(requires.calling)) errors.push(`${file}: ${where} needs unknown calling ${requires.calling}`);
+    if (requires.calling && (requires.callingRank ?? 0) >= (life.calling.get(requires.calling)?.entry.ranks.length ?? 99)) errors.push(`${file}: ${where} needs a rank its calling does not have`);
     for (const b of requires.buildings ?? []) if (!realm.building.has(b)) errors.push(`${file}: ${where} needs unknown building ${b}`);
     for (const c of requires.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: ${where} needs unknown culture ${c}`);
   };
@@ -227,7 +230,12 @@ for (const [id, { file, blood }] of bloods) {
       roles.set(entry.role, id);
     }
   }
+  const noOther = (file, where, effects) => {
+    for (const e of effects ?? []) if (["relation", "other_silver", "other_stress", "other_fame", "companion"].includes(e.kind)) errors.push(`${file}: ${where} has a ${e.kind} effect but no other person`);
+  };
   for (const [id, { file, entry }] of life.activity) {
+    noOther(file, id, entry.success);
+    noOther(file, id, entry.failure);
     lifeRefs(file, id, entry.requires);
     lifeCheck(file, id, entry.check);
     lifeEffects(file, id, entry.success);
@@ -235,6 +243,7 @@ for (const [id, { file, blood }] of bloods) {
     if (!entry.check && (entry.failure ?? []).length > 0) errors.push(`${file}: ${id} has no check, so it never fails; drop failure`);
   }
   for (const [id, { file, entry }] of life.encounter) {
+    if (!entry.other) for (const sc of entry.scenes) for (const o of sc.options) { noOther(file, `${id}/${sc.id}`, o.effects); noOther(file, `${id}/${sc.id}`, o.failEffects); }
     lifeRefs(file, id, entry.requires);
     const ids = new Set(entry.scenes.map((s) => s.id));
     if (ids.size !== entry.scenes.length) errors.push(`${file}: ${id} repeats a scene id`);
@@ -269,6 +278,13 @@ for (const [id, { file, blood }] of bloods) {
     lifeEffects(file, id, entry.failure);
     if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} leans on unknown skill ${entry.skill}`);
     if ((entry.minRelation ?? -100) > (entry.maxRelation ?? 100)) errors.push(`${file}: ${id} minRelation is above maxRelation`);
+  }
+  for (const [id, { file, entry }] of life.calling) {
+    lifeRefs(file, id, entry.requires);
+    if (!life.skill.has(entry.skill)) errors.push(`${file}: ${id} lives by unknown skill ${entry.skill}`);
+    for (let r = 1; r < entry.ranks.length; r++) {
+      if ((entry.ranks[r].skillLevel ?? 0) < (entry.ranks[r - 1].skillLevel ?? 0)) errors.push(`${file}: ${id} rank ${r} needs less skill than the rank below`);
+    }
   }
   for (const [id, { file, entry }] of life.venture) {
     lifeRefs(file, id, entry.requires);
@@ -436,7 +452,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${life.calling.size} callings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

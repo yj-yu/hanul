@@ -1042,6 +1042,15 @@ public sealed partial class CampaignWorld : SimWorld
             case SellVentureCommand sell:
                 SellVenture(sell);
                 break;
+            case TakeCallingCommand takeCalling:
+                TakeCalling(takeCalling);
+                break;
+            case CallingExamCommand exam:
+                CallingExam(exam);
+                break;
+            case LeaveCallingCommand leaveCalling:
+                LeaveCalling(leaveCalling);
+                break;
 
             case SwearKinshipCommand swear:
                 SwearKinship(swear);

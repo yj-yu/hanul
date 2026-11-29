@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/treat_patients",
+  "names": {
+    "ko": "병자 돌보기",
+    "en": "Tend the sick"
+  },
+  "text": {
+    "ko": "사당 앞에 모인 병자들의 맥을 짚고 침을 놓는다.",
+    "en": "Take pulses and set needles for the sick gathered at the shrine."
+  },
+  "venue": "temple",
+  "hours": 6,
+  "requires": {
+    "calling": "core:calling/physician",
+    "callingRank": 1
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 16
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -3
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -1
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "앉은뱅이가 일어섰다는 소문이 돈다.",
+    "en": "Word goes round that a cripple walked."
+  },
+  "failureText": {
+    "ko": "한 사람이 숨을 거뒀다. 원망이 쏟아진다.",
+    "en": "One died under your hands; the blame pours in."
+  },
+  "practice": 3
+}

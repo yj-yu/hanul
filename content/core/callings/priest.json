@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/priest",
+  "names": {
+    "ko": "수도자",
+    "en": "Devotee"
+  },
+  "text": {
+    "ko": "절과 사당을 지키며 기도한다. 높은 수도자의 말은 고을의 마음을 다스린다.",
+    "en": "Keeps temples and shrines and prays; the words of a high devotee steady a whole town."
+  },
+  "skill": "core:skill/faith",
+  "ability": "wisdom",
+  "ranks": [
+    {
+      "names": {
+        "ko": "행자",
+        "en": "Novice"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "수도승",
+        "en": "Monk"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "주지",
+        "en": "Abbot"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "대사",
+        "en": "Great Master"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "국사",
+        "en": "Preceptor of the Realm"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

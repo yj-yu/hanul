@@ -1,0 +1,110 @@
+{
+  "id": "core:encounter/eldmark_witch",
+  "names": {
+    "ko": "엘드마르크 숲의 마녀 재판",
+    "en": "An Eldmark witch trial"
+  },
+  "venues": [
+    "office",
+    "road"
+  ],
+  "weight": 6,
+  "requires": {
+    "cultures": [
+      "core:culture/eldmark"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "광장에 장작더미가 쌓여 있다. 약초 할머니가 마녀로 몰려 묶여 있다. 군중이 들끓는다.",
+        "en": "Faggots are stacked in the square; an old herb-woman is bound as a witch, and the crowd seethes."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "그녀를 변호한다",
+            "en": "Speak for her"
+          },
+          "check": {
+            "difficulty": 65,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/medicine"
+            }
+          ],
+          "text": {
+            "ko": "풀려난 할머니가 약초 비법을 가르쳐 준다.",
+            "en": "Freed, she teaches you her herb lore."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 8
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "군중이 당신에게도 돌을 던졌다.",
+            "en": "The crowd stones you too."
+          }
+        },
+        {
+          "names": {
+            "ko": "밤에 몰래 풀어 준다",
+            "en": "Free her by night"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "heat",
+              "amount": 6
+            }
+          ],
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 15
+            }
+          ]
+        },
+        {
+          "names": {
+            "ko": "외면한다",
+            "en": "Look away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

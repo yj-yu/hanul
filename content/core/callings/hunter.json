@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/hunter",
+  "names": {
+    "ko": "사냥꾼",
+    "en": "Hunter"
+  },
+  "text": {
+    "ko": "산과 들을 누비며 짐승을 쫓는다. 이름난 사냥꾼은 범을 잡는다.",
+    "en": "Roams hills and fields after game; famed hunters take tigers."
+  },
+  "skill": "core:skill/hunting",
+  "ability": "valour",
+  "ranks": [
+    {
+      "names": {
+        "ko": "덫꾼",
+        "en": "Trapper"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "사냥꾼",
+        "en": "Hunter"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "몰이꾼 우두머리",
+        "en": "Head Beater"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "범 잡는 포수",
+        "en": "Tiger Hunter"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "산군(山君)",
+        "en": "Lord of the Mountain"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

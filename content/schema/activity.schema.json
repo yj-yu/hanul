@@ -227,6 +227,15 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100000
+        },
+        "calling": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:calling/[a-z][a-z0-9_-]*$"
+        },
+        "callingRank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
         }
       }
     },
@@ -287,7 +296,8 @@
             "relation_ruler",
             "cache",
             "order",
-            "cure"
+            "cure",
+            "sell_wares"
           ]
         },
         "amount": {

@@ -39,6 +39,15 @@ public sealed class LifeRecord
     /// <summary>The region the person stood in at the last daily look, for the encounters of arrival.</summary>
     public int LastRegion { get; set; } = -1;
 
+    /// <summary>The calling followed (an index into the calling list), or -1.</summary>
+    public int Calling { get; set; } = -1;
+
+    /// <summary>The rank reached in the calling, from 0.</summary>
+    public int CallingRank { get; set; }
+
+    /// <summary>The day the last test of the calling was failed, or a day long past.</summary>
+    public int ExamDay { get; set; } = -1000;
+
     /// <summary>Interactions asked lately: whom, which (index into the interaction list) and the day; kept for the cooldowns.</summary>
     public List<LifeAsked> Asked { get; } = new();
 
@@ -134,6 +143,9 @@ public enum LifeNoteKind : byte
     Venture,
     Rumor,
     Arrest,
+
+    /// <summary>Took up, rose in or left a calling: Detail the rank, Detail2 0 took up, 1 a test, 2 left.</summary>
+    Calling,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>

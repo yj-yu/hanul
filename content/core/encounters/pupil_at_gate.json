@@ -1,0 +1,93 @@
+{
+  "id": "core:encounter/pupil_at_gate",
+  "names": {
+    "ko": "문간의 젊은이",
+    "en": "The youth at the gate"
+  },
+  "venues": [
+    "yard",
+    "road"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/swordsman",
+    "callingRank": 2
+  },
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "누더기 차림의 젊은이가 무릎을 꿇었다. \"검을 배우고 싶습니다. 받아 주실 때까지 일어나지 않겠습니다.\"",
+        "en": "A youth in rags kneels. \"I want to learn the sword. I won't rise until you take me.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제자로 받는다",
+            "en": "Take him as a pupil"
+          },
+          "effects": [
+            {
+              "kind": "companion"
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "젊은이가 눈물을 글썽이며 짐을 챙긴다.",
+            "en": "Tears in his eyes, he picks up his bundle."
+          }
+        },
+        {
+          "names": {
+            "ko": "시험해 본다",
+            "en": "Test him first"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "companion"
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "재목이다. 당신을 따르게 했다.",
+            "en": "He's the real thing; you let him follow."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "첫날 밤에 도망쳤다.",
+            "en": "He ran off the first night."
+          }
+        },
+        {
+          "names": {
+            "ko": "돌려보낸다",
+            "en": "Send him away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

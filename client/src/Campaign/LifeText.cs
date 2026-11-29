@@ -61,7 +61,9 @@ public static class LifeText
         "stake" => "판돈이 맞지 않는다",
         "owned" => "이미 여기 하나 있다",
         "venture" => "내 사업이 아니다",
-        "top" => "더 키울 수 없다",
+        "top" => "더 오를 데가 없다",
+        "calling" => "그 직업의 사람만 할 수 있다",
+        "same" => "이미 이 직업이다",
         _ => code,
     };
 
@@ -98,6 +100,7 @@ public static class LifeText
                 LifeEffectKind.Cache => effect.Amount < 0 ? "보물 자리를 비움" : "보물 소문",
                 LifeEffectKind.Order => $"고을 질서 {amount}",
                 LifeEffectKind.Cure => "병이 낫는다",
+                LifeEffectKind.SellWares => $"남는 물건을 값의 {effect.Amount}%에 판다",
                 _ => null,
             };
             if (part is not null)
@@ -112,6 +115,11 @@ public static class LifeText
     public static string Requirement(CampaignWorld world, LifeRequire r)
     {
         var parts = new List<string>();
+        if (r.Calling is { } calling)
+        {
+            parts.Add(CallingRequirement(world, calling, r.CallingRank));
+        }
+
         if (r.MinFame > 0)
         {
             parts.Add($"명성 {r.MinFame}+");
@@ -236,6 +244,7 @@ public static class LifeText
             LifeNoteKind.Gamble => GambleLine(note),
             LifeNoteKind.Venture when note.Def >= 0 && note.Def < world.VentureList.Count => VentureLine(world.VentureList[note.Def], note),
             LifeNoteKind.Rumor => Rumor(run, note),
+            LifeNoteKind.Calling when note.Def >= 0 && note.Def < world.CallingList.Count => CallingLine(world.CallingList[note.Def], note),
             LifeNoteKind.Arrest => note.Def > 0 ? $"포졸에게 붙잡혀 옥에 {note.Def}일 갇혔다" : $"포졸에게 붙잡혀 벌금 {-note.Silver}냥을 물었다",
             _ => string.Empty,
         };
@@ -296,6 +305,32 @@ public static class LifeText
         }
 
         return said is null ? head : $"{head}: {Fill(run, said.Ko, note.Other, note.Region)}";
+    }
+
+    /// <summary>"대장장이 2단(병장기장)+": the calling and the least rank something needs.</summary>
+    public static string CallingRequirement(CampaignWorld world, ContentId calling, int rank)
+    {
+        foreach (CallingDef def in world.CallingList)
+        {
+            if (def.Id == calling)
+            {
+                return rank <= 0 ? def.Names.Ko : $"{def.Names.Ko} {def.Ranks[Math.Min(rank, def.Ranks.Count - 1)].Names.Ko} 이상";
+            }
+        }
+
+        return calling.Value;
+    }
+
+    private static string CallingLine(CallingDef def, LifeNote note)
+    {
+        string title = note.Detail >= 0 && note.Detail < def.Ranks.Count ? def.Ranks[note.Detail].Names.Ko : string.Empty;
+        return note.Detail2 switch
+        {
+            0 => $"{def.Names.Ko}의 길에 들어섰다 · {title}",
+            1 when note.Success => $"{def.Names.Ko} 시험에 붙었다 · 이제 {title}",
+            1 => $"{def.Names.Ko} 시험에 떨어졌다 · 열흘 뒤에 다시",
+            _ => $"{def.Names.Ko}의 길을 그만두었다",
+        };
     }
 
     public static string GameName(GambleGame game) => game switch

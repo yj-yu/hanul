@@ -1,0 +1,38 @@
+{
+  "id": "core:activity/lotus_meditation",
+  "names": {
+    "ko": "연못 명상",
+    "en": "Lotus meditation"
+  },
+  "text": {
+    "ko": "마하디파 연못가 사원에서 사흘 동안 침묵한다.",
+    "en": "Keep three days of silence by a Mahadipa lotus pond."
+  },
+  "venue": "temple",
+  "hours": 72,
+  "requires": {
+    "cultures": [
+      "core:culture/mahadipa"
+    ]
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -30
+    },
+    {
+      "kind": "ability",
+      "amount": 1,
+      "ability": "wisdom"
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "successText": {
+    "ko": "연꽃이 피는 소리를 들은 것 같다.",
+    "en": "You think you heard a lotus open."
+  }
+}

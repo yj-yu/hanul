@@ -8,6 +8,7 @@
     "tavern"
   ],
   "weight": 10,
+  "other": "drifter",
   "scenes": [
     {
       "id": "start",
@@ -63,9 +64,6 @@
             "ability": "charm"
           },
           "effects": [
-            {
-              "kind": "relation"
-            },
             {
               "kind": "fame",
               "amount": 1

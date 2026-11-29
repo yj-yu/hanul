@@ -1,0 +1,36 @@
+{
+  "id": "core:activity/teach_village",
+  "names": {
+    "ko": "서당 훈장 노릇",
+    "en": "Teach the village school"
+  },
+  "text": {
+    "ko": "아이들에게 천자문을 가르친다.",
+    "en": "Teach the children their first thousand characters."
+  },
+  "venue": "school",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/scholar",
+    "callingRank": 1
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 8,
+      "max": 12
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "코흘리개들이 제법 글을 읽는다.",
+    "en": "The runny-nosed ones are starting to read."
+  }
+}

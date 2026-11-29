@@ -1,30 +1,33 @@
 {
   "id": "core:activity/forge_mail",
   "names": {
-    "ko": "사슬 갑옷 짜기",
-    "en": "Make chain mail"
+    "ko": "사슬 갑옷 엮기",
+    "en": "Weave chain mail"
   },
   "text": {
-    "ko": "쇠고리 수천 개를 엮어 사슬 갑옷을 짠다.",
-    "en": "Link thousands of rings into a coat of mail."
+    "ko": "고리 수천 개를 하나하나 엮는다.",
+    "en": "Link thousands of rings one by one."
   },
   "venue": "smithy",
   "hours": 24,
   "cost": 45,
   "requires": {
-    "skill": "core:skill/smithing",
-    "skillLevel": 6,
-    "minDevelopment": 3
+    "calling": "core:calling/smith",
+    "callingRank": 2
   },
   "check": {
     "difficulty": 60,
-    "ability": "valour",
+    "ability": "governance",
     "skill": "core:skill/smithing"
   },
   "success": [
     {
       "kind": "item",
       "item": "core:item/chain_mail"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
     }
   ],
   "failure": [
@@ -34,12 +37,12 @@
     }
   ],
   "successText": {
-    "ko": "한 벌의 갑옷이 완성됐다.",
-    "en": "A full coat of mail is done."
+    "ko": "손끝이 다 헤졌지만 갑옷이 완성됐다.",
+    "en": "Your fingertips are raw, but the mail is done."
   },
   "failureText": {
-    "ko": "고리가 자꾸 벌어진다. 다음에 다시.",
-    "en": "The rings keep opening; another time."
+    "ko": "고리가 엉켜 다시 해야 한다.",
+    "en": "The rings tangle; it must all be redone."
   },
   "practice": 4
 }

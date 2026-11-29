@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/clan_feast",
+  "names": {
+    "ko": "바르가 씨족 잔치",
+    "en": "Barga clan feast"
+  },
+  "text": {
+    "ko": "바르가 씨족 잔치에서 뿔잔을 비우고 힘자랑을 한다.",
+    "en": "Drain horn cups and boast of strength at a Barga clan feast."
+  },
+  "venue": "tavern",
+  "hours": 6,
+  "cost": 5,
+  "requires": {
+    "cultures": [
+      "core:culture/barga_clans"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -8
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "씨족장이 당신 등을 후려치며 웃는다.",
+    "en": "The chief slaps your back and roars with laughter."
+  },
+  "failureText": {
+    "ko": "술에 먼저 뻗었다.",
+    "en": "The drink felled you first."
+  },
+  "practice": 2
+}

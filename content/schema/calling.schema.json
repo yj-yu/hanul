@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/calling.schema.json",
+  "title": "Calling",
+  "description": "A calling a person may follow: ranks with titles and daily wages, climbed by tests of its skill and ability; the first rank is taken on joining.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "skill",
+    "ability",
+    "ranks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:calling/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    },
+    "requires": {
+      "$ref": "#/$defs/require"
+    },
+    "ranks": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "names"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "skillLevel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "minFame": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "fee": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "difficulty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 150
+          },
+          "wage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "fame": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "require": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the person and the place must offer.",
+      "properties": {
+        "minFame": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "maxHeat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minHeat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+        },
+        "skillLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "ability": {
+          "type": "string",
+          "enum": [
+            "valour",
+            "wisdom",
+            "command",
+            "governance",
+            "charm"
+          ]
+        },
+        "abilityMin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "abilityMax": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "cache": {
+          "type": "boolean"
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "brave",
+              "cautious",
+              "loyal",
+              "ambitious",
+              "greedy",
+              "scholarly",
+              "charming",
+              "cruel",
+              "pious",
+              "wanderer",
+              "stubborn",
+              "kind"
+            ]
+          }
+        },
+        "minDevelopment": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "maxDevelopment": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "buildings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:building/[a-z][a-z0-9_-]*$"
+          }
+        },
+        "terrains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "river",
+              "coast",
+              "forest",
+              "hills",
+              "mountain",
+              "steppe",
+              "desert",
+              "jungle"
+            ]
+          }
+        },
+        "cultures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+          }
+        },
+        "port": {
+          "type": "boolean"
+        },
+        "land": {
+          "type": "string",
+          "enum": [
+            "held",
+            "wild"
+          ]
+        },
+        "married": {
+          "type": "boolean"
+        },
+        "minSilver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "calling": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:calling/[a-z][a-z0-9_-]*$"
+        },
+        "callingRank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "50% at the difficulty, 3% more for each point above it, 5..95%.",
+      "properties": {
+        "ability": {
+          "type": "string",
+          "enum": [
+            "valour",
+            "wisdom",
+            "command",
+            "governance",
+            "charm"
+          ]
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+        },
+        "difficulty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "silver",
+            "fame",
+            "stress",
+            "ability",
+            "skill",
+            "heat",
+            "relation",
+            "prestige",
+            "item",
+            "busy",
+            "jail",
+            "encounter",
+            "rumor",
+            "bribe",
+            "companion",
+            "other_silver",
+            "other_stress",
+            "other_fame",
+            "relation_ruler",
+            "cache",
+            "order",
+            "cure",
+            "sell_wares"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "max": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "ability": {
+          "type": "string",
+          "enum": [
+            "valour",
+            "wisdom",
+            "command",
+            "governance",
+            "charm"
+          ]
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
+        },
+        "encounter": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:encounter/[a-z][a-z0-9_-]*$"
+        }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "core:activity/pilot_ship",
+  "names": {
+    "ko": "물길잡이 서기",
+    "en": "Pilot a ship"
+  },
+  "text": {
+    "ko": "암초 많은 물길로 큰 배를 이끈다.",
+    "en": "Guide a big ship through reef-strewn water."
+  },
+  "venue": "harbour",
+  "hours": 24,
+  "requires": {
+    "calling": "core:calling/sailor",
+    "callingRank": 2,
+    "port": true
+  },
+  "check": {
+    "difficulty": 70,
+    "ability": "valour",
+    "skill": "core:skill/seafaring"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 40,
+      "max": 70
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 8
+    },
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "배가 무사히 닻을 내렸다.",
+    "en": "The ship drops anchor safe."
+  },
+  "failureText": {
+    "ko": "배 밑창이 긁혔다. 선주가 이를 간다.",
+    "en": "The keel scraped; the owner grinds his teeth."
+  },
+  "practice": 4
+}

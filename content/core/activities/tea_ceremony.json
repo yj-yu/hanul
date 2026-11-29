@@ -1,39 +1,38 @@
 {
   "id": "core:activity/tea_ceremony",
   "names": {
-    "ko": "다도",
-    "en": "Tea ceremony"
+    "ko": "다례 배우기",
+    "en": "Learn the tea rite"
   },
   "text": {
-    "ko": "아마나기의 다실에서 차 한 잔의 예를 배운다.",
-    "en": "Learn the ways of a single bowl of tea in an Amanagi tea room."
+    "ko": "천원의 다관에서 찻잎 우리는 예법을 배운다.",
+    "en": "Learn the steeping rites in a Cheonwon teahouse."
   },
-  "venue": "school",
+  "venue": "tavern",
   "hours": 4,
   "cost": 8,
   "requires": {
     "cultures": [
-      "core:culture/amanagi"
+      "core:culture/cheonwon"
     ]
   },
   "success": [
     {
       "kind": "stress",
-      "amount": -14
-    },
-    {
-      "kind": "skill",
-      "amount": 2,
-      "skill": "core:skill/performance"
+      "amount": -8
     },
     {
       "kind": "ability",
       "amount": 1,
-      "ability": "charm"
+      "ability": "wisdom"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
     }
   ],
   "successText": {
-    "ko": "한 모금에 사계가 담겨 있다.",
-    "en": "All four seasons in one sip."
+    "ko": "찻물이 식기 전에 마음이 고요해졌다.",
+    "en": "Your mind stilled before the tea went cold."
   }
 }
