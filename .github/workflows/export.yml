@@ -21,7 +21,7 @@ env:
 
 jobs:
   export:
-    name: export clients (godot ${{ env.GODOT_VERSION }} .NET)
+    name: export clients (godot .NET)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
