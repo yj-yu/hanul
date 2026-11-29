@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/jungle",
+  "terrain": "jungle",
+  "lines": [
+    {
+      "ko": "덩굴과 거대한 잎이 길을 막는다. 공기가 끈적하다.",
+      "en": "Vines and giant leaves bar the way; the air is thick and wet."
+    },
+    {
+      "ko": "나무 위에서 원숭이들이 소리를 지른다.",
+      "en": "Monkeys shriek in the canopy."
+    },
+    {
+      "ko": "빛이 들지 않는 숲 바닥에 버섯이 희미하게 빛난다.",
+      "en": "On the lightless forest floor, mushrooms glow faintly."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "이름 모를 꽃향기가 숨 막히게 짙다.",
+        "en": "The scent of nameless flowers is suffocatingly sweet."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "장대비가 쏟아져 오솔길이 개울이 되었다.",
+        "en": "A downpour has turned the path into a stream."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "열매가 익어 떨어지고, 짐승들이 모여든다.",
+        "en": "Fruit ripens and falls, and the beasts gather."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "비가 그치고 숲이 잠시 고요하다.",
+        "en": "The rains pause, and the jungle is briefly still."
+      }
+    ]
+  }
+}

@@ -490,6 +490,7 @@ public sealed partial class ContentDatabase
 
         ValidateRealm();
         ValidateLife();
+        ValidateExplore();
         ValidateManor();
         foreach (QuestDef quest in _quests.Values)
         {

@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/karamsar",
+  "culture": "core:culture/karamsar",
+  "dishes": [
+    {
+      "ko": "석류와 대추야자를 넣은 양고기 찜",
+      "en": "Lamb braised with pomegranate and dates"
+    },
+    {
+      "ko": "화덕에서 갓 구운 납작빵과 향신 소금",
+      "en": "Flatbread fresh from the clay oven with spiced salt"
+    },
+    {
+      "ko": "장미수로 향을 낸 얼음 셔벗",
+      "en": "Ice sherbet scented with rosewater"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "손님에게 물 한 잔을 먼저 내는 것이 사막의 법이다.",
+      "en": "Offering water first is the law of the desert."
+    },
+    {
+      "ko": "해 질 녘 바람탑에서 학당의 별 읽기가 시작된다.",
+      "en": "At dusk the star-school's reading begins in the wind-towers."
+    },
+    {
+      "ko": "상인은 값을 세 번 깎아야 거래를 존중하는 줄 안다.",
+      "en": "A merchant feels respected only after you haggle three times."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"별이 길을 비추기를.\"",
+      "en": "\"May the stars light your road.\""
+    }
+  ]
+}

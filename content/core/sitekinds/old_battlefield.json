@@ -1,0 +1,59 @@
+{
+  "id": "core:sitekind/old_battlefield",
+  "names": {
+    "ko": "옛 싸움터",
+    "en": "Old Battlefield"
+  },
+  "text": {
+    "ko": "풀이 유난히 짙은 들판. 쟁기질하면 아직도 화살촉이 나온다.",
+    "en": "A field where the grass grows strangely thick; the plough still turns up arrowheads."
+  },
+  "category": "relic",
+  "terrains": [
+    "plain",
+    "steppe",
+    "hills",
+    "river"
+  ],
+  "weight": 6,
+  "rooms": 2,
+  "danger": 26,
+  "silverMin": 4,
+  "silverMax": 16,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "피의",
+      "en": "Bloody"
+    },
+    {
+      "ko": "까마귀",
+      "en": "Raven"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "천 명이 쓰러진",
+      "en": "Thousand-Fallen"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "녹슨 창날이 땅에 꽂힌 채 늘어서 있다.",
+      "en": "Rusted spearheads stand in rows where they were driven into the ground."
+    },
+    {
+      "ko": "바람에 찢긴 깃발 조각. 무늬를 알아볼 수 없다.",
+      "en": "A wind-torn scrap of banner; its device is past reading."
+    },
+    {
+      "ko": "버려진 짐 꾸러미. 주인은 돌아오지 않았다.",
+      "en": "An abandoned pack. Its owner never came back."
+    }
+  ]
+}

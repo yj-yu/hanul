@@ -1,0 +1,55 @@
+{
+  "id": "core:sitekind/village_garam",
+  "names": {
+    "ko": "가람 강배 마을",
+    "en": "Garam Riverboat Village"
+  },
+  "text": {
+    "ko": "갈대숲 안쪽에 배들이 서로 묶여 떠 있다. 물 위의 마을이다.",
+    "en": "Deep in the reeds, boats lie lashed together: a village on the water."
+  },
+  "category": "village",
+  "people": "core:people/garam",
+  "weight": 3,
+  "hidden": 65,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "reveal",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "가람 사람들이 강물 이야기를 들려주고 배를 저어 건네 준다.",
+    "en": "The Garam tell you river tales and row you across."
+  },
+  "prefixes": [
+    {
+      "ko": "갈대",
+      "en": "Reed"
+    },
+    {
+      "ko": "물안개",
+      "en": "River-mist"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ]
+}

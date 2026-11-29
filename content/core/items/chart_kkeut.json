@@ -1,0 +1,18 @@
+{
+  "id": "core:item/chart_kkeut",
+  "names": {
+    "ko": "끝땅 탐험 수기",
+    "en": "Journal of the Far South"
+  },
+  "description": {
+    "ko": "돌아오지 못한 탐험가의 수기 사본. 마지막 장이 찢겨 있다.",
+    "en": "A copy of the journal of an explorer who never came back; the last page is torn."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 140,
+  "chart": {
+    "continent": "core:continent/kkeut",
+    "landmarks": true
+  }
+}

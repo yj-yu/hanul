@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/river",
+  "terrain": "river",
+  "lines": [
+    {
+      "ko": "넓은 강이 느릿하게 흐르고, 나룻배가 오간다.",
+      "en": "A broad river slides by while ferries come and go."
+    },
+    {
+      "ko": "물새가 갈대숲에서 날아오른다.",
+      "en": "Waterbirds burst from the reed beds."
+    },
+    {
+      "ko": "강가 버드나무 아래에서 빨래하는 소리가 들린다.",
+      "en": "The slap of washing carries from under the riverside willows."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "물이 불어 강둑까지 차올랐다.",
+        "en": "The water has risen to the brim of the banks."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "아이들이 강물에 뛰어들며 웃는다.",
+        "en": "Children leap into the river, laughing."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "강물 위로 붉은 잎이 떠내려간다.",
+        "en": "Red leaves drift down the river."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "강가에 살얼음이 끼었다. 사공이 노를 젓기 힘들어한다.",
+        "en": "Thin ice skins the shallows; the ferryman struggles at his oar."
+      }
+    ]
+  }
+}

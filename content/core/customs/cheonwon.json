@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/cheonwon",
+  "culture": "core:culture/cheonwon",
+  "dishes": [
+    {
+      "ko": "기름에 지진 파전과 맑은 국수",
+      "en": "Oil-fried scallion cakes and a clear noodle broth"
+    },
+    {
+      "ko": "관청 앞 노점의 꿀떡과 수정과",
+      "en": "Honey rice cakes and cinnamon punch from the stalls before the yamen"
+    },
+    {
+      "ko": "명절에 빚는 반달 만두",
+      "en": "Half-moon dumplings folded for the festivals"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "길손은 먼저 고을 수령의 방(榜)을 읽고 들어가는 것이 예의다.",
+      "en": "A traveller first reads the magistrate's posted notices before entering town."
+    },
+    {
+      "ko": "집집마다 문설주에 부적을 붙여 맥의 흔들림을 막는다.",
+      "en": "Every doorpost bears a talisman against the trembling of the veins."
+    },
+    {
+      "ko": "과거 철이면 선비들이 객줏집을 가득 메운다.",
+      "en": "In examination season the inns fill with scholars."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"먼 길 오셨소. 천명이 함께하기를.\"",
+      "en": "\"You've come far. May the Mandate be with you.\""
+    }
+  ]
+}

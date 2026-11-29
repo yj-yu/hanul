@@ -1,0 +1,15 @@
+{
+  "id": "core:feat/tower_reader",
+  "names": {
+    "ko": "옛탑을 읽는 이",
+    "en": "Reader of Towers"
+  },
+  "text": {
+    "ko": "유적 열 곳을 찾았다.",
+    "en": "Found ten ruins."
+  },
+  "kind": "category",
+  "count": 10,
+  "fame": 10,
+  "category": "ruin"
+}

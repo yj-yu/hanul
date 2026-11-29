@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/singing_towers",
+  "names": {
+    "ko": "노래하는 바람탑",
+    "en": "The Singing Wind-Towers"
+  },
+  "text": {
+    "ko": "흰 돔 위로 솟은 바람탑마다 구멍이 뚫려 있어, 바람이 불면 도시 전체가 노래한다.",
+    "en": "Every wind-tower above the white domes is pierced with holes; when the wind blows the whole city sings."
+  },
+  "region": "core:region/karansar",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "카람사르의 건축가들은 탑의 노래로 모래폭풍이 오는 것을 미리 안다.",
+    "en": "Karamsar's builders hear sandstorms coming in the towers' song."
+  },
+  "fame": 8
+}

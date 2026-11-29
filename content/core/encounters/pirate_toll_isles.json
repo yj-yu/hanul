@@ -1,0 +1,92 @@
+{
+  "id": "core:encounter/pirate_toll_isles",
+  "names": {
+    "ko": "해적의 통행세",
+    "en": "A Pirate Toll"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "continents": [
+      "core:continent/baramseom"
+    ],
+    "terrains": [
+      "coast"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "검은 돛 쪽배가 다가와 칼을 흔든다. \"이 바다는 우리 바다다!\"",
+        "en": "A black-sailed skiff pulls close, blades waving. \"This sea is ours!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "통행세를 낸다 (은 12)",
+            "en": "Pay the toll (12 silver)"
+          },
+          "cost": 12,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            },
+            {
+              "kind": "reveal",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "해적이 은을 세더니 기분이 좋아져 근처 보물굴 소문을 흘린다.",
+            "en": "Counting the silver, the pirate cheers up and lets slip a rumour of a treasure cave."
+          }
+        },
+        {
+          "names": {
+            "ko": "맞서 싸운다",
+            "en": "Fight"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "silver",
+              "amount": 8,
+              "max": 24
+            }
+          ],
+          "text": {
+            "ko": "해적들이 물에 뛰어들어 달아났다.",
+            "en": "The pirates dive overboard and flee."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -20,
+              "max": -6
+            },
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "털리고 말았다.",
+            "en": "You are robbed."
+          }
+        }
+      ]
+    }
+  ]
+}

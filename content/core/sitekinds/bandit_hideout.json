@@ -1,0 +1,64 @@
+{
+  "id": "core:sitekind/bandit_hideout",
+  "names": {
+    "ko": "산적 소굴",
+    "en": "Bandit Hideout"
+  },
+  "text": {
+    "ko": "바위 틈에 숨긴 산채. 망루에서 피운 연기가 가늘게 오른다.",
+    "en": "A stockade hidden among the rocks; a thin thread of smoke rises from the lookout."
+  },
+  "category": "lair",
+  "terrains": [
+    "hills",
+    "forest",
+    "mountain",
+    "steppe"
+  ],
+  "weight": 6,
+  "hidden": 25,
+  "rooms": 2,
+  "danger": 36,
+  "silverMin": 14,
+  "silverMax": 40,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 5,
+  "refillDays": 45,
+  "prefixes": [
+    {
+      "ko": "붉은 두건",
+      "en": "Red Hood"
+    },
+    {
+      "ko": "외눈",
+      "en": "One-Eye's"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "늑대",
+      "en": "Wolf"
+    },
+    {
+      "ko": "검은 바람",
+      "en": "Black Wind"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "녹슨 창날이 땅에 꽂힌 채 늘어서 있다.",
+      "en": "Rusted spearheads stand in rows where they were driven into the ground."
+    },
+    {
+      "ko": "바람에 찢긴 깃발 조각. 무늬를 알아볼 수 없다.",
+      "en": "A wind-torn scrap of banner; its device is past reading."
+    },
+    {
+      "ko": "버려진 짐 꾸러미. 주인은 돌아오지 않았다.",
+      "en": "An abandoned pack. Its owner never came back."
+    }
+  ]
+}

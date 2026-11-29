@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/barga_clans",
+  "culture": "core:culture/barga_clans",
+  "dishes": [
+    {
+      "ko": "얼린 생선 회와 바다표범 기름",
+      "en": "Frozen fish shavings and seal fat"
+    },
+    {
+      "ko": "불에 그을린 순록 혀",
+      "en": "Reindeer tongue smoked over the fire"
+    },
+    {
+      "ko": "눈 속에서 익힌 베리 떡",
+      "en": "Berry cakes set in the snow"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "눈집에 들면 털옷부터 벗어 말린다.",
+      "en": "In a snow house you first take off your furs to dry."
+    },
+    {
+      "ko": "긴 밤에는 이야기 하나를 내야 잠자리를 얻는다.",
+      "en": "In the long night a story buys a sleeping place."
+    },
+    {
+      "ko": "곰은 이름을 부르지 않고 '큰 할아버지'라 한다.",
+      "en": "Bears are never named; they are called Great Grandfather."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"눈보라가 비켜 가기를.\"",
+      "en": "\"May the blizzard pass you by.\""
+    }
+  ]
+}

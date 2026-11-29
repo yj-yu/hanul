@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/plain",
+  "terrain": "plain",
+  "lines": [
+    {
+      "ko": "들판이 끝없이 펼쳐지고 바람에 보리가 물결친다.",
+      "en": "The fields roll on without end, barley rippling in the wind."
+    },
+    {
+      "ko": "멀리 마을 연기가 곧게 오른다. 날이 맑다.",
+      "en": "Village smoke rises straight in the distance; the day is clear."
+    },
+    {
+      "ko": "길가 장승이 지나가는 너를 노려본다.",
+      "en": "A wooden guardian post by the road glares as you pass."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "논에 물을 대는 소리가 들린다. 개구리가 운다.",
+        "en": "You hear water let into the paddies; frogs are singing."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "뙤약볕 아래 아지랑이가 길을 흔든다.",
+        "en": "Heat haze shimmers over the road under the blazing sun."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "황금빛 들판에서 사람들이 낫을 들고 허리를 굽혔다.",
+        "en": "In golden fields people bend with their sickles."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "눈 덮인 들판 위로 까마귀 떼만 난다.",
+        "en": "Only crows fly over the snow-covered fields."
+      }
+    ]
+  }
+}

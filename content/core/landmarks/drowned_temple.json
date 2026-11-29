@@ -1,0 +1,17 @@
+{
+  "id": "core:landmark/drowned_temple",
+  "names": {
+    "ko": "나가드비파 물에 잠긴 사원",
+    "en": "Drowned Temple of Nagadvipa"
+  },
+  "text": {
+    "ko": "썰물 때만 사원의 탑 끝이 바다 위로 드러난다.",
+    "en": "Only at low tide do the temple's spires show above the sea."
+  },
+  "region": "core:region/nagadvipa",
+  "kind": "core:sitekind/great_ruin",
+  "rooms": 4,
+  "danger": 44,
+  "hidden": 30,
+  "fame": 10
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/great_waters_parting",
+  "names": {
+    "ko": "큰물 갈라지는 곳",
+    "en": "Where the Great Waters Part"
+  },
+  "text": {
+    "ko": "큰 강이 둘로 갈라지는 곳. 한쪽은 붉고 한쪽은 푸르다.",
+    "en": "Where the great river splits in two, one stream red and one blue."
+  },
+  "region": "core:region/bigwaterlevee",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "가람 강왕좌는 두 물줄기의 색이 바뀌는 날 왕이 바뀐다고 믿는다.",
+    "en": "The Garam thrones hold that when the waters change colour, the king changes."
+  },
+  "fame": 10
+}
