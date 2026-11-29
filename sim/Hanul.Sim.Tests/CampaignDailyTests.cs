@@ -1,3 +1,4 @@
+using System.Linq;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -322,6 +323,54 @@ public sealed class CampaignDailyTests
 
     private static Simulation<CampaignWorld> Border(ulong seed, HeroSetup hero) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon).WithHero(hero)));
+
+    [Fact]
+    public void AHeroRidingOutPacksRoadFoodEatsFromTheBagAndCampsAtNight()
+    {
+        Simulation<CampaignWorld> simulation = Border(31, Setup());
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        DailyRecord record = world.DailyOf(hero.Id)!;
+
+        // Ride out in the morning with a full purse: the saddlebag is filled for the way.
+        while (world.HourOfDay != 8)
+        {
+            simulation.Step();
+        }
+
+        int silver = hero.Silver;
+        int next = world.LinksOf(hero.Region)[0];
+        Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
+        Assert.Equal(next, hero.TravelTo);
+        int hours = world.TravelHoursLeft(hero);
+        int wanted = Math.Min(CampaignWorld.MaxRations, hours / CampaignWorld.HoursPerRation + 1);
+        Assert.Equal(wanted, record.Rations);
+        Assert.Equal(silver - wanted * CampaignWorld.MealPrice, hero.Silver);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Packed && e.CharacterA == hero.Id && e.Amount == wanted && e.Value == next);
+
+        // On the road the bag feeds them and nothing is bought; a night on the road is a camp, not a collapse.
+        int meals = record.Meals;
+        int rations = record.Rations;
+        int purse = hero.Silver;
+        int camps = 0;
+        while (hero.TravelTo >= 0)
+        {
+            simulation.Step();
+            if (world.Events.Any(e => e.Kind == CampaignEventKind.Camped && e.CharacterA == hero.Id))
+            {
+                camps++;
+            }
+        }
+
+        Assert.True(hero.Silver >= purse, "the hero paid for food on the road");
+        Assert.Equal(meals + (rations - record.Rations), record.Meals);
+        Assert.True(record.Hunger < CampaignWorld.MaxNeed, "the hero starved on the road with food in the bag");
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.Collapsed && e.CharacterA == hero.Id);
+        Assert.True(hours < CampaignWorld.BedHour || camps >= 1, $"a {hours}-hour ride passed the bed hour without a camp");
+        WorldInvariants.Check(world, world.Day);
+    }
 
     private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
     {

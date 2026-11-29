@@ -46,6 +46,7 @@ ko,en
  · 기한 , · due 
  · 길벗 , · companion 
  · 길벗 {0}/{1}, · companions {0}/{1}
+ · 길양식 {0}끼, · road food {0}
  · 길잡이 {0}일, · guide {0} days
  · 나랏일 {0}, · affairs {0}
  · 나의 호감 {0}, · my opinion {0}
@@ -332,6 +333,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 굶주리고 있다 — 끼니를 들어야 한다,{0} {1} is starving — a meal is needed
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
+{0} {1} 길가에 불을 피우고 밤을 난다,{0} {1} lights a fire by the road and camps for the night
+{0} {1} 길양식 {2}끼를 챙겨 길을 나선다,{0} {1} packs {2} meals of road food and sets out
 {0} {1} 깨어났다 (피로 {2}),{0} {1} woke up (fatigue {2})
 {0} {1} 두목 {2} 은 {3}에 사면하고 {4} 앞에서 받아들였다,{0} {1} pardoned the chief {2} for {3} silver and took them in before {4}
 {0} {1} 떠나 길 위로 나선다,{0} leaves {1} and takes to the road
@@ -346,6 +349,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 벗는다,{0} takes off {1}
 {0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다,{0} {1} could not pay its soldiers in full ({2} silver short) · morale falls and men desert
 {0} {1} 봉토 {2} 적에게 잃었다,{0} {1} lost the fief of {2} to the enemy
+{0} {1} 빈속으로 한데서 밤을 난다,{0} {1} spends the night in the open on an empty stomach
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
