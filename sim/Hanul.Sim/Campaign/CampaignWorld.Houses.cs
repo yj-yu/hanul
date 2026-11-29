@@ -245,6 +245,11 @@ public sealed partial class CampaignWorld
 
         HouseRank before = house.Rank;
         house.Prestige = Math.Max(0, house.Prestige + delta);
+        if (delta > 0)
+        {
+            house.Renown += delta;
+        }
+
         if (house.Rank > before)
         {
             Character? head = CharacterById(house.Head);

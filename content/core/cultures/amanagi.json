@@ -70,6 +70,28 @@
     ]
   },
   "succession": "eldest",
+  "ranks": [
+    {
+      "ko": "물결지기",
+      "en": "Tide Warden"
+    },
+    {
+      "ko": "노잡이장",
+      "en": "Oar Master"
+    },
+    {
+      "ko": "섬지기",
+      "en": "Isle Keeper"
+    },
+    {
+      "ko": "바다장",
+      "en": "Sea Lord"
+    },
+    {
+      "ko": "큰바다장",
+      "en": "High Sea Lord"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

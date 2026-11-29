@@ -99,6 +99,9 @@ public sealed record Culture
     /// <summary>How the culture's courts pass a seat on: eldest, elective, chosen or strongest.</summary>
     public string Succession { get; init; } = "eldest";
 
+    /// <summary>Names of the five court ranks merit earns, lowest first; null leaves the client's generic titles.</summary>
+    public IReadOnlyList<LocalizedText>? Ranks { get; init; }
+
     public required IReadOnlyList<ContentId> Units { get; init; }
 
     public CultureMusic? Music { get; init; }

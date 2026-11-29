@@ -1,0 +1,12 @@
+{
+  "id": "core:good/gems",
+  "names": {
+    "ko": "보석",
+    "en": "Gems"
+  },
+  "description": {
+    "ko": "맥이 굳어 생긴 빛나는 돌.",
+    "en": "Glittering stones where the vein set hard."
+  },
+  "value": 7
+}

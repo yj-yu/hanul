@@ -109,6 +109,33 @@ public static class PeopleText
         _ => Loc.T("평민"),
     };
 
+    public static string MissionName(MissionKind kind) => kind switch
+    {
+        MissionKind.HuntOutlaws => Loc.T("도적 토벌"),
+        MissionKind.DriveOut => Loc.T("침입자 축출"),
+        _ => Loc.T("공략"),
+    };
+
+    public static string MissionStateName(MissionState state) => state switch
+    {
+        MissionState.Open => Loc.T("열림"),
+        MissionState.Taken => Loc.T("진행 중"),
+        MissionState.Done => Loc.T("완수"),
+        MissionState.Failed => Loc.T("실패"),
+        _ => Loc.T("거둠"),
+    };
+
+    /// <summary>A court rank when the culture names none of its own: 0 is no rank at all.</summary>
+    public static string RankTitle(int rank) => rank switch
+    {
+        0 => Loc.T("무품"),
+        1 => Loc.T("초급 관원"),
+        2 => Loc.T("중급 관원"),
+        3 => Loc.T("상급 관원"),
+        4 => Loc.T("고관"),
+        _ => Loc.T("최고관"),
+    };
+
     public static string LawName(SuccessionLaw law) => law switch
     {
         SuccessionLaw.Elective => Loc.T("추대"),

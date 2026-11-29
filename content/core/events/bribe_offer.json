@@ -1,0 +1,71 @@
+{
+  "id": "core:event/bribe_offer",
+  "names": {
+    "ko": "검은 돈",
+    "en": "An envelope of silver"
+  },
+  "text": {
+    "ko": "상인 하나가 {subject}에게 은자가 든 봉투를 내밉니다. 관문 통행을 눈감아 달라는 것입니다.",
+    "en": "A merchant presses an envelope of silver on {subject}, asking only that a toll gate look the other way."
+  },
+  "subject": "courtier",
+  "weight": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "받는다",
+        "en": "Take it"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 60
+        },
+        {
+          "kind": "loyalty",
+          "amount": -8
+        }
+      ],
+      "traits": {
+        "greedy": 6,
+        "ambitious": 1
+      },
+      "against": [
+        "loyal",
+        "pious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "거절하고 고발한다",
+        "en": "Refuse and report it"
+      },
+      "effects": [
+        {
+          "kind": "relation_ruler",
+          "amount": 10
+        },
+        {
+          "kind": "loyalty",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "loyal": 5,
+        "pious": 2,
+        "cruel": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "못 본 척 돌려보낸다",
+        "en": "Send them off quietly"
+      },
+      "effects": [],
+      "traits": {
+        "cautious": 3,
+        "kind": 2
+      }
+    }
+  ]
+}

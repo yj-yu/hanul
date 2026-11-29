@@ -1,0 +1,86 @@
+{
+  "id": "core:event/duel_challenge",
+  "names": {
+    "ko": "결투 신청",
+    "en": "A challenge"
+  },
+  "text": {
+    "ko": "{other}이(가) 모두가 보는 앞에서 {subject}에게 결투를 청했습니다.",
+    "en": "Before the whole court, {other} has challenged {subject} to a duel."
+  },
+  "subject": "courtier",
+  "weight": 8,
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "칼을 뽑는다",
+        "en": "Draw steel"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        },
+        {
+          "kind": "relation_other",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "cruel": 2,
+        "cautious": -3
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "거절한다",
+        "en": "Refuse"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "cautious": 4
+      },
+      "against": [
+        "brave"
+      ]
+    },
+    {
+      "names": {
+        "ko": "화해의 잔을 권한다",
+        "en": "Offer a cup of peace"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 25
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "charming": 2
+      },
+      "against": [
+        "cruel"
+      ]
+    }
+  ]
+}

@@ -96,11 +96,12 @@ public partial class CampaignScene : Node2D
         bool hero = false;
         string? heroCulture = null;
         int heroBand = 0;
+        bool heroServe = false;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
             //   [--left=ID --right=ID] [--autoplay] [--fast-forward=TICKS] [--fight] [--select=ARMY] [--speed=N]
-            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N] [--hero[=CULTURE]]
+            //   [--zoom=N] [--look=REGION] [--map-screenshot=PATH] [--screenshot-frame=N] [--hero[=CULTURE]] [--hero-band=N] [--hero-serve]
             // --hero plays one drifter instead of a court: raise a band (B), take contracts (K), swear to a lord (J);
             // --hero-band=N raises N men before the first tick, for screenshots and headless checks.
             // --fight stops the fast-forward at the player's first battle and takes the field; with the battle
@@ -126,6 +127,12 @@ public partial class CampaignScene : Node2D
             {
                 hero = true;
                 heroBand = int.Parse(arg["--hero-band=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--hero-serve")
+            {
+                // The hero swears to the court whose land they stand in before the first tick, for screenshots of service.
+                hero = true;
+                heroServe = true;
             }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
@@ -224,6 +231,12 @@ public partial class CampaignScene : Node2D
         if (heroBand > 0 && _run.HeroMode)
         {
             RaiseBand(heroBand);
+        }
+
+        if (heroServe && _run.HeroMode)
+        {
+            _run.StepOnce();
+            EnterService();
         }
 
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
@@ -1068,8 +1081,8 @@ public partial class CampaignScene : Node2D
             ? Loc.T("B:사람 모으기|K:의뢰|J:입조|L:퇴조|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말")
             : Loc.T("좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말");
         string help = _run.HeroMode
-            ? Loc.T("B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
-                + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 급료가 끊기면 부하가 달아난다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
+            ? Loc.T("B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정(Tab으로 임무 쪽) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
+                + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(hints, help);
@@ -1220,6 +1233,26 @@ public partial class CampaignScene : Node2D
             default:
                 text.Append(run.FactionName(hero.Faction)).Append(' ').Append(PeopleText.Post(hero.Post));
                 break;
+        }
+
+        if (hero.Faction >= 0 && hero.Post is not (CharacterPost.Ruler or CharacterPost.Prisoner))
+        {
+            text.Append(" · ").Append(run.RankTitle(hero)).Append(" · ").Append(Loc.F("공적 {0}", hero.Merit));
+            if (hero.Rank < Character.MaxRank)
+            {
+                text.Append('/').Append(Character.RankMerit[hero.Rank + 1]);
+            }
+        }
+
+        if (hero.Fief >= 0)
+        {
+            text.Append(" · ").Append(Loc.F("봉토 {0}", run.RegionName(hero.Fief)));
+        }
+
+        Mission? errand = World.MissionOf(hero.Id);
+        if (errand is not null)
+        {
+            text.Append(" · ").Append(Loc.F("임무 {0} {1} (D-{2})", PeopleText.MissionName(errand.Kind), run.MissionTarget(errand), Math.Max(0, errand.DueDay - World.Day)));
         }
 
         return text.ToString();

@@ -1,0 +1,12 @@
+{
+  "id": "core:good/books",
+  "names": {
+    "ko": "책",
+    "en": "Books"
+  },
+  "description": {
+    "ko": "종이와 별 지도와 맥의 술을 적은 책.",
+    "en": "Paper, star charts and books of vein craft."
+  },
+  "value": 5
+}

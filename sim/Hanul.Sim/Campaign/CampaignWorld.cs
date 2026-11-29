@@ -129,6 +129,8 @@ public sealed partial class CampaignWorld : SimWorld
         {
             _daysBeforeStart += _calendar.Seasons[s].Days;
         }
+
+        InitSea();
     }
 
     public ContentDatabase Content => _content;
@@ -211,6 +213,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         world.OpenWars(setup.Wars);
+        world.SeedSea();
         world.CreatePeople(setup);
         world.SeedStanding();
         return world;
@@ -323,9 +326,16 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     /// <summary>Map units an army covers per tick while entering <paramref name="to"/> from <paramref name="from"/>.</summary>
-    public Fix64 MarchPerTick(Army army, int from, int to)
+    public Fix64 MarchPerTick(Army army, int from, int to) => MarchPerTick(army, MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed, from, to);
+
+    /// <summary>As <see cref="MarchPerTick(Army, int, int)"/> with the army's march a day on plain ground already worked out; a link that touches the sea is sailed at the fleet's pace.</summary>
+    private Fix64 MarchPerTick(Army army, Fix64 perDay, int from, int to)
     {
-        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
+        if (_sea[from] || _sea[to])
+        {
+            return SailUnitsPerDay / TicksPerDay;
+        }
+
         Fix64 factor = Region.MarchFactor(_regionData[to].Terrain);
         if (IsRoad(from, to))
         {
@@ -379,21 +389,17 @@ public sealed partial class CampaignWorld : SimWorld
             previous[i] = -1;
         }
 
+        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
         cost[from] = Fix64.Zero;
-        for (int round = 0; round < n; round++)
+        var open = new RegionHeap(n);
+        open.Push(Fix64.Zero, from);
+        while (open.Count > 0)
         {
-            int current = -1;
-            for (int i = 0; i < n; i++)
+            // The heap orders by cost and then by the lower index, so regions settle in the same order as a plain scan would settle them.
+            (Fix64 settled, int current) = open.Pop();
+            if (done[current] || settled != cost[current])
             {
-                if (!done[i] && cost[i] != Fix64.MaxValue && (current < 0 || cost[i] < cost[current]))
-                {
-                    current = i;
-                }
-            }
-
-            if (current < 0)
-            {
-                break;
+                continue;
             }
 
             done[current] = true;
@@ -401,12 +407,18 @@ public sealed partial class CampaignWorld : SimWorld
             for (int k = 0; k < links.Length; k++)
             {
                 int next = links[k];
-                Fix64 ticks = _lengths[current][k] / MarchPerTick(army, current, next);
+                if (done[next] || !CanEnter(army, current, next))
+                {
+                    continue;
+                }
+
+                Fix64 ticks = _lengths[current][k] / MarchPerTick(army, perDay, current, next);
                 Fix64 total = cost[current] + ticks;
                 if (total < cost[next])
                 {
                     cost[next] = total;
                     previous[next] = current;
+                    open.Push(total, next);
                 }
             }
         }
@@ -544,6 +556,7 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(army.Employer);
             hasher.Add(army.ContractUntil);
             hasher.Add(army.Loot);
+            hasher.Add(army.Ships);
         }
 
         hasher.Add(_battles.Count);
@@ -563,6 +576,9 @@ public sealed partial class CampaignWorld : SimWorld
         WriteItemHash(hasher);
         WriteDiplomacyHash(hasher);
         WriteBandsHash(hasher);
+        WriteServiceHash(hasher);
+        WriteSeaHash(hasher);
+        WriteIntrigueHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -623,6 +639,7 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteInt32(army.Employer);
             writer.WriteInt32(army.ContractUntil);
             writer.WriteInt32(army.Loot);
+            writer.WriteInt32(army.Ships);
         }
 
         writer.WriteInt32(_battles.Count);
@@ -642,6 +659,9 @@ public sealed partial class CampaignWorld : SimWorld
         SaveItems(writer);
         SaveDiplomacy(writer);
         SaveBands(writer);
+        SaveService(writer);
+        SaveSea(writer);
+        SaveIntrigue(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -716,6 +736,7 @@ public sealed partial class CampaignWorld : SimWorld
             army.Employer = reader.ReadInt32();
             army.ContractUntil = reader.ReadInt32();
             army.Loot = reader.ReadInt32();
+            army.Ships = reader.ReadInt32();
             _armies.Add(army);
         }
 
@@ -732,6 +753,9 @@ public sealed partial class CampaignWorld : SimWorld
         LoadItems(reader);
         LoadDiplomacy(reader);
         LoadBands(reader);
+        LoadService(reader);
+        LoadSea(reader);
+        LoadIntrigue(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -893,6 +917,45 @@ public sealed partial class CampaignWorld : SimWorld
             case LeaveServiceCommand leave:
                 LeaveService(leave);
                 break;
+            case TakeMissionCommand take:
+                TakeMission(take);
+                break;
+            case AbandonMissionCommand abandon:
+                AbandonMission(abandon);
+                break;
+            case StartSchemeCommand scheme:
+                StartScheme(scheme);
+                break;
+            case AbandonSchemeCommand abandonScheme:
+                AbandonScheme(abandonScheme);
+                break;
+            case AppointSpymasterCommand spymaster:
+                AppointSpymaster(spymaster);
+                break;
+            case UseHookCommand hook:
+                UseHook(hook);
+                break;
+            case ExposeSecretCommand expose:
+                ExposeSecret(expose);
+                break;
+            case PressClaimCommand press:
+                PressClaim(press);
+                break;
+            case AnswerFactionCommand answerFaction:
+                AnswerFaction(answerFaction);
+                break;
+            case UnlockLegacyCommand legacy:
+                UnlockLegacy(legacy);
+                break;
+            case ChooseCourtEventCommand courtEvent:
+                ChooseCourtEvent(courtEvent);
+                break;
+            case GrantFiefCommand grant:
+                GrantFief(grant);
+                break;
+            case ExploreCommand explore:
+                Explore(explore);
+                break;
 
             default:
                 break;
@@ -922,6 +985,11 @@ public sealed partial class CampaignWorld : SimWorld
 
         if ((Tick + 1) % TicksPerHour == 0)
         {
+            if (_anySea)
+            {
+                RevealAroundArmies();
+            }
+
             HourlyUpkeep();
             RaidUpkeep();
             DisbandRemnants();
@@ -995,7 +1063,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             int next = army.Path[0];
-            if (!IsLinked(army.Node, next))
+            if (!IsLinked(army.Node, next) || !Embark(army, army.Node, next))
             {
                 army.Path.Clear();
                 army.State = ArmyState.Idle;
@@ -1013,6 +1081,7 @@ public sealed partial class CampaignWorld : SimWorld
         {
             army.Node = army.EdgeTo;
             army.Progress = Fix64.Zero;
+            Disembark(army, army.Node);
             if (army.Path.Count > 0 && army.Path[0] == army.EdgeTo)
             {
                 army.Path.RemoveAt(0);
@@ -1173,10 +1242,13 @@ public sealed partial class CampaignWorld : SimWorld
             }
         }
 
+        SeaDaily();
         RaidStanding();
         PeopleDaily(Day);
         DiplomacyDaily(Day);
         BandsDaily();
+        ServiceDaily();
+        IntrigueDaily(Day);
     }
 
     private void DetectEncounters()
@@ -1200,6 +1272,18 @@ public sealed partial class CampaignWorld : SimWorld
                 int region = MeetingRegion(a, b);
                 if (region < 0)
                 {
+                    continue;
+                }
+
+                if (_sea[region] || (a.AtSea && b.AtSea))
+                {
+                    // Fleets fight it out on the water at once; no battlefield is laid out at sea.
+                    NavalBattle(a, b, region);
+                    if (!CanFight(a))
+                    {
+                        break;
+                    }
+
                     continue;
                 }
 
@@ -1260,6 +1344,11 @@ public sealed partial class CampaignWorld : SimWorld
     {
         for (int r = 0; r < _regions.Length; r++)
         {
+            if (_sea[r])
+            {
+                continue;
+            }
+
             _factionsPresent.Clear();
             for (int i = 0; i < _armies.Count; i++)
             {
@@ -1490,8 +1579,9 @@ public sealed partial class CampaignWorld : SimWorld
         {
             for (int k = 0; k < links.Length; k++)
             {
-                if (!HostileArmyAt(links[k], army))
+                if (!HostileArmyAt(links[k], army) && (_sea[army.Node] || !_sea[links[k]]))
                 {
+                    // A beaten army ashore runs for the hills, not for the boats.
                     fallback = links[k];
                     break;
                 }
@@ -1669,6 +1759,8 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         int region = source.Node;
+        into.Ships += source.Ships;
+        source.Ships = 0;
         MergeGenerals(source, into);
         source.Squads.Clear();
         source.Path.Clear();

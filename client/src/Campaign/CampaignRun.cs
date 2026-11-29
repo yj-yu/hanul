@@ -111,8 +111,11 @@ public sealed class CampaignRun
         }
     }
 
-    /// <summary>The court the player sees as theirs: their own faction, or the one their hero serves; -1 on the road.</summary>
-    public int ViewFaction => HeroMode ? Hero?.Faction ?? -1 : PlayerFaction;
+    /// <summary>The court the player sees as theirs: their own faction, or the one their hero serves or is under contract to; -1 on the road.</summary>
+    public int ViewFaction => HeroMode ? (Hero is { } hero ? World.ServiceOf(hero) : -1) : PlayerFaction;
+
+    /// <summary>Whether the player speaks for the court they see: a faction player always, a hero only once they rule it.</summary>
+    public bool RulesCourt => !HeroMode || Hero is { Post: CharacterPost.Ruler, Faction: >= 0 };
 
     /// <summary>Whether the player may order an army about: their faction's, or the one their hero leads.</summary>
     public bool Commands(Army army)
@@ -395,6 +398,60 @@ public sealed class CampaignRun
         }
     }
 
+    /// <summary>The person takes an open errand of the court they act for; the hero for themselves, a court for its own general.</summary>
+    public void TakeMission(int characterId, int missionId)
+    {
+        _simulation.Submit(new TakeMissionCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, MissionId = missionId });
+    }
+
+    public void AbandonMission(int characterId, int missionId)
+    {
+        _simulation.Submit(new AbandonMissionCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, MissionId = missionId });
+    }
+
+    /// <summary>The court grants one of its regions in fief.</summary>
+    public void GrantFief(int characterId, int region)
+    {
+        _simulation.Submit(new GrantFiefCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Region = region });
+    }
+
+    /// <summary>What an errand is about, in a few words: the region, or the outlaws and where they were last seen.</summary>
+    public string MissionTarget(Mission mission)
+    {
+        ArgumentNullException.ThrowIfNull(mission);
+        if (mission.Kind != MissionKind.HuntOutlaws)
+        {
+            return RegionName(mission.Region);
+        }
+
+        Army? band = World.ArmyById(mission.TargetArmy);
+        int at = band is { IsAlive: true, Node: >= 0 } ? band.Node : mission.Region;
+        return Loc.F("{0} 근처 도적 {1}명", RegionName(at), band?.Strength ?? 0);
+    }
+
+    /// <summary>The title a rank carries at a court, in the court's own culture; "무품" for none.</summary>
+    public string RankTitle(int faction, int rank)
+    {
+        if (rank <= 0)
+        {
+            return PeopleText.RankTitle(0);
+        }
+
+        if (faction >= 0 && faction < World.Factions.Count && Content.TryGetCulture(World.Factions[faction].Culture, out Culture? culture)
+            && culture?.Ranks is { } ranks && rank - 1 < ranks.Count)
+        {
+            return ranks[rank - 1].Local();
+        }
+
+        return PeopleText.RankTitle(rank);
+    }
+
+    public string RankTitle(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return RankTitle(person.Faction, person.Rank);
+    }
+
     public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Local() : Loc.T("무주");
 
     /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
@@ -483,6 +540,12 @@ public sealed class CampaignRun
         DeedKind.RaisedBand => Loc.F("{0}에서 부대를 일으켰다", RegionName(deed.Subject)),
         DeedKind.TookContract => Loc.F("{0}의 의뢰를 받았다", FactionName(deed.Subject)),
         DeedKind.SworeService => Loc.F("{0} 섬기기로 맹세했다", PeopleText.Object(FactionName(deed.Subject))),
+        DeedKind.DidMission => Loc.F("{0}에서 조정의 임무를 해냈다", RegionName(deed.Subject)),
+        DeedKind.FailedMission => Loc.F("{0}의 임무를 그르쳤다", RegionName(deed.Subject)),
+        DeedKind.RoseInRank => Loc.F("{0}품의 격에 올랐다", deed.Subject),
+        DeedKind.GotFief => Loc.F("{0} 봉토로 받았다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.LostFief => Loc.F("봉토 {0} 잃었다", PeopleText.Object(RegionName(deed.Subject))),
+        DeedKind.InheritedFief => Loc.F("봉토 {0} 물려받았다", PeopleText.Object(RegionName(deed.Subject))),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -553,6 +616,13 @@ public sealed class CampaignRun
         string hour = Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
         return season is null ? Loc.F("{0}일 {1}", tick / CampaignWorld.TicksPerDay + 1, hour) : Loc.F("{0} {1}일 {2}", season.Names.Local(), day + 1, hour);
     }
+
+    private string MissionLine(CampaignEvent e) => (MissionKind)e.Value switch
+    {
+        MissionKind.HuntOutlaws => Loc.F("{0} 근처의 도적떼 토벌", RegionName(e.Region)),
+        MissionKind.DriveOut => Loc.F("{0}의 침입자 축출", RegionName(e.Region)),
+        _ => Loc.F("{0} 공략", RegionName(e.Region)),
+    };
 
     private static string ContractEndName(ContractEnd why) => why switch
     {
@@ -627,6 +697,20 @@ public sealed class CampaignRun
             CampaignEventKind.Deserted => Loc.F("{0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다", when, PersonName(e.CharacterA), e.Amount),
             CampaignEventKind.FieldRansom => Loc.F("{0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterB), e.Amount, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.EnteredService => Loc.F("{0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4}", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), FactionName(e.Faction), (e.ArmyA >= 0 ? Loc.T(" (부대와 함께)") : string.Empty)),
+            CampaignEventKind.MissionPosted => Loc.F("{0} {1} 임무를 내걸었다: {2} (은 {3})", when, PeopleText.Subject(FactionName(e.Faction)), MissionLine(e), e.Amount),
+            CampaignEventKind.MissionTaken => Loc.F("{0} {1} {2}의 임무를 맡았다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e)),
+            CampaignEventKind.MissionDone => Loc.F("{0} {1} {2}의 임무({3})를 해내고 은 {4}을 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e), e.Amount),
+            CampaignEventKind.MissionFailed => Loc.F("{0} {1} {2}의 임무({3})를 {4}", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), MissionLine(e), (e.Amount > 0 ? Loc.T("스스로 내려놓았다") : Loc.T("기한 안에 해내지 못했다"))),
+            CampaignEventKind.MissionWithdrawn => Loc.F("{0} {1} 임무({2})를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), MissionLine(e)),
+            CampaignEventKind.Promoted => Loc.F("{0} {1} {2}의 {3}에 올랐다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), RankTitle(e.Faction, e.Value)),
+            CampaignEventKind.FiefGranted => Loc.F("{0} {1} {2}에게 {3} 봉토로 내렸다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), PeopleText.Object(RegionName(e.Region))),
+            CampaignEventKind.FiefLost => (FiefLoss)e.Value switch
+            {
+                FiefLoss.Conquered => Loc.F("{0} {1} 봉토 {2} 적에게 잃었다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(RegionName(e.Region))),
+                FiefLoss.Left => Loc.F("{0} {1} 궁정을 떠나며 봉토 {2} 내놓았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(RegionName(e.Region))),
+                _ => Loc.F("{0} {1}의 봉토 {2} 이을 사람 없이 조정에 돌아갔다", when, PersonName(e.CharacterA), PeopleText.Subject(RegionName(e.Region))),
+            },
+            CampaignEventKind.FiefInherited => Loc.F("{0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(RegionName(e.Region))),
             _ => $"{when} {e.Kind}",
         };
     }

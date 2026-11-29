@@ -69,6 +69,28 @@
     ]
   },
   "succession": "eldest",
+  "ranks": [
+    {
+      "ko": "종자",
+      "en": "Squire"
+    },
+    {
+      "ko": "기사",
+      "en": "Knight"
+    },
+    {
+      "ko": "기수장",
+      "en": "Banneret"
+    },
+    {
+      "ko": "변경백",
+      "en": "Margrave"
+    },
+    {
+      "ko": "대공",
+      "en": "Grand Duke"
+    }
+  ],
   "nameRules": {
     "given": {
       "parts": [

@@ -53,3 +53,9 @@ public sealed record BattleResultCommand : SimCommand
 
     public required IReadOnlyList<int> SurvivorsB { get; init; }
 }
+
+/// <summary>Send the court's navigators out over a sea region it knows: the waters two lanes around it and their harbours come out of the fog.</summary>
+public sealed record ExploreCommand : SimCommand
+{
+    public required ContentId Region { get; init; }
+}

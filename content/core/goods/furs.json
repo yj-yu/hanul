@@ -1,0 +1,12 @@
+{
+  "id": "core:good/furs",
+  "names": {
+    "ko": "모피",
+    "en": "Furs"
+  },
+  "description": {
+    "ko": "서리땅과 초원의 두꺼운 모피.",
+    "en": "Thick furs of the Frostlands and the steppe."
+  },
+  "value": 4
+}

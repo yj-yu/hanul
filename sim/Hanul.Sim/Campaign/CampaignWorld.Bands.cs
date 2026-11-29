@@ -462,6 +462,7 @@ public sealed partial class CampaignWorld
             person.Army = -1;
         }
 
+        ResetService(person, FiefLoss.Left);
         person.Faction = f;
         person.Loyalty = 70;
         person.LastApproach = Day;
@@ -702,6 +703,11 @@ public sealed partial class CampaignWorld
         int cap = Math.Max(1, _regionData.Length / RegionsPerOutlawBand);
         for (int r = 0; r < _regions.Length && alive < cap; r++)
         {
+            if (_sea[r])
+            {
+                continue;
+            }
+
             int owner = _regions[r].Owner;
             int chance = owner >= 0 ? 1 + WearinessOf(owner) / 25 : 3;
             if (Random.NextInt(100) >= chance || ArmyStandsAt(r))
@@ -810,6 +816,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsScattered, region, outlaws.Id, victor.Id, SideOf(victor), general?.Id ?? -1, Amount: prize));
+        OnOutlawsScattered(outlaws, victor, general is { IsAlive: true } ? general : null);
     }
 
     /// <summary>

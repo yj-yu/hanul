@@ -1,0 +1,12 @@
+{
+  "id": "core:good/pearls",
+  "names": {
+    "ko": "진주",
+    "en": "Pearls"
+  },
+  "description": {
+    "ko": "산호초와 만에서 건진 진주.",
+    "en": "Pearls brought up from reefs and bays."
+  },
+  "value": 6
+}

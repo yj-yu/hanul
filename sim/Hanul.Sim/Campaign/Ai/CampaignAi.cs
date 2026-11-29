@@ -12,7 +12,7 @@ namespace Hanul.Sim.Campaign.Ai;
 /// enemies that come near. It reads the world and issues ordinary commands, so a player can replace it for any
 /// army at any time.
 /// </summary>
-public sealed class CampaignAi
+public sealed partial class CampaignAi
 {
     private const int MinFoodDaysToAdvance = 2;
 
@@ -74,6 +74,12 @@ public sealed class CampaignAi
 
             bool home = world.Regions[army.Node].Owner == Faction;
             bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
+            if (!hungry && OnMission(world, army, commands))
+            {
+                // The court's errand comes before the general plan of the war.
+                continue;
+            }
+
             if (army.Id == guard && !hungry)
             {
                 int order = GuardOrder(world, army);
@@ -139,6 +145,8 @@ public sealed class CampaignAi
         }
 
         HireBands(world, commands);
+        Missions(world, commands);
+        Fiefs(world, commands);
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);
@@ -273,6 +281,176 @@ public sealed class CampaignAi
         }
 
         Diplomacy(world, ruler, commands);
+        Intrigue(world, ruler, commands);
+    }
+
+    /// <summary>Every open errand of the court goes to the nearest general who can carry it and is not the capital's guard.</summary>
+    private void Missions(CampaignWorld world, List<SimCommand> commands)
+    {
+        IReadOnlyList<Mission> missions = world.Missions;
+        var busy = new List<int>();
+        for (int i = 0; i < missions.Count; i++)
+        {
+            Mission mission = missions[i];
+            if (mission.Faction != Faction || mission.State != MissionState.Open)
+            {
+                continue;
+            }
+
+            Character? pick = PickForMission(world, mission, busy);
+            if (pick is null)
+            {
+                continue;
+            }
+
+            busy.Add(pick.Id);
+            commands.Add(new TakeMissionCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = pick.Id, MissionId = mission.Id });
+        }
+    }
+
+    private Character? PickForMission(CampaignWorld world, Mission mission, List<int> busy)
+    {
+        int goal = MissionGoal(world, mission);
+        if (goal < 0)
+        {
+            return null;
+        }
+
+        int need = mission.Kind switch
+        {
+            MissionKind.HuntOutlaws => (world.ArmyById(mission.TargetArmy)?.Strength ?? 0) * 5 / 4,
+            MissionKind.DriveOut => world.InvaderStrengthAt(Faction, mission.Region),
+            _ => HostileStrengthAt(world, mission.Region),
+        };
+        int guard = Guard(world);
+        Character? best = null;
+        Fix64 bestCost = Fix64.MaxValue;
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.General < 0 || army.Node < 0 || army.Id == guard
+                || army.State != ArmyState.Idle || army.Strength < CampaignWorld.MinCaptureStrength || world.IsHero(army.General) || Outmatched(army.Strength, need))
+            {
+                continue;
+            }
+
+            Character general = world.People[army.General];
+            if (general.Faction != Faction || busy.Contains(general.Id) || world.MissionOf(general.Id) is not null)
+            {
+                continue;
+            }
+
+            MarchTable table = world.MarchTable(army, army.Node);
+            if (table.Reaches(goal) && table.Cost[goal] < bestCost)
+            {
+                bestCost = table.Cost[goal];
+                best = general;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Where an errand takes an army: the region, or wherever the hunted band is now; -1 when it is gone.</summary>
+    public static int MissionGoal(CampaignWorld world, Mission mission)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(mission);
+        if (mission.Kind != MissionKind.HuntOutlaws)
+        {
+            return mission.Region;
+        }
+
+        Army? target = world.ArmyById(mission.TargetArmy);
+        return target is null || !target.IsAlive ? -1 : target.Node >= 0 ? target.Node : target.EdgeTo;
+    }
+
+    /// <summary>
+    /// Carries the general's errand: closes on and chases the hunted band, marches to the region of a relief or conquest
+    /// and holds there, and waits where it stands while a stronger enemy holds the goal. False when the general has none.
+    /// </summary>
+    private bool OnMission(CampaignWorld world, Army army, List<SimCommand> commands)
+    {
+        Mission? mission = world.MissionOf(army.General);
+        if (mission is null)
+        {
+            return false;
+        }
+
+        int goal = MissionGoal(world, mission);
+        if (goal < 0)
+        {
+            return false;
+        }
+
+        if (mission.Kind == MissionKind.HuntOutlaws)
+        {
+            Army target = world.ArmyById(mission.TargetArmy)!;
+            if (target.Node >= 0 && (target.Node == army.Node || world.LinksOf(army.Node).Contains(target.Node)))
+            {
+                if (army.Pursuing != target.Id)
+                {
+                    commands.Add(new ArmyPursueCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = army.Id, TargetArmyId = target.Id });
+                }
+
+                return true;
+            }
+        }
+
+        if (goal == army.Node || Outmatched(army.Strength, HostileStrengthAt(world, goal)))
+        {
+            return true;
+        }
+
+        commands.Add(Move(world, army, goal));
+        return true;
+    }
+
+    /// <summary>One region a day, at most: the court's richest unheld land goes to its most deserving member of fief rank.</summary>
+    private void Fiefs(CampaignWorld world, List<SimCommand> commands)
+    {
+        int seat = world.CapitalOf(Faction);
+        int region = -1;
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.Regions[r].Owner != Faction || r == seat || world.FiefHolderOf(r) is not null)
+            {
+                continue;
+            }
+
+            if (region < 0 || world.RegionData(r).Food > world.RegionData(region).Food)
+            {
+                region = r;
+            }
+        }
+
+        if (region < 0)
+        {
+            return;
+        }
+
+        Character? pick = null;
+        IReadOnlyList<Character> people = world.People;
+        for (int i = 0; i < people.Count; i++)
+        {
+            Character person = people[i];
+            if (!person.IsAlive || person.Faction != Faction || person.Fief >= 0 || person.Rank < Character.FiefRank
+                || person.Post is not (CharacterPost.General or CharacterPost.Governor or CharacterPost.Courtier))
+            {
+                continue;
+            }
+
+            if (pick is null || person.Merit > pick.Merit || (person.Merit == pick.Merit && person.Fame > pick.Fame))
+            {
+                pick = person;
+            }
+        }
+
+        if (pick is not null)
+        {
+            commands.Add(new GrantFiefCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = pick.Id, Region = region });
+        }
     }
 
     /// <summary>

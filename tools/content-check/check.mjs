@@ -20,6 +20,9 @@ const schemas = {
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
   people: readJson(path.join(schemaDir, "people.schema.json")),
   item: readJson(path.join(schemaDir, "item.schema.json")),
+  continent: readJson(path.join(schemaDir, "continent.schema.json")),
+  good: readJson(path.join(schemaDir, "good.schema.json")),
+  event: readJson(path.join(schemaDir, "court_event.schema.json")),
 };
 
 const errors = [];
@@ -30,6 +33,9 @@ const scenarios = new Map();
 const calendars = new Map();
 const peoples = new Map();
 const items = new Map();
+const continents = new Map();
+const goods = new Map();
+const events = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -60,6 +66,20 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, unit.id, ns, "unit");
     if (units.has(unit.id)) errors.push(`${file}: duplicate unit id ${unit.id}`);
     units.set(unit.id, { file, unit });
+  }
+  for (const file of listJson(path.join(dir, "continents"))) {
+    const continent = validateFile(file, schemas.continent);
+    if (!continent) continue;
+    checkId(file, continent.id, ns, "continent");
+    if (continents.has(continent.id)) errors.push(`${file}: duplicate continent id ${continent.id}`);
+    continents.set(continent.id, { file, continent });
+  }
+  for (const file of listJson(path.join(dir, "goods"))) {
+    const good = validateFile(file, schemas.good);
+    if (!good) continue;
+    checkId(file, good.id, ns, "good");
+    if (goods.has(good.id)) errors.push(`${file}: duplicate good id ${good.id}`);
+    goods.set(good.id, { file, good });
   }
   for (const file of listJson(path.join(dir, "regions"))) {
     const region = validateFile(file, schemas.region);
@@ -95,6 +115,23 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, item.id, ns, "item");
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
+  }
+  for (const file of listJson(path.join(dir, "events"))) {
+    const courtEvent = validateFile(file, schemas.event);
+    if (!courtEvent) continue;
+    checkId(file, courtEvent.id, ns, "event");
+    if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
+    events.set(courtEvent.id, { file, courtEvent });
+  }
+}
+
+// Court events: a relation with "the other" needs the event to name one.
+for (const [id, { file, courtEvent }] of events) {
+  for (const option of courtEvent.options) {
+    for (const effect of option.effects ?? []) {
+      if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
+      if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);
+    }
   }
 }
 
@@ -145,6 +182,15 @@ for (const [id, { file, culture }] of cultures) {
 // Regions: the culture exists, every link points at a region that links back the same way, and nothing links to itself.
 for (const [id, { file, region }] of regions) {
   if (!cultures.has(region.culture)) errors.push(`${file}: region ${id} references unknown culture ${region.culture}`);
+  const sea = region.kind === "sea";
+  if (region.continent && !continents.has(region.continent)) errors.push(`${file}: region ${id} lies on unknown continent ${region.continent}`);
+  for (const goodId of region.goods ?? []) {
+    if (!goods.has(goodId)) errors.push(`${file}: region ${id} produces unknown good ${goodId}`);
+  }
+  if (sea && (region.capital || region.port || (region.goods ?? []).length || (region.peoples ?? []).length)) {
+    errors.push(`${file}: sea region ${id} has a capital, harbour, goods or villages`);
+  }
+  if (!sea && ((region.closed ?? []).length || region.opensDay)) errors.push(`${file}: land region ${id} cannot close with the seasons or open late`);
   for (const peopleId of region.peoples ?? []) {
     if (!peoples.has(peopleId)) errors.push(`${file}: region ${id} names unknown people ${peopleId}`);
   }
@@ -161,12 +207,19 @@ for (const [id, { file, region }] of regions) {
     const back = other.region.neighbours.find((l) => l.region === id);
     if (!back) errors.push(`${file}: region ${id} links to ${link.region}, which does not link back`);
     else if (Boolean(back.road) !== Boolean(link.road)) errors.push(`${file}: link ${id} - ${link.region} disagrees about the road`);
+    const otherSea = other.region.kind === "sea";
+    if (sea !== otherSea && !(sea ? other.region.port : region.port)) errors.push(`${file}: link ${id} - ${link.region} joins land and sea without a harbour`);
+    if ((sea || otherSea) && link.road) errors.push(`${file}: sea lane ${id} - ${link.region} cannot be a road`);
   }
 }
 
 // Scenarios: every listed region and culture exists, nothing is listed twice, and each faction has a capital in play.
 for (const [id, { file, scenario }] of scenarios) {
-  const inPlay = scenario.regions ?? [...regions.keys()];
+  for (const continentId of scenario.continents ?? []) {
+    if (!continents.has(continentId)) errors.push(`${file}: scenario ${id} names unknown continent ${continentId}`);
+  }
+  const inPlay = scenario.regions
+    ?? (scenario.continents ? [...regions.keys()].filter((r) => scenario.continents.includes(regions.get(r).region.continent)) : [...regions.keys()]);
   const seen = new Set();
   for (const regionId of inPlay) {
     if (seen.has(regionId)) errors.push(`${file}: scenario ${id} lists region ${regionId} twice`);
@@ -196,7 +249,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

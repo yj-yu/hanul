@@ -1,0 +1,12 @@
+{
+  "id": "core:good/timber",
+  "names": {
+    "ko": "목재",
+    "en": "Timber"
+  },
+  "description": {
+    "ko": "성과 배를 짓는 큰 나무.",
+    "en": "Great trees for castles and ships."
+  },
+  "value": 3
+}

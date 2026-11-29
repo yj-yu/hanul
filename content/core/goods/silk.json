@@ -1,0 +1,12 @@
+{
+  "id": "core:good/silk",
+  "names": {
+    "ko": "비단",
+    "en": "Silk"
+  },
+  "description": {
+    "ko": "천원의 비단. 긴 길 서쪽 끝에서는 같은 무게의 은값이다.",
+    "en": "Cheonwon silk, worth its weight in silver at the western end of the long road."
+  },
+  "value": 6
+}

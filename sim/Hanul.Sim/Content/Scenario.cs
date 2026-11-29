@@ -16,6 +16,12 @@ public sealed record Scenario
     /// <summary>Regions in play, or null for the whole map; links to regions outside the list are ignored.</summary>
     public IReadOnlyList<ContentId>? Regions { get; init; }
 
+    /// <summary>
+    /// Continents in play when <see cref="Regions"/> is null: only regions on these landmasses and oceans count.
+    /// Null with no region list means every region of the content.
+    /// </summary>
+    public IReadOnlyList<ContentId>? Continents { get; init; }
+
     /// <summary>Cultures that take the field in faction order, or null for every culture with a capital in play.</summary>
     public IReadOnlyList<ContentId>? Factions { get; init; }
 

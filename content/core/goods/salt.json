@@ -1,0 +1,12 @@
+{
+  "id": "core:good/salt",
+  "names": {
+    "ko": "소금",
+    "en": "Salt"
+  },
+  "description": {
+    "ko": "호수와 사막의 소금. 군량을 오래 가게 한다.",
+    "en": "Salt of lakes and deserts that keeps an army's rations from spoiling."
+  },
+  "value": 3
+}

@@ -184,6 +184,21 @@ public sealed class BandsAi
             return;
         }
 
+        Mission? mission = world.MissionOf(captain.Id);
+        if (mission is null)
+        {
+            mission = PickMission(world, band, employer);
+            if (mission is not null)
+            {
+                commands.Add(new TakeMissionCommand { Tick = world.Tick, PlayerId = playerId, Sequence = _sequence++, CharacterId = captain.Id, MissionId = mission.Id });
+                return;
+            }
+        }
+        else if (FollowMission(world, band, mission, playerId, commands))
+        {
+            return;
+        }
+
         int ownerHere = world.Regions[here].Owner;
         if (ownerHere >= 0 && world.AtWar(employer, ownerHere))
         {
@@ -202,6 +217,81 @@ public sealed class BandsAi
         {
             commands.Add(Move(world, band, enemy, playerId));
         }
+    }
+
+    /// <summary>The nearest open errand of the employer the band is strong enough for; a hired band earns its keep by them.</summary>
+    private static Mission? PickMission(CampaignWorld world, Army band, int employer)
+    {
+        Mission? best = null;
+        Fix64 bestCost = Fix64.MaxValue;
+        MarchTable? table = null;
+        IReadOnlyList<Mission> missions = world.Missions;
+        for (int i = 0; i < missions.Count; i++)
+        {
+            Mission mission = missions[i];
+            if (mission.Faction != employer || mission.State != MissionState.Open)
+            {
+                continue;
+            }
+
+            int goal = CampaignAi.MissionGoal(world, mission);
+            if (goal < 0)
+            {
+                continue;
+            }
+
+            int need = mission.Kind switch
+            {
+                MissionKind.HuntOutlaws => (world.ArmyById(mission.TargetArmy)?.Strength ?? 0) * 5 / 4,
+                MissionKind.DriveOut => world.InvaderStrengthAt(employer, mission.Region),
+                _ => HostileStrength(world, band, mission.Region),
+            };
+            if (CampaignAi.Outmatched(band.Strength, need) || (mission.Kind == MissionKind.TakeRegion && band.Strength < CampaignWorld.MinCaptureStrength))
+            {
+                continue;
+            }
+
+            table ??= world.MarchTable(band, band.Node);
+            if (table.Reaches(goal) && table.Cost[goal] < bestCost)
+            {
+                bestCost = table.Cost[goal];
+                best = mission;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Closes on a hunted band, or marches to the errand's region and holds there; false when the errand has no goal left.</summary>
+    private bool FollowMission(CampaignWorld world, Army band, Mission mission, int playerId, List<SimCommand> commands)
+    {
+        int goal = CampaignAi.MissionGoal(world, mission);
+        if (goal < 0)
+        {
+            return false;
+        }
+
+        if (mission.Kind == MissionKind.HuntOutlaws)
+        {
+            Army target = world.ArmyById(mission.TargetArmy)!;
+            if (target.Node >= 0 && (target.Node == band.Node || world.LinksOf(band.Node).Contains(target.Node)))
+            {
+                if (band.Pursuing != target.Id)
+                {
+                    commands.Add(new ArmyPursueCommand { Tick = world.Tick, PlayerId = playerId, Sequence = _sequence++, ArmyId = band.Id, TargetArmyId = target.Id });
+                }
+
+                return true;
+            }
+        }
+
+        if (goal == band.Node || CampaignAi.Outmatched(band.Strength, HostileStrength(world, band, goal)))
+        {
+            return true;
+        }
+
+        commands.Add(Move(world, band, goal, playerId));
+        return true;
     }
 
     /// <summary>An outlaw band standing here or next door that the band outnumbers by a quarter.</summary>

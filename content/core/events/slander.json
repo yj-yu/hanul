@@ -1,0 +1,80 @@
+{
+  "id": "core:event/slander",
+  "names": {
+    "ko": "뒤에서 도는 험담",
+    "en": "Slander"
+  },
+  "text": {
+    "ko": "{other}이(가) {subject}을(를) 두고 험담을 퍼뜨리고 다닌다는 말이 들립니다.",
+    "en": "They say {other} is spreading slander about {subject}."
+  },
+  "subject": "courtier",
+  "weight": 9,
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "맞받아친다",
+        "en": "Answer in kind"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -20
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "cruel": 3,
+        "stubborn": 2,
+        "brave": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "군주께 아뢴다",
+        "en": "Take it to the ruler"
+      },
+      "effects": [
+        {
+          "kind": "relation_ruler",
+          "amount": 8
+        },
+        {
+          "kind": "relation_other",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "loyal": 4,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "묵묵히 참는다",
+        "en": "Bear it in silence"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "cautious": 2
+      },
+      "against": [
+        "stubborn"
+      ]
+    }
+  ]
+}

@@ -79,6 +79,15 @@
       ],
       "description": "How this culture's courts pass a seat on: 장자, 추대, 지명 or 무용"
     },
+    "ranks": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/$defs/localized"
+      },
+      "description": "Names of the five court ranks (격) merit earns, lowest first."
+    },
     "nameRules": {
       "type": "object",
       "required": [
