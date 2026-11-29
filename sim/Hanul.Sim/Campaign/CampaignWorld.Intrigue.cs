@@ -2381,6 +2381,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventChosen, LocationOf(subject), -1, -1, f, subject.Id, pending.Other, Value: option, Amount: IndexOfEvent(def.Id)));
+        ScheduleFollowUp(chosen, subject, pending);
     }
 
     // ---------------------------------------------------------------- deaths

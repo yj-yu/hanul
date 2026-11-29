@@ -88,6 +88,19 @@ public sealed record CourtEventOption
 
     /// <summary>Traits whose bearer suffers stress for choosing this answer: it goes against their nature.</summary>
     public IReadOnlyList<string> Against { get; init; } = Array.Empty<string>();
+
+    /// <summary>An event this answer leads to some days later, for the same person: the next step of a chain.</summary>
+    public CourtEventFollowUp? Next { get; init; }
+}
+
+/// <summary>The next step of an event chain: which event, how many days on, and the odds in a hundred it comes at all.</summary>
+public sealed record CourtEventFollowUp
+{
+    public required ContentId Event { get; init; }
+
+    public int Days { get; init; } = 5;
+
+    public int Odds { get; init; } = 100;
 }
 
 /// <summary>
@@ -121,6 +134,9 @@ public sealed record CourtEventDef
 
     /// <summary>What the event does to a court's story; the storyteller weighs relief up under strain and trouble up in a calm.</summary>
     public CourtEventTone Tone { get; init; }
+
+    /// <summary>Happens only as the next step of another event's chain, never drawn on its own.</summary>
+    public bool ChainOnly { get; init; }
 
     public required IReadOnlyList<CourtEventOption> Options { get; init; }
 }

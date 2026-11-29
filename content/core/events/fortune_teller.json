@@ -1,0 +1,73 @@
+{
+  "id": "core:event/fortune_teller",
+  "names": {
+    "ko": "떠돌이 점쟁이",
+    "en": "A wandering fortune teller"
+  },
+  "text": {
+    "ko": "장터의 떠돌이 점쟁이가 {subject}의 손금을 보더니 얼굴이 하얗게 질립니다. '보름 안에 큰 시험이 옵니다.'",
+    "en": "A wandering fortune teller reads {subject}'s palm at the market and goes pale. 'A great trial comes within the fortnight.'"
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 6,
+  "options": [
+    {
+      "names": {
+        "ko": "마음을 다잡고 수련한다",
+        "en": "Steel yourself and train"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "pious": 2,
+        "stubborn": 1
+      },
+      "next": {
+        "event": "core:event/fortune_trial",
+        "days": 10
+      }
+    },
+    {
+      "names": {
+        "ko": "은을 쥐여 주고 좋은 점괘를 산다",
+        "en": "Pay for a kinder reading"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "greedy": 2,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "웃어넘긴다",
+        "en": "Laugh it off"
+      },
+      "effects": [],
+      "traits": {
+        "wanderer": 2,
+        "charming": 2
+      },
+      "next": {
+        "event": "core:event/fortune_trial",
+        "days": 10,
+        "odds": 50
+      }
+    }
+  ]
+}
