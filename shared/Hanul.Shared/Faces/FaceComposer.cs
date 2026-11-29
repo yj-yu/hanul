@@ -136,9 +136,9 @@ public static class FaceComposer
     public const int AdultAge = 15;
 
     private static readonly string[] SkinFeatures = { "stone", "veins", "scales", "gills", "frost" };
-    private static readonly string[] ArmedPoses = { "hilt", "crossed", "hilt", "rest" };
-    private static readonly string[] MalePoses = { "crossed", "hilt", "rest", "heart", "clasped" };
-    private static readonly string[] FemalePoses = { "clasped", "heart", "rest", "crossed", "hilt" };
+    private static readonly string[] ArmedPoses = { "hilt", "crossed", "spear", "hilt", "rest", "spear" };
+    private static readonly string[] MalePoses = { "crossed", "hilt", "rest", "heart", "clasped", "spear", "scroll" };
+    private static readonly string[] FemalePoses = { "clasped", "heart", "fan", "rest", "crossed", "scroll", "fan", "hilt" };
 
     /// <summary>The pool a gene's variants map into for a culture and sex (empty for a gene no pool picks).</summary>
     public static string[] Pool(FaceStyle style, LookGene gene, bool male) => gene switch
