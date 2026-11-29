@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "about": "Music generated through Higgsfield. The client file is an OGG Vorbis (q5) conversion of the generated MP3 with ffmpeg; the MP3 itself is not kept.",
+  "entries": {
+    "core:music/title_theme": {
+      "file": "client/assets/audio/music/title_theme.ogg",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "elevenlabs_music_v2_5",
+        "params": {
+          "duration": 60,
+          "force_instrumental": true
+        },
+        "job_id": "50680fcc-4f95-4a07-8e4a-a57f2a101c9e",
+        "date": "2026-11-29",
+        "credits": 8.72
+      },
+      "prompt": "Instrumental title theme for a fantasy war strategy game set in an invented world that mixes many cultures. Opens with a lone bamboo flute over low drones and distant war drums, then a slow heroic build: plucked zither and lute arpeggios, deep frame drums and taiko-like hits, a solemn horn melody, airy choir pads, a brief soaring climax, and a calm ending that could loop. Epic but restrained, warm, mysterious, no vocals, no lyrics.",
+      "version": 1,
+      "status": "draft: not yet listened to by a person"
+    }
+  }
+}
