@@ -25,6 +25,22 @@ public static class PortraitArt
     /// </summary>
     public static ImageTexture? Hero(string cultureKey, bool woman, int size) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_{size}");
 
+    /// <summary>
+    /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
+    /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
+    /// </summary>
+    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        bool follows = person.Id == playedHero || (person.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && person.Follows == playedHero);
+        return follows ? Hero(person.Culture.Name, person.Sex == Hanul.Sim.Campaign.People.Sex.Female, size) : null;
+    }
+
     private static ImageTexture? Load(string key)
     {
         if (Cache.TryGetValue(key, out ImageTexture? cached))

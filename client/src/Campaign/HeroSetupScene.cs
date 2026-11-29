@@ -722,8 +722,15 @@ public partial class HeroSetupScene : Node2D
         // The face the player is putting together, as the world will draw it.
         _createPanel!.RemoveChild(_portrait);
         _portrait?.QueueFree();
-        _portrait = Widgets.Portrait(FacePreview() ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
+        // The painted hero of the culture leads; the genetic face the world will draw sits in the corner.
+        Texture2D? painted = PortraitArt.Hero(culture.Id.Name, _sex == Sex.Female, 64);
+        Texture2D? face = FacePreview();
+        _portrait = Widgets.Portrait(painted ?? face ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
         _createPanel.AddChild(_portrait);
+        if (painted is not null && face is not null)
+        {
+            _portrait.AddChild(Widgets.Portrait(face, 24, UiPalette.Gold, new Vector2(44, 44)));
+        }
 
         var text = new StringBuilder();
         string shown = culture.NameRules.FamilyFirst ? _family + culture.NameRules.Separator + _given : _given + culture.NameRules.Separator + _family;
