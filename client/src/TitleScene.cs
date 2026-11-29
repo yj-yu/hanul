@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -21,6 +22,18 @@ public partial class TitleScene : Node2D
     private int _frames;
     private Control? _hint;
     private readonly List<Button> _buttons = new();
+    private readonly List<(string Label, string Icon, Entry Action)> _entries = new();
+    private SaveSlotInfo? _latest;
+    private GameMenu? _menu;
+
+    private enum Entry
+    {
+        Continue,
+        NewCampaign,
+        Load,
+        Skirmish,
+        Quit,
+    }
     private int _selected;
     private ColorRect? _fade;
     private bool _leaving;
@@ -96,12 +109,27 @@ public partial class TitleScene : Node2D
         logo.AddChild(Widgets.Text("한 장수의 생애가 천하를 바꾼다", TextStyle.Muted, new Vector2(2, 82)));
         UiFx.SlideIn(logo, new Vector2(-16, 0), 0.35, 0.6);
 
-        string[] labels = { "유세를 시작한다", "소규모 전투", "나가기" };
-        string[] icons = { "map", "sword", "pause" };
-        for (int i = 0; i < labels.Length; i++)
+        // With a save on disk the first entry carries on the latest war; the load list sits under the menu.
+        _latest = SaveSlots.Latest();
+        _entries.Clear();
+        if (_latest is not null)
+        {
+            _entries.Add(("이어하기", "play", Entry.Continue));
+        }
+
+        _entries.Add(("유세를 시작한다", "map", Entry.NewCampaign));
+        if (_latest is not null)
+        {
+            _entries.Add(("불러오기", "scroll", Entry.Load));
+        }
+
+        _entries.Add(("소규모 전투", "sword", Entry.Skirmish));
+        _entries.Add(("나가기", "pause", Entry.Quit));
+        int top = Height - 34 - _entries.Count * 28;
+        for (int i = 0; i < _entries.Count; i++)
         {
             int index = i;
-            Button button = Widgets.Button(labels[i], new Vector2(Width - 176, Height - 118 + i * 28), new Vector2(150, 22), primary: i == 0, icon: icons[i]);
+            Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * 28), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
             button.Alignment = HorizontalAlignment.Left;
             button.MouseEntered += () => Select(index);
             button.Pressed += () => Activate(index);
@@ -110,7 +138,9 @@ public partial class TitleScene : Node2D
             UiFx.SlideIn(button, new Vector2(24, 0), 0.5 + i * 0.08, 0.4);
         }
 
-        var tag = Widgets.Text("국경 전쟁 · 가을", TextStyle.Overlay, new Vector2(Width - 176, Height - 132), new Vector2(150, 12), align: HorizontalAlignment.Right);
+        string tagText = _latest?.Header is { } saved ? saved.Subtitle : "국경 전쟁 · 가을";
+        var tag = Widgets.Text(tagText, TextStyle.Overlay, new Vector2(Width - 236, top - 14), new Vector2(210, 12), align: HorizontalAlignment.Right);
+        tag.ClipText = true;
         layer.AddChild(tag);
 
         HBoxContainer hints = Widgets.KeyHints("↑↓:고르기|Enter:시작|B:전투|Esc:나가기");
@@ -138,6 +168,13 @@ public partial class TitleScene : Node2D
 
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
+        _menu = new GameMenu
+        {
+            LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), slot, GetTree()),
+            Caption = "저장한 유세를 고른다",
+            LoadOnly = true,
+        };
+        AddChild(_menu);
     }
 
     /// <summary>Fades to black with the music and then changes scene, so leaving the title is not a cut.</summary>
@@ -180,7 +217,7 @@ public partial class TitleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving)
+        if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
             return;
         }
@@ -203,10 +240,10 @@ public partial class TitleScene : Node2D
                 Activate(_selected);
                 break;
             case Key.B:
-                Activate(1);
+                Activate(IndexOf(Entry.Skirmish));
                 break;
             case Key.Escape:
-                Activate(2);
+                Activate(IndexOf(Entry.Quit));
                 break;
             default:
                 return;
@@ -241,13 +278,25 @@ public partial class TitleScene : Node2D
             UiFx.Punch(_buttons[index], 0.08f);
         }
 
-        switch (index)
+        switch (_entries[index].Action)
         {
-            case 0:
+            case Entry.Continue when _latest is not null:
                 GameAudio.Play("bookOpen", -6f, 100);
+                if (Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), _latest.Key, GetTree()) is { } problem)
+                {
+                    _menu?.Toast($"불러오지 못했다: {problem}", bad: true);
+                }
+
+                break;
+            case Entry.NewCampaign:
+                GameAudio.Play("bookOpen", -6f, 100);
+                Campaign.CampaignHandoff.Run = null;
                 Leave(Main.CampaignScenePath);
                 break;
-            case 1:
+            case Entry.Load:
+                _menu?.Open(toLoad: true);
+                break;
+            case Entry.Skirmish:
                 GameAudio.Play("drawKnife1", -6f, 100);
                 Leave(Main.BattleScenePath);
                 break;
@@ -256,6 +305,8 @@ public partial class TitleScene : Node2D
                 break;
         }
     }
+
+    private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));
 
     /// <summary>A gradient from clear to the ink colour, downwards or to the right.</summary>
     private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength)

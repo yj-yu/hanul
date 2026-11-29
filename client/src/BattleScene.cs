@@ -47,6 +47,7 @@ public partial class BattleScene : Node2D
     private Vector2? _lookAt;
 
     private ContentDatabase? _content;
+    private GameMenu? _menu;
     private IBattleSession? _session;
     private bool _sidesKnown;
     private string? _screenshotPath;
@@ -207,6 +208,15 @@ public partial class BattleScene : Node2D
             _session = NewLocalSession();
         }
 
+        // Esc menu: no saving inside a battle (the map autosaved before it), but load, title and quit are there.
+        _menu = new GameMenu
+        {
+            LoadFrom = slot => Campaign.CampaignScene.LoadInto(_content, slot, GetTree()),
+            PauseTree = _session is LocalBattleSession,
+            Caption = CampaignHandoff.Active ? "전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨" : "소규모 전투",
+        };
+        AddChild(_menu);
+
         if (!CampaignHandoff.Active && !hourGiven)
         {
             // A skirmish picks its hour from the seed: dawns, noons and dusks, never the dead of night.
@@ -330,11 +340,23 @@ public partial class BattleScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_menu is { IsOpen: true } menu && @event is InputEventKey menuKey && menu.HandleKey(menuKey))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_resultShown && @event is InputEventKey { Pressed: true, Echo: false } resultKey)
         {
-            if (resultKey.Keycode == Key.Escape)
+            if (resultKey.Keycode == Key.Escape && CampaignHandoff.Active)
             {
-                GetTree().Quit();
+                // Leaving the result goes back to the map with the outcome, never out of the game.
+                CampaignHandoff.Finish(World);
+                GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+            }
+            else if (resultKey.Keycode == Key.Escape)
+            {
+                _menu?.Open();
             }
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && CampaignHandoff.Active)
             {
@@ -344,6 +366,21 @@ public partial class BattleScene : Node2D
             else if (resultKey.Keycode is Key.Enter or Key.KpEnter && _session is LocalBattleSession)
             {
                 RestartLocalBattle();
+            }
+
+            return;
+        }
+
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+        {
+            // Esc first lets go of the selected squads, then opens the menu.
+            if (_selectedSquads.Count > 0)
+            {
+                _selectedSquads.Clear();
+            }
+            else
+            {
+                _menu?.Open();
             }
 
             return;
@@ -973,10 +1010,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? "Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료"
+            ? "Enter 결과를 들고 작전 지도로 돌아가기"
             : _session is LocalBattleSession
-                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
-                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
+                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴"
+                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴";
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }

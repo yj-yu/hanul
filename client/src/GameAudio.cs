@@ -41,7 +41,8 @@ public static class GameAudio
         _host = host;
         for (int i = 0; i < PoolSize; i++)
         {
-            var player = new AudioStreamPlayer { Bus = "Master" };
+            // Always: the Esc menu pauses the tree but still clicks and keeps the music going.
+            var player = new AudioStreamPlayer { Bus = "Master", ProcessMode = Node.ProcessModeEnum.Always };
             host.AddChild(player);
             Pool.Add(player);
         }
@@ -113,7 +114,7 @@ public static class GameAudio
 
         if (_music is null || !GodotObject.IsInstanceValid(_music))
         {
-            _music = new AudioStreamPlayer { Bus = "Master" };
+            _music = new AudioStreamPlayer { Bus = "Master", ProcessMode = Node.ProcessModeEnum.Always };
             _host.AddChild(_music);
             _musicName = null;
         }

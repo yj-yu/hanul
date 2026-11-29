@@ -57,6 +57,68 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>Resumes a saved war: the world comes back from the save, everyone but the player is run by the AI again.</summary>
+    private CampaignRun(ContentDatabase content, CampaignSetup setup, CampaignWorld world, CampaignSaveHeader header, CampaignSaveExtras extras)
+    {
+        Content = content;
+        Setup = setup;
+        Autoplay = false;
+        FightOwnBattles = true;
+        _simulation = new Simulation<CampaignWorld>(world);
+        HeroId = header.HeroId;
+        PlayerFaction = HeroId >= 0 ? -1 : header.PlayerFaction;
+        for (int f = 0; f < World.Factions.Count; f++)
+        {
+            if (f != PlayerFaction)
+            {
+                _commanders.Add(new CampaignAi(f, playerId: f));
+            }
+        }
+
+        _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
+        _chronicle.AddRange(extras.Chronicle);
+        foreach (int battle in extras.AnsweredBattles)
+        {
+            _answeredBattles.Add(battle);
+        }
+
+        ScenarioKey = header.Scenario;
+        LeftCulture = header.Left;
+        RightCulture = header.Right;
+    }
+
+    /// <summary>The scenario's full id, kept so the war can be saved and rebuilt.</summary>
+    public string ScenarioKey { get; init; } = CampaignSetup.BorderWarScenario.ToString();
+
+    /// <summary>The border war's two cultures (unused by other scenarios), kept for the save.</summary>
+    public string LeftCulture { get; init; } = "core:culture/hanmoe";
+
+    public string RightCulture { get; init; } = "core:culture/cheonwon";
+
+    /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
+    public byte[] Save(string title, string subtitle, string savedAt)
+    {
+        var header = new CampaignSaveHeader(
+            ScenarioKey, LeftCulture, RightCulture, World.Seed, PlayerFaction, HeroId, Content.Version, title, subtitle, savedAt, World.Tick);
+        var answered = new List<int>();
+        foreach (PendingBattle battle in World.PendingBattles)
+        {
+            if (_answeredBattles.Contains(battle.Id))
+            {
+                answered.Add(battle.Id);
+            }
+        }
+
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(_chronicle, answered), World);
+    }
+
+    /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
+    public static CampaignRun Load(ContentDatabase content, byte[] data)
+    {
+        (CampaignSaveHeader header, CampaignSaveExtras extras, CampaignWorld world, CampaignSetup setup) = CampaignSaveFile.Restore(content, data);
+        return new CampaignRun(content, setup, world, header, extras);
+    }
+
     /// <summary>The drifter a player would want to be: grown, of the culture when one is asked for, with the most name, silver and talent.</summary>
     public static int PickHero(CampaignWorld world, ContentId? culture)
     {
