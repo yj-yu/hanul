@@ -315,6 +315,12 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        Enact(city, policy);
+    }
+
+    /// <summary>Puts a policy in force, lifting the others of its group.</summary>
+    internal void Enact(City city, int policy)
+    {
         for (int p = 0; p < _policyDefs.Length; p++)
         {
             if (_policyDefs[p].Group == _policyDefs[policy].Group)

@@ -1,0 +1,38 @@
+{
+  "id": "core:policy/forbid_hoarding",
+  "names": {
+    "ko": "매점 금지",
+    "en": "Ban on hoarding"
+  },
+  "description": {
+    "ko": "곡식을 사 쌓아 두고 값을 올리는 짓을 금한다.",
+    "en": "Buying up grain to hold back for a higher price is forbidden."
+  },
+  "group": "grain",
+  "tier": 1,
+  "upkeep": 100,
+  "effects": [
+    {
+      "stat": "speculation",
+      "value": -100
+    },
+    {
+      "stat": "trade",
+      "value": -10
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/labourer",
+      "value": 4
+    },
+    {
+      "class": "core:class/farmer",
+      "value": 2
+    },
+    {
+      "class": "core:class/merchant",
+      "value": -6
+    }
+  ]
+}

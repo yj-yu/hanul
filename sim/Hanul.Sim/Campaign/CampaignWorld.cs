@@ -1199,6 +1199,10 @@ public sealed partial class CampaignWorld : SimWorld
                 CityGuildOrder(cityGuild);
                 _cityDirty = true;
                 break;
+            case CityHouseCommand cityHouse:
+                CityHouseOrder(cityHouse);
+                _cityDirty = true;
+                break;
             case ManorPolicyCommand policy:
                 ManorPolicy(policy);
                 break;

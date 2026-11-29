@@ -117,6 +117,8 @@ ws("mulberry", "뽕밭", "Mulberry grove", "fields", "farmer", 60, [], [("cocoon
    seed=True, ko_desc="누에를 치는 뽕밭.", en_desc="Mulberry trees for silkworms.")
 ws("tea_garden", "차밭", "Tea garden", "fields", "farmer", 60, [], [("tea", 6)], 60, 20, tier=1, goods=["tea"],
    seed=True, ko_desc="비탈의 차밭.", en_desc="Tea bushes on the slopes.")
+ws("spice_garden", "향신료밭", "Spice garden", "fields", "farmer", 50, [], [("spice", 3)], 80, 20, tier=2, goods=["spice"],
+   seed=True, ko_desc="후추와 계피를 기르는 더운 땅의 밭.", en_desc="Pepper and cinnamon grown in hot country.")
 ws("herb_garden", "약초밭", "Herb garden", "fields", "farmer", 40, [], [("herbs", 10)], 35, 12,
    seed=True, ko_desc="약초를 기르는 밭.", en_desc="Beds of healing herbs.")
 ws("woodlot", "땔나무 숲", "Woodlot", "fields", "labourer", 40, [], [("timber", 8)], 25, 10, seed=True,
@@ -224,7 +226,7 @@ OFFICES = [
 # id, ko, en, group, tier, upkeep (pun a day), port, effects, approvals [(class or None, value)], desc
 POLICIES = [
     ("relief", "진휼", "Famine relief", "relief", 0, 300, False, [("storage", 15, None, "staple")], [("labourer", 8), ("farmer", 6)], "굶는 이에게 곡식을 푼다.", "Grain handed out to the hungry."),
-    ("ever_normal", "상평창", "Ever-normal granary", "relief", 2, 200, False, [("storage", 40, None, "staple"), ("spoil", -15, None, "staple")], [("farmer", 3)], "싸게 사들이고 비싸게 풀어 쌀값을 고르게 한다.", "Grain bought cheap and sold dear to keep its price level."),
+    ("ever_normal", "상평창", "Ever-normal granary", "relief", 2, 200, False, [("storage", 40, None, "staple"), ("spoil", -15, None, "staple"), ("speculation", -50)], [("farmer", 3)], "싸게 사들이고 비싸게 풀어 쌀값을 고르게 한다.", "Grain bought cheap and sold dear to keep its price level."),
     ("free_market", "통공", "Open trade", "market", 2, 0, False, [("trade", 60)], [("merchant", 6), ("artisan", -3)], "누구나 장사를 하게 한다.", "Anyone may sell."),
     ("monopoly", "금난전권", "Market charter", "market", 2, 0, False, [("tax", 15), ("trade", -30)], [("merchant", 8), ("labourer", -6)], "시전 상인에게 장사를 몰아준다.", "Trade reserved for the chartered shops."),
     ("village_compact", "향약", "Village compact", "local", 1, 100, False, [("order", 5), ("corruption", -5)], [("farmer", 4)], "이웃끼리 서로 돕고 다스리는 약속.", "Neighbours pledge to help and police one another."),
@@ -234,6 +236,8 @@ POLICIES = [
     ("learning", "흥학", "Promote learning", "focus", 2, 300, False, [("promotion", 40)], [("scholar", 6)], "서당과 서원을 돕는다.", "Schools and academies endowed."),
     ("frugality", "검약령", "Frugality", "spending", 0, 0, False, [("upkeep", -25)], [("gentry", -8), ("merchant", -4)], "사치를 금하고 씀씀이를 줄인다.", "Luxury forbidden and spending cut."),
     ("festivals", "고을 잔치", "Town festivals", "spending", 1, 600, False, [], [(None, 6)], "철마다 고을 잔치를 연다.", "A feast for the town every season."),
+    ("forbid_hoarding", "매점 금지", "Ban on hoarding", "grain", 1, 100, False, [("speculation", -100), ("trade", -10)], [("labourer", 4), ("farmer", 2), ("merchant", -6)], "곡식을 사 쌓아 두고 값을 올리는 짓을 금한다.", "Buying up grain to hold back for a higher price is forbidden."),
+    ("grain_exchange", "미곡 객주 허가", "Licensed grain brokers", "grain", 2, 0, False, [("speculation", 50), ("trade", 30), ("tax", 5)], [("merchant", 6), ("labourer", -4)], "곡식 거간을 허가하고 세를 받는다.", "Grain brokers licensed and taxed."),
     ("open_ports", "개항", "Open ports", "port", 3, 0, True, [("trade", 100)], [("merchant", 5)], "먼 나라 배를 받아들인다.", "Foreign ships made welcome."),
     ("closed_ports", "해금", "Closed seas", "port", 1, 0, True, [("trade", -50), ("order", 3)], [("merchant", -6)], "바다를 막아 바깥 배를 들이지 않는다.", "The sea shut to foreign ships."),
 ]
@@ -271,6 +275,39 @@ TIERS = [
 ]
 
 
+# id, ko, en, commodity, workshop, levels (of the workshop in the town), terrain, goods (any), output %, premium %, desc
+SPECIALTIES = [
+    ("highland_tea", "운무차", "Cloudmist tea", "tea", "tea_garden", 3, ["hills", "mountain"], [], 25, 60,
+     "안개 낀 산비탈에서 딴 차. 먼 고을 사람들이 이름만 듣고 찾는다.", "Tea from misty slopes; far towns ask for it by name."),
+    ("river_rice", "강변 햅쌀", "Riverbank rice", "rice", "paddy", 8, ["river", "plain"], [], 15, 25,
+     "큰 강이 실어 온 흙에서 자란 쌀.", "Rice grown in the silt the great river brings."),
+    ("sea_salt", "갯바람 소금", "Seawind salt", "salt", "salt_pan", 3, ["coast"], [], 20, 40,
+     "갯바람에 말린 굵은 소금.", "Coarse salt dried in the sea wind."),
+    ("rock_salt", "암염", "Rock salt", "salt", "brine_well", 3, ["desert", "steppe", "mountain"], ["salt"], 20, 40,
+     "땅속 깊은 우물에서 끓인 붉은 소금.", "Red salt boiled from deep wells."),
+    ("cloud_silk", "구름비단", "Cloud silk", "silk", "silk_loom", 2, [], ["silk"], 25, 80,
+     "구름처럼 가볍다는 비단.", "Silk said to be light as cloud."),
+    ("celadon", "비색 자기", "Kingfisher porcelain", "porcelain", "porcelain_kiln", 2, ["hills", "river", "mountain"], [], 20, 90,
+     "물총새 빛이 도는 자기.", "Porcelain with a kingfisher sheen."),
+    ("steppe_horses", "초원 준마", "Steppe chargers", "horses", "stud", 2, ["steppe", "plain"], ["horses"], 30, 70,
+     "하루에 천 리를 간다는 초원의 말.", "Steppe horses said to run a thousand li a day."),
+    ("northern_furs", "설원 모피", "Snowfield furs", "furs", "hunting_lodge", 3, ["forest", "mountain"], ["furs"], 25, 60,
+     "눈 덮인 숲에서 잡은 두툼한 털가죽.", "Thick pelts from snowbound woods."),
+    ("forge_blades", "명장 도검", "Mastersmith blades", "arms", "arsenal", 3, ["hills", "mountain"], ["iron"], 25, 50,
+     "쇠 좋은 고을의 대장장이가 벼린 칼.", "Blades forged where the iron is good."),
+    ("jungle_spice", "밀림 향신료", "Jungle spice", "spice", "spice_garden", 2, ["jungle"], ["spice"], 20, 60,
+     "밀림 깊은 곳에서 거둔 향신료.", "Spices gathered deep in the jungle."),
+    ("pearl_jewels", "진주 패물", "Pearl jewellery", "jewels", "goldsmith", 2, ["coast"], ["pearls"], 25, 80,
+     "바다 진주를 꿰어 만든 패물.", "Jewellery strung with sea pearls."),
+    ("mountain_herbs", "산삼 탕약", "Mountain ginseng remedy", "medicine", "apothecary", 2, ["mountain", "forest"], [], 20, 60,
+     "깊은 산 약초로 달인 탕약.", "Remedies brewed from deep-mountain roots."),
+    ("old_brew", "명주", "Famous brew", "wine", "brewery", 4, ["river", "plain", "hills"], [], 15, 40,
+     "좋은 물과 쌀로 빚은 이름난 술.", "Wine famous for its water and rice."),
+    ("scholar_books", "서원 판본", "Academy editions", "books", "press", 2, [], [], 20, 50,
+     "이름난 서원에서 찍은 책.", "Books printed by a famous academy."),
+]
+
+
 def mod(effect):
     stat, value = effect[0], effect[1]
     out = {"stat": stat, "value": value}
@@ -298,7 +335,7 @@ def main():
     parser.add_argument("--content", default="content")
     args = parser.parse_args()
     root = args.content
-    for folder in ["commodities", "classes", "districts", "workshops", "offices", "policies", "guilds", "taxes", "tiers"]:
+    for folder in ["commodities", "classes", "districts", "workshops", "offices", "policies", "guilds", "taxes", "tiers", "specialties"]:
         shutil.rmtree(os.path.join(root, NS, folder), ignore_errors=True)
 
     for (id, ko, en, kind, tier, price, spoil, good, dko, den) in COMMODITIES:
@@ -405,7 +442,16 @@ def main():
         d = {"id": f"{NS}:tier/{id}", "names": loc(ko, en), "rank": rank, "population": population, "districts": districts}
         write("tiers", id, d, root)
 
-    print(f"{len(COMMODITIES)} commodities, {len(CLASSES)} classes, {len(DISTRICTS)} districts, {len(W)} workshops, "
+    for (id, ko, en, commodity, workshop, levels, terrain, goods, output, premium, dko, den) in SPECIALTIES:
+        d = {"id": f"{NS}:specialty/{id}", "names": loc(ko, en), "description": loc(dko, den), "commodity": f"{NS}:commodity/{commodity}",
+             "workshop": f"{NS}:workshop/{workshop}", "levels": levels, "output": output, "premium": premium}
+        if terrain:
+            d["terrain"] = terrain
+        if goods:
+            d["goods"] = [f"{NS}:good/{g}" for g in goods]
+        write("specialties", id, d, root)
+
+    print(f"{len(SPECIALTIES)} specialties, {len(COMMODITIES)} commodities, {len(CLASSES)} classes, {len(DISTRICTS)} districts, {len(W)} workshops, "
           f"{len(OFFICES)} offices, {len(POLICIES)} policies, {len(GUILDS)} guilds, {len(TAXES)} taxes, {len(TIERS)} tiers")
 
 

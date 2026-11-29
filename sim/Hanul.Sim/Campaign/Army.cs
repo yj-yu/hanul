@@ -820,6 +820,24 @@ public enum CampaignEventKind
     /// <summary>CharacterA stopped riding with army ArmyA (general CharacterB); Value is the <see cref="OfficerParting"/>.</summary>
     OfficerLeft,
 
+    /// <summary>The year's harvest in the region's town came in at Value percent of a fair one (told when lean or rich).</summary>
+    CityHarvest,
+
+    /// <summary>The region's town became famed for specialty Value (an index into the specialty list).</summary>
+    CitySpecialtyFamed,
+
+    /// <summary>Merchant house Value was founded in the region's town.</summary>
+    MerchantHouseFounded,
+
+    /// <summary>Merchant house Value of the region's town went under.</summary>
+    MerchantHouseFailed,
+
+    /// <summary>Merchant house Value of the region's town let Amount units of grain it held back onto the market.</summary>
+    HoardReleased,
+
+    /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
+    HoardSeized,
+
     /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
     HorseBought,
 
