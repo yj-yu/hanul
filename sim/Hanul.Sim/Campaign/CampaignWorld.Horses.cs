@@ -363,6 +363,8 @@ public sealed partial class CampaignWorld
                 RunRaces(f);
             }
         }
+
+        RefundStaleRaceBets();
     }
 
     /// <summary>True when the court runs a race at its seat on the day.</summary>
@@ -406,6 +408,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        int bestRider = int.MinValue;
         for (int p = 0; p < _people.Count; p++)
         {
             Character rider = _people[p];
@@ -416,6 +419,7 @@ public sealed partial class CampaignWorld
             }
 
             int score = RaceScore(horse.Speed, horse.Stamina, Day, horse.Id) + OmenRace(rider.Id);
+            bestRider = Math.Max(bestRider, score);
             int place = 1;
             for (int i = 0; i < field.Count; i++)
             {
@@ -442,6 +446,8 @@ public sealed partial class CampaignWorld
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.HorseRaceRun, seat, horse.Id, -1, f, rider.Id, Value: place, Amount: prize));
         }
+
+        SettleRaceBets(f, field, bestRider);
     }
 
     // ---------------------------------------------------------------- hash, save, load

@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/wolf_runner",
+  "names": {
+    "ko": "늑대달리기",
+    "en": "Wolf Runner"
+  },
+  "description": {
+    "ko": "늑대 무리를 따라 달린다는 모래이리의 날랜 말.",
+    "en": "A swift horse of the Moraeiri, said to run with the wolf packs."
+  },
+  "cultures": [
+    "core:culture/moraeiri_pack",
+    "core:culture/karamsar"
+  ],
+  "speed": 66,
+  "stamina": 46,
+  "price": 165
+}

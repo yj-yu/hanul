@@ -2486,6 +2486,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
             _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel);
@@ -3160,6 +3162,72 @@ public partial class CampaignScene : Node2D
             "silver" => Loc.F("점값 은 {0}이 모자란다", CampaignWorld.FortuneFee),
             _ => Loc.T("지금은 점괘를 들을 수 없다"),
         });
+    }
+
+    private const int RaceBetStake = 20;
+    private int _raceBetRunner;
+
+    /// <summary>The bar's 경주 내기 shows the field of the next race at the seat where the hero stands and moves the pick to the next runner.</summary>
+    private void ShowRaceBet()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.RaceBetOf(hero.Id) is { } standing)
+        {
+            run.Note(Loc.F("이미 {0}의 {1}일 경주 {2}번 말에 은 {3}을 걸었다", run.FactionName(standing.Court), standing.Day - World.Day, standing.Runner + 1, standing.Stake));
+            return;
+        }
+
+        int court = World.SeatCourtOf(hero);
+        if (court < 0)
+        {
+            run.Note(Loc.T("말 경주 내기는 궁정의 도읍에서만 걸 수 있다"));
+            return;
+        }
+
+        int day = World.NextRaceDay(court, World.Day);
+        var field = World.RaceFieldOf(court, day);
+        if (field.Count == 0)
+        {
+            run.Note(Loc.T("이 도읍에는 경주에 나설 말이 없다"));
+            return;
+        }
+
+        _raceBetRunner = (_raceBetRunner + 1) % field.Count;
+        run.Note(Loc.F("{0}의 다음 말 경주: {1}일 뒤", run.FactionName(court), day - World.Day));
+        for (int i = 0; i < field.Count; i++)
+        {
+            string line = World.BreedDefs[field[i].Breed].Names.Local();
+            int odds = World.RaceOdds(court, day, i);
+            run.Note(Loc.F("{0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배", i == _raceBetRunner ? "▶ " : string.Empty, i + 1, line, field[i].Speed, field[i].Stamina, odds / 100, odds % 100));
+        }
+    }
+
+    private void PlaceRaceBet()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.RaceBetObstacle(hero, _raceBetRunner, RaceBetStake);
+        run.Note(why switch
+        {
+            null => Loc.F("{0}번 말에 은 {1}을 걸었다", _raceBetRunner + 1, RaceBetStake),
+            "place" => Loc.T("말 경주 내기는 궁정의 도읍에서만 걸 수 있다"),
+            "placed" => Loc.T("이미 건 내기가 있다. 경주가 끝나면 다시 걸 수 있다"),
+            "silver" => Loc.F("내기 돈 은 {0}이 모자란다", RaceBetStake),
+            _ => Loc.T("지금은 내기를 걸 수 없다"),
+        });
+        if (why is null)
+        {
+            run.BetOnRace(_raceBetRunner, RaceBetStake);
+        }
     }
 
     /// <summary>The bar's 마구간 lists the hero's horses, the one they ride and the next race at a court seat.</summary>

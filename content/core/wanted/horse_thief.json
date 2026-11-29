@@ -1,0 +1,18 @@
+{
+  "id": "core:wanted/horse_thief",
+  "names": {
+    "ko": "말도둑 방",
+    "en": "Horse Thief Notice"
+  },
+  "text": {
+    "ko": "궁정 마구간의 명마를 훔쳐 달아난 {name}에게 값을 매긴다.",
+    "en": "A price on {name}, who stole a prized horse from the court's stables."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/barga_clans",
+    "core:culture/cheonwon"
+  ],
+  "rewardPercent": 260,
+  "days": 40
+}

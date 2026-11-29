@@ -309,6 +309,14 @@ public sealed record BuyHorseCommand : SimCommand
     public bool Mare { get; init; }
 }
 
+/// <summary>The played hero stakes silver on local runner Runner (an index into the field) of the next race at the court seat where they stand.</summary>
+public sealed record BetOnRaceCommand : SimCommand
+{
+    public int Runner { get; init; }
+
+    public int Stake { get; init; }
+}
+
 /// <summary>The played hero pays the teller where they stand to hear a fortune.</summary>
 public sealed record AskFortuneCommand : SimCommand;
 
