@@ -16,6 +16,12 @@ public enum Ground : byte
     Ford = 4,
     Water = 5,
     Marsh = 6,
+
+    /// <summary>A town wall: foot climb it on ladders at a crawl, horses cannot; its defenders strike down and shoot far.</summary>
+    Wall = 7,
+
+    /// <summary>A town gate: shut, nobody passes until it is battered down; then it is open road.</summary>
+    Gate = 8,
 }
 
 /// <summary>
@@ -27,7 +33,7 @@ public enum Ground : byte
 public sealed class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 7;
+    private const int GroundKinds = 9;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);
@@ -37,6 +43,8 @@ public sealed class Battlefield
     private static readonly Fix64 TwoFifths = Fix64.FromFraction(2, 5);
     private static readonly Fix64 TwoThirds = Fix64.FromFraction(2, 3);
     private static readonly Fix64 FiveSixths = Fix64.FromFraction(5, 6);
+    private static readonly Fix64 OneQuarter = Fix64.FromFraction(1, 4);
+    private static readonly Fix64 OneTwentieth = Fix64.FromFraction(1, 20);
 
     private readonly byte[] _cells;
 
@@ -98,6 +106,59 @@ public sealed class Battlefield
     {
         CheckSize(size);
         return new Battlefield(size, terrain, new byte[size * size]);
+    }
+
+    /// <summary>
+    /// The same field with a town wall two tiles thick running its whole height at <paramref name="wallX"/>, pierced by a
+    /// gate <paramref name="gateHalfWidth"/> tiles either side of the middle row, with a road through the gate.
+    /// </summary>
+    public static Battlefield WithWall(Battlefield field, int wallX, int gateHalfWidth = 4)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        int size = field.Size;
+        if (wallX < 1 || wallX + 2 >= size || gateHalfWidth < 1 || gateHalfWidth * 2 >= size)
+        {
+            throw new ArgumentOutOfRangeException(nameof(wallX), "The wall and its gate must fit inside the field.");
+        }
+
+        byte[] cells = field._cells.ToArray();
+        int middle = size / 2;
+        for (int y = 0; y < size; y++)
+        {
+            bool gate = y >= middle - gateHalfWidth && y < middle + gateHalfWidth;
+            for (int x = wallX; x < wallX + 2; x++)
+            {
+                cells[y * size + x] = (byte)(gate ? Ground.Gate : Ground.Wall);
+            }
+
+            for (int x = wallX - 6; x < wallX + 8; x++)
+            {
+                // Dry, open ground before and behind the wall: no moat, no woods against it.
+                if (x >= 0 && x < size && (x < wallX || x >= wallX + 2))
+                {
+                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + 2) ? Ground.Road : Ground.Open);
+                }
+            }
+        }
+
+        return new Battlefield(size, field.Terrain, cells);
+    }
+
+    /// <summary>True when the field has a town wall.</summary>
+    public bool HasWalls
+    {
+        get
+        {
+            for (int i = 0; i < _cells.Length; i++)
+            {
+                if (_cells[i] is (byte)Ground.Wall or (byte)Ground.Gate)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     /// <summary>Rebuilds a field from saved cells.</summary>
@@ -188,6 +249,8 @@ public sealed class Battlefield
         Ground.Ford => ThreeQuarters,
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
+        Ground.Wall => mounted ? OneTwentieth : OneQuarter,
+        Ground.Gate => OneTwentieth,
         _ => Fix64.One,
     };
 
@@ -267,7 +330,7 @@ public sealed class Battlefield
     }
 
     /// <summary>Range multiplier for a shooter standing on this ground: a hill adds a fifth.</summary>
-    public static Fix64 RangeFactor(Ground shooter) => shooter == Ground.Hill ? SixFifths : Fix64.One;
+    public static Fix64 RangeFactor(Ground shooter) => shooter is Ground.Hill or Ground.Wall ? SixFifths : Fix64.One;
 
     /// <summary>Hit-chance multiplier for an arrow landing on <paramref name="target"/> ground shot from <paramref name="shooter"/> ground: trees hide the target and shooting uphill falls short.</summary>
     public static Fix64 CoverFactor(Ground shooter, Ground target)
@@ -278,6 +341,12 @@ public sealed class Battlefield
             factor = TwoThirds;
         }
 
+        if (target is Ground.Wall or Ground.Gate && shooter is not (Ground.Wall or Ground.Gate))
+        {
+            // Behind the battlements.
+            factor = Fix64.Half;
+        }
+
         if (target == Ground.Hill && shooter != Ground.Hill)
         {
             factor *= FiveSixths;
@@ -286,7 +355,7 @@ public sealed class Battlefield
         return factor;
     }
 
-    /// <summary>Melee damage from the footing: a blow struck downhill +1, uphill -1, from a river -2, from a marsh -1.</summary>
+    /// <summary>Melee damage from the footing: a blow struck downhill +1, uphill -1, from a river -2, from a marsh -1, down from a wall +2, up onto one -2.</summary>
     public static int MeleeBonus(Ground attacker, Ground target)
     {
         int bonus = 0;
@@ -306,6 +375,18 @@ public sealed class Battlefield
         else if (attacker == Ground.Marsh)
         {
             bonus -= 1;
+        }
+
+        bool fromWall = attacker is Ground.Wall or Ground.Gate;
+        bool atWall = target is Ground.Wall or Ground.Gate;
+        if (fromWall && !atWall)
+        {
+            bonus += 2;
+        }
+        else if (atWall && !fromWall)
+        {
+            // Up a ladder at a man on the battlements.
+            bonus -= 2;
         }
 
         return bonus;

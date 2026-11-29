@@ -24,6 +24,8 @@ public sealed class BattleFx
     private static readonly Color BrokenColor = new("#c9c9c9");
     private static readonly Color FlankColor = new("#ffc94a");
     private static readonly Color RearColor = new("#ff8a3d");
+    private static readonly Color AmbushColor = new("#ff5a4a");
+    private static readonly Color DuelColor = new("#ffe28a");
 
     /// <summary>Blows into a side or back before a squad's callout is shouted, and ticks between two shouts over one squad.</summary>
     private const int AspectHitsToShout = 3;
@@ -78,6 +80,10 @@ public sealed class BattleFx
     private int[] _sqFlank = Array.Empty<int>();
     private int[] _sqRear = Array.Empty<int>();
     private int[] _sqShoutTick = Array.Empty<int>();
+    private int[] _sqAmbushes = Array.Empty<int>();
+    private int[] _gDuelWith = Array.Empty<int>();
+    private int[] _gDuelsWon = Array.Empty<int>();
+    private int _gateHp;
     private float _shake;
 
     /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
@@ -275,6 +281,16 @@ public sealed class BattleFx
         _sqFlank = new int[world.Squads.Count];
         _sqRear = new int[world.Squads.Count];
         _sqShoutTick = new int[world.Squads.Count];
+        _sqAmbushes = new int[world.Squads.Count];
+        _gDuelWith = new int[world.Generals.Count];
+        _gDuelsWon = new int[world.Generals.Count];
+        for (int i = 0; i < world.Generals.Count; i++)
+        {
+            _gDuelWith[i] = world.Generals[i].DuelWith;
+            _gDuelsWon[i] = world.Generals[i].DuelsWon;
+        }
+
+        _gateHp = world.GateHp;
         for (int i = 0; i < world.Squads.Count; i++)
         {
             _sqState[i] = world.Squads[i].State;
@@ -282,6 +298,7 @@ public sealed class BattleFx
             _sqFlank[i] = world.Squads[i].FlankHits;
             _sqRear[i] = world.Squads[i].RearHits;
             _sqShoutTick[i] = int.MinValue / 2;
+            _sqAmbushes[i] = world.Squads[i].Ambushes;
         }
 
         _particles.Clear();
@@ -362,9 +379,12 @@ public sealed class BattleFx
                 }
             }
 
+            ShoutDuel(world, g, i);
             _gHp[i] = g.Hp;
             _gSwing[i] = g.AttackCooldown;
         }
+
+        ShoutGate(world);
 
         for (int i = 0; i < world.Squads.Count; i++)
         {
@@ -385,6 +405,15 @@ public sealed class BattleFx
             }
 
             ShoutAspect(world, squad, anchor);
+            if (squad.Ambushes > _sqAmbushes[i])
+            {
+                // Out of the trees: the loudest shout on the field and a hard jolt.
+                _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = "기습!", Life = CalloutSeconds * 1.5f, C = AmbushColor });
+                Kick(3.5f);
+                Burst(anchor + new Vector2(0, 26), 14, blood: false);
+                _sqAmbushes[i] = squad.Ambushes;
+            }
+
             _sqState[i] = squad.State;
             _sqRallies[i] = squad.Rallies;
         }
@@ -437,6 +466,53 @@ public sealed class BattleFx
         _sqShoutTick[i] = world.Tick;
         _sqRear[i] = squad.RearHits;
         _sqFlank[i] = squad.FlankHits;
+    }
+
+    /// <summary>「일기토!」 when two generals cross blades, and the winner's name in gold when one yields.</summary>
+    private void ShoutDuel(BattleWorld world, General g, int i)
+    {
+        int was = _gDuelWith[i];
+        int now = g.DuelWith;
+        _gDuelWith[i] = now;
+        if (g.DuelsWon > _gDuelsWon[i])
+        {
+            _gDuelsWon[i] = g.DuelsWon;
+            _callouts.Add(new Callout { P = _gCurr[i] + new Vector2(0, -44), Text = "일기토 승리!", Life = CalloutSeconds * 2f, C = DuelColor });
+            Kick(3f);
+            Burst(_gCurr[i] + new Vector2(0, -10), 12, blood: false);
+        }
+
+        if (now >= 0 && was < 0 && i < now)
+        {
+            Vector2 mid = (_gCurr[i] + Pixels(world.Generals[now].Position)) / 2f;
+            _callouts.Add(new Callout { P = mid + new Vector2(0, -44), Text = "일기토!", Life = CalloutSeconds * 2f, C = DuelColor });
+            Kick(2.5f);
+        }
+    }
+
+    /// <summary>Splinters fly from a battered gate; when it falls the camera jolts and the field hears 「성문 함락!」.</summary>
+    private void ShoutGate(BattleWorld world)
+    {
+        if (!world.IsSiege || world.GateHp == _gateHp)
+        {
+            return;
+        }
+
+        Vector2 gate = Pixels(world.GateCentre);
+        if (world.GateHp < _gateHp && world.GateHp > 0 && (world.Tick % 4) == 0)
+        {
+            Burst(gate + new Vector2(Jitter() * 12f, -8 + Jitter() * 20f), 2, blood: false);
+            Kick(0.4f);
+        }
+
+        if (world.GateHp == 0 && _gateHp > 0)
+        {
+            _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = "성문 함락!", Life = CalloutSeconds * 2.5f, C = RearColor });
+            Kick(6f);
+            Burst(gate, 30, blood: false);
+        }
+
+        _gateHp = world.GateHp;
     }
 
     private void Burst(Vector2 at, int count, bool blood)

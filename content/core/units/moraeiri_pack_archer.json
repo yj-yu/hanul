@@ -16,6 +16,7 @@
     "defense": 3,
     "speed": "2",
     "range": "7",
+    "ammo": 26,
     "morale": 55,
     "cost": 60,
     "upkeep": 3

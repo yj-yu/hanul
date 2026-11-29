@@ -54,6 +54,18 @@ public sealed class Squad
     /// <summary>Blows the squad has taken in its back this battle.</summary>
     public int RearHits { get; set; }
 
+    /// <summary>True while the squad lies unseen in woods: enemies farther than <see cref="BattleWorld.SpotRadius"/> cannot target it.</summary>
+    public bool Hidden { get; set; }
+
+    /// <summary>Set by a hidden squad's first blow or volley; the next tick's cover pass springs the ambush.</summary>
+    public bool Springing { get; set; }
+
+    /// <summary>Ticks left of a sprung ambush, during which the squad's blows land as if from behind.</summary>
+    public int AmbushTicks { get; set; }
+
+    /// <summary>Ambushes the squad has sprung this battle.</summary>
+    public int Ambushes { get; set; }
+
     /// <summary>Everyone who will walk away: still on the field or already fled.</summary>
     public int Survivors => Alive + Fled;
 

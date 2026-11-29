@@ -81,9 +81,9 @@ public sealed class FieldPaths
         }
     }
 
-    /// <summary>Ground a squad steers around when a reasonable way round exists: water and marsh, and woods for mounts.</summary>
+    /// <summary>Ground a squad steers around when a reasonable way round exists: water, marsh, walls and gates, and woods for mounts.</summary>
     public static bool IsBad(Ground ground, bool mounted) =>
-        ground is Ground.Water or Ground.Marsh || (mounted && ground == Ground.Forest);
+        ground is Ground.Water or Ground.Marsh or Ground.Wall or Ground.Gate || (mounted && ground == Ground.Forest);
 
     /// <summary>Planning cost of a tile relative to open ground at 10; water and marsh are priced far above their slowness so fords win.</summary>
     public static int TileCost(Ground ground, bool mounted) => ground switch
@@ -94,6 +94,8 @@ public sealed class FieldPaths
         Ground.Ford => 14,
         Ground.Water => mounted ? 250 : 200,
         Ground.Marsh => mounted ? 35 : 25,
+        Ground.Wall => mounted ? 250 : 60,
+        Ground.Gate => 30,
         _ => 10,
     };
 

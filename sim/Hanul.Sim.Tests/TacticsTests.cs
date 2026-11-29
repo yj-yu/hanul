@@ -17,6 +17,7 @@ public class TacticsTests
     private static readonly ContentId HanmoeInfantry = ContentId.Parse("core:unit/hanmoe_infantry");
     private static readonly ContentId HanmoeCavalry = ContentId.Parse("core:unit/hanmoe_cavalry");
     private static readonly ContentId KaramsarInfantry = ContentId.Parse("core:unit/karamsar_infantry");
+    private static readonly ContentId KaramsarCavalry = ContentId.Parse("core:unit/karamsar_cavalry");
 
     [Fact]
     public void ABlowLandsOnTheFrontTheFlankOrTheRearOfASquad()
@@ -210,6 +211,218 @@ public class TacticsTests
 
         Assert.Equal(a.World.Squads.Sum(q => q.FlankHits), resumed.World.Squads.Sum(q => q.FlankHits));
         Assert.Throws<InvalidDataException>(() => BattleWorld.Create(clear).Load(new SimReader(writer.WrittenMemory)));
+    }
+
+    [Fact]
+    public void FootFormsASquareAgainstChargingHorseAndOpensUpAfter()
+    {
+        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 60, FixVec2.FromInts(80, 100), Fix64.Zero) });
+        var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarCavalry, 20, FixVec2.FromInts(120, 100), Fix64.Pi) });
+        var simulation = new Simulation<BattleWorld>(BattleWorld.Create(new BattleSetup(Content.Value, 4, left, right)));
+        var ai = new[] { new BattleAi(0, playerId: 0, 5), new BattleAi(1, playerId: 1, 6) };
+        Squad foot = simulation.World.Squads[0];
+        bool squared = false;
+        bool squaredBeforeContact = false;
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond * 60 && !simulation.World.IsOver; tick++)
+        {
+            Drive(simulation, ai);
+            if (foot.Formation == FormationKind.Square && !squared)
+            {
+                squared = true;
+                squaredBeforeContact = foot.Alive == foot.SoldierCount;
+            }
+        }
+
+        Assert.True(squared, "The foot never formed a square.");
+        Assert.True(squaredBeforeContact, "The square formed only after the riders hit.");
+        Assert.True(simulation.World.IsOver);
+        Assert.Equal(0, simulation.World.Winner);
+    }
+
+    [Fact]
+    public void ASquadInTheWoodsIsUnseenAndItsAmbushLandsFromBehind()
+    {
+        // A wood around (120, 100); the ambushers wait in it, the marching squad stands well off.
+        var cells = new byte[200 * 200];
+        for (int y = 88; y <= 112; y++)
+        {
+            for (int x = 112; x <= 128; x++)
+            {
+                cells[y * 200 + x] = (byte)Ground.Forest;
+            }
+        }
+
+        Battlefield wood = Battlefield.FromCells(200, Terrain.Forest, cells);
+        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 60, FixVec2.FromInts(107, 100), Fix64.Zero) });
+        var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 60, FixVec2.FromInts(120, 100), Fix64.Pi) });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 9, left, right, field: wood));
+        Squad marchers = world.Squads[0];
+        Squad lurkers = world.Squads[1];
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.True(lurkers.Hidden);
+
+        // Told to attack the nearest enemy, the marchers find nobody to attack.
+        world.Advance(new SimCommand[] { new SquadOrderCommand { Tick = 1, PlayerId = 0, Sequence = 0, SquadId = 0, Order = SquadOrderKind.Attack } });
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(SquadOrderKind.Hold, marchers.Order);
+
+        // The ambush is sprung and its first blows land as if from behind.
+        world.Advance(new SimCommand[] { new SquadOrderCommand { Tick = 3, PlayerId = 1, Sequence = 0, SquadId = 1, Order = SquadOrderKind.Attack, TargetSquadId = 0 } });
+        Assert.False(lurkers.Hidden);
+        Assert.Equal(1, lurkers.Ambushes);
+        for (int tick = 0; tick < 200; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.True(marchers.RearHits > 0, "The ambush landed no blow from behind.");
+    }
+
+    [Fact]
+    public void GeneralsDuelUntilOneYieldsAndTheWitnessesTakeHeartOrLoseIt()
+    {
+        var strong = GeneralStats.Default with { Attack = 70 };
+        var weak = GeneralStats.Default with { Attack = 30 };
+        var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 30, FixVec2.FromInts(90, 110), Fix64.Zero) });
+        var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 30, FixVec2.FromInts(114, 110), Fix64.Pi) });
+        var generals = new[]
+        {
+            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(100, 100), Fix64.Zero, strong),
+            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(105, 100), Fix64.Pi, weak),
+        };
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 2, left, right, generals));
+        General champion = world.Generals[0];
+        General foe = world.Generals[1];
+        int sequence = 0;
+        world.Advance(new SimCommand[] { new GeneralInputCommand { Tick = 0, PlayerId = 0, Sequence = sequence++, GeneralId = 0, Buttons = GeneralButtons.Duel } });
+        Assert.True(champion.InDuel && foe.InDuel);
+
+        Fix64 witnessBefore = world.Squads[1].Morale;
+        for (int tick = 1; tick < BattleWorld.DuelMaxTicks && foe.InDuel; tick++)
+        {
+            world.Advance(new SimCommand[]
+            {
+                new GeneralInputCommand { Tick = tick, PlayerId = 0, Sequence = sequence++, GeneralId = 0, Buttons = GeneralButtons.Attack },
+                new GeneralInputCommand { Tick = tick, PlayerId = 1, Sequence = sequence++, GeneralId = 1, Buttons = GeneralButtons.Attack },
+            });
+        }
+
+        Assert.False(foe.InDuel);
+        Assert.Equal(1, champion.DuelsWon);
+        Assert.Equal(1, foe.DuelsLost);
+        Assert.True(foe.Hp * 100 <= foe.Stats.Hp * BattleWorld.DuelYieldPercent);
+        Assert.True(world.Squads[1].Morale <= witnessBefore - BattleWorld.DuelMorale + Fix64.FromInt(5), "The loser's men did not lose heart.");
+        Assert.True(foe.DuelCooldown > champion.DuelCooldown);
+    }
+
+    [Fact]
+    public void ATownWallRunsTheFieldWithAGateAndTheFightersDeployClearOfIt()
+    {
+        BattleSetup siege = BattleSetup.Siege(Content.Value, 3, Hanmoe, Karamsar, terrain: Terrain.River);
+        Battlefield field = siege.Field;
+        int wall = BattleSetup.SiegeWallX;
+        Assert.True(field.HasWalls);
+        Assert.Equal(Ground.Gate, field.At(wall, 100));
+        Assert.Equal(Ground.Wall, field.At(wall + 1, 20));
+        Assert.Equal(Ground.Open, field.At(wall + 2, 20));
+        Assert.Equal(2 * 8, field.Count(Ground.Gate));
+        Assert.True(Battlefield.SpeedFactor(Ground.Wall, mounted: false) > Battlefield.SpeedFactor(Ground.Wall, mounted: true));
+        Assert.Equal(2, Battlefield.MeleeBonus(Ground.Wall, Ground.Open));
+        Assert.Equal(-2, Battlefield.MeleeBonus(Ground.Open, Ground.Wall));
+
+        BattleWorld world = BattleWorld.Create(siege);
+        Assert.True(world.IsSiege);
+        Assert.Equal(BattleWorld.GateMaxHp, world.GateHp);
+        foreach (Squad squad in world.Squads)
+        {
+            Assert.Equal(squad.Side == 1, world.InsideWalls(squad.Anchor) || world.GroundAt(squad.Anchor) == Ground.Wall);
+        }
+
+        Assert.False(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, 3, Hanmoe, Karamsar)).IsSiege);
+    }
+
+    [Fact]
+    public void FootBatterDownTheGateAndMarchThroughButRidersCannot()
+    {
+        Battlefield walled = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        var left = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(HanmoeCavalry, 20, FixVec2.FromInts(126, 60), Fix64.Zero),
+            new SquadSetup(HanmoeInfantry, 60, FixVec2.FromInts(126, 100), Fix64.Zero),
+        });
+        var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 20, FixVec2.FromInts(190, 10), Fix64.Pi) });
+
+        // Riders alone at the gate do it no harm.
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 6, left, right, field: walled));
+        world.Advance(new SimCommand[]
+        {
+            new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = 0, Order = SquadOrderKind.MoveTo, TargetPosition = FixVec2.FromInts(150, 100) },
+        });
+        for (int tick = 1; tick < 600; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(BattleWorld.GateMaxHp, world.GateHp);
+
+        // Foot hack it down and the way through becomes road.
+        world.Advance(new SimCommand[]
+        {
+            new SquadOrderCommand { Tick = 600, PlayerId = 0, Sequence = 1, SquadId = 1, Order = SquadOrderKind.MoveTo, TargetPosition = FixVec2.FromInts(185, 100) },
+        });
+        int fell = -1;
+        for (int tick = 601; tick < 601 + SimClock.BattleTicksPerSecond * 240 && world.Squads[1].Order == SquadOrderKind.MoveTo; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+            if (fell < 0 && !world.GateStands)
+            {
+                fell = tick;
+            }
+        }
+
+        Assert.True(fell > 0, $"The gate still stands at {world.GateHp}.");
+        Assert.Equal(Ground.Road, world.GroundAt(FixVec2.FromInts(BattleSetup.SiegeWallX, 100)));
+        Assert.True(world.Squads[1].Anchor.X > Fix64.FromInt(BattleSetup.SiegeWallX + 2), "The foot never got through.");
+    }
+
+    [Fact]
+    public void TheGarrisonHoldsItsWallUntilTheEnemyIsInAndSiegesReplayExactly()
+    {
+        BattleSetup siege = BattleSetup.Siege(Content.Value, 12, Hanmoe, Karamsar);
+        var a = new Simulation<BattleWorld>(BattleWorld.Create(siege));
+        var b = new Simulation<BattleWorld>(BattleWorld.Create(siege));
+        var aiA = new[] { new BattleAi(0, playerId: 0, 1), new BattleAi(1, playerId: 1, 2) };
+        var aiB = new[] { new BattleAi(0, playerId: 0, 1), new BattleAi(1, playerId: 1, 2) };
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond * 15; tick++)
+        {
+            Drive(a, aiA);
+            Drive(b, aiB);
+        }
+
+        foreach (Squad squad in a.World.Squads.Where(q => q.Side == 1))
+        {
+            Assert.Equal(SquadOrderKind.Hold, squad.Order);
+        }
+
+        var writer = new SimWriter();
+        a.World.Save(writer);
+        var resumed = new Simulation<BattleWorld>(BattleWorld.Create(siege));
+        resumed.World.Load(new SimReader(writer.WrittenMemory));
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond * 60 && !a.World.IsOver; tick++)
+        {
+            foreach (BattleAi commander in aiA)
+            {
+                foreach (SimCommand command in commander.Think(a.World))
+                {
+                    a.Submit(command);
+                    resumed.Submit(command);
+                }
+            }
+
+            Assert.Equal(a.Step(), resumed.Step());
+        }
+
+        Assert.Equal(a.World.GateHp, resumed.World.GateHp);
     }
 
     /// <summary>An attacking squad marching on a defender that holds, either facing it or with its back turned.</summary>
