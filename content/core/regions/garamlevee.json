@@ -12,8 +12,8 @@
   "culture": "core:culture/garam_thrones",
   "terrain": "river",
   "position": {
-    "x": 515,
-    "y": 910
+    "x": 600,
+    "y": 905
   },
   "city": {
     "names": {

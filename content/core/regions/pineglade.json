@@ -12,8 +12,8 @@
   "culture": "core:culture/solbaram_greatwood",
   "terrain": "hills",
   "position": {
-    "x": 1695,
-    "y": 142
+    "x": 1600,
+    "y": 162
   },
   "city": {
     "names": {
