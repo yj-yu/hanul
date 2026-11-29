@@ -1,0 +1,13 @@
+{
+  "id": "core:structure/statue",
+  "names": {
+    "ko": "석상",
+    "en": "Statue"
+  },
+  "shape": "statue",
+  "district": "green",
+  "width": 1,
+  "depth": 1,
+  "decor": true,
+  "cost": 30
+}

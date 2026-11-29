@@ -1,0 +1,15 @@
+{
+  "id": "core:structure/office",
+  "names": {
+    "ko": "관아",
+    "en": "Magistrate's office"
+  },
+  "shape": "hall",
+  "district": "civic",
+  "width": 6,
+  "depth": 4,
+  "venue": "office",
+  "unique": true,
+  "cost": 0,
+  "storeys": 1
+}

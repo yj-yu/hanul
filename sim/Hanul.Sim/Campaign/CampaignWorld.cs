@@ -242,6 +242,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.SeedStanding();
         world.InitRealm(setup);
         world.InitManors();
+        world.InitTowns();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -622,6 +623,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
+        WriteTownHash(hasher);
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -722,6 +724,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
+        SaveTowns(writer);
         SaveLooks(writer);
         SaveAgendas(writer);
         writer.WriteInt32(_nextArmyId);
@@ -833,6 +836,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
+        LoadTowns(reader);
         LoadLooks(reader);
         LoadAgendas(reader);
         _nextArmyId = reader.ReadInt32();
@@ -1146,6 +1150,18 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case ManorPolicyCommand policy:
                 ManorPolicy(policy);
+                break;
+            case BuildInTownCommand build:
+                BuildInTown(build);
+                break;
+            case MoveInTownCommand moveInTown:
+                MoveInTown(moveInTown);
+                break;
+            case ClearInTownCommand clearInTown:
+                ClearInTown(clearInTown);
+                break;
+            case PaveInTownCommand pave:
+                PaveInTown(pave);
                 break;
             case TradeWareCommand trade:
                 TradeWare(trade);
@@ -1495,6 +1511,7 @@ public sealed partial class CampaignWorld : SimWorld
         IntrigueDaily(Day);
         RealmDaily();
         ManorDaily();
+        TownDaily();
         TournamentDaily(Day);
         FestivalsDaily(Day);
         FeastsDaily(Day);

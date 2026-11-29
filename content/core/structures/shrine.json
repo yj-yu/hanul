@@ -1,0 +1,19 @@
+{
+  "id": "core:structure/shrine",
+  "names": {
+    "ko": "사당",
+    "en": "Shrine"
+  },
+  "shape": "shrine",
+  "district": "sacred",
+  "width": 2,
+  "depth": 2,
+  "cost": 40,
+  "weight": 1,
+  "buildings": [
+    "core:building/shrine"
+  ],
+  "workshops": [
+    "core:workshop/shrine"
+  ]
+}

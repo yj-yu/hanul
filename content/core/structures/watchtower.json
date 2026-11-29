@@ -1,0 +1,14 @@
+{
+  "id": "core:structure/watchtower",
+  "names": {
+    "ko": "망루",
+    "en": "Watchtower"
+  },
+  "shape": "tower",
+  "district": "military",
+  "width": 2,
+  "depth": 2,
+  "cost": 60,
+  "development": 3,
+  "storeys": 3
+}

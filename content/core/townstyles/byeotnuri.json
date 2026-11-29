@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/byeotnuri",
+  "culture": "core:culture/byeotnuri",
+  "layout": "ring",
+  "wall": "mud",
+  "roof": "thatch",
+  "dwelling": "round_hut",
+  "street": "red_earth",
+  "landmark": "sun_statue",
+  "colors": {
+    "wall": "#b4583a",
+    "roof": "#c8a050",
+    "trim": "#d4a030",
+    "accent": "#2e8a4a"
+  },
+  "trees": [
+    "baobab",
+    "acacia",
+    "palm"
+  ]
+}

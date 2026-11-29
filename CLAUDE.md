@@ -23,6 +23,8 @@ python3 tools/explorepaint/paint.py --out client/assets/explore                 
 python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families
 python3 tools/explore/content.py --content content                             # regenerate site kinds, landmarks, feats, charts, customs, landscapes, road encounters
+python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
+python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 ```
 
 The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not part of `Hanul.sln`.
@@ -58,6 +60,11 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   motion timings come from the tokens in `UiTheme` (which also draws the kit's pieces in the modern flat/glass look).
   List panels get `PanelChrome.MakeDraggable`, `FilterField` (Ctrl+F) and a right-click `QuickMenu`.
 - Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
+- Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
+  the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
+  moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.
+  `TownView` draws it from `client/assets/town/<culture>.png` (painted by `tools/townpaint/culture.py`, pieces named
+  `<structure>:<s|n|e>`) under the Higgsfield pieces in `client/assets/town/hf/`, which win by name for the south view.
 - The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.
 - Every player-facing string is bilingual (Korean default, English in Settings). Client code writes the Korean
   source text inside `Loc.T("…")` / `Loc.F("{0}에서 이겼다", …)` (the Korean is the key), content text through

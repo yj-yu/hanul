@@ -14,6 +14,7 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
+ (보기만), (view only)
  (부대와 함께), (with the band)
  (용병), (mercenary)
  (은 {0}), (silver {0})
@@ -30,6 +31,7 @@ ko,en
  · ⚑ 사건 (C), · ⚑ event (C)
  · 간직함, · kept
  · 갑옷, · armour
+ · 개발 {0} 이상, · development {0}+
  · 고을 개발에 따라 더, · more with the town's development
  · 공적 , · merit 
  · 교리 {0} 필요, · needs doctrine {0}
@@ -40,6 +42,7 @@ ko,en
  · 길벗 {0}/{1}, · companions {0}/{1}
  · 길잡이 {0}일, · guide {0} days
  · 나랏일 {0}, · affairs {0}
+ · 내 고을, · my town
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
@@ -131,12 +134,13 @@ E {0}에게 말을 건다,E talk to {0}
 "E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기","E Wear/remove the item · To give a gift, pick someone on the Court page and press I · Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house · Tab Next page · C/Esc Close"
 E 관아 (출사·내정·일거리),"E Office (serve, rule, work)"
 E 군영 (작전·출전·모병),"E Barracks (war room, take the field, levy)"
-E 들판으로 (사냥·채집·길),"E to the wilds (hunting, foraging, the road)"
+E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다,"E Out to the fields (hunt, gather, roads) · walk out past the gate to leave town"
 E 마을로 들어간다,E enter the town
-E 마을을 떠난다,E leave the town
 "E 맡기 · X 포기 · 부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다 · 도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수 · 공적이 쌓이면 격이 오르고 봉토를 받는다 · Tab 다음 쪽","E Take · X Give up · You must lead a band and serve this court or hold its contract · A hunt is done when the outlaws scatter, an expulsion when you stand in the land with no invaders left, a conquest when you stand there as it falls · Merit raises your rank and earns fiefs · Tab Next page"
 "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기","E take · X abandon · a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat · alone, right-click the map to travel to a neighbouring town · Tab people · C/Esc close"
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
+E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
+E 주인에게 · {0},E Speak to the keeper · {0}
 "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽","E Give it to the general of the army chosen on the map · X Withdraw · Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them · Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page) · Tab Next page"
 "Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽",Enter enact/revoke · edicts cost silver every day and the dearest stop first when the treasury runs dry · a revoked edict cannot be re-enacted for a while · Tab next page
 "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽","Enter open / grow · X sell (half the price) · a business earns silver every day, and on your death your spouse or eldest takes it over · Tab next page"
@@ -159,8 +163,10 @@ Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이�
 Shift+Y 로 맹세한다,Shift+Y to swear it
 "Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다","Space pauses time; 1, 2 and 3 change the speed"
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause · 1/2/3 speed · F5 quick save · F9 load · Esc menu\n\n"
+WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 거리로 · Esc 나가기,WASD walk · E by the keeper for business · walk out the door to the street · Esc leave
 "WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person to talk · T the streets · Esc leave the town"
-WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로,WASD/click walk · E look/enter town · F search the region · G hire a guide · U journal · walk to a milestone at a road's end to go on · Esc map
+WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로,WASD/click to walk · E at a door (or click a building) to enter · E near someone to talk · B arrange the town · T market street · Esc leave
+WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E 말 걸기 · B 마을 꾸미기 · T 저잣거리 · Esc 나가기,WASD/click to walk · E at a door (or click a building) to enter · E near someone to talk · B arrange the town · T market street · Esc leave
 [col] 개발,Dev
 [col] 건물,Bldg
 [col] 단,T
@@ -296,6 +302,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다,{0} {1} and {3} split the rounds at cards in a tavern of {2}
 {0} {1} {2}의 청혼을 거절했다,{0} {1} refused {2}'s proposal
 {0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
+{0} {1} · 집 {2}채{3},{0} {1} · {2} homes{3}
 {0} {1} 갖춘다,{0} equips {1}
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
@@ -406,6 +413,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
 {0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
+{0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
+{0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
 {0} → {1}개 부대,{0} → {1} squads
 {0} ★ {1} {2}에 대업 {3} 완성했다,{0} ★ {1} completed the wonder {3} at {2}
 {0} ★★ {1} {2}를 거두었다 ★★,{0} ★★ {1} won a {2} ★★
@@ -466,6 +475,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 영지 · {1}고을 · {2} · {3},{0} realm · {1} towns · {2} · {3}
 {0} 오랜 평온이 깨졌다: {1}에 산적이 일어났다 ({2}명),{0} The long calm broke: outlaws rose in {1} ({2} strong)
 {0} 옥좌,throne of {0}
+{0} 옮기기 · 은 {1},Move {0} · {1} silver
 {0} 옹립,crown {0}
 {0} 외 {1}명,{0} and {1} more
 {0} 외교 · 전쟁 {1} · 동맹 {2} · 피로 {3} · 은 {4},{0} Diplomacy · Wars {1} · Allies {2} · Weariness {3} · Silver {4}
@@ -501,6 +511,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 주막 · 은 {1},{0} tavern · {1} silver
 {0} 지금 싸우는 상대가 없다,{0} has no one to fight right now
 {0} 지도를 펼쳐 보고 새 소문을 적었다,{0} Studied a chart and noted new rumours
+{0} 짓기 · 은 {1},Build {0} · {1} silver
 {0} 처형했다,Executed {0}
 {0} 천거,introduce {0}
 {0} 천하통일,{0} unites the realm
@@ -541,6 +552,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}[{1} 의뢰],{0} [{1} contract]
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
+{0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
 {0}개 부대,{0} squads
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
@@ -771,6 +783,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 질서 {0},town order {0}
 고을 크기가 맞지 않는다,wrong size of town
 고을에 있지 않다,not in a town
+고을에 하나만 둘 수 있다,Only one in a town
 고을이 더 커져야 한다,The region must grow first
 고집,Stubborn
 고토 회복,old lands
@@ -806,6 +819,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 관직 없음,No office
 관직에 올리기 (은 {0}),Raise to court ({0} silver)
 관직에 올릴 수 있다 (은 {0}),Can be raised into the court ({0} silver)
+관청,Civic
 괴로움,strained
 괴수,beast
 괴수 사냥,Hunt beast
@@ -864,6 +878,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 사람,that person
 "그 사람을 찾아가 길벗으로 삼고(E), 이 궁정의 세자리까지 데려가면 완수. 조정이 그 사람을 신하로 거둔다. 다른 궁정이 먼저 거두면 거둬진다.","Find that person, take them as a companion (E) and bring them to this court's seat. The court takes them into service. If another court takes them first, the task is withdrawn."
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
+그 자리는 비어 있지 않다,That ground is not free
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
@@ -885,6 +900,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기획과 감독 · Youngjae,Design and direction · Youngjae
 긴장,tense
 길,Road
+길 걷어내기 (우클릭),Take up the lane (right click)
+길 닦기 · 한 칸 은 {0},Lay a lane · {0} silver a tile
+길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
 길 위,on the road
 길 위에서는 E 길벗 삼기 · X 보내기 · S 의형제 · W 청혼 · 1~4 사건 답,On the road: E take companion · X dismiss · S kinship · W propose · 1-4 answer events
 길 위에서는 마을에 들를 수 없다,No town to enter while on the road
@@ -1070,6 +1088,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 둘러보았다,looked around
 둘러본다 (1),Look around (1)
 뒷골목,Alley
+들,Fields
 들·산,Wilds
 들어간다,Enter
 들어간다 (1),Enter (1)
@@ -1088,8 +1107,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 땅이 맞지 않는다,wrong land
 떠날 궁정이 없다,No court to leave
 떠돌이,Drifter
+뜰,Gardens
 로그: {0},Log: {0}
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
+마을,village
+마을 꾸미기,Arrange the town
 마을로,Enter town
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
@@ -1161,10 +1183,16 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무주,Unclaimed
 무품,Unranked
 묵을 방 {0}밤 남음,Room paid for {0} more nights
+문 앞이 길에 닿아야 한다,The door must open on a street
 문서 위조,forgery
+문은 남쪽,door south
+문은 동쪽,door east
+문은 북쪽,door north
+문은 서쪽,door west
 문화,Culture
 문화 기술 1,Culture skill 1
 문화 기술 2,Culture skill 2
+물가에 붙여야 한다,Must stand by the water
 물건,an item
 물건: {0},item: {0}
 물건을 찾았다,found an item
@@ -1362,6 +1390,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 섬기는 궁정이 없다,Sworn to no court
 섬길 궁정을 찾는다,find a court to serve
 섬길 궁정이 없는 땅이다,There is no court to serve in this land
+"성 안팎이 맞지 않는다 (관청·성소는 안, 밭은 밖)","Wrong side of the wall (halls and shrines inside, fields outside)"
 성격,Traits
 성년이 되는 자손의 모든 능력 +1/단계,all skills +1 per tier for heirs coming of age
 성년이 되는 자손의 무·통 +2/단계,martial and command +2 per tier for heirs coming of age
@@ -1372,6 +1401,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성벽: 높을수록 빼앗는 데 오래 걸린다,"Walls: the higher, the longer a capture takes"
 성벽{0},walls{0}
 성별,Sex
+성소,Sacred
+성시,walled city
 성장,Growth
 성장{0},growth{0}
 성품,Nature
@@ -1511,6 +1542,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 약탈,Raid
 약탈 중 (R로 멈춤),Raiding (R to stop)
 약한 약점,weak hook
+양반 마을,Noble quarter
 양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7},Food {0}/{1} · goods {2}/{3} · arms {4}/{5}\nEaten yesterday {6}/{7}
 어느 기록을 열까,Which save to open?
 어느 쪽도 전장을 지키지 못했다,Neither side held the field
@@ -1609,6 +1641,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유혹,seduce
 은 {0},silver {0}
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
+은 {0} · {1},{0} silver · {1}
 은 {0} · 명성 {1} · 공적 {2}/{3},Silver {0} · fame {1} · merit {2}/{3}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
@@ -1646,6 +1679,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 의형제를 맺을 길벗을 고른다,Pick a companion to swear kinship with
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
+이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
+이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을의 상: {0},On the table: {0}
 이 고장의 일이 아니다,not work for this place
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
@@ -1779,6 +1814,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 재야 · 떠돌이,Drifter · sworn to none
 재주가 아직 모자란다,Not talented enough yet
 저녁,evening
+저자,Market
 저잣거리,Town
 저장,Save
 저장 폴더를 만들 수 없다 ({0}),Could not create the save folder ({0})
@@ -1829,7 +1865,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
+좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
+주거,Homes
 주군,Lord
 주둔,Resting
 주막,Tavern
@@ -1988,6 +2026,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 코,Nose
 콘텐츠가 없다,No content loaded
 콘텐츠를 찾을 수 없습니다: {0},Content not found: {0}
+큰 도성,great city
 큰 세력을 좇는다,Drawn to great powers
 클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
@@ -2088,6 +2127,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 행적: ,Deeds: 
 허기,Hunger
 "허기 {0} · 피로 {1} · {2}시\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n\n{6}","Hunger {0} · fatigue {1} · {2}h\n\n1  Eat a meal ({3} silver) — hunger gone, stress eased a little\n2  Lodge for the night ({4} silver) — lies down by itself at {5}h\n3  Lie down now — eight hours, rough if there is no room\n\n{6}"
+허물거나 새로 지을 수 없는 건물이다,This building cannot be built or pulled down by hand
 헐기 (Del),Demolish (Del)
 헛걸음,nothing
 혈육,kin
