@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/hemp_field",
+  "names": {
+    "ko": "삼밭",
+    "en": "Hemp field"
+  },
+  "description": {
+    "ko": "삼을 길러 베를 짠다.",
+    "en": "Hemp grown and woven at home."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 50,
+  "cost": 30,
+  "days": 12,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/hemp",
+      "amount": 10
+    }
+  ],
+  "seed": true
+}

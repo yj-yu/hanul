@@ -1,0 +1,35 @@
+{
+  "id": "core:tax/household",
+  "names": {
+    "ko": "호포",
+    "en": "Household levy"
+  },
+  "description": {
+    "ko": "집집마다 천 명당 푼을 걷는다.",
+    "en": "Pun per thousand people from every household."
+  },
+  "base": "head",
+  "levels": [
+    {
+      "rate": 0,
+      "approval": 4
+    },
+    {
+      "rate": 30,
+      "approval": 1
+    },
+    {
+      "rate": 60,
+      "approval": 0
+    },
+    {
+      "rate": 100,
+      "approval": -5
+    },
+    {
+      "rate": 150,
+      "approval": -12
+    }
+  ],
+  "default": 2
+}

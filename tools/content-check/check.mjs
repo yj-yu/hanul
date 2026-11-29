@@ -47,6 +47,15 @@ const schemas = {
   venture: readJson(path.join(schemaDir, "venture.schema.json")),
   ware: readJson(path.join(schemaDir, "ware.schema.json")),
   estate: readJson(path.join(schemaDir, "estate.schema.json")),
+  commodity: readJson(path.join(schemaDir, "commodity.schema.json")),
+  class: readJson(path.join(schemaDir, "class.schema.json")),
+  district: readJson(path.join(schemaDir, "district.schema.json")),
+  workshop: readJson(path.join(schemaDir, "workshop.schema.json")),
+  office: readJson(path.join(schemaDir, "office.schema.json")),
+  policy: readJson(path.join(schemaDir, "policy.schema.json")),
+  guild: readJson(path.join(schemaDir, "guild.schema.json")),
+  tax: readJson(path.join(schemaDir, "tax.schema.json")),
+  tier: readJson(path.join(schemaDir, "tier.schema.json")),
   structure: readJson(path.join(schemaDir, "structure.schema.json")),
   townstyle: readJson(path.join(schemaDir, "townstyle.schema.json")),
   sitekind: readJson(path.join(schemaDir, "sitekind.schema.json")),
@@ -90,6 +99,8 @@ const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
 const manor = { ware: new Map(), estate: new Map() };
+const city = { commodity: new Map(), class: new Map(), district: new Map(), workshop: new Map(), office: new Map(), policy: new Map(), guild: new Map(), tax: new Map(), tier: new Map() };
+const cityFolders = [["commodity", "commodities"], ["class", "classes"], ["district", "districts"], ["workshop", "workshops"], ["office", "offices"], ["policy", "policies"], ["guild", "guilds"], ["tax", "taxes"], ["tier", "tiers"]];
 const town = { structure: new Map(), townstyle: new Map() };
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
 const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
@@ -292,6 +303,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       checkId(file, entry.id, ns, category);
       if (life[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
       life[category].set(entry.id, { file, entry });
+    }
+  }
+  for (const [category, folder] of cityFolders) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (city[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      city[category].set(entry.id, { file, entry });
     }
   }
   for (const [category, folder] of [["ware", "wares"], ["estate", "estates"]]) {
@@ -505,6 +525,51 @@ for (const [, { file, entry }] of manor.estate) {
   if ((entry.defense ?? "none") !== "none" && (entry.size[0] !== 1 || entry.size[1] !== 1 || !(entry.strength > 0))) errors.push(`${file}: walls, gates and towers are single tiles with a strength`);
   if (entry.mood && !(entry.recipe && entry.serves > 0)) errors.push(`${file}: a building that lifts the mood when supplied needs a recipe and the number it serves`);
   if (entry.category === "hall") { halls++; if (!entry.unique) errors.push(`${file}: the hall is unique`); }
+}
+// Town content: every named commodity, class, district, workshop, policy and good exists; class shares make a whole.
+const kindsMade = new Set([...city.commodity.values()].map(({ entry }) => entry.kind));
+const cityMods = (list, file) => { for (const m of list ?? []) { known(city.class, m.class, file, "class"); if (m.kind && !kindsMade.has(m.kind)) errors.push(`${file}: no commodity is of kind ${m.kind}`); } };
+for (const [, { file, entry }] of city.commodity) known(goods, entry.good, file, "good");
+let shares = 0;
+for (const [, { file, entry }] of city.class) {
+  shares += entry.share ?? 0;
+  known(city.class, entry.risesTo, file, "class");
+  for (const n of entry.needs) {
+    if ((n.commodity === undefined) === (n.kind === undefined)) errors.push(`${file}: each need names one commodity or one kind`);
+    known(city.commodity, n.commodity, file, "commodity");
+    if (n.kind && !kindsMade.has(n.kind)) errors.push(`${file}: no commodity is of kind ${n.kind}`);
+  }
+}
+if (city.class.size > 0 && shares !== 1000) errors.push(`classes: the shares add up to ${shares}, not 1000`);
+for (const [, { file, entry }] of city.district) { for (const h of entry.housing ?? []) known(city.class, h.class, file, "class"); cityMods(entry.effects, file); }
+for (const [, { file, entry }] of city.workshop) {
+  known(city.district, entry.district, file, "district");
+  known(city.class, entry.class, file, "class");
+  for (const a of [...(entry.inputs ?? []), ...(entry.outputs ?? [])]) known(city.commodity, a.commodity, file, "commodity");
+  for (const g of entry.goods ?? []) known(goods, g, file, "good");
+  if (!(entry.workers > 0) && ((entry.inputs ?? []).length || (entry.outputs ?? []).length)) errors.push(`${file}: a workshop that makes or uses things needs workers`);
+  cityMods(entry.effects, file);
+}
+for (const [, { file, entry }] of city.office) cityMods(entry.effects, file);
+for (const [, { file, entry }] of city.policy) { cityMods(entry.effects, file); for (const a of entry.approval ?? []) known(city.class, a.class, file, "class"); }
+for (const [, { file, entry }] of city.guild) {
+  known(city.class, entry.class, file, "class");
+  for (const w of entry.workshops) known(city.workshop, w, file, "workshop");
+  known(city.policy, entry.wants, file, "policy");
+  cityMods(entry.effects, file);
+  cityMods(entry.charter, file);
+}
+for (const [, { file, entry }] of city.tax) {
+  known(city.class, entry.class, file, "class");
+  known(city.class, entry.approvalClass, file, "class");
+  known(city.commodity, entry.commodity, file, "commodity");
+  if ((entry.base === "sales") !== (entry.commodity !== undefined)) errors.push(`${file}: a sales tax names a commodity and no other tax does`);
+  if (entry.base === "output" && !entry.class) errors.push(`${file}: an output tax names its class`);
+  if ((entry.default ?? 0) >= entry.levels.length) errors.push(`${file}: the default level is past the last`);
+}
+{
+  const ranks = [...city.tier.values()].map(({ entry }) => entry).sort((a, b) => a.rank - b.rank);
+  for (let i = 1; i < ranks.length; i++) if (ranks[i].rank === ranks[i - 1].rank || ranks[i].population <= ranks[i - 1].population) errors.push(`tiers: ${ranks[i].id} needs its own rank and more people than ${ranks[i - 1].id}`);
 }
 // Town plans: structures stand for buildings that exist; one style per culture; each venue has a structure.
 const venues = new Map();
@@ -737,7 +802,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

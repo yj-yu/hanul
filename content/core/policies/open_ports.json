@@ -1,0 +1,26 @@
+{
+  "id": "core:policy/open_ports",
+  "names": {
+    "ko": "개항",
+    "en": "Open ports"
+  },
+  "description": {
+    "ko": "먼 나라 배를 받아들인다.",
+    "en": "Foreign ships made welcome."
+  },
+  "group": "port",
+  "tier": 3,
+  "port": true,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 100
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": 5
+    }
+  ]
+}

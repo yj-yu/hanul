@@ -1,0 +1,50 @@
+{
+  "id": "core:class/clergy",
+  "names": {
+    "ko": "승려",
+    "en": "Clergy"
+  },
+  "description": {
+    "ko": "절과 사당을 지키는 사람들.",
+    "en": "Keepers of the temples and shrines."
+  },
+  "rank": 3,
+  "share": 30,
+  "needs": [
+    {
+      "amount": 90,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 5,
+      "level": "basic",
+      "kind": "cloth"
+    },
+    {
+      "amount": 6,
+      "level": "comfort",
+      "commodity": "core:commodity/incense"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/paper"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/medicine"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/books"
+    },
+    {
+      "amount": 3,
+      "level": "luxury",
+      "commodity": "core:commodity/tea"
+    }
+  ]
+}

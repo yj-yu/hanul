@@ -1,0 +1,41 @@
+{
+  "id": "core:class/labourer",
+  "names": {
+    "ko": "품팔이",
+    "en": "Labourers"
+  },
+  "description": {
+    "ko": "땅 없이 품을 팔아 사는 사람들.",
+    "en": "People without land who live by hiring out their hands."
+  },
+  "rank": 0,
+  "share": 150,
+  "needs": [
+    {
+      "amount": 100,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 2,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 3,
+      "level": "comfort",
+      "kind": "cloth"
+    },
+    {
+      "amount": 8,
+      "level": "comfort",
+      "kind": "food"
+    },
+    {
+      "amount": 3,
+      "level": "luxury",
+      "commodity": "core:commodity/wine"
+    }
+  ],
+  "risesTo": "core:class/farmer"
+}

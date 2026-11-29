@@ -1,0 +1,25 @@
+{
+  "id": "core:district/crafts",
+  "names": {
+    "ko": "장인방",
+    "en": "Crafts quarter"
+  },
+  "description": {
+    "ko": "공방과 가마가 늘어선 거리.",
+    "en": "A street of workshops and kilns."
+  },
+  "slots": 4,
+  "housing": [
+    {
+      "class": "core:class/artisan",
+      "people": 900
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 300
+    }
+  ],
+  "tier": 1,
+  "cost": 150,
+  "days": 30
+}

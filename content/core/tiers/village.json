@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/village",
+  "names": {
+    "ko": "촌",
+    "en": "Village"
+  },
+  "rank": 1,
+  "population": 1500,
+  "districts": 15
+}

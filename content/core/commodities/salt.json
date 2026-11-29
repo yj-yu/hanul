@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/salt",
+  "names": {
+    "ko": "소금",
+    "en": "Salt"
+  },
+  "description": {
+    "ko": "염전과 소금 우물의 소금. 없으면 밥상이 비어 보인다.",
+    "en": "Salt from pans and brine wells; a table without it looks bare."
+  },
+  "kind": "food",
+  "tier": 1,
+  "price": 8,
+  "good": "core:good/salt"
+}

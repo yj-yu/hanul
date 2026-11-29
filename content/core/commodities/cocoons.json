@@ -1,0 +1,16 @@
+{
+  "id": "core:commodity/cocoons",
+  "names": {
+    "ko": "고치",
+    "en": "Cocoons"
+  },
+  "description": {
+    "ko": "뽕밭에서 친 누에고치.",
+    "en": "Silkworm cocoons from the mulberry groves."
+  },
+  "kind": "raw",
+  "tier": 2,
+  "price": 20,
+  "spoil": 2,
+  "good": "core:good/silk"
+}

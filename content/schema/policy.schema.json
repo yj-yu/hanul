@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul town policy",
+  "description": "A standing order for a town; one of each group at a time.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "group"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:policy/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "group": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "upkeep": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "port": {
+      "type": "boolean"
+    },
+    "effects": {
+      "$ref": "#/$defs/modifiers"
+    },
+    "approval": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "class": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+          },
+          "value": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "output",
+            "approval",
+            "growth",
+            "housing",
+            "trade",
+            "storage",
+            "spoil",
+            "tax",
+            "upkeep",
+            "order",
+            "promotion",
+            "corruption",
+            "build"
+          ]
+        },
+        "value": {
+          "type": "integer"
+        },
+        "class": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+        },
+        "kind": {
+          "enum": [
+            "staple",
+            "food",
+            "drink",
+            "cloth",
+            "raw",
+            "material",
+            "tool",
+            "luxury",
+            "learning",
+            "faith",
+            "remedy",
+            "arms"
+          ]
+        }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "commodity",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "commodity": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "terrain": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "modifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    }
+  }
+}

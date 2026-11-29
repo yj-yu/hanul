@@ -1,0 +1,61 @@
+{
+  "id": "core:class/artisan",
+  "names": {
+    "ko": "장인",
+    "en": "Artisans"
+  },
+  "description": {
+    "ko": "공방에서 물건을 만드는 사람들.",
+    "en": "Makers who work the town's workshops."
+  },
+  "rank": 2,
+  "share": 120,
+  "needs": [
+    {
+      "amount": 100,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 3,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 6,
+      "level": "basic",
+      "kind": "cloth"
+    },
+    {
+      "amount": 3,
+      "level": "comfort",
+      "commodity": "core:commodity/tools"
+    },
+    {
+      "amount": 15,
+      "level": "comfort",
+      "kind": "food"
+    },
+    {
+      "amount": 3,
+      "level": "comfort",
+      "commodity": "core:commodity/pottery"
+    },
+    {
+      "amount": 6,
+      "level": "luxury",
+      "commodity": "core:commodity/wine"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/medicine"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/tea"
+    }
+  ],
+  "risesTo": "core:class/merchant"
+}

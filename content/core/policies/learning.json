@@ -1,0 +1,26 @@
+{
+  "id": "core:policy/learning",
+  "names": {
+    "ko": "흥학",
+    "en": "Promote learning"
+  },
+  "description": {
+    "ko": "서당과 서원을 돕는다.",
+    "en": "Schools and academies endowed."
+  },
+  "group": "focus",
+  "tier": 2,
+  "upkeep": 300,
+  "effects": [
+    {
+      "stat": "promotion",
+      "value": 40
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/scholar",
+      "value": 6
+    }
+  ]
+}

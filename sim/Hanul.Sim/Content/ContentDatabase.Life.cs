@@ -63,7 +63,10 @@ public sealed partial class ContentDatabase
                 LoadExplore(file, folder, ns, fileName);
                 if (!LoadManor(file, folder, ns, fileName))
                 {
-                    LoadTown(file, folder, ns, fileName);
+                    if (!LoadTown(file, folder, ns, fileName))
+                    {
+                        LoadCity(file, folder, ns, fileName);
+                    }
                 }
 
                 break;

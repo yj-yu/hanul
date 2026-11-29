@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/arsenal",
+  "names": {
+    "ko": "병기창",
+    "en": "Arsenal"
+  },
+  "description": {
+    "ko": "창과 칼과 활을 만든다.",
+    "en": "Spears, blades and bows."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 40,
+  "cost": 140,
+  "days": 25,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 6
+    },
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/arms",
+      "amount": 3
+    }
+  ],
+  "tier": 2,
+  "seed": true
+}

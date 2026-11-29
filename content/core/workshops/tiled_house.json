@@ -1,0 +1,29 @@
+{
+  "id": "core:workshop/tiled_house",
+  "names": {
+    "ko": "기와집",
+    "en": "Tiled houses"
+  },
+  "description": {
+    "ko": "양반이 사는 기와집.",
+    "en": "Tiled houses for the gentry."
+  },
+  "district": "core:district/noble",
+  "class": "core:class/labourer",
+  "workers": 10,
+  "cost": 120,
+  "days": 25,
+  "upkeep": 10,
+  "effects": [
+    {
+      "stat": "housing",
+      "value": 120,
+      "class": "core:class/gentry"
+    },
+    {
+      "stat": "approval",
+      "value": 2,
+      "class": "core:class/gentry"
+    }
+  ]
+}

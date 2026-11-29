@@ -1,0 +1,32 @@
+{
+  "id": "core:tax/salt",
+  "names": {
+    "ko": "염세",
+    "en": "Salt tax"
+  },
+  "description": {
+    "ko": "팔리는 소금 값의 몫을 걷는다(천분율).",
+    "en": "A share of the worth of the salt sold (per mille)."
+  },
+  "base": "sales",
+  "levels": [
+    {
+      "rate": 0,
+      "approval": 2
+    },
+    {
+      "rate": 100,
+      "approval": 0
+    },
+    {
+      "rate": 250,
+      "approval": -3
+    },
+    {
+      "rate": 400,
+      "approval": -8
+    }
+  ],
+  "default": 1,
+  "commodity": "core:commodity/salt"
+}

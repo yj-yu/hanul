@@ -1,0 +1,35 @@
+{
+  "id": "core:guild/gaekju",
+  "names": {
+    "ko": "객주",
+    "en": "Brokers"
+  },
+  "description": {
+    "ko": "물건을 맡아 팔고 돈을 빌려주는 큰 상인들.",
+    "en": "Great merchants who broker goods and lend coin."
+  },
+  "class": "core:class/merchant",
+  "workshops": [
+    "core:workshop/inn",
+    "core:workshop/shops"
+  ],
+  "people": 250,
+  "levels": 3,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 40
+    }
+  ],
+  "charter": [
+    {
+      "stat": "trade",
+      "value": 60
+    },
+    {
+      "stat": "tax",
+      "value": 5
+    }
+  ],
+  "wants": "core:policy/monopoly"
+}

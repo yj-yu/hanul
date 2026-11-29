@@ -1,0 +1,36 @@
+{
+  "id": "core:district/noble",
+  "names": {
+    "ko": "반가",
+    "en": "Noble quarter"
+  },
+  "description": {
+    "ko": "기와집이 늘어선 양반 동네.",
+    "en": "Tiled houses of the gentry."
+  },
+  "slots": 2,
+  "housing": [
+    {
+      "class": "core:class/gentry",
+      "people": 300
+    },
+    {
+      "class": "core:class/scholar",
+      "people": 100
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 150
+    }
+  ],
+  "tier": 3,
+  "cost": 300,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 2,
+      "class": "core:class/gentry"
+    }
+  ]
+}

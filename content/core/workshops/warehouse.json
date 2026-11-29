@@ -1,0 +1,27 @@
+{
+  "id": "core:workshop/warehouse",
+  "names": {
+    "ko": "창고",
+    "en": "Warehouse"
+  },
+  "description": {
+    "ko": "물건을 오래 쌓아 둔다.",
+    "en": "Goods kept long and dry."
+  },
+  "district": "core:district/market",
+  "class": "core:class/labourer",
+  "workers": 30,
+  "cost": 90,
+  "days": 20,
+  "upkeep": 10,
+  "effects": [
+    {
+      "stat": "storage",
+      "value": 25
+    },
+    {
+      "stat": "spoil",
+      "value": -30
+    }
+  ]
+}

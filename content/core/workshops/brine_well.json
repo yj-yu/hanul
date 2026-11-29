@@ -1,0 +1,27 @@
+{
+  "id": "core:workshop/brine_well",
+  "names": {
+    "ko": "소금 우물",
+    "en": "Brine well"
+  },
+  "description": {
+    "ko": "땅속 짠물을 끓여 소금을 얻는다.",
+    "en": "Brine boiled into salt."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 40,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/salt",
+      "amount": 10
+    }
+  ],
+  "seed": true,
+  "goods": [
+    "core:good/salt"
+  ]
+}
