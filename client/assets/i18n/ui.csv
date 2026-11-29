@@ -199,12 +199,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 내세워 {3}에 명분 전쟁을 일으켰다,{0} {1} pressed its claim on {2} and went to war with {3}
 {0} {1} {2} 동맹을 맺었다,{0} {1} and {2} formed an alliance
 {0} {1} {2} 떠나 {3}에서 유랑을 시작했다,{0} {1} left {2} and took to the road at {3}
+{0} {1} {2} 맹세했다,{0} {1} swore {2}
 {0} {1} {2} 반포했다,{0} {1} enacted {2}
 {0} {1} {2} 버리고 {3}에 돌아섰다,{0} {1} abandoned {2} and went over to {3}
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
 {0} {1} {2} 정했다,{0} {1} set {2}
+{0} {1} {2} 지켜 냈다,{0} {1} kept {2}
+{0} {1} {2} 지키지 못했다,{0} {1} broke {2}
 {0} {1} {2} 쪽을 택했다,{0} {1} chose: {2}
 {0} {1} {2} 차지했다,{0} {1} took {2}
 {0} {1} {2} 첩보 담당으로 세웠다,{0} {1} made {2} spymaster
@@ -228,11 +231,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 {3} 내렸다,{0} {1} granted {3} to {2}
 {0} {1} {2}에게 {3} 봉토로 내렸다,{0} {1} granted {3} to {2} as a fief
 {0} {1} {2}에게 남김없이 털렸다,{0} {1} was stripped bare by {2}
+{0} {1} {2}에게 두 번 지고 숙적으로 삼았다,"{0} {1}, beaten twice by {2}, swore them a nemesis"
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
 {0} {1} {2}에서 {3} 발견했다,{0} {1} sighted {3} from {2}
 {0} {1} {2}에서 {3} 사로잡았다,{0} {1} captured {3} at {2}
 {0} {1} {2}에서 {3} 얻었다,{0} {1} found {3} at {2}
+{0} {1} {2}에서 {3} 열었다,{0} {1} held {3} at {2}
 {0} {1} {2}에서 {3} 용병단을 {4}에 들였다,{0} {1} hired a {3} band into {4} at {2}
 {0} {1} {2}에서 {3} 이끌다 전사했다,{0} {1} fell at {2} leading {3}
 {0} {1} {2}에서 {3} 처형했다,{0} {1} executed {3} at {2}
@@ -245,11 +250,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 {3}의 길벗이 되었다{4},{0} {1} joined {3} as a companion at {2}{4}
 {0} {1} {2}에서 {3}하고 의형제를 맺었다,{0} {1} swore kinship with {3} at {2}
 {0} {1} {2}에서 굶주린다,{0} {1} is starving at {2}
+{0} {1} {2}에서 무예 대회를 연다고 알렸다 (상금 은 {3}),{0} {1} announced a tournament at {2} (purse {3} silver)
 {0} {1} {2}에서 배가 모자라 출항하지 못했다 (필요 {3}척),{0} {1} could not sail from {2} for want of ships (needs {3})
 {0} {1} {2}에서 배불리 먹었다 (은 {3}),{0} {1} ate a full meal in {2} ({3} silver)
 {0} {1} {2}에서 사라졌다,{0} {1} was destroyed at {2}
 {0} {1} {2}에서 새 군대를 일으켰다 ({3}명),{0} {1} raised a new army at {2} ({3} men)
 {0} {1} {2}에서 세상을 떠났다,{0} {1} died at {2}
+{0} {1} {2}에서 숙적 {3} 끝내 꺾었다,{0} {1} at last beat their nemesis {3} at {2}
 {0} {1} {2}에서 의문의 죽음을 맞았다,{0} {1} died a mysterious death at {2}
 {0} {1} {2}에서 지쳐 쓰러져 잠들었다,{0} {1} collapsed from exhaustion in {2}
 {0} {1} {2}에서 한데 잠을 잤다,{0} {1} slept rough in {2}
@@ -262,6 +269,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
 {0} {1} {2}의 길벗이 되기를 마다했다,{0} {1} refused to become {2}'s companion
 {0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
+{0} {1} {2}의 무예 대회를 거두었다,{0} {1} called off the tournament at {2}
 "{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다",{0} {1} hired {2}'s band for {3} days at {4} silver a day
 {0} {1} {2}의 새 군주가 되었다,{0} {1} became the new ruler of {2}
 {0} {1} {2}의 약점을 쥐고 {3}했다,{0} {1} used a hook on {2}: {3}
@@ -275,6 +283,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 청혼을 거절했다,{0} {1} refused {2}'s proposal
 {0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
 {0} {1} 갖춘다,{0} equips {1}
+{0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
 {0} {1} 교리 {2} 세웠다,{0} {1} established the doctrine {2}
 {0} {1} 궁정에 {2}가 생겼다 (우두머리 {3}),{0} A {2} formed at the court of {1} (led by {3})
 {0} {1} 궁정을 떠나며 봉토 {2} 내놓았다,{0} {1} gave up the fief of {2} on leaving the court
@@ -283,6 +292,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 떠나 길 위로 나선다,{0} leaves {1} and takes to the road
 {0} {1} 맡는다: {2},{0} takes {1}: {2}
 {0} {1} 명분대로 {2} 되찾고 {3}과의 전쟁을 끝냈다,{0} {1} won its claim on {2} and ended the war with {3}
+"{0} {1} 무예 대회: {2} {3} 꺾고 우승했다 ({4}명 출전, 은 {5})","{0} Tournament at {1}: {2} beat {3} to win ({4} entrants, {5} silver)"
+{0} {1} 무훈 표식 '{2}'을(를) 얻었다,{0} {1} earned the battle mark '{2}'
 {0} {1} 배 {2}척으로 {3}에서 {4}(으)로 출항했다,{0} {1} sailed from {3} for {4} with {2} ships
 {0} {1} 벗는다,{0} takes off {1}
 {0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다,{0} {1} could not pay its soldiers in full ({2} silver short) · morale falls and men desert
@@ -290,6 +301,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
 {0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다,{0} {1} inherited the fief of {3} from the late {2}
+{0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
@@ -303,6 +315,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 장원의 백성이 숨졌다,{0} A commoner of the {1} manor died
 {0} {1} 장원의 장정 {2}명이 군에 들어갔다,{0} {2} men of the {1} manor joined the army
 {0} {1} 장원이 약탈당했다 · 곳간이 털리고 백성이 흩어졌다,{0} The {1} manor was sacked · its stores looted and its people scattered
+{0} {1} 전설의 임무를 마치고 {2} 받았다,{0} {1} finished a legendary quest and was given {2}
+{0} {1} 전설의 임무를 마치고 은 {2}을(를) 받았다,{0} {1} finished a legendary quest and was paid {2} silver
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
@@ -345,6 +359,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3}),{0} {1}'s band left {2}'s contract ({3})
 {0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
 {0} {1}의 비밀이 세상에 드러났다: {2},{0} {1}'s secret came out: {2}
+{0} {1}의 숙적 {2} 죽어 원한이 끝났다,{0} {1}'s nemesis {2} is dead; the feud is over
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
 {0} {1}의 총독으로,{0} to governor of {1}
@@ -424,6 +439,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 얻었다,found {0}
 {0} 업적: {1} (이름 +{2}),{0} Feat: {1} (renown +{2})
 {0} 영지 · {1}고을 · {2} · {3},{0} realm · {1} towns · {2} · {3}
+{0} 오랜 평온이 깨졌다: {1}에 산적이 일어났다 ({2}명),{0} The long calm broke: outlaws rose in {1} ({2} strong)
 {0} 옥좌,throne of {0}
 {0} 옹립,crown {0}
 {0} 외 {1}명,{0} and {1} more
@@ -955,6 +971,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "다음: 주군의 신임을 얻어 고을을 맡거나, 명분을 쌓아 왕좌를 노린다 (C 궁정 → 음모)","Next: win your lord's trust to govern a region, or build a claim on the throne (C court → intrigue)"
 다음: 출사와 임무로 공적 {0}/{1}을 채우면 장수로 오른다,Next: attend court and take missions; merit {0}/{1} makes you an officer
 단,Tier
+단련된 몸,Hardened
 닫기,Close
 닫기 (Esc),Close (Esc)
 달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q),Month and date · a new month opens your hero screen (Q)
@@ -970,6 +987,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 대청,Hall
 대청은 헐 수 없다,The hall cannot be pulled down
 대할 일,Dealing
+대회 우승자,Champion
 더 깊이 (1),Deeper (1)
 더 서두를 수 없다,It cannot be rushed any further
 더 키울 수 없다,cannot grow further
@@ -1044,6 +1062,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 매복,Ambush
 매인 일이 없다,Nothing due
 맨손,bare hands
+맹세,oath
 맹약,Sworn
 "머리가 좋다: 서당과 관아의 일, 계략과 가르침에 유리하다.","Sharp-minded: good at school and office work, schemes and teaching."
 머리모양,Hair style
@@ -1147,6 +1166,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 백성,People
 백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9},People {0}/{1} · mood {2}(→{3}) · food {4} ({5} days) · silver {6} · soldiers {7}/{8} · walls {9}
 백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.,{0} people · workers {1} · soldiers {2} · idle {3}\nAnyone with a talent over {4} can be raised into the court to found a house.
+백전노장,Veteran
 번 돈,Earned
 번영,Prosperity
 번영 승리,Prosperity victory
@@ -1265,6 +1285,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 상대 시름 {0},their stress {0}
 상대 은 {0},their silver {0}
 상대가 여기 없다,they are not here
+상승장군,Unbeaten
 상태,State
 "새 땅, {0} · {1}","A new land, {0} · {1}"
 새 영웅의 전대에 은 {0} 더함,A new hero starts with {0} more silver
@@ -1499,6 +1520,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 왕권 견제,curb the crown
 왕실 땅,Crown land
 외교,Diplomacy
+외눈,a lost eye
 왼쪽으로,Left
 요구 중 Y/N,demanding Y/N
 요구를 물리쳤다 · 칼이 뽑힌다,Demand rejected · swords are drawn
@@ -1671,6 +1693,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "작전 지도 · 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대 · Space 로 시간을 흘린다","War map · pick an army and right-click to march, H halt, R raid, Tab next army · Space lets time run"
 작전 지도를 펼친다,Open the war map
 잔혹,Cruel
+잘린 손가락,a maimed hand
 잠든 중,Asleep
 잠시 멈춤,Paused
 잠자리에 들 시각이다,Too close to bedtime
@@ -1723,6 +1746,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전투 {0}승 {1}패,Battles {0}W {1}L
 전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨,No saving in battle · the map autosaved before it
 절·사당,Temple
+절름발이,a lame leg
 점과 주근깨,Marks
 정,Go
 정 (정치),Governance
@@ -1868,6 +1892,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 추대,Elective
 추천 일과,Suggested plan
 추천 일과를 받았다,Took the suggested plan
+축제,festival
 출사 · 관아에 나가 일한다,Attend court · work at the office
 출사 강요,force service
 출사한다,Serve at court
@@ -1892,6 +1917,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 침묵 {0}일,Silent {0}d
 침입자 축출,Expulsion
 침입자가 하나도 남지 않은 그 땅에 내 부대가 서 있으면 완수. 땅이 떨어지면 실패.,Done when your army stands in the land with no invaders left. Failed if the land falls.
+칼자국,a face scar
 켬,On
 코,Nose
 콘텐츠가 없다,No content loaded

@@ -12,7 +12,7 @@ namespace Hanul.SpriteGen;
 /// </summary>
 public static class FacePreview
 {
-    private const int Scale = 3;
+    private const int Scale = 2;
     private const int Gap = 4;
 
     public static void Write(ContentDatabase content, string facesJson, string path, ulong seed)
@@ -56,7 +56,8 @@ public static class FacePreview
             rows.Add(row);
         }
 
-        int cell = book.Size * Scale + Gap;
+        int shown = Math.Max(book.Size, book.BustSize) * Scale;
+        int cell = shown + Gap;
         int width = rows.Max(r => r.Count) * cell + Gap;
         int height = rows.Count * cell + Gap;
         var sheet = new Rgba[height, width];
@@ -72,14 +73,17 @@ public static class FacePreview
         {
             for (int c = 0; c < rows[r].Count; c++)
             {
-                byte[] face = FaceComposer.Compose(book, rows[r][c]);
+                FaceChoice choice = FaceComposer.Choose(book, rows[r][c]);
+                byte[] face = FaceComposer.Compose(book, choice);
+                int size = FaceComposer.SizeOf(book, choice);
+                int step = shown / size;
                 int ox = Gap + c * cell;
                 int oy = Gap + r * cell;
-                for (int y = 0; y < book.Size * Scale; y++)
+                for (int y = 0; y < shown; y++)
                 {
-                    for (int x = 0; x < book.Size * Scale; x++)
+                    for (int x = 0; x < shown; x++)
                     {
-                        int i = ((y / Scale) * book.Size + x / Scale) * 4;
+                        int i = ((y / step) * size + x / step) * 4;
                         sheet[oy + y, ox + x] = new Rgba(face[i], face[i + 1], face[i + 2], 255);
                     }
                 }

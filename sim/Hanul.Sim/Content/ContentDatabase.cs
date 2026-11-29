@@ -37,6 +37,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
+    private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -155,6 +156,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Achievements remembered across campaigns, in id order.</summary>
     public IEnumerable<AchievementDef> Achievements => _achievements.Values;
+
+    /// <summary>Festivals courts keep through the year, in id order.</summary>
+    public IEnumerable<FestivalDef> Festivals => _festivals.Values;
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -401,6 +405,28 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "festivals":
+                {
+                    FestivalDef festival = Parse<FestivalDef>(file);
+                    CheckId(file, festival.Id, pack.Namespace, "festival", fileName);
+                    if (festival.Contest is not (null or "valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"festival contest names unknown ability {festival.Contest}.");
+                    }
+
+                    if (festival.Day < 1 || festival.Cost < 0 || festival.Purse < 0 || festival.Calm < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a festival needs a day from 1 and no negative cost, purse or calm.");
+                    }
+
+                    if (!db._festivals.TryAdd(festival.Id, festival))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate festival id {festival.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "achievements":
                 {
                     AchievementDef achievement = Parse<AchievementDef>(file);
@@ -565,6 +591,22 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
+            }
+        }
+
+        foreach (FestivalDef festival in _festivals.Values)
+        {
+            foreach (ContentId culture in festival.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(festival.Id.Value, $"is kept by unknown culture {culture}.");
+                }
+            }
+
+            if (_calendars.Count > 0 && !_calendars.Values.Any(c => c.Seasons.Any(season => season.Id == festival.Season && festival.Day <= season.Days)))
+            {
+                throw new ContentException(festival.Id.Value, $"falls on day {festival.Day} of {festival.Season}, which no calendar has.");
             }
         }
 

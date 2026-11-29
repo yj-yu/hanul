@@ -24,6 +24,7 @@ const schemas = {
   background: readJson(path.join(schemaDir, "background.schema.json")),
   oath: readJson(path.join(schemaDir, "oath.schema.json")),
   achievement: readJson(path.join(schemaDir, "achievement.schema.json")),
+  festival: readJson(path.join(schemaDir, "festival.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -60,6 +61,7 @@ const itemSets = new Map();
 const backgrounds = new Map();
 const oaths = new Map();
 const achievements = new Map();
+const festivals = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
   const army = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
@@ -165,6 +167,14 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "festivals"))) {
+    const festival = validateFile(file, schemas.festival);
+    if (!festival) continue;
+    checkId(file, festival.id, ns, "festival");
+    if (festivals.has(festival.id)) errors.push(`${file}: duplicate festival id ${festival.id}`);
+    festivals.set(festival.id, { file, festival });
+  }
+
   for (const file of listJson(path.join(dir, "achievements"))) {
     const achievement = validateFile(file, schemas.achievement);
     if (!achievement) continue;
@@ -464,6 +474,16 @@ for (const [id, { file, calendar }] of calendars) {
   if (new Set(ids).size !== ids.length) errors.push(`${file}: calendar ${id} names a season twice`);
 }
 
+// Festivals fall on a day some calendar has and are kept by cultures that exist.
+for (const [id, { file, festival }] of festivals) {
+  for (const culture of festival.cultures ?? []) {
+    if (!cultures.has(culture)) errors.push(`${file}: festival ${id} is kept by unknown culture ${culture}`);
+  }
+  const day = festival.day ?? 1;
+  const fits = [...calendars.values()].some(({ calendar }) => (calendar.seasons ?? []).some((season) => season.id === festival.season && day <= season.days));
+  if (calendars.size > 0 && !fits) errors.push(`${file}: festival ${id} falls on day ${day} of ${festival.season}, which no calendar has`);
+}
+
 // Cross-references: units point at existing cultures or peoples and cultures list existing units.
 for (const [id, { file, unit }] of units) {
   // A unit only shoots when it carries ammunition; without it a long range turns into a melee reach across the field.
@@ -569,7 +589,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

@@ -1,0 +1,60 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// Chronicle lines for the lighter side of the war: tournaments, festivals, scars and battle marks, nemeses,
+/// oaths and legendary quests.
+/// </summary>
+public sealed partial class CampaignRun
+{
+    private string? DescribeFun(CampaignEvent e, string when)
+    {
+        string where = RegionName(e.Region);
+        return e.Kind switch
+        {
+            CampaignEventKind.TournamentAnnounced => Loc.F("{0} {1} {2}에서 무예 대회를 연다고 알렸다 (상금 은 {3})", when, PeopleText.Subject(FactionName(e.Faction)), where, e.Amount),
+            CampaignEventKind.TournamentHeld => Loc.F("{0} {1} 무예 대회: {2} {3} 꺾고 우승했다 ({4}명 출전, 은 {5})", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(PersonName(e.CharacterB)), e.Value, e.Amount),
+            CampaignEventKind.TournamentCancelled => Loc.F("{0} {1} {2}의 무예 대회를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), where),
+            CampaignEventKind.CalmBroken => Loc.F("{0} 오랜 평온이 깨졌다: {1}에 산적이 일어났다 ({2}명)", when, where, e.Amount),
+            CampaignEventKind.Scarred => Loc.F("{0} {1} {2}에서 {3} 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ScarName((Scar)e.Value))),
+            CampaignEventKind.MarkEarned => Loc.F("{0} {1} 무훈 표식 '{2}'을(를) 얻었다", when, PeopleText.Subject(PersonName(e.CharacterA)), MarkName((BattleMark)e.Value)),
+            CampaignEventKind.NemesisSworn => Loc.F("{0} {1} {2}에게 두 번 지고 숙적으로 삼았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.NemesisAvenged => Loc.F("{0} {1} {2}에서 숙적 {3} 끝내 꺾었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(PersonName(e.CharacterB))),
+            CampaignEventKind.NemesisGone => Loc.F("{0} {1}의 숙적 {2} 죽어 원한이 끝났다", when, PersonName(e.CharacterA), PeopleText.Subject(PersonName(e.CharacterB))),
+            CampaignEventKind.OathSworn => Loc.F("{0} {1} {2} 맹세했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
+            CampaignEventKind.OathKept => Loc.F("{0} {1} {2} 지켜 냈다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
+            CampaignEventKind.OathBroken => Loc.F("{0} {1} {2} 지키지 못했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(OathName(e.Value))),
+            CampaignEventKind.OathReleased => Loc.F("{0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다", when, PeopleText.Subject(PersonName(e.CharacterA)), OathName(e.Value)),
+            CampaignEventKind.LegendWon => e.Value >= 0
+                ? Loc.F("{0} {1} 전설의 임무를 마치고 {2} 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(ItemName(e.Value)))
+                : Loc.F("{0} {1} 전설의 임무를 마치고 은 {2}을(를) 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.FestivalKept => Loc.F("{0} {1} {2}에서 {3} 열었다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(FestivalName(e.Value))),
+            CampaignEventKind.FestivalContestWon => Loc.F("{0} {1} 겨루기에서 {2} 이겼다 (은 {3})", when, FestivalName(e.Value), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            _ => null,
+        };
+    }
+
+    private string FestivalName(int index) =>
+        index >= 0 && index < World.FestivalDefs.Count ? World.FestivalDefs[index].Names.Local() : Loc.T("축제");
+
+    private string OathName(int index) =>
+        World.Content.Oaths.ElementAtOrDefault(index) is { } oath ? oath.Names.Local() : Loc.T("맹세");
+
+    private static string ScarName(Scar scar) => scar switch
+    {
+        Scar.LostEye => Loc.T("외눈"),
+        Scar.Lame => Loc.T("절름발이"),
+        Scar.MaimedHand => Loc.T("잘린 손가락"),
+        _ => Loc.T("칼자국"),
+    };
+
+    private static string MarkName(BattleMark mark) => mark switch
+    {
+        BattleMark.Veteran => Loc.T("백전노장"),
+        BattleMark.Unbeaten => Loc.T("상승장군"),
+        BattleMark.Hardened => Loc.T("단련된 몸"),
+        _ => Loc.T("대회 우승자"),
+    };
+}

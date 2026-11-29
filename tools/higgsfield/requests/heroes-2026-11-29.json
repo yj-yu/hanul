@@ -1,0 +1,133 @@
+{
+  "batch": "heroes-2026-11-29",
+  "kind": "hero",
+  "about": "Attractive adult heroes and heroines per culture and people (hero style v1), for hero choice, companions and key characters.",
+  "items": [
+    {
+      "id": "core:hero/amanagi_f",
+      "name": "hero_amanagi_f",
+      "culture": "amanagi",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a swordswoman of the thousand-spirit isles: long straight black hair with an orange cord, a deep indigo lacquered half-armour over a white and coral silk robe, a pale-blue spirit flame floating by her shoulder, cherry petals; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/amanagi_m",
+      "name": "hero_amanagi_m",
+      "culture": "amanagi",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a spirit duellist of the isles: tousled dark hair tied back, a sharp handsome face with a thin scar, an open indigo coat over coral-trimmed lacquer plates, a curved blade hilt at the shoulder, spirit lanterns behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/cheonwon_f",
+      "name": "hero_cheonwon_f",
+      "culture": "cheonwon",
+      "gender": "f",
+      "prompt": "Pixel art portrait of an imperial court strategist: elegant updo with jade and gold pins, vermilion and black layered robes with glowing ink script on the sleeves, a jade fan, poised and clever; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/cheonwon_m",
+      "name": "hero_cheonwon_m",
+      "culture": "cheonwon",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a young imperial general: long dark hair in a high crown-tail, a handsome stern face, vermilion lacquered scale armour inscribed with glowing script, a black cape; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/hanmoe_f",
+      "name": "hero_hanmoe_f",
+      "culture": "hanmoe",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a mountain huntress-archer: dark braided hair with a red ribbon, celadon-green and white layered coat with fur collar, a horn bow, pine forest and mist behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/hanmoe_m",
+      "name": "hero_hanmoe_m",
+      "culture": "hanmoe",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a mountain warlord's heir: black hair in a topknot with loose strands, a rugged handsome face, slate stone-scale armour with vermilion knotwork, a black tiled-roof fortress in mist behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/karamsar_f",
+      "name": "hero_karamsar_f",
+      "culture": "karamsar",
+      "gender": "f",
+      "prompt": "Pixel art portrait of an oasis star-reader: dark wavy hair under a sheer turquoise veil with gold coins, kohl-lined eyes, a gold and turquoise embroidered robe, a brass astrolabe glowing with constellations; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/karamsar_m",
+      "name": "hero_karamsar_m",
+      "culture": "karamsar",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a desert lancer captain: short dark curls, neat beard, warm brown skin, turquoise scarf over gold-sand mail, white domes and wind towers behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/eldmark_f",
+      "name": "hero_eldmark_f",
+      "culture": "eldmark",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a knight-captain of the sun relic: golden hair in a loose braid, steel plate with gold sigils, a burgundy cloak, a glowing stained-glass relic, determined bright eyes; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/eldmark_m",
+      "name": "hero_eldmark_m",
+      "culture": "eldmark",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a bard-knight: wavy auburn hair, a charming smile, a burgundy doublet with a cobalt sunburst under a steel pauldron, a lute neck over his shoulder, stained glass light behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/jargai_f",
+      "name": "hero_jargai_f",
+      "culture": "jargai",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a steppe horse-archer princess: long dark braids with silver rings, a sky-blue felt coat with red trim and a fur hat, a composite bow, wide grassland sky; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/jargai_m",
+      "name": "hero_jargai_m",
+      "culture": "jargai",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a young khan's champion: windswept dark hair, a strong handsome face, red and blue lamellar over a felt coat, a horsehair standard behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/mahadipa_f",
+      "name": "hero_mahadipa_f",
+      "culture": "mahadipa",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a temple-dancer swordswoman: long black hair with gold ornaments, an orange and teal silk outfit with a gold-trimmed jacket, twin curved blades, lotus lights behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/mahadipa_m",
+      "name": "hero_mahadipa_m",
+      "culture": "mahadipa",
+      "gender": "m",
+      "prompt": "Pixel art portrait of an elephant-rider prince: dark wavy hair, a gold circlet, a teal and saffron armoured coat, a gilded temple tower behind; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/yeoubi_markets_f",
+      "name": "hero_yeoubi_markets_f",
+      "culture": "yeoubi_markets",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a fox-spirit merchant heiress with soft fox ears and a fluffy tail, silver-white hair, amber eyes, a red and violet coat hung with tiny lanterns and charms, a sly smile; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/haein_tidecourt_f",
+      "name": "hero_haein_tidecourt_f",
+      "culture": "haein_tidecourt",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a tide-court singer of the sea folk: flowing sea-green hair with pearls and shells, faint scales on the cheekbones, a coral and white silk gown with a nacre collar, glowing jellyfish lights; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/solbaram_greatwood_m",
+      "name": "hero_solbaram_greatwood_m",
+      "culture": "solbaram_greatwood",
+      "gender": "m",
+      "prompt": "Pixel art portrait of a greatwood ranger of the forest folk: long pale hair, slightly pointed ears, a calm handsome face, a leaf-green hooded cloak and bark-leather armour, a longbow, canopy light; a mixed fantasy culture that resembles no single real-world nation."
+    },
+    {
+      "id": "core:hero/seorihol_f",
+      "name": "hero_seorihol_f",
+      "culture": "seorihol",
+      "gender": "f",
+      "prompt": "Pixel art portrait of a frost-hall shieldmaiden: platinum braids, blue eyes, a fur mantle over blue and red mail, a round painted shield, aurora sky behind; a mixed fantasy culture that resembles no single real-world nation."
+    }
+  ]
+}
