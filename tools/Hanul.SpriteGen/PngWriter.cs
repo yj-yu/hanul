@@ -143,6 +143,54 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte A)
         return new Rgba(Mix(R), Mix(G), Mix(B), A);
     }
 
+    /// <summary>
+    /// A step along a hue-shifted ramp, the way pixel artists build shading: darker steps (negative amount) turn
+    /// towards blue-violet and gain a little saturation, lighter steps (positive) turn towards warm yellow and lose
+    /// some, instead of only mixing in black or white. Amount in -1..1.
+    /// </summary>
+    public Rgba Ramp(double amount)
+    {
+        double r = R / 255.0, g = G / 255.0, b = B / 255.0;
+        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+        double v = max, delta = max - min;
+        double sat = max <= 0 ? 0 : delta / max;
+        double hue = 0;
+        if (delta > 1e-9)
+        {
+            hue = max == r ? 60 * (((g - b) / delta) % 6) : max == g ? 60 * (((b - r) / delta) + 2) : 60 * (((r - g) / delta) + 4);
+        }
+
+        hue = (hue + 360) % 360;
+        double t = Math.Abs(amount);
+        double target = amount < 0 ? 245 : 50;
+        double turn = (amount < 0 ? 28 : 18) * t * Math.Min(1, sat * 3);
+        double diff = ((target - hue + 540) % 360) - 180;
+        hue = (hue + Math.Clamp(diff, -turn, turn) + 360) % 360;
+        if (amount < 0)
+        {
+            v *= 1 - t;
+            sat = Math.Min(1, sat + 0.12 * t);
+        }
+        else
+        {
+            v += (1 - v) * t;
+            sat *= 1 - 0.45 * t;
+        }
+
+        double c = v * sat, x = c * (1 - Math.Abs((hue / 60) % 2 - 1)), m = v - c;
+        (double r1, double g1, double b1) = hue switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        byte To(double channel) => (byte)Math.Clamp(Math.Round((channel + m) * 255), 0, 255);
+        return new Rgba(To(r1), To(g1), To(b1), A);
+    }
+
     /// <summary>Blends two colours: t 0 gives <paramref name="a"/>, 1 gives <paramref name="b"/>.</summary>
     public static Rgba Mix(Rgba a, Rgba b, double t)
     {
