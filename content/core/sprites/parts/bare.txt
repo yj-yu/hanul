@@ -1,0 +1,4 @@
+# bare: sprite part, see content/core/sprites/README.md for the legend
+# No hat and no hair: a shaven head.
+@offset 4,4
+................
