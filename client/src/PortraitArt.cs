@@ -47,7 +47,7 @@ public static class PortraitArt
     }
 
     /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
-    public static Control Framed(ImageTexture? portrait, int size, Color border, Vector2 position)
+    public static Control Framed(Texture2D? portrait, int size, Color border, Vector2 position)
     {
         var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
         // A rounded frame in the UI kit's ink with the side's colour as trim and a soft drop shadow.

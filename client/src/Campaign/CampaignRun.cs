@@ -198,6 +198,12 @@ public sealed partial class CampaignRun
     /// <summary>Game ticks per real tick: 0 pauses, 1 is real time (a day every 30 minutes), 8 and 32 hurry the war along.</summary>
     public int Speed { get; set; } = 8;
 
+    /// <summary>Ticks per time step while the played hero sleeps, so a night is over in a few seconds.</summary>
+    public const int SleepSpeed = 32;
+
+    /// <summary>Whether the played hero is asleep (the map then hurries through the night).</summary>
+    public bool Sleeping => HeroMode && Hero is { } hero && World.IsAsleep(hero);
+
     public ulong LastHash => _simulation.LastHash;
 
     public IReadOnlyList<string> Chronicle => _chronicle;
@@ -250,11 +256,13 @@ public sealed partial class CampaignRun
             return;
         }
 
+        // A sleeping hero's night passes quickly: the map runs at least at full speed until they wake.
+        int speed = Sleeping ? System.Math.Max(Speed, SleepSpeed) : Speed;
         _accumulator += System.Math.Min(delta, 0.25);
         while (_accumulator >= TickSeconds)
         {
             _accumulator -= TickSeconds;
-            for (int i = 0; i < Speed; i++)
+            for (int i = 0; i < speed; i++)
             {
                 if (!StepOnce(wait: false))
                 {
