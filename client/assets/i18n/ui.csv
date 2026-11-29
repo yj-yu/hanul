@@ -636,7 +636,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 방침: {1} ({2}),Focus of {0}: {1} ({2})
 {0}의 방침을 거두었다,Dropped the focus of {0}
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
-{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. Shift+Z로 외면할 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Shift+Z turns away
+{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Turn Away to refuse
 "{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
 {0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
@@ -866,6 +866,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
+그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그림과 음악,Art and music
@@ -1989,6 +1990,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 태수 자리가 비었다,no governor
 태수는 고을을 비울 수 없다,A governor cannot leave the town
 털어 갈 은이 없다,No silver to take
+털어놓은 동료의 사연을 돕는다,Help with the story a companion told you
+털어놓은 동료의 사연을 외면한다,Turn away from the story a companion told you
 테두리 없는 전체 화면,Borderless fullscreen
 통,Co
 통 (통솔),Command
@@ -2006,8 +2009,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 팔지 않는 지도다,That chart is not for sale
 패 {0}장 중 가장 높은 것으로 판의 두 장 중 높은 것을 이긴다{1},beat the higher of the house's two cards with your best of {0}{1}
 패 놀이,Cards
-패 놀이 작전 바꾸기,Change Card Tactic
 패 놀이 작전: {0},Card tactic: {0}
+패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게,Change your card tactic: bold · steady · sly
+패 작전,Card Tactic
 패물,Trinket
 패배,Defeat
 패주,Routing
