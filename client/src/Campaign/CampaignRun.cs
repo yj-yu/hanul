@@ -11,7 +11,7 @@ namespace Hanul.Client.Campaign;
 /// the clock and the chronicle. It is a plain object rather than a node so it survives the switch to the battle
 /// scene and back; the map time stands still while the player fights.
 /// </summary>
-public sealed class CampaignRun
+public sealed partial class CampaignRun
 {
     public const int HostPlayerId = -1;
     public const int BattleTickLimit = 12000;
@@ -250,7 +250,7 @@ public sealed class CampaignRun
         _simulation.Step();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e))
+            if (!Hidden(e) && !QuietRealmEvent(e))
             {
                 _chronicle.Add(Describe(e));
             }
@@ -799,7 +799,7 @@ public sealed class CampaignRun
             CampaignEventKind.LegacyUnlocked => $"{when} {PersonName(e.CharacterA)}의 가문이 {IntrigueText.Legacy((LegacyTrack)e.Value)} {e.Amount}단계 유산을 세웠다",
             CampaignEventKind.CourtEventFired => $"{when} 궁정 사건: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Ko : "?")}",
             CampaignEventKind.CourtEventChosen => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {(e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Ko : "?")} 쪽을 택했다",
-            _ => $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

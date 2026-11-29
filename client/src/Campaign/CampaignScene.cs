@@ -72,6 +72,8 @@ public partial class CampaignScene : Node2D
     private bool _portraitShown;
     private CourtPanel? _court;
     private string? _openCourt;
+    private RealmPanel? _realm;
+    private int _openRealm = -1;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
     private int _frames;
@@ -177,6 +179,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--court=", StringComparison.Ordinal))
             {
                 _openCourt = arg["--court=".Length..];
+            }
+            else if (arg.StartsWith("--realm=", StringComparison.Ordinal))
+            {
+                _openRealm = int.Parse(arg["--realm=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--map-screenshot=", StringComparison.Ordinal))
             {
@@ -312,6 +318,16 @@ public partial class CampaignScene : Node2D
             _court.ArmyId = _selectedArmy;
             _court.Refresh();
         }
+
+        if (_openRealm >= 0 && _realm is not null && _run.ViewFaction >= 0)
+        {
+            // Screenshot tooling: open the realm screen on a page (0 lands .. 5 victory) without a keypress.
+            _realm.Open(_run);
+            _realm.ShowPage(_openRealm);
+            _openRealm = -1;
+        }
+
+        _realm?.Refresh();
         QueueRedraw();
         _map?.QueueRedraw();
 
@@ -396,6 +412,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_realm is { Visible: true } realm && realm.HandleKey(key, _hoverRegion))
+        {
+            return;
+        }
+
         if (_run.AwaitingBattle is { } waiting)
         {
             if (key.Keycode is Key.Enter or Key.KpEnter)
@@ -459,6 +480,15 @@ public partial class CampaignScene : Node2D
                 else
                 {
                     _run.Note("떠날 궁정이 없다");
+                }
+
+                break;
+            case Key.N:
+                if (_realm is not null && _run.ViewFaction >= 0)
+                {
+                    _court?.Close();
+                    _realm.Open(_run, affairs: World.PendingAffairs.Any(a => a.Faction == _run.ViewFaction));
+                    GameAudio.Play("bookOpen", -8f, 100);
                 }
 
                 break;
@@ -1102,6 +1132,8 @@ public partial class CampaignScene : Node2D
         };
         _court = new CourtPanel();
         layer.AddChild(_court);
+        _realm = new RealmPanel();
+        layer.AddChild(_realm);
     }
 
     private void UpdateHud()
@@ -1128,8 +1160,9 @@ public partial class CampaignScene : Node2D
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}");
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? "멈춤" : $"{run.Speed}×{(run.Autoplay ? " 자동" : string.Empty)}");
+        _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? $"확대 {_zoom:0.0}×" : string.Empty);
-        _hudView.Chip("winner", "crown", run.Winner >= 0 ? $"{run.FactionName(run.Winner)} 천하통일" : string.Empty, "chip_gold");
+        _hudView.Chip("winner", "crown", run.Winner >= 0 ? $"{run.FactionName(run.Winner)} 천하통일" : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
 
         var info = new StringBuilder();
         var stats = new List<(string Icon, string Value)>();
