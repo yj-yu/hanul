@@ -41,6 +41,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
     private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
     private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
+    private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -164,6 +165,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Festivals courts keep through the year, in id order.</summary>
     public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Wordings of courts' wanted notices, in id order.</summary>
+    public IEnumerable<WantedDef> Wanted => _wanted.Values;
 
     /// <summary>Tavern card players, in id order.</summary>
     public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
@@ -472,6 +476,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "wanted":
+                {
+                    WantedDef notice = Parse<WantedDef>(file);
+                    CheckId(file, notice.Id, pack.Namespace, "wanted", fileName);
+                    if (notice.RewardPercent < 100 || notice.Days <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a wanted notice offers at least the plain bounty (rewardPercent from 100) for some days.");
+                    }
+
+                    if (!db._wanted.TryAdd(notice.Id, notice))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate wanted notice id {notice.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "card_rivals":
                 {
                     CardRivalDef rival = Parse<CardRivalDef>(file);
@@ -717,6 +738,17 @@ public sealed partial class ContentDatabase
             if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
             {
                 throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
+            }
+        }
+
+        foreach (WantedDef notice in _wanted.Values)
+        {
+            foreach (ContentId culture in notice.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(notice.Id.Value, $"is posted by unknown culture {culture}.");
+                }
             }
         }
 

@@ -1,0 +1,13 @@
+{
+  "id": "core:wanted/gate_notice",
+  "names": {
+    "ko": "성문 방",
+    "en": "The Gate Notice"
+  },
+  "text": {
+    "ko": "성문에 방을 붙인다. 도적 괴수 {name}의 목을 바치는 자에게 상을 내린다.",
+    "en": "By order posted at the gate: a reward to whoever brings down the bandit chief {name}."
+  },
+  "rewardPercent": 200,
+  "days": 60
+}

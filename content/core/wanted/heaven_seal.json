@@ -1,0 +1,17 @@
+{
+  "id": "core:wanted/heaven_seal",
+  "names": {
+    "ko": "천명 수배령",
+    "en": "Warrant Under Heaven's Seal"
+  },
+  "text": {
+    "ko": "하늘의 뜻을 어지럽힌 역도 {name}를 잡는 이는 공을 높이 사리라.",
+    "en": "{name}, who troubles the order of Heaven, is wanted; the court will honour whoever takes them."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/byeotnuri"
+  ],
+  "rewardPercent": 250,
+  "days": 70
+}

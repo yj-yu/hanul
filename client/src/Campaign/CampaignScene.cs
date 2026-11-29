@@ -2450,6 +2450,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
+            _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
         }
 
         _hudView.FightPressed += () =>
@@ -3085,6 +3086,32 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The bar's 동료의 사연 helps with the story a companion told (사연 외면 turns away); with no story waiting, says how the company's trust stands.</summary>
+    /// <summary>The bar's 수배 방 lists the open wanted notices, richest first: who, where their band is, which court pays and how much.</summary>
+    private void ShowWanted()
+    {
+        CampaignRun run = _run!;
+        List<WantedPoster> open = World.OpenWanted();
+        if (open.Count == 0)
+        {
+            run.Note(Loc.T("지금 내걸린 수배 방은 없다"));
+            return;
+        }
+
+        open.Sort((a, b) => b.Reward != a.Reward ? b.Reward.CompareTo(a.Reward) : a.Id.CompareTo(b.Id));
+        run.Note(Loc.F("내걸린 수배 방 {0}장", open.Count));
+        for (int i = 0; i < Math.Min(4, open.Count); i++)
+        {
+            WantedPoster poster = open[i];
+            string who = World.CharacterById(poster.Target)?.Shown() ?? Loc.T("도적 괴수");
+            Army? band = World.BandOfChief(poster.Target);
+            string where = band is null ? Loc.T("알 수 없는 곳") : run.RegionName(World.RegionOf(band));
+            int left = Math.Max(0, poster.Days - (World.Day - poster.PostedDay));
+            int index = World.WantedIndexOf(poster.Notice);
+            string words = index >= 0 ? World.WantedDefs[index].Text.Local().Replace("{name}", who, StringComparison.Ordinal) : who;
+            run.Note(Loc.F("{0} · {1} · {2}에 은 {3} · {4}일 남음", words, where, run.FactionName(poster.Court), poster.Reward, left));
+        }
+    }
+
     private void AnswerOrShowStory(bool help)
     {
         CampaignRun run = _run!;

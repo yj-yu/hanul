@@ -1,0 +1,20 @@
+{
+  "id": "core:wanted/clan_feud",
+  "names": {
+    "ko": "씨족 원수록",
+    "en": "Clan Feud Roll"
+  },
+  "text": {
+    "ko": "{name}의 이름이 씨족 원수록에 올랐다. 그 무리를 흩는 자는 씨족의 벗이다.",
+    "en": "{name} is written on the clans' feud roll; whoever breaks the band is a friend of the clans."
+  },
+  "cultures": [
+    "core:culture/barga_clans",
+    "core:culture/moraeiri_pack",
+    "core:culture/dolme_deephold",
+    "core:culture/solbaram_greatwood",
+    "core:culture/garam_thrones"
+  ],
+  "rewardPercent": 200,
+  "days": 90
+}

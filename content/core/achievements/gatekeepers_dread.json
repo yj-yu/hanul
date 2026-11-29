@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/gatekeepers_dread",
+  "names": {
+    "ko": "성문의 두려움",
+    "en": "Dread of the Gates"
+  },
+  "description": {
+    "ko": "궁정이 열 번 도적 괴수의 목에 값을 매겼다.",
+    "en": "Have your court post ten wanted notices."
+  },
+  "event": "WantedPosted",
+  "subject": "court",
+  "count": 10,
+  "silver": 30,
+  "hidden": true
+}

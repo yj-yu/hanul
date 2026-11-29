@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/notice_collector",
+  "names": {
+    "ko": "방문 수집가",
+    "en": "Notice Collector"
+  },
+  "description": {
+    "ko": "수배된 도적 괴수 다섯을 쓰러뜨렸다.",
+    "en": "Bring down five wanted outlaw chiefs."
+  },
+  "event": "WantedClaimed",
+  "subject": "hero",
+  "count": 5,
+  "silver": 60
+}
