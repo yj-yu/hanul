@@ -9,7 +9,7 @@ from __future__ import annotations
 ROLE_BASE = {
     "infantry": dict(hp=165, attack=12, defense=5, speed="1.6", range="1.2", morale=62, cost=55, upkeep=2),
     "spear": dict(hp=160, attack=10, defense=6, speed="1.5", range="1.6", morale=58, cost=40, upkeep=2),
-    "archer": dict(hp=130, attack=14, defense=3, speed="1.5", range="7", morale=55, cost=60, upkeep=3),
+    "archer": dict(hp=130, attack=14, defense=3, speed="1.5", range="7", ammo=26, morale=55, cost=60, upkeep=3),
     "cavalry": dict(hp=195, attack=12, defense=6, speed="2.8", range="1.4", morale=70, cost=120, upkeep=5, charge=6),
 }
 ROLE_TAGS = {

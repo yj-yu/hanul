@@ -199,6 +199,11 @@ for (const [id, { file, calendar }] of calendars) {
 
 // Cross-references: units point at existing cultures or peoples and cultures list existing units.
 for (const [id, { file, unit }] of units) {
+  // A unit only shoots when it carries ammunition; without it a long range turns into a melee reach across the field.
+  const ranged = (unit.tags ?? []).includes("ranged");
+  const ammo = unit.stats?.ammo ?? 0;
+  if (ranged && ammo <= 0) errors.push(`${file}: ranged unit ${id} has no ammo, so it would fight in melee at its range`);
+  if (!ranged && ammo > 0) errors.push(`${file}: unit ${id} carries ammo but is not tagged ranged`);
   if (!cultures.has(unit.culture) && !peoples.has(unit.culture)) errors.push(`${file}: unit ${id} references unknown culture or people ${unit.culture}`);
 }
 
