@@ -1,0 +1,33 @@
+{
+  "id": "core:intent/heal",
+  "category": "life",
+  "names": {
+    "ko": "병 고치기",
+    "en": "Heal"
+  },
+  "examples": {
+    "ko": [
+      "아파",
+      "병을 고치고 싶어",
+      "의원에게 가자",
+      "치료",
+      "약을 구하자",
+      "다쳤어",
+      "몸이 안 좋아"
+    ],
+    "en": [
+      "I am sick",
+      "see a healer",
+      "cure my illness",
+      "heal wounds"
+    ]
+  },
+  "links": {
+    "effects": [
+      "cure+"
+    ],
+    "skills": [
+      "core:skill/medicine"
+    ]
+  }
+}

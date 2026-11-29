@@ -1,0 +1,51 @@
+{
+  "id": "core:intent/company",
+  "category": "talk",
+  "names": {
+    "ko": "동료와 의형제",
+    "en": "Companions and sworn kin"
+  },
+  "reason": {
+    "ko": "함께 다닐 동료가 없다",
+    "en": "You travel alone"
+  },
+  "examples": {
+    "ko": [
+      "동료를 구하고 싶어",
+      "같이 다닐 사람",
+      "일행을 늘리자",
+      "부하로 삼고 싶다",
+      "의형제를 맺자",
+      "도원결의",
+      "결의형제",
+      "의자매를 맺고 싶다",
+      "인재를 등용하고 싶어",
+      "사람을 모으자",
+      "따르는 무리가 필요해"
+    ],
+    "en": [
+      "recruit a companion",
+      "swear brotherhood",
+      "hire this person",
+      "build my company",
+      "gather followers"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/hire_companion",
+      "core:action/swear_kinship",
+      "core:action/recruit_band"
+    ],
+    "effects": [
+      "companion+"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "companions",
+      "below": 1,
+      "weight": 25
+    }
+  ]
+}

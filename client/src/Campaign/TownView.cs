@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
@@ -27,6 +28,7 @@ public partial class TownView : Node2D
 
     private readonly List<Placed> _placed = new();
     private readonly List<Npc> _npcs = new();
+    private Npc? _hoverNpc;
     private CampaignRun? _run;
     private UnitSprites? _sprites;
     private TownSheets? _sheets;
@@ -151,6 +153,8 @@ public partial class TownView : Node2D
 
     public void Leave()
     {
+        _hoverNpc = null;
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         _inside = null;
         Active = false;
         Visible = false;
@@ -161,8 +165,8 @@ public partial class TownView : Node2D
     }
 
     private string WalkHint() => MayArrange()
-        ? Loc.T("WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E 말 걸기 · B 마을 꾸미기 · T 저잣거리 · Esc 나가기")
-        : Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
+        ? Loc.T("WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기")
+        : Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기");
 
     private bool MayArrange() => _run is not null && _run.World.MayArrange(_run.PlayerId, _region);
 
@@ -233,7 +237,23 @@ public partial class TownView : Node2D
     /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        if (!Active || _run is null || _plan is null || Building || InnOpen)
+        {
+            return;
+        }
+
+        if (@event is InputEventMouseMotion)
+        {
+            // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
+            Vector2 over = ToWorld(GetLocalMousePosition());
+            _hoverNpc = Inside ? null : NpcAt(over);
+            bool live = _hoverNpc is not null
+                || (!Inside && _placed.Any(p => p.Venue is not null && p.Door is not null && new Rect2(p.Position, p.Sprite.Source.Size).HasPoint(over)));
+            Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+            return;
+        }
+
+        if (@event is not InputEventMouseButton { Pressed: true } click || click.ButtonIndex is not (MouseButton.Left or MouseButton.Right))
         {
             return;
         }
@@ -241,6 +261,20 @@ public partial class TownView : Node2D
         Vector2 local = GetLocalMousePosition();
         if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - 14)
         {
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Right)
+        {
+            // Right-click on a person opens what you can do with them at once, without walking over first.
+            if (!Inside && NpcAt(ToWorld(local)) is { } near)
+            {
+                GetViewport().SetInputAsHandled();
+                Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+                GameAudio.Play("select_001", -12f, 150);
+                PersonMet?.Invoke(near.Id);
+            }
+
             return;
         }
 
@@ -264,19 +298,35 @@ public partial class TownView : Node2D
             }
         }
 
-        foreach (Npc npc in _npcs)
+        if (NpcAt(at) is { } npc)
         {
-            if (npc.Id >= 0 && !npc.Indoors && npc.Position.DistanceTo(at + new Vector2(0, 8)) < 12)
-            {
-                _pendingNpc = npc;
-                WalkTo(npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 1));
-                return;
-            }
+            _pendingNpc = npc;
+            WalkTo(npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 1));
+            return;
         }
 
         Vector2I tile = TileOf(at);
         _pendingGate = _plan.InBounds(tile.X, tile.Y) && _plan[tile.X, tile.Y] == TownTile.Gate;
         WalkTo(at);
+    }
+
+    /// <summary>The named person under a point of the town, the nearest one when several stand close.</summary>
+    private Npc? NpcAt(Vector2 at)
+    {
+        Npc? best = null;
+        float bestDistance = 13f;
+        foreach (Npc npc in _npcs)
+        {
+            // Sprites stand on their feet, so the body sits a little above the position.
+            float distance = npc.Position.DistanceTo(at + new Vector2(0, 7));
+            if (npc.Id >= 0 && !npc.Indoors && distance < bestDistance)
+            {
+                best = npc;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
     }
 
     private void ClearWalk()
@@ -1403,6 +1453,11 @@ public partial class TownView : Node2D
                     break;
                 case 1:
                     Npc n = _npcs[index];
+                    if (n == _hoverNpc)
+                    {
+                        canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
+                    }
+
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look);
                     break;
                 default:

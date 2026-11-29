@@ -64,6 +64,8 @@ const schemas = {
   feat: readJson(path.join(schemaDir, "feat.schema.json")),
   customs: readJson(path.join(schemaDir, "customs.schema.json")),
   landscape: readJson(path.join(schemaDir, "landscape.schema.json")),
+  intent: readJson(path.join(schemaDir, "intent.schema.json")),
+  action: readJson(path.join(schemaDir, "action.schema.json")),
 };
 
 const errors = [];
@@ -103,6 +105,7 @@ const cityFolders = [["commodity", "commodities"], ["class", "classes"], ["distr
 const town = { structure: new Map(), townstyle: new Map() };
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
 const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
+const menu = { intent: new Map(), action: new Map() };
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -284,6 +287,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, courtEvent.id, ns, "event");
     if (events.has(courtEvent.id)) errors.push(`${file}: duplicate court event id ${courtEvent.id}`);
     events.set(courtEvent.id, { file, courtEvent });
+  }
+  for (const [category, folder] of [["intent", "intents"], ["action", "actions"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (menu[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      menu[category].set(entry.id, { file, entry });
+    }
   }
   for (const [category, folder] of [["skill", "skills"], ["activity", "activities"], ["encounter", "encounters"], ["interaction", "interactions"], ["venture", "ventures"]]) {
     for (const file of listJson(path.join(dir, folder))) {
@@ -767,12 +779,38 @@ for (const [id, { file, scenario }] of scenarios) {
   }
 }
 
+// The action menu: built-in actions run a verb or press a registered key; intents link only to things that exist.
+{
+  const hotkeys = new Set([...fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../client/src/KeyMap/HotkeyTable.cs"), "utf8")
+    .matchAll(/new\("([a-z]+\.[a-z0-9_]+)"/g)].map((m) => m[1]));
+  for (const [id, { file, entry }] of menu.action) {
+    if (!entry.verb === !entry.hotkey) errors.push(`${file}: ${id} needs exactly one of verb and hotkey`);
+    if (entry.hotkey && !hotkeys.has(entry.hotkey)) errors.push(`${file}: ${id} presses unknown hotkey ${entry.hotkey}`);
+    if (entry.verb === "gamble" && !["odd_even", "high_low", "cards"].includes(entry.arg)) errors.push(`${file}: ${id} gambles at an unknown game ${entry.arg}`);
+  }
+  const effectKinds = new Set(["silver", "fame", "stress", "ability", "skill", "heat", "relation", "prestige", "item", "busy", "jail", "encounter",
+    "rumor", "bribe", "companion", "other_silver", "other_stress", "other_fame", "relation_ruler", "cache", "reveal", "order", "chart", "cure"]);
+  const venues = new Set([...life.activity.values()].map(({ entry }) => entry.venue));
+  for (const [id, { file, entry }] of menu.intent) {
+    const l = entry.links;
+    for (const e of l.effects ?? []) if (!/^[a-z_]+[+-]$/.test(e) || !effectKinds.has(e.slice(0, -1))) errors.push(`${file}: ${id} links unknown effect ${e}`);
+    for (const v of l.venues ?? []) if (!venues.has(v)) errors.push(`${file}: ${id} links venue ${v} where nothing is done`);
+    for (const k of l.skills ?? []) if (!life.skill.has(k)) errors.push(`${file}: ${id} links unknown skill ${k}`);
+    for (const a of l.activities ?? []) if (!life.activity.has(a)) errors.push(`${file}: ${id} links unknown activity ${a}`);
+    for (const a of l.interactions ?? []) if (!life.interaction.has(a)) errors.push(`${file}: ${id} links unknown interaction ${a}`);
+    for (const a of l.actions ?? []) if (!menu.action.has(a)) errors.push(`${file}: ${id} links unknown action ${a}`);
+    for (const k of l.kinds ?? []) if (!["gamble", "venture", "activity", "interaction", "builtin"].includes(k)) errors.push(`${file}: ${id} links unknown kind ${k}`);
+    for (const k of l.specials ?? []) if (!["spar", "duel", "death_duel", "teach"].includes(k)) errors.push(`${file}: ${id} links unknown special ${k}`);
+    for (const n of entry.needs ?? []) if (n.below === undefined && n.above === undefined) errors.push(`${file}: ${id} has a ${n.stat} need with neither below nor above`);
+  }
+}
+
 if (errors.length > 0) {
   console.error(`content-check: ${errors.length} problem(s) in ${fileCount} file(s)`);
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

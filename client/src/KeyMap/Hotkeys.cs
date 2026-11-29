@@ -98,6 +98,7 @@ public static class Hotkeys
             "Right" => Key.Right,
             "Up" => Key.Up,
             "Down" => Key.Down,
+            "Slash" => Key.Slash,
             _ when bare.Length >= 2 && bare[0] == 'F' && int.TryParse(bare[1..], out int f) && f is >= 1 and <= 12 => Key.F1 + (f - 1),
             _ => Key.None,
         };

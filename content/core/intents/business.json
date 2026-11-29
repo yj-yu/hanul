@@ -1,0 +1,45 @@
+{
+  "id": "core:intent/business",
+  "category": "work",
+  "names": {
+    "ko": "사업 벌이기",
+    "en": "Run a business"
+  },
+  "reason": {
+    "ko": "모은 돈을 굴릴 때다",
+    "en": "Your savings could work for you"
+  },
+  "examples": {
+    "ko": [
+      "사업을 하고 싶어",
+      "가게를 열자",
+      "주막을 차리고 싶다",
+      "상단을 꾸리자",
+      "투자하자",
+      "돈을 굴리자",
+      "가게 주인이 되고 싶어",
+      "무관을 열자",
+      "서당을 세우자",
+      "가업을 일으키자"
+    ],
+    "en": [
+      "start a business",
+      "open a shop",
+      "invest my silver",
+      "own an inn",
+      "run a trading house"
+    ]
+  },
+  "links": {
+    "kinds": [
+      "venture"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "silver",
+      "above": 150,
+      "weight": 35
+    }
+  ]
+}

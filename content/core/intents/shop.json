@@ -1,0 +1,35 @@
+{
+  "id": "core:intent/shop",
+  "category": "life",
+  "names": {
+    "ko": "물건 사기",
+    "en": "Buy things"
+  },
+  "examples": {
+    "ko": [
+      "물건을 사고 싶어",
+      "장 보러 가자",
+      "무기를 사자",
+      "갑옷을 사고 싶다",
+      "말을 사자",
+      "쇼핑",
+      "장비를 갖추자",
+      "좋은 칼"
+    ],
+    "en": [
+      "buy gear",
+      "go shopping",
+      "buy a sword",
+      "buy armour",
+      "buy a horse"
+    ]
+  },
+  "links": {
+    "effects": [
+      "item+"
+    ],
+    "venues": [
+      "market"
+    ]
+  }
+}

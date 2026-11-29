@@ -1,0 +1,15 @@
+{
+  "id": "core:action/people",
+  "category": "talk",
+  "names": {
+    "ko": "곁의 사람 보기",
+    "en": "See your people"
+  },
+  "text": {
+    "ko": "궁정과 곁의 사람, 가문과 혼사를 살핀다.",
+    "en": "Look over your court, your people, your house and matches."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.court"
+}

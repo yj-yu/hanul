@@ -1,0 +1,31 @@
+{
+  "id": "core:intent/manor",
+  "category": "rule",
+  "names": {
+    "ko": "장원 경영",
+    "en": "Run a manor"
+  },
+  "examples": {
+    "ko": [
+      "장원을 세우자",
+      "땅을 일구자",
+      "농사",
+      "영지를 꾸리자",
+      "집을 짓자",
+      "일꾼을 부리자",
+      "곳간을 채우자"
+    ],
+    "en": [
+      "found a manor",
+      "run my estate",
+      "farm the land",
+      "build a homestead"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/manor",
+      "core:action/found_manor"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/found_manor",
+  "category": "rule",
+  "names": {
+    "ko": "장원 세우기",
+    "en": "Found a manor"
+  },
+  "text": {
+    "ko": "이 땅에 장원을 세운다.",
+    "en": "Found a manor on this land."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.found_manor"
+}

@@ -102,6 +102,9 @@ public sealed class MapWeather
     }
 
     /// <summary>Draws the particles; call last so they lie over the armies.</summary>
+    /// <summary>The painted weather particles; plain pixels are drawn without them.</summary>
+    public FxArt? Art { get; set; }
+
     public void Draw(CanvasItem canvas)
     {
         ArgumentNullException.ThrowIfNull(canvas);
@@ -120,6 +123,27 @@ public sealed class MapWeather
                 }
 
                 continue;
+            }
+
+            if (Art is { } art && art.FrameCount("petal") > 0)
+            {
+                // Painted: petals and leaves turn over as they fall, snow comes in two sizes.
+                int turn = (int)(_time * 6f + d.Phase * 5f);
+                switch (_kind)
+                {
+                    case "petals":
+                        art.DrawStanding(canvas, "petal", (int)((uint)turn % 3u), p, Colors.White);
+                        continue;
+                    case "leaves":
+                        art.DrawStanding(canvas, "leaf", (d.Tone % 3) * 3 + (int)((uint)turn % 3u), p, Colors.White);
+                        continue;
+                    case "snow":
+                        art.DrawStanding(canvas, "flake", d.Size > 1 ? 1 : 0, p, Colors.White);
+                        continue;
+                    case "rain":
+                        art.DrawStanding(canvas, "drop", d.Tone % 2, p, new Color(1f, 1f, 1f, 0.7f));
+                        continue;
+                }
             }
 
             switch (_kind)

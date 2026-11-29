@@ -59,7 +59,7 @@ public partial class CampaignScene : Node2D
     private ShipArt? _ships;
     private MapLayer? _map;
     private Control? _clip;
-    private readonly MapWeather _weather = new();
+    private readonly MapWeather _weather = new() { Art = FxArt.Load("weather") };
     private CampaignMapArt? _art;
     private MapLife? _life;
     private MapMarks? _marks;
@@ -292,6 +292,10 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--town=", StringComparison.Ordinal))
             {
                 _openTown = int.Parse(arg["--town=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--act", StringComparison.Ordinal))
+            {
+                ParseActFlag(arg);
             }
             else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
             {
@@ -767,6 +771,7 @@ public partial class CampaignScene : Node2D
             _openTown = -1;
         }
 
+        OpenActionMenuForScreenshot();
         if (_encounterCard is not null && _encounterCard.Watch(_run) && _run.Speed > 0)
         {
             // A scene of the town life waits for an answer: the map stands still until the card closes.
@@ -891,6 +896,12 @@ public partial class CampaignScene : Node2D
         }
 
         if (_menu is { IsOpen: true } menu && menu.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_actionMenu is { IsOpen: true } actionMenu && actionMenu.HandleKey(key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1069,6 +1080,10 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.oath_swear":
                 SwearPickedOath();
+                break;
+            case "map.act":
+                OpenActionMenu();
+                _actionMenu?.FocusAsk();
                 break;
             case "hero.hunt":
                 HuntOrShowMonsters();
@@ -1380,23 +1395,16 @@ public partial class CampaignScene : Node2D
             _court?.Close();
             _realm?.Close();
             _city?.Close();
-            _town.VenueFilter = venue;
-            _town.Open(_run, 0);
             _encounterCard?.Recall(_run);
             GameAudio.Play("bookOpen", -8f, 100);
+            OpenActionMenu(venue: venue);
         };
-        _townView.PersonMet += _ =>
+        _townView.PersonMet += person =>
         {
-            if (_town is null || _run is null)
-            {
-                return;
-            }
-
             _court?.Close();
             _realm?.Close();
             _city?.Close();
-            _town.VenueFilter = null;
-            _town.Open(_run, 1);
+            OpenActionMenu(person);
         };
         _townView.Left += () =>
         {
@@ -2484,6 +2492,7 @@ public partial class CampaignScene : Node2D
         }
         _encounterCard = new EncounterDialog();
         layer.AddChild(_encounterCard);
+        BuildActionMenu(layer);
         _encounterCard.Closed += () =>
         {
             if (_encounterPaused > 0 && _run!.Speed == 0)

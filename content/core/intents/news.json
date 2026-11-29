@@ -1,0 +1,43 @@
+{
+  "id": "core:intent/news",
+  "category": "talk",
+  "names": {
+    "ko": "소문과 소식",
+    "en": "News and rumours"
+  },
+  "reason": {
+    "ko": "세상 소식이 궁금하다",
+    "en": "You know little of the world"
+  },
+  "examples": {
+    "ko": [
+      "소문을 듣고 싶어",
+      "요즘 무슨 일이 있지",
+      "소식을 알고 싶다",
+      "정보를 모으자",
+      "뒷소문 캐기",
+      "세상 돌아가는 이야기",
+      "누가 어디 있는지 알고 싶어",
+      "정세를 알아보자",
+      "새 소식 없나"
+    ],
+    "en": [
+      "hear rumours",
+      "what is the news",
+      "gather information",
+      "ask around",
+      "learn what is happening"
+    ]
+  },
+  "links": {
+    "effects": [
+      "rumor+"
+    ],
+    "interactions": [
+      "core:interaction/ask_rumors"
+    ],
+    "activities": [
+      "core:activity/listen_rumors"
+    ]
+  }
+}

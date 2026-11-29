@@ -1,0 +1,44 @@
+{
+  "id": "core:intent/lie_low",
+  "category": "life",
+  "names": {
+    "ko": "몸 사리기",
+    "en": "Lie low"
+  },
+  "reason": {
+    "ko": "관아가 눈에 불을 켜고 있다",
+    "en": "The watch is after you"
+  },
+  "examples": {
+    "ko": [
+      "숨어 있자",
+      "몸을 사리자",
+      "잠잠해질 때까지",
+      "관아를 피하자",
+      "뇌물로 무마하자",
+      "수배를 풀자",
+      "도망치자"
+    ],
+    "en": [
+      "lie low",
+      "hide from the watch",
+      "bribe the guards",
+      "clear my name"
+    ]
+  },
+  "links": {
+    "effects": [
+      "heat-"
+    ],
+    "actions": [
+      "core:action/travel"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "heat",
+      "above": 20,
+      "weight": 50
+    }
+  ]
+}
