@@ -1,0 +1,33 @@
+{
+  "id": "core:estate/tile_house",
+  "names": {
+    "ko": "기와집",
+    "en": "Tiled house"
+  },
+  "description": {
+    "ko": "백성 열이 사는 기와집. 사는 이가 흐뭇해한다.",
+    "en": "A tiled home for ten; those who live there are pleased."
+  },
+  "category": "housing",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 30,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 8
+    }
+  ],
+  "days": 4,
+  "housing": 10,
+  "happiness": 1,
+  "minDevelopment": 3,
+  "steward": 6,
+  "art": "tile_house"
+}

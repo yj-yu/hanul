@@ -37,6 +37,8 @@ const schemas = {
   encounter: readJson(path.join(schemaDir, "encounter.schema.json")),
   interaction: readJson(path.join(schemaDir, "interaction.schema.json")),
   venture: readJson(path.join(schemaDir, "venture.schema.json")),
+  ware: readJson(path.join(schemaDir, "ware.schema.json")),
+  estate: readJson(path.join(schemaDir, "estate.schema.json")),
   sitekind: readJson(path.join(schemaDir, "sitekind.schema.json")),
   landmark: readJson(path.join(schemaDir, "landmark.schema.json")),
   feat: readJson(path.join(schemaDir, "feat.schema.json")),
@@ -60,6 +62,7 @@ const events = new Map();
 const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
+const manor = { ware: new Map(), estate: new Map() };
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
 const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
 let fileCount = 0;
@@ -186,6 +189,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       checkId(file, entry.id, ns, category);
       if (life[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
       life[category].set(entry.id, { file, entry });
+    }
+  }
+  for (const [category, folder] of [["ware", "wares"], ["estate", "estates"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (manor[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      manor[category].set(entry.id, { file, entry });
     }
   }
   for (const [category, folder] of [["sitekind", "sitekinds"], ["landmark", "landmarks"], ["feat", "feats"], ["customs", "customs"], ["landscape", "landscapes"]]) {
@@ -370,6 +382,19 @@ for (const [id, { file, set }] of itemSets) {
 
 // Realm content: the cultures, doctrines, buildings and goods named exist; doctrine rows only look back.
 const known = (map, id, file, what) => { if (id && !map.has(id)) errors.push(`${file}: names unknown ${what} ${id}`); };
+for (const [, { file, entry }] of manor.ware) {
+  if (entry.arms && entry.kind !== "arms") errors.push(`${file}: only arms name the role their bearer fights in`);
+}
+let halls = 0;
+for (const [, { file, entry }] of manor.estate) {
+  const wares = [...(entry.wares ?? []), ...(entry.recipe?.inputs ?? []), ...(entry.recipe?.outputs ?? [])];
+  for (const w of wares) known(manor.ware, w.ware, file, "ware");
+  if (entry.recipe && !(entry.workers > 0)) errors.push(`${file}: a recipe needs workers`);
+  if ((entry.defense ?? "none") !== "none" && (entry.size[0] !== 1 || entry.size[1] !== 1 || !(entry.strength > 0))) errors.push(`${file}: walls, gates and towers are single tiles with a strength`);
+  if (entry.mood && !(entry.recipe && entry.serves > 0)) errors.push(`${file}: a building that lifts the mood when supplied needs a recipe and the number it serves`);
+  if (entry.category === "hall") { halls++; if (!entry.unique) errors.push(`${file}: the hall is unique`); }
+}
+if (manor.estate.size > 0 && halls !== 1) errors.push(`estates: exactly one estate building is the hall (found ${halls})`);
 for (const [, { file, entry }] of realm.building) {
   known(cultures, entry.culture, file, "culture");
   known(realm.doctrine, entry.doctrine, file, "doctrine");
@@ -516,7 +541,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

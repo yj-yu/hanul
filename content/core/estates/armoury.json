@@ -1,0 +1,31 @@
+{
+  "id": "core:estate/armoury",
+  "names": {
+    "ko": "무기고",
+    "en": "Armoury"
+  },
+  "description": {
+    "ko": "창, 활, 칼, 갑옷을 쌓아 둔다.",
+    "en": "Racks for spears, bows, blades and armour."
+  },
+  "category": "storage",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 25,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 6
+    }
+  ],
+  "days": 3,
+  "storeArms": 60,
+  "steward": 7,
+  "art": "armoury"
+}

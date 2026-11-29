@@ -57,8 +57,6 @@ public static class HotkeyTable
         new("hero.outlaw", HotkeyScope.HeroMap, "Shift+O", "산적행"),
         new("hero.outlaw_hint", HotkeyScope.HeroMap, "O", "산적행 안내", OnBar: false),
 
-        // Reserved for features in flight, so no one else takes the key: the house manor.
-        new("hero.manor", HotkeyScope.HeroMap, "P", "장원", OnBar: false),
 
         // Both ways of playing. Pause and the speeds live on the clickable speed chip at the top instead of the bar.
         new("map.halt", HotkeyScope.Map, "H", "정지"),
@@ -68,6 +66,8 @@ public static class HotkeyTable
         new("map.follow", HotkeyScope.Map, "F", "따라가기"),
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람"),
         new("map.realm", HotkeyScope.Map, "N", "나라"),
+        new("map.manor", HotkeyScope.Map, "P", "장원"),
+        new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", OnBar: false),
 
         // Reserved for the codex of the world's lore and people.
         new("map.codex", HotkeyScope.Map, "G", "사전", OnBar: false),

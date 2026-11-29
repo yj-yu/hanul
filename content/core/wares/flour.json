@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/flour",
+  "names": {
+    "ko": "가루",
+    "en": "Flour"
+  },
+  "description": {
+    "ko": "방앗간에서 빻은 가루.",
+    "en": "Ground at the mill."
+  },
+  "kind": "raw",
+  "value": 3
+}

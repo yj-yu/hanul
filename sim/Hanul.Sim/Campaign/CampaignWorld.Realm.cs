@@ -388,7 +388,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The wall levels a region's city has, its buildings included.</summary>
-    public int WallsOf(int region) => Math.Max(0, _regionData[region].City.Walls + (_regions[region].Owner >= 0 ? RegionStat(region, RealmStat.Walls) : 0));
+    public int WallsOf(int region) => Math.Max(0, _regionData[region].City.Walls + (_regions[region].Owner >= 0 ? RegionStat(region, RealmStat.Walls) : 0)) + ManorWalls(region);
 
     /// <summary>Building slots a region has: one, one more every two levels of development, two more in the seat, and what buildings add.</summary>
     public int SlotsOf(int region) =>
@@ -560,6 +560,7 @@ public sealed partial class CampaignWorld
             Raids = raided ? -15 : 0,
             Crowding = -Math.Max(0, realm.Development - 3) * 2,
             Sprawl = -Math.Max(0, RegionsHeld(owner) - SprawlFreeRegions),
+            Manor = ManorOrder(region),
         };
     }
 
@@ -569,7 +570,7 @@ public sealed partial class CampaignWorld
     public int GrowthPerDay(int region)
     {
         RegionRealm realm = _regionRealm[region];
-        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth);
+        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth) + ManorGrowth(region);
         if (realm.Order < 25)
         {
             growth -= 1;
@@ -2146,5 +2147,8 @@ public readonly record struct OrderBreakdown
 
     public int Sprawl { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl;
+    /// <summary>The mood of the region's manor, a tenth of its distance from even.</summary>
+    public int Manor { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor;
 }

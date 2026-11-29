@@ -792,6 +792,7 @@ public sealed partial class CampaignWorld
         ReleaseCompanions(person, where, CompanionParting.LeaderLost);
         DropMissions(person, blame: false);
         InheritFief(person);
+        ManorOnDeath(person);
         PassHeadship(person);
         IntrigueOnDeath(person);
         InheritItems(person, where);
@@ -1350,6 +1351,7 @@ public sealed partial class CampaignWorld
     private void OnRegionCaptured(int region, int captor)
     {
         RealmRegionCaptured(region, captor);
+        ManorRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);

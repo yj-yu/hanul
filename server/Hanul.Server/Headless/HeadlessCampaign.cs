@@ -92,6 +92,12 @@ public static class HeadlessCampaign
                     captures++;
                 }
 
+                if (e.Kind is CampaignEventKind.CommonerArrived or CampaignEventKind.CommonerLeft or CampaignEventKind.CommonerDied or CampaignEventKind.EstateBuilt)
+                {
+                    // Manor life is counted in the summary; a line per household would drown the chronicle.
+                    continue;
+                }
+
                 log.WriteLine(Describe(world, e));
             }
 
@@ -147,6 +153,13 @@ public static class HeadlessCampaign
             }
 
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  realm {world.Factions[f].Names.En}: {world.RegionsHeld(f)} regions, prosperity {world.ProsperityOf(f)}/{world.ProsperityTarget}, order {world.AverageOrder(f)}, {buildings} buildings, {realm.Doctrines.Count} doctrines, edicts {realm.Edicts.Count}, tax {realm.Tax}, income {realm.LastIncome} upkeep {realm.LastUpkeep} wages {realm.LastWages}, {world.Factions[f].Silver} silver"));
+        }
+
+        foreach (Manor manor in world.Manors)
+        {
+            ManorDefense defense = world.DefenseOf(manor);
+            string lord = world.CharacterById(manor.Lord)?.Name ?? "nobody";
+            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  manor {world.RegionData(manor.Region).Names.En} ({manor.Kind}, {lord}): {manor.People.Count} people, mood {manor.Happiness}, {manor.Buildings.Count} buildings, food {world.FoodStoredOf(manor)} ({manor.LastEaten}/{manor.LastNeed} a day), soldiers {defense.Soldiers}, ring {(defense.Enclosed ? $"closed, {defense.Ring} pieces, {defense.Towers} towers, gate {defense.GateStrength}" : "open")}, mustered {manor.Mustered}, raised {manor.Promoted}"));
         }
 
         log.WriteLine(world.Victor >= 0
@@ -350,6 +363,11 @@ public static class HeadlessCampaign
             CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
             CampaignEventKind.SwornKinship => $"{PersonName(world, e.CharacterA)} swears kinship with {PersonName(world, e.CharacterB)} at {where}",
             CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
+            CampaignEventKind.ManorFounded => $"a manor is laid out at {where}",
+            CampaignEventKind.ManorMustered => $"the manor of {where} sends {e.Amount} men to war",
+            CampaignEventKind.ManorSacked => $"the manor of {where} is sacked by {FactionName(world, e.Faction)}",
+            CampaignEventKind.ManorInherited => $"the holding at {where} passes to {world.CharacterById(e.CharacterA)?.Name}",
+            CampaignEventKind.CommonerPromoted => $"{world.CharacterById(e.CharacterA)?.Name}, a commoner of {where}, is raised into the court",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

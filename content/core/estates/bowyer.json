@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/bowyer",
+  "names": {
+    "ko": "활방",
+    "en": "Bowyer"
+  },
+  "description": {
+    "ko": "나무로 활과 화살을 만든다.",
+    "en": "Makes bows and arrows from timber."
+  },
+  "category": "military",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 25,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "steward": 11,
+  "recipe": {
+    "days": 2,
+    "inputs": [
+      {
+        "ware": "core:ware/wood",
+        "amount": 4
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/bows",
+        "amount": 1
+      }
+    ]
+  },
+  "art": "bowyer"
+}

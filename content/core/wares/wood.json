@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/wood",
+  "names": {
+    "ko": "나무",
+    "en": "Timber"
+  },
+  "description": {
+    "ko": "나무꾼이 베어 온 통나무.",
+    "en": "Logs felled by the woodcutters."
+  },
+  "kind": "material",
+  "value": 2
+}

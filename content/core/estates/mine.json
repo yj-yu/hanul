@@ -1,0 +1,43 @@
+{
+  "id": "core:estate/mine",
+  "names": {
+    "ko": "광산",
+    "en": "Iron mine"
+  },
+  "description": {
+    "ko": "철광석을 캔다. 언덕, 산, 메마른 땅에만 판다.",
+    "en": "Digs iron ore; only in hills, mountains or dry land."
+  },
+  "category": "industry",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 30,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 4,
+  "workers": 2,
+  "needs": [
+    "hills",
+    "mountain",
+    "desert",
+    "steppe"
+  ],
+  "steward": 9,
+  "recipe": {
+    "days": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/ore",
+        "amount": 2
+      }
+    ]
+  },
+  "art": "mine"
+}

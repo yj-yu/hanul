@@ -1,0 +1,14 @@
+{
+  "id": "core:ware/spears",
+  "names": {
+    "ko": "창",
+    "en": "Spears"
+  },
+  "description": {
+    "ko": "창 공방에서 깎은 창. 창병이 든다.",
+    "en": "Turned at the spear shop; spearmen carry them."
+  },
+  "kind": "arms",
+  "value": 10,
+  "arms": "spear"
+}

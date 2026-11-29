@@ -1,0 +1,28 @@
+{
+  "id": "core:estate/school",
+  "names": {
+    "ko": "서당",
+    "en": "Village school"
+  },
+  "description": {
+    "ko": "훈장이 아이와 젊은이를 가르쳐 슬기를 기른다. 인재가 난다.",
+    "en": "A teacher raises the wits of the young; talent grows here."
+  },
+  "category": "civic",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 30,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "school": true,
+  "steward": 10,
+  "art": "school"
+}

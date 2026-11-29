@@ -223,6 +223,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         world.SeedStanding();
         world.InitRealm(setup);
+        world.InitManors();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -451,8 +452,8 @@ public sealed partial class CampaignWorld : SimWorld
         int generalB = b.General;
         int fullA = a.FullStrength;
         int fullB = b.FullStrength;
-        ApplySurvivors(a, outcome.SurvivorsA);
-        ApplySurvivors(b, outcome.SurvivorsB);
+        ApplySurvivors(a, TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA));
+        ApplySurvivors(b, TakeGarrisonSurvivors(battle, b, outcome.SurvivorsB));
         a.Battles++;
         b.Battles++;
         if (a.IsAlive)
@@ -597,6 +598,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteBackgroundHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
+        WriteManorHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -690,6 +692,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveBackgrounds(writer);
         SaveDaily(writer);
         SaveExplore(writer);
+        SaveManors(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -794,6 +797,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadBackgrounds(reader);
         LoadDaily(reader);
         LoadExplore(reader);
+        LoadManors(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1085,6 +1089,30 @@ public sealed partial class CampaignWorld : SimWorld
                 SellVenture(sell);
                 break;
 
+            case FoundManorCommand foundManor:
+                FoundManor(foundManor);
+                break;
+            case PlaceEstateCommand place:
+                PlaceEstate(place);
+                break;
+            case DemolishEstateCommand demolish:
+                DemolishEstate(demolish);
+                break;
+            case AssignCommonerCommand assign:
+                AssignCommoner(assign);
+                break;
+            case MusterCommand muster:
+                Muster(muster);
+                break;
+            case PromoteCommonerCommand promote:
+                PromoteCommoner(promote);
+                break;
+            case ManorPolicyCommand policy:
+                ManorPolicy(policy);
+                break;
+            case TradeWareCommand trade:
+                TradeWare(trade);
+                break;
             case SwearKinshipCommand swear:
                 SwearKinship(swear);
                 break;
@@ -1395,6 +1423,7 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         IntrigueDaily(Day);
         RealmDaily();
+        ManorDaily();
         TournamentDaily(Day);
         RoadEventsDaily();
         LifeDaily();

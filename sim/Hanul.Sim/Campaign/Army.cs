@@ -654,6 +654,33 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA finished a legendary quest for the court (Faction) and was given the item Value; Amount silver instead when the prize was already in the world (Value -1).</summary>
     LegendWon,
+
+    /// <summary>A manor (Value) was laid out in the region; CharacterA is its lord.</summary>
+    ManorFounded,
+
+    /// <summary>A building of estate index Value finished in manor Amount.</summary>
+    EstateBuilt,
+
+    /// <summary>Commoner Amount came to live in manor Value.</summary>
+    CommonerArrived,
+
+    /// <summary>Commoner Amount gave up and left manor Value.</summary>
+    CommonerLeft,
+
+    /// <summary>Commoner Amount of manor Value died of old age.</summary>
+    CommonerDied,
+
+    /// <summary>A commoner of manor Value was raised into the court as CharacterA by their lord CharacterB.</summary>
+    CommonerPromoted,
+
+    /// <summary>Manor Value sent Amount men to war, into army ArmyA (or the region's levy when -1).</summary>
+    ManorMustered,
+
+    /// <summary>Manor Value was sacked when the region fell to Faction.</summary>
+    ManorSacked,
+
+    /// <summary>CharacterA inherited the holding (manor Value) of CharacterB.</summary>
+    ManorInherited,
 }
 
 /// <summary>Why a band's contract ended.</summary>
