@@ -68,7 +68,8 @@ internal static class WorldInvariants
                     Assert.True(person.Region >= 0, $"drifter {person.Name} is nowhere");
                     break;
                 case CharacterPost.Child:
-                    Assert.True(person.AgeAt(day, world.DaysPerYear) < Character.AdultAge, $"{person.Name} is a grown child");
+                    // The day's birthdays come with its daily step, at the day's last tick: a child may turn sixteen today and grow up tonight.
+                    Assert.True(person.AgeAt(day - 1, world.DaysPerYear) < Character.AdultAge, $"{person.Name} is a grown child");
                     Assert.True(person.Army < 0 && person.Governs < 0, $"child {person.Name} holds a post");
                     break;
                 case CharacterPost.Ruler:
@@ -374,6 +375,26 @@ internal static class WorldInvariants
         }
 
         CheckIntrigue(world);
+        CheckBlood(world);
+    }
+
+    /// <summary>Aptitudes stay 1..10 and genes are one or two copies of known traits, in ascending order.</summary>
+    private static void CheckBlood(CampaignWorld world)
+    {
+        foreach (Character person in world.People)
+        {
+            foreach (int aptitude in person.Aptitudes)
+            {
+                Assert.InRange(aptitude, CampaignWorld.MinAptitude, CampaignWorld.MaxAptitude);
+            }
+
+            for (int g = 0; g < person.Genes.Count; g++)
+            {
+                Assert.InRange(person.Genes[g].Copies, 1, 2);
+                Assert.InRange(person.Genes[g].Trait, 0, world.BloodTraitDefs.Count - 1);
+                Assert.True(g == 0 || person.Genes[g - 1].Trait < person.Genes[g].Trait, $"{person.Name}'s genes are out of order");
+            }
+        }
     }
 
     /// <summary>Plots, secrets, hooks, claims and factions only ever concern the living and agree with each other.</summary>

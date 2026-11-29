@@ -1,0 +1,23 @@
+{
+  "id": "core:blood/homely",
+  "names": {
+    "ko": "박색",
+    "en": "Homely"
+  },
+  "text": {
+    "ko": "얼굴이 박하다. 매력이 떨어진다.",
+    "en": "Plain of face: lower charm."
+  },
+  "group": "looks",
+  "tier": -1,
+  "inheritance": "recessive",
+  "abilities": {
+    "charm": -10
+  },
+  "aptitudes": {
+    "charm": -1
+  },
+  "birthOdds": 50,
+  "carrierOdds": 100,
+  "mutationOdds": 20
+}

@@ -23,6 +23,7 @@ const schemas = {
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
+  blood: readJson(path.join(schemaDir, "blood_trait.schema.json")),
   building: readJson(path.join(schemaDir, "building.schema.json")),
   doctrine: readJson(path.join(schemaDir, "doctrine.schema.json")),
   edict: readJson(path.join(schemaDir, "edict.schema.json")),
@@ -42,6 +43,7 @@ const items = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
+const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
 let fileCount = 0;
@@ -133,6 +135,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "bloodlines"))) {
+    const blood = validateFile(file, schemas.blood);
+    if (!blood) continue;
+    checkId(file, blood.id, ns, "blood");
+    if (bloods.has(blood.id)) errors.push(`${file}: duplicate blood trait id ${blood.id}`);
+    bloods.set(blood.id, { file, blood });
+  }
   for (const file of listJson(path.join(dir, "events"))) {
     const courtEvent = validateFile(file, schemas.event);
     if (!courtEvent) continue;
@@ -162,6 +171,14 @@ for (const [id, { file, quest }] of quests) {
   if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
     errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
   }
+}
+
+// Blood traits: an upgrade is a higher trait of the same group.
+for (const [id, { file, blood }] of bloods) {
+  if (!blood.upgrade) continue;
+  const higher = bloods.get(blood.upgrade);
+  if (!higher) errors.push(`${file}: ${id} upgrades to unknown ${blood.upgrade}`);
+  else if (higher.blood.group !== blood.group || (higher.blood.tier ?? 0) <= (blood.tier ?? 0)) errors.push(`${file}: ${id} must upgrade to a higher trait of its group`);
 }
 
 // Court events: a relation with "the other" needs the event to name one.
@@ -324,7 +341,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${quests.size} quests)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

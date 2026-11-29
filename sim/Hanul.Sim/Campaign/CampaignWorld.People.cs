@@ -386,6 +386,7 @@ public sealed partial class CampaignWorld
         }
 
         DrawTraits(person);
+        FounderBlood(person);
         _people.Add(person);
         if (house is null)
         {
@@ -427,10 +428,14 @@ public sealed partial class CampaignWorld
             Post = CharacterPost.Child,
             Loyalty = 70,
         };
+        // The blood first: the aptitudes it gives set where the abilities start and how fast they grow.
+        InheritBlood(child, father, mother);
         for (int a = 0; a < Character.AbilityCount; a++)
         {
-            child.Set((Ability)a, (father.Get((Ability)a) + mother.Get((Ability)a)) / 8 + Random.NextInt(2, 8));
+            child.Set((Ability)a, EffectiveAptitude(child, (Ability)a) * 2 + Random.NextInt(2, 8));
         }
+
+        AddBloodAbilities(child);
 
         // Blood tells: each of the parents' four traits has three chances in ten to pass down; the rest is drawn fresh.
         CharacterTrait[] pool = { father.TraitA, father.TraitB, mother.TraitA, mother.TraitB };
@@ -506,7 +511,7 @@ public sealed partial class CampaignWorld
     {
         for (int a = 0; a < Character.AbilityCount; a++)
         {
-            child.Raise((Ability)a, 1 + Random.NextInt(3));
+            child.Raise((Ability)a, ChildGrowth(child, (Ability)a));
         }
 
         if (child.Education >= 0 && child.Education < Character.AbilityCount)
@@ -759,7 +764,7 @@ public sealed partial class CampaignWorld
             person.Raise(Ability.Command, 1);
         }
 
-        int odds = age < 40 ? 150 : age < 55 ? 50 : age < 65 ? 14 : age < 75 ? 6 : 3;
+        int odds = BloodDeathOdds(person, age < 40 ? 150 : age < 55 ? 50 : age < 65 ? 14 : age < 75 ? 6 : 3);
         if (Random.NextInt(odds) == 0)
         {
             Die(person, day, CampaignEventKind.CharacterDied, person.Faction);
@@ -1132,7 +1137,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        int odds = mother.Children < 3 ? 240 : 600;
+        int odds = BloodBirthOdds(father, mother, mother.Children < 3 ? 240 : 600);
         if (Random.NextInt(odds) != 0)
         {
             return;
@@ -1151,6 +1156,7 @@ public sealed partial class CampaignWorld
 
         Character child = NewChild(father, mother, day, mother.Faction, Math.Max(0, where));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Birth, child.Region, -1, -1, mother.Faction, child.Id, mother.Id));
+        AfterBirth(child, father, mother, day, Math.Max(0, where));
     }
 
     // ---------------------------------------------------------------- what battles and sieges do to people

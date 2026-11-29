@@ -1,0 +1,23 @@
+{
+  "id": "core:blood/slow",
+  "names": {
+    "ko": "둔재",
+    "en": "Slow"
+  },
+  "text": {
+    "ko": "머리가 더디다. 지력이 낮고 배움도 느리다.",
+    "en": "Slow of mind: lower wisdom, learns slowly."
+  },
+  "group": "mind",
+  "tier": -1,
+  "inheritance": "recessive",
+  "abilities": {
+    "wisdom": -10
+  },
+  "aptitudes": {
+    "wisdom": -2
+  },
+  "birthOdds": 40,
+  "carrierOdds": 90,
+  "mutationOdds": 20
+}

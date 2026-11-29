@@ -1,0 +1,24 @@
+{
+  "id": "core:blood/frail",
+  "names": {
+    "ko": "허약",
+    "en": "Frail"
+  },
+  "text": {
+    "ko": "몸이 약하다. 무력이 낮고 명이 짧다.",
+    "en": "A weak frame: lower valour and a shorter life."
+  },
+  "group": "body",
+  "tier": -1,
+  "inheritance": "recessive",
+  "abilities": {
+    "valour": -10
+  },
+  "aptitudes": {
+    "valour": -2
+  },
+  "lifespan": -2,
+  "birthOdds": 40,
+  "carrierOdds": 90,
+  "mutationOdds": 25
+}

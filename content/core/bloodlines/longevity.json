@@ -1,0 +1,17 @@
+{
+  "id": "core:blood/longevity",
+  "names": {
+    "ko": "장수",
+    "en": "Long-lived"
+  },
+  "text": {
+    "ko": "명이 길다. 노년에도 정정하다.",
+    "en": "Long-lived: hale into old age."
+  },
+  "group": "life",
+  "tier": 1,
+  "inheritance": "dominant",
+  "lifespan": 3,
+  "birthOdds": 40,
+  "mutationOdds": 10
+}

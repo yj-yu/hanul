@@ -36,6 +36,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
+    private readonly SortedDictionary<ContentId, BloodTraitDef> _bloodTraits = new();
     private readonly SortedDictionary<ContentId, QuestDef> _quests = new();
     private readonly List<PackManifest> _packs = new();
 
@@ -148,6 +149,9 @@ public sealed partial class ContentDatabase
         _courtEvents.TryGetValue(id, out CourtEventDef? def) ? def : throw new KeyNotFoundException($"Unknown court event {id}.");
 
     public bool TryGetCourtEvent(ContentId id, out CourtEventDef? def) => _courtEvents.TryGetValue(id, out def);
+
+    /// <summary>Blood traits in id order.</summary>
+    public IEnumerable<BloodTraitDef> BloodTraits => _bloodTraits.Values;
 
     /// <summary>Quests of the road in id order.</summary>
     public IEnumerable<QuestDef> Quests => _quests.Values;
@@ -351,6 +355,18 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "bloodlines":
+                {
+                    BloodTraitDef blood = Parse<BloodTraitDef>(file);
+                    CheckId(file, blood.Id, pack.Namespace, "blood", fileName);
+                    if (!db._bloodTraits.TryAdd(blood.Id, blood))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate blood trait id {blood.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "events":
                 {
                     CourtEventDef courtEvent = Parse<CourtEventDef>(file);
@@ -423,6 +439,11 @@ public sealed partial class ContentDatabase
 
     private void Validate()
     {
+        foreach (BloodTraitDef blood in _bloodTraits.Values)
+        {
+            ValidateBloodTrait(blood);
+        }
+
         foreach (CourtEventDef courtEvent in _courtEvents.Values)
         {
             ValidateCourtEvent(courtEvent);
@@ -662,6 +683,27 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
                 }
             }
+        }
+    }
+
+    private void ValidateBloodTrait(BloodTraitDef def)
+    {
+        foreach (string ability in def.Abilities.Keys.Concat(def.Aptitudes.Keys))
+        {
+            if (!Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(ability, ignoreCase: true, out _) || int.TryParse(ability, out _))
+            {
+                throw new ContentException(def.Id.Value, $"unknown ability '{ability}'.");
+            }
+        }
+
+        if (def.Upgrade is { } upgrade && (!_bloodTraits.TryGetValue(upgrade, out BloodTraitDef? higher) || higher.Group != def.Group || higher.Tier <= def.Tier))
+        {
+            throw new ContentException(def.Id.Value, $"the upgrade {upgrade} must be a higher blood trait of the same group.");
+        }
+
+        if (def.BirthOdds is < 0 or > 1000 || def.CarrierOdds is < 0 or > 1000 || def.MutationOdds is < 0 or > 10000 || def.UpgradeOdds is < 0 or > 100 || def.Twins is < 0 or > 100)
+        {
+            throw new ContentException(def.Id.Value, "odds out of range.");
         }
     }
 

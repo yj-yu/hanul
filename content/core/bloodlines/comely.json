@@ -1,0 +1,24 @@
+{
+  "id": "core:blood/comely",
+  "names": {
+    "ko": "수려",
+    "en": "Comely"
+  },
+  "text": {
+    "ko": "용모가 수려하다. 두 부모가 모두 수려하면 절색이 날 수 있다.",
+    "en": "Fair of face. Two comely parents may have a radiant child."
+  },
+  "group": "looks",
+  "tier": 1,
+  "inheritance": "dominant",
+  "abilities": {
+    "charm": 8
+  },
+  "aptitudes": {
+    "charm": 1
+  },
+  "upgrade": "core:blood/radiant",
+  "upgradeOdds": 25,
+  "birthOdds": 60,
+  "mutationOdds": 15
+}

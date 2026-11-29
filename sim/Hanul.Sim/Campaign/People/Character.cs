@@ -129,6 +129,9 @@ public enum CompanionRole : byte
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
 public readonly record struct Relation(int Other, int Value);
 
+/// <summary>Copies (1 or 2) of a blood trait (an index into the campaign's blood trait list) a person carries.</summary>
+public readonly record struct Gene(int Trait, int Copies);
+
 /// <summary>
 /// One person of the campaign world: a ruler, a general, a governor, a courtier, a child, a drifter in a tavern or a
 /// prisoner. Everything about them is plain state that the campaign world hashes and saves; the world's daily step
@@ -278,6 +281,63 @@ public sealed class Character
 
     /// <summary>Scars of past breaks.</summary>
     public Affliction Afflictions { get; set; }
+
+    /// <summary>자질: the inborn gift for each ability, 1..10, before blood traits; passed down to children and sets how fast a child grows.</summary>
+    public int[] Aptitudes { get; } = { 5, 5, 5, 5, 5 };
+
+    /// <summary>The blood traits the person carries, one or two copies each, in ascending trait index order.</summary>
+    public List<Gene> Genes { get; } = new();
+
+    /// <summary>Copies (0, 1 or 2) of the blood trait at the index.</summary>
+    public int CopiesOf(int trait)
+    {
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                return Genes[i].Copies;
+            }
+        }
+
+        return 0;
+    }
+
+    /// <summary>Sets the copies of a blood trait, keeping <see cref="Genes"/> in order; 0 removes it.</summary>
+    public void SetCopies(int trait, int copies)
+    {
+        copies = Math.Clamp(copies, 0, 2);
+        for (int i = 0; i < Genes.Count; i++)
+        {
+            if (Genes[i].Trait == trait)
+            {
+                if (copies == 0)
+                {
+                    Genes.RemoveAt(i);
+                }
+                else
+                {
+                    Genes[i] = new Gene(trait, copies);
+                }
+
+                return;
+            }
+
+            if (Genes[i].Trait > trait)
+            {
+                if (copies > 0)
+                {
+                    Genes.Insert(i, new Gene(trait, copies));
+                }
+
+                return;
+            }
+        }
+
+        if (copies > 0)
+        {
+            Genes.Add(new Gene(trait, copies));
+        }
+    }
 
     public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
 

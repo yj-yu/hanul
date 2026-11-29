@@ -1,0 +1,25 @@
+{
+  "id": "core:blood/radiant",
+  "names": {
+    "ko": "절색",
+    "en": "Radiant"
+  },
+  "text": {
+    "ko": "보는 이마다 넋을 잃는 얼굴. 매력이 빼어나고 자식 복도 많다.",
+    "en": "A face that stops the breath: great charm, and many children."
+  },
+  "group": "looks",
+  "tier": 2,
+  "inheritance": "recessive",
+  "abilities": {
+    "charm": 15
+  },
+  "aptitudes": {
+    "charm": 2
+  },
+  "fertility": 15,
+  "rare": true,
+  "birthOdds": 4,
+  "carrierOdds": 15,
+  "mutationOdds": 2
+}
