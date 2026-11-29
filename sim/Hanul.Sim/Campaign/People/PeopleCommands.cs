@@ -121,6 +121,9 @@ public sealed record DismissBandCommand : SimCommand
 /// </summary>
 public sealed record ClaimHeroCommand : SimCommand
 {
+    /// <summary>Whether the hero lives the daily life: hunger, weariness, meals and beds (a played hero; AI captains feel none of it).</summary>
+    public bool Needs { get; init; }
+
     public required int CharacterId { get; init; }
 }
 

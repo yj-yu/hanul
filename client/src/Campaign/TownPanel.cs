@@ -131,6 +131,9 @@ public partial class TownPanel : Panel
     }
 
     /// <summary>Shows the panel for the run's hero, on a page by number (0 deeds .. 4 skills) when one is given.</summary>
+    /// <summary>The venue the deeds page is narrowed to (a building the hero walked into), or null for every place in town.</summary>
+    public string? VenueFilter { get; set; }
+
     public void Open(CampaignRun run, int page = -1)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
@@ -158,6 +161,7 @@ public partial class TownPanel : Panel
 
     public void Close()
     {
+        VenueFilter = null;
         if (!Visible)
         {
             return;
@@ -503,6 +507,11 @@ public partial class TownPanel : Panel
                 break;
         }
 
+        if (VenueFilter is not null && _page == Page.Deeds)
+        {
+            head = Loc.F("{0} · ", LifeText.Venue(VenueFilter)) + head;
+        }
+
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0} · 사이 {1} · {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
@@ -560,6 +569,11 @@ public partial class TownPanel : Panel
         List<ActivityDef> open = world.ActivitiesFor(hero);
         foreach (ActivityDef def in open.OrderBy(d => VenueOrder(d.Venue)).ThenBy(d => d.Id.Value, StringComparer.Ordinal))
         {
+            if (VenueFilter is not null && def.Venue != VenueFilter)
+            {
+                continue;
+            }
+
             int index = IndexOf(all, def);
             string? why = world.ActivityObstacle(hero, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
