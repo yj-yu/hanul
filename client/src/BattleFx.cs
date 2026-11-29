@@ -357,16 +357,16 @@ public sealed class BattleFx
             Vector2 anchor = Pixels(squad.Anchor) + new Vector2(0, -26);
             if (squad.State == SquadState.Routing && _sqState[i] != SquadState.Routing)
             {
-                _callouts.Add(new Callout { P = anchor, Text = "와해!", Life = CalloutSeconds, C = RoutColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("와해!"), Life = CalloutSeconds, C = RoutColor });
             }
             else if (squad.State == SquadState.Destroyed && _sqState[i] != SquadState.Destroyed)
             {
-                _callouts.Add(new Callout { P = anchor, Text = "전멸", Life = CalloutSeconds, C = BrokenColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("전멸"), Life = CalloutSeconds, C = BrokenColor });
             }
 
             if (squad.Rallies > _sqRallies[i])
             {
-                _callouts.Add(new Callout { P = anchor, Text = "집결!", Life = CalloutSeconds, C = RallyColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("집결!"), Life = CalloutSeconds, C = RallyColor });
             }
 
             _sqState[i] = squad.State;

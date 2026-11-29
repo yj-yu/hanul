@@ -169,6 +169,7 @@ public partial class BattleScene : Node2D
         _leftCulture = leftCulture;
         _rightCulture = rightCulture;
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
         TextureRepeat = TextureRepeatEnum.Enabled;
@@ -215,8 +216,8 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술", 5));
-        _help.AddChild(Widgets.KeyHints("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형", 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술"), 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형"), 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -874,10 +875,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? "Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료"
+            ? Loc.T("Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료")
             : _session is LocalBattleSession
-                ? "Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료"
-                : "서버가 잠시 뒤 전투를 닫습니다 · Esc 종료";
+                ? Loc.T("Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료")
+                : Loc.T("서버가 잠시 뒤 전투를 닫습니다 · Esc 종료");
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }
@@ -903,7 +904,7 @@ public partial class BattleScene : Node2D
         var lines = new List<string> { $"{_session!.Status}  {outcome}".Trim(), $"hash {_session.LastHash:x8}" };
         if (LocalGeneralId >= 0 && World.Generals[LocalGeneralId].Blocking)
         {
-            lines.Add("방패를 올렸다");
+            lines.Add(Loc.T("방패를 올렸다"));
         }
 
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;

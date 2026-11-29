@@ -59,3 +59,5 @@ jobs:
           node-version: 22
       - name: Validate JSON packs against schema
         run: node tools/content-check/check.mjs content
+      - name: Every client string has an English line
+        run: python3 tools/i18n/extract.py --check

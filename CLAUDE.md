@@ -13,6 +13,7 @@ dotnet test sim/Hanul.Sim.Tests --filter "FullyQualifiedName~Determinism"
 dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 --seed 42
 dotnet run --project server/Hanul.Server -- --headless-ticks 2000 --seed 42 --terrain river   # battle on a drawn battlefield (default: the flat benchmark field)
 node tools/content-check/check.mjs content   # validate content packs against content/schema
+python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv with the client's Korean strings (--check in CI)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
@@ -39,6 +40,12 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
 - UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`.
 - Campaign maps are painted: `tools/mappaint/paint.py` turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture and a sidecar JSON; the client colours territory on them with a shader. Never hand-edit those PNGs.
+- The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.
+- Every player-facing string is bilingual (Korean default, English in Settings). Client code writes the Korean
+  source text inside `Loc.T("…")` / `Loc.F("{0}에서 이겼다", …)` (the Korean is the key), content text through
+  `.Names.Local()`, generated names through `person.Shown()`; then run `tools/i18n/extract.py` and fill the `en`
+  column of `client/assets/i18n/ui.csv`. Josa helpers (`PeopleText.Subject` …) return the bare word in English.
+  New culture name parts need `partsEn`/`suffixesEn` spellings.
 - Korean display names go in `names.ko`, English in `names.en`. The original world names (천원, 한뫼, 아마나기, 카람사르, 엘드마르크, 자르가이, 마하디파) must not be replaced by real-world culture names.
 
 ## Code style

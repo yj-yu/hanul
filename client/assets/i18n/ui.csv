@@ -1,0 +1,516 @@
+ko,en
+ ({0}일째), (day {0})
+ (나), (you)
+ (부대와 함께), (with the band)
+ (용병), (mercenary)
+ (은 {0}), (silver {0})
+ (휴전 {0}일 남음)," (truce, {0} days left)"
+ {0}일째, day {0}
+ · 간직함, · kept
+ · 국경을 맞댐, · shares a border
+ · 동맹을 깨뜨렸다, · alliance broken
+ · 멀리 떨어짐, · far away
+ · 보관 중, · in store
+ · 은 {0}을 얹었다, · with {0} silver
+ · 전쟁 중: , · At war: 
+ · 지님: , · Carries: 
+ · 착용 중, · worn
+ 외 {0}명, and {0} more
+ 자동, auto
+(가보),(heirloom)
+1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형,1-4:Squad|Tab:All|G:Move|F:Attack|H:Halt|B:Fall back|Z/X/C/V:Formation
+"B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조 · L 퇴조 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n","B Gather men (10, Shift 30) · K Take/drop contract · J Join a court · L Leave court · Right-click March/pursue · H Halt · R Raid · C Court · Space Pause · 1/2/3 Speed · Esc Quit\n\n"
+B:사람 모으기|K:의뢰|J:입조|L:퇴조|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말,B:Gather|K:Contract|J:Join|L:Leave|R-click:March|H:Halt|R:Raid|C:Court|Space:Pause|F1:Help
+"D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D Declare war · P Offer peace (Shift: add 200 silver) · A Propose alliance · B Break alliance · G Gift 100 silver · Y/N Answer an offer · Truces block war, and the defender's allies join in · Tab Next page"
+"E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기","E Wear/remove the item · To give a gift, pick someone on the Court page and press I · Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house · Tab Next page · C/Esc Close"
+Enter 같은 상대와 다시 싸우기(새 시드) · Esc 종료,Enter Fight the same foe again (new seed) · Esc Quit
+Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료,Enter Return to the campaign map with the result · Esc Quit
+WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술,WASD:Move|L-click:Attack|R-click:Block|Shift:Charge|Q:Rally|E/R:Culture skills
+[page] 포로,Prisoners
+[tab] 가문,House
+[tab] 궁정,Court
+[tab] 보물고,Vault
+[tab] 외교,Diplo
+[tab] 용병,Hire
+[tab] 유랑객,Drift
+[tab] 포로,Jail
+protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · content {1} · 5 s battle hash {2:x16}
+{0:00}시,{0:00}:00
+"{0} ({1}, {2}세)","{0} ({1}, age {2})"
+"{0} ({1}, {2}세, {3}) ","{0} ({1}, age {2}, {3}) "
+{0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
+{0} {1} {2} 동맹을 맺었다,{0} {1} and {2} formed an alliance
+{0} {1} {2} 떠나 {3}에서 유랑을 시작했다,{0} {1} left {2} and took to the road at {3}
+{0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
+{0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
+{0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
+{0} {1} {2} 차지했다,{0} {1} took {2}
+{0} {1} {2} 풀어주었다,{0} {1} released {2}
+{0} {1} {2} 혼인으로 두 해의 휴전을 맺었다,{0} {1} and {2} sealed a two-year truce by marriage
+{0} {1} {2} 화친을 맺고 한 해의 휴전에 들어갔다{3},{0} {1} and {2} made peace and began a one-year truce{3}
+{0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
+{0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
+{0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
+{0} {1} {2}에 동맹을 청했다,{0} {1} proposed an alliance to {2}
+{0} {1} {2}에 은 {3}을 선물로 보냈다,{0} {1} sent {2} a gift of {3} silver
+{0} {1} {2}에 임명되었다,{0} {1} was made governor of {2}
+{0} {1} {2}에 전쟁을 선포했다,{0} {1} declared war on {2}
+{0} {1} {2}에 화친을 청했다{3},{0} {1} offered peace to {2}{3}
+{0} {1} {2}에게 {3} 내렸다,{0} {1} granted {3} to {2}
+{0} {1} {2}에게 남김없이 털렸다,{0} {1} was stripped bare by {2}
+{0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
+{0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
+{0} {1} {2}에서 {3} 사로잡았다,{0} {1} captured {3} at {2}
+{0} {1} {2}에서 {3} 얻었다,{0} {1} found {3} at {2}
+{0} {1} {2}에서 {3} 용병단을 {4}에 들였다,{0} {1} hired a {3} band into {4} at {2}
+{0} {1} {2}에서 {3} 이끌다 전사했다,{0} {1} fell at {2} leading {3}
+{0} {1} {2}에서 {3} 처형했다,{0} {1} executed {3} at {2}
+{0} {1} {2}에서 {3}명을 더 모았다,{0} {1} gathered {3} more men at {2}
+{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다,{0} {1} raised a band of {3} at {2}
+{0} {1} {2}에서 {3}에 합류했다,{0} {1} joined {3} at {2}
+{0} {1} {2}에서 굶주린다,{0} {1} is starving at {2}
+{0} {1} {2}에서 도적떼를 흩어버렸다; {3} 은 {4}을 거두었다,{0} {1} scattered the outlaws at {2}; {3} collected {4} silver
+{0} {1} {2}에서 사라졌다,{0} {1} was destroyed at {2}
+{0} {1} {2}에서 세상을 떠났다,{0} {1} died at {2}
+{0} {1} {2}에서 해산해 징집병이 되었다,{0} {1} disbanded at {2} and went back to the levy
+{0} {1} {2}의 {3} 제안을 물리쳤다,{0} {1} turned down {2}'s offer of {3}
+{0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
+"{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다",{0} {1} hired {2}'s band for {3} days at {4} silver a day
+{0} {1} {2}의 새 군주가 되었다,{0} {1} became the new ruler of {2}
+{0} {1} {2}의 장수가 되었다,{0} {1} became general of {2}
+{0} {1} {2}의 제안을 거절했다,{0} {1} refused {2}'s offer
+{0} {1} {2}의 청혼을 거절했다,{0} {1} refused {2}'s proposal
+{0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
+{0} {1} 갖춘다,{0} equips {1}
+{0} {1} 떠나 길 위로 나선다,{0} leaves {1} and takes to the road
+{0} {1} 벗는다,{0} takes off {1}
+{0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
+{0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
+{0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
+{0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
+{0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
+"{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
+{0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
+{0} {1}군,{0} Army {1}
+{0} {1}에 도적 {2}명이 모여들었다,{0} {2} outlaws gathered at {1}
+{0} {1}에게 아무것도 팔지 않는다,The {0} will sell nothing to {1}
+{0} {1}에게 청혼했다,{0} proposed to {1}
+{0} {1}에서 {2} {3} 낳았다,{0} {2} gave birth to {3} at {1}
+{0} {1}에서 조우: {2} 대 {3},{0} Clash at {1}: {2} vs {3}
+{0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다,{0} {1}'s {2} band fell to the last at {3}
+{0} {1}의 {2} 제안이 답을 듣지 못하고 지나갔다,{0} {1}'s offer of {2} lapsed unanswered
+{0} {1}의 가문이 {2}의 반열에 올랐다,{0} {1}'s house rose to the rank of {2}
+{0} {1}의 백성이 무기를 들었다: {2},{0} The people of {1} took up arms: {2}
+{0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3}),{0} {1}'s band left {2}'s contract ({3})
+{0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
+{0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
+{0} {1}의 총독으로,{0} to governor of {1}
+{0} {1}일 {2},"{0} day {1}, {2}"
+{0} · 영토 {1}/{2},{0} · Lands {1}/{2}
+{0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
+{0} 가문 · {1} · 명망 {2} · {3}대 · 식구 {4}명(어른 {5}),House {0} · {1} · Prestige {2} · {3} generations · {4} members ({5} adults)
+{0} 가문 · 계승법 {1} · {2}가문 · 은 {3},{0} Houses · Succession: {1} · {2} houses · Silver {3}
+{0} 가문의 가보: 가주에게 이어진다,Heirloom of House {0}: passes to the head of the house
+{0} 다스림,Governs {0}
+{0} 동맹이 아니다,Not allied with {0}
+{0} 떠났다,left {0}
+{0} 맡았다,took command of {0}
+{0} 민병,{0} militia
+{0} 보물고 · {1}점 · 은 {2},{0} Treasury · {1} items · Silver {2}
+{0} 부대,{0}'s band
+{0} 섬기기 시작했다,began serving {0}
+{0} 섬기기로 맹세했다,swore service to {0}
+{0} 손에 넣었다,took {0}
+{0} 솜씨,made in {0}
+{0} 싸우고 있지 않다,Not at war with {0}
+{0} 아직 문을 닫고 있다 ({1}일),{0} still keeps the door shut ({1} days)
+{0} 아직 입을 열지 않는다 ({1}일),{0} still will not talk ({1} days)
+{0} 어딘가,somewhere in {0}
+{0} 얻었다,found {0}
+{0} 외교 · 전쟁 {1} · 동맹 {2} · 피로 {3} · 은 {4},{0} Diplomacy · Wars {1} · Allies {2} · Weariness {3} · Silver {4}
+{0} 용병 · {1} · 은 {2},{0} Mercenaries · {1} · Silver {2}
+{0} 용병단을 내보냈다 (평판 -{1}),Dismissed the {0} band (standing -{1})
+{0} 은 {1},{0} for {1} silver
+{0} 의뢰 {1}일 남음,"{0} contract, {1} days left"
+{0} 이 땅에 살지 않는다,The {0} do not live in this land
+{0} 이미 동맹이다,Already allied with {0}
+{0} 이미 전쟁 중이다,Already at war with {0}
+{0} 자리에서 물렸다,Relieved {0} of their post
+{0} 장수로 세울 수 없다,A {0} cannot be made a general
+{0} 전장을 지켰다,{0} held the field
+{0} 점령 중 {1}%,"{0} capturing, {1}%"
+{0} 지금 싸우는 상대가 없다,{0} has no one to fight right now
+{0} 처형했다,Executed {0}
+{0} 천하통일,{0} unites the realm
+{0} 총독으로 세울 수 없다,A {0} cannot be made a governor
+{0} 태어났다,{0} was born
+{0} 풀어 주었다,was freed by {0}
+{0} 풀어주었다,Released {0}
+{0} 혼인했다,married {0}
+{0} 회유했다,Won {0} over
+{0} 후계로 세운다 · 계승법 {1},Names {0} heir · Succession: {1}
+{0} 휴전 중이다 ({1}일 남음),In a truce with {0} ({1} days left)
+{0}({1}명),{0} ({1})
+{0}[{1} 의뢰],{0} [{1} contract]
+{0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
+{0}군,Army {0}
+{0}년 {1} {2}일,"Year {0}, {1} day {2}"
+{0}년 {1}일,"Year {0}, day {1}"
+{0}년 전,{0} years ago
+{0}승,{0} wins
+{0}에 {1}의 몸값 은 {2}을 요구했다 · 사흘 안에 답이 온다,Asked {0} for {2} silver to ransom {1} · an answer comes within three days
+{0}에 동맹을 청했다 · 호감이 높고 적을 함께 두어야 받아들인다,Proposed an alliance to {0} · they accept only with high regard and a shared enemy
+{0}에 버려져 있다 · 땅을 쥔 군주가 거둔다,Lies abandoned in {0} · whoever holds the land claims it
+{0}에 사로잡혔다,was captured by {0}
+{0}에 은 100을 선물로 보냈다 · 호감 +10,Sent {0} a gift of 100 silver · regard +10
+{0}에 전쟁을 선포했다{1},Declared war on {0}{1}
+{0}에 화친을 청했다{1} · 사흘 안에 답이 온다,Offered peace to {0}{1} · an answer comes within three days
+{0}에게 {1} 가르친다,Teaching {0}: {1}
+{0}에게 {1} 내린다 · 충성과 정이 오른다,Grants {1} to {0} · loyalty and affection rise
+{0}에게 사람을 보냈다,Sent an envoy to {0}
+{0}에는 모을 사람이 없다,There is no one left to gather in {0}
+{0}에서 {1} {2} 맞섰다,"At {0}, {1} faces {2}"
+{0}에서 도적떼를 소탕했다,cleared the outlaws at {0}
+{0}에서 부대를 일으켰다,raised a band at {0}
+{0}에서 빠져나왔다,escaped from {0}
+{0}에서 온 제안이 없다,No offer from {0}
+{0}에서 이겼다,won at {0}
+{0}에서 졌다,lost at {0}
+{0}의 {1} 제안을 물리쳤다,Turned down {0}'s offer of {1}
+{0}의 {1} 제안을 받아들였다,Accepted {0}'s offer of {1}
+{0}의 군주가 되었다,became ruler of {0}
+{0}의 금고가 비어 급료를 줄 수 없다,{0}'s coffers are empty; it cannot pay wages
+{0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
+{0}의 의뢰를 받았다,took a contract from {0}
+{0}의 의뢰를 접는다,Ending the contract with {0}
+{0}의 포로,prisoner of {0}
+{0}의 후계가 되었다,became heir to {0}
+{0}일,{0} days
+{0}일 {1},"Day {0}, {1}"
+{0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
+{0}전 {1}승,"{0} battles, {1} won"
+{0}편,Side {0}
+·보관,·stored
+·착용,·worn
+·후계,·heir
+↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
+↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · G General of the chosen army · T Governor of the land under the mouse · V Back to courtier · W Marry the ruler · N Name heir · I Gift · 1-5 Educate a child (Val·Wis·Com·Gov·Cha) · Tab Next page · C/Esc Close
+↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · L Release · K Win over and recruit · R Demand ransom · X Execute · Tab Next page · C/Esc Close
+↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
+가망,Odds
+가문,Houses
+"가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기","Houses gain prestige from their members' victories, posts and marriages · Name an heir with N on the Court page; a marriage with another court brings a two-year truce · ↑↓ Select · Tab Next page · C/Esc Close"
+가문을 세웠다,founded a house
+가보,Heirl.
+가주,Head
+가주 {0},Head {0}
+갑옷,Armour
+값,Price
+값 은 {0},worth {0} silver
+강가,Riverside
+거인,Giant
+거절 {0}일,Refused {0}d
+거절한다,Refuses
+건재,alive
+겨레,People
+격,Rank
+격파 {0},Kills {0}
+계승법 {0},Succession: {0}
+고를 용병단이 없다,No band to choose
+고용 가능,For hire
+고집,Stubborn
+공{0:+0;-0}%,Atk{0:+0;-0}%
+공석,vacant
+공포,Terrifying
+관계,Stance
+교전,In battle
+구릉,Hills
+국경 전쟁,Border War
+국경 전쟁 · 가을,Border War · Autumn
+군을 이끄는 장수감,Made to lead armies
+군주,Ruler
+군주 {0},Ruler {0}
+군주가 자기 물건을 신하에게 내린다,The ruler grants their own things to a courtier
+군주가 자기 핏줄이나 가문 사람을 후계로 세운다,The ruler names an heir from their blood or house
+군주는 이미 배우자가 있다,The ruler is already married
+군주에게 내어줄 남는 물건이 없다 (보물고 쪽에서 살핀다),The ruler has nothing spare to give (see the Treasury page)
+군주와의 사이 {0:+0;-0;+0},Bond with ruler {0:+0;-0;+0}
+군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
+굳건,Steady
+궁정,Court
+궁정에 가문이 없다.,The court has no houses.
+궁정이 비었다.,The court is empty.
+규모,Size
+급료가 끊겼다,wages stopped
+기한이 찼다,term ended
+길 위,on the road
+길 위의 떠돌이나 쉬고 있는 부대장만 사람을 모을 수 있다,Only a wanderer on the road or a resting captain can gather men
+꾀를 내는 참모감,Made to be a strategist
+나가기,Quit
+나이,Age
+남,M
+낯선 겨레,a strange people
+내 땅이나 내 부대가 머무는 땅에 유랑객이 없다. 부대를 움직이면 새 얼굴을 만난다.,No drifters in your lands or where your armies stand. Move an army to meet new faces.
+내 사람이 쥔 물건만 입히고 벗긴다,You can only equip things your own people hold
+내력,Wins
+냉담,Cold
+누군가,someone
+능력,Abilities
+늪과 여울을 뭍처럼 달리고 독침이 적의 사기를 깎는다,Runs through marsh and ford as on land; poisoned darts sap enemy morale
+늪태생,Marsh-born
+다른 궁정이 없다.,There are no other courts.
+닫기,Close
+대,Gen
+도적떼,Outlaws
+"도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 급료가 끊기면 부하가 달아난다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Earn bounties by scattering outlaws, wages from contracts and ransoms on the field · Unpaid men desert · When you meet an enemy, Enter to command, A to auto-resolve"
+독실,Pious
+돌격에 밀리지 않지만 화살은 늘 맞는다,"Never pushed back by a charge, but arrows always find it"
+돌격의 충격을 받지 않고 언덕에서 더 세게 친다,Takes no charge shock and hits harder on hills
+돌발,Stone-footed
+동맹,Alliance
+동맹 파기,Break alliance
+동맹: ,Allies: 
+동요,Wavering
+들판,open field
+등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
+땅을 다스리는 총독감,Made to govern lands
+떠날 궁정이 없다,No court to leave
+마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
+매,Ch
+매력,Charm
+맹약,Sworn
+먼저 지도에서 내 부대를 고른다,First pick one of your armies on the map
+멈춤,Paused
+명망,Prestige
+명망+{0}/년,Prestige+{0}/yr
+명문,Great house
+명성,Fame
+명품,Fine
+모을 사람이 모자란다,Not enough people to gather
+몸값,Ransom
+몸값을 치를 궁정이 없다,No court to pay a ransom
+무,Va
+"무{0,2} 지{1,2} 통{2,2} 정{3,2} 매{4,2}","Va{0,2} Wi{1,2} Co{2,2} Go{3,2} Ch{4,2}"
+무기,Weapon
+무던한 성품이다,Easy-going
+무승부,Draw
+무심,Neutral
+무용,Valour
+무용 계승,Strongest
+무주,Unclaimed
+물건,an item
+물뭍,Amphibious
+미혼,Unmarried
+밀림,Jungle
+바닷가,Coast
+받은 제안: ,Offer received: 
+받을 만하다,worth accepting
+받을 이유가 없다,no reason to accept
+방{0:+0;-0},Def{0:+0;-0}
+방랑,Wanderer
+방패를 올렸다,Shield raised
+배우자 {0},Spouse {0}
+범품,Plain
+보물,Treasure
+보물고,Treasury
+"보물고가 비었다. 싸움에서 이기면 전리품을, 성을 빼앗으면 금고를 얻는다.",The treasury is empty. Win battles for spoils; take castles for their vaults.
+보물은 지니는 것이지 입는 것이 아니다,"A treasure is kept, not worn"
+복무 중,Serving
+본거지,Seat
+본거지 {0},Seat {0}
+부대가 길 위에 있다. 땅에 멈춰 쉬면 그곳 겨레의 용병단이 보인다.,The army is on the road. Stop and rest in a land to see its peoples' bands.
+부대가 땅에 멈춰 쉬고 있어야 한다,The army must be resting in a land
+부대가 쉬어야 한다,Army must rest
+부대가 열 명은 되어야 의뢰를 준다,A band needs at least ten men to get a contract
+부대가 한 곳에 쉬고 있을 때만 의뢰를 맺는다,Contracts are made only while the band rests in one place
+부대나 지역을 살핀다,Look over armies and lands
+"부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다",Pick an army to see its state; hover over a region for details
+부대를 고르지 않음,no army chosen
+부대장,Captain
+부대장 {0}명 (급료 {1}/일),Captain of {0} men (wages {1}/day)
+사기 {0},Morale {0}
+사람과 혼인하지 않는다,Never marries humans
+사람과 혼인한다,Marries humans
+사람과는 드물게 혼인한다,Rarely marries humans
+사람을 모으는 사신감,Made to be an envoy
+사막,Desert
+산악,Mountains
+상태,State
+생존 {0}/{1} · 전사 {2},Alive {0}/{1} · Fallen {2}
+서버가 잠시 뒤 전투를 닫습니다 · Esc 종료,The server closes the battle shortly · Esc Quit
+선물,Gift
+선전포고,Declare war
+설정,Settings
+섬길 궁정이 없는 땅이다,There is no court to serve in this land
+성격,Traits
+성벽 {0},Walls {0}
+성별,Sex
+세력,Realm
+소규모 전투,Skirmish
+속{0:+0;-0}%,Spd{0:+0;-0}%
+수도,Capital
+숲,Forest
+숲에서 제 속도로 달리고 화살의 절반만 맞는다,"Full speed in woods, and only half the arrows hit"
+숲태생,Forest-born
+스스로 떠났다,quit
+승리,Victory
+승부,Result
+시안 · 그림과 음악은 생성 초안,Concept · art and music are generated drafts
+식구,Kin
+식구: ,Members: 
+신기,Legend
+신중,Cautious
+신출귀몰,Elusive
+신하,Courtier
+아이,Child
+아이({0}),Child ({0})
+"아이, 포로, 유랑객에게는 선물을 내리지 않는다","No gifts for children, prisoners or drifters"
+아이만 가르칠 수 있다,Only children can be taught
+아직 들이지 않은 용병단이다,This band is not hired yet
+아직 아무 일도 없다,Nothing has happened yet
+앞장서 싸우는 장수감,Made to fight in front
+야심,Ambitious
+약탈 중 (R로 멈춤),Raiding (R to stop)
+어느 쪽도 전장을 지키지 못했다,Neither side held the field
+언어,언어
+없음,none
+여,F
+여기 없음,Not here
+여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
+연대기,Chronicle
+열린 땅과 길에서 2할 더 빠르다,A fifth faster on open ground and roads
+영웅 없음,No hero
+오간 제안,Offers
+와해!,Broken!
+왕가,Royal house
+외교,Diplomacy
+용맹,Brave
+용병,Mercenaries
+용병단,Band
+우리 쪽 호감,Our regard
+우호,Friendly
+유랑,Drifter
+"유랑 중, {0}","Wandering, {0}"
+유랑객,Drifters
+유세를 시작한다,Begin the campaign
+은 부족,Short of silver
+은에 약하다,Weak for silver
+은이 모자란다,Not enough silver
+은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
+은이 모자란다 (필요 {0}),Not enough silver (need {0})
+은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
+의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자),Only a captain leading a band can take contracts (gather men with B)
+의뢰를 맡길 궁정이 없는 땅이다,There is no court here to offer a contract
+"이 땅에는 겨레의 마을이 없다. 산골, 숲, 바닷가, 사막, 늪지의 마을을 찾아가 보라.","No villages of the peoples here. Look in mountains, forests, coasts, deserts and marshes."
+이 땅에는 따라나설 병종이 없다,No troop type here will follow you
+이 땅의 사람들은 그 병종으로 서지 않는다,People here do not serve as that troop type
+이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다,"You are fighting this land's lord, so no one will follow"
+이 물건과 함께 {0}번 이겼다,won {0} times with it
+이들 손에 쓰러진 병사는 아군 사기를 두 배로 꺾는다,Each soldier they fell shakes the enemy twice as hard
+이름,Name
+이름난 가문,Notable house
+이미 궁정에 몸을 담고 있다 (L로 떠날 수 있다),Already serving a court (L to leave)
+이미 복무 중인 용병단이다,This band is already serving
+이미 의뢰를 맡고 있다,Already under contract
+인자,Kind
+입조했다,entered service
+있는 곳,Where
+자녀 {0}명,{0} children
+자동 전투,Auto-resolve
+자리,Post
+자리 없음,No room
+잔혹,Cruel
+잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
+잡힌 지,Held
+장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
+장수,General
+장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
+장자 계승,Eldest
+저쪽 호감,Their regard
+적대,Hostile
+전력,Power
+전력 {0} 대 우리 {1},Power {0} vs our {1}
+전멸,Wiped out
+전사,fallen
+전쟁,War
+전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
+전투,Battle
+전투 {0}분 {1}초 · 재집결 {2}회,Battle {0}m {1}s · {2} rallies
+전투 {0}승 {1}패,Battles {0}W {1}L
+정,Go
+정세,Overview
+정치,Governance
+정해지지 않음,not chosen
+조우!,Clash!
+조작법,Controls
+종류,Kind
+좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · Esc Quit\n\n
+좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말,L-click:Army|R-click:March·Pursue|H:Halt|R:Raid|M:Merge|Tab:Next|C:Court|Space:Pause|1/2/3:Speed|F1:Help
+주둔,Resting
+주인,Owner
+주인 {0} ({1}){2},Owner {0} ({1}){2}
+주인 없는 부대,A masterless band
+지,Wi
+지금은 사람을 모을 수 없다,You cannot gather men now
+지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
+"지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
+지략,Wisdom
+지명,Chosen
+직접 지휘,Command
+직책,Post
+질주,Swift
+집결,Rally
+집결 외침 {0} · 문화 기술 {1},Rally shouts {0} · Culture skills {1}
+집결!,Rally!
+징집 {0},Levy {0}
+처형을 싫어한다,Hates executions
+천추,HEAVENSPIRE
+체{0:+0;-0}%,HP{0:+0;-0}%
+체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
+초원,Steppe
+총독,Governor
+추격: ,Pursuing: 
+추대,Elective
+충성,Loyal.
+충직,Loyal
+침묵 {0}일,Silent {0}d
+콘텐츠를 찾을 수 없습니다: {0},Content not found: {0}
+큰 세력을 좇는다,Drawn to great powers
+탈것,Mount
+탈출 {0} · 패주 중 {1},Escaped {0} · Routing {1}
+탐욕,Greedy
+통,Co
+통솔,Command
+특성,Trait
+패물,Trinket
+패배,Defeat
+패주,Routing
+평민,Commoners
+평야,Plains
+평판,Standing
+평화,Peace
+포로,Prisoner
+포로({0}),Prisoner ({0})
+포로는 후계가 될 수 없다,A prisoner cannot be heir
+포로에게 모질다,Harsh to prisoners
+피로,Weariness
+피로 {0},Fatigue {0}
+"하늘 아래 일곱 나라, 여덟 겨레",Seven realms and eight peoples under one sky
+학구,Scholarly
+한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
+한 장수의 생애가 천하를 바꾼다,One general's life can change the world
+한곳에 오래 있지 못한다,Cannot stay put for long
+한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
+해마다 지략이 는다,Grows wiser every year
+행군,Marching
+행적: ,Deeds: 
+혼인할 수 없는 상대다,Cannot marry this person
+화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
+화친,Peace
+확대 {0:0.0}×,Zoom {0:0.0}×
+회유 가능,Can be won
+효과,Effects
+후계,Heir
+후계 {0},Heir {0}
+"휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom · Middle-drag/arrow keys Pan · Home Whole map · When you meet an enemy, Enter to command, A to auto-resolve"
+휴전,Truce
