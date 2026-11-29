@@ -1,0 +1,28 @@
+{
+  "id": "core:doctrine/misttower_tower_guilds",
+  "names": {
+    "ko": "탑 길드",
+    "en": "Tower Guilds"
+  },
+  "description": {
+    "ko": "탑마다 길드, 길드마다 금고.",
+    "en": "A guild in every tower, a vault in every guild."
+  },
+  "branch": "economy",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/misttower",
+  "requires": [
+    "core:doctrine/land_reform"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "silver",
+      "value": 3
+    }
+  ]
+}

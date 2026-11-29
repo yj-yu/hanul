@@ -1,0 +1,28 @@
+{
+  "id": "core:building/volcano_altar",
+  "names": {
+    "ko": "화산 제단",
+    "en": "Volcano Altar"
+  },
+  "description": {
+    "ko": "불의 산 분화구 가장자리에 세운 제단. 섬의 모든 족장이 이곳에서 맹세한다.",
+    "en": "An altar on the rim of the crater, where every chieftain of the isles swears."
+  },
+  "cost": 900,
+  "days": 40,
+  "culture": "core:culture/dueok_fireisles",
+  "doctrine": "core:doctrine/dueok_fireisles_mountain_of_fire",
+  "seat": true,
+  "wonder": true,
+  "upkeep": 4,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 8
+    }
+  ]
+}

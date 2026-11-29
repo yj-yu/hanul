@@ -1,0 +1,30 @@
+{
+  "id": "core:doctrine/haein_tidecourt_pearl_tribute",
+  "names": {
+    "ko": "진주 공물",
+    "en": "Pearl Tribute"
+  },
+  "description": {
+    "ko": "섬마다 진주가 궁정으로 온다.",
+    "en": "Pearls come to court from every isle."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "culture": "core:culture/haein_tidecourt",
+  "requires": [
+    "core:doctrine/haein_tidecourt_tide_reckoning",
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 15,
+      "terrain": "coast"
+    },
+    {
+      "stat": "silver",
+      "value": 3
+    }
+  ]
+}

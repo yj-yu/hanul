@@ -1,0 +1,24 @@
+{
+  "id": "core:doctrine/haein_tidecourt_tide_reckoning",
+  "names": {
+    "ko": "물때 셈",
+    "en": "Tide Reckoning"
+  },
+  "description": {
+    "ko": "물때를 아는 자가 바다를 안다.",
+    "en": "Who knows the tides knows the sea."
+  },
+  "branch": "learning",
+  "tier": 2,
+  "cost": 130,
+  "culture": "core:culture/haein_tidecourt",
+  "requires": [
+    "core:doctrine/scholarship"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    }
+  ]
+}
