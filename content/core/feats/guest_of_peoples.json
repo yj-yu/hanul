@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/guest_of_peoples",
+  "names": {
+    "ko": "겨레의 손님",
+    "en": "Guest of the Peoples"
+  },
+  "text": {
+    "ko": "세 겨레의 숨은 마을을 찾았다.",
+    "en": "Found the hidden villages of three peoples."
+  },
+  "kind": "peoples",
+  "count": 3,
+  "fame": 10
+}

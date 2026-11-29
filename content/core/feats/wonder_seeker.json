@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/wonder_seeker",
+  "names": {
+    "ko": "경이를 좇는 이",
+    "en": "Wonder-Seeker"
+  },
+  "text": {
+    "ko": "이름난 곳 스물을 찾았다.",
+    "en": "Found twenty landmarks."
+  },
+  "kind": "landmarks",
+  "count": 20,
+  "fame": 25
+}

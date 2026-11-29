@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/delver",
+  "names": {
+    "ko": "굴 파는 이",
+    "en": "Delver"
+  },
+  "text": {
+    "ko": "세 번 탐색을 끝까지 마쳤다.",
+    "en": "Took three delves to the heart."
+  },
+  "kind": "delves",
+  "count": 3,
+  "fame": 5
+}

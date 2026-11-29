@@ -1,0 +1,65 @@
+{
+  "id": "core:sitekind/sea_grotto",
+  "names": {
+    "ko": "바닷굴",
+    "en": "Sea Grotto"
+  },
+  "text": {
+    "ko": "썰물 때만 입을 여는 바위굴. 밀물이 들기 전에 나와야 한다.",
+    "en": "A rock cave that opens only at low tide. You must be out before the flood."
+  },
+  "category": "cave",
+  "terrains": [
+    "coast"
+  ],
+  "weight": 8,
+  "hidden": 30,
+  "rooms": 3,
+  "danger": 34,
+  "silverMin": 8,
+  "silverMax": 28,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 4,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "밀물",
+      "en": "Tide"
+    },
+    {
+      "ko": "소라",
+      "en": "Conch"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "해적의",
+      "en": "Smugglers'"
+    },
+    {
+      "ko": "물빛",
+      "en": "Glimmering"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "물방울 소리가 끝없이 울린다. 횃불이 흔들린다.",
+      "en": "Dripping echoes without end. The torch gutters."
+    },
+    {
+      "ko": "좁은 틈을 몸을 비틀어 빠져나간다. 저편이 넓다.",
+      "en": "You squeeze through a narrow gap; it opens out beyond."
+    },
+    {
+      "ko": "종유석이 이빨처럼 늘어선 굴. 무언가 지나간 자국이 있다.",
+      "en": "Stalactites hang like teeth. Something has passed this way."
+    },
+    {
+      "ko": "푸른 이끼가 희미하게 빛난다. 맥이 가까이 흐른다.",
+      "en": "Blue moss glows faintly. A vein runs close."
+    }
+  ]
+}

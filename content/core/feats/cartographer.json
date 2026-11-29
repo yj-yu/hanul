@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/cartographer",
+  "names": {
+    "ko": "지도 그리는 이",
+    "en": "Cartographer"
+  },
+  "text": {
+    "ko": "백오십 곳을 찾아냈다.",
+    "en": "Found a hundred and fifty sites."
+  },
+  "kind": "sites",
+  "count": 150,
+  "fame": 30
+}

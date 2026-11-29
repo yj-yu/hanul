@@ -1,0 +1,63 @@
+{
+  "id": "core:encounter/harvest_hands",
+  "names": {
+    "ko": "가을걷이 일손",
+    "en": "Harvest Hands"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "seasons": [
+      "autumn"
+    ],
+    "terrains": [
+      "plain",
+      "river",
+      "hills"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "들판에서 가을걷이가 한창이다. 일손이 모자라 농부가 품삯을 내건다.",
+        "en": "The harvest is in full swing; short of hands, a farmer offers day wages."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "하루 거든다",
+            "en": "Lend a hand for a day"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 8
+            },
+            {
+              "kind": "silver",
+              "amount": 6,
+              "max": 12
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "땀 흘린 뒤 먹는 햅쌀밥이 꿀맛이다.",
+            "en": "New rice after honest sweat tastes like honey."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나간다",
+            "en": "Pass by"
+          }
+        }
+      ]
+    }
+  ]
+}

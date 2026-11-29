@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/palace_beneath_waves",
+  "names": {
+    "ko": "깊은궁 물밑 궁전",
+    "en": "Palace beneath the Waves"
+  },
+  "text": {
+    "ko": "썰물에 드러나는 산호 길 끝, 물속에 궁전이 있다. 해인의 물궁정이다.",
+    "en": "At the end of a coral path bared by the ebb a palace lies under the sea: the Haein Tide Court."
+  },
+  "region": "core:region/deeppalace",
+  "kind": "core:sitekind/hidden_hold",
+  "lore": {
+    "ko": "해인은 이 궁의 첫 왕이 왕관을 바다에 던지고 물이 되었다고 노래한다.",
+    "en": "The Haein sing that the palace's first king threw his crown into the sea and became water."
+  },
+  "fame": 12
+}

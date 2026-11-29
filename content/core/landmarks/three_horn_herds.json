@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/three_horn_herds",
+  "names": {
+    "ko": "세뿔벌 큰짐승 떼",
+    "en": "Herds of the Three-Horn Plain"
+  },
+  "text": {
+    "ko": "지평선까지 세뿔짐승 떼가 이어진다. 땅이 울린다.",
+    "en": "Three-horned beasts stretch to the horizon; the ground shakes."
+  },
+  "region": "core:region/threehornplain",
+  "kind": "core:sitekind/wonder",
+  "fame": 10
+}

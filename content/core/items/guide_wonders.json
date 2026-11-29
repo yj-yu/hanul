@@ -1,0 +1,18 @@
+{
+  "id": "core:item/guide_wonders",
+  "names": {
+    "ko": "천하 경관록",
+    "en": "Book of the World's Wonders"
+  },
+  "description": {
+    "ko": "별의 학당이 엮은 이름난 곳들의 기록.",
+    "en": "The star-school's record of the famous places of the world."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 90,
+  "chart": {
+    "continent": "core:continent/hanul",
+    "landmarks": true
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/rune_cliff",
+  "names": {
+    "ko": "룬벼랑",
+    "en": "The Rune Cliff"
+  },
+  "text": {
+    "ko": "바다를 향한 절벽 가득 거인의 룬이 새겨져 있다. 아무도 다 읽지 못했다.",
+    "en": "Giant runes cover a sea cliff from end to end; no one has read them all."
+  },
+  "region": "core:region/runecliff",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "룬의 첫 줄은 \"아홉이 떨어졌고 둘은 숨었다\"로 읽힌다.",
+    "en": "The first line of the runes reads: \"Nine fell, and two hid.\""
+  },
+  "fame": 10
+}

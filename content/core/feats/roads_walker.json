@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/roads_walker",
+  "names": {
+    "ko": "길 위의 사람",
+    "en": "Walker of Roads"
+  },
+  "text": {
+    "ko": "마흔 고을을 걸었다.",
+    "en": "Walked forty regions."
+  },
+  "kind": "regions",
+  "count": 40,
+  "fame": 8
+}

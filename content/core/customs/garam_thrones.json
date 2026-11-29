@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/garam_thrones",
+  "culture": "core:culture/garam_thrones",
+  "dishes": [
+    {
+      "ko": "강 메기 구이와 갈대 뿌리 죽",
+      "en": "Grilled river catfish and reed-root porridge"
+    },
+    {
+      "ko": "연잎에 싸서 찐 쌀",
+      "en": "Rice steamed in lotus leaves"
+    },
+    {
+      "ko": "범람 철의 축하 맥주",
+      "en": "The flood-season celebration beer"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "강을 건널 때는 물에 동전 한 닢을 던진다.",
+      "en": "A coin goes into the water at every crossing."
+    },
+    {
+      "ko": "왕좌는 배 위에 있다. 왕은 땅에 발을 딛지 않는다.",
+      "en": "The throne is on a boat; the king never sets foot on land."
+    },
+    {
+      "ko": "홍수가 물러가면 진흙에 그 해의 첫 씨를 함께 뿌린다.",
+      "en": "When the flood recedes, the year's first seed is sown together in the mud."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"물이 넉넉하기를.\"",
+      "en": "\"May the water be plenty.\""
+    }
+  ]
+}

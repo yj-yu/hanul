@@ -1,0 +1,67 @@
+{
+  "id": "core:sitekind/star_observatory",
+  "names": {
+    "ko": "무너진 별대",
+    "en": "Fallen Observatory"
+  },
+  "text": {
+    "ko": "별을 읽던 옛 학당의 관측대. 깨진 혼천의가 아직 하늘을 가리킨다.",
+    "en": "An observatory of an old school of star-readers; a cracked armillary still points at the sky."
+  },
+  "category": "ruin",
+  "terrains": [
+    "desert",
+    "hills",
+    "mountain",
+    "steppe"
+  ],
+  "weight": 4,
+  "rooms": 3,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 18,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 5,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "깨진",
+      "en": "Broken"
+    },
+    {
+      "ko": "바람 부는",
+      "en": "Windswept"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "높은",
+      "en": "High"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무너진 계단이 아래로 이어진다. 돌 틈에서 찬 바람이 올라온다.",
+      "en": "A broken stair leads down. Cold air rises between the stones."
+    },
+    {
+      "ko": "벽마다 지워진 글자가 빼곡하다. 누군가 일부러 긁어낸 자국이다.",
+      "en": "Every wall is crowded with effaced writing, scraped away on purpose."
+    },
+    {
+      "ko": "천장이 반쯤 내려앉은 큰 방. 기둥 하나가 위태롭게 버티고 있다.",
+      "en": "A great hall with half its roof fallen in; one pillar holds on."
+    },
+    {
+      "ko": "옛사람의 화로가 아직 따뜻한 것 같다. 그럴 리가 없는데.",
+      "en": "The old hearth almost feels warm. It cannot be."
+    },
+    {
+      "ko": "바닥에 별자리가 새겨져 있다. 몇 개의 별은 이 하늘에 없는 별이다.",
+      "en": "Constellations are cut into the floor; some of the stars are not in this sky."
+    }
+  ]
+}

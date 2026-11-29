@@ -1,0 +1,55 @@
+{
+  "id": "core:sitekind/village_dueok",
+  "names": {
+    "ko": "두억 바위 고을",
+    "en": "Dueok Boulder Hamlet"
+  },
+  "text": {
+    "ko": "바위인 줄 알았던 것이 일어선다. 거인들의 고을이다.",
+    "en": "What you took for boulders stand up. It is a hamlet of giants."
+  },
+  "category": "village",
+  "people": "core:people/dueok",
+  "weight": 3,
+  "hidden": 65,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "reveal",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "두억 사람들이 산돼지 한 마리를 통째로 구워 내놓는다.",
+    "en": "The Dueok roast a whole boar for you."
+  },
+  "prefixes": [
+    {
+      "ko": "천둥",
+      "en": "Thunder"
+    },
+    {
+      "ko": "큰 발",
+      "en": "Bigfoot"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ]
+}

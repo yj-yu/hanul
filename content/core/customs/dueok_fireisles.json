@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/dueok_fireisles",
+  "culture": "core:culture/dueok_fireisles",
+  "dishes": [
+    {
+      "ko": "화산 돌 위에 구운 큰 고기",
+      "en": "Great joints roasted on volcanic stone"
+    },
+    {
+      "ko": "유황 냄새 나는 온천 달걀",
+      "en": "Sulphur-scented hot-spring eggs"
+    },
+    {
+      "ko": "불섬 고추를 넣은 붉은 국",
+      "en": "Red soup fired with isle chillies"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "힘겨루기로 인사를 대신한다.",
+      "en": "A trial of strength serves as a greeting."
+    },
+    {
+      "ko": "족장회는 화산이 울릴 때만 열린다.",
+      "en": "The chieftains' council meets only when the volcano rumbles."
+    },
+    {
+      "ko": "거인의 집 문턱은 사람 키만 하다.",
+      "en": "A giant's doorstep is as high as a man."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"불처럼 크게 사시오!\"",
+      "en": "\"Live large as fire!\""
+    }
+  ]
+}

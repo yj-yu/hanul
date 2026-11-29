@@ -1,0 +1,58 @@
+{
+  "id": "core:sitekind/lost_caravan",
+  "names": {
+    "ko": "사라진 대상",
+    "en": "Lost Caravan"
+  },
+  "text": {
+    "ko": "모래에 반쯤 묻힌 짐수레와 낙타 뼈. 상인들은 어디로 갔을까.",
+    "en": "Wagons and camel bones half buried in sand. Where did the merchants go?"
+  },
+  "category": "relic",
+  "terrains": [
+    "desert",
+    "steppe"
+  ],
+  "weight": 6,
+  "hidden": 30,
+  "rooms": 2,
+  "danger": 30,
+  "silverMin": 12,
+  "silverMax": 36,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 4,
+  "refillDays": 120,
+  "prefixes": [
+    {
+      "ko": "모래에 묻힌",
+      "en": "Sand-buried"
+    },
+    {
+      "ko": "소금",
+      "en": "Salt"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "마지막",
+      "en": "Last"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "녹슨 창날이 땅에 꽂힌 채 늘어서 있다.",
+      "en": "Rusted spearheads stand in rows where they were driven into the ground."
+    },
+    {
+      "ko": "바람에 찢긴 깃발 조각. 무늬를 알아볼 수 없다.",
+      "en": "A wind-torn scrap of banner; its device is past reading."
+    },
+    {
+      "ko": "버려진 짐 꾸러미. 주인은 돌아오지 않았다.",
+      "en": "An abandoned pack. Its owner never came back."
+    }
+  ]
+}

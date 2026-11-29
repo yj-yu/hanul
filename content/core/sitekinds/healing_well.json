@@ -1,0 +1,59 @@
+{
+  "id": "core:sitekind/healing_well",
+  "names": {
+    "ko": "약샘",
+    "en": "Healing Well"
+  },
+  "text": {
+    "ko": "마을 사람들이 몰래 길어 가는 샘. 마시면 오래된 병이 낫는다고 한다.",
+    "en": "A spring the villagers draw from in secret; they say its water cures old ills."
+  },
+  "category": "spring",
+  "terrains": [
+    "forest",
+    "plain",
+    "river",
+    "hills"
+  ],
+  "weight": 5,
+  "hidden": 25,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "cure"
+    },
+    {
+      "kind": "stress",
+      "amount": -10
+    }
+  ],
+  "visitText": {
+    "ko": "물이 차고 달다. 오래 묵은 근심이 씻겨 내려간다.",
+    "en": "The water is cold and sweet; an old weight washes away."
+  },
+  "prefixes": [
+    {
+      "ko": "할미",
+      "en": "Grandmother's"
+    },
+    {
+      "ko": "거북",
+      "en": "Turtle"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "맑은",
+      "en": "Clear"
+    }
+  ]
+}

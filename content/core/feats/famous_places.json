@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/famous_places",
+  "names": {
+    "ko": "이름난 곳들",
+    "en": "Famous Places"
+  },
+  "text": {
+    "ko": "이름난 곳 다섯을 찾았다.",
+    "en": "Found five landmarks."
+  },
+  "kind": "landmarks",
+  "count": 5,
+  "fame": 8
+}

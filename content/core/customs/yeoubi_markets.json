@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/yeoubi_markets",
+  "culture": "core:culture/yeoubi_markets",
+  "dishes": [
+    {
+      "ko": "아홉 가지 맛 꼬치",
+      "en": "Skewers of nine flavours"
+    },
+    {
+      "ko": "여우비 내릴 때만 파는 무지개 엿",
+      "en": "Rainbow taffy sold only in a sunshower"
+    },
+    {
+      "ko": "등불 아래 국물 떡볶이",
+      "en": "Rice cakes in broth under the lanterns"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "값을 물으면 수수께끼로 답한다.",
+      "en": "Ask a price and you are answered with a riddle."
+    },
+    {
+      "ko": "등불을 꺼뜨린 상인은 그날 장사를 접는다.",
+      "en": "A merchant whose lantern goes out closes for the day."
+    },
+    {
+      "ko": "꼬리를 보여주는 것은 가장 큰 믿음의 표시다.",
+      "en": "Showing one's tail is the deepest sign of trust."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"좋은 흥정 되시오!\"",
+      "en": "\"Good bargaining to you!\""
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:item/ninth_star_blade",
+  "names": {
+    "ko": "아홉째 별쇠 검",
+    "en": "Blade of the Ninth Star"
+  },
+  "description": {
+    "ko": "끝땅 별의 무덤 바닥에서 나온 검. 칼날 속에 작은 별이 떠 있다.",
+    "en": "A sword from the floor of the far south's star vault; a tiny star floats inside its blade."
+  },
+  "slot": "weapon",
+  "tier": 4,
+  "abilities": {
+    "valour": 6,
+    "wisdom": 2
+  },
+  "attackPercent": 30,
+  "value": 2400,
+  "prestige": 20,
+  "unique": true
+}

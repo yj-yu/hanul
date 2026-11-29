@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/wheel_temple",
+  "names": {
+    "ko": "타라푸라 수레바퀴 사원",
+    "en": "Wheel Temple of Tarapura"
+  },
+  "text": {
+    "ko": "향 연기가 구름처럼 사원을 덮었다. 아홉 겹 수레바퀴가 천천히 돈다.",
+    "en": "Incense smoke cloaks the temple like cloud; a ninefold wheel turns slowly."
+  },
+  "region": "core:region/tarapura",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "마하디파의 조각은 사원의 향 연기 속에 있다. 수르야세나는 이것을 수레바퀴 왕의 증거라 내세운다.",
+    "en": "Mahadipa's shard lies within the temple smoke. Suryasena holds it up as proof that he is the Wheel King."
+  },
+  "fame": 15,
+  "shard": true
+}

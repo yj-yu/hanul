@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/khan_altar_camp",
+  "names": {
+    "ko": "하늘 호수 제단 마차 야영지",
+    "en": "Altar-Wagon Camp of the Sky Lake"
+  },
+  "text": {
+    "ko": "호숫가에 천막 수백이 둥글게 섰다. 가운데 황금 사슴을 단 제단 마차가 있다.",
+    "en": "Hundreds of tents stand in a ring by the lake; in the middle waits the altar wagon crowned with a golden stag."
+  },
+  "region": "core:region/sky_lake",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "자르가이의 조각은 칸 바르추의 제단 마차에 실려 칸과 함께 움직인다. 유일하게 움직이는 조각이다. 지금은 여름 야영지에 머문다.",
+    "en": "Jargai's shard rides in Khan Barchu's altar wagon and moves with him, the only shard that travels. For now it rests at the summer camp."
+  },
+  "fame": 15,
+  "shard": true
+}

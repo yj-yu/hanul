@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/dolme_deephold",
+  "culture": "core:culture/dolme_deephold",
+  "dishes": [
+    {
+      "ko": "바위 버섯 구이와 검은 맥주",
+      "en": "Grilled rock-mushrooms and black beer"
+    },
+    {
+      "ko": "돌판에 지진 두꺼운 빵",
+      "en": "Thick bread fried on a stone slab"
+    },
+    {
+      "ko": "광부들이 즐기는 매운 뼈국",
+      "en": "The miners' fiery bone broth"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "손님은 먼저 대장간 불에 손을 쬐어야 한다.",
+      "en": "A guest must first warm their hands at the forge."
+    },
+    {
+      "ko": "이름보다 만든 물건을 먼저 묻는다.",
+      "en": "They ask what you have made before they ask your name."
+    },
+    {
+      "ko": "깊은 굴로 내려가는 날에는 아무도 노래하지 않는다.",
+      "en": "No one sings on the day they go down to the deep shafts."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"돌처럼 단단하시오.\"",
+      "en": "\"Be hard as stone.\""
+    }
+  ]
+}
