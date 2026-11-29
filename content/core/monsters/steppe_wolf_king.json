@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/steppe_wolf_king",
+  "names": {
+    "ko": "늑대 왕",
+    "en": "Wolf King"
+  },
+  "description": {
+    "ko": "초원의 늑대 떼를 이끄는 흰 늑대. 양 떼가 밤새 운다.",
+    "en": "A white wolf leading the steppe packs; the flocks bleat all night."
+  },
+  "terrains": [
+    "steppe",
+    "plain"
+  ],
+  "might": 65,
+  "ravage": 3,
+  "bounty": 70,
+  "fame": 8,
+  "trophy": "core:item/wolf_king_cloak",
+  "days": 80
+}

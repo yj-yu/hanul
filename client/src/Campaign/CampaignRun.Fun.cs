@@ -30,11 +30,20 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegendWon => e.Value >= 0
                 ? Loc.F("{0} {1} 전설의 임무를 마치고 {2} 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(ItemName(e.Value)))
                 : Loc.F("{0} {1} 전설의 임무를 마치고 은 {2}을(를) 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.MonsterAppeared => Loc.F("{0} {1}에 {2} 나타나 곳간을 노린다", when, where, PeopleText.Subject(MonsterName(e.Value))),
+            CampaignEventKind.MonsterSlain => e.CharacterA >= 0
+                ? Loc.F("{0} {1} {2}에서 {3} 쓰러뜨렸다 (현상금 은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(MonsterName(e.Value)), e.ArmyB)
+                : Loc.F("{0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다", when, FactionName(e.Faction), where, PeopleText.Object(MonsterName(e.Value))),
+            CampaignEventKind.MonsterHuntFailed => Loc.F("{0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(MonsterName(e.Value))),
+            CampaignEventKind.MonsterLeft => Loc.F("{0} {1} {2}을(를) 떠났다", when, PeopleText.Subject(MonsterName(e.Value)), where),
             CampaignEventKind.FestivalKept => Loc.F("{0} {1} {2}에서 {3} 열었다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(FestivalName(e.Value))),
             CampaignEventKind.FestivalContestWon => Loc.F("{0} {1} 겨루기에서 {2} 이겼다 (은 {3})", when, FestivalName(e.Value), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             _ => null,
         };
     }
+
+    private string MonsterName(int index) =>
+        index >= 0 && index < World.MonsterDefs.Count ? World.MonsterDefs[index].Names.Local() : Loc.T("괴수");
 
     private string FestivalName(int index) =>
         index >= 0 && index < World.FestivalDefs.Count ? World.FestivalDefs[index].Names.Local() : Loc.T("축제");

@@ -25,6 +25,7 @@ const schemas = {
   oath: readJson(path.join(schemaDir, "oath.schema.json")),
   achievement: readJson(path.join(schemaDir, "achievement.schema.json")),
   festival: readJson(path.join(schemaDir, "festival.schema.json")),
+  monster: readJson(path.join(schemaDir, "monster.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -62,6 +63,7 @@ const backgrounds = new Map();
 const oaths = new Map();
 const achievements = new Map();
 const festivals = new Map();
+const monsters = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
   const army = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
@@ -167,6 +169,14 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "monsters"))) {
+    const monster = validateFile(file, schemas.monster);
+    if (!monster) continue;
+    checkId(file, monster.id, ns, "monster");
+    if (monsters.has(monster.id)) errors.push(`${file}: duplicate monster id ${monster.id}`);
+    monsters.set(monster.id, { file, monster });
+  }
+
   for (const file of listJson(path.join(dir, "festivals"))) {
     const festival = validateFile(file, schemas.festival);
     if (!festival) continue;
@@ -474,6 +484,11 @@ for (const [id, { file, calendar }] of calendars) {
   if (new Set(ids).size !== ids.length) errors.push(`${file}: calendar ${id} names a season twice`);
 }
 
+// Monster trophies are items that exist.
+for (const [id, { file, monster }] of monsters) {
+  if (monster.trophy && !items.has(monster.trophy)) errors.push(`${file}: monster ${id} leaves unknown trophy ${monster.trophy}`);
+}
+
 // Festivals fall on a day some calendar has and are kept by cultures that exist.
 for (const [id, { file, festival }] of festivals) {
   for (const culture of festival.cultures ?? []) {
@@ -589,7 +604,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

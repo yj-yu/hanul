@@ -699,6 +699,18 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA won the contest of festival Value at Faction's seat, the region, over CharacterB, for Amount silver.</summary>
     FestivalContestWon,
+
+    /// <summary>Monster Amount (of kind Value, an index into the monster list) settled in the region.</summary>
+    MonsterAppeared,
+
+    /// <summary>Monster Amount (kind Value) was killed in the region by CharacterA (or ArmyA of Faction); CharacterA took ArmyB silver in bounty.</summary>
+    MonsterSlain,
+
+    /// <summary>CharacterA hunted monster Amount (kind Value) in the region and was driven off; the beast is wounded.</summary>
+    MonsterHuntFailed,
+
+    /// <summary>Monster Amount (kind Value) left the region of its own accord.</summary>
+    MonsterLeft,
 }
 
 /// <summary>Why a band's contract ended.</summary>

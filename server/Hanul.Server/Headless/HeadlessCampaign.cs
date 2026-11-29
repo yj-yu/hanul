@@ -353,6 +353,12 @@ public static class HeadlessCampaign
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
             CampaignEventKind.OathSworn => $"{PersonName(world, e.CharacterA)} swears {OathName(world, e.Value)}",
+            CampaignEventKind.MonsterAppeared => $"{MonsterName(world, e.Value)} settles in {where} and preys on its granary",
+            CampaignEventKind.MonsterSlain => e.CharacterA >= 0
+                ? $"{PersonName(world, e.CharacterA)} kills {MonsterName(world, e.Value)} at {where} ({e.ArmyB} silver bounty)"
+                : $"{FactionName(world, e.Faction)}'s army kills {MonsterName(world, e.Value)} at {where}",
+            CampaignEventKind.MonsterHuntFailed => $"{PersonName(world, e.CharacterA)} hunts {MonsterName(world, e.Value)} at {where} and is driven off; the beast is wounded",
+            CampaignEventKind.MonsterLeft => $"{MonsterName(world, e.Value)} leaves {where}",
             CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
             CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
             CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
@@ -392,6 +398,9 @@ public static class HeadlessCampaign
     };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
+
+    private static string MonsterName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.MonsterDefs.Count ? $"the {world.MonsterDefs[index].Names.En}" : "a beast";
 
     private static string FestivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.FestivalDefs.Count ? $"the {world.FestivalDefs[index].Names.En}" : "a festival";

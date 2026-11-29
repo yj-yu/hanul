@@ -1,0 +1,18 @@
+{
+  "id": "core:item/serpent_scale_vest",
+  "names": {
+    "ko": "이무기 비늘 조끼",
+    "en": "Serpent-Scale Vest"
+  },
+  "description": {
+    "ko": "이무기의 비늘을 엮은 조끼. 가볍고 질기다.",
+    "en": "A vest of serpent scales, light and tough."
+  },
+  "slot": "armour",
+  "tier": 3,
+  "abilities": {
+    "valour": 1,
+    "command": 1
+  },
+  "value": 190
+}

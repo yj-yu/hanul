@@ -629,6 +629,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero hunts the beast in the region where they stand.</summary>
+    public void HuntMonster()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void SwearKinship(int characterId)
     {
