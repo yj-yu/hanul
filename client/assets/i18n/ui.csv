@@ -652,6 +652,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공사를 멈췄다 (은 절반을 돌려받음),Work stopped (half the silver returned)
 공사비-{0}%,build cost -{0}%
 공석,vacant
+공성탑 접안!,Siege tower at the wall!
+공성탑 파괴!,Siege tower destroyed!
 공포,Terrifying
 관계,Stance
 관아,Office
@@ -1042,6 +1044,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빠른 저장,Quick save
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: higher holds longer · rises with victories, falls with hunger and defeat"
+사다리 넘어뜨림!,Ladder thrown down!
 사당,Shrine
 사람,People
 사람 모으기,Recruit
@@ -1600,6 +1603,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 충성이 어느 쪽으로도 더디 움직인다,Loyalty moves slowly either way
 충성이 한결같고 포로가 죽으면 슬퍼한다,Steady loyalty; grieves when a prisoner dies
 충직,Loyal
+충차 도착!,Ram at the gate!
+충차 파괴!,Ram destroyed!
 측면 공격,Flank attacks
 측면 공격!,Flank attack!
 치국,Civic

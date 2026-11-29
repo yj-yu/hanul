@@ -22,11 +22,11 @@ public static class HeadlessBattle
     /// <param name="traceSeconds">When above zero, prints every squad and general to <paramref name="trace"/> that often (game seconds).</param>
     /// <param name="traceSoldiers">When set, the trace also lists every soldier of the units whose name contains this text.</param>
     /// <param name="terrain">Region terrain to draw the battlefield from; null fights on the flat benchmark field.</param>
-    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool siege = false)
+    public static HeadlessResult Run(ContentDatabase content, ulong seed, int ticks, ContentId left, ContentId right, int scale = 1, int traceSeconds = 0, TextWriter? trace = null, string? traceSoldiers = null, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool siege = false, int siegeDays = 0, SiegeKit? kit = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         BattleSetup setup = siege
-            ? BattleSetup.Siege(content, seed, left, right, scale, terrain, weather)
+            ? BattleSetup.Siege(content, seed, left, right, scale, terrain, weather, kit ?? SiegeKit.ForDays(siegeDays))
             : BattleSetup.Skirmish(content, seed, left, right, scale, terrain, weather);
         var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
@@ -92,7 +92,10 @@ public static class HeadlessBattle
             duels,
             encircled,
             disordered,
-            simulation.World.Fires.Burnt.Count + simulation.World.Fires.Burning.Count);
+            simulation.World.Fires.Burnt.Count + simulation.World.Fires.Burning.Count,
+            simulation.World.GateHp,
+            simulation.World.Engines.Count,
+            simulation.World.EnginesDestroyed);
     }
 
     /// <summary>One line per squad and general: enough to see why a side collapses without a renderer.</summary>
@@ -139,6 +142,13 @@ public static class HeadlessBattle
             }
         }
 
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            output.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  E{engine.Id} {engine.Kind,-6} {engine.State,-9} hp={engine.Hp} @({engine.Position.X.FloorToInt()},{engine.Position.Y.FloorToInt()})"));
+        }
+
         foreach (General general in world.Generals)
         {
             output.WriteLine(string.Create(
@@ -148,4 +158,4 @@ public static class HeadlessBattle
     }
 }
 
-public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0, int Duels = 0, int Encircled = 0, int DisorderedHits = 0, int Burned = 0);
+public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0, int Duels = 0, int Encircled = 0, int DisorderedHits = 0, int Burned = 0, int GateHp = 0, int Engines = 0, int EnginesLost = 0);

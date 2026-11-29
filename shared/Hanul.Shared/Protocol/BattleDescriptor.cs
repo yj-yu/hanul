@@ -9,12 +9,12 @@ namespace Hanul.Shared.Protocol;
 /// the server's snapshot into it. For now battles are standard skirmishes; the descriptor grows when the
 /// world server starts handing over real armies.
 /// </summary>
-public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, ContentId RightCulture, int Scale, Terrain? Terrain = null, BattleWeather Weather = BattleWeather.Clear, bool Siege = false)
+public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, ContentId RightCulture, int Scale, Terrain? Terrain = null, BattleWeather Weather = BattleWeather.Clear, bool Siege = false, int SiegeDays = 0)
 {
     private const byte NoTerrain = 255;
 
     public BattleSetup ToSetup(ContentDatabase content) => Siege
-        ? BattleSetup.Siege(content, Seed, LeftCulture, RightCulture, Scale, Terrain, Weather)
+        ? BattleSetup.Siege(content, Seed, LeftCulture, RightCulture, Scale, Terrain, Weather, SiegeKit.ForDays(SiegeDays))
         : BattleSetup.Skirmish(content, Seed, LeftCulture, RightCulture, Scale, Terrain, Weather);
 
     public void Write(SimWriter writer)
@@ -27,6 +27,7 @@ public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, Content
         writer.WriteByte(Terrain is null ? NoTerrain : (byte)Terrain.Value);
         writer.WriteByte((byte)Weather);
         writer.WriteBool(Siege);
+        writer.WriteInt32(SiegeDays);
     }
 
     public static BattleDescriptor Read(SimReader reader)
@@ -39,6 +40,7 @@ public sealed record BattleDescriptor(ulong Seed, ContentId LeftCulture, Content
         byte terrain = reader.ReadByte();
         var weather = (BattleWeather)reader.ReadByte();
         bool siege = reader.ReadBool();
-        return new BattleDescriptor(seed, left, right, scale, terrain == NoTerrain ? null : (Terrain)terrain, weather, siege);
+        int siegeDays = reader.ReadInt32();
+        return new BattleDescriptor(seed, left, right, scale, terrain == NoTerrain ? null : (Terrain)terrain, weather, siege, siegeDays);
     }
 }
