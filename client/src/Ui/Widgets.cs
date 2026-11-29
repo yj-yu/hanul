@@ -238,11 +238,11 @@ public static class Widgets
         {
             frame.AddChild(new TextureRect
             {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = picture,
                 Position = new Vector2(3, 3),
                 Size = new Vector2(size, size),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
             });

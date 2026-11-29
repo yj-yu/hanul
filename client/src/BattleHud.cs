@@ -1,28 +1,25 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
 /// <summary>
-/// The squad cards of the battle HUD: one card per friendly squad with its soldier, name, men left and morale,
-/// the number key that selects it, and a bright border while selected. Rebuilt from the world every frame.
+/// The squad cards of the battle HUD: one rounded card per friendly squad with its soldier, name, men left and
+/// morale, the number key that selects it, and a gold trim while selected. Rebuilt from the world every frame.
 /// </summary>
 public partial class BattleHud : Control
 {
-    private const int CardWidth = 132;
+    private const int CardWidth = 140;
     private const int CardHeight = 26;
-    private const int Gap = 2;
+    private const int Gap = 3;
     private const int BarX = 30;
-    private const int BarWidth = 96;
+    private const int BarWidth = 92;
 
-    private static readonly Color CardBack = new(0.07f, 0.07f, 0.10f, 0.80f);
-    private static readonly Color CardBackSelected = new(0.13f, 0.12f, 0.16f, 0.90f);
-    private static readonly Color CardBorder = new(0.32f, 0.30f, 0.26f);
-    private static readonly Color BarBack = new(0f, 0f, 0f, 0.6f);
-    private static readonly Color MoraleHigh = new("#7fc46a");
-    private static readonly Color MoraleMid = new("#e0b63c");
-    private static readonly Color MoraleLow = new("#d9503f");
+    private static readonly Color MoraleHigh = UiPalette.Jade;
+    private static readonly Color MoraleMid = UiPalette.Gold;
+    private static readonly Color MoraleLow = UiPalette.Vermilion;
 
     private readonly List<Card> _cards = new();
     private double _time;
@@ -31,19 +28,21 @@ public partial class BattleHud : Control
     {
         public required Panel Panel { get; init; }
 
-        public required StyleBoxFlat Style { get; init; }
-
         public required TextureRect Icon { get; init; }
 
         public required Label Name { get; init; }
 
-        public required Label Key { get; init; }
+        public required Label Count { get; init; }
+
+        public required PanelContainer Key { get; init; }
 
         public required ColorRect Strength { get; init; }
 
         public required ColorRect Morale { get; init; }
 
-        public required ColorRect Fatigue { get; init; }
+        public bool Selected { get; set; }
+
+        public int LastAlive { get; set; } = -1;
     }
 
     public override void _Process(double delta) => _time += delta;
@@ -66,11 +65,24 @@ public partial class BattleHud : Control
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
-            card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
-            card.Style.BgColor = isSelected ? CardBackSelected : CardBack;
-            card.Style.BorderColor = isSelected ? Colors.White : CardBorder;
-            card.Key.Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            card.Name.Text = $"{unit.Names.Ko}  {squad.Alive}/{squad.SoldierCount}";
+            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            if (card.Selected != isSelected || card.LastAlive < 0)
+            {
+                card.Selected = isSelected;
+                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+            }
+
+            ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            card.Name.Text = unit.Names.Ko;
+            card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
+            if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
+            {
+                // A loss flashes the count red for a moment.
+                card.Count.Modulate = new Color(1.6f, 0.6f, 0.5f);
+                card.Count.CreateTween().TweenProperty(card.Count, "modulate", Colors.White, 0.4);
+            }
+
+            card.LastAlive = squad.Alive;
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
@@ -79,9 +91,9 @@ public partial class BattleHud : Control
 
             float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
             float morale = Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, unit.Stats.Morale), 0f, 1f);
-            card.Strength.Size = new Vector2(MathF.Round(BarWidth * strength), 3);
+            card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * strength), 2);
             card.Strength.Color = accent;
-            card.Morale.Size = new Vector2(MathF.Round(BarWidth * morale), 2);
+            card.Morale.Size = new Vector2(MathF.Round((BarWidth - 2) * morale), 2);
             Color moraleColor = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
             if (squad.State == SquadState.Routing)
             {
@@ -89,7 +101,6 @@ public partial class BattleHud : Control
             }
 
             card.Morale.Color = moraleColor;
-            card.Fatigue.Visible = false;
             shown++;
         }
 
@@ -98,20 +109,17 @@ public partial class BattleHud : Control
             _cards[i].Panel.Visible = false;
         }
 
-        Position = new Vector2(4, 330 - shown * (CardHeight + Gap));
+        Position = new Vector2(4, 334 - shown * (CardHeight + Gap));
     }
 
     private Card CardAt(int index)
     {
         while (_cards.Count <= index)
         {
-            var style = new StyleBoxFlat { BgColor = CardBack, BorderColor = CardBorder };
-            style.SetBorderWidthAll(1);
-            style.SetCornerRadiusAll(2);
-            var panel = new Panel { Size = new Vector2(CardWidth, CardHeight), MouseFilter = MouseFilterEnum.Ignore };
-            panel.AddThemeStyleboxOverride("panel", style);
+            Panel panel = Widgets.Panel("card", Vector2.Zero, new Vector2(CardWidth, CardHeight), 0.94f);
             AddChild(panel);
 
+            panel.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(22, 20), Color = new Color(UiPalette.Well, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
             var icon = new TextureRect
             {
                 Position = new Vector2(2, 1),
@@ -122,25 +130,25 @@ public partial class BattleHud : Control
             };
             panel.AddChild(icon);
 
-            var name = new Label { Position = new Vector2(BarX, 1), Size = new Vector2(BarWidth, 12), ClipText = true };
-            PixelFont.Apply(name, small: true);
+            Label name = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX, 2), new Vector2(60, 12));
+            name.ClipText = true;
             panel.AddChild(name);
+            Label count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + 50, 2), new Vector2(BarWidth - 50, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
+            panel.AddChild(count);
 
-            var key = new Label { Position = new Vector2(CardWidth - 12, 1), Size = new Vector2(10, 12), HorizontalAlignment = HorizontalAlignment.Right };
-            PixelFont.Apply(key, small: true);
-            key.AddThemeColorOverride("font_color", new Color("#d8c9a3"));
+            PanelContainer key = Widgets.KeyCap("1");
+            key.Position = new Vector2(CardWidth - 14, 3);
             panel.AddChild(key);
 
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 3), Color = BarBack, MouseFilter = MouseFilterEnum.Ignore });
-            var strength = new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 3), MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            var strength = new ColorRect { Position = new Vector2(BarX + 1, 16), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(strength);
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 20), Size = new Vector2(BarWidth, 2), Color = BarBack, MouseFilter = MouseFilterEnum.Ignore });
-            var morale = new ColorRect { Position = new Vector2(BarX, 20), Size = new Vector2(BarWidth, 2), MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 19), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            var morale = new ColorRect { Position = new Vector2(BarX + 1, 20), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(morale);
-            var fatigue = new ColorRect { Visible = false, MouseFilter = MouseFilterEnum.Ignore };
-            panel.AddChild(fatigue);
 
-            _cards.Add(new Card { Panel = panel, Style = style, Icon = icon, Name = name, Key = key, Strength = strength, Morale = morale, Fatigue = fatigue });
+            _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Key = key, Strength = strength, Morale = morale });
+            UiFx.SlideIn(panel, new Vector2(-24, 0), index * 0.05, 0.3);
         }
 
         return _cards[index];
@@ -148,24 +156,26 @@ public partial class BattleHud : Control
 }
 
 /// <summary>
-/// The top strip of the battle HUD: the general's health, stamina and skill slots beside the portrait, the clock and
-/// the balance of men between the two armies in the middle, and a fading line for the last order given.
+/// The top strip of the battle HUD: the general's health, stamina and skill slots on a glass plate beside the
+/// portrait, the clock and the balance of men between the two armies in a centre chip, and a toast for the last
+/// order given.
 /// </summary>
 public partial class BattleTopHud : Control
 {
-    private const int PanelX = 76;
-    private const int BarWidth = 92;
-    private const int SlotSize = 22;
-    private const int BalanceX = 236;
-    private const int BalanceWidth = 168;
+    /// <summary>Where the portrait goes, so the scene can place it on the plate.</summary>
+    public static readonly Vector2 PortraitAt = new(7, 6);
 
-    private static readonly Color HpColor = new("#c94a32");
-    private static readonly Color StaminaColor = new("#e0b23c");
-    private static readonly Color Back = new(0f, 0f, 0f, 0.55f);
-    private static readonly Color SlotBack = new(0.08f, 0.08f, 0.11f, 0.85f);
-    private static readonly Color SlotReady = new("#f2e6c8");
-    private static readonly Color SlotCooling = new(0.35f, 0.33f, 0.30f);
-    private static readonly Color Cooldown = new(0f, 0f, 0f, 0.62f);
+    /// <summary>The portrait's picture size.</summary>
+    public const int PortraitSize = 40;
+
+    private const int PanelX = 58;
+    private const int BarWidth = 92;
+    private const int SlotSize = 20;
+    private const int BalanceX = 248;
+    private const int BalanceWidth = 144;
+
+    private static readonly Color HpColor = UiPalette.Vermilion;
+    private static readonly Color StaminaColor = UiPalette.Gold;
 
     private readonly List<Slot> _slots = new();
     private ColorRect? _hp;
@@ -177,48 +187,59 @@ public partial class BattleTopHud : Control
     private Label? _usCount;
     private Label? _themCount;
     private Label? _clock;
-    private Label? _toast;
+    private PanelContainer? _toast;
+    private Label? _toastLabel;
     private string _toastText = string.Empty;
-    private double _toastAge;
+    private double _toastAge = 99;
+    private Panel? _plate;
 
     private sealed class Slot
     {
         public required Panel Panel { get; init; }
 
-        public required StyleBoxFlat Style { get; init; }
-
-        public required Label Key { get; init; }
+        public required PanelContainer Key { get; init; }
 
         public required Label Name { get; init; }
 
         public required ColorRect Shade { get; init; }
+
+        public bool Ready { get; set; } = true;
     }
 
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        AddChild(new ColorRect { Position = new Vector2(PanelX, 6), Size = new Vector2(BarWidth, 6), Color = Back, MouseFilter = MouseFilterEnum.Ignore });
-        _hp = new ColorRect { Position = new Vector2(PanelX + 1, 7), Size = new Vector2(BarWidth - 2, 4), Color = HpColor, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(_hp);
-        AddChild(new ColorRect { Position = new Vector2(PanelX, 14), Size = new Vector2(BarWidth, 4), Color = Back, MouseFilter = MouseFilterEnum.Ignore });
-        _stamina = new ColorRect { Position = new Vector2(PanelX + 1, 15), Size = new Vector2(BarWidth - 2, 2), Color = StaminaColor, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(_stamina);
-        _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 4, 3), 60, HorizontalAlignment.Left, new Color("#f2e6c8"));
-        _kills = SmallLabel(new Vector2(PanelX + BarWidth + 4, 13), 60, HorizontalAlignment.Left, new Color("#d8c9a3"));
+        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(PanelX + BarWidth + 36, 52));
+        AddChild(_plate);
 
-        AddChild(new ColorRect { Position = new Vector2(BalanceX - 1, 7), Size = new Vector2(BalanceWidth + 2, 7), Color = Back, MouseFilter = MouseFilterEnum.Ignore });
-        _us = new ColorRect { Position = new Vector2(BalanceX, 8), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
-        _them = new ColorRect { Position = new Vector2(BalanceX + BalanceWidth / 2f, 8), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore });
+        (Panel hpTrack, ColorRect hp) = Widgets.Bar(new Vector2(PanelX + 11, 7), new Vector2(BarWidth, 7), HpColor);
+        AddChild(hpTrack);
+        _hp = hp;
+        AddChild(new TextureRect { Texture = UiKit.Icon("bolt"), Position = new Vector2(PanelX, 15), MouseFilter = MouseFilterEnum.Ignore });
+        (Panel staminaTrack, ColorRect stamina) = Widgets.Bar(new Vector2(PanelX + 11, 17), new Vector2(BarWidth, 5), StaminaColor);
+        AddChild(staminaTrack);
+        _stamina = stamina;
+        _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
+        _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
+
+        Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, 28));
+        AddChild(centre);
+        AddChild(new ColorRect { Position = new Vector2(BalanceX - 1, 8), Size = new Vector2(BalanceWidth + 2, 7), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+        _us = new ColorRect { Position = new Vector2(BalanceX, 9), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _them = new ColorRect { Position = new Vector2(BalanceX + BalanceWidth / 2f, 9), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_us);
         AddChild(_them);
-        _usCount = SmallLabel(new Vector2(BalanceX - 40, 4), 36, HorizontalAlignment.Right, new Color("#f2e6c8"));
-        _themCount = SmallLabel(new Vector2(BalanceX + BalanceWidth + 4, 4), 36, HorizontalAlignment.Left, new Color("#f2e6c8"));
-        _clock = SmallLabel(new Vector2(BalanceX, 16), BalanceWidth, HorizontalAlignment.Center, new Color("#d8c9a3"));
-        _toast = new Label { Position = new Vector2(120, 30), Size = new Vector2(400, 14), HorizontalAlignment = HorizontalAlignment.Center, Modulate = new Color(1f, 1f, 1f, 0f) };
-        PixelFont.Apply(_toast);
-        _toast.AddThemeColorOverride("font_color", new Color("#f2e6c8"));
-        _toast.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.9f));
-        _toast.AddThemeConstantOverride("outline_size", 2);
+        AddChild(new ColorRect { Position = new Vector2(BalanceX, 9), Size = new Vector2(BalanceWidth, 1), Color = new Color(1f, 1f, 1f, 0.25f), MouseFilter = MouseFilterEnum.Ignore });
+        _usCount = SmallLabel(new Vector2(BalanceX - 38, 5), 34, HorizontalAlignment.Right, UiPalette.Cream);
+        _themCount = SmallLabel(new Vector2(BalanceX + BalanceWidth + 4, 5), 34, HorizontalAlignment.Left, UiPalette.Cream);
+        _clock = SmallLabel(new Vector2(BalanceX, 16), BalanceWidth, HorizontalAlignment.Center, UiPalette.CreamLo);
+
+        _toast = Widgets.Chip();
+        _toast.Modulate = new Color(1f, 1f, 1f, 0f);
+        _toastLabel = new Label { HorizontalAlignment = HorizontalAlignment.Center };
+        Widgets.Style(_toastLabel, TextStyle.Body, UiPalette.GoldHi);
+        _toast.AddChild(_toastLabel);
         AddChild(_toast);
     }
 
@@ -227,8 +248,10 @@ public partial class BattleTopHud : Control
         _toastAge += delta;
         if (_toast is not null)
         {
-            float alpha = _toastAge < 1.6 ? 1f : Mathf.Clamp(1f - ((float)_toastAge - 1.6f) / 0.5f, 0f, 1f);
+            float alpha = _toastAge < 1.6 ? Mathf.Clamp((float)_toastAge / 0.12f, 0f, 1f) : Mathf.Clamp(1f - ((float)_toastAge - 1.6f) / 0.5f, 0f, 1f);
             _toast.Modulate = new Color(1f, 1f, 1f, alpha);
+            float drop = _toastAge < 0.2 ? (float)(1.0 - _toastAge / 0.2) * -6f : 0f;
+            _toast.Position = new Vector2(MathF.Round((640 - _toast.Size.X) / 2f), MathF.Round(36 + drop));
         }
     }
 
@@ -244,7 +267,7 @@ public partial class BattleTopHud : Control
         float usWidth = MathF.Round(BalanceWidth * share);
         _us!.Size = new Vector2(usWidth, 5);
         _us.Color = accentUs;
-        _them!.Position = new Vector2(BalanceX + usWidth, 8);
+        _them!.Position = new Vector2(BalanceX + usWidth, 9);
         _them.Size = new Vector2(BalanceWidth - usWidth, 5);
         _them.Color = accentThem;
         _usCount!.Text = alive.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -253,15 +276,15 @@ public partial class BattleTopHud : Control
         _clock!.Text = $"{seconds / 60}:{seconds % 60:00}";
 
         bool hasGeneral = localGeneral >= 0 && localGeneral < world.Generals.Count;
-        _hp!.Visible = _stamina!.Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;
+        _plate!.Visible = _hp!.GetParent<Control>().Visible = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;
         if (hasGeneral)
         {
             General general = world.Generals[localGeneral];
             float hp = Mathf.Clamp((float)general.Hp / Math.Max(1, general.Stats.Hp), 0f, 1f);
             float stamina = Mathf.Clamp((float)general.Stamina.ToDouble() / Math.Max(1, general.Stats.MaxStamina), 0f, 1f);
-            _hp.Size = new Vector2(MathF.Round((BarWidth - 2) * hp), 4);
+            _hp.Size = new Vector2(MathF.Round((BarWidth - 2) * hp), 5);
             _hp.Color = hp < 0.3f ? HpColor.Lerp(Colors.White, 0.5f + 0.5f * MathF.Sin((float)Time.GetTicksMsec() / 120f)) : HpColor;
-            _stamina.Size = new Vector2(MathF.Round((BarWidth - 2) * stamina), 2);
+            _stamina.Size = new Vector2(MathF.Round((BarWidth - 2) * stamina), 3);
             _hpText.Text = $"{general.Hp}";
             _kills.Text = general.Kills > 0 ? $"격파 {general.Kills}" : string.Empty;
             PresentSlots(general);
@@ -277,8 +300,9 @@ public partial class BattleTopHud : Control
         if (lastOrder != _toastText)
         {
             _toastText = lastOrder;
-            _toastAge = 0;
-            _toast!.Text = lastOrder;
+            _toastAge = lastOrder.Length > 0 ? 0 : 99;
+            _toastLabel!.Text = lastOrder;
+            _toast!.ResetSize();
         }
     }
 
@@ -303,36 +327,39 @@ public partial class BattleTopHud : Control
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
-        slot.Key.Text = key;
+        ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)cooldown / total, 0f, 1f);
-        slot.Shade.Size = new Vector2(SlotSize - 2, MathF.Round((SlotSize - 2) * fraction));
-        slot.Shade.Position = new Vector2(1, 1 + (SlotSize - 2) - slot.Shade.Size.Y);
-        slot.Style.BorderColor = cooldown == 0 ? SlotReady : SlotCooling;
-        slot.Key.Modulate = cooldown == 0 ? Colors.White : new Color(1f, 1f, 1f, 0.6f);
+        slot.Shade.Size = new Vector2(SlotSize - 4, MathF.Round((SlotSize - 4) * fraction));
+        slot.Shade.Position = new Vector2(2, 2 + (SlotSize - 4) - slot.Shade.Size.Y);
+        bool ready = cooldown == 0;
+        if (ready != slot.Ready)
+        {
+            slot.Ready = ready;
+            Widgets.Skin(slot.Panel, ready ? "card_selected" : "well");
+            slot.Key.Modulate = ready ? Colors.White : new Color(1f, 1f, 1f, 0.5f);
+            if (ready)
+            {
+                UiFx.Punch(slot.Panel, 0.25f);
+            }
+        }
     }
 
     private Slot SlotAt(int index)
     {
         while (_slots.Count <= index)
         {
-            var style = new StyleBoxFlat { BgColor = SlotBack, BorderColor = SlotCooling };
-            style.SetBorderWidthAll(1);
-            style.SetCornerRadiusAll(2);
-            var panel = new Panel { Position = new Vector2(PanelX + _slots.Count * (SlotSize + 4), 24), Size = new Vector2(SlotSize, SlotSize), MouseFilter = MouseFilterEnum.Ignore };
-            panel.AddThemeStyleboxOverride("panel", style);
+            Panel panel = Widgets.Panel("card_selected", new Vector2(PanelX + _slots.Count * (SlotSize + 18), 27), new Vector2(SlotSize, SlotSize));
             AddChild(panel);
-            var shade = new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(SlotSize - 2, 0), Color = Cooldown, MouseFilter = MouseFilterEnum.Ignore };
+            var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
-            var key = new Label { Position = new Vector2(0, 0), Size = new Vector2(SlotSize, SlotSize), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            PixelFont.Apply(key);
-            key.AddThemeColorOverride("font_color", new Color("#f2e6c8"));
+            PanelContainer key = Widgets.KeyCap("Q");
+            key.Position = new Vector2(5, 4);
             panel.AddChild(key);
-            var name = new Label { Position = new Vector2(-8, SlotSize + 1), Size = new Vector2(SlotSize + 16, 10), HorizontalAlignment = HorizontalAlignment.Center, ClipText = true };
-            PixelFont.Apply(name, small: true);
-            name.AddThemeColorOverride("font_color", new Color("#bfb08c"));
+            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(17, 12), UiPalette.CreamLo);
+            name.ClipText = true;
             panel.AddChild(name);
-            _slots.Add(new Slot { Panel = panel, Style = style, Key = key, Name = name, Shade = shade });
+            _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Shade = shade });
         }
 
         return _slots[index];
@@ -340,11 +367,7 @@ public partial class BattleTopHud : Control
 
     private Label SmallLabel(Vector2 position, float width, HorizontalAlignment align, Color color)
     {
-        var label = new Label { Position = position, Size = new Vector2(width, 12), HorizontalAlignment = align };
-        PixelFont.Apply(label, small: true);
-        label.AddThemeColorOverride("font_color", color);
-        label.AddThemeColorOverride("font_outline_color", new Color(0f, 0f, 0f, 0.85f));
-        label.AddThemeConstantOverride("outline_size", 2);
+        Label label = Widgets.Text(string.Empty, TextStyle.Overlay, position, new Vector2(width, 12), color, align);
         AddChild(label);
         return label;
     }

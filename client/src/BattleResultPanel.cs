@@ -1,5 +1,6 @@
 using System.Text;
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -7,52 +8,66 @@ using Hanul.Sim.Core;
 namespace Hanul.Client;
 
 /// <summary>
-/// The end-of-battle card: who won, how long it took, what each side lost and what the generals did.
-/// It reads the finished world only, so local and online sessions show the same card.
+/// The end-of-battle card: a victory or defeat banner between the two generals, a card of losses and deeds for
+/// each side, the local squads as tags, and what Enter does next. It reads the finished world only, so local and
+/// online sessions show the same card.
 /// </summary>
 public partial class BattleResultPanel : CanvasLayer
 {
-    private const int Width = 480;
-    private const int Height = 262;
-    private const int Portrait = 64;
+    private const int Width = 456;
+    private const int Height = 250;
+    private const int Portrait = 56;
+    private const int SideWidth = 206;
 
-    private Label? _title;
-    private Label? _body;
+    private Label? _banner;
+    private Label? _subtitle;
     private Label? _footer;
-    private Label? _versus;
     private Panel? _panel;
+    private HFlowContainer? _squads;
+    private readonly Label?[] _sideTitles = new Label?[2];
+    private readonly Label?[] _sideBodies = new Label?[2];
     private readonly List<Control> _portraits = new();
+    private ColorRect? _dim;
 
     public override void _Ready()
     {
         Layer = 10;
         Visible = false;
 
-        var dim = new ColorRect { Color = new Color(0, 0, 0, 0.55f) };
-        dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(dim);
+        _dim = new ColorRect { Color = new Color(UiPalette.Void, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_dim);
 
-        var panel = new Panel
+        _panel = Widgets.Panel("panel_title", new Vector2((640 - Width) / 2f, (360 - Height) / 2f), new Vector2(Width, Height));
+        AddChild(_panel);
+
+        _banner = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(Width / 2f - 80, 10), new Vector2(80, 18), align: HorizontalAlignment.Center);
+        _banner.Scale = new Vector2(2, 2);
+        _banner.AddThemeConstantOverride("outline_size", 2);
+        _panel.AddChild(_banner);
+        _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 50), new Vector2(Width - 160, 24), UiPalette.CreamLo, HorizontalAlignment.Center);
+        _subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _panel.AddChild(_subtitle);
+
+        for (int side = 0; side < 2; side++)
         {
-            Position = new Vector2((640 - Width) / 2f, (360 - Height) / 2f),
-            Size = new Vector2(Width, Height),
-        };
-        UiSkin.Skin(panel, "brown");
-        AddChild(panel);
-        _panel = panel;
+            float x = side == 0 ? 12 : Width - 12 - SideWidth;
+            Panel card = Widgets.Panel("card", new Vector2(x, 80), new Vector2(SideWidth, 82));
+            _panel.AddChild(card);
+            _sideTitles[side] = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(8, 4), new Vector2(SideWidth - 16, 14));
+            card.AddChild(_sideTitles[side]);
+            _sideBodies[side] = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 20), new Vector2(SideWidth - 16, 60));
+            card.AddChild(_sideBodies[side]);
+        }
 
-        _title = new Label { Position = new Vector2(12 + Portrait + 12, 16) };
-        _versus = new Label { Position = new Vector2(12 + Portrait + 12, 40) };
-        _body = new Label { Position = new Vector2(12, 12 + Portrait + 12) };
-        _footer = new Label { Position = new Vector2(12, Height - 22) };
-        PixelFont.Apply(_title);
-        PixelFont.Apply(_versus, small: true);
-        PixelFont.Apply(_body, small: true);
-        PixelFont.Apply(_footer, small: true);
-        panel.AddChild(_title);
-        panel.AddChild(_versus);
-        panel.AddChild(_body);
-        panel.AddChild(_footer);
+        _squads = new HFlowContainer { Position = new Vector2(12, 170), Size = new Vector2(Width - 24, 40), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _squads.AddThemeConstantOverride("h_separation", 4);
+        _squads.AddThemeConstantOverride("v_separation", 3);
+        _panel.AddChild(_squads);
+
+        _panel.AddChild(new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, Height - 22), new Vector2(Width - 24, 12), UiPalette.CreamLo, HorizontalAlignment.Center);
+        _panel.AddChild(_footer);
     }
 
     /// <summary>Fills the card from a finished world and shows it.</summary>
@@ -64,10 +79,20 @@ public partial class BattleResultPanel : CanvasLayer
 
         string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? content.GetCulture(id).Names.Ko : $"side {side}";
 
-        string outcome = world.Winner == 2 ? "무승부" : localSide < 0 ? $"{NameOf(world.Winner)} 승리" : world.Winner == localSide ? "승리" : "패배";
-        string winner = world.Winner == 2 || localSide < 0 ? string.Empty : $" — {NameOf(world.Winner)}이 전장을 지켰다";
-        _title!.Text = outcome + winner;
-        _versus!.Text = $"{NameOf(0)} 장군  ↔  {NameOf(1)} 장군";
+        bool draw = world.Winner == 2;
+        bool won = !draw && (localSide < 0 || world.Winner == localSide);
+        _banner!.Text = draw ? "무승부" : localSide < 0 ? "승부" : won ? "승리" : "패배";
+        _banner.AddThemeColorOverride("font_color", draw ? UiPalette.Cream : won ? UiPalette.GoldHi : UiPalette.Vermilion);
+        int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
+        int rallies = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            rallies += squad.Rallies;
+        }
+
+        string keeper = draw ? "어느 쪽도 전장을 지키지 못했다" : $"{NameOf(world.Winner)}이 전장을 지켰다";
+        _subtitle!.Text = $"{keeper}\n전투 {seconds / 60}분 {seconds % 60}초 · 재집결 {rallies}회";
+
         foreach (Control old in _portraits)
         {
             old.QueueFree();
@@ -82,21 +107,18 @@ public partial class BattleResultPanel : CanvasLayer
             }
 
             Color accent = new Color(content.GetCulture(id).Palette.Accent1);
-            float x = side == 0 ? 12 : Width - 12 - Portrait - 4;
-            Control frame = PortraitArt.Framed(PortraitArt.General(id, Portrait), Portrait, accent, new Vector2(x, 8));
+            float x = side == 0 ? 14 : Width - 14 - Portrait - 4;
+            Control frame = PortraitArt.Framed(PortraitArt.General(id, 64), Portrait, accent, new Vector2(x, 12));
             _panel!.AddChild(frame);
             _portraits.Add(frame);
+            if (side == world.Winner)
+            {
+                var crown = new TextureRect { Texture = UiKit.Icon("crown"), Position = new Vector2(x + Portrait / 2f - 3, 4), MouseFilter = Control.MouseFilterEnum.Ignore };
+                _panel.AddChild(crown);
+                _portraits.Add(crown);
+            }
         }
 
-        int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
-        int rallies = 0;
-        foreach (Squad squad in world.Squads)
-        {
-            rallies += squad.Rallies;
-        }
-
-        var body = new StringBuilder();
-        body.Append("전투 시간 ").Append(seconds / 60).Append('분').Append(' ').Append(seconds % 60).Append("초 · 재집결 ").Append(rallies).Append("회\n\n");
         for (int side = 0; side < 2; side++)
         {
             int total = 0;
@@ -136,16 +158,23 @@ public partial class BattleResultPanel : CanvasLayer
                 generals.Append(general.IsAlive ? "건재" : "전사").Append(' ');
             }
 
-            string me = side == localSide ? " (나)" : string.Empty;
-            body.Append(NameOf(side)).Append(me).Append(": 생존 ").Append(alive + fled).Append('/').Append(total)
-                .Append(" · 전사 ").Append(total - alive - fled).Append(" · 탈출 ").Append(fled).Append(" · 패주 중 ").Append(routing).Append('\n');
-            body.Append("  장군 ").Append(generals.Length > 0 ? generals.ToString().TrimEnd() : "없음")
-                .Append(" · 직접 처치 ").Append(kills).Append(" · 집결 외침 ").Append(shouts).Append(" · 문화 기술 ").Append(casts).Append('\n');
+            Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
+            _sideTitles[side]!.Text = NameOf(side) + (side == localSide ? " (나)" : string.Empty);
+            _sideTitles[side]!.AddThemeColorOverride("font_color", accent.Lerp(UiPalette.Cream, 0.35f));
+            _sideBodies[side]!.Text =
+                $"생존 {alive + fled}/{total} · 전사 {total - alive - fled}\n"
+                + $"탈출 {fled} · 패주 중 {routing}\n"
+                + $"장군 {(generals.Length > 0 ? generals.ToString().TrimEnd() : "없음")} · 직접 처치 {kills}\n"
+                + $"집결 외침 {shouts} · 문화 기술 {casts}";
+        }
+
+        foreach (Node child in _squads!.GetChildren())
+        {
+            child.QueueFree();
         }
 
         if (localSide >= 0)
         {
-            body.Append('\n');
             foreach (Squad squad in world.Squads)
             {
                 if (squad.Side != localSide)
@@ -154,14 +183,20 @@ public partial class BattleResultPanel : CanvasLayer
                 }
 
                 UnitType unit = world.UnitTypeOf(squad);
-                body.Append("  ").Append(unit.Names.Ko).Append(' ').Append(squad.Alive).Append('/').Append(squad.SoldierCount)
-                    .Append(' ').Append(StateName(squad.State)).Append('\n');
+                string piece = squad.State switch { SquadState.Steady => "chip_jade", SquadState.Wavering => "chip_gold", SquadState.Routing => "chip_red", _ => "chip" };
+                PanelContainer chip = Widgets.Chip(piece);
+                var label = new Label { Text = $"{unit.Names.Ko} {squad.Alive}/{squad.SoldierCount} · {StateName(squad.State)}" };
+                Widgets.Style(label, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
+                label.RemoveThemeColorOverride("font_shadow_color");
+                chip.AddChild(label);
+                _squads.AddChild(chip);
             }
         }
 
-        _body!.Text = body.ToString().TrimEnd();
         _footer!.Text = footer;
         Visible = true;
+        UiFx.PopIn(_panel!);
+        UiFx.Punch(_banner, 0.3f);
     }
 
     private static string StateName(SquadState state) => state switch

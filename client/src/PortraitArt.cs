@@ -67,6 +67,7 @@ public static class PortraitArt
         {
             frame.AddChild(new TextureRect
             {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
                 Position = new Vector2(2, 2),
                 Size = new Vector2(size, size),
