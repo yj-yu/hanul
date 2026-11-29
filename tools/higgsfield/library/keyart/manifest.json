@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "entries": {
+    "core:art/keyart_title": {
+      "file": "title_keyart.png",
+      "source": "src/title_keyart_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "124e46b0-992e-446d-a98d-31170a865a53",
+        "batch": "keyart-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "A vast fantasy battlefield at dawn seen from a hill: two armies of an invented fusion-fantasy world clash in a river valley, banners of many colours, a lone general on horseback in the foreground raising a sword, a horned brute and a giant fighting among the soldiers, glowing blue vein-lines of magic running through the land like rivers of light, layered misty mountains, a distant walled city with tiered roofs and onion domes mixed, an eagle in the sky; a mixed world that resembles no single real-world nation. Wide 16-bit pixel art illustration in the style of a late SNES / early PC strategy RPG title screen, limited palette of about 48 colours, crisp pixel clusters, no anti-aliasing, dithered sky allowed, painterly depth through colour layers, no text, no logo, no watermark, no border.",
+      "version": 1
+    }
+  }
+}

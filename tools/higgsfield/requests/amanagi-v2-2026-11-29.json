@@ -1,0 +1,12 @@
+{
+  "batch": "amanagi-v2-2026-11-29",
+  "kind": "portrait",
+  "about": "Amanagi general portrait v2 (thousand-spirit isles sword-lord), replacing the v1 that still read as one real-world nation.",
+  "items": [
+    {
+      "id": "core:culture/amanagi",
+      "name": "amanagi_general",
+      "prompt": "Pixel art portrait, bust of a sword-lord of the thousand-spirit isles in an invented fantasy world, facing slightly left: deep indigo lacquered plate armour inlaid with coral and mother-of-pearl, a helm with a breaking-wave crest crowned by a small pale-blue spirit-flame, a sea-silk cloak in teal and white, faint glowing spirit-marks under the eyes, calm sharp face, a curved blade hilt wrapped in orange cord at the shoulder; a mixed island-spirit fantasy culture that resembles no single real-world nation."
+    }
+  ]
+}

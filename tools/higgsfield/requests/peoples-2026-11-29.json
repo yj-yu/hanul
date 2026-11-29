@@ -1,0 +1,47 @@
+{
+  "batch": "peoples-2026-11-29",
+  "kind": "portrait",
+  "about": "Portraits of the eight vein-born peoples (맥겨레) for mercenary bands, villages and recruitable characters. Looks follow the world bible table 「맥겨레: 사람 아닌 여덟 겨레」.",
+  "items": [
+    {
+      "id": "core:people/dolme",
+      "name": "people_dolme",
+      "prompt": "Pixel art portrait, bust of a stone-folk shield captain of an invented fantasy world, facing slightly left: short and very broad, slate-grey stony skin with faint glowing amber veins like ore seams, a heavy braided beard dusted with rock powder, a squat iron helm set with river stones, a granite tower shield rim at the shoulder, oath runes carved into a stone pendant, patient stubborn eyes; a non-human mountain people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/solbaram",
+      "name": "people_solbaram",
+      "prompt": "Pixel art portrait, bust of a pine-wind forest archer of an invented fantasy world, facing slightly right: tall and slender, pale skin with faint green leaf-veins showing through, long hair woven with pine needles and small cones, calm ancient eyes, a hooded cloak of moss-green and bark-brown, a very long yew bow over the shoulder, tiny glowing seed-lights drifting nearby; a non-human forest people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/dueok",
+      "name": "people_dueok",
+      "prompt": "Pixel art portrait, bust of a horned brute club-fighter of an invented fantasy world, facing slightly left: huge and muscular, red-brown skin, two short thick horns, a wide grin with tusk-like canines, a shaggy black mane tied with straw rope, a wrestler's sash and a gourd of drink, a spiked wooden club on the shoulder, festival paper charms on the horns; a non-human hill people, jovial and frightening, that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/haein",
+      "name": "people_haein",
+      "prompt": "Pixel art portrait, bust of a sea-folk harpooner of an invented fantasy world, facing slightly right: grey-blue skin with a faint scale sheen, finned ears, gill slits on the neck, large dark quiet eyes, wet dark hair with shell beads, a coral-and-rope harness, a barbed bone harpoon, a spiral conch horn at the hip, water droplets; a non-human reef people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/moraeiri",
+      "name": "people_moraeiri",
+      "prompt": "Pixel art portrait, bust of a sand-wolf scout of an invented fantasy world, facing slightly left: a lean anthropomorphic jackal-headed person with sand-coloured fur, tall ears, bright amber night-eyes, a wrapped desert scarf in faded ochre and indigo, bundles of javelins on the back, a bead-and-bone pathfinder necklace, wind-blown sand; a non-human desert wanderer people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/yeoubi",
+      "name": "people_yeoubi",
+      "prompt": "Pixel art portrait, bust of a fox-spirit illusionist of an invented fantasy world, facing slightly right: a human-shaped figure with white-gold fox ears and a fluffy tail curling at the shoulder, sly smile, narrow golden eyes, a merchant's layered robe in plum and pale gold, a paper lantern of blue fox-fire, wisps of glowing mist forming illusory shapes; a non-human trickster people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/barga",
+      "name": "people_barga",
+      "prompt": "Pixel art portrait, bust of a furred giant warrior of an invented fantasy world, facing slightly left: an enormous shaggy figure with grey-white fur, a broad gentle face with deep-set loyal eyes, small curled tusks, a whole tree trunk club on the shoulder, crude iron bands on the arms, a necklace of mammoth teeth, frost on the fur, a tiny human-sized banner tied to the giant's belt for scale; a non-human tundra giant people that resembles no single real-world nation."
+    },
+    {
+      "id": "core:people/garam",
+      "name": "people_garam",
+      "prompt": "Pixel art portrait, bust of a river-scale poison warrior of an invented fantasy world, facing slightly right: a reptilian person with crocodile-scaled olive-green skin, a long snout-like face, slit golden eyes, a long tail curling at the side, a reed-and-lacquer chest guard, a long bamboo blowgun with bright poison-dart feathers, river lilies and mud; a non-human marsh people, patient and calm, that resembles no single real-world nation."
+    }
+  ]
+}

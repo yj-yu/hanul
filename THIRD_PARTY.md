@@ -17,6 +17,7 @@ and note anything the licence asks for (attribution wording, change notices).
 | Kenney "50 RPG sound effects" (sword, book, coins, footsteps, cloth, latches) | `client/assets/audio/kenney/` | https://opengameart.org/content/50-rpg-sound-effects (Kenney) | CC0 1.0 (`client/assets/audio/kenney/LICENSE-CC0.txt`) | Curated subset as OGG; `knifeSlice.ogg` is checked in as `knifeSlice1.ogg` and `handleCoins.ogg` as `handleCoins1.ogg` so variations share a prefix. |
 | Kenney "Interface Sounds" (click, back, confirmation, error, drop, bong, select, tick, toggle, open, close, question) | `client/assets/audio/kenney/` | https://opengameart.org/content/interface-sounds (Kenney) | CC0 1.0 | Curated subset. |
 | Kenney "85 Short music jingles" (jingles_HIT03, jingles_NES00/05/13) | `client/assets/audio/kenney/` | https://opengameart.org/content/85-short-music-jingles (Kenney) | CC0 1.0 | Battle-open stinger and win/loss/draw jingles. |
+| AI-generated portraits (amanagi general v2, eight peoples) and title key art | `client/assets/portraits/amanagi_general_*`, `client/assets/portraits/people_*`, `client/assets/keyart/`; sources and prompts in `tools/higgsfield/library/` | Generated 2026-11-29 with Higgsfield (model gpt_image_2_6) on the project's paid Plus plan, processed by `tools/higgsfield/fetch.py` | Higgsfield terms for paid plans (commercial-use wording to be confirmed at https://higgsfield.ai/terms before release) | Every file's job id, model and full prompt is in `tools/higgsfield/library/*/manifest.json`. |
 
 ## Code and tools
 
