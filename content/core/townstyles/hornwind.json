@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/hornwind",
+  "culture": "core:culture/hornwind",
+  "layout": "ring",
+  "wall": "thorn",
+  "roof": "thatch",
+  "dwelling": "round_hut",
+  "street": "red_earth",
+  "landmark": "drum_rock",
+  "colors": {
+    "wall": "#a8784a",
+    "roof": "#b89a58",
+    "trim": "#6a4428",
+    "accent": "#c83a2a"
+  },
+  "trees": [
+    "acacia",
+    "baobab"
+  ]
+}

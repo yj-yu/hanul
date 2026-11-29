@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/seorihol",
+  "culture": "core:culture/seorihol",
+  "layout": "linear",
+  "wall": "palisade",
+  "roof": "turf",
+  "dwelling": "longhouse",
+  "street": "plank",
+  "landmark": "oath_stone",
+  "colors": {
+    "wall": "#6a5038",
+    "roof": "#6a8a4a",
+    "trim": "#3a2a20",
+    "accent": "#6af0a0"
+  },
+  "trees": [
+    "fir",
+    "birch"
+  ]
+}

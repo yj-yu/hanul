@@ -1,0 +1,16 @@
+{
+  "id": "core:structure/infirmary",
+  "names": {
+    "ko": "약방",
+    "en": "Apothecary"
+  },
+  "shape": "shop",
+  "district": "civic",
+  "width": 3,
+  "depth": 2,
+  "cost": 70,
+  "development": 3,
+  "workshops": [
+    "core:workshop/infirmary"
+  ]
+}

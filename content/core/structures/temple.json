@@ -1,0 +1,20 @@
+{
+  "id": "core:structure/temple",
+  "names": {
+    "ko": "큰 절",
+    "en": "Temple"
+  },
+  "shape": "temple",
+  "district": "sacred",
+  "width": 5,
+  "depth": 4,
+  "venue": "temple",
+  "unique": true,
+  "cost": 240,
+  "buildings": [
+    "core:building/temple"
+  ],
+  "workshops": [
+    "core:workshop/great_temple"
+  ]
+}

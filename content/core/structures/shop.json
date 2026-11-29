@@ -1,0 +1,17 @@
+{
+  "id": "core:structure/shop",
+  "names": {
+    "ko": "가게",
+    "en": "Shop"
+  },
+  "shape": "shop",
+  "district": "market",
+  "width": 3,
+  "depth": 2,
+  "cost": 50,
+  "weight": 4,
+  "development": 2,
+  "workshops": [
+    "core:workshop/shops"
+  ]
+}

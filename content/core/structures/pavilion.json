@@ -1,0 +1,14 @@
+{
+  "id": "core:structure/pavilion",
+  "names": {
+    "ko": "정자",
+    "en": "Pavilion"
+  },
+  "shape": "pavilion",
+  "district": "green",
+  "width": 3,
+  "depth": 3,
+  "decor": true,
+  "cost": 60,
+  "development": 3
+}

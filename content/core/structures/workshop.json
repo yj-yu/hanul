@@ -1,0 +1,35 @@
+{
+  "id": "core:structure/workshop",
+  "names": {
+    "ko": "공방",
+    "en": "Workshop"
+  },
+  "shape": "workshop",
+  "district": "craft",
+  "width": 3,
+  "depth": 2,
+  "cost": 80,
+  "weight": 2,
+  "development": 2,
+  "buildings": [
+    "core:building/silk_house",
+    "core:building/gem_cutters",
+    "core:building/ivory_carvers",
+    "core:building/sawmill",
+    "core:building/print_house",
+    "core:building/fur_lodge",
+    "core:building/salt_works"
+  ],
+  "workshops": [
+    "core:workshop/weaving_mill",
+    "core:workshop/silk_loom",
+    "core:workshop/pottery_kiln",
+    "core:workshop/porcelain_kiln",
+    "core:workshop/paper_mill",
+    "core:workshop/press",
+    "core:workshop/goldsmith",
+    "core:workshop/incense_house",
+    "core:workshop/apothecary",
+    "core:workshop/mint"
+  ]
+}

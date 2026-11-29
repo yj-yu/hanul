@@ -31,4 +31,14 @@ public sealed class HotkeyTableTests
         HotkeyDef[] separate = { new("call.x", HotkeyScope.BattleCall, "H", "엑스") };
         Assert.Empty(HotkeyTable.Conflicts(HotkeyTable.All.Concat(separate).ToList()));
     }
+
+    [Fact]
+    public void EveryMapCommandSitsUnderADockMenuAndNoBattleKeyDoes()
+    {
+        foreach (HotkeyDef def in HotkeyTable.All)
+        {
+            bool map = def.Scope is HotkeyScope.Map or HotkeyScope.ArmyMap or HotkeyScope.HeroMap;
+            Assert.True(map == (def.Group != MenuGroup.None), def.Id);
+        }
+    }
 }

@@ -1,0 +1,22 @@
+{
+  "id": "core:townstyle/cheonwon",
+  "culture": "core:culture/cheonwon",
+  "layout": "grid",
+  "wall": "brick",
+  "roof": "curved_tile",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "pagoda",
+  "colors": {
+    "wall": "#e8dcc4",
+    "roof": "#3e8a6e",
+    "trim": "#b8302a",
+    "accent": "#e0b040"
+  },
+  "trees": [
+    "willow",
+    "cherry",
+    "pine"
+  ],
+  "canals": true
+}

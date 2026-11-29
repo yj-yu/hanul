@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/untamed",
+  "culture": "core:culture/untamed",
+  "layout": "scattered",
+  "wall": "palisade",
+  "roof": "thatch",
+  "dwelling": "cabin",
+  "street": "dirt",
+  "landmark": "spring",
+  "colors": {
+    "wall": "#8a6a48",
+    "roof": "#7a6a50",
+    "trim": "#4a3828",
+    "accent": "#c0a060"
+  },
+  "trees": [
+    "oak",
+    "pine"
+  ]
+}

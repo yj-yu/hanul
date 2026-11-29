@@ -1027,9 +1027,14 @@ public sealed partial class CampaignAi
         army.Food >= Fix64.FromInt(MinFoodDaysToAdvance)
         && (army.Strength >= MinAdvanceStrength || army.Strength * 10 >= army.FullStrength * 7);
 
-    /// <summary>The capital region of the faction's culture, or -1 when the map has none.</summary>
+    /// <summary>A minor lord's seat, else the capital region of the faction's culture, or -1 when the map has none.</summary>
     private int Capital(CampaignWorld world)
     {
+        if (world.Factions[Faction].Seat is int seat and >= 0)
+        {
+            return seat;
+        }
+
         ContentId culture = world.Factions[Faction].Culture;
         for (int r = 0; r < world.RegionCount; r++)
         {

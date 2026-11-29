@@ -773,6 +773,7 @@ public sealed partial class ContentDatabase
         ValidateLife();
         ValidateExplore();
         ValidateManor();
+        ValidateTown();
         ValidateSouls();
         foreach (QuestDef quest in _quests.Values)
         {
@@ -1071,6 +1072,13 @@ public sealed partial class ContentDatabase
 
     private void ValidateScenario(Scenario scenario)
     {
+        if (scenario.MinorLords is { } minor
+            && (minor.PerCulture is < 0 or > 4 || minor.RegionsPerLord < 1 || minor.Holds is < 1 or > 4
+                || !minor.Names.Ko.Contains("{0}", StringComparison.Ordinal) || !minor.Names.En.Contains("{0}", StringComparison.Ordinal)))
+        {
+            throw new ContentException(scenario.Id.Value, "minorLords needs perCulture 0-4, regionsPerLord 1+, holds 1-4 and names with {0}.");
+        }
+
         if (scenario.FrontierArmies < 0)
         {
             throw new ContentException(scenario.Id.Value, "frontierArmies cannot be negative.");
