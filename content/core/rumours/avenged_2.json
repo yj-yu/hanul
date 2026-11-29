@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/avenged_2",
+  "kind": "avenged",
+  "weight": 1,
+  "text": {
+    "ko": "오랜 원한이 풀렸대. {a:이} {b:을} 이겼다지.",
+    "en": "An old grudge is settled: {a} beat {b}."
+  }
+}

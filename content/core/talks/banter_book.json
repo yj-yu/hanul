@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/banter_book",
+  "tone": "banter",
+  "traits": [
+    "scholarly"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 책 무엇이오? 길에서도 책을 읽으시는구려.",
+        "en": "What's that book? You read even on the road."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "옛 병법서요. 한 장 넘기는 데 사흘 걸리오.",
+        "en": "An old book of war. Three days to a page."
+      }
+    }
+  ]
+}

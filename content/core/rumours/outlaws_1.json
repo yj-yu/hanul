@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/outlaws_1",
+  "kind": "outlaws",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에 도적 떼가 일어났대. 길 조심하게.",
+    "en": "Outlaws have risen in {region}. Mind the roads."
+  }
+}

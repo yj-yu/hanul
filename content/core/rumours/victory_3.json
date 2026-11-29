@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/victory_3",
+  "kind": "victory",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 싸움 얘기 들었나? {a:이} 이겼다네.",
+    "en": "Heard about {region}? {a} won the day."
+  }
+}

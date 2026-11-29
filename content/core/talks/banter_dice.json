@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/banter_dice",
+  "tone": "banter",
+  "traits": [
+    "greedy"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "한 판 어떻소? 은전 세 닢.",
+        "en": "A round? Three silver."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "지난번에 털렸소. 이번엔 안 속소.",
+        "en": "Got fleeced last time. Not falling for it again."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아니 사람을 뭘로 보고!",
+        "en": "What do you take me for!"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/death_2",
+  "kind": "death",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a}의 부고가 왔어.",
+    "en": "Word of {a}'s death came from {region}."
+  }
+}

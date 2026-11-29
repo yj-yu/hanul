@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/tournament_2",
+  "kind": "tournament",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 결승에서 {b:을} 쓰러뜨렸대.",
+    "en": "{a} threw {b} down in the final bout."
+  }
+}

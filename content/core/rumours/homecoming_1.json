@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/homecoming_1",
+  "kind": "homecoming",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 오랜 떠돌이 끝에 고향 {region:으로} 돌아왔대.",
+    "en": "{a} has come home to {region} after long years away."
+  }
+}

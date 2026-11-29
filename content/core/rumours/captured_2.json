@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/captured_2",
+  "kind": "captured",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a:이} 포로가 되었대.",
+    "en": "{a} was made prisoner at {region}."
+  }
+}

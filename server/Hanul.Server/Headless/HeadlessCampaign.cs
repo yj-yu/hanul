@@ -142,6 +142,22 @@ public static class HeadlessCampaign
             }
         }
 
+        int aims = 0;
+        int fulfilled = 0;
+        int abandoned = 0;
+        int memories = 0;
+        for (int i = 0; i < world.People.Count; i++)
+        {
+            if (world.SoulOf(i) is { } soul)
+            {
+                aims += soul.HasAim && world.People[i].IsAlive ? 1 : 0;
+                fulfilled += soul.Fulfilled;
+                abandoned += soul.Abandoned;
+                memories += soul.Memories.Count;
+            }
+        }
+
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  souls: {world.People.Count} people ever, {aims} pursuing an aim, {fulfilled} aims seen through, {abandoned} given up, {memories} memories, {world.Rumours.Count} rumours going round, {world.Talks.Count} talks logged"));
         log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands ({namedBands} under a named chief)"));
         for (int f = 0; f < world.Factions.Count; f++)
         {
@@ -402,6 +418,15 @@ public static class HeadlessCampaign
             CampaignEventKind.ManorSacked => $"the manor of {where} is sacked by {FactionName(world, e.Faction)}",
             CampaignEventKind.ManorInherited => $"the holding at {where} passes to {world.CharacterById(e.CharacterA)?.Name}",
             CampaignEventKind.CommonerPromoted => $"{world.CharacterById(e.CharacterA)?.Name}, a commoner of {where}, is raised into the court",
+            CampaignEventKind.AimTaken => $"{PersonName(world, e.CharacterA)} sets out: {world.AimList[e.Value].Names.En}{(e.Amount >= 0 ? $" (toward {world.RegionData(e.Amount).Names.En})" : string.Empty)}",
+            CampaignEventKind.AimFulfilled => $"{PersonName(world, e.CharacterA)} sees it through at {where}: {world.AimList[e.Value].Names.En}",
+            CampaignEventKind.AimAbandoned => $"{PersonName(world, e.CharacterA)} gives up: {world.AimList[e.Value].Names.En}",
+            CampaignEventKind.SoughtService => e.Value == 1
+                ? $"{PersonName(world, e.CharacterA)} offers their sword at {where} and {FactionName(world, e.Faction)} takes them in"
+                : $"{PersonName(world, e.CharacterA)} offers their sword at {where}; {FactionName(world, e.Faction)} turns them away",
+            CampaignEventKind.SoulsMet => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} talk at {where}{(e.Value >= 0 ? $" ({world.TalkList[e.Value].Tone}): \"{world.TalkList[e.Value].Lines[0].Text.En}\"" : string.Empty)}",
+            CampaignEventKind.Duelled => $"{PersonName(world, e.CharacterA)} beats {PersonName(world, e.CharacterB)} in a duel at {where}{(e.Value == 1 ? ", leaving a scar" : string.Empty)}",
+            CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

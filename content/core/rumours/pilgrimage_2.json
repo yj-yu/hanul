@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/pilgrimage_2",
+  "kind": "pilgrimage",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a:을} 봤다는 사람이 있어. 순례 중이라더군.",
+    "en": "Someone saw {a} at {region}, on pilgrimage."
+  }
+}

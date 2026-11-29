@@ -1,0 +1,26 @@
+{
+  "id": "core:aim/climb",
+  "names": {
+    "ko": "입신양명",
+    "en": "To Rise in the World"
+  },
+  "description": {
+    "ko": "조정에서 품계를 올려 이름을 남긴다.",
+    "en": "Rise in rank at court and leave a name."
+  },
+  "kind": "rank",
+  "weight": 2,
+  "traits": [
+    {
+      "trait": "ambitious",
+      "weight": 5
+    },
+    {
+      "trait": "greedy",
+      "weight": 1
+    }
+  ],
+  "days": 150,
+  "fame": 5,
+  "stress": -15
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/captured_1",
+  "kind": "captured",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {faction}에 사로잡혔다는 소문이야.",
+    "en": "Word is {a} was taken by {faction}."
+  }
+}

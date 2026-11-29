@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/boast_strength",
+  "tone": "boast",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내가 저 바위를 들어 올린 적이 있다네.",
+        "en": "I lifted that boulder once."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...저 바위요? 정말?",
+        "en": "...That one? Really?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...조금 더 작은 바위였던가.",
+        "en": "...A slightly smaller one, maybe."
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/friend_quiet",
+  "tone": "friendly",
+  "traits": [
+    "cautious",
+    "stubborn"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...",
+        "en": "..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "말 안 해도 아네. 그냥 같이 앉아 있세.",
+        "en": "No need to talk. Let's just sit."
+      }
+    }
+  ]
+}

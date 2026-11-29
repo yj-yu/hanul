@@ -1,0 +1,27 @@
+{
+  "id": "core:aim/old_debt",
+  "names": {
+    "ko": "옛 은혜를 갚으러",
+    "en": "To Repay an Old Kindness"
+  },
+  "description": {
+    "ko": "마음에 둔 사람이 섬기는 조정으로 가서 그 곁을 지킨다.",
+    "en": "Go to serve the court where someone dear to them already serves."
+  },
+  "kind": "service",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "kind",
+      "weight": 2
+    },
+    {
+      "trait": "pious",
+      "weight": 1
+    }
+  ],
+  "days": 70,
+  "fame": 2,
+  "stress": -8,
+  "friend": true
+}

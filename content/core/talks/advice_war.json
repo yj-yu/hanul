@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/advice_war",
+  "tone": "advice",
+  "traits": [
+    "scholarly"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "싸움은 들판에서 이기는 게 아니라 길에서 이기는 걸세. 양식, 길, 날씨.",
+        "en": "Wars are won on the roads, not the field. Food, roads, weather."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "병법서에서 읽은 것 같습니다.",
+        "en": "I think I read that in a book of war."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내가 쓴 거라네.",
+        "en": "I wrote it."
+      }
+    }
+  ]
+}

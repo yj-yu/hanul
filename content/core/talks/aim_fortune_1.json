@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_fortune_1",
+  "tone": "aim",
+  "aim": "fortune",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "돈 되는 일감 있으면 알려 주시오. 빈털터리요.",
+        "en": "Tell me if you hear of paying work. I'm broke."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "조정 일감판을 보시오. 심부름거리가 붙어 있더이다.",
+        "en": "Look at the court's board. There are errands posted."
+      }
+    }
+  ]
+}

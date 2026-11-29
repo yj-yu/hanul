@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/left_1",
+  "kind": "left",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {faction}의 조정을 박차고 나왔대.",
+    "en": "{a} walked out of the court of {faction}."
+  }
+}

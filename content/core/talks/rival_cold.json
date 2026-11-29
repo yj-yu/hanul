@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/rival_cold",
+  "tone": "rivalry",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...또 만났군.",
+        "en": "...You again."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "세상 참 좁소.",
+        "en": "Small world."
+      }
+    }
+  ]
+}

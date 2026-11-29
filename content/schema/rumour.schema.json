@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/rumour.schema.json",
+  "title": "Rumour line",
+  "description": "One way the roads tell a piece of news. {a} is the person it is about, {b} the other person, {region} and {faction} the place and the court; a Korean particle after a word is written {a:이}, {a:을}, {a:와}, {a:은} or {a:으로}.",
+  "type": "object",
+  "required": ["id", "kind", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:rumour/[a-z][a-z0-9_-]*$" },
+    "kind": { "type": "string", "enum": ["victory", "fell", "captured", "wed", "tournament", "outlaws", "legend", "conquest", "left", "joined", "avenged", "cleared", "landfall", "pilgrimage", "homecoming", "learned", "wandered", "duel", "sworn", "spurned", "fortune", "glory", "death", "feud", "stranger"] },
+    "weight": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "text": { "$ref": "#/$defs/localized" }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

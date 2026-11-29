@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/stranger_1",
+  "kind": "stranger",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에 처음 보는 얼굴이 하나 나타났다더군.",
+    "en": "A face nobody knows has turned up in {region}."
+  }
+}
