@@ -1,0 +1,15 @@
+{
+  "id": "core:action/hire_companion",
+  "category": "talk",
+  "names": {
+    "ko": "동료로 삼기",
+    "en": "Take as companion"
+  },
+  "text": {
+    "ko": "{other}에게 함께 다니자고 청한다.",
+    "en": "Ask {other} to ride with you."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "hire_companion"
+}

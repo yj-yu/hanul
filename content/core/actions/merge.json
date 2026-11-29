@@ -1,0 +1,15 @@
+{
+  "id": "core:action/merge",
+  "category": "war",
+  "names": {
+    "ko": "부대 합치기",
+    "en": "Merge armies"
+  },
+  "text": {
+    "ko": "고른 부대를 곁의 부대에 합친다.",
+    "en": "Merge the chosen army into one beside it."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.merge"
+}

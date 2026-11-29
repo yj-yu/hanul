@@ -1,0 +1,15 @@
+{
+  "id": "core:action/raise_army",
+  "category": "war",
+  "names": {
+    "ko": "군대 일으키기",
+    "en": "Raise an army"
+  },
+  "text": {
+    "ko": "나라 화면에서 고을의 장정을 모아 군대를 세운다.",
+    "en": "Raise an army from a town's men in the realm screen."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.realm"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:intent/trade",
+  "category": "work",
+  "names": {
+    "ko": "장사와 흥정",
+    "en": "Trade and haggle"
+  },
+  "examples": {
+    "ko": [
+      "장사하고 싶어",
+      "물건을 팔자",
+      "사고 팔자",
+      "흥정하자",
+      "행상",
+      "무역하자",
+      "이문을 남기자",
+      "상인이 되고 싶어",
+      "시세 차익"
+    ],
+    "en": [
+      "trade goods",
+      "be a merchant",
+      "buy low sell high",
+      "peddle wares",
+      "haggle"
+    ]
+  },
+  "links": {
+    "skills": [
+      "core:skill/trade"
+    ],
+    "venues": [
+      "market"
+    ],
+    "effects": [
+      "silver+"
+    ]
+  }
+}

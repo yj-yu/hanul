@@ -1,0 +1,15 @@
+{
+  "id": "core:action/quest_board",
+  "category": "work",
+  "names": {
+    "ko": "방 보고 임무 받기",
+    "en": "Read the quest board"
+  },
+  "text": {
+    "ko": "궁정 게시판의 심부름과 호위를 맡는다.",
+    "en": "Take errands and escorts from the court board."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.court"
+}

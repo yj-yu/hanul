@@ -1,0 +1,34 @@
+{
+  "id": "core:intent/craft",
+  "category": "work",
+  "names": {
+    "ko": "만들고 고치기",
+    "en": "Craft and mend"
+  },
+  "examples": {
+    "ko": [
+      "무기를 만들고 싶어",
+      "대장일",
+      "칼을 벼리자",
+      "갑옷을 짓자",
+      "고치자",
+      "손재주를 쓰고 싶다",
+      "물건을 만들자"
+    ],
+    "en": [
+      "forge a weapon",
+      "craft armour",
+      "smithing",
+      "repair tools",
+      "make things"
+    ]
+  },
+  "links": {
+    "venues": [
+      "smithy"
+    ],
+    "skills": [
+      "core:skill/smithing"
+    ]
+  }
+}

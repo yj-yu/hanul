@@ -1,0 +1,39 @@
+{
+  "id": "core:intent/govern",
+  "category": "rule",
+  "names": {
+    "ko": "나라 다스리기",
+    "en": "Govern"
+  },
+  "examples": {
+    "ko": [
+      "나라를 다스리자",
+      "내정",
+      "세금을 정하자",
+      "건물을 짓자",
+      "개발하자",
+      "칙령",
+      "백성을 돌보자",
+      "정책",
+      "국력을 키우자"
+    ],
+    "en": [
+      "govern the realm",
+      "set taxes",
+      "build things",
+      "issue an edict",
+      "develop the land"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/realm"
+    ],
+    "venues": [
+      "office"
+    ],
+    "effects": [
+      "order+"
+    ]
+  }
+}

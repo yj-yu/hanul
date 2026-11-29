@@ -1,0 +1,15 @@
+{
+  "id": "core:action/halt",
+  "category": "war",
+  "names": {
+    "ko": "부대 멈추기",
+    "en": "Halt the army"
+  },
+  "text": {
+    "ko": "고른 부대를 그 자리에 세운다.",
+    "en": "Stop the chosen army where it stands."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.halt"
+}

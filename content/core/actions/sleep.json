@@ -1,0 +1,15 @@
+{
+  "id": "core:action/sleep",
+  "category": "life",
+  "names": {
+    "ko": "잠자기",
+    "en": "Sleep"
+  },
+  "text": {
+    "ko": "여덟 시간 푹 잔다.",
+    "en": "Sleep for eight hours."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "sleep"
+}

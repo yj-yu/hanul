@@ -1,0 +1,54 @@
+{
+  "id": "core:intent/romance",
+  "category": "talk",
+  "names": {
+    "ko": "사랑과 혼인",
+    "en": "Love and marriage"
+  },
+  "reason": {
+    "ko": "아직 짝이 없다",
+    "en": "You have no spouse yet"
+  },
+  "examples": {
+    "ko": [
+      "결혼하고 싶다",
+      "장가가고 싶어",
+      "시집가고 싶어",
+      "연애하고 싶다",
+      "사랑을 고백하고 싶어",
+      "청혼하자",
+      "혼인을 청하다",
+      "짝을 찾고 싶어",
+      "마음을 전하고 싶다",
+      "애인이 필요해",
+      "배필을 구하자",
+      "혼담을 넣자",
+      "좋아하는 사람이 있어"
+    ],
+    "en": [
+      "I want to marry",
+      "propose marriage",
+      "find a spouse",
+      "romance someone",
+      "confess my love",
+      "court her",
+      "court him"
+    ]
+  },
+  "links": {
+    "interactions": [
+      "core:interaction/court_romance",
+      "core:interaction/gift_large"
+    ],
+    "actions": [
+      "core:action/propose"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "unmarried",
+      "above": 0,
+      "weight": 25
+    }
+  ]
+}
