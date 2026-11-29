@@ -513,6 +513,54 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
+    public void ExploreSite(int site, bool press = true)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press });
+        }
+    }
+
+    /// <summary>The hero combs the region they stand in for hidden places.</summary>
+    public void SearchRegion()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SearchRegionCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero hires a local guide.</summary>
+    public void HireGuide()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HireGuideCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero buys a chart from the town's map-seller.</summary>
+    public void BuyChart(ContentId chart)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyChartCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Chart = chart });
+        }
+    }
+
+    /// <summary>The hero sets (or with <see cref="MapMark.None"/> clears) a mark on a region of their map.</summary>
+    public void MarkMap(int region, MapMark mark, string? note = null)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new MarkMapCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Region = region, Mark = mark, Note = note });
+        }
+    }
+
+    /// <summary>The hero's map of the world, or null outside the hero's road.</summary>
+    public Explorer? Explorer => HeroMode ? World.ExplorerOf(HeroId) : null;
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void SwearKinship(int characterId)
     {
@@ -634,6 +682,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
+            CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
+                or CampaignEventKind.SiteCleared or CampaignEventKind.Landfall or CampaignEventKind.FeatEarned or CampaignEventKind.ChartStudied
+                or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
             _ => false,
         };
     }
@@ -909,6 +960,26 @@ public sealed partial class CampaignRun
         _ => Loc.T("입조했다"),
     };
 
+    private string SiteName(int site) => site >= 0 && site < World.Sites.Count ? ExploreText.SiteName(World, World.Sites[site]) : "?";
+
+    private static string DelveLine(DelveOutcome outcome) => outcome switch
+    {
+        DelveOutcome.Entered => Loc.T("어둠 속으로 들어섰다"),
+        DelveOutcome.Treasure => Loc.T("은을 찾았다"),
+        DelveOutcome.Item => Loc.T("물건을 찾았다"),
+        DelveOutcome.TrapAvoided => Loc.T("덫을 비켜 갔다"),
+        DelveOutcome.Trap => Loc.T("덫에 걸렸다"),
+        DelveOutcome.GuardianBeaten => Loc.T("지키던 것을 물리쳤다"),
+        DelveOutcome.Guardian => Loc.T("지키던 것에게 당했다"),
+        DelveOutcome.Lore => Loc.T("옛 글귀를 읽었다"),
+        DelveOutcome.Empty => Loc.T("빈 방이었다"),
+        DelveOutcome.Heart => Loc.T("가장 깊은 곳에 닿았다"),
+        DelveOutcome.HeartGuarded => Loc.T("가장 깊은 곳의 주인에게 밀려났다"),
+        DelveOutcome.CarriedOut => Loc.T("정신을 잃고 실려 나왔다"),
+        DelveOutcome.Left => Loc.T("짐을 챙겨 나왔다"),
+        _ => Loc.T("둘러보았다"),
+    };
+
     private string Describe(CampaignEvent e)
     {
         string when = Clock(e.Tick);
@@ -1034,6 +1105,16 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
             CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
+            CampaignEventKind.SiteFound => e.Amount > 0 ? Loc.F("{0} {1}에서 {2}을(를) 찾았다 (이름 +{3})", when, where, SiteName(e.Value), e.Amount) : Loc.F("{0} {1}에서 {2}을(를) 찾았다", when, where, SiteName(e.Value)),
+            CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
+            CampaignEventKind.SiteVisited => Loc.F("{0} {1}에 들렀다", when, SiteName(e.Value)),
+            CampaignEventKind.DelveStep => Loc.F("{0} {1}: {2}", when, SiteName(e.Value), DelveLine((DelveOutcome)e.Amount)),
+            CampaignEventKind.SiteCleared => Loc.F("{0} {1}의 가장 깊은 곳에 닿았다! 은 {2}", when, SiteName(e.Value), e.Amount),
+            CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
+            CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),
+            CampaignEventKind.ChartStudied => Loc.F("{0} 지도를 펼쳐 보고 새 소문을 적었다", when),
+            CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
+            CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
         };
     }

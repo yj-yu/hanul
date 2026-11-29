@@ -1,0 +1,475 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The traveller's book: the journal of the road (newest first), the feats of exploration with their progress, the
+/// codex of the world's great landmarks (unknown ones kept as riddles), the map-seller's charts, and the marks the
+/// hero puts on their own map. It also holds the arrival card that rises the first time the hero sets foot in a
+/// region: the landscape in the season, a dish of its table, a custom of its people and how they greet a stranger.
+/// Everything is clickable; 1–5 turn the pages, W/S scroll, Esc closes.
+/// </summary>
+public partial class ExplorePanel : Control
+{
+    private const int PanelWidth = 560;
+    private const int PanelHeight = 300;
+
+    private static readonly MapMark[] Marks = { MapMark.Star, MapMark.Treasure, MapMark.Danger, MapMark.Question, MapMark.Home, MapMark.Flag };
+
+    private readonly List<Button> _tabs = new();
+    private CampaignRun? _run;
+    private Panel? _book;
+    private Label? _title;
+    private Label? _summary;
+    private ScrollContainer? _scroll;
+    private VBoxContainer? _rows;
+    private Label? _notice;
+    private Panel? _arrival;
+    private Label? _arrivalTitle;
+    private Label? _arrivalBody;
+    private double _arrivalLeft;
+    private double _noticeLeft;
+    private int _page;
+    private int _builtTick = -1;
+
+    public override void _Ready()
+    {
+        Size = new Vector2(640, 360);
+        MouseFilter = MouseFilterEnum.Ignore;
+        _book = Widgets.Panel("panel_title", new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 8), new Vector2(PanelWidth, PanelHeight));
+        _book.MouseFilter = MouseFilterEnum.Stop;
+        AddChild(_book);
+        _title = Widgets.Text(Loc.T("여행 일지"), TextStyle.Heading, new Vector2(12, 7), new Vector2(200, 16), UiPalette.GoldHi);
+        _book.AddChild(_title);
+        _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
+        _book.AddChild(_summary);
+        string[] names = { Loc.T("일지"), Loc.T("업적"), Loc.T("명소"), Loc.T("지도 사기"), Loc.T("표시") };
+        for (int i = 0; i < names.Length; i++)
+        {
+            int page = i;
+            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 80, 6), new Vector2(72, 18), small: true);
+            tab.Pressed += () => Turn(page);
+            _book.AddChild(tab);
+            _tabs.Add(tab);
+        }
+
+        _scroll = new ScrollContainer { Position = new Vector2(10, 54), Size = new Vector2(PanelWidth - 20, PanelHeight - 90), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _book.AddChild(_scroll);
+        _rows = new VBoxContainer { CustomMinimumSize = new Vector2(PanelWidth - 32, 0) };
+        _rows.AddThemeConstantOverride("separation", 2);
+        _scroll.AddChild(_rows);
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 30), new Vector2(PanelWidth - 120, 12), UiPalette.Gold);
+        _book.AddChild(_notice);
+        Button close = Widgets.Button(Loc.T("닫기 (Esc)"), new Vector2(PanelWidth - 94, PanelHeight - 32), new Vector2(82, 22), small: true);
+        close.Pressed += Close;
+        _book.AddChild(close);
+        _book.Visible = false;
+
+        _arrival = Widgets.Panel("panel_title", new Vector2(170, 52), new Vector2(300, 92), 0.96f);
+        _arrival.MouseFilter = MouseFilterEnum.Stop;
+        _arrivalTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 7), new Vector2(276, 16), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _arrival.AddChild(_arrivalTitle);
+        _arrivalBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 27), new Vector2(276, 60), UiPalette.Cream);
+        _arrivalBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _arrival.AddChild(_arrivalBody);
+        _arrival.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true })
+            {
+                _arrival.Visible = false;
+            }
+        };
+        _arrival.Visible = false;
+        AddChild(_arrival);
+        Visible = true;
+    }
+
+    /// <summary>True while the book is open (the arrival card alone does not take keys).</summary>
+    public bool BookOpen => _book is { Visible: true };
+
+    public void Open(CampaignRun run)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        _book!.Visible = true;
+        UiFx.PopIn(_book);
+        Rebuild();
+    }
+
+    public void Close()
+    {
+        _book!.Visible = false;
+    }
+
+    /// <summary>Keys while the book is open; returns true when the key was the book's.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!BookOpen)
+        {
+            return false;
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Escape or Key.U:
+                Close();
+                return true;
+            case >= Key.Key1 and <= Key.Key5:
+                Turn((int)(key.Keycode - Key.Key1));
+                return true;
+            case Key.W or Key.Up:
+                _scroll!.ScrollVertical -= 24;
+                return true;
+            case Key.S or Key.Down:
+                _scroll!.ScrollVertical += 24;
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>Raises the arrival card for a journal line of a first step into a region (or onto a new land).</summary>
+    public void ShowArrival(CampaignRun run, JournalEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        if (entry.Region < 0 || run.World.IsSea(entry.Region))
+        {
+            return;
+        }
+
+        CampaignWorld world = run.World;
+        (string landscape, string dish, string custom, string greeting) = ExploreText.Arrival(world, entry.Region, entry.Day * 31 + entry.Region * 7);
+        string title = entry.Kind == JournalKind.Landfall
+            ? Loc.F("새 땅, {0} · {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
+            : run.RegionName(entry.Region);
+        var lines = new List<string>();
+        if (landscape.Length > 0)
+        {
+            lines.Add(landscape);
+        }
+
+        if (dish.Length > 0)
+        {
+            lines.Add(Loc.F("이 고을의 상: {0}", dish));
+        }
+
+        if (custom.Length > 0)
+        {
+            lines.Add(Loc.F("풍습: {0}", custom));
+        }
+
+        if (greeting.Length > 0)
+        {
+            lines.Add(Loc.F("인사: \"{0}\"", greeting));
+        }
+
+        _arrivalTitle!.Text = title;
+        _arrivalBody!.Text = string.Join("\n", lines);
+        _arrival!.Size = new Vector2(300, Math.Min(150, 34 + lines.Count * 24));
+        _arrival.Visible = true;
+        UiFx.PopIn(_arrival);
+        _arrivalLeft = 9;
+        GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES03" : "bookFlip2", -10f, 200);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_arrivalLeft > 0 && (_arrivalLeft -= delta) <= 0)
+        {
+            _arrival!.Visible = false;
+        }
+
+        if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0)
+        {
+            _notice!.Text = string.Empty;
+        }
+
+        if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        {
+            Rebuild();
+        }
+    }
+
+    private void Turn(int page)
+    {
+        _page = Math.Clamp(page, 0, 4);
+        _scroll!.ScrollVertical = 0;
+        Rebuild();
+    }
+
+    private void Notice(string text)
+    {
+        _notice!.Text = text;
+        _noticeLeft = 4;
+    }
+
+    private void Rebuild()
+    {
+        if (_run is null || _rows is null)
+        {
+            return;
+        }
+
+        _builtTick = _run.World.Tick;
+        foreach (Node child in _rows.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            _tabs[i].Modulate = i == _page ? UiPalette.GoldHi : Colors.White;
+        }
+
+        CampaignWorld world = _run.World;
+        Explorer? explorer = _run.Explorer;
+        if (explorer is null || _run.Hero is not { } hero)
+        {
+            _rows.AddChild(Row(Loc.T("영웅의 길에서만 여행 일지를 쓴다."), UiPalette.Muted));
+            return;
+        }
+
+        int visited = 0;
+        int known = 0;
+        for (int r = 0; r < explorer.Regions.Length; r++)
+        {
+            if (explorer.Regions[r] == RegionKnowledge.Visited)
+            {
+                visited++;
+            }
+
+            if (explorer.Regions[r] >= RegionKnowledge.Known)
+            {
+                known++;
+            }
+        }
+
+        int found = 0;
+        foreach (SiteKnowledge site in explorer.Sites)
+        {
+            if (site >= SiteKnowledge.Found)
+            {
+                found++;
+            }
+        }
+
+        _summary!.Text = Loc.F("다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9}",
+            visited, known, world.RegionCount, explorer.Continents.Count, found, world.Sites.Count, explorer.Delves, explorer.Voyages, explorer.Feats.Count, world.FeatList.Count);
+        switch (_page)
+        {
+            case 0:
+                BuildJournal(world, explorer);
+                break;
+            case 1:
+                BuildFeats(world, explorer);
+                break;
+            case 2:
+                BuildCodex(world, explorer);
+                break;
+            case 3:
+                BuildCharts(world, hero);
+                break;
+            default:
+                BuildMarks(world, hero, explorer);
+                break;
+        }
+    }
+
+    private void BuildJournal(CampaignWorld world, Explorer explorer)
+    {
+        if (explorer.Journal.Count == 0)
+        {
+            _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
+            return;
+        }
+
+        int shown = 0;
+        for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
+        {
+            JournalEntry entry = explorer.Journal[i];
+            Color color = entry.Kind switch
+            {
+                JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
+                JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
+                JournalKind.Fled => UiPalette.Vermilion,
+                JournalKind.Rumour => UiPalette.Sky,
+                _ => UiPalette.Cream,
+            };
+            _rows!.AddChild(Row($"{_run!.Clock(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
+        }
+    }
+
+    private void BuildFeats(CampaignWorld world, Explorer explorer)
+    {
+        for (int f = 0; f < world.FeatList.Count; f++)
+        {
+            FeatDef feat = world.FeatList[f];
+            bool earned = explorer.Feats.Contains(f);
+            int progress = Math.Min(feat.Count, world.FeatProgress(explorer, feat));
+            string mark = earned ? "✓" : $"{progress}/{feat.Count}";
+            _rows!.AddChild(Row($"{mark}  {feat.Names.Local()} — {feat.Text.Local()}  (+{feat.Fame})", earned ? UiPalette.GoldHi : progress > 0 ? UiPalette.Cream : UiPalette.Muted));
+        }
+    }
+
+    private void BuildCodex(CampaignWorld world, Explorer explorer)
+    {
+        foreach (Site site in world.Sites)
+        {
+            if (world.LandmarkOf(site) is not { } landmark)
+            {
+                continue;
+            }
+
+            SiteKnowledge known = explorer.Sites[site.Id];
+            string continent = world.RegionData(site.Region).Continent is { } c ? ContinentNameOf(world, c) : string.Empty;
+            if (known < SiteKnowledge.Rumoured)
+            {
+                _rows!.AddChild(Row(Loc.F("??? · {0} 어딘가 · {1}", continent, ExploreText.Category(world.KindOf(site).Category)), UiPalette.Muted));
+                continue;
+            }
+
+            string where = _run!.RegionName(site.Region);
+            string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()} · {where}{(landmark.Shard ? Loc.T(" · 별 조각") : string.Empty)}";
+            _rows!.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
+            string text = known == SiteKnowledge.Rumoured ? Loc.T("소문만 들었다.") : landmark.Text.Local();
+            if (known == SiteKnowledge.Visited && landmark.Lore is { } lore)
+            {
+                text += " " + lore.Local();
+            }
+
+            _rows.AddChild(Row("    " + text, UiPalette.CreamLo, wrap: true));
+        }
+    }
+
+    private void BuildCharts(CampaignWorld world, Character hero)
+    {
+        bool any = false;
+        foreach (ItemDef chart in world.ChartsForSale(hero))
+        {
+            any = true;
+            string? why = world.ChartObstacle(hero, chart.Id);
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 6);
+            Label label = Widgets.Text($"{chart.Names.Local()} · {Loc.F("은 {0}", chart.Value)}", TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 140, 12), why == "owned" ? UiPalette.Muted : UiPalette.Cream);
+            label.TooltipText = chart.Description?.Local() ?? string.Empty;
+            label.MouseFilter = MouseFilterEnum.Pass;
+            line.AddChild(label);
+            Button buy = Widgets.Button(why == "owned" ? Loc.T("가졌다") : Loc.T("산다"), Vector2.Zero, new Vector2(70, 16), primary: why is null, small: true);
+            buy.Disabled = why is not null;
+            ContentId id = chart.Id;
+            string name = chart.Names.Local();
+            buy.Pressed += () =>
+            {
+                _run!.BuyChart(id);
+                Notice(Loc.F("{0}을(를) 샀다 · 펼쳐 보면 소문이 지도에 오른다", name));
+                GameAudio.Play("handleCoins", -8f, 100);
+            };
+            line.AddChild(buy);
+            _rows!.AddChild(line);
+            if (chart.Description is { } description)
+            {
+                _rows.AddChild(Row("    " + description.Local(), UiPalette.CreamLo, wrap: true));
+            }
+        }
+
+        if (!any)
+        {
+            int where = world.LocationOf(hero);
+            _rows!.AddChild(Row(where >= 0 && world.RealmOf(where).Development < 2 ? Loc.T("이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.") : Loc.T("여기서 파는 지도가 없다."), UiPalette.Muted, wrap: true));
+        }
+    }
+
+    private void BuildMarks(CampaignWorld world, Character hero, Explorer explorer)
+    {
+        int here = world.LocationOf(hero);
+        if (here >= 0)
+        {
+            _rows!.AddChild(Row(Loc.F("{0}에 표시를 남긴다:", _run!.RegionName(here)), UiPalette.GoldHi));
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 4);
+            foreach (MapMark mark in Marks)
+            {
+                MapMark m = mark;
+                Button button = Widgets.Button($"{MarkGlyph(m)} {MarkName(m)}", Vector2.Zero, new Vector2(74, 18), small: true);
+                button.Pressed += () =>
+                {
+                    _run!.MarkMap(here, m, MarkName(m));
+                    Notice(Loc.F("{0}에 '{1}' 표시를 남겼다", _run.RegionName(here), MarkName(m)));
+                };
+                line.AddChild(button);
+            }
+
+            Button clear = Widgets.Button(Loc.T("지우기"), Vector2.Zero, new Vector2(50, 18), small: true);
+            clear.Pressed += () => _run!.MarkMap(here, MapMark.None);
+            line.AddChild(clear);
+            _rows.AddChild(line);
+        }
+
+        if (explorer.Notes.Count == 0)
+        {
+            _rows!.AddChild(Row(Loc.T("아직 지도에 남긴 표시가 없다."), UiPalette.Muted));
+            return;
+        }
+
+        foreach (MapNote note in explorer.Notes)
+        {
+            _rows!.AddChild(Row($"{MarkGlyph(note.Mark)}  {_run!.RegionName(note.Region)} · {note.Note}", UiPalette.Cream));
+        }
+    }
+
+    /// <summary>The glyph a mark is drawn with on the map.</summary>
+    public static string MarkGlyph(MapMark mark) => mark switch
+    {
+        MapMark.Star => "★",
+        MapMark.Danger => "⚠",
+        MapMark.Treasure => "◆",
+        MapMark.Question => "?",
+        MapMark.Home => "⌂",
+        MapMark.Flag => "⚑",
+        _ => string.Empty,
+    };
+
+    public static string MarkName(MapMark mark) => mark switch
+    {
+        MapMark.Star => Loc.T("눈여겨볼 곳"),
+        MapMark.Danger => Loc.T("위험"),
+        MapMark.Treasure => Loc.T("보물"),
+        MapMark.Question => Loc.T("알아볼 것"),
+        MapMark.Home => Loc.T("머물 곳"),
+        MapMark.Flag => Loc.T("목표"),
+        _ => string.Empty,
+    };
+
+    private static string ContinentNameOf(CampaignWorld world, ContentId id)
+    {
+        for (int i = 0; i < world.ContinentDefs.Count; i++)
+        {
+            if (world.ContinentDefs[i].Id == id)
+            {
+                return world.ContinentDefs[i].Names.Local();
+            }
+        }
+
+        return "?";
+    }
+
+    private static Label Row(string text, Color color, bool wrap = false)
+    {
+        Label label = Widgets.Text(text, TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 36, 12), color);
+        label.CustomMinimumSize = new Vector2(PanelWidth - 36, 12);
+        if (wrap)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        else
+        {
+            label.ClipText = true;
+        }
+
+        return label;
+    }
+}
