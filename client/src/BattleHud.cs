@@ -173,7 +173,7 @@ public partial class BattleTopHud : Control
     private const int SlotSize = 20;
 
     /// <summary>Room for a skill name beside its slot: two Hangul syllables, or the start of one English word (the plate must stay clear of the balance bar).</summary>
-    private static int NameWidth => Loc.IsEnglish ? 27 : 17;
+    private static int NameWidth => Loc.IsEnglish ? 30 : 26;
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
