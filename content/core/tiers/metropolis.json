@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/metropolis",
+  "names": {
+    "ko": "도읍",
+    "en": "Metropolis"
+  },
+  "rank": 7,
+  "population": 90000,
+  "districts": 10
+}

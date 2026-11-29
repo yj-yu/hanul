@@ -1,0 +1,33 @@
+{
+  "id": "core:workshop/iron_mine",
+  "names": {
+    "ko": "철광",
+    "en": "Iron mine"
+  },
+  "description": {
+    "ko": "쇳돌을 캐는 갱도.",
+    "en": "Shafts dug for iron ore."
+  },
+  "district": "core:district/mines",
+  "class": "core:class/labourer",
+  "workers": 80,
+  "cost": 90,
+  "days": 20,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/tools",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/ore",
+      "amount": 14
+    }
+  ],
+  "seed": true,
+  "goods": [
+    "core:good/iron"
+  ]
+}

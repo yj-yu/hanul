@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/cotton_raw",
+  "names": {
+    "ko": "목화",
+    "en": "Raw cotton"
+  },
+  "description": {
+    "ko": "목화밭에서 딴 솜.",
+    "en": "Bolls picked in the cotton fields."
+  },
+  "kind": "raw",
+  "tier": 1,
+  "price": 4,
+  "spoil": 1
+}

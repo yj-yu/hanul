@@ -1,0 +1,32 @@
+{
+  "id": "core:workshop/paddy",
+  "names": {
+    "ko": "논",
+    "en": "Paddies"
+  },
+  "description": {
+    "ko": "물을 댄 논. 쌀이 난다.",
+    "en": "Flooded paddies; they yield rice."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 100,
+  "cost": 40,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/rice",
+      "amount": 40
+    }
+  ],
+  "seed": true,
+  "terrain": [
+    "plain",
+    "river",
+    "coast",
+    "hills",
+    "forest",
+    "jungle"
+  ]
+}

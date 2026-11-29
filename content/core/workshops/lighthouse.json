@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/lighthouse",
+  "names": {
+    "ko": "봉수대",
+    "en": "Beacon tower"
+  },
+  "description": {
+    "ko": "밤바다를 비추는 봉화.",
+    "en": "A fire to guide ships by night."
+  },
+  "district": "core:district/harbour",
+  "class": "core:class/labourer",
+  "workers": 10,
+  "cost": 120,
+  "days": 25,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 1
+    }
+  ],
+  "tier": 3,
+  "maxLevel": 1,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 60
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ]
+}

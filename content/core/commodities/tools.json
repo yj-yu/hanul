@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/tools",
+  "names": {
+    "ko": "연장",
+    "en": "Tools"
+  },
+  "description": {
+    "ko": "대장간에서 두드린 낫과 괭이.",
+    "en": "Sickles and hoes hammered at the smithy."
+  },
+  "kind": "tool",
+  "tier": 2,
+  "price": 30,
+  "spoil": 1
+}

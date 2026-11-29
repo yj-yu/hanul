@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/village_school",
+  "names": {
+    "ko": "서당",
+    "en": "Village school"
+  },
+  "description": {
+    "ko": "아이들이 글을 배운다.",
+    "en": "Children learn their letters."
+  },
+  "district": "core:district/academy",
+  "class": "core:class/scholar",
+  "workers": 20,
+  "cost": 60,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/paper",
+      "amount": 2
+    }
+  ],
+  "seed": true,
+  "effects": [
+    {
+      "stat": "promotion",
+      "value": 20
+    },
+    {
+      "stat": "approval",
+      "value": 4,
+      "class": "core:class/scholar"
+    }
+  ]
+}

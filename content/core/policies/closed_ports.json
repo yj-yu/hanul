@@ -1,0 +1,30 @@
+{
+  "id": "core:policy/closed_ports",
+  "names": {
+    "ko": "해금",
+    "en": "Closed seas"
+  },
+  "description": {
+    "ko": "바다를 막아 바깥 배를 들이지 않는다.",
+    "en": "The sea shut to foreign ships."
+  },
+  "group": "port",
+  "tier": 1,
+  "port": true,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": -50
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": -6
+    }
+  ]
+}

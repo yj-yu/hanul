@@ -1,0 +1,16 @@
+{
+  "id": "core:commodity/spice",
+  "names": {
+    "ko": "향신료",
+    "en": "Spices"
+  },
+  "description": {
+    "ko": "먼 남쪽에서 온 향신료.",
+    "en": "Spices from the far south."
+  },
+  "kind": "luxury",
+  "tier": 3,
+  "price": 60,
+  "spoil": 1,
+  "good": "core:good/spice"
+}

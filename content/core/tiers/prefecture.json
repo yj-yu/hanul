@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/prefecture",
+  "names": {
+    "ko": "군",
+    "en": "Prefecture"
+  },
+  "rank": 4,
+  "population": 18000,
+  "districts": 7
+}

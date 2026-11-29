@@ -1,0 +1,36 @@
+{
+  "id": "core:tax/toll",
+  "names": {
+    "ko": "상세",
+    "en": "Market toll"
+  },
+  "description": {
+    "ko": "드나드는 물건 값의 몫을 걷는다(천분율).",
+    "en": "A share of the worth of goods coming and going (per mille)."
+  },
+  "base": "trade",
+  "levels": [
+    {
+      "rate": 0,
+      "approval": 5
+    },
+    {
+      "rate": 20,
+      "approval": 2
+    },
+    {
+      "rate": 50,
+      "approval": 0
+    },
+    {
+      "rate": 80,
+      "approval": -5
+    },
+    {
+      "rate": 120,
+      "approval": -12
+    }
+  ],
+  "default": 2,
+  "approvalClass": "core:class/merchant"
+}

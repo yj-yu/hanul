@@ -1,0 +1,31 @@
+{
+  "id": "core:workshop/silk_loom",
+  "names": {
+    "ko": "비단방",
+    "en": "Silk looms"
+  },
+  "description": {
+    "ko": "고치를 풀어 비단을 짠다.",
+    "en": "Cocoons reeled and woven into silk."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 40,
+  "cost": 120,
+  "days": 25,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/cocoons",
+      "amount": 4
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/silk",
+      "amount": 2
+    }
+  ],
+  "tier": 2,
+  "seed": true
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/porcelain",
+  "names": {
+    "ko": "자기",
+    "en": "Porcelain"
+  },
+  "description": {
+    "ko": "가마에서 구운 맑은 자기.",
+    "en": "Clear porcelain fired in the high kilns."
+  },
+  "kind": "luxury",
+  "tier": 4,
+  "price": 90
+}

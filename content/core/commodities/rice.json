@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/rice",
+  "names": {
+    "ko": "쌀",
+    "en": "Rice"
+  },
+  "description": {
+    "ko": "논에서 거둔 쌀. 모든 백성의 끼니.",
+    "en": "Rice from the paddies; everyone's meal."
+  },
+  "kind": "staple",
+  "tier": 1,
+  "price": 5,
+  "spoil": 2
+}

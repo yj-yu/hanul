@@ -1,0 +1,19 @@
+{
+  "id": "core:policy/festivals",
+  "names": {
+    "ko": "고을 잔치",
+    "en": "Town festivals"
+  },
+  "description": {
+    "ko": "철마다 고을 잔치를 연다.",
+    "en": "A feast for the town every season."
+  },
+  "group": "spending",
+  "tier": 1,
+  "upkeep": 600,
+  "approval": [
+    {
+      "value": 6
+    }
+  ]
+}

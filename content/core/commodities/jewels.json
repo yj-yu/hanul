@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/jewels",
+  "names": {
+    "ko": "패물",
+    "en": "Jewellery"
+  },
+  "description": {
+    "ko": "세공방에서 다듬은 패물.",
+    "en": "Jewellery worked at the goldsmith's."
+  },
+  "kind": "luxury",
+  "tier": 5,
+  "price": 150
+}

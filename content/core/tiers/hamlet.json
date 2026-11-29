@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/hamlet",
+  "names": {
+    "ko": "마을",
+    "en": "Hamlet"
+  },
+  "rank": 0,
+  "population": 0,
+  "districts": 3
+}

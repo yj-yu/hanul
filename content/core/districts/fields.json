@@ -1,0 +1,26 @@
+{
+  "id": "core:district/fields",
+  "names": {
+    "ko": "들녘",
+    "en": "Fields"
+  },
+  "description": {
+    "ko": "논밭과 목장이 펼쳐진 고을 바깥.",
+    "en": "Paddies and pastures around the town."
+  },
+  "slots": 4,
+  "housing": [
+    {
+      "class": "core:class/farmer",
+      "people": 1400
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 200
+    }
+  ],
+  "tier": 0,
+  "cost": 80,
+  "days": 20,
+  "start": true
+}

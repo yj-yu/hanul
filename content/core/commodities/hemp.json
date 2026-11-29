@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/hemp",
+  "names": {
+    "ko": "삼베",
+    "en": "Hemp cloth"
+  },
+  "description": {
+    "ko": "거친 삼베. 서민의 옷감.",
+    "en": "Rough hemp; the common people's cloth."
+  },
+  "kind": "cloth",
+  "tier": 1,
+  "price": 10,
+  "spoil": 1
+}

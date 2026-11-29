@@ -693,6 +693,24 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
     OathReleased,
+
+    /// <summary>The town of the region grew to tier rank Value.</summary>
+    CityTierRose,
+
+    /// <summary>The town of the region shrank to tier rank Value.</summary>
+    CityTierFell,
+
+    /// <summary>The town of the region went hungry: its people had Value per mille of the grain they need.</summary>
+    CityFamine,
+
+    /// <summary>The guild Value (an index into the guild list) formed in the town of the region.</summary>
+    CityGuildFormed,
+
+    /// <summary>The guild Value of the region's town broke up.</summary>
+    CityGuildDissolved,
+
+    /// <summary>A work in the region's town was finished: Value is the workshop or district index, Amount 0 a district, 1 a new workshop, 2 a level.</summary>
+    CityWorkDone,
 }
 
 /// <summary>Why a band's contract ended.</summary>

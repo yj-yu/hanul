@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/great_city",
+  "names": {
+    "ko": "부",
+    "en": "Great city"
+  },
+  "rank": 6,
+  "population": 55000,
+  "districts": 9
+}

@@ -1,0 +1,37 @@
+{
+  "id": "core:tax/land",
+  "names": {
+    "ko": "전세",
+    "en": "Land tax"
+  },
+  "description": {
+    "ko": "농민이 거둔 것의 몫을 걷는다(천분율).",
+    "en": "A share of what the farmers reap (per mille)."
+  },
+  "base": "output",
+  "levels": [
+    {
+      "rate": 0,
+      "approval": 6
+    },
+    {
+      "rate": 25,
+      "approval": 2
+    },
+    {
+      "rate": 50,
+      "approval": 0
+    },
+    {
+      "rate": 80,
+      "approval": -6
+    },
+    {
+      "rate": 120,
+      "approval": -14
+    }
+  ],
+  "default": 2,
+  "class": "core:class/farmer",
+  "approvalClass": "core:class/farmer"
+}

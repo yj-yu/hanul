@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/silk",
+  "names": {
+    "ko": "비단",
+    "en": "Silk"
+  },
+  "description": {
+    "ko": "비단방에서 짠 비단.",
+    "en": "Silk woven at the silk looms."
+  },
+  "kind": "luxury",
+  "tier": 4,
+  "price": 80
+}

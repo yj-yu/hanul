@@ -1,0 +1,10 @@
+{
+  "id": "core:tier/province",
+  "names": {
+    "ko": "주",
+    "en": "Provincial city"
+  },
+  "rank": 5,
+  "population": 32000,
+  "districts": 8
+}

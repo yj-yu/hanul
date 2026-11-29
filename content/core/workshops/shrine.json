@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/shrine",
+  "names": {
+    "ko": "사당",
+    "en": "Shrine"
+  },
+  "description": {
+    "ko": "조상과 신령을 모신다.",
+    "en": "Ancestors and spirits honoured."
+  },
+  "district": "core:district/temple",
+  "class": "core:class/clergy",
+  "workers": 30,
+  "cost": 60,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/incense",
+      "amount": 2
+    }
+  ],
+  "seed": true,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 3
+    }
+  ]
+}

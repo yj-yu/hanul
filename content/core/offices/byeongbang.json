@@ -1,0 +1,24 @@
+{
+  "id": "core:office/byeongbang",
+  "names": {
+    "ko": "병방",
+    "en": "Watch clerk"
+  },
+  "description": {
+    "ko": "포졸과 성문을 맡는다.",
+    "en": "The watch and the gates."
+  },
+  "ability": "command",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 6
+    },
+    {
+      "stat": "approval",
+      "value": 2
+    }
+  ],
+  "tier": 1
+}

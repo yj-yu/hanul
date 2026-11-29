@@ -1,0 +1,25 @@
+{
+  "id": "core:workshop/garden",
+  "names": {
+    "ko": "정원",
+    "en": "Garden"
+  },
+  "description": {
+    "ko": "연못과 정자가 있는 정원.",
+    "en": "A garden with a pond and a pavilion."
+  },
+  "district": "core:district/noble",
+  "class": "core:class/labourer",
+  "workers": 20,
+  "cost": 100,
+  "days": 20,
+  "upkeep": 10,
+  "tier": 4,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 6,
+      "class": "core:class/gentry"
+    }
+  ]
+}

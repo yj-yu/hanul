@@ -1,0 +1,16 @@
+{
+  "id": "core:commodity/furs",
+  "names": {
+    "ko": "모피",
+    "en": "Furs"
+  },
+  "description": {
+    "ko": "사냥막에서 벗긴 털가죽.",
+    "en": "Pelts from the hunting lodges."
+  },
+  "kind": "luxury",
+  "tier": 3,
+  "price": 50,
+  "spoil": 1,
+  "good": "core:good/furs"
+}

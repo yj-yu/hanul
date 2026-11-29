@@ -1,0 +1,31 @@
+{
+  "id": "core:district/temple",
+  "names": {
+    "ko": "절골",
+    "en": "Temple quarter"
+  },
+  "description": {
+    "ko": "절과 사당이 모인 조용한 골짜기.",
+    "en": "A quiet valley of temples and shrines."
+  },
+  "slots": 2,
+  "housing": [
+    {
+      "class": "core:class/clergy",
+      "people": 400
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 100
+    }
+  ],
+  "tier": 1,
+  "cost": 120,
+  "days": 25,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 2
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "core:workshop/pasture",
+  "names": {
+    "ko": "목장",
+    "en": "Pasture"
+  },
+  "description": {
+    "ko": "소와 양을 치는 들.",
+    "en": "Grazing for cattle and sheep."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 60,
+  "cost": 45,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/meat",
+      "amount": 12
+    }
+  ],
+  "seed": true,
+  "terrain": [
+    "plain",
+    "steppe",
+    "hills",
+    "river",
+    "coast",
+    "forest"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:office/gongbang",
+  "names": {
+    "ko": "공방",
+    "en": "Works clerk"
+  },
+  "description": {
+    "ko": "공사와 공방을 맡는다.",
+    "en": "Works and workshops."
+  },
+  "ability": "wisdom",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "build",
+      "value": 30
+    },
+    {
+      "stat": "output",
+      "value": 8
+    }
+  ],
+  "tier": 1
+}

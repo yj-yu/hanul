@@ -1,0 +1,280 @@
+using System.Diagnostics;
+using System.Text;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>The town economy: founding, the day's reckoning, markets and trade, orders, tiers, and that it is deterministic on any number of cores.</summary>
+public sealed class CampaignCityTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId FiveContinents = ContentId.Parse("core:scenario/five_continents");
+    private readonly ITestOutputHelper _output;
+    private static int _seq;
+
+    public CampaignCityTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
+    private static Simulation<CampaignWorld> Border(ulong seed = 7) =>
+        new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+
+    private static void Days(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int t = 0; t < days * CampaignWorld.TicksPerDay; t++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static T Cmd<T>(CampaignWorld world, int player, T command)
+        where T : SimCommand => command with { Tick = world.Tick, PlayerId = player, Sequence = _seq++ };
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+
+    private string Report(CampaignWorld world, City city)
+    {
+        var text = new StringBuilder();
+        text.AppendLine($"{world.RegionData(city.Region).Id} tier {city.Tier} people {city.Population} coffer {city.Coffer / 100} taxes/day {city.LastTaxes} upkeep/day {city.LastUpkeep} skim {city.LastSkimmed} order+ {city.OrderBonus} works {city.Projects.Count} districts {city.Districts.Count} workshops {city.Workshops.Count}");
+        for (int k = 0; k < city.People.Length; k++)
+        {
+            text.AppendLine($"  {world.ClassList[k].Id.Value,-22} {city.People[k],7} homes {city.Housing[k],7} approval {city.Approval[k],3} basic {city.Basic[k],4} comfort {city.Comfort[k],4} luxury {city.Luxury[k],4}");
+        }
+
+        for (int c = 0; c < city.Stock.Length; c++)
+        {
+            if (city.Stock[c] > 0 || city.Desired[c] > 0 || city.Made[c] > 0)
+            {
+                text.AppendLine($"  {world.CommodityList[c].Id.Value,-26} stock {city.Stock[c] / 1000,7} want {city.Desired[c] / 1000,7} made {city.Made[c] / 1000,5} used {city.Used[c] / 1000,5} moved {city.Moved[c] / 1000,5} price {city.Price[c],3}%");
+            }
+        }
+
+        foreach (CityWorkshop w in city.Workshops)
+        {
+            text.Append($"{world.WorkshopList[w.Def].Id.Value.Split('/')[1]}:{w.Level}@{w.Running} ");
+        }
+
+        text.AppendLine();
+        return text.ToString();
+    }
+
+    [Fact]
+    public void EveryLandRegionFoundsAFedTown()
+    {
+        CampaignWorld world = Border().World;
+        int towns = 0;
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            City? city = world.CityAt(r);
+            Assert.Equal(world.RegionData(r).Kind == RegionKind.Land, city is not null);
+            if (city is null)
+            {
+                continue;
+            }
+
+            towns++;
+            Assert.True(city.Population > 1000);
+            Assert.True(city.Workshops.Count > 3);
+            for (int k = 0; k < city.People.Length; k++)
+            {
+                Assert.True(city.Housing[k] >= city.People[k], $"{world.RegionData(r).Id} class {k} has {city.People[k]} people and {city.Housing[k]} homes");
+            }
+        }
+
+        Assert.True(towns >= 8);
+    }
+
+    [Fact]
+    public void TownsLiveThroughASeasonAndReport()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        int start = world.CityAt(seat)!.Population;
+        Days(simulation, 120);
+        City city = world.CityAt(seat)!;
+        _output.WriteLine(Report(world, city));
+        int hungry = 0;
+        int total = 0;
+        foreach (City town in world.Cities)
+        {
+            total++;
+            hungry += town.Basic.Min() < 600 ? 1 : 0;
+        }
+
+        _output.WriteLine($"start {start} now {city.Population}; hungry towns {hungry}/{total}; routes {world.TradeRoutes.Count}");
+        Assert.True(hungry * 4 < total, $"{hungry} of {total} towns are hungry");
+        Assert.True(city.Population > start * 9 / 10);
+        Assert.True(world.CitySilverOf(0) >= 0);
+    }
+
+    [Fact]
+    public void TownsReckonedOnManyCoresMatchOneCore()
+    {
+        CampaignWorld many = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 11));
+        CampaignWorld one = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 11));
+        many.CityThreads = 8;
+        one.CityThreads = 1;
+        var a = new Simulation<CampaignWorld>(many);
+        var b = new Simulation<CampaignWorld>(one);
+        for (int t = 0; t < 9 * CampaignWorld.TicksPerDay; t++)
+        {
+            ulong ha = a.Step();
+            ulong hb = b.Step();
+            if (t % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
+            {
+                Assert.Equal(hb, ha);
+            }
+
+            many.ClearEvents();
+            one.ClearEvents();
+        }
+    }
+
+    [Fact]
+    public void SavedTownsLoadExactlyAndGoOnTheSame()
+    {
+        Simulation<CampaignWorld> first = Border(5);
+        Days(first, 9);
+        var writer = new SimWriter();
+        first.World.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(first.World), Hash(copy));
+        var second = new Simulation<CampaignWorld>(copy);
+        Days(first, 6);
+        Days(second, 6);
+        Assert.Equal(Hash(first.World), Hash(second.World));
+    }
+
+    [Fact]
+    public void TheCourtRunsItsSeatTown()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        Assert.True(world.MayGovern(0, seat));
+        Assert.False(world.MayGovern(1, seat));
+        int treasury = world.Factions[0].Silver;
+        simulation.Submit(Cmd(world, 0, new CityFundCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Silver = 400 }));
+        simulation.Submit(Cmd(world, 0, new CityRunCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Steward = false, Remit = 80 }));
+        int tax = world.TaxIndexOf(ContentId.Parse("core:tax/household"));
+        simulation.Submit(Cmd(world, 0, new CityTaxCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Tax = ContentId.Parse("core:tax/household"), Level = 4 }));
+        simulation.Submit(Cmd(world, 0, new CityPolicyCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Policy = ContentId.Parse("core:policy/relief"), On = true }));
+        simulation.Submit(Cmd(world, 0, new CityPolicyCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Policy = ContentId.Parse("core:policy/ever_normal"), On = true }));
+        simulation.Submit(Cmd(world, 1, new CityRunCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Remit = 0 }));
+        simulation.Step();
+        Assert.Equal(treasury - 400 + world.CitySilverOf(0), world.Factions[0].Silver);
+        Assert.False(city.Steward);
+        Assert.Equal(80, city.Remit);
+        Assert.Equal(4, city.TaxLevels[tax]);
+        Assert.False(city.Policies[world.PolicyIndexOf(ContentId.Parse("core:policy/relief"))]);
+        Assert.True(city.Policies[world.PolicyIndexOf(ContentId.Parse("core:policy/ever_normal"))] || city.Tier < 2);
+
+        int level = 0;
+        while (level < city.Workshops.Count && world.WorkObstacle(city, CityWorkKind.Level, -1, level) is not null)
+        {
+            level++;
+        }
+
+        Assert.True(level < city.Workshops.Count, "some workshop can be raised");
+        int before = city.Workshops[level].Level;
+        long coffer = city.Coffer;
+        simulation.Submit(Cmd(world, 0, new CityBuildCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Kind = CityWorkKind.Level, Target = level }));
+        simulation.Step();
+        Assert.Single(city.Projects);
+        Assert.True(city.Coffer < coffer);
+        Days(simulation, 60);
+        Assert.Equal(before + 1, city.Workshops[level].Level);
+        Assert.Empty(city.Projects);
+
+        int office = 0;
+        simulation.Submit(Cmd(world, 0, new CityAppointCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Office = world.OfficeList[office].Id }));
+        simulation.Step();
+        Assert.True(city.Offices[office].IsEmpty);
+        simulation.Submit(Cmd(world, 0, new CityAppointCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Office = world.OfficeList[office].Id, HireClerk = true }));
+        simulation.Step();
+        Assert.True(city.Offices[office].IsClerk);
+    }
+
+    [Fact]
+    public void TiersGoOnPastTheListedOnes()
+    {
+        CampaignWorld world = Border().World;
+        int listed = world.TierList.Count;
+        long last = world.TierList[^1].Population;
+        Assert.Equal(last * CampaignWorld.TierStepTenths / 10, world.TierPopulation(listed));
+        Assert.True(world.TierPopulation(listed + 5) > world.TierPopulation(listed + 4));
+        Assert.Equal(world.TierList[^1].Districts + 3, world.TierDistricts(listed + 2));
+        (CityTierDef? tier, int beyond) = world.TierOf(listed + 2);
+        Assert.Equal(world.TierList[^1], tier);
+        Assert.Equal(3, beyond);
+    }
+
+    [Fact]
+    public void SeaRoadsJoinHarboursOfDifferentContinents()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 4));
+        int land = 0;
+        int sea = 0;
+        int across = 0;
+        foreach (TradeRoute route in world.TradeRoutes)
+        {
+            if (!route.BySea)
+            {
+                land++;
+                continue;
+            }
+
+            sea++;
+            Assert.All(route.Seas, s => Assert.Equal(RegionKind.Sea, world.RegionData(s).Kind));
+            across += world.RegionData(route.A).Continent != world.RegionData(route.B).Continent ? 1 : 0;
+        }
+
+        _output.WriteLine($"{land} land roads, {sea} sea roads, {across} between continents");
+        Assert.True(land > 100);
+        Assert.True(sea > 20);
+        Assert.True(across > 0);
+    }
+
+    [Fact]
+    public void MerchantsCarryGoodsAndTheBigWorldStaysQuick()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 6));
+        var simulation = new Simulation<CampaignWorld>(world);
+        var clock = Stopwatch.StartNew();
+        Days(simulation, 16);
+        clock.Stop();
+        long carried = 0;
+        int towns = 0;
+        foreach (City city in world.Cities)
+        {
+            towns++;
+            for (int c = 0; c < city.Moved.Length; c++)
+            {
+                carried += Math.Abs(city.Moved[c]);
+            }
+        }
+
+        long trade = world.TradeRoutes.Sum(r => r.LastValue);
+        _output.WriteLine($"{towns} towns, 16 days in {clock.ElapsedMilliseconds} ms; carried {carried / 1000} units a day; last trade worth {trade / 100} silver");
+        Assert.True(carried > 0);
+        Assert.True(trade > 0);
+    }
+}

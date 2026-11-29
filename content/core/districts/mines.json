@@ -1,0 +1,25 @@
+{
+  "id": "core:district/mines",
+  "names": {
+    "ko": "광산골",
+    "en": "Mining camp"
+  },
+  "description": {
+    "ko": "산비탈의 광산과 채석장.",
+    "en": "Mines and quarries on the slopes."
+  },
+  "slots": 3,
+  "housing": [
+    {
+      "class": "core:class/labourer",
+      "people": 700
+    }
+  ],
+  "tier": 1,
+  "cost": 160,
+  "days": 25,
+  "terrain": [
+    "hills",
+    "mountain"
+  ]
+}

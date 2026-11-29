@@ -1,0 +1,28 @@
+{
+  "id": "core:policy/corvee",
+  "names": {
+    "ko": "부역",
+    "en": "Corvée"
+  },
+  "description": {
+    "ko": "백성을 공사에 부린다.",
+    "en": "Commoners drafted for the works."
+  },
+  "group": "labour",
+  "effects": [
+    {
+      "stat": "build",
+      "value": 40
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/labourer",
+      "value": -8
+    },
+    {
+      "class": "core:class/farmer",
+      "value": -6
+    }
+  ]
+}

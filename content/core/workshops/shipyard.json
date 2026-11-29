@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/shipyard",
+  "names": {
+    "ko": "조선소",
+    "en": "Shipyard"
+  },
+  "description": {
+    "ko": "배를 짓고 고친다.",
+    "en": "Ships built and mended."
+  },
+  "district": "core:district/harbour",
+  "class": "core:class/artisan",
+  "workers": 40,
+  "cost": 150,
+  "days": 30,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 8
+    }
+  ],
+  "tier": 2,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 50
+    }
+  ]
+}
