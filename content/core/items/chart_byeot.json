@@ -1,0 +1,20 @@
+{
+  "id": "core:item/chart_byeot",
+  "names": {
+    "ko": "볕땅 대상 지도",
+    "en": "Caravan Map of the Sunlands"
+  },
+  "description": {
+    "ko": "대상들이 물웅덩이마다 표시한 지도. 오아시스도 적혀 있다.",
+    "en": "A caravan map with every waterhole marked, oases too."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 70,
+  "chart": {
+    "continent": "core:continent/byeot",
+    "sites": [
+      "spring"
+    ]
+  }
+}

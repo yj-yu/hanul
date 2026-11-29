@@ -16,5 +16,6 @@
   },
   "hpPercent": 6,
   "defense": 1,
-  "value": 170
+  "value": 170,
+  "set": "core:itemset/rainbow_court_gear"
 }

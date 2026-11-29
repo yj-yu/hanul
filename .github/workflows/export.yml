@@ -85,7 +85,7 @@ jobs:
       - name: Every export must carry its .NET assemblies
         run: |
           set -e
-          for d in windows windows-demo macos/Hanul.app/Contents/Resources linux; do
+          for d in windows windows-demo macos/*.app/Contents/Resources linux; do
             ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
           done
 
@@ -110,7 +110,8 @@ jobs:
           cd build
           # Each build gets its own file name (date and commit), so a fresh download never lands as "(1).zip"
           # next to an old one that gets unpacked by mistake.
-          TAG="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' ../client/project.godot)"
+          TAG="v${VERSION:-0}-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
           (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
           (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
           (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
@@ -142,7 +143,7 @@ jobs:
           set -euo pipefail
           git tag -f latest
           git push -f origin latest
-          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Heavenspire.app'. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
             # Drop the previous build's files so the release holds only this one.
             for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done

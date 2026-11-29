@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/friend_of_eight",
+  "names": {
+    "ko": "여덟 겨레의 벗",
+    "en": "Friend of the Eight"
+  },
+  "text": {
+    "ko": "여덟 겨레의 숨은 마을을 모두 찾았다.",
+    "en": "Found the hidden villages of all eight peoples."
+  },
+  "kind": "peoples",
+  "count": 8,
+  "fame": 40
+}

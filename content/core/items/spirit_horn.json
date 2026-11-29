@@ -15,5 +15,6 @@
     "command": 4
   },
   "prestige": 10,
-  "value": 700
+  "value": 700,
+  "set": "core:itemset/bear_clan_gear"
 }

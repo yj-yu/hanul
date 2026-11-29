@@ -1,0 +1,95 @@
+{
+  "id": "core:encounter/old_map_seller",
+  "names": {
+    "ko": "늙은 지도장수",
+    "en": "The Old Map-Seller"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "ground": "road",
+    "land": "held"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "길가 바위에 앉은 노인이 둘둘 만 지도를 늘어놓았다. \"어디로 가시오? 길은 내가 다 안다오.\"",
+        "en": "An old man on a roadside rock has rolled maps laid out. \"Where are you bound? I know every road.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "지도를 산다 (은 15)",
+            "en": "Buy a map (15 silver)"
+          },
+          "cost": 15,
+          "effects": [
+            {
+              "kind": "chart",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "지도를 펼치니 세 고을 너머까지 그려져 있다.",
+            "en": "Unrolled, it shows the land three regions out."
+          }
+        },
+        {
+          "names": {
+            "ko": "숨은 곳을 묻는다 (은 25)",
+            "en": "Ask about hidden places (25 silver)"
+          },
+          "cost": 25,
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "노인이 목소리를 낮춘다. \"아무에게도 말하지 마시오…\"",
+            "en": "He lowers his voice. \"Tell no one…\""
+          }
+        },
+        {
+          "names": {
+            "ko": "값을 깎아 본다",
+            "en": "Haggle"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm",
+            "skill": "core:skill/trade"
+          },
+          "effects": [
+            {
+              "kind": "chart",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "노인이 투덜대며 헐값에 넘긴다.",
+            "en": "Grumbling, he lets one go cheap."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "\"그 값엔 못 팔지!\" 노인이 지도를 걷는다.",
+            "en": "\"Not at that price!\" He rolls up his maps."
+          }
+        }
+      ]
+    }
+  ]
+}

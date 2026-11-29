@@ -45,6 +45,30 @@ expressions, clean dark outlines and chunky readable clusters, lit with a warm k
 and a cosy tinted background. Portraits keep 48 colours, key art 96. Never a retro SNES pastiche and never grim
 realism. `style.json` keeps the history of style versions; any new kind should reuse these words.
 
+## Sprite sheets, story panels and store art (2026-11-29)
+
+**Sheets** (`sheet.py`, `sheets.json`): one generation can hold a whole grid of separate objects on a transparent
+background (`background: transparent`, "strict grid of N columns and M rows, one object per cell"). That costs one
+credit for up to 20 pieces. `sheet.py --atlas <manor|sites|items>` cuts every cell, drops specks and hazy backdrops
+(`alpha_min` per sheet), shrinks into the box from `sheets.json` with premultiplied box sampling, snaps alpha, reduces
+the palette, adds a 1-px ink outline, sets the piece on its feet line and packs the atlas plus JSON:
+
+| atlas | client files | schema | read by |
+| --- | --- | --- | --- |
+| `manor` | `client/assets/manor/hf/manor.png` + `.json` | `{tile:16, pieces:{name:{x,y,w,h,rise}}}` | manor scene, preferred over the procedural sheet by name |
+| `sites` | `client/assets/explore/hf/sites.png` + `.json` | `{pieces:{name:{x,y,w,h,feet,door}}}` | exploration field map |
+| `items` | `client/assets/icons/items.png` + `.json` | `{size:32, pieces:{item_id:{x,y,w,h}}}` | inventory / item cards (ids are the item file names) |
+
+Sources stay in `library/sheets/src/` (full size, needed to re-cut); job ids in `library/sheets/manifest.json`, the
+full prompts in `library/sheets/prompts.json`.
+
+**Story panels** (kind `story`): `client/assets/story/prologue_{1,2,3}_{640,960,1280}.png`, the three title-prologue
+beats.
+
+**Store art** (`capsules.py`): two 2k key-art pictures in `library/store/src/` plus the 천추 / HEAVENSPIRE logo set
+in Song Myung give every Steam size in `marketing/steam/` (header, small, main, vertical, library capsule, library
+hero, page background, library logo). Rerun after changing the logo or the crops.
+
 ## What else Higgsfield can do for the game (and when to use it)
 
 Prices are the quotes seen on 2026-11-29 (Plus plan). Prefer the in-repo generators (`tools/Hanul.SpriteGen`,

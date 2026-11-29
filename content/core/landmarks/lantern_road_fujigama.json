@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/lantern_road_fujigama",
+  "names": {
+    "ko": "후지가마 불산 등불길",
+    "en": "Lantern Road of Mount Fujigama"
+  },
+  "text": {
+    "ko": "불산을 오르는 길에 등롱 만 개가 켜진다. 정상에서 보면 산이 숨쉬는 것 같다.",
+    "en": "Ten thousand lanterns light the road up the fire mountain; from the top the mountain seems to breathe."
+  },
+  "region": "core:region/fujigama",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

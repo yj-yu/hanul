@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/forest",
+  "terrain": "forest",
+  "lines": [
+    {
+      "ko": "나무 그늘이 깊다. 새소리만 들린다.",
+      "en": "The shade is deep; only birdsong breaks the quiet."
+    },
+    {
+      "ko": "이끼 낀 바위 사이로 오솔길이 이어진다.",
+      "en": "A footpath winds between moss-covered rocks."
+    },
+    {
+      "ko": "어딘가에서 딱따구리가 나무를 두드린다.",
+      "en": "Somewhere a woodpecker drums."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "새순이 돋아 숲이 연두색으로 빛난다.",
+        "en": "New shoots make the forest glow pale green."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "매미 소리가 숲을 가득 채운다.",
+        "en": "Cicadas fill the forest with their din."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "단풍이 불타듯 붉다. 낙엽이 발밑에서 바스락거린다.",
+        "en": "The leaves burn red; they crunch underfoot."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "눈 쌓인 가지가 무게를 못 이겨 툭 떨어진다.",
+        "en": "A snow-laden branch gives way and drops with a thump."
+      }
+    ]
+  }
+}

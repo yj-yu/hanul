@@ -131,6 +131,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         InitSea();
+        InitExploration(setup.Seed);
     }
 
     public ContentDatabase Content => _content;
@@ -215,6 +216,11 @@ public sealed partial class CampaignWorld : SimWorld
         world.OpenWars(setup.Wars);
         world.SeedSea();
         world.CreatePeople(setup);
+        if (setup.Hero is { } hero)
+        {
+            world.CreateHero(hero);
+        }
+
         world.SeedStanding();
         world.InitRealm(setup);
         world.InitSaga();
@@ -589,6 +595,8 @@ public sealed partial class CampaignWorld : SimWorld
         WriteChainHash(hasher);
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
+        WriteDailyHash(hasher);
+        WriteExploreHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
@@ -680,6 +688,8 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChains(writer);
         SaveLife(writer);
         SaveNemesis(writer);
+        SaveDaily(writer);
+        SaveExplore(writer);
         SaveSagaState(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
@@ -782,6 +792,8 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChains(reader);
         LoadLife(reader);
         LoadNemesis(reader);
+        LoadDaily(reader);
+        LoadExplore(reader);
         LoadSagaState(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
@@ -1025,8 +1037,32 @@ public sealed partial class CampaignWorld : SimWorld
             case HeroProposeCommand propose:
                 HeroPropose(propose);
                 break;
+            case ExploreSiteCommand explore:
+                ExploreSite(explore);
+                break;
+            case SearchRegionCommand search:
+                SearchRegion(search);
+                break;
+            case HireGuideCommand guide:
+                HireGuide(guide);
+                break;
+            case BuyChartCommand chart:
+                BuyChart(chart);
+                break;
+            case MarkMapCommand mark:
+                MarkMap(mark);
+                break;
             case TravelCommand travel:
                 Travel(travel);
+                break;
+            case SleepCommand sleep:
+                Sleep(sleep);
+                break;
+            case LodgeCommand lodge:
+                Lodge(lodge);
+                break;
+            case DineCommand dine:
+                Dine(dine);
                 break;
             case DoActivityCommand activity:
                 DoActivity(activity);
@@ -1091,6 +1127,7 @@ public sealed partial class CampaignWorld : SimWorld
             HourlyUpkeep();
             RaidUpkeep();
             DisbandRemnants();
+            DailyHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1107,6 +1144,7 @@ public sealed partial class CampaignWorld : SimWorld
         DetectEncounters();
         UpdateCaptures();
         TravellersStep();
+        ExplorationStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -1361,6 +1399,7 @@ public sealed partial class CampaignWorld : SimWorld
         TournamentDaily(Day);
         RoadEventsDaily();
         LifeDaily();
+        DailyNeeds();
         SagaDaily();
     }
 

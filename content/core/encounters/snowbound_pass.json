@@ -1,0 +1,92 @@
+{
+  "id": "core:encounter/snowbound_pass",
+  "names": {
+    "ko": "눈보라 고개",
+    "en": "Snowbound Pass"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "seasons": [
+      "winter"
+    ],
+    "terrains": [
+      "mountain",
+      "hills"
+    ],
+    "ground": "wild"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고개를 넘는데 눈보라가 몰아친다. 앞이 보이지 않는다. 바위 틈에 작은 굴이 보인다.",
+        "en": "A blizzard sweeps the pass as you climb; you cannot see ahead. There is a small cave among the rocks."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "굴에서 눈보라가 그치길 기다린다",
+            "en": "Wait out the storm in the cave"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            },
+            {
+              "kind": "reveal",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "굴 벽에 옛사람의 그림이 있다. 근처 어딘가를 가리키는 것 같다.",
+            "en": "Old paintings line the cave wall, pointing somewhere nearby."
+          }
+        },
+        {
+          "names": {
+            "ko": "이를 악물고 넘는다",
+            "en": "Grit your teeth and push on"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "눈을 헤치고 고개를 넘었다. 아랫마을 사람들이 놀란다.",
+            "en": "You break through the snow and over the pass; the village below is amazed."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            },
+            {
+              "kind": "silver",
+              "amount": -12,
+              "max": -4
+            }
+          ],
+          "failText": {
+            "ko": "길을 잃고 헤매다 짐 일부를 잃었다.",
+            "en": "You lose your way and part of your pack."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// The made hero and the daily life: a setup becomes the same person every time, a free hero eats and sleeps on their
+/// own when they have silver, sleeps rough and frets when they have none, and lodging, dining and sleeping are commands
+/// with obstacles. The state round-trips through save and load.
+/// </summary>
+public sealed class CampaignDailyTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    private static HeroSetup Setup(int silver = HeroSetup.StartingSilver) => new()
+    {
+        GivenName = "서리",
+        FamilyName = "달내",
+        Culture = Cheonwon,
+        Sex = Sex.Female,
+        Age = 19,
+        Abilities = new[] { 70, 45, 55, 30, 50 },
+        TraitA = CharacterTrait.Brave,
+        TraitB = CharacterTrait.Wanderer,
+        Silver = silver,
+    };
+
+    [Fact]
+    public void TheSetupHeroStandsInTheWorldAsMadeAndTwoWorldsFromItHashAlike()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 11, Hanmoe, Cheonwon).WithHero(Setup());
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Assert.True(world.CreatedHero >= 0, "no hero was made");
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        Assert.Equal("서리", hero.GivenName);
+        Assert.Equal("달내", hero.FamilyName);
+        Assert.Equal(Cheonwon, hero.Culture);
+        Assert.Equal(Sex.Female, hero.Sex);
+        Assert.Equal(19, hero.AgeAt(world.Day, world.DaysPerYear));
+        Assert.Equal(CharacterPost.Drifter, hero.Post);
+        Assert.Equal(-1, hero.Faction);
+        Assert.Equal(70, hero.Get(Ability.Valour));
+        Assert.Equal(30, hero.Get(Ability.Governance));
+        Assert.Equal(CharacterTrait.Brave, hero.TraitA);
+        Assert.Equal(CharacterTrait.Wanderer, hero.TraitB);
+        Assert.Equal(HeroSetup.StartingSilver, hero.Silver);
+        Assert.True(hero.Region >= 0 && world.RegionData(hero.Region).Culture == Cheonwon, "the hero does not start on their culture's land");
+        Assert.True(hero.House >= 0 && world.Houses[hero.House].Name == "달내", "the hero has no house of their name");
+        Assert.Equal(hero.Region, world.HomeOf(hero));
+        WorldInvariants.Check(world, world.Day);
+
+        Assert.Equal(Hash(world), Hash(CampaignWorld.Create(setup)));
+        Assert.NotEqual(Hash(world), Hash(CampaignWorld.Create(setup.WithHero(null))));
+
+        HeroSetup origin = Setup() with { Origin = world.RegionData(0).Id };
+        CampaignWorld placed = CampaignWorld.Create(setup.WithHero(origin));
+        Assert.Equal(0, placed.CharacterById(placed.CreatedHero)!.Region);
+    }
+
+    [Fact]
+    public void ASetupThatBreaksTheRulesIsRefused()
+    {
+        ContentDatabase content = Content.Value;
+        Assert.Null(Setup().Validate(content));
+        Assert.Equal("name", (Setup() with { GivenName = " " }).Validate(content));
+        Assert.Equal("points", (Setup() with { Abilities = new[] { 85, 85, 85, 85, 85 } }).Validate(content));
+        Assert.Equal("abilities", (Setup() with { Abilities = new[] { 90, 10, 10, 10, 10 } }).Validate(content));
+        Assert.Equal("age", (Setup() with { Age = 12 }).Validate(content));
+        Assert.Equal("traits", (Setup() with { TraitB = CharacterTrait.Brave }).Validate(content));
+        Assert.Equal("culture", (Setup() with { Culture = ContentId.Parse("core:culture/nowhere") }).Validate(content));
+        Assert.Throws<ArgumentException>(() => CampaignWorld.Create(CampaignSetup.BorderWar(content, 1, Hanmoe, Cheonwon).WithHero(Setup() with { Age = 9 })));
+    }
+
+    [Fact]
+    public void AFreeHeroWithSilverEatsWhenHungryAndTurnsInAtNightUnderARoof()
+    {
+        Simulation<CampaignWorld> simulation = Border(21, Setup());
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int silver = hero.Silver;
+
+        // Through the first evening: they get hungry, buy a meal, and at the bed hour pay for a room and sleep.
+        while (world.HourOfDay != CampaignWorld.BedHour + 1)
+        {
+            simulation.Step();
+        }
+
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.True(record.Meals >= 1, "the hero never ate");
+        Assert.True(world.IsAsleep(hero), "the hero is not asleep after the bed hour");
+        Assert.False(record.RoughSleep, "the hero slept rough with silver in their purse");
+        Assert.True(world.IsBusy(hero), "sleep does not keep the hero busy");
+        Assert.Equal("asleep", world.DailyObstacle(hero));
+        Assert.True(hero.Silver < silver, "sleep and meals cost nothing");
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Slept && e.CharacterA == hero.Id && e.Value == 1);
+        int tired = record.Fatigue;
+
+        while (world.IsAsleep(hero))
+        {
+            simulation.Step();
+        }
+
+        Assert.True(record.Fatigue < tired, "a night's sleep did not rest the hero");
+        Assert.Equal(6, world.HourOfDay);
+        Assert.Null(world.DailyObstacle(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.WokeUp && e.CharacterA == hero.Id);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ABrokeHeroSleepsRoughGoesHungryAndFrets()
+    {
+        Simulation<CampaignWorld> simulation = Border(22, Setup(silver: 0));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Fame = 5;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        // Driven from the family home too: nowhere to sleep but the street.
+        world.DailyOf(hero.Id)!.Home = -1;
+        int stress = hero.Stress;
+        for (int day = 0; day < 4; day++)
+        {
+            // Whatever copper the day brings is gone again: a beggar's purse.
+            StepDays(simulation, 1);
+            hero.Silver = 0;
+        }
+
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.True(record.Meals <= 1, $"a penniless hero ate {record.Meals} times");
+        Assert.True(record.RoughNights >= 3, $"only {record.RoughNights} rough nights in four days");
+        Assert.Equal(CampaignWorld.MaxNeed, record.Hunger);
+        Assert.True(record.StarvingDays >= 2, "the hunger never became starving");
+        Assert.True(hero.Stress > stress, "going hungry under the sky did not weigh on the hero");
+        Assert.True(hero.Fame < 5, "starving in the street cost no face");
+        Assert.Equal(0, hero.Silver);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void LodgingDiningAndSleepingAreCommandsWithObstacles()
+    {
+        Simulation<CampaignWorld> simulation = Border(23, Setup());
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int where = world.LocationOf(hero);
+        int price = world.InnPrice(where);
+        int silver = hero.Silver;
+
+        Submit(simulation, hero, ref sequence, (t, p, q) => new LodgeCommand { Tick = t, PlayerId = p, Sequence = q, Nights = 3 });
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.Equal(silver - price * 3, hero.Silver);
+        Assert.Equal(where, record.LodgedRegion);
+        Assert.Equal(world.Day + 2, record.LodgedUntilDay);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Lodged && e.Amount == 3);
+
+        record.Hunger = 80;
+        hero.Stress = 10;
+        silver = hero.Silver;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new DineCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(0, record.Hunger);
+        Assert.Equal(8, hero.Stress);
+        Assert.Equal(silver - CampaignWorld.DinnerPrice, hero.Silver);
+        Assert.Equal("busy", world.DailyObstacle(hero));
+        while (world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+
+        record.Fatigue = 50;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new SleepCommand { Tick = t, PlayerId = p, Sequence = q, Hours = 4 });
+        Assert.True(world.IsAsleep(hero), "the hero did not lie down");
+        Assert.False(record.RoughSleep, "the paid room was not used");
+        Assert.Equal("asleep", world.DineObstacle(hero));
+        silver = hero.Silver;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new DineCommand { Tick = t, PlayerId = p, Sequence = q });
+        Assert.Equal(silver, hero.Silver);
+        while (world.IsAsleep(hero))
+        {
+            simulation.Step();
+        }
+
+        Assert.True(record.Fatigue < 50, "four hours of sleep rested nothing");
+
+        hero.Silver = 0;
+        Assert.Equal("silver", world.DineObstacle(hero));
+        Assert.Equal("silver", world.LodgeObstacle(hero, 1));
+        Assert.Equal("nights", world.LodgeObstacle(hero, 0));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AHeroAtTheHeadOfAnArmyFeelsNoNeeds()
+    {
+        Simulation<CampaignWorld> simulation = Border(24, Setup(silver: 400));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        StepDays(simulation, 1);
+        while (world.IsAsleep(hero))
+        {
+            simulation.Step();
+        }
+
+        int region = hero.Region;
+        UnitType unit = world.RecruitsOf(region).OrderBy(u => u.Stats.Cost).ThenBy(u => u.Id.Value).First();
+        world.Regions[region].Recruits = 40;
+        hero.Silver = Math.Max(hero.Silver, CampaignWorld.RecruitPrice(unit) * 10 + 50);
+        Assert.Null(world.RaiseObstacle(hero, unit.Id, 10));
+        Submit(simulation, hero, ref sequence, (t, p, q) => new RaiseBandCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Unit = unit.Id, Count = 10 });
+        Assert.Equal(CharacterPost.Captain, hero.Post);
+        Assert.Equal("army", world.DailyObstacle(hero));
+
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        record.Hunger = 90;
+        record.Fatigue = 90;
+        StepDays(simulation, 1);
+        Assert.Equal(0, record.Hunger);
+        Assert.Equal(0, record.Fatigue);
+        Assert.False(world.IsAsleep(hero), "the camp put the captain to sleep");
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void TheDailyLifeSurvivesSaveAndLoad()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 25, Hanmoe, Cheonwon).WithHero(Setup());
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        Submit(simulation, hero, ref sequence, (t, p, q) => new LodgeCommand { Tick = t, PlayerId = p, Sequence = q, Nights = 2 });
+        StepDays(simulation, 2);
+        Assert.True(world.DailyOf(hero.Id)!.Nights >= 2, "no nights were slept");
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.CreatedHero, restored.CreatedHero);
+        Assert.Equal(world.DailyOf(hero.Id)!.Fatigue, restored.DailyOf(hero.Id)!.Fatigue);
+
+        restored.DailyOf(hero.Id)!.Hunger++;
+        Assert.NotEqual(Hash(world), Hash(restored));
+    }
+
+    private static Simulation<CampaignWorld> Border(ulong seed, HeroSetup hero) =>
+        new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon).WithHero(hero)));
+
+    private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
+    {
+        Submit(simulation, hero, ref sequence, (t, p, q) => new ClaimHeroCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Needs = true });
+        Assert.True(simulation.World.IsHero(hero.Id));
+    }
+
+    private static void Submit(Simulation<CampaignWorld> simulation, Character hero, ref int sequence, Func<int, int, int, SimCommand> make)
+    {
+        CampaignWorld world = simulation.World;
+        simulation.Submit(make(world.Tick, CampaignWorld.HeroPlayerId(hero.Id), sequence++));
+        simulation.Step();
+    }
+
+    private static void StepDays(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int i = 0; i < days * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

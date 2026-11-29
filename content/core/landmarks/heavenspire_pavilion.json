@@ -1,0 +1,19 @@
+{
+  "id": "core:landmark/heavenspire_pavilion",
+  "names": {
+    "ko": "천추각",
+    "en": "Heavenspire Pavilion"
+  },
+  "text": {
+    "ko": "태경 궁궐 한가운데, 깨진 천추가 서 있던 누각. 가장 큰 조각이 아직 받침 위에 놓여 있다.",
+    "en": "The pavilion at the heart of the Taegyeong palace where the Heavenspire stood. The largest shard still rests on its plinth."
+  },
+  "region": "core:region/taegyeong",
+  "kind": "core:sitekind/shard_shrine",
+  "lore": {
+    "ko": "천원의 태조 기 현이 별쇠로 천추를 짓고 이 자리에 세웠다. 천명이 흩어진 밤 이후로 누각의 등불은 한 번도 꺼진 적이 없다.",
+    "en": "Gi Hyeon, first emperor of Cheonwon, forged the Heavenspire from star-iron and set it here. Since the Night the Mandate Scattered the pavilion's lamps have never once gone out."
+  },
+  "fame": 15,
+  "shard": true
+}

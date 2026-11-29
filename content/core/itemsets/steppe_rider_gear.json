@@ -1,0 +1,24 @@
+{
+  "id": "core:itemset/steppe_rider_gear",
+  "names": {
+    "ko": "초원 기수의 차림",
+    "en": "Steppe Rider Gear"
+  },
+  "description": {
+    "ko": "활과 말과 늑대 깃발. 셋을 갖춘 기수는 바람보다 먼저 닿는다.",
+    "en": "Bow, steed and wolf standard; a rider with all three arrives before the wind."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "speedPercent": 10
+    },
+    {
+      "count": 3,
+      "attackPercent": 10,
+      "abilities": {
+        "command": 2
+      }
+    }
+  ]
+}

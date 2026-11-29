@@ -85,7 +85,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return bonus;
+        return bonus + SetAbilityBonus(person, key);
     }
 
     /// <summary>The ability as the world feels it: the person's own plus what they wear, within 1..100.</summary>
@@ -126,7 +126,7 @@ public sealed partial class CampaignWorld
         var candidates = new List<ItemDef>();
         foreach (ItemDef def in _content.Items)
         {
-            if (def.Tier < minTier || def.Tier > maxTier)
+            if (def.Tier < minTier || def.Tier > maxTier || def.Chart is not null || KeptByLandmark(def.Id))
             {
                 continue;
             }
@@ -371,6 +371,14 @@ public sealed partial class CampaignWorld
             attack += archetype.Attack * def.AttackPercent / 100;
             defense += def.Defense;
             speed += def.SpeedPercent;
+        }
+
+        foreach (ItemSetBonus set in SetBonuses(person))
+        {
+            hp += archetype.Hp * set.HpPercent / 100;
+            attack += archetype.Attack * set.AttackPercent / 100;
+            defense += set.Defense;
+            speed += set.SpeedPercent;
         }
 
         return (hp, attack, defense, speed);

@@ -13,5 +13,6 @@
   "culture": "core:culture/karamsar",
   "hpPercent": 4,
   "speedPercent": 15,
-  "value": 170
+  "value": 170,
+  "set": "core:itemset/star_road_caravan_gear"
 }

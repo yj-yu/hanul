@@ -1,0 +1,75 @@
+{
+  "id": "core:encounter/ebb_tide_cave",
+  "names": {
+    "ko": "썰물 동굴",
+    "en": "Low-Tide Cave"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "coast"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "썰물에 드러난 바위 사이로 굴 입구가 보인다. 밀물이 들기까지 한 시진.",
+        "en": "The ebb has bared a cave mouth among the rocks. An hour until the flood."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "서둘러 들어가 본다",
+            "en": "Hurry in"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/seafaring"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 6,
+              "max": 24
+            },
+            {
+              "kind": "reveal",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "조개껍질 사이에 은화와 낡은 해도 조각이 있었다.",
+            "en": "Among the shells are coins and a scrap of old chart."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            }
+          ],
+          "failText": {
+            "ko": "물이 들어와 겨우 빠져나왔다.",
+            "en": "The tide comes in; you barely escape."
+          }
+        },
+        {
+          "names": {
+            "ko": "물때를 적어 두고 지나간다",
+            "en": "Note the tide and move on"
+          },
+          "effects": [
+            {
+              "kind": "chart",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

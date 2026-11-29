@@ -1,0 +1,23 @@
+{
+  "id": "core:landmark/ninth_star_pit",
+  "names": {
+    "ko": "고요혈 아홉째 별의 구덩이",
+    "en": "Pit of the Ninth Star"
+  },
+  "text": {
+    "ko": "바람마저 멎은 얼음 벌판에 검은 구덩이가 열려 있다. 안에서 별빛이 숨을 쉰다.",
+    "en": "In an ice field where even the wind is still, a black pit gapes. Inside, starlight breathes."
+  },
+  "region": "core:region/silentwellspring",
+  "kind": "core:sitekind/shard_vault",
+  "lore": {
+    "ko": "끝땅의 아홉째 별은 전설일 뿐이라고들 했다. 돌아오지 못한 탐험가의 수기 마지막 장에 이 구덩이가 그려져 있었다.",
+    "en": "The ninth star of the far south was called a legend. The last page of a lost explorer's journal showed this pit."
+  },
+  "rooms": 7,
+  "danger": 72,
+  "hidden": 55,
+  "fame": 40,
+  "item": "core:item/ninth_star_blade",
+  "shard": true
+}

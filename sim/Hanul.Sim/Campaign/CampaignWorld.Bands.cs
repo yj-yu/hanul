@@ -313,6 +313,11 @@ public sealed partial class CampaignWorld
         {
             _heroes.Insert(~at, person.Id);
         }
+
+        if (command.Needs)
+        {
+            Daily(person);
+        }
     }
 
     private void RaiseBand(RaiseBandCommand command)

@@ -16,5 +16,6 @@
   },
   "attackPercent": 10,
   "speedPercent": 5,
-  "value": 150
+  "value": 150,
+  "set": "core:itemset/steppe_rider_gear"
 }

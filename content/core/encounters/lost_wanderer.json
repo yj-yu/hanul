@@ -1,0 +1,61 @@
+{
+  "id": "core:encounter/lost_wanderer",
+  "names": {
+    "ko": "길 잃은 나그네",
+    "en": "A Lost Wanderer"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "ground": "wild"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "넋 나간 얼굴의 나그네가 비틀거린다. 사흘을 헤맸다고 한다.",
+        "en": "A dazed traveller staggers toward you; three days lost, he says."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "먹을 것을 나누고 길을 일러 준다",
+            "en": "Share food and point the way"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "reveal",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "나그네가 고마워하며 자기가 헤매다 본 이상한 곳을 이야기한다.",
+            "en": "Grateful, he tells you of a strange place he saw while lost."
+          }
+        },
+        {
+          "names": {
+            "ko": "못 본 척 지나간다",
+            "en": "Pretend not to see"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

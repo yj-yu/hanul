@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/sitekind.schema.json",
+  "title": "Site kind",
+  "description": "A kind of place the wide world is strewn with: old towers, spirit shrines, vein-beast dens, hidden villages. The campaign scatters sites of the kinds over the regions whose ground they fit and runs their delves room by room.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text",
+    "category"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:sitekind/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized",
+      "description": "What the explorer sees on finding one."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "ruin",
+        "shrine",
+        "cave",
+        "lair",
+        "village",
+        "wonder",
+        "shard",
+        "tomb",
+        "spring",
+        "relic"
+      ]
+    },
+    "terrains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "continents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:continent/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "people": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:people/[a-z][a-z0-9_-]*$",
+      "description": "For a hidden village: who lives there."
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0 for a kind only landmarks use."
+    },
+    "hidden": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Odds in a hundred that arriving does not show it."
+    },
+    "rooms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9,
+      "description": "Rooms of its delve; 0 for a place one visits."
+    },
+    "danger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120
+    },
+    "silverMin": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "silverMax": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2000
+    },
+    "itemTierMin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "itemTierMax": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "refillDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650
+    },
+    "visit": {
+      "$ref": "#/$defs/effects",
+      "description": "What a first visit does, once per person."
+    },
+    "visitText": {
+      "$ref": "#/$defs/localized"
+    },
+    "prefixes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      },
+      "description": "Words set before the kind's name to name one site; {region} stands for the region's name."
+    },
+    "roomTexts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "silver",
+            "fame",
+            "stress",
+            "ability",
+            "skill",
+            "heat",
+            "relation",
+            "prestige",
+            "item",
+            "busy",
+            "jail",
+            "encounter",
+            "rumor",
+            "bribe",
+            "companion",
+            "other_silver",
+            "other_stress",
+            "other_fame",
+            "relation_ruler",
+            "cache",
+            "order",
+            "cure",
+            "reveal",
+            "chart"
+          ]
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "max": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "ability": {
+          "type": "string",
+          "enum": [
+            "valour",
+            "wisdom",
+            "command",
+            "governance",
+            "charm"
+          ]
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$"
+        },
+        "item": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
+        },
+        "encounter": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:encounter/[a-z][a-z0-9_-]*$"
+        }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    }
+  }
+}

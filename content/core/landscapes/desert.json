@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/desert",
+  "terrain": "desert",
+  "lines": [
+    {
+      "ko": "모래언덕이 바람에 모양을 바꾼다. 발자국이 금세 지워진다.",
+      "en": "The dunes reshape in the wind; footprints vanish at once."
+    },
+    {
+      "ko": "뜨거운 공기 너머로 신기루가 흔들린다.",
+      "en": "A mirage wavers beyond the shimmering air."
+    },
+    {
+      "ko": "낙타 방울 소리가 멀리서 들린다.",
+      "en": "Camel bells sound from far away."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "드물게 내린 비에 사막에 꽃이 피었다.",
+        "en": "A rare rain has made the desert bloom."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "한낮의 해가 모든 것을 하얗게 태운다.",
+        "en": "The noon sun bleaches everything white."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "모래폭풍이 지평선에서 붉은 벽처럼 다가온다.",
+        "en": "A sandstorm comes on from the horizon like a red wall."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "밤이면 모래 위에 서리가 앉는다.",
+        "en": "At night frost settles on the sand."
+      }
+    ]
+  }
+}

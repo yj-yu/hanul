@@ -604,6 +604,53 @@ public enum CampaignEventKind
     /// <summary>An encounter (Value an index into the encounter list) opened for CharacterA at the region, CharacterB playing the other part.</summary>
     EncounterOpened,
 
+    /// <summary>CharacterA lay down for Amount hours in the region; Value 1 under a roof, 0 rough.</summary>
+    Slept,
+
+    /// <summary>CharacterA dropped from exhaustion and sleeps Amount hours where they fell.</summary>
+    Collapsed,
+
+    /// <summary>CharacterA woke; Value is the fatigue left.</summary>
+    WokeUp,
+
+    /// <summary>CharacterA paid an inn for Amount nights.</summary>
+    Lodged,
+
+    /// <summary>CharacterA ate well for Amount silver.</summary>
+    Dined,
+
+    /// <summary>Someone went through sleeping CharacterA's things and took Amount silver.</summary>
+    Robbed,
+
+    /// <summary>CharacterA found site Value in the region (Amount renown).</summary>
+    SiteFound,
+
+    /// <summary>CharacterA heard of site Value in the region.</summary>
+    SiteRumoured,
+
+    /// <summary>CharacterA visited site Value and took its blessing.</summary>
+    SiteVisited,
+
+    /// <summary>A step of CharacterA's delve of site Value came to Amount (a <see cref="People.DelveOutcome"/>).</summary>
+    DelveStep,
+
+    /// <summary>CharacterA took the delve of site Value to its heart, bringing out Amount silver.</summary>
+    SiteCleared,
+
+    /// <summary>CharacterA set foot on continent Value for the first time, in the region.</summary>
+    Landfall,
+
+    /// <summary>CharacterA earned feat Value (Amount renown).</summary>
+    FeatEarned,
+
+    /// <summary>CharacterA studied chart item Value.</summary>
+    ChartStudied,
+
+    /// <summary>CharacterA hired a guide in the region for Amount silver.</summary>
+    GuideHired,
+
+    /// <summary>CharacterA searched the region and found Amount sites.</summary>
+    Searched,
     /// <summary>A beat of the saga (Value an index into the saga beats) happened to Faction (-1 for none) and hero CharacterA at the region.</summary>
     SagaBeat,
 

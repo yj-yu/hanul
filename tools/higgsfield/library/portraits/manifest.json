@@ -270,6 +270,258 @@
       },
       "prompt": "Pixel art portrait, bust of a wheel-kingdom general of the monsoon jungles in an invented fantasy world, facing slightly left: saffron scale armour with peacock-teal silk, bronze many-faced-god shoulder masks, a tall golden lotus crown-helm with a glowing mandala halo, a full dark beard, calm eyes with a small third-eye mark; a mixed jungle-temple fantasy culture that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
       "version": 2
+    },
+    "core:culture/barga_clans": {
+      "file": "barga_clans_general.png",
+      "source": "src/barga_clans_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "230ae911-bb79-468e-a482-c3ae276b35b1",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a giant chieftain of the snow clans, an enormous gentle furred giant with frost-white fur and a braided beard, reindeer-hide mantle, bone-and-amber necklace, a fire-ring torch glowing warm in one hand, snow falling; a non-human tundra giant people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/black_sails": {
+      "file": "black_sails_general.png",
+      "source": "src/black_sails_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "a13fc84c-5bf8-4e6e-812b-6a167248f878",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a pirate admiral of the black sails, an exiled sword-captain with a tricorn-like lacquered hat, a long coat patched from many cultures' cloth, a red sash, gold earrings, a curved sword and a skull-flag pole behind, volcanic cave harbour lights; a mixed outcast sea-raider fellowship that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/byeotnuri": {
+      "file": "byeotnuri_general.png",
+      "source": "src/byeotnuri_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "d6fa77c3-556a-4994-8934-f7a67d87e588",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a sun-king's champion of a golden savanna kingdom, a polished brass sun-mask pushed up on the forehead, red earth-patterned robes with green and gold beadwork, a brass-tipped spear, round thatch roofs and a brass colossus far behind in warm light; a mixed sunlit fantasy kingdom that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/dolme_deephold": {
+      "file": "dolme_deephold_general.png",
+      "source": "src/dolme_deephold_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "ec4ad702-a8a8-4acb-bcd6-a231b0a8d06f",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a stone-folk thane of the deephold, short and broad with grey stony skin and glowing ore-veins, a rune-cut stone crown, a heavy copper-bound hammer, a great hall lit by blue vein-lanterns behind; a non-human mountain people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/dueok_fireisles": {
+      "file": "dueok_fireisles_general.png",
+      "source": "src/dueok_fireisles_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "cf84a2e3-afff-4b1a-b6af-6b26ac3b6161",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a horned brute fire-isle chieftain, red-brown skin, short horns, a big grin, a volcanic-glass necklace, palm-leaf cape, a wrestling champion's belt, a lava-stone club, a smoking volcano behind; a non-human island people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/garam_thrones": {
+      "file": "garam_thrones_general.png",
+      "source": "src/garam_thrones_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "cea0d897-7916-47a1-8c64-e7a45fdb22c2",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a river-scale throne lord, a reptilian person with olive crocodile scales and a crest of reed feathers, a gold-and-lapis collar, a long poison-tipped staff, mist over a wide river with a throne stone, water lilies; a non-human marsh people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/haein_tidecourt": {
+      "file": "haein_tidecourt_general.png",
+      "source": "src/haein_tidecourt_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "a58a87d3-f11d-4323-b168-f901d021f295",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a tide-court queen of the sea-folk, grey-blue skin, fin ears, pearl and coral crown, a shell-scale mantle, a trident of white coral, a lagoon palace half under the tide behind; a non-human reef people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/hornwind": {
+      "file": "hornwind_general.png",
+      "source": "src/hornwind_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "3e6a765e-30ed-4220-b3a6-7dcd1d910276",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a tribal war-leader of the hornwind plains riding culture, ochre body paint, a headdress of three curved horns and feathers, beaded leather armour in blue and cream, a rain drum on the back, savanna with a three-horned beast behind; a mixed grassland fantasy culture that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/misttower": {
+      "file": "misttower_general.png",
+      "source": "src/misttower_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "3e18fb5f-36b9-43c8-85ac-8b0dd33e469d",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a lantern-mage magistrate of the misttower league, violet robes with gold embroidery, round spectacles, a staff hung with small glowing paper lanterns, an old stone tower wrapped in mist and lanterns behind, terraced hills; a mixed scholarly city-league fantasy culture that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/moraeiri_pack": {
+      "file": "moraeiri_pack_general.png",
+      "source": "src/moraeiri_pack_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "a6c1fc06-b4eb-4127-812d-712c2c4b84e9",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a sand-wolf pack alpha, a jackal-headed person with sand fur and a scarred muzzle, a red desert cloak and bone fetish necklace, twin curved daggers, dunes and a deep well under stars behind; a non-human desert people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/seorihol": {
+      "file": "seorihol_general.png",
+      "source": "src/seorihol_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "541632cc-9c77-45e6-8472-e081f2763ad1",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a frosthall oath-jarl, a sturdy warrior with a braided red beard, a fur cloak over chain mail, a round shield painted with an aurora sigil, a long axe, a longship and an aurora sky behind; a mixed northern fantasy culture that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/solbaram_greatwood": {
+      "file": "solbaram_greatwood_general.png",
+      "source": "src/solbaram_greatwood_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "2b16a8e6-39dc-45aa-b77e-11c9fff1595c",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a pine-wind elder warden of the greatwood, tall and slender with leaf-veined pale skin, a crown of living branches with small glowing seeds, a long bow of pale wood, a hidden old tower in a vast forest behind; a non-human forest people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/untamed": {
+      "file": "untamed_general.png",
+      "source": "src/untamed_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "fe643537-97cf-49a2-b5e3-faf91ce8d216",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a wild frontier warlord of the untamed lands, a scarred beast-tamer with a wolf-skull helm, patchwork furs and bark armour, a crude spear, a wild glowing wellspring and stake fences behind; a lawless frontier people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:culture/yeoubi_markets": {
+      "file": "yeoubi_markets_general.png",
+      "source": "src/yeoubi_markets_general_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "8195bfda-b6a2-45a7-ac92-e6fcaf0ebf5a",
+        "batch": "generals-new-cultures-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait, bust of a fox-spirit market prince of the lantern markets, white fox ears and three fluffy tails, a red-and-gold merchant robe, an abacus of glowing beads, strings of red lanterns and an illusion theatre behind; a non-human trickster people that resembles no single real-world nation. Cute modern indie-game pixel art portrait: charming chibi-leaning proportions with a slightly large head and small shoulders, round soft silhouette, big bright expressive eyes with clear highlights, friendly confident expression, clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft pixel glow from magic, cosy atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
     }
   }
 }

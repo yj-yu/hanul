@@ -33,6 +33,23 @@
           960
         ]
       }
+    },
+    "story": {
+      "version": 1,
+      "model": "gpt_image_2_6",
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "16:9"
+      },
+      "suffix": "Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border.",
+      "process": {
+        "native_width": 640,
+        "colours": 96,
+        "extra_widths": [
+          960
+        ]
+      }
     }
   },
   "world_rule": "Every culture and people is Hanul's own fantasy fusion of several aesthetics plus invented elements (vein-magic, creatures, materials). Never prompt a single real-world nation, and say so in the prompt: 'resembles no single real-world nation'.",

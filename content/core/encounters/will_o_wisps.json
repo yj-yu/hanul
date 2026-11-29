@@ -1,0 +1,83 @@
+{
+  "id": "core:encounter/will_o_wisps",
+  "names": {
+    "ko": "도깨비불",
+    "en": "Will-o'-the-Wisps"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "forest",
+      "jungle",
+      "hills"
+    ],
+    "hourFrom": 19,
+    "hourTo": 4
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "숲 속에서 푸른 불이 하나, 둘, 셋 떠오른다. 이리 오라는 듯 흔들린다.",
+        "en": "Blue lights rise in the woods, one, two, three, bobbing as if to beckon."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "불을 따라간다",
+            "en": "Follow the lights"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/divination"
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "불이 멈춘 곳에 오래된 돌문이 있었다.",
+            "en": "Where the lights stop stands an ancient stone door."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            },
+            {
+              "kind": "silver",
+              "amount": -10,
+              "max": -2
+            }
+          ],
+          "failText": {
+            "ko": "불이 꺼지고, 돌아오니 주머니가 가벼워져 있다. 도깨비 장난이다.",
+            "en": "The lights go out; back on the road your purse is lighter. Goblin tricks."
+          }
+        },
+        {
+          "names": {
+            "ko": "소금을 뿌리고 물러난다",
+            "en": "Throw salt and back away"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

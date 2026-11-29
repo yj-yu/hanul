@@ -20,6 +20,7 @@ const schemas = {
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
   people: readJson(path.join(schemaDir, "people.schema.json")),
   item: readJson(path.join(schemaDir, "item.schema.json")),
+  itemset: readJson(path.join(schemaDir, "item_set.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -35,6 +36,11 @@ const schemas = {
   encounter: readJson(path.join(schemaDir, "encounter.schema.json")),
   interaction: readJson(path.join(schemaDir, "interaction.schema.json")),
   venture: readJson(path.join(schemaDir, "venture.schema.json")),
+  sitekind: readJson(path.join(schemaDir, "sitekind.schema.json")),
+  landmark: readJson(path.join(schemaDir, "landmark.schema.json")),
+  feat: readJson(path.join(schemaDir, "feat.schema.json")),
+  customs: readJson(path.join(schemaDir, "customs.schema.json")),
+  landscape: readJson(path.join(schemaDir, "landscape.schema.json")),
   lore: readJson(path.join(schemaDir, "lore.schema.json")),
   saga: readJson(path.join(schemaDir, "saga.schema.json")),
   prologue: readJson(path.join(schemaDir, "prologue.schema.json")),
@@ -48,6 +54,7 @@ const scenarios = new Map();
 const calendars = new Map();
 const peoples = new Map();
 const items = new Map();
+const itemSets = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
@@ -55,6 +62,7 @@ const bloods = new Map();
 const realm = { building: new Map(), doctrine: new Map(), edict: new Map(), affair: new Map(), focus: new Map() };
 const quests = new Map();
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map() };
+const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map() };
 const story = { lore: new Map(), saga: new Map(), prologue: new Map() };
 let fileCount = 0;
 
@@ -145,6 +153,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "itemsets"))) {
+    const set = validateFile(file, schemas.itemset);
+    if (!set) continue;
+    checkId(file, set.id, ns, "itemset");
+    if (itemSets.has(set.id)) errors.push(`${file}: duplicate item set id ${set.id}`);
+    itemSets.set(set.id, { file, set });
+  }
   for (const file of listJson(path.join(dir, "bloodlines"))) {
     const blood = validateFile(file, schemas.blood);
     if (!blood) continue;
@@ -166,6 +181,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       checkId(file, entry.id, ns, category);
       if (life[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
       life[category].set(entry.id, { file, entry });
+    }
+  }
+  for (const [category, folder] of [["sitekind", "sitekinds"], ["landmark", "landmarks"], ["feat", "feats"], ["customs", "customs"], ["landscape", "landscapes"]]) {
+    for (const file of listJson(path.join(dir, folder))) {
+      const entry = validateFile(file, schemas[category]);
+      if (!entry) continue;
+      checkId(file, entry.id, ns, category);
+      if (explore[category].has(entry.id)) errors.push(`${file}: duplicate ${category} id ${entry.id}`);
+      explore[category].set(entry.id, { file, entry });
     }
   }
   for (const [category, folder] of [["lore", "lore"], ["saga", "saga"], ["prologue", "prologues"]]) {
@@ -199,6 +223,33 @@ for (const [id, { file, quest }] of quests) {
   if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
     errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
   }
+}
+
+// The wide world: landmarks stand on land of a known kind and keep unique items; kinds name known peoples and
+// continents and carry prefixes when scattered; customs describe known cultures; charts map known continents.
+for (const [id, { file, entry }] of explore.sitekind) {
+  if (entry.people && !peoples.has(entry.people)) errors.push(`${file}: ${id} houses unknown people ${entry.people}`);
+  for (const c of entry.continents ?? []) if (!continents.has(c)) errors.push(`${file}: ${id} names unknown continent ${c}`);
+  if ((entry.weight ?? 10) > 0 && !(entry.prefixes?.length > 0)) errors.push(`${file}: ${id} is scattered but has no prefixes to name its sites`);
+  if ((entry.silverMax ?? 20) < (entry.silverMin ?? 4)) errors.push(`${file}: ${id} silverMax below silverMin`);
+  if ((entry.itemTierMax ?? 2) < (entry.itemTierMin ?? 1)) errors.push(`${file}: ${id} itemTierMax below itemTierMin`);
+  for (const e of entry.visit ?? []) if (e.item && !items.has(e.item)) errors.push(`${file}: ${id} gives unknown item ${e.item}`);
+}
+for (const [id, { file, entry }] of explore.landmark) {
+  const region = regions.get(entry.region);
+  if (!region) errors.push(`${file}: ${id} stands in unknown region ${entry.region}`);
+  else if (region.region.kind === "sea") errors.push(`${file}: ${id} cannot stand on open water`);
+  if (!explore.sitekind.has(entry.kind)) errors.push(`${file}: ${id} is of unknown kind ${entry.kind}`);
+  if (entry.item && !(items.get(entry.item)?.item.unique)) errors.push(`${file}: ${id} keeps ${entry.item}, which is not a unique item`);
+}
+for (const [id, { file, entry }] of explore.feat) {
+  if ((entry.kind === "category") !== (entry.category !== undefined)) errors.push(`${file}: only a category feat names a category, and it must (${id})`);
+}
+for (const [id, { file, entry }] of explore.customs) {
+  if (!cultures.has(entry.culture)) errors.push(`${file}: ${id} describes unknown culture ${entry.culture}`);
+}
+for (const [id, { file, item }] of items) {
+  if (item.chart && !continents.has(item.chart.continent)) errors.push(`${file}: chart ${id} maps unknown continent ${item.chart.continent}`);
 }
 
 // Blood traits: an upgrade is a higher trait of the same group.
@@ -304,6 +355,18 @@ for (const [id, { file, item }] of items) {
   if (item.culture && !cultures.has(item.culture)) errors.push(`${file}: item ${id} references unknown culture ${item.culture}`);
   if (item.slot === "treasure" && ((item.hpPercent ?? 0) || (item.attackPercent ?? 0) || (item.defense ?? 0) || (item.speedPercent ?? 0))) {
     errors.push(`${file}: treasure ${id} carries battle numbers; only worn items may`);
+  }
+  if (item.set && !itemSets.has(item.set)) errors.push(`${file}: item ${id} belongs to unknown set ${item.set}`);
+  if (item.set && item.slot === "treasure") errors.push(`${file}: treasure ${id} is kept, not worn, so it cannot belong to a set`);
+}
+
+// Item sets: bonus counts rise and stay within the pieces that name the set.
+for (const [id, { file, set }] of itemSets) {
+  const pieces = [...items.values()].filter(({ item }) => item.set === id).length;
+  let last = 1;
+  for (const bonus of set.bonuses) {
+    if (bonus.count <= last || bonus.count > pieces) errors.push(`${file}: set ${id} bonus for ${bonus.count} pieces, but counts must rise and it has ${pieces}`);
+    last = bonus.count;
   }
 }
 
@@ -507,7 +570,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

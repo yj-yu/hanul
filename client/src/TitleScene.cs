@@ -43,6 +43,8 @@ public partial class TitleScene : Node2D
     private NewGamePanel? _newGame;
     private CanvasLayer? _layer;
     private int _openNewGame = -1;
+    private CreditsCard? _credits;
+    private bool _openCredits;
 
     private enum Entry
     {
@@ -69,6 +71,10 @@ public partial class TitleScene : Node2D
             {
                 // Screenshot tooling: open the new-game card, optionally stepped to a mode (--new-game=1 hero, 2 skirmish).
                 _openNewGame = arg.Length > "--new-game=".Length ? int.Parse(arg["--new-game=".Length..], CultureInfo.InvariantCulture) : 0;
+            }
+            else if (arg == "--open-credits")
+            {
+                _openCredits = true;
             }
             else if (arg == "--open-settings")
             {
@@ -158,7 +164,7 @@ public partial class TitleScene : Node2D
         _hint = hints;
         _menuItems.Add(hints);
 
-        var credit = Widgets.Text(Loc.T("시안 · 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
+        var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")} · " + Loc.T("시안 · 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
         layer.AddChild(credit);
         Select(0);
 
@@ -200,6 +206,11 @@ public partial class TitleScene : Node2D
             OpenSettings(layer);
         }
 
+        if (_openCredits)
+        {
+            OpenCredits();
+        }
+
         if (_openNewGame >= 0)
         {
             _newGame = BuildNewGame();
@@ -222,9 +233,20 @@ public partial class TitleScene : Node2D
         var card = new NewGamePanel(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
         card.Started += start =>
         {
-            GameStart.Pending = start;
             Campaign.CampaignHandoff.Abandon();
             Campaign.CampaignHandoff.Run = null;
+            if (start.Mode == GameStart.Kind.Hero)
+            {
+                // A hero's road starts at the setup screen: make a person or take one of the world's, then the map.
+                Campaign.CampaignHandoff.ClearHeroChoice();
+                Campaign.CampaignHandoff.Scenario = start.Scenario;
+                Campaign.CampaignHandoff.Seed = start.Seed;
+                Campaign.CampaignHandoff.HeroCulture = start.Culture is null ? null : ContentId.Parse(start.Culture);
+                Leave(Main.HeroSetupScenePath);
+                return;
+            }
+
+            GameStart.Pending = start;
             Leave(start.Mode == GameStart.Kind.Skirmish ? Main.BattleScenePath : Main.CampaignScenePath);
         };
         (_layer ?? (Node)this).AddChild(card);
@@ -249,7 +271,7 @@ public partial class TitleScene : Node2D
         }
 
         const float W = 240;
-        const float H = 118;
+        const float H = 146;
         var shade = new ColorRect { Color = new Color(UiPalette.Void, 0.55f), Size = new Vector2(Width, Height) };
         Panel card = Widgets.Panel("panel_title", new Vector2((Width - W) / 2f, (Height - H) / 2f), new Vector2(W, H));
         shade.AddChild(card);
@@ -264,6 +286,13 @@ public partial class TitleScene : Node2D
             card.AddChild(pick);
         }
 
+        Button credits = Widgets.Button(Loc.T("만든 사람들"), new Vector2(14, 82), new Vector2(96, 22), small: true);
+        credits.Pressed += () =>
+        {
+            CloseSettings();
+            OpenCredits();
+        };
+        card.AddChild(credits);
         Button display = Widgets.Button(Loc.T("화면 · 소리"), new Vector2(14, H - 32), new Vector2(96, 22), small: true);
         display.Pressed += () =>
         {
@@ -283,6 +312,22 @@ public partial class TitleScene : Node2D
 
         UiFx.PopIn(card);
         _settings = shade;
+    }
+
+    private void OpenCredits()
+    {
+        if (_credits is null)
+        {
+            _credits = new CreditsCard();
+            _layer?.AddChild(_credits);
+            if (_fade is not null)
+            {
+                _layer?.MoveChild(_fade, -1);
+            }
+        }
+
+        GameAudio.Play("bookOpen", -6f, 100);
+        _credits.Open();
     }
 
     private void CloseSettings()
@@ -362,6 +407,13 @@ public partial class TitleScene : Node2D
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
+            return;
+        }
+
+        if (_credits is { Visible: true } credits)
+        {
+            credits.HandleKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
             return;
         }
 

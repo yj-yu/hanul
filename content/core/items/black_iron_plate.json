@@ -14,5 +14,6 @@
   "hpPercent": 12,
   "defense": 3,
   "speedPercent": -5,
-  "value": 200
+  "value": 200,
+  "set": "core:itemset/winter_knight_gear"
 }

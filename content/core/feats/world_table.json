@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/world_table",
+  "names": {
+    "ko": "천하의 밥상",
+    "en": "Table of the World"
+  },
+  "text": {
+    "ko": "열두 문화의 밥상에 앉았다.",
+    "en": "Sat at the tables of twelve cultures."
+  },
+  "kind": "cuisines",
+  "count": 12,
+  "fame": 18
+}

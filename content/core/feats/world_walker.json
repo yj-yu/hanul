@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/world_walker",
+  "names": {
+    "ko": "천하를 밟은 자",
+    "en": "Who Walked the World"
+  },
+  "text": {
+    "ko": "이백 고을을 걸었다.",
+    "en": "Walked two hundred regions."
+  },
+  "kind": "regions",
+  "count": 200,
+  "fame": 40
+}

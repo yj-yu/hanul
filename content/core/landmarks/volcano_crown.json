@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/volcano_crown",
+  "names": {
+    "ko": "화산봉 불의 왕관",
+    "en": "Fire Crown of Volcano Peak"
+  },
+  "text": {
+    "ko": "분화구 가장자리에 불꽃이 왕관처럼 둘렀다. 두억 족장들이 이곳에서 맹세한다.",
+    "en": "Flames ring the crater rim like a crown; the Dueok chieftains swear their oaths here."
+  },
+  "region": "core:region/volcanopeak",
+  "kind": "core:sitekind/wonder",
+  "fame": 10
+}

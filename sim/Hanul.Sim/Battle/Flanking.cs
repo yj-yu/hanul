@@ -29,6 +29,7 @@ public static class Flanking
     private static readonly Fix64 LooseShotFactor = Fix64.FromFraction(2, 3);
     private static readonly Fix64 SquareSpeedFactor = Fix64.Half;
     private static readonly Fix64 ColumnSpeedFactor = Fix64.FromFraction(11, 10);
+    private static readonly Fix64 CraneSpeedFactor = Fix64.FromFraction(9, 10);
 
     /// <summary>
     /// The side a blow lands on: the front within 60 degrees either way of the squad's facing, the rear within 45
@@ -97,6 +98,7 @@ public static class Flanking
     {
         FormationKind.Square => SquareSpeedFactor,
         FormationKind.Column => ColumnSpeedFactor,
+        FormationKind.Crane => CraneSpeedFactor,
         _ => Fix64.One,
     };
 }

@@ -25,6 +25,9 @@ public partial class BattleScene : Node2D
     private static readonly Color Outline = new("#1e1e1e");
     private static readonly Color SelectionColor = new("#f2f0e6");
     private static readonly Color ArrowColor = new("#efe6d0");
+    private static readonly Color FireArrowColor = new("#ffb347");
+    private static readonly Color[] FlameColors = { new("#ffd166"), new("#ff8a3d"), new("#e84a2f"), new("#ffe8a0") };
+    private static readonly Color Ash = new(0.13f, 0.11f, 0.1f, 0.55f);
     private static readonly Color StaminaColor = new("#d9a441");
     private static readonly Color HpColor = new("#b6442c");
 
@@ -256,8 +259,8 @@ public partial class BattleScene : Node2D
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
         _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints(Loc.T("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토"), 5));
-        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형"), 5));
+        _help.AddChild(Widgets.KeyHints(GeneralHints(), 5));
+        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살"), 5));
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -449,6 +452,15 @@ public partial class BattleScene : Node2D
             case Key.V:
                 FormationSelected(FormationKind.Square);
                 break;
+            case Key.Y:
+                FormationSelected(FormationKind.Crane);
+                break;
+            case Key.U:
+                FormationSelected(FormationKind.Wedge);
+                break;
+            case Key.I:
+                FireArrowsSelected();
+                break;
             default:
                 break;
         }
@@ -475,6 +487,7 @@ public partial class BattleScene : Node2D
         }
 
         _walls.Draw(this, World, _camera!);
+        DrawFires();
         foreach (Squad squad in World.Squads)
         {
             if (squad.Alive == 0 || Unseen(squad))
@@ -500,6 +513,37 @@ public partial class BattleScene : Node2D
         }
 
         DrawUnits(_session.TickFraction);
+    }
+
+    /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
+    private void DrawFires()
+    {
+        BattleFire fires = World.Fires;
+        int size = fires.Size;
+        foreach (int cell in fires.Burnt)
+        {
+            DrawRect(new Rect2(cell % size * PixelsPerTile, cell / size * PixelsPerTile, PixelsPerTile, PixelsPerTile), Ash);
+        }
+
+        ulong now = Time.GetTicksMsec();
+        foreach (int cell in fires.Burning)
+        {
+            float x = cell % size * PixelsPerTile;
+            float y = cell / size * PixelsPerTile;
+            DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+            for (int k = 0; k < 4; k++)
+            {
+                // Each tongue of flame flickers on its own beat, taller and shorter, always pixel-aligned.
+                int beat = (int)((now / 90 + (ulong)(cell * 7 + k * 13)) % 4);
+                float fx = x + 2 + k * 3;
+                float h = 4 + beat * 2;
+                DrawRect(new Rect2(fx, y + PixelsPerTile - h, 3, h), FlameColors[(k + beat) % FlameColors.Length]);
+                DrawRect(new Rect2(fx + 1, y + PixelsPerTile - h - 2, 1, 2), FlameColors[3]);
+            }
+
+            int puff = (int)((now / 140 + (ulong)cell) % 12);
+            DrawRect(new Rect2(x + 6 + puff % 3, y - puff * 2, 4, 3), new Color(0.3f, 0.3f, 0.3f, 0.35f * (1f - puff / 12f)));
+        }
     }
 
     /// <summary>True for an enemy squad lying hidden in the woods: the player sees nothing of it until it is spotted.</summary>
@@ -703,7 +747,12 @@ public partial class BattleScene : Node2D
             Vector2 from = origin.Lerp(landing, t);
             float lift = 4f * t * (1f - t) * System.Math.Min(24f, (ToPixels(projectile.Target) - ToPixels(projectile.Origin)).Length() / 8f);
             Vector2 lifted = (from - new Vector2(0, lift)).Round();
-            DrawLine(lifted, lifted + direction * 5, ArrowColor);
+            DrawLine(lifted, lifted + direction * 5, projectile.Flaming ? FireArrowColor : ArrowColor);
+            if (projectile.Flaming)
+            {
+                DrawRect(new Rect2(lifted + direction * 5 - new Vector2(1, 1), new Vector2(2, 2)), FlameColors[(int)(Time.GetTicksMsec() / 60) % FlameColors.Length]);
+            }
+
             DrawRect(new Rect2(from.Round() + new Vector2(-1, -1), new Vector2(2, 1)), new Color(0f, 0f, 0f, 0.25f));
         }
 
@@ -773,33 +822,43 @@ public partial class BattleScene : Node2D
         return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
+    /// <summary>The general's key hints, from the player's bindings.</summary>
+    private static string GeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill1)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill2)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
     private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
-        if (Input.IsKeyPressed(Key.W))
+        if (KeyBinds.Held(GeneralKey.Up))
         {
             move -= FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.S))
+        if (KeyBinds.Held(GeneralKey.Down))
         {
             move += FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.A))
+        if (KeyBinds.Held(GeneralKey.Left))
         {
             move -= FixVec2.UnitX;
         }
 
-        if (Input.IsKeyPressed(Key.D))
+        if (KeyBinds.Held(GeneralKey.Right))
         {
             move += FixVec2.UnitX;
         }
 
         FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
         var buttons = GeneralButtons.None;
-        if (Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsKeyPressed(Key.Space))
+        if (Input.IsMouseButtonPressed(MouseButton.Left) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
         }
@@ -809,27 +868,27 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Block;
         }
 
-        if (Input.IsKeyPressed(Key.Shift))
+        if (KeyBinds.Held(GeneralKey.Dash))
         {
             buttons |= GeneralButtons.Dash;
         }
 
-        if (Input.IsKeyPressed(Key.Q))
+        if (KeyBinds.Held(GeneralKey.Rally))
         {
             buttons |= GeneralButtons.Rally;
         }
 
-        if (Input.IsKeyPressed(Key.E))
+        if (KeyBinds.Held(GeneralKey.Skill1))
         {
             buttons |= GeneralButtons.Skill1;
         }
 
-        if (Input.IsKeyPressed(Key.R))
+        if (KeyBinds.Held(GeneralKey.Skill2))
         {
             buttons |= GeneralButtons.Skill2;
         }
 
-        if (Input.IsKeyPressed(Key.T))
+        if (KeyBinds.Held(GeneralKey.Duel))
         {
             buttons |= GeneralButtons.Duel;
         }
@@ -954,6 +1013,29 @@ public partial class BattleScene : Node2D
         _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
+    /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
+    private void FireArrowsSelected()
+    {
+        bool light = _selectedSquads.Any(id => id < World.Squads.Count && !World.Squads[id].FireArrows);
+        int archers = 0;
+        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        {
+            if (squadId >= World.Squads.Count || !World.UnitTypeOf(World.Squads[squadId]).Stats.IsRanged)
+            {
+                continue;
+            }
+
+            archers++;
+            Submit(new SquadFireCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Fire = light });
+        }
+
+        _lastOrder = archers == 0
+            ? Loc.T("불화살을 쏠 궁병이 없음")
+            : light
+                ? FireRules.Burns(World.Weather) ? Loc.F("불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대", archers) : Loc.T("비·눈 속에서는 불이 붙지 않음")
+                : Loc.F("불화살 거둠 → {0}개 부대", archers);
+    }
+
     private void FormationSelected(FormationKind formation)
     {
         foreach (int squadId in _selectedSquads.OrderBy(id => id))
@@ -984,7 +1066,9 @@ public partial class BattleScene : Node2D
     {
         FormationKind.Column => Loc.T("종대 (빠른 행군, 측면 취약)"),
         FormationKind.Loose => Loc.T("산개 (화살에 강함, 백병전 약함)"),
-        FormationKind.Square => Loc.T("방진 (측후방 없음, 돌격 반감, 느림)"),
+        FormationKind.Square => Loc.T("방원진 (측후방 없음, 돌격 반감, 느림)"),
+        FormationKind.Crane => Loc.T("학익진 (날개로 감싸 포위, 중앙이 얇음)"),
+        FormationKind.Wedge => Loc.T("어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)"),
         _ => Loc.T("횡대"),
     };
 
