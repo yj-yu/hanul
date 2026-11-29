@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/item_set.schema.json",
+  "title": "Item set",
+  "description": "Items made to be worn together. Items name their set; each bonus applies once the bearer wears at least its count of pieces.",
+  "type": "object",
+  "required": ["id", "names", "bonuses"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:itemset/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "bonuses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["count"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer", "minimum": 2, "maximum": 5 },
+          "abilities": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": -20, "maximum": 20 },
+            "propertyNames": { "enum": ["valour", "wisdom", "command", "governance", "charm"] }
+          },
+          "hpPercent": { "type": "integer", "minimum": -50, "maximum": 100 },
+          "attackPercent": { "type": "integer", "minimum": -50, "maximum": 100 },
+          "defense": { "type": "integer", "minimum": -10, "maximum": 20 },
+          "speedPercent": { "type": "integer", "minimum": -40, "maximum": 60 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

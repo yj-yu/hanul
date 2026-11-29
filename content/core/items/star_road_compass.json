@@ -16,5 +16,6 @@
     "governance": 2
   },
   "prestige": 10,
-  "value": 700
+  "value": 700,
+  "set": "core:itemset/star_road_caravan_gear"
 }

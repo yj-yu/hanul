@@ -1,0 +1,24 @@
+{
+  "id": "core:itemset/star_road_caravan_gear",
+  "names": {
+    "ko": "별길 대상의 차림",
+    "en": "Star Road Caravan Gear"
+  },
+  "description": {
+    "ko": "초승달 언월도와 사막 낙타, 별길 나침반. 모래 위에서 길을 잃지 않는 차림.",
+    "en": "Crescent glaive, desert camel and star-road compass; gear for never losing the way on the sand."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "speedPercent": 5,
+      "abilities": {
+        "wisdom": 1
+      }
+    },
+    {
+      "count": 3,
+      "attackPercent": 10
+    }
+  ]
+}
