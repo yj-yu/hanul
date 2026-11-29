@@ -1,0 +1,451 @@
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// Companions (길벗): people of the road a hero takes along. A companion serves no court and leads nothing; they stand
+/// where the hero stands, are paid from the hero's purse each day, lend their valour and command to the hero in
+/// battle, grow with the hero's victories and share the risks of a defeat. Unpaid or slighted long enough they walk,
+/// and a hero who dies or is taken leaves them on the road where the company stood.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>Companions a hero with no name yet can keep.</summary>
+    public const int BaseCompanions = 2;
+
+    /// <summary>Companions nobody keeps more of.</summary>
+    public const int MaxCompanions = 6;
+
+    /// <summary>Renown for each further companion a hero may keep.</summary>
+    public const int FamePerCompanion = 40;
+
+    /// <summary>Silver a companion is paid each day from the hero's purse; a spouse rides for nothing.</summary>
+    public const int CompanionWage = 2;
+
+    /// <summary>Goodwill a companion starts with; it grows a point a paid day and falls when the purse is empty.</summary>
+    public const int CompanionStartingLoyalty = 50;
+
+    /// <summary>Goodwill lost for each day without pay.</summary>
+    public const int UnpaidCompanionLoyalty = 8;
+
+    /// <summary>A companion whose feeling for the hero sinks to this or below leaves.</summary>
+    public const int CompanionGrudge = -40;
+
+    /// <summary>Odds in one that a wandering companion takes to the road again on a given day.</summary>
+    public const int RestlessCompanionOdds = 240;
+
+    /// <summary>Most the hero's hit points and attack grow in a hundred for the company riding with them.</summary>
+    public const int MaxCompanionBonus = 40;
+
+    /// <summary>Most defence the company adds.</summary>
+    public const int MaxCompanionDefense = 6;
+
+    /// <summary>In a hundred: a companion falls when the band they rode with is destroyed.</summary>
+    public const int CompanionFallOdds = 10;
+
+    /// <summary>In a hundred: a companion is taken when the band they rode with is destroyed (after the fall roll).</summary>
+    public const int CompanionCaptureOdds = 15;
+
+    /// <summary>The companions riding with a person, in ascending id order.</summary>
+    public int CompanionsOf(int leader, List<Character> into)
+    {
+        ArgumentNullException.ThrowIfNull(into);
+        int count = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader)
+            {
+                into.Add(person);
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    public int CompanionCount(int leader)
+    {
+        int count = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>How many companions the hero may keep: two, one more for every forty renown, one more at the head of a band, one more for every two court ranks.</summary>
+    public static int CompanionSlots(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        int slots = BaseCompanions + hero.Fame / FamePerCompanion + hero.Rank / 2 + (hero.Post is CharacterPost.Captain or CharacterPost.Chief ? 1 : 0);
+        return Math.Min(MaxCompanions, slots);
+    }
+
+    /// <summary>The joining gift a drifter asks of the hero: nothing from a spouse, otherwise by ability and name.</summary>
+    public static int CompanionFee(Character hero, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(person);
+        return person.Spouse == hero.Id ? 0 : 15 + person.AbilitySum / 10 + person.Fame / 2;
+    }
+
+    /// <summary>
+    /// The odds in a hundred that a drifter rides with the hero: the hero's charm, name and friendship speak for it; a
+    /// bigger name than the hero's speaks against it; wanderers come gladly, the brave follow a captain, the cautious
+    /// shun an outlaw, the ambitious want a leader with men, and the greedy count the hero's purse. A spouse always comes.
+    /// </summary>
+    public int CompanionChance(Character hero, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(person);
+        if (person.Spouse == hero.Id)
+        {
+            return 100;
+        }
+
+        int chance = 35 + EffectiveAbility(hero, Ability.Charm) / 2 + person.RelationWith(hero.Id) / 2 + hero.RelationWith(person.Id) / 4 + Math.Min(25, hero.Fame / 6);
+        if (person.Fame > hero.Fame)
+        {
+            chance -= Math.Min(25, (person.Fame - hero.Fame) / 2);
+        }
+
+        bool leadsMen = hero.Post is CharacterPost.Captain or CharacterPost.Chief;
+        if (person.HasTrait(CharacterTrait.Wanderer))
+        {
+            chance += 15;
+        }
+
+        if (person.HasTrait(CharacterTrait.Brave) && leadsMen)
+        {
+            chance += 10;
+        }
+
+        if (person.HasTrait(CharacterTrait.Cautious) && hero.Post == CharacterPost.Chief)
+        {
+            chance -= 15;
+        }
+
+        if (person.HasTrait(CharacterTrait.Ambitious) && !leadsMen)
+        {
+            chance -= 10;
+        }
+
+        if (person.HasTrait(CharacterTrait.Greedy))
+        {
+            chance += Math.Min(15, hero.Silver / 40);
+        }
+
+        if (person.HasTrait(CharacterTrait.Charming) || hero.HasTrait(CharacterTrait.Charming))
+        {
+            chance += 5;
+        }
+
+        return Math.Clamp(chance, 5, 95);
+    }
+
+    /// <summary>
+    /// Why the hero cannot take this person along now: "self", "state" (the hero is a child or a prisoner), "post" (only a
+    /// drifter of the road comes along), "hero" (another player's), "age", "full" (no room in the company), "place" (not
+    /// standing together), "silver" (the joining gift), "wait" (refused lately) or null when they can ask.
+    /// </summary>
+    public string? CompanionObstacle(Character hero, Character person)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        ArgumentNullException.ThrowIfNull(person);
+        if (!hero.IsAlive || !person.IsAlive || hero.Id == person.Id)
+        {
+            return "self";
+        }
+
+        if (hero.Post is CharacterPost.Child or CharacterPost.Prisoner)
+        {
+            return "state";
+        }
+
+        if (person.Post != CharacterPost.Drifter)
+        {
+            return "post";
+        }
+
+        if (IsHero(person.Id))
+        {
+            return "hero";
+        }
+
+        if (!person.IsAdultAt(Day, DaysPerYear) || !hero.IsAdultAt(Day, DaysPerYear))
+        {
+            return "age";
+        }
+
+        if (CompanionCount(hero.Id) >= CompanionSlots(hero))
+        {
+            return "full";
+        }
+
+        int where = LocationOf(hero);
+        if (where < 0 || LocationOf(person) != where)
+        {
+            return "place";
+        }
+
+        if (hero.Silver < CompanionFee(hero, person))
+        {
+            return "silver";
+        }
+
+        return Day - person.LastApproach < RefusalDays ? "wait" : null;
+    }
+
+    private void HireCompanion(HireCompanionCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        Character? person = CharacterById(command.CharacterId);
+        if (hero is null || person is null || CompanionObstacle(hero, person) is not null)
+        {
+            return;
+        }
+
+        int where = LocationOf(hero);
+        if (Random.NextInt(100) >= CompanionChance(hero, person))
+        {
+            // Only a refusal closes the door; a yes leaves the hero free to ask for more, a hand included.
+            person.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionRefused, where, -1, -1, hero.Faction, person.Id, hero.Id));
+            return;
+        }
+
+        int fee = CompanionFee(hero, person);
+        hero.Silver -= fee;
+        person.Silver += fee;
+        person.Post = CharacterPost.Companion;
+        person.Faction = -1;
+        person.Follows = hero.Id;
+        person.Region = where;
+        person.Army = -1;
+        person.Governs = -1;
+        person.Loyalty = CompanionStartingLoyalty;
+        person.ChangeRelation(hero.Id, 10);
+        hero.ChangeRelation(person.Id, 10);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionJoined, where, -1, -1, hero.Faction, person.Id, hero.Id, Amount: fee));
+        Record(person, DeedKind.JoinedCompany, hero.Id);
+        Record(hero, DeedKind.TookCompanion, person.Id);
+    }
+
+    private void DismissCompanion(DismissCompanionCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        Character? person = CharacterById(command.CharacterId);
+        if (hero is null || person is null || !person.IsAlive || person.Post != CharacterPost.Companion || person.Follows != hero.Id)
+        {
+            return;
+        }
+
+        person.ChangeRelation(hero.Id, -5);
+        hero.ChangeRelation(person.Id, -5);
+        PartWays(person, hero, CompanionParting.Dismissed, LocationOf(hero));
+    }
+
+    /// <summary>The companion stays behind on the road as a drifter where the company stands.</summary>
+    private void PartWays(Character companion, Character? leader, CompanionParting why, int where)
+    {
+        int leaderId = companion.Follows;
+        companion.Follows = -1;
+        companion.Post = CharacterPost.Drifter;
+        companion.Faction = -1;
+        companion.Loyalty = 0;
+        companion.Region = where >= 0 ? where : Math.Max(0, companion.Region);
+        if (why == CompanionParting.Dismissed)
+        {
+            companion.LastApproach = Day;
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CompanionLeft, companion.Region, -1, -1, leader?.Faction ?? -1, companion.Id, leaderId, Value: (int)why));
+        Record(companion, DeedKind.PartedWays, leaderId);
+    }
+
+    /// <summary>A hero who dies, is taken or otherwise cannot lead leaves their companions on the road where they stood.</summary>
+    private void ReleaseCompanions(Character leader, int where, CompanionParting why)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader.Id)
+            {
+                PartWays(person, leader, why, where);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Once a day: every companion moves with their hero, draws their wage or loses heart, warms to the hero as the
+    /// days pass and learns a little from them; a wanderer or someone the hero has wronged walks away.
+    /// </summary>
+    private void CompanionsDaily()
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (!person.IsAlive || person.Post != CharacterPost.Companion)
+            {
+                continue;
+            }
+
+            Character? leader = CharacterById(person.Follows);
+            if (leader is null || !leader.IsAlive || !IsHero(leader.Id) || leader.Post is CharacterPost.Child or CharacterPost.Prisoner)
+            {
+                PartWays(person, leader, CompanionParting.LeaderLost, leader is null ? person.Region : LocationOf(leader));
+                continue;
+            }
+
+            int where = LocationOf(leader);
+            if (where >= 0)
+            {
+                person.Region = where;
+            }
+
+            if (person.Spouse != leader.Id)
+            {
+                if (leader.Silver >= CompanionWage)
+                {
+                    leader.Silver -= CompanionWage;
+                    person.Silver += CompanionWage;
+                    person.Loyalty = Math.Min(Character.MaxLoyalty, person.Loyalty + 1);
+                }
+                else
+                {
+                    person.Loyalty = Math.Max(0, person.Loyalty - UnpaidCompanionLoyalty);
+                    person.ChangeRelation(leader.Id, -2);
+                    if (person.Loyalty == 0)
+                    {
+                        PartWays(person, leader, CompanionParting.Unpaid, where);
+                        continue;
+                    }
+                }
+            }
+
+            if (person.RelationWith(leader.Id) <= CompanionGrudge || (person.HasTrait(CharacterTrait.Wanderer) && Random.NextInt(RestlessCompanionOdds) == 0))
+            {
+                PartWays(person, leader, CompanionParting.Restless, where);
+                continue;
+            }
+
+            if (Day % 10 == person.Id % 10)
+            {
+                person.ChangeRelation(leader.Id, 1);
+                leader.ChangeRelation(person.Id, 1);
+            }
+
+            if ((Day + person.Id) % 45 == 0)
+            {
+                // Days on the road beside a hero teach what the hero is best at.
+                person.Raise(leader.BestAbility(), 1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the company adds to the hero's fighting: hit points and attack by the companions' valour (both in a hundred,
+    /// capped), defence by their command.
+    /// </summary>
+    public (int HpPercent, int AttackPercent, int Defense) CompanionBonus(Character general)
+    {
+        ArgumentNullException.ThrowIfNull(general);
+        int valour = 0;
+        int command = 0;
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == general.Id)
+            {
+                valour += EffectiveAbility(person, Ability.Valour);
+                command += EffectiveAbility(person, Ability.Command);
+            }
+        }
+
+        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8), Math.Min(MaxCompanionDefense, command / 50));
+    }
+
+    /// <summary>Every companion of a general who fought counts the battle.</summary>
+    private void CompanionsFought(Character? general)
+    {
+        if (general is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == general.Id)
+            {
+                person.Battles++;
+            }
+        }
+    }
+
+    /// <summary>The companions of a winning general share the glory: renown, a cut of the spoils, warmer feelings and, every other victory, a point of valour.</summary>
+    private void CompanionsAfterVictory(Character general, int region)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (!person.IsAlive || person.Post != CharacterPost.Companion || person.Follows != general.Id)
+            {
+                continue;
+            }
+
+            person.Victories++;
+            person.Fame += 3;
+            person.Silver += VictorySpoils / 3;
+            person.ChangeRelation(general.Id, 3);
+            general.ChangeRelation(person.Id, 2);
+            if (person.Victories % 2 == 0)
+            {
+                person.Raise(Ability.Valour, 1);
+            }
+
+            AddStress(person, -3);
+            Record(person, DeedKind.Victory, region);
+        }
+    }
+
+    /// <summary>
+    /// The companions of a beaten general lose a little name and sleep; when the band is destroyed under them, one in
+    /// ten falls and some of the rest are taken by the victor's court.
+    /// </summary>
+    private void CompanionsAfterDefeat(Character general, bool routed, int captor, int armyId, int region)
+    {
+        for (int i = 0; i < _people.Count; i++)
+        {
+            Character person = _people[i];
+            if (!person.IsAlive || person.Post != CharacterPost.Companion || person.Follows != general.Id)
+            {
+                continue;
+            }
+
+            person.Fame = Math.Max(0, person.Fame - 1);
+            AddStress(person, 6);
+            Record(person, DeedKind.Defeat, region);
+            if (!routed)
+            {
+                continue;
+            }
+
+            int roll = Random.NextInt(100);
+            if (roll < CompanionFallOdds)
+            {
+                Die(person, Day, CampaignEventKind.CharacterFell, -1, armyId);
+            }
+            else if (roll < CompanionFallOdds + CompanionCaptureOdds && ValidFaction(captor))
+            {
+                Capture(person, captor, region);
+            }
+        }
+    }
+}

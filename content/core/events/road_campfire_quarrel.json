@@ -1,0 +1,89 @@
+{
+  "id": "core:event/road_campfire_quarrel",
+  "names": {
+    "ko": "모닥불 가의 말다툼",
+    "en": "A quarrel by the fire"
+  },
+  "text": {
+    "ko": "모닥불 가에서 {other}하고 말다툼이 났습니다. 말이 거칠어지고 손이 칼자루로 갑니다. {subject}, 어찌하겠습니까?",
+    "en": "Words grow hot by the fire between {subject} and {other}, and a hand drifts toward a hilt."
+  },
+  "subject": "road",
+  "weight": 10,
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "웃어 넘긴다",
+        "en": "Laugh it off"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 3,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "윽박질러 입을 다물게 한다",
+        "en": "Shout them down"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -10
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "brave": 2,
+        "stubborn": 3
+      },
+      "against": [
+        "kind"
+      ]
+    },
+    {
+      "names": {
+        "ko": "밤새 술을 나누며 푼다",
+        "en": "Share a jug till it mends"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -10
+        },
+        {
+          "kind": "relation_other",
+          "amount": 12
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "wanderer": 2,
+        "greedy": -2
+      },
+      "against": [
+        "greedy"
+      ]
+    }
+  ]
+}

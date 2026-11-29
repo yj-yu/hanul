@@ -962,6 +962,12 @@ public sealed partial class CampaignWorld : SimWorld
             case TurnOutlawCommand outlaw:
                 TurnOutlaw(outlaw);
                 break;
+            case HireCompanionCommand hireCompanion:
+                HireCompanion(hireCompanion);
+                break;
+            case DismissCompanionCommand dismissCompanion:
+                DismissCompanion(dismissCompanion);
+                break;
             case HeroProposeCommand propose:
                 HeroPropose(propose);
                 break;
@@ -1014,6 +1020,7 @@ public sealed partial class CampaignWorld : SimWorld
             RaiseMilitia(r);
         }
 
+        DropLostBattles();
         DetectEncounters();
         UpdateCaptures();
     }
@@ -1257,8 +1264,39 @@ public sealed partial class CampaignWorld : SimWorld
         DiplomacyDaily(Day);
         BandsDaily();
         ServiceDaily();
+        CompanionsDaily();
         IntrigueDaily(Day);
         TournamentDaily(Day);
+        RoadEventsDaily();
+    }
+
+    /// <summary>
+    /// A battle whose army starved, deserted or sank before it could be fought is a walkover: it is dropped and the side
+    /// still standing is free to move again.
+    /// </summary>
+    private void DropLostBattles()
+    {
+        for (int i = _battles.Count - 1; i >= 0; i--)
+        {
+            PendingBattle battle = _battles[i];
+            Army? a = ArmyById(battle.ArmyA);
+            Army? b = ArmyById(battle.ArmyB);
+            bool aStands = a is not null && a.IsAlive && a.Squads.Count > 0;
+            bool bStands = b is not null && b.IsAlive && b.Squads.Count > 0;
+            if (aStands && bStands)
+            {
+                continue;
+            }
+
+            _battles.RemoveAt(i);
+            Army? standing = aStands ? a : bStands ? b : null;
+            if (standing is not null && standing.State == ArmyState.InBattle)
+            {
+                standing.State = standing.Node >= 0 ? ArmyState.Idle : ArmyState.Marching;
+            }
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, battle.ArmyA, battle.ArmyB, standing is null ? -1 : SideOf(standing)));
+        }
     }
 
     private void DetectEncounters()

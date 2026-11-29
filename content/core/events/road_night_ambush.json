@@ -1,0 +1,92 @@
+{
+  "id": "core:event/road_night_ambush",
+  "names": {
+    "ko": "밤손님",
+    "en": "Night callers"
+  },
+  "text": {
+    "ko": "한밤에 야영지로 도적 서넛이 기어듭니다. 불빛 너머에서 칼이 번득입니다. {subject}, 어찌하겠습니까?",
+    "en": "Three or four robbers creep into the camp at midnight, blades glinting past the firelight. What does {subject} do?"
+  },
+  "subject": "road",
+  "weight": 9,
+  "options": [
+    {
+      "names": {
+        "ko": "칼을 들고 맞선다",
+        "en": "Stand and fight"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "traits": {
+        "brave": 6,
+        "cruel": 2,
+        "stubborn": 1
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "은을 던져 주고 보낸다",
+        "en": "Throw them silver"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "kind": 1,
+        "greedy": -3
+      },
+      "against": [
+        "brave"
+      ]
+    },
+    {
+      "names": {
+        "ko": "어둠을 틈타 빠져나간다",
+        "en": "Slip away in the dark"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": -3
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "wanderer": 3
+      },
+      "against": [
+        "brave",
+        "stubborn"
+      ]
+    }
+  ]
+}

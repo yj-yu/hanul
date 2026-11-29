@@ -66,7 +66,18 @@ public static class PeopleText
         CharacterPost.Prisoner => "포로",
         CharacterPost.Captain => "부대장",
         CharacterPost.Chief => "두목",
+        CharacterPost.Companion => "길벗",
         _ => post.ToString(),
+    };
+
+    /// <summary>Why a companion and their hero parted, as the chronicle says it.</summary>
+    public static string Parting(CompanionParting why) => why switch
+    {
+        CompanionParting.Dismissed => "보냄",
+        CompanionParting.Unpaid => "급료가 밀림",
+        CompanionParting.LeaderLost => "주인을 잃음",
+        CompanionParting.Restless => "발길 따라",
+        _ => why.ToString(),
     };
 
     public static string Trait(CharacterTrait trait) => trait switch

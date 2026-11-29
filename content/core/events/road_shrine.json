@@ -1,0 +1,76 @@
+{
+  "id": "core:event/road_shrine",
+  "names": {
+    "ko": "길가의 사당",
+    "en": "The wayside shrine"
+  },
+  "text": {
+    "ko": "길가에 이끼 낀 작은 사당이 있습니다. 공물 접시에 은전이 몇 닢 놓여 있습니다.",
+    "en": "A small mossy shrine stands by the road, a few silver coins on its offering plate before {subject}."
+  },
+  "subject": "road",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "향을 올리고 기도한다",
+        "en": "Burn incense and pray"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -12
+        }
+      ],
+      "traits": {
+        "pious": 6,
+        "cautious": 1,
+        "kind": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "공물을 챙긴다",
+        "en": "Pocket the offerings"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 20
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "greedy": 5,
+        "cruel": 3
+      },
+      "against": [
+        "pious",
+        "kind"
+      ]
+    },
+    {
+      "names": {
+        "ko": "그냥 지나간다",
+        "en": "Pass by"
+      },
+      "effects": [],
+      "traits": {
+        "wanderer": 2,
+        "stubborn": 1,
+        "scholarly": 1
+      }
+    }
+  ]
+}
