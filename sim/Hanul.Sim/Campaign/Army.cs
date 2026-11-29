@@ -652,6 +652,9 @@ public enum CampaignEventKind
     /// <summary>CharacterA searched the region and found Amount sites.</summary>
     Searched,
 
+    /// <summary>CharacterA finished a legendary quest for the court (Faction) and was given the item Value; Amount silver instead when the prize was already in the world (Value -1).</summary>
+    LegendWon,
+
     /// <summary>A manor (Value) was laid out in the region; CharacterA is its lord.</summary>
     ManorFounded,
 

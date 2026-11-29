@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_mahadipa_clear",
+  "names": {
+    "ko": "전설 원정: 사원 길을 막은 독사 숲의 도적 토벌",
+    "en": "Legend: clearing the bandits of the serpent wood on the temple road"
+  },
+  "text": {
+    "ko": "정찰한 길목을 사원 길을 막은 독사 숲의 도적이 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The bandits of the serpent wood on the temple road bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/mahadipa",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_mahadipa_stand",
+      "odds": 100
+    }
+  ]
+}

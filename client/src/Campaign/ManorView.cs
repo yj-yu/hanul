@@ -8,7 +8,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The manor screen (장원, key G): the estate's ground on the left with its buildings and people, four pages on the right
+/// The manor screen (장원, key P): the estate's ground on the left with its buildings and people, four pages on the right
 /// (build, people, stores, defence), and the lord's policies along the bottom. Everything is done with the mouse: pick a
 /// building and click the ground to place it, click a building to staff or pull it down, pick a person to set them to
 /// work, arm them or raise them into the court. Pure presentation: every action becomes a command through <see cref="CampaignRun"/>.
@@ -276,7 +276,7 @@ public partial class ManorView : Panel
                 }
 
                 return true;
-            case Key.G:
+            case Key.P:
                 Close();
                 return true;
             case Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4:

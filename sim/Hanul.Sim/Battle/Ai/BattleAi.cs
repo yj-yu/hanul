@@ -123,9 +123,24 @@ public sealed class BattleAi
                     continue;
                 }
 
-                if (RamOrder(world, squad, tick) is { } ram)
+                if (EscortTarget(world, squad) is { } escortTarget)
                 {
-                    commands.Add(ram);
+                    // Already marching there: keep at it rather than falling through to a general attack.
+                    if (MoveOrder(squad, escortTarget, tick) is { } escort)
+                    {
+                        commands.Add(escort);
+                    }
+
+                    continue;
+                }
+
+                if (RamTarget(world, squad) is { } ramTarget)
+                {
+                    if (MoveOrder(squad, ramTarget, tick) is { } ram)
+                    {
+                        commands.Add(ram);
+                    }
+
                     continue;
                 }
 
@@ -167,15 +182,20 @@ public sealed class BattleAi
     /// beasts or giants if they have any, otherwise their strongest foot. It marches on a point just inside the gate,
     /// so its front stops at the shut leaves and hacks at them. Returns null for every other squad, or once the gate is down.
     /// </summary>
-    private SimCommand? RamOrder(BattleWorld world, Squad squad, int tick)
+    private FixVec2? RamTarget(BattleWorld world, Squad squad)
     {
         if (!world.IsSiege || _side != 0 || !world.GateStands || RamSquad(world) != squad.Id)
         {
             return null;
         }
 
-        FixVec2 inside = world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
-        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == inside)
+        return world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
+    }
+
+    /// <summary>A march order to the point, or null when the squad is already marching there.</summary>
+    private SimCommand? MoveOrder(Squad squad, FixVec2 target, int tick)
+    {
+        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == target)
         {
             return null;
         }
@@ -187,11 +207,88 @@ public sealed class BattleAi
             Sequence = _sequence++,
             SquadId = squad.Id,
             Order = SquadOrderKind.MoveTo,
-            TargetPosition = inside,
+            TargetPosition = target,
         };
     }
 
-    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad with the most men (lowest id on ties).</summary>
+    /// <summary>
+    /// Once a siege tower's bridge is down, the besiegers' foot squads by id, one to each tower and leaving out the gate
+    /// squad, cross it into the town. Returns where the squad should march, or null for every other squad and once
+    /// the squad is over the wall.
+    /// </summary>
+    private FixVec2? EscortTarget(BattleWorld world, Squad squad)
+    {
+        if (!world.IsSiege || _side != 0 || world.Engines.Count == 0 || world.InsideWalls(squad.Anchor) || !IsFootMelee(world, squad))
+        {
+            return null;
+        }
+
+        int ramSquad = RamSquad(world);
+        if (squad.Id == ramSquad)
+        {
+            return null;
+        }
+
+        int index = 0;
+        foreach (Squad other in world.Squads)
+        {
+            if (other.Id == squad.Id)
+            {
+                break;
+            }
+
+            if (other.Id != ramSquad && other.Side == _side && other.IsFighting && IsFootMelee(world, other))
+            {
+                index++;
+            }
+        }
+
+        int tower = 0;
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Tower || !engine.Stands)
+            {
+                continue;
+            }
+
+            if (tower++ == index)
+            {
+                int row = engine.Dock.Y.FloorToInt();
+                return engine.State == SiegeEngineState.Docked ? FixVec2.FromInts(world.WallFaceX(row) + 10, row) : null;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsFootMelee(BattleWorld world, Squad squad)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        return !unit.Stats.IsRanged && (unit.Traits & UnitTraits.Mounted) == 0;
+    }
+
+    /// <summary>True for a garrison's archers with a standing enemy ram or tower within bowshot and a little more.</summary>
+    private bool EngineInReach(BattleWorld world, Squad squad)
+    {
+        if (!world.IsSiege || _side != 1)
+        {
+            return false;
+        }
+
+        Fix64 reach = world.UnitTypeOf(squad).Stats.Range + Fix64.FromInt(10);
+        Fix64 reachSquared = reach * reach;
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Ladder && engine.Stands && FixVec2.DistanceSquared(engine.Position, squad.Anchor) <= reachSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad that came with the most men (lowest id on ties).</summary>
     private int RamSquad(BattleWorld world)
     {
         int best = -1;
@@ -215,7 +312,8 @@ public sealed class BattleAi
                 continue;
             }
 
-            int score = squad.Alive + (ram ? 100000 : 0);
+            // Full strength, not the living, so the choice holds steady as the squads bleed.
+            int score = squad.SoldierCount + (ram ? 100000 : 0);
             if (score > bestScore)
             {
                 best = squad.Id;
@@ -371,7 +469,8 @@ public sealed class BattleAi
         }
 
         Squad? target = NearestEnemyAnchor(world, squad);
-        bool wanted = target is not null && FireRules.Burns(world.Weather) && world.GroundAt(target.Anchor) == Ground.Forest;
+        bool wanted = target is not null && FireRules.Burns(world.Weather)
+            && (world.GroundAt(target.Anchor) == Ground.Forest || EngineInReach(world, squad));
         if (wanted == squad.FireArrows)
         {
             return null;
@@ -517,7 +616,8 @@ public sealed class BattleAi
 
     /// <summary>
     /// Whether a squad of the town's garrison leaves its post: archers hold the wall and shoot from it while the gate
-    /// stands; foot and horse go for enemies who are inside the town near them, or for any close enemy once the gate is down.
+    /// stands; foot and horse go for enemies who are on the wall or inside the town near them, or for any close enemy
+    /// once the gate is down.
     /// </summary>
     private static bool GarrisonEngages(BattleWorld world, Squad squad)
     {
@@ -534,7 +634,8 @@ public sealed class BattleAi
             }
 
             Fix64 d = FixVec2.DistanceSquared(soldier.Position, squad.Anchor);
-            if ((world.InsideWalls(soldier.Position) && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
+            bool overTheWall = world.InsideWalls(soldier.Position) || world.GroundAt(soldier.Position) == Ground.Wall;
+            if ((overTheWall && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
             {
                 return true;
             }

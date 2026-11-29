@@ -78,6 +78,9 @@ public sealed class BattleSetup
     /// <summary>Strength of the town gate when the field has one; a town gate's <see cref="BattleWorld.GateMaxHp"/> unless a manor's gatehouse says otherwise.</summary>
     public int? GateHp { get; init; }
 
+    /// <summary>The besiegers' rams, towers and ladders; only a field with a town wall uses them.</summary>
+    public SiegeKit Kit { get; init; }
+
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
@@ -113,7 +116,7 @@ public sealed class BattleSetup
     /// field's height at <see cref="SiegeWallX"/> with a gate in the middle, the defenders' archers man the wall either
     /// side of the gate and their foot and horse wait behind it.
     /// </summary>
-    public static BattleSetup Siege(ContentDatabase content, ulong seed, ContentId besiegers, ContentId defenders, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
+    public static BattleSetup Siege(ContentDatabase content, ulong seed, ContentId besiegers, ContentId defenders, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, SiegeKit kit = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (scale <= 0)
@@ -135,7 +138,10 @@ public sealed class BattleSetup
             new ArmySetup(1, defenders, Garrison(content, defenders, scale)),
             generals,
             field: field,
-            weather: weather);
+            weather: weather)
+        {
+            Kit = kit,
+        };
     }
 
     /// <summary>Column of the town wall's outer face in a siege.</summary>

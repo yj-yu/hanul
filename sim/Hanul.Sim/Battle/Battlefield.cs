@@ -44,6 +44,7 @@ public sealed class Battlefield
     private static readonly Fix64 TwoThirds = Fix64.FromFraction(2, 3);
     private static readonly Fix64 FiveSixths = Fix64.FromFraction(5, 6);
     private static readonly Fix64 OneQuarter = Fix64.FromFraction(1, 4);
+    private static readonly Fix64 OneEighth = Fix64.FromFraction(1, 8);
     private static readonly Fix64 OneTwentieth = Fix64.FromFraction(1, 20);
 
     private readonly byte[] _cells;
@@ -291,7 +292,7 @@ public sealed class Battlefield
         Ground.Ford => ThreeQuarters,
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
-        Ground.Wall => mounted ? OneTwentieth : OneQuarter,
+        Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,
     };
@@ -301,7 +302,8 @@ public sealed class Battlefield
 
     /// <summary>
     /// Speed multiplier for a soldier with these traits: forest-born keep full pace in woods, amphibious in water,
-    /// ford and marsh, marsh-born in marsh and ford, and the swift gain a fifth on open ground and roads.
+    /// ford and marsh, marsh-born in marsh and ford, giants climb walls at half pace, and the swift gain a fifth on
+    /// open ground and roads.
     /// </summary>
     public static Fix64 SpeedFactor(Ground ground, UnitTraits traits, bool mounted)
     {
@@ -318,6 +320,12 @@ public sealed class Battlefield
         if ((traits & UnitTraits.MarshBorn) != 0 && ground is Ground.Marsh or Ground.Ford)
         {
             return Fix64.One;
+        }
+
+        if ((traits & UnitTraits.Giant) != 0 && ground == Ground.Wall)
+        {
+            // A giant steps up onto the battlements as a man climbs a stair.
+            return Fix64.Half;
         }
 
         Fix64 factor = SpeedFactor(ground, mounted);
@@ -397,6 +405,9 @@ public sealed class Battlefield
         return factor;
     }
 
+    /// <summary>Damage a blow struck from below up onto the battlements loses.</summary>
+    public const int WallReachMalus = 2;
+
     /// <summary>Melee damage from the footing: a blow struck downhill +1, uphill -1, from a river -2, from a marsh -1, down from a wall +2, up onto one -2.</summary>
     public static int MeleeBonus(Ground attacker, Ground target)
     {
@@ -428,7 +439,7 @@ public sealed class Battlefield
         else if (atWall && !fromWall)
         {
             // Up a ladder at a man on the battlements.
-            bonus -= 2;
+            bonus -= WallReachMalus;
         }
 
         return bonus;

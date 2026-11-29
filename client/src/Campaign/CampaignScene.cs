@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -815,17 +816,18 @@ public partial class CampaignScene : Node2D
 
         if (_run.AwaitingBattle is { } waiting)
         {
-            if (key.Keycode is Key.Enter or Key.KpEnter)
+            string? call = Hotkeys.Match(key, HotkeyScope.BattleCall);
+            if (call == "call.fight")
             {
                 Autosave();
                 CampaignHandoff.Open(_run, waiting);
                 GetTree().ChangeSceneToFile(Main.BattleScenePath);
             }
-            else if (key.Keycode == Key.A)
+            else if (call == "call.auto")
             {
                 _run.AutoResolve(waiting);
             }
-            else if (key.Keycode == Key.Escape)
+            else if (call == "call.menu")
             {
                 OpenMenu();
             }
@@ -833,9 +835,9 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        switch (key.Keycode)
+        switch (Hotkeys.Match(key, HotkeyScope.Map, _run.HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap))
         {
-            case Key.Space:
+            case "map.pause":
                 if (_run.Speed > 0)
                 {
                     _pausedSpeed = _run.Speed;
@@ -847,31 +849,31 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.Key1:
+            case "map.speed1":
                 _run.Speed = 1;
                 break;
-            case Key.Key2:
+            case "map.speed2":
                 _run.Speed = 8;
                 break;
-            case Key.Key3:
+            case "map.speed3":
                 _run.Speed = 32;
                 break;
-            case Key.Tab:
+            case "map.next_army":
                 SelectNextArmy();
                 break;
-            case Key.Enter or Key.KpEnter when _run.HeroMode:
+            case "hero.town":
                 EnterTown();
                 break;
-            case Key.B when _run.HeroMode:
+            case "hero.recruit":
                 RaiseBand(key.ShiftPressed ? 30 : 10);
                 break;
-            case Key.K when _run.HeroMode:
+            case "hero.contract":
                 ToggleContract();
                 break;
-            case Key.J when _run.HeroMode:
+            case "hero.serve":
                 EnterService();
                 break;
-            case Key.L when _run.HeroMode:
+            case "hero.leave":
                 if (_run.Hero is { Faction: >= 0, Post: not CharacterPost.Prisoner } leaving)
                 {
                     _run.Note(Loc.F("{0} {1} 떠나 길 위로 나선다", PeopleText.Subject(leaving.Shown()), PeopleText.Object(_run.FactionName(leaving.Faction))));
@@ -883,13 +885,13 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.V when _run.HeroMode:
+            case "hero.fields":
                 EnterFields();
                 break;
-            case Key.U when _run.HeroMode:
+            case "hero.journal":
                 OpenJournal();
                 break;
-            case Key.T when _run.HeroMode:
+            case "hero.market":
                 if (_town is not null)
                 {
                     _court?.Close();
@@ -900,10 +902,13 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.G:
-                OpenManor(found: key.ShiftPressed);
+            case "map.manor":
+                OpenManor(found: false);
                 break;
-            case Key.N:
+            case "map.found_manor":
+                OpenManor(found: true);
+                break;
+            case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _court?.Close();
@@ -913,18 +918,13 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.O when _run.HeroMode:
-                if (key.ShiftPressed)
-                {
-                    TurnOutlaw();
-                }
-                else
-                {
-                    _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
-                }
-
+            case "hero.outlaw":
+                TurnOutlaw();
                 break;
-            case Key.C:
+            case "hero.outlaw_hint":
+                _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
+                break;
+            case "map.court":
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
                 {
                     Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
@@ -934,14 +934,14 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.H:
+            case "map.halt":
                 if (_selectedArmy >= 0)
                 {
                     _run.Halt(_selectedArmy);
                 }
 
                 break;
-            case Key.R:
+            case "map.raid":
                 if (_selectedArmy >= 0)
                 {
                     if (World.ArmyById(_selectedArmy) is { Raiding: true })
@@ -955,7 +955,7 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.M:
+            case "map.merge":
                 if (_selectedArmy >= 0)
                 {
                     int host = StrongestCompanionOf(_selectedArmy);
@@ -967,7 +967,7 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.F:
+            case "map.follow":
                 if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
                 {
                     _camera = FitFromScreen(at);
@@ -975,27 +975,27 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
-            case Key.F1:
+            case "map.help":
                 _hudView?.ToggleHelp();
                 break;
-            case Key.Home:
+            case "map.home":
                 _zoom = 1f;
                 _camera = MapArea.GetCenter();
                 ClampCamera();
                 break;
-            case Key.Equal or Key.KpAdd:
+            case "map.zoom_in":
                 ZoomAround(MapArea.GetCenter(), _zoom * ZoomStep);
                 break;
-            case Key.Minus or Key.KpSubtract:
+            case "map.zoom_out":
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
-            case Key.Escape:
+            case "map.menu":
                 OpenMenu();
                 break;
-            case Key.F5:
+            case "map.save":
                 QuickSave();
                 break;
-            case Key.F9:
+            case "map.load":
                 if (_menu?.LoadFrom?.Invoke(SaveSlots.Quick) is { } problem)
                 {
                     _menu.Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
@@ -2160,8 +2160,8 @@ public partial class CampaignScene : Node2D
         if (manor is null)
         {
             _run.Note(_run.HeroMode
-                ? Loc.F("내 장원이 없다 · 고을에서 Shift+G 로 땅을 사 장원을 세운다 (은 {0})", CampaignWorld.HoldingPrice)
-                : Loc.T("장원이 없는 고을이다 · 내 고을 위에서 Shift+G 로 왕실 장원을 세운다"));
+                ? Loc.F("내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0})", CampaignWorld.HoldingPrice)
+                : Loc.T("장원이 없는 고을이다 · 내 고을 위에서 Shift+P 로 왕실 장원을 세운다"));
             return;
         }
 
@@ -2205,9 +2205,17 @@ public partial class CampaignScene : Node2D
         _hudLayer = layer;
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
+        _hudView.ChipClicked += chip =>
+        {
+            if (chip == "speed" && _run is not null)
+            {
+                // A click walks the clock through pause, slow, normal and fast.
+                _run.Speed = _run.Speed switch { 0 => 1, 1 => 8, 8 => 32, _ => 0 };
+            }
+        };
         string hints = _run!.HeroMode
-            ? Loc.T("Enter:마을로|V:들판 걷기|U:여행 일지|T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말")
-            : Loc.T("H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말");
+            ? Hotkeys.BarSpec(HotkeyScope.HeroMap, HotkeyScope.Map)
+            : Hotkeys.BarSpec(HotkeyScope.ArmyMap, HotkeyScope.Map);
         string help = _run.HeroMode
             ? Loc.T("V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투")
@@ -2236,7 +2244,6 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_realm);
         _manorView = new ManorView();
         layer.AddChild(_manorView);
-        _hudView.AddAction(Loc.T("장원"), "castle", Loc.T("G 장원 꾸미기 · Shift+G 이 땅에 장원 세우기"), () => OpenManor(found: false));
         _town = new TownPanel();
         layer.AddChild(_town);
         _encounterCard = new EncounterDialog();
@@ -2275,7 +2282,7 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");

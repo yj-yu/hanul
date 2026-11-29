@@ -11,7 +11,7 @@ namespace Hanul.Sim.Battle;
 /// lose heart and run. Everything here is integer or <see cref="Fix64"/> math in a fixed order, so the
 /// server, every client and every replay compute the same state hash tick after tick.
 /// </summary>
-public sealed class BattleWorld : SimWorld
+public sealed partial class BattleWorld : SimWorld
 {
     public const int MeleeCooldownTicks = SimClock.BattleTicksPerSecond;
     public const int RangedCooldownTicks = SimClock.BattleTicksPerSecond * 3;
@@ -101,8 +101,12 @@ public sealed class BattleWorld : SimWorld
     public const int MaxSwingTargets = 6;
 
     /// <summary>Blows a town gate takes before it gives; a war beast or giant lands four times its attack, like a ram.</summary>
-    public const int GateMaxHp = 12000;
+    public const int GateMaxHp = 30000;
     private const int RamFactor = 4;
+    private const int SapperFactor = 3;
+
+    /// <summary>Morale the town's squads lose, and the besiegers' squads gain, when the gate gives.</summary>
+    public static readonly Fix64 GateFallMorale = Fix64.FromInt(30);
 
     /// <summary>How close an enemy general must be to be challenged.</summary>
     public static readonly Fix64 DuelChallengeRadius = Fix64.FromInt(10);
@@ -169,6 +173,7 @@ public sealed class BattleWorld : SimWorld
                 }
             }
         }
+        _engines = PlaceEngines(setup.Kit);
         _paths = new FieldPaths(_field);
         _soldiers = soldiers;
         _squads = squads;
@@ -544,6 +549,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         _fire.Hash(hasher);
+        HashEngines(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -732,6 +738,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         _fire.Write(writer);
+        WriteEngines(writer);
 
         writer.WriteInt32(_winner);
         writer.WriteInt32(_lastHurtTick);
@@ -927,6 +934,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         _fire.Read(reader);
+        ReadEngines(reader);
 
         _squads = squads;
         _generals = generals;
@@ -1028,6 +1036,7 @@ public sealed class BattleWorld : SimWorld
             _fire.Spread(_field, _weather, Random);
         }
 
+        UpdateEngines();
         ApplyPendingHits();
         UpdateDuels();
 
@@ -1074,7 +1083,7 @@ public sealed class BattleWorld : SimWorld
             }
 
             squad.Springing = false;
-            bool coverable = squad.IsFighting && squad.Order == SquadOrderKind.Hold && GroundAt(squad.Anchor) == Ground.Forest && !_fire.IsBurning(squad.Anchor);
+            bool coverable = squad.IsFighting && Covers(squad) && !_fire.IsBurning(squad.Anchor);
             if (!coverable)
             {
                 squad.Hidden = false;
@@ -1088,6 +1097,23 @@ public sealed class BattleWorld : SimWorld
                 squad.Hidden = squad.AmbushTicks == 0 && NearestEnemySoldier(squad.Anchor, squad.Side, HideClearRadius) < 0;
             }
         }
+    }
+
+    /// <summary>
+    /// Whether the squad's ground and order let it drop out of sight: holding still in woods, or for the forest-born
+    /// also on the march through them; the marsh-born hide in reeds as others hide in trees.
+    /// </summary>
+    private bool Covers(Squad squad)
+    {
+        UnitTraits traits = _unitTypes[squad.UnitIndex].Traits;
+        bool still = squad.Order == SquadOrderKind.Hold;
+        bool marching = squad.Order == SquadOrderKind.MoveTo;
+        return GroundAt(squad.Anchor) switch
+        {
+            Ground.Forest => still || (marching && (traits & UnitTraits.ForestBorn) != 0),
+            Ground.Marsh => (traits & UnitTraits.MarshBorn) != 0 && (still || marching),
+            _ => false,
+        };
     }
 
     /// <summary>Whether soldiers of <paramref name="side"/> can see this soldier from <paramref name="distanceSquared"/> away.</summary>
@@ -1165,8 +1191,9 @@ public sealed class BattleWorld : SimWorld
 
         UnitType unit = _unitTypes[squad.UnitIndex];
         bool mounted = IsMounted(unit);
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(squad.Anchor), unit.Traits, mounted)
-            * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        Ground anchorGround = GroundAt(squad.Anchor);
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(anchorGround, unit.Traits, mounted)
+            * WeatherRules.SpeedFactor(_weather, mounted) * Flanking.SpeedFactor(squad.Formation) * ClimbFactor(squad.Side, squad.Anchor, anchorGround);
 
         switch (squad.Order)
         {
@@ -1209,9 +1236,11 @@ public sealed class BattleWorld : SimWorld
                     break;
                 }
 
-                if (!unit.Stats.IsRanged && (target.State == SquadState.Routing || (target.Order == SquadOrderKind.Retreat && target.IsFighting)))
+                if (!unit.Stats.IsRanged && (unit.Traits & UnitTraits.Swift) == 0
+                    && (target.State == SquadState.Routing || (target.Order == SquadOrderKind.Retreat && target.IsFighting)))
                 {
                     // Running after men who fall back strings a squad out: a feigned retreat waits for exactly this.
+                    // The swift run down a fleeing enemy without losing their ranks.
                     squad.DisorderTicks = Stratagems.DisorderWindowTicks;
                 }
 
@@ -1277,6 +1306,12 @@ public sealed class BattleWorld : SimWorld
     /// </summary>
     private FixVec2 Steer(Squad squad, FixVec2 goal, bool mounted)
     {
+        if (OverTheEngines(squad, goal))
+        {
+            // A ladder or tower on this row: go straight up it rather than round by the shut gate.
+            return goal;
+        }
+
         bool stale = squad.PathPlannedTick < 0
             || Tick - squad.PathPlannedTick >= ReplanTicks
             || FixVec2.DistanceSquared(goal, squad.PathGoal) > ReplanDriftSquared;
@@ -1416,7 +1451,8 @@ public sealed class BattleWorld : SimWorld
         }
 
         Ground footing = GroundAt(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit));
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
+            * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
             Flee(ref s, squad, unit, pace);
@@ -1550,6 +1586,11 @@ public sealed class BattleWorld : SimWorld
         {
             blow *= RamFactor;
         }
+        else if ((unit.Traits & UnitTraits.StoneFooted) != 0)
+        {
+            // Stone-folk sappers know where a gate's hinges sit in the masonry.
+            blow *= SapperFactor;
+        }
 
         _pendingGateDamage += blow;
         s.Cooldown = MeleeCooldownTicks;
@@ -1611,7 +1652,9 @@ public sealed class BattleWorld : SimWorld
         UnitType targetUnit = _unitTypes[target.UnitIndex];
         Ground footing = GroundAt(attacker.Position);
         bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
-        int footingBonus = Battlefield.MeleeBonus(footing, GroundAt(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
+        Ground targetGround = GroundAt(target.Position);
+        int footingBonus = Battlefield.MeleeBonus(footing, targetGround) + Battlefield.TraitFooting(unit.Traits, footing)
+            + WallReachRelief(unit, attacker.Side, attacker.Position, footing, targetGround);
         Squad struck = _squads[target.SquadId];
         Squad striker = _squads[attacker.SquadId];
         StrikeAspect aspect = struck.IsFighting
@@ -1947,7 +1990,8 @@ public sealed class BattleWorld : SimWorld
             FixVec2 offset = s.Position - squad.Anchor;
             if (!offset.IsZero && !_squads[s.SquadId].Hidden)
             {
-                counts[Stratagems.Octant(offset)]++;
+                // Fox-folk illusions: every elusive soldier looks like two in the ring.
+                counts[Stratagems.Octant(offset)] += (_unitTypes[s.UnitIndex].Traits & UnitTraits.Elusive) != 0 ? 2 : 1;
             }
         }
 
@@ -1961,12 +2005,54 @@ public sealed class BattleWorld : SimWorld
         }
 
         Encirclement judged = Stratagems.Judge(closed);
+        if (judged == Encirclement.Trapped && TerrorClose(squad))
+        {
+            // Death ground needs men who have given up on living; ogres at the ring break that resolve.
+            judged = Encirclement.Encircled;
+        }
         if (judged != Encirclement.None && squad.Encirclement == Encirclement.None)
         {
             squad.TimesEncircled++;
         }
 
         squad.Encirclement = judged;
+    }
+
+    /// <summary>The gate gives: the town's defenders lose heart and the besiegers take it.</summary>
+    private void GateFalls()
+    {
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            Squad squad = _squads[i];
+            if (!squad.IsFighting)
+            {
+                continue;
+            }
+
+            Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+            squad.Morale = squad.Side == 1
+                ? Fix64.Max(Fix64.Zero, squad.Morale - GateFallMorale)
+                : Fix64.Min(maxMorale, squad.Morale + GateFallMorale);
+        }
+    }
+
+    /// <summary>True when a terrifying enemy squad that is still fighting stands within the encirclement radius of the squad.</summary>
+    private bool TerrorClose(Squad squad)
+    {
+        Fix64 reach = Stratagems.EncircleRadius * 2;
+        Fix64 reachSquared = reach * reach;
+        for (int i = 0; i < _squads.Length; i++)
+        {
+            Squad other = _squads[i];
+            if (other.Side != squad.Side && other.IsFighting && other.Alive > 0
+                && (_unitTypes[other.UnitIndex].Traits & UnitTraits.Terrifying) != 0
+                && FixVec2.DistanceSquared(other.Anchor, squad.Anchor) <= reachSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>A routing squad that gets clear of the enemy recovers and, once it is calm enough, rallies.</summary>
@@ -2249,8 +2335,9 @@ public sealed class BattleWorld : SimWorld
         for (int i = 0; i < _soldiers.Length; i++)
         {
             ref readonly Soldier s = ref _soldiers[i];
-            if (s.IsAlive && _fire.IsBurning(s.Position))
+            if (s.IsAlive && _fire.IsBurning(s.Position) && (_unitTypes[s.UnitIndex].Traits & UnitTraits.Amphibious) == 0)
             {
+                // The sea folk's wet skins do not take fire.
                 _pendingHits.Add(new PendingHit(i, FireRules.BurnDamage, TargetIsGeneral: false, SourceGeneralId: -1, Terror: true));
             }
         }
@@ -2715,9 +2802,14 @@ public sealed class BattleWorld : SimWorld
         _pendingHits.Clear();
         if (_pendingGateDamage > 0)
         {
+            bool stood = _gateHp > 0;
             _gateHp = System.Math.Max(0, _gateHp - _pendingGateDamage);
             _pendingGateDamage = 0;
             _lastHurtTick = Tick;
+            if (stood && _gateHp == 0)
+            {
+                GateFalls();
+            }
         }
     }
 

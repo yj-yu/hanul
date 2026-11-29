@@ -532,6 +532,16 @@ public sealed partial class ContentDatabase
                 throw new ContentException(quest.Id.Value, $"unknown ability '{ability}'.");
             }
 
+            if (quest.Culture is { } questCulture && !_cultures.ContainsKey(questCulture))
+            {
+                throw new ContentException(quest.Id.Value, $"unknown culture {questCulture}.");
+            }
+
+            if (quest.RewardItem is { } prize && !_items.ContainsKey(prize))
+            {
+                throw new ContentException(quest.Id.Value, $"rewards unknown item {prize}.");
+            }
+
             foreach (QuestFollowUp next in quest.FollowUps)
             {
                 if (next.Quest == quest.Id)

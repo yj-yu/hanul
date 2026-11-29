@@ -31,7 +31,7 @@ public sealed partial class CampaignRun
     public void TradeWare(Manor manor, int ware, int amount) =>
         _simulation.Submit(new TradeWareCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Manor = manor.Id, Ware = World.WareList[ware].Id, Amount = amount });
 
-    /// <summary>The manor G opens: the hero's own; for a court the one on the region under the cursor, else its seat's.</summary>
+    /// <summary>The manor P opens: the hero's own; for a court the one on the region under the cursor, else its seat's.</summary>
     public Manor? ManorToShow(int hoverRegion)
     {
         if (HeroMode)
@@ -77,7 +77,7 @@ public sealed partial class CampaignRun
         return World.Manors.Count > 0 ? World.Manors[0] : null;
     }
 
-    /// <summary>Where Shift+G would found a manor: the hero's own spot, or the region under the cursor for a court.</summary>
+    /// <summary>Where Shift+P would found a manor: the hero's own spot, or the region under the cursor for a court.</summary>
     public int FoundingRegion(int hoverRegion) => HeroMode ? (Hero is { } hero ? World.LocationOf(hero) : -1) : hoverRegion;
 
     /// <summary>Manor events of other lords stay out of the chronicle, and the daily comings and goings of people always do.</summary>

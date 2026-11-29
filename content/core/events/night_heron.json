@@ -1,0 +1,76 @@
+{
+  "id": "core:event/night_heron",
+  "names": {
+    "ko": "밤의 왜가리",
+    "en": "The night heron"
+  },
+  "text": {
+    "ko": "{subject}의 창가에 밤마다 흰 왜가리가 날아와 앉습니다. 시녀들은 길조라 하고 점쟁이는 흉조라 합니다.",
+    "en": "Each night a white heron lands at {subject}'s window. The maids call it a good omen; the diviner, an ill one."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "길조라 믿고 잔치를 연다",
+        "en": "Call it lucky and hold a feast"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "pious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "제를 올려 흉을 막는다",
+        "en": "Hold a rite to ward off ill"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -8
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "새는 새일 뿐이다",
+        "en": "A bird is just a bird"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "brave": 1
+      }
+    }
+  ]
+}
