@@ -53,6 +53,9 @@ public enum PrisonerFate : byte
     /// <summary>Offer a place at court; loyal men refuse, and a refusal keeps them in the cell.</summary>
     Recruit,
 
+    /// <summary>Offer the prisoner back to their court for silver; the court answers within days.</summary>
+    Ransom,
+
     /// <summary>Put to death; the kind-hearted at court lose faith unless the ruler is known to be cruel.</summary>
     Execute,
 }

@@ -125,13 +125,13 @@ public sealed class MapWeather
             switch (_kind)
             {
                 case "petals":
-                    canvas.DrawRect(new Rect2(p.X, p.Y, 2, 1), PetalColors[d.Tone]);
+                    canvas.DrawRect(new Rect2(p.X, p.Y, 2, 1), PetalColors[d.Tone % PetalColors.Length]);
                     break;
                 case "rain":
                     canvas.DrawLine(p, p + new Vector2(-1.5f, 4f), RainColor, 1f);
                     break;
                 case "leaves":
-                    canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), LeafColors[d.Tone]);
+                    canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), LeafColors[d.Tone % LeafColors.Length]);
                     break;
                 case "snow":
                     canvas.DrawRect(new Rect2(p.X, p.Y, d.Size, d.Size), SnowColor);

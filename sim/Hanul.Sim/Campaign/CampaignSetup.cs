@@ -98,6 +98,9 @@ public sealed class CampaignSetup
     /// <summary>Share of each region's recruit cap standing ready at the start, in percent; recruits defend their region as militia.</summary>
     public int LevyPercent { get; }
 
+    /// <summary>How the war opens (see <see cref="Scenario.Wars"/>).</summary>
+    public string Wars { get; init; } = "everyone";
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 
@@ -117,8 +120,8 @@ public sealed class CampaignSetup
     /// <summary>
     /// A campaign from a content scenario: its regions are in play, every region goes to the faction of its culture,
     /// and each faction fields a full army at its capital and half-strength armies at its first frontier regions.
-    /// <paramref name="factions"/> overrides the scenario's cultures (the border war takes any two). Everyone is at
-    /// war with everyone until diplomacy exists.
+    /// <paramref name="factions"/> overrides the scenario's cultures (the border war takes any two). The scenario says
+    /// who opens at war with whom.
     /// </summary>
     public static CampaignSetup FromScenario(ContentDatabase content, ContentId scenarioId, ulong seed, IReadOnlyList<ContentId>? factions = null)
     {
@@ -145,7 +148,7 @@ public sealed class CampaignSetup
 
         Calendar? calendar = scenario.Calendar is { } calendarId ? content.GetCalendar(calendarId) : content.Calendars.FirstOrDefault();
         int startSeason = calendar is not null && scenario.Season is { } seasonId ? Math.Max(0, calendar.IndexOf(seasonId)) : 0;
-        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason);
+        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason) { Wars = scenario.Wars };
     }
 
     /// <summary>The vertical-slice war between two cultures on the border board (both need a capital there).</summary>

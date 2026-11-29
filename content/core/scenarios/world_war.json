@@ -11,5 +11,6 @@
   "frontierArmies": 2,
   "levy": 50,
   "calendar": "core:calendar/hanul",
-  "season": "spring"
+  "season": "spring",
+  "wars": "neighbours"
 }

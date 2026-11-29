@@ -111,10 +111,10 @@ public sealed partial class CampaignWorld
 
     public bool AtTruce(int a, int b) => TruceUntil(a, b) > Day;
 
-    /// <summary>Whether two sides fight on sight: different factions with no truce between them; the wild (-1) is hostile to all.</summary>
-    public bool Hostile(int a, int b) => a != b && (!ValidFaction(a) || !ValidFaction(b) || !AtTruce(a, b));
+    /// <summary>Whether two sides fight on sight: different factions at war; the wild (-1) is hostile to all.</summary>
+    public bool Hostile(int a, int b) => a != b && (!ValidFaction(a) || !ValidFaction(b) || AtWar(a, b));
 
-    /// <summary>Binds two factions to peace until the day given; an earlier truce is only ever lengthened.</summary>
+    /// <summary>Binds two factions to peace until the day given, ending any war between them; an earlier truce is only ever lengthened.</summary>
     public void SignTruce(int a, int b, int untilDay)
     {
         if (!ValidFaction(a) || !ValidFaction(b) || a == b)
@@ -127,6 +127,10 @@ public sealed partial class CampaignWorld
         int until = Math.Max(untilDay, _truceUntil[a * n + b]);
         _truceUntil[a * n + b] = until;
         _truceUntil[b * n + a] = until;
+        if (AtWar(a, b))
+        {
+            SetStance(a, b, Stance.Peace);
+        }
     }
 
     private void EnsureTruceTable()

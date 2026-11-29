@@ -155,6 +155,23 @@ public static class PeopleText
 
     public static string Topic(string word) => word + Josa(word, "은", "는");
 
+    public static string StanceName(Stance stance) => stance switch
+    {
+        Stance.War => "전쟁",
+        Stance.Alliance => "동맹",
+        _ => "평화",
+    };
+
+    public static string ActionName(DiplomaticAction action) => action switch
+    {
+        DiplomaticAction.DeclareWar => "선전포고",
+        DiplomaticAction.OfferPeace => "화친",
+        DiplomaticAction.ProposeAlliance => "동맹",
+        DiplomaticAction.BreakAlliance => "동맹 파기",
+        DiplomaticAction.SendGift => "선물",
+        _ => "몸값",
+    };
+
     public static string SlotName(ItemSlot slot) => slot switch
     {
         ItemSlot.Weapon => "무기",

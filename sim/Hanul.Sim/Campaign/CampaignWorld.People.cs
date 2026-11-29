@@ -1116,6 +1116,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        WarScore(winner.Faction, loser.Faction);
         Character? gw = winner == a ? ga : gb;
         Character? gl = winner == a ? gb : ga;
         if (gw is not null && gw.IsAlive)
@@ -1182,7 +1183,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>The person becomes a prisoner of <paramref name="captor"/>; a captured ruler's court chooses a new head.</summary>
-    private void Capture(Character person, int captor, int region)
+    internal void Capture(Character person, int captor, int region)
     {
         bool wasRuler = person.Post == CharacterPost.Ruler;
         int faction = person.Faction;
@@ -1242,6 +1243,7 @@ public sealed partial class CampaignWorld
             Record(lord, DeedKind.TookRegion, region);
         }
 
+        RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 
         Character? governor = GovernorOf(region);
@@ -1513,8 +1515,9 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Marriage, where, -1, -1, f, a.Id, b.Id));
         if (oldFaction >= 0 && oldFaction != f)
         {
-            // A marriage between courts is a pact: two years of peace between the two.
+            // A marriage between courts is a pact: two years of peace between the two, and warmer feelings.
             SignTruce(f, oldFaction, Day + MarriageTruceDays);
+            CourtsWed(f, oldFaction);
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.TruceSigned, where, -1, -1, f, a.Id, b.Id, -1, oldFaction));
         }
     }
@@ -1551,7 +1554,12 @@ public sealed partial class CampaignWorld
         Character? ruler = RulerOf(f);
         switch (command.Fate)
         {
+            case PrisonerFate.Ransom:
+                OfferRansom(f, person);
+                break;
+
             case PrisonerFate.Release:
+                PrisonerFreed(person.Faction, f);
                 person.HeldBy = -1;
                 person.Faction = -1;
                 person.Post = CharacterPost.Drifter;
@@ -1607,6 +1615,7 @@ public sealed partial class CampaignWorld
 
             case PrisonerFate.Execute:
             {
+                PrisonerKilled(person.Faction, f);
                 Die(person, Day, CampaignEventKind.CharacterExecuted, f);
                 bool cruel = ruler is not null && ruler.HasTrait(CharacterTrait.Cruel);
                 if (ruler is not null)

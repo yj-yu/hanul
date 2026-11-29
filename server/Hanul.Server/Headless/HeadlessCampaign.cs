@@ -181,6 +181,17 @@ public static class HeadlessCampaign
             CampaignEventKind.ItemGiven => $"{PersonName(world, e.CharacterB)} gives {ItemName(world, e.Value)} to {PersonName(world, e.CharacterA)}",
             CampaignEventKind.ItemTaken => $"{PersonName(world, e.CharacterA)} takes {ItemName(world, e.Value)} from the beaten {PersonName(world, e.CharacterB)}",
             CampaignEventKind.ItemInherited => $"{PersonName(world, e.CharacterA)} inherits {ItemName(world, e.Value)} from the late {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.WarDeclared => $"{FactionName(world, e.Faction)} declares war on {FactionName(world, e.Value)}",
+            CampaignEventKind.PeaceOffered => $"{FactionName(world, e.Faction)} offers {FactionName(world, e.Value)} peace for {e.Amount} silver",
+            CampaignEventKind.PeaceMade => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} make peace ({e.Amount} silver paid)",
+            CampaignEventKind.AllianceOffered => $"{FactionName(world, e.Faction)} proposes an alliance to {FactionName(world, e.Value)}",
+            CampaignEventKind.AllianceFormed => $"{FactionName(world, e.Faction)} and {FactionName(world, e.Value)} swear a pact",
+            CampaignEventKind.AllianceBroken => $"{FactionName(world, e.Faction)} breaks its pact with {FactionName(world, e.Value)}",
+            CampaignEventKind.GiftSent => $"{FactionName(world, e.Faction)} sends {FactionName(world, e.Value)} a gift of {e.Amount} silver",
+            CampaignEventKind.RansomOffered => $"{FactionName(world, e.Faction)} asks {FactionName(world, e.Value)} {e.Amount} silver for {PersonName(world, e.CharacterA)}",
+            CampaignEventKind.RansomPaid => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to bring {PersonName(world, e.CharacterA)} home",
+            CampaignEventKind.OfferRefused => $"{FactionName(world, e.Faction)} refuses the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)}",
+            CampaignEventKind.OfferLapsed => $"the {(DiplomaticAction)e.Amount} of {FactionName(world, e.Value)} to {FactionName(world, e.Faction)} lapses unanswered",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

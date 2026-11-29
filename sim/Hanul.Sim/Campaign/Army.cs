@@ -283,10 +283,43 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA inherited item Value from the late CharacterB.</summary>
     ItemInherited,
+
+    /// <summary>The faction declared war on faction Value.</summary>
+    WarDeclared,
+
+    /// <summary>The faction offered faction Value peace, with Amount silver.</summary>
+    PeaceOffered,
+
+    /// <summary>The faction and faction Value made peace; Amount silver changed hands.</summary>
+    PeaceMade,
+
+    /// <summary>The faction proposed an alliance to faction Value.</summary>
+    AllianceOffered,
+
+    /// <summary>The faction and faction Value swore a pact.</summary>
+    AllianceFormed,
+
+    /// <summary>The faction walked out on its pact with faction Value.</summary>
+    AllianceBroken,
+
+    /// <summary>The faction sent faction Value a gift of Amount silver.</summary>
+    GiftSent,
+
+    /// <summary>The faction offered prisoner CharacterA back to faction Value for Amount silver.</summary>
+    RansomOffered,
+
+    /// <summary>The faction paid faction Value Amount silver for CharacterA.</summary>
+    RansomPaid,
+
+    /// <summary>The faction turned down faction Value's offer (Amount is the DiplomaticAction).</summary>
+    OfferRefused,
+
+    /// <summary>Faction Value's offer to the faction went unanswered (Amount is the DiplomaticAction).</summary>
+    OfferLapsed,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

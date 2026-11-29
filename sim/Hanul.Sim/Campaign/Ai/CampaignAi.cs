@@ -251,6 +251,10 @@ public sealed class CampaignAi
                 {
                     commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Release });
                 }
+                else if (held >= 6 && held % 8 == 6 && person.Faction >= 0 && person.Faction != Faction && (person.AbilitySum + person.Fame * 2 >= 150 || world.HouseOf(person)?.Rank >= HouseRank.Great))
+                {
+                    commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Ransom });
+                }
                 else if (held >= 3 && world.Day - person.LastApproach >= CampaignWorld.RefusalDays)
                 {
                     commands.Add(new PrisonerCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Fate = PrisonerFate.Recruit });
@@ -266,6 +270,113 @@ public sealed class CampaignAi
         {
             Gift(world, ruler, commands);
         }
+
+        Diplomacy(world, ruler, commands);
+    }
+
+    /// <summary>
+    /// The court's foreign policy, once a day: answer every offer by the common rule, sue for peace when weary or
+    /// outmatched, pick a fight with a weaker, disliked neighbour when at peace with everyone, court an ally against a
+    /// shared enemy, and buy goodwill from a sour neighbour when the treasury is full.
+    /// </summary>
+    private void Diplomacy(CampaignWorld world, Character? ruler, List<SimCommand> commands)
+    {
+        IReadOnlyList<DiplomaticOffer> offers = world.Offers;
+        for (int i = 0; i < offers.Count; i++)
+        {
+            if (offers[i].To == Faction)
+            {
+                commands.Add(new AnswerOfferCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, OfferId = offers[i].Id, Accept = world.WouldAccept(offers[i]) });
+            }
+        }
+
+        int n = world.Factions.Count;
+        int mine = Math.Max(1, world.Strength(Faction));
+        int weary = world.WearinessOf(Faction);
+        int silver = world.Factions[Faction].Silver;
+        int wars = 0;
+        for (int g = 0; g < n; g++)
+        {
+            if (g == Faction || !world.AtWar(Faction, g))
+            {
+                continue;
+            }
+
+            wars++;
+            int theirs = world.Strength(g);
+            int days = world.Day - world.WarSince(Faction, g);
+            bool losing = mine * 10 < theirs * 6;
+            if ((weary >= 50 || losing || (days > world.DaysPerYear && weary >= 25)) && world.Day % 4 == Faction % 4 && !Pending(world, Faction, g, DiplomaticAction.OfferPeace))
+            {
+                commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.OfferPeace, Silver = losing ? Math.Min(silver / 4, 150) : 0 });
+            }
+        }
+
+        if (wars == 0 && weary < 20 && ruler is not null && world.Day % 8 == Faction % 8)
+        {
+            // A fight is picked with the least liked neighbour that is clearly weaker; the ambitious and the cruel take on equals.
+            int bold = ruler.HasTrait(CharacterTrait.Ambitious) || ruler.HasTrait(CharacterTrait.Cruel) ? 10 : 8;
+            int target = -1;
+            int worst = 30;
+            for (int g = 0; g < n; g++)
+            {
+                if (g == Faction || world.StanceOf(Faction, g) != Stance.Peace || world.AtTruce(Faction, g) || !world.Neighbours(Faction, g))
+                {
+                    continue;
+                }
+
+                int opinion = world.OpinionOf(Faction, g);
+                if (opinion < worst && world.Strength(g) * 10 <= mine * bold)
+                {
+                    worst = opinion;
+                    target = g;
+                }
+            }
+
+            if (target >= 0)
+            {
+                commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = target, Action = DiplomaticAction.DeclareWar });
+            }
+        }
+
+        if (world.Day % 16 == Faction % 16)
+        {
+            for (int g = 0; g < n; g++)
+            {
+                if (g != Faction && world.StanceOf(Faction, g) == Stance.Peace && world.OpinionOf(Faction, g) >= 30 && world.SharedEnemy(Faction, g)
+                    && !Pending(world, Faction, g, DiplomaticAction.ProposeAlliance))
+                {
+                    commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.ProposeAlliance });
+                    break;
+                }
+            }
+        }
+
+        if (silver > 500 && world.Day % 16 == (Faction + 8) % 16)
+        {
+            for (int g = 0; g < n; g++)
+            {
+                if (g != Faction && world.StanceOf(Faction, g) == Stance.Peace && world.Neighbours(Faction, g) && world.OpinionOf(g, Faction) < -10)
+                {
+                    commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.SendGift, Silver = 100 });
+                    break;
+                }
+            }
+        }
+    }
+
+    private static bool Pending(CampaignWorld world, int from, int to, DiplomaticAction action)
+    {
+        IReadOnlyList<DiplomaticOffer> offers = world.Offers;
+        for (int i = 0; i < offers.Count; i++)
+        {
+            if (offers[i].From == from && offers[i].To == to && offers[i].Action == action)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>A spare piece the ruler does not wear goes to the least loyal general or governor: a gift is cheaper than a defection.</summary>

@@ -210,6 +210,7 @@ public sealed partial class CampaignWorld : SimWorld
             world.AddArmy(placement);
         }
 
+        world.OpenWars(setup.Wars);
         world.CreatePeople(setup);
         world.SeedStanding();
         return world;
@@ -545,6 +546,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteStandingHash(hasher);
         WriteHouseHash(hasher);
         WriteItemHash(hasher);
+        WriteDiplomacyHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -618,6 +620,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveStanding(writer);
         SaveHouses(writer);
         SaveItems(writer);
+        SaveDiplomacy(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -702,6 +705,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadStanding(reader);
         LoadHouses(reader);
         LoadItems(reader);
+        LoadDiplomacy(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -779,8 +783,9 @@ public sealed partial class CampaignWorld : SimWorld
             case ArmyRaidCommand raid:
             {
                 Army? army = CommandedArmy(raid.ArmyId, raid.PlayerId);
-                if (army is null || army.Militia || army.Node < 0 || army.Raiding || _regions[army.Node].Owner == army.Faction)
+                if (army is null || army.Militia || army.Node < 0 || army.Raiding || !Hostile(army.Faction, _regions[army.Node].Owner))
                 {
+                    // Only an enemy's land is raided; a court at peace keeps its hands off.
                     return;
                 }
 
@@ -839,6 +844,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case EquipItemCommand equip:
                 EquipItem(equip);
+                break;
+            case DiplomacyCommand diplomacy:
+                Diplomacy(diplomacy);
+                break;
+            case AnswerOfferCommand answer:
+                AnswerOffer(answer);
                 break;
 
             default:
@@ -1114,6 +1125,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         RaidStanding();
         PeopleDaily(Day);
+        DiplomacyDaily(Day);
     }
 
     private void DetectEncounters()
@@ -1390,6 +1402,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Path.Clear();
         army.Pursuing = -1;
         army.Raiding = false;
+        AddWeariness(army.Faction, 8);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
     }
 
@@ -1545,6 +1558,7 @@ public sealed partial class CampaignWorld : SimWorld
         if (region.Food == 0 && region.Recruits == 0)
         {
             army.Raiding = false;
+            ChangeOpinion(_regions[army.Node].Owner, army.Faction, -8);
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionPlundered, army.Node, army.Id, -1, army.Faction));
         }
     }

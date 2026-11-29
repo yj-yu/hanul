@@ -296,6 +296,17 @@ public sealed class CampaignRun
         _simulation.Submit(new EquipItemCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ItemId = itemId, Equip = equip });
     }
 
+    /// <summary>The court acts toward another faction: war, an offer of peace or alliance, a broken pact or a gift.</summary>
+    public void Diplomacy(int target, DiplomaticAction action, int silver = 0)
+    {
+        _simulation.Submit(new DiplomacyCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, Target = target, Action = action, Silver = silver });
+    }
+
+    public void AnswerOffer(int offerId, bool accept)
+    {
+        _simulation.Submit(new AnswerOfferCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, OfferId = offerId, Accept = accept });
+    }
+
     public string ItemName(int itemId) => World.ItemById(itemId) is { } item ? World.ItemDefOf(item).Names.Ko : "물건";
 
     /// <summary>A campaign day as a date: 3년 봄 12일, or so many years before the world began.</summary>
@@ -431,6 +442,17 @@ public sealed class CampaignRun
             CampaignEventKind.ItemGiven => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {PersonName(e.CharacterA)}에게 {PeopleText.Object(ItemName(e.Value))} 내렸다",
             CampaignEventKind.ItemTaken => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 패한 {PersonName(e.CharacterB)}에게서 {PeopleText.Object(ItemName(e.Value))} 빼앗았다",
             CampaignEventKind.ItemInherited => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 세상을 떠난 {PersonName(e.CharacterB)}의 {PeopleText.Object(ItemName(e.Value))} 물려받았다",
+            CampaignEventKind.WarDeclared => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 전쟁을 선포했다",
+            CampaignEventKind.PeaceOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 화친을 청했다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
+            CampaignEventKind.PeaceMade => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 화친을 맺고 한 해의 휴전에 들어갔다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
+            CampaignEventKind.AllianceOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 동맹을 청했다",
+            CampaignEventKind.AllianceFormed => $"{when} {PeopleText.With(FactionName(e.Faction))} {PeopleText.Subject(FactionName(e.Value))} 동맹을 맺었다",
+            CampaignEventKind.AllianceBroken => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}과의 동맹을 깨뜨렸다",
+            CampaignEventKind.GiftSent => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}에 은 {e.Amount}을 선물로 보냈다",
+            CampaignEventKind.RansomOffered => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 몸값으로 은 {e.Amount}을 {FactionName(e.Value)}에 요구했다",
+            CampaignEventKind.RansomPaid => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
+            CampaignEventKind.OfferRefused => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안을 물리쳤다",
+            CampaignEventKind.OfferLapsed => $"{when} {FactionName(e.Value)}의 {PeopleText.ActionName((DiplomaticAction)e.Amount)} 제안이 답을 듣지 못하고 지나갔다",
             _ => $"{when} {e.Kind}",
         };
     }

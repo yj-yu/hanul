@@ -30,4 +30,7 @@ public sealed record Scenario
 
     /// <summary>Id of the calendar season the war opens in, or null for the first.</summary>
     public string? Season { get; init; }
+
+    /// <summary>How the scenario opens: "everyone" at war with everyone, "neighbours" at war where borders touch, or "none".</summary>
+    public string Wars { get; init; } = "everyone";
 }

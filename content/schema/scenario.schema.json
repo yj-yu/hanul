@@ -42,7 +42,8 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$",
       "description": "Id of the calendar season the war opens in (default: the first)."
-    }
+    },
+    "wars": { "type": "string", "enum": ["everyone", "neighbours", "none"], "description": "How the campaign opens: at war with everyone, with the factions whose borders touch, or at peace." }
   },
   "$defs": {
     "localized": {

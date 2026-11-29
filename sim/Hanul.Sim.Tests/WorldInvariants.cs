@@ -89,10 +89,24 @@ internal static class WorldInvariants
                 Assert.Equal(f, lord.Faction);
             }
 
+            Assert.InRange(world.WearinessOf(f), 0, 100);
             for (int g = 0; g < world.Factions.Count; g++)
             {
                 Assert.Equal(world.TruceUntil(f, g), world.TruceUntil(g, f));
+                Assert.Equal(world.StanceOf(f, g), world.StanceOf(g, f));
+                Assert.InRange(world.OpinionOf(f, g), -100, 100);
+                if (f != g && world.AtWar(f, g))
+                {
+                    Assert.False(world.AtTruce(f, g), $"factions {f} and {g} are at war under a truce");
+                }
             }
+        }
+
+        foreach (DiplomaticOffer offer in world.Offers)
+        {
+            Assert.True(offer.From >= 0 && offer.From < world.Factions.Count && offer.To >= 0 && offer.To < world.Factions.Count && offer.From != offer.To, "an offer between no courts");
+            Assert.True(offer.ExpiresDay >= day, "a lapsed offer still waits");
+            Assert.True(offer.Silver >= 0, "an offer of negative silver");
         }
 
         IReadOnlyList<Army> armies = world.Armies;
