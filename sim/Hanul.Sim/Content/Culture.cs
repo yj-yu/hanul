@@ -19,11 +19,17 @@ public sealed record NameRule
 {
     public required IReadOnlyList<string> Parts { get; init; }
 
+    /// <summary>Latin-script spelling of each part in the same order, for English display; may be empty.</summary>
+    public IReadOnlyList<string> PartsEn { get; init; } = Array.Empty<string>();
+
     public required int MinParts { get; init; }
 
     public required int MaxParts { get; init; }
 
     public IReadOnlyList<string> Suffixes { get; init; } = Array.Empty<string>();
+
+    /// <summary>Latin-script spelling of each suffix in the same order; may be empty.</summary>
+    public IReadOnlyList<string> SuffixesEn { get; init; } = Array.Empty<string>();
 
     public string Joiner { get; init; } = string.Empty;
 

@@ -94,6 +94,28 @@
         "림",
         "늘"
       ],
+      "partsEn": [
+        "maru",
+        "sol",
+        "dal",
+        "garam",
+        "nuri",
+        "baram",
+        "byeol",
+        "saebyeok",
+        "hanui",
+        "mir",
+        "ara",
+        "daon",
+        "seori",
+        "gyeol",
+        "bi",
+        "on",
+        "han",
+        "min",
+        "rim",
+        "neul"
+      ],
       "minParts": 2,
       "maxParts": 2,
       "examples": [
@@ -117,6 +139,18 @@
         "돌",
         "구름"
       ],
+      "partsEn": [
+        "baram",
+        "huin",
+        "geomeun",
+        "sol",
+        "dal",
+        "mae",
+        "eoreum",
+        "sae",
+        "dol",
+        "gureum"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "suffixes": [
@@ -127,6 +161,15 @@
         "벌",
         "못",
         "성"
+      ],
+      "suffixesEn": [
+        "jae",
+        "moe",
+        "gol",
+        "naru",
+        "beol",
+        "mot",
+        "seong"
       ],
       "examples": [
         "바람재",
@@ -152,6 +195,22 @@
         "구름",
         "비",
         "한"
+      ],
+      "partsEn": [
+        "Sol",
+        "Dal",
+        "Bawi",
+        "Beom",
+        "Mae",
+        "Gom",
+        "Huin",
+        "Garam",
+        "Byeol",
+        "Nul",
+        "Jae",
+        "Gureum",
+        "Bi",
+        "Han"
       ],
       "minParts": 1,
       "maxParts": 1,

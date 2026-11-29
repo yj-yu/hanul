@@ -94,6 +94,28 @@
         "진",
         "체"
       ],
+      "partsEn": [
+        "ba",
+        "r",
+        "chu",
+        "gan",
+        "te",
+        "mu",
+        "ge",
+        "chi",
+        "ol",
+        "gai",
+        "bo",
+        "i",
+        "na",
+        "ya",
+        "ru",
+        "tong",
+        "ta",
+        "ku",
+        "jin",
+        "che"
+      ],
       "minParts": 2,
       "maxParts": 3,
       "examples": [
@@ -117,6 +139,18 @@
         "매",
         "말"
       ],
+      "partsEn": [
+        "sky",
+        "wolf",
+        "white",
+        "black",
+        "wind",
+        "ice",
+        "fire",
+        "blue",
+        "hawk",
+        "horse"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -126,6 +160,14 @@
         "골",
         "바위",
         "무덤"
+      ],
+      "suffixesEn": [
+        "lake",
+        "hill",
+        "river",
+        "vale",
+        "rock",
+        "barrow"
       ],
       "examples": [
         "하늘호수",
@@ -149,6 +191,20 @@
         "쿠릴",
         "오르다",
         "에르케"
+      ],
+      "partsEn": [
+        "Tarba",
+        "Gur",
+        "Kerei",
+        "Bortai",
+        "Ola",
+        "Jargan",
+        "Chino",
+        "Mer",
+        "Baya",
+        "Kuril",
+        "Orda",
+        "Erke"
       ],
       "minParts": 1,
       "maxParts": 1,

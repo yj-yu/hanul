@@ -93,6 +93,28 @@
         "할트",
         "드"
       ],
+      "partsEn": [
+        "al",
+        "wal",
+        "ed",
+        "ger",
+        "hil",
+        "ot",
+        "walt",
+        "bran",
+        "hol",
+        "sige",
+        "mar",
+        "ric",
+        "mund",
+        "run",
+        "gar",
+        "win",
+        "lind",
+        "trud",
+        "halt",
+        "d"
+      ],
       "minParts": 2,
       "maxParts": 3,
       "examples": [
@@ -116,6 +138,18 @@
         "오스트",
         "발"
       ],
+      "partsEn": [
+        "loen",
+        "brand",
+        "hart",
+        "green",
+        "bergen",
+        "esch",
+        "ried",
+        "buhl",
+        "ost",
+        "wal"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "suffixes": [
@@ -125,6 +159,14 @@
         "브루크",
         "마르크",
         "버그"
+      ],
+      "suffixesEn": [
+        "gard",
+        "holm",
+        "ford",
+        "bruck",
+        "mark",
+        "burg"
       ],
       "examples": [
         "로엔가르드",
@@ -148,6 +190,20 @@
         "힐데브란트",
         "발트하임",
         "슈바르츠베르크"
+      ],
+      "partsEn": [
+        "Eisenhart",
+        "Brandholm",
+        "Loengard",
+        "Grunwald",
+        "Hartmann",
+        "Eschbach",
+        "Bergen",
+        "Riedbruck",
+        "Ostermark",
+        "Hildebrand",
+        "Waldheim",
+        "Schwarzberg"
       ],
       "minParts": 1,
       "maxParts": 1,
