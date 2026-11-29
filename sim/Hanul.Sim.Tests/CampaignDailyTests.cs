@@ -53,6 +53,7 @@ public sealed class CampaignDailyTests
         Assert.Equal(HeroSetup.StartingSilver, hero.Silver);
         Assert.True(hero.Region >= 0 && world.RegionData(hero.Region).Culture == Cheonwon, "the hero does not start on their culture's land");
         Assert.True(hero.House >= 0 && world.Houses[hero.House].Name == "달내", "the hero has no house of their name");
+        Assert.Equal(hero.Region, world.HomeOf(hero));
         WorldInvariants.Check(world, world.Day);
 
         Assert.Equal(Hash(world), Hash(CampaignWorld.Create(setup)));
@@ -124,6 +125,8 @@ public sealed class CampaignDailyTests
         hero.Fame = 5;
         int sequence = 0;
         Claim(simulation, hero, ref sequence);
+        // Driven from the family home too: nowhere to sleep but the street.
+        world.DailyOf(hero.Id)!.Home = -1;
         int stress = hero.Stress;
         for (int day = 0; day < 4; day++)
         {

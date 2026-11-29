@@ -56,6 +56,11 @@ public partial class CampaignScene : Node2D
     private readonly MapWeather _weather = new();
     private CampaignMapArt? _art;
     private MapLife? _life;
+    private MapMarks? _marks;
+    private WeatherFronts? _fronts;
+    private bool _stormOverride;
+    private bool _marksSample;
+    private int _marksTick = -1;
     private float _seasonSpring = -1f;
     private string? _seasonOverride;
     private float _hourOverride = -1f;
@@ -68,6 +73,7 @@ public partial class CampaignScene : Node2D
     private float _fitScale = 1f;
     private string _scenarioName = Loc.T("국경 전쟁");
     private int _selectedArmy = -1;
+    private bool _savedByHand;
     private int _hoverRegion = -1;
     private int _pausedSpeed = 8;
     private float _zoom = 1f;
@@ -241,6 +247,16 @@ public partial class CampaignScene : Node2D
             {
                 _hourOverride = float.Parse(arg["--map-hour=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--map-storm")
+            {
+                // Screenshot tooling: a full-grown weather front over the middle of the map.
+                _stormOverride = true;
+            }
+            else if (arg == "--map-marks")
+            {
+                // Screenshot tooling: a few months of war already written on the land.
+                _marksSample = true;
+            }
             else if (arg.StartsWith("--look=", StringComparison.Ordinal))
             {
                 look = arg["--look=".Length..];
@@ -372,11 +388,19 @@ public partial class CampaignScene : Node2D
 
         _art = CampaignMapArt.Find(World);
         LayOutRegions();
-        _life = new MapLife(World, _art?.RoadBends(World, FitOf));
+        IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
+        _life = new MapLife(World, bends);
+        _marks = new MapMarks(World, bends);
+        if (_marksSample)
+        {
+            _marks.Sample();
+        }
+        _marksTick = World.Tick;
         BuildMapLayer();
         BuildTownView();
         PostFx.Attach(this, vignette: 0.30f);
         BuildHud();
+        BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
         _lastAutosaveDay = World.Day;
         if (menuPage is not null && _menu is not null)
@@ -386,6 +410,10 @@ public partial class CampaignScene : Node2D
             if (menuPage == "options")
             {
                 _menu.OpenOptions();
+            }
+            else if (menuPage == "keys")
+            {
+                _menu.OpenKeys();
             }
             else
             {
@@ -511,7 +539,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        PlayCampaignSounds(_run.TakeFreshEvents());
+        IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
+        PlayCampaignSounds(fresh);
+        if (_marks is not null)
+        {
+            _marks.Note(fresh);
+            _marks.Update(Math.Clamp(World.Tick - _marksTick, 0, CampaignWorld.TicksPerDay));
+            _marksTick = World.Tick;
+        }
         bool inTown = _townView is { Active: true };
         if (_clip is not null)
         {
@@ -979,7 +1014,9 @@ public partial class CampaignScene : Node2D
         try
         {
             byte[] data = _run.Save(_scenarioName, $"{who} · {_run.Clock(World.Tick)}", string.Empty);
-            return SaveSlots.Write(slot, data);
+            string? problem = SaveSlots.Write(slot, data);
+            _savedByHand |= problem is null && slot != SaveSlots.Auto;
+            return problem;
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {
@@ -1063,7 +1100,10 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
+        _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
+        _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
+        _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawArmies(canvas);
@@ -1250,6 +1290,17 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
         _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+        if (_fronts is null)
+        {
+            _fronts = new WeatherFronts(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit);
+            if (_stormOverride)
+            {
+                _fronts.Force(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit * 0.5f);
+            }
+        }
+
+        _fronts.Update((float)GetProcessDeltaTime(), new Vector2(0.9f, 0.35f), _seasonSpring, _seasonAutumn, _seasonWinter);
+        _art.SetStorms(_fronts.Packed, _seasonWinter > 0.5f);
     }
 
     /// <summary>A map-unit point in fitted coordinates (zoom 1, before the camera).</summary>
@@ -1802,6 +1853,43 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>The first-war guide, for a court war the player runs by hand and has not finished the guide for yet.</summary>
+    private void BuildFirstSteps(bool force)
+    {
+        if (_run is null || _hudLayer is null || _run.HeroMode || _run.Autoplay || (!force && FirstSteps.Seen()))
+        {
+            return;
+        }
+
+        CampaignRun run = _run;
+        int player = run.PlayerFaction;
+        int startSpeed = run.Speed;
+        bool speedTouched = false;
+        int ownedAtStart = Owned(player);
+        var guide = new FirstSteps();
+        guide.Add(Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
+        guide.Add(Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
+        guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
+        guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
+        guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        _hudLayer.AddChild(guide);
+    }
+
+    private int Owned(int faction)
+    {
+        int owned = 0;
+        for (int r = 0; r < World.RegionCount; r++)
+        {
+            if (World.Regions[r].Owner == faction)
+            {
+                owned++;
+            }
+        }
+
+        return owned;
+    }
+
     /// <summary>Opens the manor screen on the manor the player looks after here, or founds one with Shift.</summary>
     private void OpenManor(bool found)
     {
@@ -1951,7 +2039,7 @@ public partial class CampaignScene : Node2D
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
         _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("clock", "clock", $"{_scenarioName} · {run.Clock(World.Tick)}", tooltip: Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
-        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)"));
+        _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{run.Speed}×{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");

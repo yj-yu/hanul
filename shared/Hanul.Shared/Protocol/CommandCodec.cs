@@ -14,6 +14,7 @@ public static class CommandCodec
     private const byte SquadOrderKind = 2;
     private const byte SquadFormationKind = 3;
     private const byte SquadFaceKind = 4;
+    private const byte SquadFireKind = 5;
 
     public static void Write(SimWriter writer, SimCommand command)
     {
@@ -47,6 +48,11 @@ public static class CommandCodec
                 writer.WriteByte(SquadFaceKind);
                 writer.WriteInt32(face.SquadId);
                 writer.WriteFix64(face.Facing);
+                break;
+            case SquadFireCommand fire:
+                writer.WriteByte(SquadFireKind);
+                writer.WriteInt32(fire.SquadId);
+                writer.WriteBool(fire.Fire);
                 break;
             default:
                 throw new NotSupportedException($"Command type {command.GetType().Name} has no wire format.");
@@ -98,6 +104,14 @@ public static class CommandCodec
                 SquadId = reader.ReadInt32(),
                 Facing = reader.ReadFix64(),
             },
+            SquadFireKind => new SquadFireCommand
+            {
+                Tick = tick,
+                PlayerId = playerId,
+                Sequence = sequence,
+                SquadId = reader.ReadInt32(),
+                Fire = reader.ReadBool(),
+            },
             _ => throw new InvalidDataException($"Unknown command kind {kind}."),
         };
     }
@@ -112,6 +126,7 @@ public static class CommandCodec
             SquadOrderCommand o => o with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             SquadFormationCommand f => f with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             SquadFaceCommand face => face with { Tick = tick, PlayerId = playerId, Sequence = sequence },
+            SquadFireCommand fire => fire with { Tick = tick, PlayerId = playerId, Sequence = sequence },
             _ => throw new NotSupportedException($"Command type {command.GetType().Name} cannot be restamped."),
         };
     }
