@@ -1802,6 +1802,15 @@ public partial class CourtPanel : Panel
         };
     }
 
+    /// <summary>Frame colour for an item tier: plain, jade, gold, vermilion.</summary>
+    private static Color TierColour(int tier) => tier switch
+    {
+        <= 1 => UiPalette.Muted,
+        2 => UiPalette.Jade,
+        3 => UiPalette.Gold,
+        _ => UiPalette.Vermilion,
+    };
+
     private void DescribeTreasury(CampaignWorld world, int f)
     {
         if (_selected < 0 || _selected >= _treasury.Count)
@@ -1814,7 +1823,20 @@ public partial class CourtPanel : Panel
         Item item = _treasury[_selected];
         ItemDef def = world.ItemDefOf(item);
         Character? owner = world.CharacterById(item.Owner);
-        if (owner is null)
+        ImageTexture? icon = ItemIcons.For(def.Id);
+        if (icon is not null)
+        {
+            // The item's own picture, framed in its tier's colour; the key keeps items apart from people.
+            int key = -1000 - item.Id;
+            if (_portraitOf != key || _portrait is null)
+            {
+                RemovePortrait();
+                _portrait = PortraitArt.Framed(icon, PortraitSize, TierColour(def.Tier), new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+                AddChild(_portrait);
+                _portraitOf = key;
+            }
+        }
+        else if (owner is null)
         {
             RemovePortrait();
         }
