@@ -880,7 +880,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.Deserted => $"{when} {PersonName(e.CharacterA)}의 부대에서 급료를 못 받은 {e.Amount}명이 달아났다",
             CampaignEventKind.FieldRansom => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterB)}에게 은 {e.Amount}을 치르고 {PeopleText.Object(PersonName(e.CharacterA))} 되찾았다",
             CampaignEventKind.EnteredService => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)} 앞에서 {FactionName(e.Faction)}에 충성을 맹세했다{(e.ArmyA >= 0 ? " (부대와 함께)" : string.Empty)}",
-            CampaignEventKind.MissionPosted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 임무를 내걸었다: {MissionLine(e)} (은 {e.Amount})",
+            CampaignEventKind.MissionPosted => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 임무를 내걸었다: {MissionLine(e)} (은 {e.Amount}){(e.CharacterA >= 0 ? $" — {PersonName(e.CharacterA)}에게 이어진 임무" : string.Empty)}",
             CampaignEventKind.MissionTaken => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무를 맡았다: {MissionLine(e)}",
             CampaignEventKind.MissionDone => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무({MissionLine(e)})를 해내고 은 {e.Amount}을 받았다",
             CampaignEventKind.MissionFailed => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {FactionName(e.Faction)}의 임무({MissionLine(e)})를 {(e.Amount > 0 ? "스스로 내려놓았다" : "기한 안에 해내지 못했다")}",

@@ -14,5 +14,11 @@
   "needsMen": 10,
   "rewardSilver": 45,
   "rewardFame": 4,
-  "merit": 6
+  "merit": 6,
+  "followUps": [
+    {
+      "quest": "core:quest/escort_bridal_train",
+      "odds": 35
+    }
+  ]
 }

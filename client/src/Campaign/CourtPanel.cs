@@ -1787,6 +1787,10 @@ public partial class CourtPanel : Panel
         {
             who = "나";
         }
+        else if (mission.State == MissionState.Open && mission.OfferedTo >= 0)
+        {
+            who = mission.OfferedTo == _run.HeroId ? "나에게" : Trim(_run.PersonName(mission.OfferedTo), 8) + "에게";
+        }
 
         return new[]
         {
@@ -1844,7 +1848,9 @@ public partial class CourtPanel : Panel
         {
             text.Append(' ').Append(world.TakeObstacle(hero, mission) switch
             {
+                null when mission.OfferedTo == hero.Id => "지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.",
                 null => "E로 맡을 수 있다.",
+                "other" => "지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.",
                 "busy" => "이미 맡은 임무가 있다.",
                 "army" => "부대를 이끌어야 맡을 수 있다.",
                 "men" => $"사람이 모자란다 ({mission.Needs}명 이상).",
@@ -1887,6 +1893,9 @@ public partial class CourtPanel : Panel
             {
                 case "state":
                     Notice("이미 닫혔거나 다른 이가 맡은 임무다");
+                    break;
+                case "other":
+                    Notice("다른 사람에게 이어진 임무다");
                     break;
                 case "side":
                     Notice(_run.RulesCourt ? "내 궁정의 장수만 보낼 수 있다" : "이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다");

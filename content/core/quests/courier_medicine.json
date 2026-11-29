@@ -13,5 +13,11 @@
   "days": 10,
   "rewardSilver": 30,
   "rewardFame": 3,
-  "merit": 5
+  "merit": 5,
+  "followUps": [
+    {
+      "quest": "core:quest/introduce_scholar",
+      "odds": 40
+    }
+  ]
 }

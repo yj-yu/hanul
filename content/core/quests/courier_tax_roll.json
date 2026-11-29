@@ -13,5 +13,11 @@
   "days": 20,
   "rewardSilver": 22,
   "rewardFame": 2,
-  "merit": 5
+  "merit": 5,
+  "followUps": [
+    {
+      "quest": "core:quest/escort_envoy",
+      "odds": 40
+    }
+  ]
 }

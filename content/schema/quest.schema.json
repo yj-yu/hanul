@@ -70,6 +70,33 @@
       "maximum": 100,
       "description": "For an introduction: the least the court accepts of the ability it is after."
     },
+    "followUps": {
+      "type": "array",
+      "description": "Quests the court may post next, offered to whoever carried this one; each is rolled in order when the quest is done.",
+      "items": {
+        "type": "object",
+        "required": [
+          "quest"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "quest": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:quest/[a-z][a-z0-9_-]*$"
+          },
+          "odds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Chance in a hundred that the court posts it."
+          }
+        }
+      }
+    },
+    "sequelOnly": {
+      "type": "boolean",
+      "description": "Posted only as a follow-up to another quest, never on its own."
+    },
     "ability": {
       "type": "string",
       "enum": [

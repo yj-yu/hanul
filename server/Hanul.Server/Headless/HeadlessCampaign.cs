@@ -299,7 +299,7 @@ public static class HeadlessCampaign
             CampaignEventKind.Deserted => $"{e.Amount} unpaid men desert {PersonName(world, e.CharacterA)}'s band",
             CampaignEventKind.FieldRansom => $"{FactionName(world, e.Faction)} pays {PersonName(world, e.CharacterB)} {e.Amount} silver on the field for {PersonName(world, e.CharacterA)}",
             CampaignEventKind.EnteredService => $"{PersonName(world, e.CharacterA)} swears to {FactionName(world, e.Faction)} before {PersonName(world, e.CharacterB)}{(e.ArmyA >= 0 ? " with their band" : string.Empty)}",
-            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver",
+            CampaignEventKind.MissionPosted => $"{FactionName(world, e.Faction)} posts an errand: {MissionText(world, e)} for {e.Amount} silver{(e.CharacterA >= 0 ? $", offered to {PersonName(world, e.CharacterA)}" : string.Empty)}",
             CampaignEventKind.MissionTaken => $"{PersonName(world, e.CharacterA)} takes {FactionName(world, e.Faction)}'s errand: {MissionText(world, e)}",
             CampaignEventKind.MissionDone => $"{PersonName(world, e.CharacterA)} carries out {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)}) and is paid {e.Amount} silver",
             CampaignEventKind.MissionFailed => $"{PersonName(world, e.CharacterA)} {(e.Amount > 0 ? "gives up" : "fails")} {FactionName(world, e.Faction)}'s errand ({MissionText(world, e)})",

@@ -587,6 +587,77 @@ public sealed class CampaignQuestTests
 
     // ---------------------------------------------------------------- helpers
 
+    [Fact]
+    public void AFinishedQuestMayOfferItsSequelToWhoeverCarriedItAndNobodyElseMayTakeIt()
+    {
+        QuestDef letter = Content.Value.GetQuest(SealedLetter);
+        Assert.NotEmpty(letter.FollowUps);
+        Assert.All(letter.FollowUps, next => Assert.True(Content.Value.GetQuest(next.Quest).SequelOnly || Content.Value.GetQuest(next.Quest).Weight > 0));
+        for (ulong seed = 560; seed < 584; seed++)
+        {
+            Simulation<CampaignWorld> simulation = Border(seed);
+            CampaignWorld world = simulation.World;
+            Character hero = Drifter(world);
+            int sequence = 0;
+            Claim(simulation, hero, ref sequence);
+            const int f = 0;
+            int seat = world.CapitalOf(f);
+            hero.Region = seat;
+            Mission? mission = world.PostQuest(f, letter);
+            if (mission is null)
+            {
+                continue;
+            }
+
+            Assert.Equal(-1, mission.OfferedTo);
+            simulation.Submit(new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, CharacterId = hero.Id, MissionId = mission.Id });
+            simulation.Step();
+            Assert.Equal(MissionState.Taken, mission.State);
+            foreach (int hop in Path(world, seat, mission.Region))
+            {
+                Ride(simulation, hero, hop, ref sequence);
+            }
+
+            StepDays(simulation, 1);
+            Assert.Equal(MissionState.Done, mission.State);
+            Mission? sequel = world.Missions.FirstOrDefault(m => m.OfferedTo == hero.Id);
+            if (sequel is null)
+            {
+                // The dice said no, or the court had no land to send the reply to.
+                continue;
+            }
+
+            Assert.Contains(letter.FollowUps, next => next.Quest == sequel.Quest);
+            Assert.Equal(MissionState.Open, sequel.State);
+            Assert.True(sequel.Public);
+            Assert.Equal(f, sequel.Faction);
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionPosted && e.CharacterA == hero.Id && e.Faction == f && e.Region == sequel.Region);
+
+            // Offered to the hero alone: a passer-by cannot take it, the hero can (once they have left the destination).
+            Character bystander = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Id != hero.Id && p.IsAdultAt(world.Day, world.DaysPerYear));
+            Assert.Equal("other", world.TakeObstacle(bystander, sequel));
+            Assert.True(world.TakeObstacle(hero, sequel) is null or "here", world.TakeObstacle(hero, sequel));
+
+            CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+            var writer = new SimWriter();
+            world.Save(writer);
+            CampaignWorld restored = CampaignWorld.Create(setup);
+            restored.Load(new SimReader(writer.WrittenMemory));
+            Assert.Equal(Hash(world), Hash(restored));
+            Assert.Equal(hero.Id, restored.Missions.First(m => m.Id == sequel.Id).OfferedTo);
+            WorldInvariants.Check(world, world.Day);
+
+            // Nobody left to carry it: the court withdraws the offer rather than opening it to the road.
+            world.Die(hero, world.Day, CampaignEventKind.CharacterDied, -1);
+            StepDays(simulation, 1);
+            Assert.Equal(MissionState.Withdrawn, sequel.State);
+            WorldInvariants.Check(world, world.Day);
+            return;
+        }
+
+        Assert.Fail("twenty-four seeds and no letter led on to its reply");
+    }
+
     private static Simulation<CampaignWorld> Border(ulong seed) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
 

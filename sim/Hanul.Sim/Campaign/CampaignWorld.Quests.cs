@@ -139,7 +139,7 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int i = 0; i < defs.Count; i++)
         {
-            if (TryFitQuest(f, defs[i], out int region, out int target))
+            if (!defs[i].SequelOnly && TryFitQuest(f, defs[i], out int region, out int target))
             {
                 fits.Add((defs[i], region, target));
                 total += Math.Max(1, defs[i].Weight);
@@ -181,9 +181,32 @@ public sealed partial class CampaignWorld
         return region >= 0;
     }
 
-    private void Post(QuestDef def, int f, int region, int target) =>
+    private void Post(QuestDef def, int f, int region, int target, int offeredTo = -1) =>
         Post(new Mission(_nextMissionId++, KindOf(def.Kind), f, region, -1, Day, Day + def.Days, def.RewardSilver, def.RewardFame, def.Merit,
-            def.Id, target, def.NeedsMen, isPublic: true));
+            def.Id, target, def.NeedsMen, isPublic: true, offeredTo));
+
+    /// <summary>
+    /// A finished quest may lead on: each follow-up its definition names is rolled in order and, when the dice and the
+    /// court's lands allow, posted on the same board offered to the one who carried the first, for them alone to take.
+    /// </summary>
+    private void OfferFollowUps(Mission done, Character person)
+    {
+        QuestDef? def = QuestOf(done);
+        if (def is null || def.FollowUps.Count == 0 || !person.IsAlive)
+        {
+            return;
+        }
+
+        for (int i = 0; i < def.FollowUps.Count; i++)
+        {
+            QuestFollowUp next = def.FollowUps[i];
+            bool rolled = Random.NextInt(100) < next.Odds;
+            if (rolled && _content.TryGetQuest(next.Quest, out QuestDef? sequel) && sequel is not null && TryFitQuest(done.Faction, sequel, out int region, out int target))
+            {
+                Post(sequel, done.Faction, region, target, person.Id);
+            }
+        }
+    }
 
     /// <summary>Posts the quest for the court now, if it can be fitted (a destination or a person found); the mission, or null. For tests and tools.</summary>
     public Mission? PostQuest(int f, QuestDef def)

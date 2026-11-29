@@ -49,4 +49,18 @@ public sealed record QuestDef
 
     /// <summary>For an introduction: valour, wisdom, command, governance or charm; any when omitted.</summary>
     public string? Ability { get; init; }
+
+    /// <summary>Quests the court may post next, offered to whoever carried this one, each rolled in order when it is done.</summary>
+    public IReadOnlyList<QuestFollowUp> FollowUps { get; init; } = Array.Empty<QuestFollowUp>();
+
+    /// <summary>Posted only as a follow-up to another quest, never on its own.</summary>
+    public bool SequelOnly { get; init; }
+}
+
+/// <summary>A quest that may follow another, with the odds in a hundred that the court posts it.</summary>
+public sealed record QuestFollowUp
+{
+    public required ContentId Quest { get; init; }
+
+    public int Odds { get; init; } = 100;
 }

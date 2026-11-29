@@ -445,6 +445,24 @@ public sealed partial class ContentDatabase
             {
                 throw new ContentException(quest.Id.Value, $"unknown ability '{ability}'.");
             }
+
+            foreach (QuestFollowUp next in quest.FollowUps)
+            {
+                if (next.Quest == quest.Id)
+                {
+                    throw new ContentException(quest.Id.Value, "a quest cannot follow itself.");
+                }
+
+                if (!_quests.ContainsKey(next.Quest))
+                {
+                    throw new ContentException(quest.Id.Value, $"follows unknown quest {next.Quest}.");
+                }
+
+                if (next.Odds < 1 || next.Odds > 100)
+                {
+                    throw new ContentException(quest.Id.Value, $"follow-up odds {next.Odds} are not in 1..100.");
+                }
+            }
         }
 
         foreach (ItemDef item in _items.Values)

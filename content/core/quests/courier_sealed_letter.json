@@ -13,5 +13,11 @@
   "days": 15,
   "rewardSilver": 18,
   "rewardFame": 2,
-  "merit": 4
+  "merit": 4,
+  "followUps": [
+    {
+      "quest": "core:quest/courier_reply",
+      "odds": 60
+    }
+  ]
 }

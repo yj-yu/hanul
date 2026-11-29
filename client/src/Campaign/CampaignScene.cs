@@ -692,6 +692,7 @@ public partial class CampaignScene : Node2D
         DrawRegions(canvas);
         DrawBattles(canvas);
         DrawArmies(canvas);
+        DrawHero(canvas);
         _weather.Draw(canvas);
     }
 
@@ -1171,6 +1172,54 @@ public partial class CampaignScene : Node2D
             canvas.DrawLine(p + new Vector2(6, -6), p + new Vector2(-6, 6), BattleColor, 2);
             canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 9), "전투", HorizontalAlignment.Center, 40, PixelFont.SmallSize, BattleColor);
         }
+    }
+
+    /// <summary>The player's hero when they lead no army: a rider at their region, or on the road between two while travelling.</summary>
+    private void DrawHero(CanvasItem canvas)
+    {
+        Character? hero = _run?.Hero;
+        if (hero is null || !_run!.HeroMode || !hero.IsAlive || hero.Army >= 0)
+        {
+            return;
+        }
+
+        int at = World.LocationOf(hero);
+        if (at < 0 || at >= _regionPixels.Length)
+        {
+            return;
+        }
+
+        Vector2 fit = _regionPixels[at];
+        bool riding = hero.TravelTo >= 0 && hero.TravelTo < _regionPixels.Length;
+        if (riding)
+        {
+            int whole = Mathf.Max(1, World.TravelTicks(at, hero.TravelTo));
+            float progress = Mathf.Clamp(1f - (hero.ArriveTick - World.Tick) / (float)whole, 0f, 1f);
+            fit = fit.Lerp(_regionPixels[hero.TravelTo], progress);
+        }
+
+        Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
+        if (_fitScale * _zoom < 0.3f)
+        {
+            canvas.DrawRect(new Rect2(p.X - 2, p.Y - 2, 5, 5), Ink);
+            canvas.DrawRect(new Rect2(p.X - 1, p.Y - 1, 3, 3), HeroColor);
+            canvas.DrawArc(p, 5, 0, Mathf.Tau, 16, HeroColor, 1);
+            return;
+        }
+
+        ImageTexture? sheet = _sprites?.ForGeneral(hero.Culture);
+        if (sheet is not null && _sprites is not null)
+        {
+            int size = _sprites.FrameSize;
+            canvas.DrawTextureRectRegion(sheet, new Rect2(p.X - size / 2f, p.Y - size + 4, size, size), _sprites.FrameRect(0));
+        }
+        else
+        {
+            canvas.DrawRect(new Rect2(p.X - 3, p.Y - 9, 6, 9), HeroColor);
+        }
+
+        canvas.DrawArc(p + new Vector2(0, 2), 8, 0, Mathf.Tau, 20, HeroColor, 1);
+        canvas.DrawString(PixelFont.Small, new Vector2(p.X - 20, p.Y - 12), riding ? "길 위" : "나", HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
     }
 
     private void DrawArmies(CanvasItem canvas)

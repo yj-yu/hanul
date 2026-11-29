@@ -223,6 +223,7 @@ internal static class WorldInvariants
             bool quest = mission.Kind is MissionKind.Courier or MissionKind.Escort or MissionKind.Introduce;
             Assert.True(quest == (mission.Quest is not null), $"mission {mission.Id} ({mission.Kind}) {(quest ? "comes from no quest" : "claims to be a quest")}");
             Assert.True(quest == mission.Public, $"mission {mission.Id} ({mission.Kind}) is {(mission.Public ? "" : "not ")}open to the road");
+            Assert.True(mission.OfferedTo == -1 || (mission.Public && mission.OfferedTo >= 0 && mission.OfferedTo < people.Count), $"mission {mission.Id} is offered to nobody the world knows");
             Assert.True(mission.Needs >= 0 && (mission.Needs == 0 || mission.Kind == MissionKind.Escort), $"mission {mission.Id} ({mission.Kind}) asks for {mission.Needs} men");
             if (mission.Kind == MissionKind.Introduce)
             {
@@ -243,6 +244,11 @@ internal static class WorldInvariants
             if (mission.State == MissionState.Open)
             {
                 Assert.Equal(-1, mission.Assignee);
+                if (mission.OfferedTo >= 0 && world.Tick % CampaignWorld.TicksPerDay == 0)
+                {
+                    Assert.True(people[mission.OfferedTo].IsAlive, $"quest {mission.Id} is offered to the late {people[mission.OfferedTo].Name}");
+                }
+
                 continue;
             }
 
@@ -254,6 +260,10 @@ internal static class WorldInvariants
             {
                 Assert.True(who.Post is not (CharacterPost.Child or CharacterPost.Companion), $"quest {mission.Id} is held by a {who.Post}");
                 Assert.NotEqual(mission.TargetCharacter, who.Id);
+                if (mission.OfferedTo >= 0)
+                {
+                    Assert.Equal(mission.OfferedTo, who.Id);
+                }
             }
             else
             {

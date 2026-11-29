@@ -146,6 +146,11 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        if (mission.OfferedTo >= 0 && mission.OfferedTo != person.Id)
+        {
+            return "other";
+        }
+
         if (!person.IsAlive || person.Post == CharacterPost.Prisoner || !MayCarry(person, mission))
         {
             return "side";
@@ -486,7 +491,7 @@ public sealed partial class CampaignWorld
     private void Post(Mission mission)
     {
         _missions.Add(mission);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionPosted, mission.Region, mission.TargetArmy, -1, mission.Faction, -1, mission.TargetCharacter, Value: (int)mission.Kind, Amount: mission.RewardSilver));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionPosted, mission.Region, mission.TargetArmy, -1, mission.Faction, mission.OfferedTo, mission.TargetCharacter, Value: (int)mission.Kind, Amount: mission.RewardSilver));
     }
 
     /// <summary>
@@ -600,6 +605,7 @@ public sealed partial class CampaignWorld
         mission.State = MissionState.Done;
         mission.ClosedDay = Day;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionDone, mission.Region, mission.TargetArmy, -1, f, person.Id, mission.TargetCharacter, Value: (int)mission.Kind, Amount: pay));
+        OfferFollowUps(mission, person);
     }
 
     private void FailMission(Mission mission, Character? person, bool quit)
@@ -678,6 +684,13 @@ public sealed partial class CampaignWorld
 
                 return;
             }
+        }
+
+        if (who is null && mission.OfferedTo >= 0 && CharacterById(mission.OfferedTo) is not { IsAlive: true })
+        {
+            // The one it was offered to is gone; the court does not open it to the road.
+            WithdrawMission(mission);
+            return;
         }
 
         switch (mission.Kind)
@@ -985,6 +998,7 @@ public sealed partial class CampaignWorld
             hasher.Add(mission.TargetCharacter);
             hasher.Add(mission.Needs);
             hasher.Add(mission.Public);
+            hasher.Add(mission.OfferedTo);
             hasher.Add(mission.Quest?.Value ?? string.Empty);
         }
 
@@ -1013,6 +1027,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(mission.TargetCharacter);
             writer.WriteInt32(mission.Needs);
             writer.WriteBool(mission.Public);
+            writer.WriteInt32(mission.OfferedTo);
             writer.WriteString(mission.Quest?.Value ?? string.Empty);
         }
 
@@ -1041,8 +1056,9 @@ public sealed partial class CampaignWorld
             int targetCharacter = reader.ReadInt32();
             int needs = reader.ReadInt32();
             bool isPublic = reader.ReadBool();
+            int offeredTo = reader.ReadInt32();
             string quest = reader.ReadString();
-            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit, quest.Length == 0 ? null : ContentId.Parse(quest), targetCharacter, needs, isPublic)
+            _missions.Add(new Mission(id, kind, faction, region, target, issued, due, silver, fame, merit, quest.Length == 0 ? null : ContentId.Parse(quest), targetCharacter, needs, isPublic, offeredTo)
             {
                 State = state,
                 Assignee = assignee,

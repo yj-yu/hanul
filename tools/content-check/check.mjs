@@ -155,6 +155,13 @@ for (const [id, { file, quest }] of quests) {
   if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
   if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
   if (quest.kind !== "introduce" && (quest.ability || quest.minAbility !== undefined)) errors.push(`${file}: only an introduction asks for an ability (${id})`);
+  for (const next of quest.followUps ?? []) {
+    if (next.quest === id) errors.push(`${file}: quest ${id} follows itself`);
+    else if (!quests.has(next.quest)) errors.push(`${file}: quest ${id} follows unknown quest ${next.quest}`);
+  }
+  if (quest.sequelOnly && ![...quests.values()].some(({ quest: other }) => (other.followUps ?? []).some((n) => n.quest === id))) {
+    errors.push(`${file}: quest ${id} is a sequel nothing leads to`);
+  }
 }
 
 // Court events: a relation with "the other" needs the event to name one.
