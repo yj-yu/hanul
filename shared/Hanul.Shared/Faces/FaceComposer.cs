@@ -62,6 +62,9 @@ public sealed record FaceChoice
 
     public string? Crown { get; init; }
 
+    /// <summary>How a grown person holds their arms in a bust (crossed, a hand on a hilt …); "rest" draws nothing.</summary>
+    public string Pose { get; init; } = "rest";
+
     public required string[] Features { get; init; }
 
     public required string[] Scars { get; init; }
@@ -88,7 +91,7 @@ public sealed record FaceChoice
 
     public bool Female { get; init; }
 
-    public string Key => string.Join("|", Face, Ears, Eyes, Brows, Nose, Mouth, Hair, Beard, Mark, Trinket, Garb, Crown ?? "-",
+    public string Key => string.Join("|", Face, Ears, Eyes, Brows, Nose, Mouth, Hair, Beard, Mark, Trinket, Garb, Crown ?? "-", Pose,
         string.Join(",", Features), string.Join(",", Scars), Skin, HairColour, EyeColour, OtherEye, SlitPupils, string.Join(",", Palette.Select(p => p.ToString())), Vein?.ToString() ?? "-", Glow, Adult, Female);
 }
 
@@ -133,6 +136,9 @@ public static class FaceComposer
     public const int AdultAge = 15;
 
     private static readonly string[] SkinFeatures = { "stone", "veins", "scales", "gills", "frost" };
+    private static readonly string[] ArmedPoses = { "hilt", "crossed", "hilt", "rest" };
+    private static readonly string[] MalePoses = { "crossed", "hilt", "rest", "heart", "clasped" };
+    private static readonly string[] FemalePoses = { "clasped", "heart", "rest", "crossed", "hilt" };
 
     /// <summary>The pool a gene's variants map into for a culture and sex (empty for a gene no pool picks).</summary>
     public static string[] Pool(FaceStyle style, LookGene gene, bool male) => gene switch
@@ -273,6 +279,9 @@ public static class FaceComposer
         }
 
         string garb = subject.Armoured ? style.Armour : subject.Plain ? style.Plain : style.Garb;
+        // The bearing is in the blood like the face: some stand with folded arms, some with a hand on the hilt.
+        string[] poses = subject.Armoured ? ArmedPoses : subject.Male ? MalePoses : FemalePoses;
+        string pose = poses[(looks.Hidden(LookGene.Face) + looks.Hidden(LookGene.Brows) * 3) % poses.Length];
         return new FaceChoice
         {
             Face = faceShape,
@@ -287,6 +296,7 @@ public static class FaceComposer
             Trinket = child ? "none" : Pick(LookGene.Trinket, "none"),
             Garb = garb,
             Crown = crown,
+            Pose = pose,
             Features = style.Features,
             Scars = scars.ToArray(),
             Skin = skin,
@@ -342,8 +352,9 @@ public static class FaceComposer
                 'H' => hair.Mix(new Rgb(24, 12, 34), 30),
                 'j' => hair.Mix(new Rgb(18, 10, 24), 62),
                 'y' => hair.Mix(new Rgb(20, 10, 30), 46),
-                'i' => hair.Mix(White, 32),
+                'i' => hair.Mix(White, 38),
                 'e' => iris,
+                'z' => iris.Mix(White, 38),
                 'E' => choice.SlitPupils ? Black : iris.Mix(Black, 45),
                 'W' => new Rgb(244, 240, 234),
                 'w' => White,
@@ -354,6 +365,7 @@ public static class FaceComposer
                 'X' => new Rgb(244, 240, 234),
                 'c' => pal[0],
                 'C' => pal[0].Mix(Black, 28),
+                'q' => pal[0].Mix(White, 18),
                 'd' => clothDark,
                 't' => pal[1],
                 'T' => pal[1].Mix(Black, 26),
@@ -416,6 +428,7 @@ public static class FaceComposer
 
         Draw("hair_back", choice.Hair);
         Draw("garb", choice.Garb);
+        Draw("pose", choice.Pose);
         Draw("ears", choice.Ears);
         Draw("face", choice.Face);
         foreach (string feature in choice.Features)

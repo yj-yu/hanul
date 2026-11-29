@@ -19,11 +19,11 @@ B = 64  # width
 H = 80  # height: head, shoulders and the body down to the waist
 CX = 31.5  # the vertical axis; x mirrors to B - 1 - x
 
-# The head is turned a little to the viewer's right (a three-quarter view): it is drawn front-on and then wrapped
-# round a cylinder of radius R and turned by THETA, so the features slide towards the far cheek, the far eye narrows
-# and the jaw and chin swing round. The turn fades out below the chin, so the body stays square to the viewer.
+# The face looks a little to the viewer's right: the outline of the head stays symmetric (a clean V line), and only
+# the features move as if the head were a cylinder of radius R turned by THETA, so the eyes, nose and mouth slide a
+# couple of pixels towards the far cheek and the far eye and brow are one pixel narrower.
 R = 13.5
-THETA = math.radians(20)
+THETA = math.radians(10)
 TURN_FULL, TURN_NONE = 44, 52
 
 
@@ -179,12 +179,12 @@ def dx(x: int) -> float:
 FACE_TOP = 15
 # half width at the cheeks, the row where the jaw starts to turn in, the chin row, the chin's half width
 FACES = {
-    "round": (13.5, 36, 47, 4.5),
-    "oval": (12.5, 35, 47, 3.5),
-    "square": (13.5, 39, 47, 6.5),
-    "heart": (13.5, 32, 47, 2.5),
-    "long": (12.0, 38, 48, 3.5),
-    "broad": (14.5, 38, 47, 6.5),
+    "round": (13.0, 35, 47, 3.5),
+    "oval": (12.5, 33, 47, 2.5),
+    "square": (13.0, 37, 47, 4.5),
+    "heart": (13.0, 31, 47, 2.0),
+    "long": (12.0, 35, 48, 2.5),
+    "broad": (13.5, 36, 47, 4.5),
 }
 
 
@@ -199,8 +199,9 @@ def face_hw(shape: tuple, y: int, female: bool = False) -> float:
         return w - (4 - top) * 0.8
     if y <= jaw:
         return w
+    # a slim V: the jaw runs almost straight from the cheek to a narrow, softly rounded chin
     t = (y - jaw) / (chin - jaw)
-    return chin_w + (w - chin_w) * (1 - t ** 1.7)
+    return chin_w + (w - chin_w) * (1 - t ** 1.25)
 
 
 def in_face(shape: tuple, x: int, y: int, female: bool = False) -> bool:
@@ -214,7 +215,6 @@ def face(shape: tuple, female: bool) -> Canvas:
     head.fill(lambda x, y: in_face(shape, x, y, female), "s")
     # the skull above the brow, which shows on the shaven and the bald
     head.fill(lambda x, y: 7 <= y < FACE_TOP + 4 and abs(dx(x)) <= dome_hw(y, shape[0] + 0.5, 16, 23), "s")
-    head = turned(head)
     # light from the upper left: the far cheek and the lower rim of the jaw turn into shade
     head.shade_right("s", "S", 2)
     for y in range(jaw, chin + 1):
@@ -231,7 +231,7 @@ def face(shape: tuple, female: bool) -> Canvas:
     g = Canvas()
     for y in range(36, 49):
         for x in range(B):
-            d = dx(x) - 1.0
+            d = dx(x)
             if abs(d) <= hw:
                 g.set(x, y, "o" if y <= chin + 1 or d > hw - 2 else "S")
     for y in range(H):
@@ -297,40 +297,39 @@ def ears(kind: str) -> Canvas:
             "....kkvss.",
             "......kk..",
         ], mirror=True)
-    # turned, only the near ear shows; the far one is behind the head
-    g = turned(g)
-    g.fill(lambda x, y: x > CX, ".")
     return g
 
 
 # ------------------------------------------------------------------------------------------------ eyes
 
-EYE_X, EYE_Y = 21, 28  # the left eye's box is 7x6 from here; col 0 is the outer corner
+EYE_X, EYE_Y = 20, 28  # the left eye's box is 8x6 from here; col 0 is the outer corner
 
+# Drawn in the manner of illustrated comics: a heavy upper lid line that thickens at the outer corner, a tall iris
+# that is dark under the lid and lighter at the bottom (z), a bright catch light, and only a hint of a lower lid.
 EYES_M = {
-    "round": [".......", ".lllll.", "lWwEEW.", ".WeeEW.", "..eee..", "......."],
-    "bright": [".......", ".lllll.", "lWwEEWl", ".WeeEW.", "..eee..", "......."],
-    "gentle": [".......", ".......", "lllllll", ".WwEEW.", "..eeS..", "......."],
-    "sharp": ["l......", ".llllll", "..WwEEl", "...eeS.", ".......", "......."],
-    "narrow": [".......", ".......", "lllllll", "..wEE..", ".......", "......."],
-    "sleepy": [".......", ".......", "lllllll", ".WEEEW.", "...S...", "......."],
-    "wide": [".lllll.", "lWwEEWl", ".WeeEW.", ".WeeeW.", "..SSS..", "......."],
-    "almond": [".......", "..lllll", ".lWwEEW", "lWeeEW.", "..eee..", "......."],
-    "dot": [".......", ".lllll.", "..wEE..", "..eeE..", ".......", "......."],
-    "smiling": [".......", ".......", "..lll..", ".l...l.", "l.....l", "......."],
+    "round": ["........", ".llllll.", "lllEEEl.", ".WwEeW..", "..ezz...", "........"],
+    "bright": ["........", ".llllll.", "llwEEEl.", ".WeEzeW.", "..zze...", "........"],
+    "gentle": ["........", "........", ".llllll.", ".lwEEeW.", "..ezz...", "........"],
+    "sharp": ["l.......", ".lllllll", "..lwEEl.", "..WezW..", "........", "........"],
+    "narrow": ["........", "........", "lllllll.", ".lwEEzl.", "........", "........"],
+    "sleepy": ["........", "........", ".llllll.", ".lwEEzW.", "...SS...", "........"],
+    "wide": ["..lllll.", ".llEEEl.", ".WwEeeW.", ".WezzeW.", "..SSS...", "........"],
+    "almond": ["........", "...lllll", "..llEEEl", ".lWwEzW.", "..zz....", "........"],
+    "dot": ["........", "..llll..", "..wEEl..", "...ez...", "........", "........"],
+    "smiling": ["........", "........", "..llll..", ".l....l.", "l......l", "........"],
 }
 
 EYES_F = {
-    "round": [".lllll.", "lWwEEW.", ".WeeEW.", ".WeewW.", "..SSS..", "......."],
-    "bright": [".llllll", "lWwEEEl", ".WeeeEW", ".WeewEW", "..SSS..", "......."],
-    "gentle": [".......", ".lllll.", "lWwEEW.", ".WeewW.", "..SSS..", "......."],
-    "sharp": ["ll.....", ".llllll", ".WwEEWl", "..eewW.", "...SS..", "......."],
-    "narrow": [".......", ".......", "lllllll", ".WwEEW.", "..eeS..", "......."],
-    "sleepy": [".......", ".......", ".llllll", "lWwEEW.", "..eee..", "......."],
-    "wide": [".lllll.", "lWwEEWl", "lWeeEWl", ".WeewW.", ".SSSSS.", "......."],
-    "almond": [".......", "..lllll", ".lWwEEW", "lWeewW.", "..SSS..", "......."],
-    "dot": [".......", ".lllll.", ".lwEEl.", "..eeE..", "...S...", "......."],
-    "smiling": [".......", ".......", "..lll..", ".l...l.", "l.....l", "......."],
+    "round": [".llllll.", "lllEEEll", ".WwEEeW.", ".WeezeW.", "..ezze..", "...LL..."],
+    "bright": ["..llllll", ".lllEEEl", "lWwEEEeW", ".WeEzzeW", "..ezzeW.", "...LLL.."],
+    "gentle": ["........", "..llllll", ".llEEEll", ".WwEezW.", "..ezze..", "...LL..."],
+    "sharp": ["ll......", ".lllllll", "..lwEEll", "..WEezW.", "...zze..", "....LL.."],
+    "narrow": ["........", "........", "llllllll", ".WwEEeW.", "..ezze..", "...LL..."],
+    "sleepy": ["........", "........", "..llllll", ".llwEEe.", "..WezzW.", "...LL..."],
+    "wide": [".llllll.", "lllEEEll", "lWwEEeW.", ".WeezeW.", ".WezzeW.", "..LLLL.."],
+    "almond": ["...lllll", "..lllEEl", ".lWwEEeW", "lWeEzeW.", "..ezze..", "...LL..."],
+    "dot": ["........", "..lllll.", "..lwEEl.", "...ezE..", "...zz...", "........"],
+    "smiling": ["........", "........", "..llll..", ".l....l.", "l......l", "........"],
 }
 
 
@@ -354,12 +353,12 @@ def eye(rows: list[str]) -> Canvas:
 
 
 def lashes() -> Canvas:
-    """A grown woman's lashes: a wing at the outer corner of each eye."""
+    """A grown woman's lashes: a wing flicking out from the outer corner of each eye."""
     g = Canvas()
-    near = at(EYE_X + 3 - CX) - 3
-    g.put(near - 3, EYE_Y - 1, ["l..", ".ll"])
-    far_end = at(CX - EYE_X - 3) - 2 + 5
-    g.put(far_end + 1, EYE_Y - 1, ["..l", "ll."])
+    near = at(EYE_X + 3.5 - CX) - 3
+    g.put(near - 3, EYE_Y - 1, ["l..", ".l."])
+    far_end = at(CX - EYE_X - 3.5) - 3 + 7
+    g.put(far_end, EYE_Y - 1, ["..l", ".l."])
     return g
 
 
@@ -395,40 +394,40 @@ def brow(rows: list[str]) -> Canvas:
 # ------------------------------------------------------------------------------------------------ nose and mouth
 
 NOSES = {
-    # the bridge is a shadow down its right side, the tip has a light on the left and a shadow underneath
-    "line": (31, 30, ["..S", "..S", "..S", "..S", "..S", "..S", "n.S", "SSo"]),
-    "small": (31, 33, ["..S", "..S", "..S", "n.S", "SSo"]),
-    "dot": (31, 36, ["n.S", ".So"]),
-    "button": (30, 35, ["..S.", ".n.S", "S.So"]),
-    "hook": (31, 30, ["..S", "..S", "...S", "...S", "...S", "..S", "n.S", "SSo"]),
+    # little more than the shadow under the tip and a touch down the far side of the bridge
+    "line": (31, 33, ["..S", "..S", ".So"]),
+    "small": (31, 35, ["..S", ".So"]),
+    "dot": (31, 36, [".So"]),
+    "button": (30, 35, ["...S", ".n.S", "..So"]),
+    "hook": (31, 32, ["..S", "...S", "...S", "..So"]),
     "snout": (28, 35, ["..xxxx..", ".nxxxxn.", "nnnxxnnn", ".nnnnnn."]),
     "slits": (29, 36, ["k....k", "k....k"]),
 }
 
 MOUTHS_M = {
-    "smile": (28, 41, ["k......k", ".kkkkkk.", "...SS..."]),
-    "small": (30, 42, ["kkkk", ".SS."]),
-    "flat": (28, 42, [".kkkkkk.", "...SS..."]),
-    "frown": (28, 42, ["..kkkk..", ".k....k."]),
-    "open": (29, 41, [".kkkk.", "kRRRRk", ".rrrr."]),
-    "smirk": (28, 41, [".......k", ".kkkkkk.", "...SS..."]),
-    "cat": (28, 42, ["k..kk..k", ".kk..kk."]),
-    "grin": (28, 41, ["kkkkkkkk", "kXXXXXXk", ".kRRRRk."]),
-    "fangs": (28, 41, ["kkkkkkkk", ".X....X."]),
-    "pout": (30, 42, ["kkkk", ".rr."]),
+    "smile": (29, 41, ["k....k", ".kkkk."]),
+    "small": (30, 41, ["kkk."]),
+    "flat": (29, 41, [".kkkk."]),
+    "frown": (29, 41, [".kkkk.", "k....k"]),
+    "open": (30, 40, [".kk.", "kRRk", ".rr."]),
+    "smirk": (29, 41, [".....k", ".kkkk."]),
+    "cat": (29, 41, ["k.kk.k", ".k..k."]),
+    "grin": (29, 40, ["kkkkkk", "kXXXXk", ".kkkk."]),
+    "fangs": (29, 41, ["kkkkkk", ".X..X."]),
+    "pout": (30, 41, ["kkk.", ".rr."]),
 }
 
 MOUTHS_F = {
-    # a darker upper lip and a fuller, lighter lower lip
-    "smile": (28, 41, ["r......r", ".rrrrrr.", "..pppp.."]),
-    "small": (30, 42, ["rrrr", ".pp."]),
-    "flat": (29, 42, ["rrrrrr", ".pppp."]),
-    "frown": (29, 42, [".rrrr.", "r.pp.r"]),
-    "open": (29, 41, [".rrrr.", "rRRRRr", ".pppp."]),
-    "smirk": (29, 41, [".....r", "rrrrr.", ".pppp."]),
-    "cat": (28, 42, ["r..rr..r", ".rr..rr."]),
-    "grin": (28, 41, ["rrrrrrrr", "rXXXXXXr", ".rpppp r".replace(" ", "r")]),
-    "fangs": (29, 42, ["rrrrrr", ".X..X."]),
+    # small and soft: a short line of the lip colour, a lighter lower lip under it
+    "smile": (29, 41, ["r....r", ".rrrr.", "..pp.."]),
+    "small": (30, 41, [".rr.", ".pp."]),
+    "flat": (30, 41, ["rrrr", ".pp."]),
+    "frown": (30, 41, [".rr.", "r..r"]),
+    "open": (30, 40, [".rr.", "rRRr", ".pp."]),
+    "smirk": (30, 41, ["...r", "rrr.", ".pp."]),
+    "cat": (29, 41, ["r.rr.r", ".r..r."]),
+    "grin": (29, 40, ["rrrrrr", "rXXXXr", ".rppr."]),
+    "fangs": (29, 41, ["rrrrrr", ".X..X."]),
     "pout": (30, 41, [".rr.", "rRRr", ".pp."]),
 }
 
@@ -520,6 +519,19 @@ def finish_hair(g: Canvas, shine: bool, rx: float = 16.0) -> Canvas:
     for x, y in marks:
         if g.get(x, y) == "h":
             g.set(x, y, "H")
+    # flowing strands: long dark lines down the hair, staggered, and short light ones on the lit side
+    tops = {x: next((y for y in range(H) if g.get(x, y) == "h"), None) for x in range(B)}
+    for x in range(B):
+        top = tops[x]
+        if top is None:
+            continue
+        for y in range(top + 5, H):
+            if g.get(x, y) != "h":
+                continue
+            if (x * 7 + (y // 6) * 3) % 5 == 0:
+                g.set(x, y, "H")
+            elif dx(x) < 2 and (x * 3 + (y // 4) * 2) % 5 == 0 and y < top + 34:
+                g.set(x, y, "i")
     g.shade_right("h", "H", 3, keep="iy")
     g.shade_bottom("h", "H", 1, keep="iy")
     # the inner edge of the hair next to the face is in its own shade
@@ -663,7 +675,6 @@ def hair(style: str) -> tuple[Canvas, Canvas]:
         front.fill(lambda x, y: abs(dx(x)) <= 3.5 - max(0, 4 - y) * 0.5 and 1 <= y <= 18, "h")
         for y in range(2, 18, 3):
             front.set(32, y, "H")
-    back, front = turned(back), turned(front)
     finish_hair(back, shine=False, rx=rx or 8)
     finish_hair(front, shine=rx > 0, rx=rx or 8)
     return back, front
@@ -683,7 +694,7 @@ def beard(kind: str) -> Canvas:
                 if hw > 0 and abs(dx(x)) <= hw - 0.5 and (abs(dx(x)) > hw - 4 or y >= 44) and (x * 2 + y) % 5 == 0:
                     if not (39 <= y <= 43 and abs(dx(x)) < 5):
                         g.set(x, y, "H")
-        return turned_dots(g)
+        return g
     moustache = ["..hhhh", ".hhhhh", "hh...."]
     if kind in ("moustache", "goatee", "full", "long", "braided"):
         g.put(26, 39, moustache, mirror=True)
@@ -713,7 +724,6 @@ def beard(kind: str) -> Canvas:
                 if hw - 3.5 <= abs(dx(x)) <= hw + 1 and y <= 44 - max(0, int(14 - abs(dx(x)))):
                     g.set(x, y, "h")
         g.put(26, 39, moustache, mirror=True)
-    g = turned(g)
     # strands down the beard
     for y in range(H):
         for x in range(B):
@@ -852,8 +862,9 @@ def feature(kind: str) -> Canvas:
 
 # ------------------------------------------------------------------------------------------------ clothes
 
-SHOULDERS_M = [6, 9, 12, 15, 17.5, 19.5, 21, 21.8, 22, 22, 22, 22]
-SHOULDERS_F = [5.5, 8, 10.5, 13, 15, 16.5, 17.6, 18.2, 18.5, 18.5, 18.5, 18.5]
+SHOULDERS_M = [6.5, 10, 13.5, 17, 19.5, 21.5, 22.8, 23.5, 24, 24, 24, 24]
+SHOULDERS_F = [5.5, 8, 10.5, 13, 15, 16.5, 17.4, 18, 18.3, 18.5, 18.5, 18.5]
+BUST_Y = 62  # the fullest row of a woman's chest
 
 
 def body_hw(y: int, female: bool) -> tuple[float, float, float]:
@@ -864,15 +875,15 @@ def body_hw(y: int, female: bool) -> tuple[float, float, float]:
         w = (SHOULDERS_F if female else SHOULDERS_M)[max(0, y - 48)]
         return w, w, w
     if female:
-        if y <= 62:
-            torso = 13.5
-        elif y <= 72:
-            torso = 13.5 - 3.5 * math.sin((y - 62) / 10 * math.pi / 2)
+        if y <= 66:
+            torso = 14.0 + 0.8 * math.cos((y - BUST_Y) / 4 * math.pi / 2) if abs(y - BUST_Y) <= 4 else 14.0
+        elif y <= 73:
+            torso = 14.0 - 4.0 * math.sin((y - 66) / 7 * math.pi / 2)
         else:
-            torso = 10.0 + (y - 72) * 0.4
-        return torso, 13.5 + (y - 60) * 0.06, 18.5 - (y - 60) * 0.06
+            torso = 10.0 + (y - 73) * 0.45
+        return torso, 13.6 + (y - 60) * 0.05, 18.4 - (y - 60) * 0.05
     torso = 16.0 - 2.5 * math.sin(min(1.0, (y - 60) / 14) * math.pi / 2)
-    return torso, torso - 1.0, 22.0 - (y - 60) * 0.06
+    return torso, torso - 1.0, 24.0 - (y - 60) * 0.04
 
 
 def body(g: Canvas, female: bool, c: str = "c") -> None:
@@ -886,19 +897,127 @@ def body(g: Canvas, female: bool, c: str = "c") -> None:
 
 
 def arms_shade(g: Canvas, female: bool) -> None:
-    """The far arm and the far side of the torso fall into shade; a fold runs down the near sleeve."""
-    for y in range(52, H):
+    """Light from the upper left: a light along the near shoulder and down the front of the near arm, the far side
+    of the torso and the far arm in shade, and a dark crease where each arm meets the body."""
+    for y in range(50, H):
         torso, inner, outer = body_hw(y, female)
         for x in range(B):
             d = dx(x)
             if g.get(x, y) != "c":
                 continue
-            far_arm = y >= 60 and d >= inner + 1
-            far_side = torso - 3.0 < d <= torso
-            near_fold = y >= 62 and abs(d + (inner + outer) / 2 - 1) < 0.6
-            arm_edge = y >= 60 and abs(abs(d) - (inner + 1)) < 0.6
-            if far_arm or far_side or near_fold or arm_edge:
+            if y >= 60 and abs(abs(d) - max(torso, inner + 0.5) - 0.5) < 0.6:
+                g.set(x, y, "d")
+            elif y >= 60 and d >= inner + 1:
+                g.set(x, y, "C" if d < outer - 1 else "c")
+            elif torso - 3.0 < d <= torso:
                 g.set(x, y, "C")
+            elif y >= 60 and -outer + 1 <= d <= -outer + 2.5:
+                g.set(x, y, "q")
+            elif y < 60 and d < -6 and g.get(x, y - 2) == ".":
+                g.set(x, y, "q")
+
+
+def soft_figure(g: Canvas, female: bool) -> None:
+    """The form under the clothes. A woman's chest is two soft rounded shapes, lit on the upper left and shaded
+    underneath, with a fold between; a man's chest is a broad plane with a shadow under it."""
+    def cloth(x: int, y: int) -> bool:
+        return g.get(x, y) in "cCq"
+
+    if female:
+        for side in (-1, 1):
+            cx = CX + side * 6.5
+            for y in range(BUST_Y - 5, BUST_Y + 5):
+                for x in range(B):
+                    u, v = (x - cx) / 6.0, (y - BUST_Y) / 4.5
+                    if u * u + v * v > 1 or not cloth(x, y):
+                        continue
+                    if v > 0.55:
+                        g.set(x, y, "C")
+                    elif u < -0.1 and v < -0.2 and u * u + v * v > 0.25:
+                        g.set(x, y, "q")
+        for y in range(BUST_Y - 2, BUST_Y + 3):
+            if cloth(31, y):
+                g.set(31, y, "C")
+            if cloth(32, y):
+                g.set(32, y, "C")
+    else:
+        for x in range(B):
+            if 4 < abs(dx(x)) < 13 and cloth(x, 64):
+                g.set(x, 64, "C")
+        for y in range(58, 64):
+            if cloth(31, y) and y % 2 == 0:
+                g.set(31, y, "C")
+
+
+# ------------------------------------------------------------------------------------------------ poses
+#
+# A pose is drawn over the clothes: the forearms and hands, in the sleeve's cloth, so the same garb is worn crossed
+# arms, a hand on a sword's hilt, hands folded at the waist or a hand on the heart.
+
+def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: bool) -> None:
+    """A sleeve along a polyline, as wide as given, with a cuff at the end and a hand beyond it."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        steps = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+        for i in range(steps + 1):
+            t = i / steps
+            px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            for y in range(int(py - width), int(py + width) + 1):
+                for x in range(int(px - width), int(px + width) + 1):
+                    if (x - px) ** 2 + (y - py) ** 2 <= width * width:
+                        g.set(x, y, "c")
+    hx, hy = pts[-1]
+    r = 1.8 if female else 2.2
+    for y in range(int(hy - r) - 1, int(hy + r) + 2):
+        for x in range(int(hx - r) - 1, int(hx + r) + 2):
+            if (x - hx) ** 2 + (y - hy) ** 2 <= r * r:
+                g.set(x, y, "s")
+
+
+def pose(kind: str, female: bool) -> Canvas:
+    g = Canvas()
+    w = 2.6 if female else 4.0
+    if kind == "rest":
+        return g
+    if kind == "crossed":
+        forearm(g, [(CX + 17, 70), (CX - 9, 66)], w, female)
+        forearm(g, [(CX - 17, 71), (CX + 9, 68)], w, female)
+    elif kind == "hilt":
+        # a sword worn at the near hip: a wrapped grip, a gold guard and a lacquered scabbard, the hand on the grip
+        def rod(x0, y0, x1, y1, r, paint):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            for i in range(n + 1):
+                t = i / n
+                px, py = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                for y in range(int(py - r) - 1, int(py + r) + 2):
+                    for x in range(int(px - r) - 1, int(px + r) + 2):
+                        if (x - px) ** 2 + (y - py) ** 2 <= r * r:
+                            g.set(x, y, paint(x, y))
+        rod(CX - 9, 69, CX - 4, H + 2, 1.6, lambda x, y: "M" if x + y * 0 < CX - 9 + (y - 69) * 5 / 11 - 0.5 else "x")
+        rod(CX - 15, 58, CX - 10, 67, 1.3, lambda x, y: "F" if (x + y) % 3 == 0 else "d")
+        for y in range(66, 71):
+            for x in range(int(CX - 13), int(CX - 6)):
+                if ((x - (CX - 9.5)) / 3.0) ** 2 + ((y - 68) / 1.6) ** 2 <= 1:
+                    g.set(x, y, "g" if y < 68 else "G")
+        forearm(g, [(CX - 21, 60), (CX - 13, 62)], w, female)
+    elif kind == "clasped":
+        forearm(g, [(CX - 15, 66), (CX - 2, 74)], w, female)
+        forearm(g, [(CX + 15, 66), (CX + 2, 74)], w, female)
+    elif kind == "heart":
+        forearm(g, [(CX - 16, 70), (CX - 3, 60)], w, female)
+    else:
+        raise ValueError(kind)
+    # shade: the far half of each sleeve, the underside, and an outline in the dark of the cloth
+    for y in range(H):
+        for x in range(B):
+            if g.get(x, y) == "c" and (g.get(x, y + 1) == "." or g.get(x + 1, y + 1) == "."):
+                g.set(x, y, "C")
+            if g.get(x, y) == "s" and (g.get(x + 1, y) == "." or g.get(x, y + 1) == "."):
+                g.set(x, y, "S")
+    g.outline("cCsSmMgG", "d")
+    return g
+
+
+POSES = ["rest", "crossed", "hilt", "clasped", "heart"]
 
 
 def chest(g: Canvas, depth: int, width: float) -> None:
@@ -923,16 +1042,19 @@ def belt(g: Canvas, female: bool, y0: int, c: str = "t", knot: bool = True) -> N
         g.put(34, y0 - 1, [".tt.", "tTTt", ".tt.", ".tT.", ".t.T", ".t.T"][:H - y0 + 1])
 
 
-def soft_figure(g: Canvas, female: bool) -> None:
-    """A woman's figure in her clothes: a soft fold under the bust; a man's: the line of the chest."""
-    if female:
-        for x, y in ((24, 63), (25, 64), (26, 64), (27, 64), (28, 63), (35, 63), (36, 64), (37, 64), (38, 64), (39, 63)):
-            if g.get(x, y) in "ca":
-                g.set(x, y, "C" if g.get(x, y) == "c" else "A")
-    else:
-        for x in range(24, 40):
-            if g.get(x, 62) in "c" and x not in (31, 32):
-                g.set(x, 62, "C") if x % 3 else None
+BROCADE = ["......", ".q....", "q.q...", "......", "....q.", "...q.q"]
+
+
+def brocade(g: Canvas) -> None:
+    """A small woven cloud figure, tone on tone, over the plain cloth below the collar, so fine clothes read as
+    silk rather than a flat colour."""
+    for y in range(54, H):
+        for x in range(B):
+            if BROCADE[y % 6][x % 6] == "q":
+                if g.get(x, y) == "c":
+                    g.set(x, y, "q")
+                elif g.get(x, y) == "C":
+                    g.set(x, y, "c")
 
 
 def garb(kind: str, female: bool) -> Canvas:
@@ -1051,6 +1173,8 @@ def garb(kind: str, female: bool) -> Canvas:
     else:
         raise ValueError(kind)
     arms_shade(g, female)
+    if kind not in ("rags", "hide", "scale_mail", "fur"):
+        brocade(g)
     g.shade_right("a", "A", 3)
     g.shade_right("t", "T", 1)
     g.shade_right("u", "U", 1)
@@ -1173,14 +1297,15 @@ def parts(face_shapes: list[str], ears_kinds: list[str], hairs: list[str], beard
         "bust_hair_front": [],
         "bust_beard": [beard(k).part(k) for k in beards],
         "bust_mark": [turned_dots(mark(k)).part(k) for k in marks],
-        "bust_trinket": [turned_dots(trinket(k)).part(k) for k in trinkets],
-        "bust_feature": [(turned(feature(k)) if k in ("fox_ears", "jackal_ears", "horns") else turned_dots(feature(k))).part(k)
-                         for k in features],
-        "bust_scar": [(lashes() if k == "lashes" else turned(scar(k)) if k == "eyepatch" else turned_dots(scar(k))).part(k)
+        "bust_trinket": [trinket(k).part(k) for k in trinkets],
+        "bust_feature": [feature(k).part(k) for k in features],
+        "bust_scar": [(lashes() if k == "lashes" else turned_dots(scar(k))).part(k)
                       for k in scars + ["lashes", "blush"]],
         "bust_garb": [garb(k, False).part(k) for k in garbs],
         "bust_f_garb": [garb(k, True).part(k) for k in garbs],
-        "bust_crown": [turned(crown(k)).part(k) for k in crowns],
+        "bust_crown": [crown(k).part(k) for k in crowns],
+        "bust_pose": [pose(k, False).part(k) for k in POSES],
+        "bust_f_pose": [pose(k, True).part(k) for k in POSES],
     }
     for style in hairs:
         back, front = hair(style)

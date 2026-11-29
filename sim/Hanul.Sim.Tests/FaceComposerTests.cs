@@ -146,6 +146,13 @@ public sealed class FaceComposerTests
         Assert.Equal((64, 80), FaceComposer.SizeOf(book, youth));
         Assert.Equal((32, 32), FaceComposer.SizeOf(book, child));
         Assert.NotNull(book.Part("bust_f_garb", youth.Garb));
+        foreach (string pose in new[] { "crossed", "hilt", "clasped", "heart" })
+        {
+            Assert.NotNull(book.Part("bust_pose", pose));
+            Assert.NotNull(book.Part("bust_f_pose", pose));
+        }
+
+        Assert.Contains(FaceComposer.Choose(book, young with { Armoured = true }).Pose, new[] { "hilt", "crossed", "rest" });
         foreach (string scar in new[] { "eyepatch", "face_scar", "wrinkles", "shadows", "sparkle", "lashes", "blush" })
         {
             Assert.NotNull(book.Part("bust_scar", scar));
