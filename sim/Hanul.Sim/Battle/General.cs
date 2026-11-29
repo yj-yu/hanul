@@ -20,6 +20,9 @@ public enum GeneralButtons : byte
 
     /// <summary>The culture's second skill.</summary>
     Skill2 = 32,
+
+    /// <summary>Challenges the nearest enemy general within <see cref="BattleWorld.DuelChallengeRadius"/> to single combat.</summary>
+    Duel = 64,
 }
 
 public enum GeneralState : byte
@@ -132,6 +135,21 @@ public sealed class General
 
     /// <summary>How many culture skills this general has used; shown in the battle result.</summary>
     public int SkillCasts { get; set; }
+
+    /// <summary>Id of the general this one is fighting in single combat, or -1.</summary>
+    public int DuelWith { get; set; } = -1;
+
+    /// <summary>Ticks the current duel has lasted.</summary>
+    public int DuelTicks { get; set; }
+
+    /// <summary>Ticks until this general may challenge or be challenged again.</summary>
+    public int DuelCooldown { get; set; }
+
+    public int DuelsWon { get; set; }
+
+    public int DuelsLost { get; set; }
+
+    public bool InDuel => DuelWith >= 0;
 
     public const int MaxSkills = GeneralArchetype.MaxSkills;
 

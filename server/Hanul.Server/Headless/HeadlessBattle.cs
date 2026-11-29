@@ -65,6 +65,12 @@ public static class HeadlessBattle
             rear += squad.RearHits;
         }
 
+        int duels = 0;
+        foreach (General general in simulation.World.Generals)
+        {
+            duels += general.DuelsWon;
+        }
+
         return new HeadlessResult(
             simulation.LastHash,
             simulation.World.Tick,
@@ -76,7 +82,8 @@ public static class HeadlessBattle
             rallies,
             fled,
             flank,
-            rear);
+            rear,
+            duels);
     }
 
     /// <summary>One line per squad and general: enough to see why a side collapses without a renderer.</summary>
@@ -132,4 +139,4 @@ public static class HeadlessBattle
     }
 }
 
-public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0);
+public sealed record HeadlessResult(ulong Hash, int Ticks, int Winner, int EndTick, int AliveLeft, int AliveRight, int Soldiers, int Rallies, int Fled = 0, int FlankHits = 0, int RearHits = 0, int Duels = 0);
