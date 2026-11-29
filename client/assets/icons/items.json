@@ -1,0 +1,247 @@
+{
+ "version": 1,
+ "source": "tools/higgsfield/sheet.py",
+ "pieces": {
+  "astronomer_sphere": {
+   "x": 1,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "bear_hide_coat": {
+   "x": 34,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "black_iron_plate": {
+   "x": 67,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "bronze_lamellar": {
+   "x": 100,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "chain_mail": {
+   "x": 133,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "cloud_dao": {
+   "x": 166,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "crescent_glaive": {
+   "x": 199,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "desert_wind_camel": {
+   "x": 1,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "forest_shadow_warhorse": {
+   "x": 34,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "frost_blade": {
+   "x": 67,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "gold_coins": {
+   "x": 67,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "grain_sack": {
+   "x": 133,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "hawk_feather_bow": {
+   "x": 100,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "iron_sword": {
+   "x": 133,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "ivory_blade": {
+   "x": 166,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "jade_token": {
+   "x": 199,
+   "y": 34,
+   "w": 32,
+   "h": 32
+  },
+  "leather_coat": {
+   "x": 1,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "lotus_crown": {
+   "x": 34,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "mandate_seal": {
+   "x": 67,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "mountain_echo_axe": {
+   "x": 100,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "oak_crown": {
+   "x": 133,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "oasis_tear": {
+   "x": 166,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "pony": {
+   "x": 199,
+   "y": 67,
+   "w": 32,
+   "h": 32
+  },
+  "rainbow_silk_robe": {
+   "x": 1,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "sea_dragon_fang": {
+   "x": 34,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "sea_mirror": {
+   "x": 67,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "shell_scale": {
+   "x": 100,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "silver_ingot": {
+   "x": 100,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "sky_wolf_saddle": {
+   "x": 133,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "spirit_horn": {
+   "x": 166,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "star_road_compass": {
+   "x": 199,
+   "y": 100,
+   "w": 32,
+   "h": 32
+  },
+  "steel_spear": {
+   "x": 1,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "thousand_li_steed": {
+   "x": 34,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "thousand_rivers_jewel": {
+   "x": 67,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "war_elephant": {
+   "x": 100,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "war_manual": {
+   "x": 133,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "wave_edge_sword": {
+   "x": 166,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "white_peak_sword": {
+   "x": 199,
+   "y": 133,
+   "w": 32,
+   "h": 32
+  },
+  "winter_king_greatsword": {
+   "x": 1,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  },
+  "wolf_head_standard": {
+   "x": 34,
+   "y": 166,
+   "w": 32,
+   "h": 32
+  }
+ },
+ "size": 32
+}
