@@ -1,0 +1,20 @@
+{
+  "id": "core:item/guide_hunter",
+  "names": {
+    "ko": "맥짐승 사냥꾼 수첩",
+    "en": "Vein-Hunter's Notebook"
+  },
+  "description": {
+    "ko": "이름난 사냥꾼이 맥짐승 굴과 큰구렁이 굴을 적어 둔 수첩.",
+    "en": "A famed hunter's notes on vein-beast dens and serpent hollows."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 70,
+  "chart": {
+    "continent": "core:continent/hanul",
+    "sites": [
+      "lair"
+    ]
+  }
+}

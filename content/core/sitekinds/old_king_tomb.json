@@ -1,0 +1,60 @@
+{
+  "id": "core:sitekind/old_king_tomb",
+  "names": {
+    "ko": "옛 왕릉",
+    "en": "Old Royal Tomb"
+  },
+  "text": {
+    "ko": "이름이 지워진 왕의 능. 석수와 문인석이 아직 길을 지킨다.",
+    "en": "The tomb of a king whose name has been effaced; stone beasts and stone scholars still keep the way."
+  },
+  "category": "tomb",
+  "terrains": [
+    "plain",
+    "river",
+    "desert",
+    "hills"
+  ],
+  "weight": 3,
+  "hidden": 40,
+  "rooms": 4,
+  "danger": 45,
+  "silverMin": 14,
+  "silverMax": 40,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 8,
+  "refillDays": 0,
+  "prefixes": [
+    {
+      "ko": "이름 없는",
+      "en": "Nameless"
+    },
+    {
+      "ko": "금관",
+      "en": "Gold-Crown"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "저주받은",
+      "en": "Cursed"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무덤길 양쪽에 돌사람이 늘어서 있다. 눈이 따라오는 것 같다.",
+      "en": "Stone figures line the grave road; their eyes seem to follow."
+    },
+    {
+      "ko": "관 뚜껑이 열려 있다. 안은 비었다.",
+      "en": "A coffin lid stands open. It is empty."
+    },
+    {
+      "ko": "부장품을 담던 항아리들이 깨져 있다. 도굴꾼이 먼저 왔다.",
+      "en": "Grave jars lie broken; robbers came first."
+    }
+  ]
+}

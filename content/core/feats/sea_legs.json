@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/sea_legs",
+  "names": {
+    "ko": "뱃사람 다리",
+    "en": "Sea Legs"
+  },
+  "text": {
+    "ko": "열 번 바다로 나섰다.",
+    "en": "Put out to sea ten times."
+  },
+  "kind": "voyages",
+  "count": 10,
+  "fame": 6
+}

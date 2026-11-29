@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/star_clock_spire",
+  "names": {
+    "ko": "누르도스 별시계 첨탑",
+    "en": "Star-Clock Spire of Nurdos"
+  },
+  "text": {
+    "ko": "청동 바늘이 별자리를 따라 하룻밤에 한 바퀴를 돈다.",
+    "en": "A bronze hand follows the constellations round once a night."
+  },
+  "region": "core:region/nurdos",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "별시계는 천추가 깨진 밤 한 시각 동안 거꾸로 돌았다고 한다.",
+    "en": "They say the star clock ran backward for one hour on the night the Heavenspire broke."
+  },
+  "fame": 8
+}

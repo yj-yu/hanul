@@ -1,0 +1,21 @@
+{
+  "id": "core:item/guide_antiquary",
+  "names": {
+    "ko": "옛것 수집가의 목록",
+    "en": "Antiquary's Catalogue"
+  },
+  "description": {
+    "ko": "고분과 옛 왕릉, 묻힌 전각을 적은 도굴꾼의 목록. 반쯤은 소문이다.",
+    "en": "A grave robber's list of barrows, royal tombs and buried halls; half of it is rumour."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 80,
+  "chart": {
+    "continent": "core:continent/hanul",
+    "sites": [
+      "tomb",
+      "ruin"
+    ]
+  }
+}

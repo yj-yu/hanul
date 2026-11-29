@@ -57,4 +57,7 @@ public sealed record ItemDef
 
     /// <summary>Only one may ever exist in a world: the named legends.</summary>
     public bool Unique { get; init; }
+
+    /// <summary>For a chart or guidebook: the lands and sites it shows whoever holds it; such items are bought, found in delves and never drawn as loot.</summary>
+    public ItemChart? Chart { get; init; }
 }

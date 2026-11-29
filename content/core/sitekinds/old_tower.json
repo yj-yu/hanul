@@ -1,0 +1,76 @@
+{
+  "id": "core:sitekind/old_tower",
+  "names": {
+    "ko": "옛탑",
+    "en": "Old Tower"
+  },
+  "text": {
+    "ko": "긴 침묵 이전의 옛사람이 혈 위에 세운 탑이다. 꼭대기는 무너졌지만 아래층은 땅속 깊이 이어진다.",
+    "en": "A tower the old folk raised over a vein before the Long Silence. Its top has fallen, but its lower floors run deep underground."
+  },
+  "category": "ruin",
+  "terrains": [
+    "hills",
+    "mountain",
+    "plain",
+    "steppe",
+    "desert"
+  ],
+  "weight": 9,
+  "rooms": 4,
+  "danger": 38,
+  "silverMin": 6,
+  "silverMax": 24,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 5,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "무너진",
+      "en": "Fallen"
+    },
+    {
+      "ko": "이끼 낀",
+      "en": "Moss-grown"
+    },
+    {
+      "ko": "말 없는",
+      "en": "Silent"
+    },
+    {
+      "ko": "{region}의",
+      "en": "{region}"
+    },
+    {
+      "ko": "별이 깃든",
+      "en": "Star-touched"
+    },
+    {
+      "ko": "반쪽",
+      "en": "Half-"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무너진 계단이 아래로 이어진다. 돌 틈에서 찬 바람이 올라온다.",
+      "en": "A broken stair leads down. Cold air rises between the stones."
+    },
+    {
+      "ko": "벽마다 지워진 글자가 빼곡하다. 누군가 일부러 긁어낸 자국이다.",
+      "en": "Every wall is crowded with effaced writing, scraped away on purpose."
+    },
+    {
+      "ko": "천장이 반쯤 내려앉은 큰 방. 기둥 하나가 위태롭게 버티고 있다.",
+      "en": "A great hall with half its roof fallen in; one pillar holds on."
+    },
+    {
+      "ko": "옛사람의 화로가 아직 따뜻한 것 같다. 그럴 리가 없는데.",
+      "en": "The old hearth almost feels warm. It cannot be."
+    },
+    {
+      "ko": "바닥에 별자리가 새겨져 있다. 몇 개의 별은 이 하늘에 없는 별이다.",
+      "en": "Constellations are cut into the floor; some of the stars are not in this sky."
+    }
+  ]
+}

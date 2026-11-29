@@ -24,7 +24,19 @@
     "speedPercent": { "type": "integer", "minimum": -40, "maximum": 60 },
     "prestige": { "type": "integer", "minimum": 0, "maximum": 40, "description": "House prestige per year while held." },
     "value": { "type": "integer", "minimum": 1, "maximum": 9999 },
-    "unique": { "type": "boolean" }
+    "unique": { "type": "boolean" },
+    "chart": {
+      "type": "object",
+      "description": "A chart or guidebook: the lands of a continent it shows whoever holds it, and the sites it marks.",
+      "required": ["continent"],
+      "additionalProperties": false,
+      "properties": {
+        "continent": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:continent/[a-z][a-z0-9_-]*$" },
+        "sites": { "type": "array", "items": { "type": "string", "enum": ["ruin", "shrine", "cave", "lair", "village", "wonder", "shard", "tomb", "spring", "relic"] } },
+        "landmarks": { "type": "boolean" },
+        "sold": { "type": "boolean" }
+      }
+    }
   },
   "$defs": {
     "localized": {

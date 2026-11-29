@@ -1,0 +1,62 @@
+{
+  "id": "core:encounter/pilgrim_band",
+  "names": {
+    "ko": "순례자 무리",
+    "en": "A Band of Pilgrims"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "ground": "road"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "방울을 단 지팡이를 짚은 순례자들이 노래하며 지나간다.",
+        "en": "Pilgrims with belled staves pass by, singing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "함께 걸으며 이야기를 듣는다",
+            "en": "Walk with them and listen"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "reveal",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "순례자들이 다음 사당 가는 길을 알려 준다.",
+            "en": "They tell you the way to the next shrine."
+          }
+        },
+        {
+          "names": {
+            "ko": "시주한다 (은 5)",
+            "en": "Give alms (5 silver)"
+          },
+          "cost": 5,
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

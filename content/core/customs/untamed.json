@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/untamed",
+  "culture": "core:culture/untamed",
+  "dishes": [
+    {
+      "ko": "손수 잡은 물고기와 산열매",
+      "en": "Fish you caught yourself and wild berries"
+    },
+    {
+      "ko": "모닥불에 그을린 사냥감",
+      "en": "Game charred over a campfire"
+    },
+    {
+      "ko": "눈 녹인 물 한 모금",
+      "en": "A mouthful of snowmelt"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "이 땅에는 법도 왕도 없다. 오직 바람과 짐승의 법이 있다.",
+      "en": "There is no law or king here, only the law of wind and beast."
+    },
+    {
+      "ko": "맥짐승의 발자국을 보면 해가 지기 전에 자리를 옮긴다.",
+      "en": "See a vein beast's tracks and move camp before sundown."
+    },
+    {
+      "ko": "누가 쌓았는지 모를 돌탑이 길 대신 방향을 일러 준다.",
+      "en": "Cairns of unknown hands point the way where there is no road."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "(대답 대신 바람 소리만 들린다.)",
+      "en": "(Only the wind answers.)"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/curious_eye",
+  "names": {
+    "ko": "호기심 많은 눈",
+    "en": "Curious Eye"
+  },
+  "text": {
+    "ko": "열 곳을 찾아냈다.",
+    "en": "Found ten sites."
+  },
+  "kind": "sites",
+  "count": 10,
+  "fame": 4
+}

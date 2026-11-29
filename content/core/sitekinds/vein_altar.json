@@ -1,0 +1,59 @@
+{
+  "id": "core:sitekind/vein_altar",
+  "names": {
+    "ko": "맥 제단",
+    "en": "Vein Altar"
+  },
+  "text": {
+    "ko": "맥이 땅 위로 솟는 자리에 놓인 검은 돌 제단. 손을 얹으면 심장이 땅과 함께 뛴다.",
+    "en": "A black stone altar where a vein wells to the surface; lay a hand on it and your heart beats with the earth."
+  },
+  "category": "shrine",
+  "terrains": [
+    "mountain",
+    "hills",
+    "desert",
+    "steppe"
+  ],
+  "weight": 5,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -20
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "손을 얹자 땅 밑 맥박이 몸을 타고 오른다. 지친 몸이 되살아난다.",
+    "en": "The pulse beneath the ground climbs through you; weariness drains away."
+  },
+  "prefixes": [
+    {
+      "ko": "숨쉬는",
+      "en": "Breathing"
+    },
+    {
+      "ko": "검은",
+      "en": "Black"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "뜨거운",
+      "en": "Warm"
+    }
+  ]
+}

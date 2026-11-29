@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/eldmark",
+  "culture": "core:culture/eldmark",
+  "dishes": [
+    {
+      "ko": "검은 빵과 훈제 소시지, 거품 이는 맥주",
+      "en": "Black bread, smoked sausage and foaming ale"
+    },
+    {
+      "ko": "양귀비씨를 뿌린 꿀 케이크",
+      "en": "Honey cake strewn with poppy seed"
+    },
+    {
+      "ko": "겨울 성당 앞에서 파는 데운 포도주",
+      "en": "Mulled wine sold before the cathedral in winter"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "종이 세 번 울리면 시장이 닫힌다.",
+      "en": "When the bells ring thrice the market closes."
+    },
+    {
+      "ko": "기사는 마을에 들어설 때 투구를 벗는다.",
+      "en": "Knights bare their heads on entering a town."
+    },
+    {
+      "ko": "빛의 축일에는 집집마다 창에 초를 세운다.",
+      "en": "On the Feast of Light every window holds a candle."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"빛이 그대와 함께.\"",
+      "en": "\"Light be with you.\""
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/serpent_marsh_queen",
+  "names": {
+    "ko": "나가가르 구렁이 여왕의 늪",
+    "en": "Marsh of the Serpent Queen"
+  },
+  "text": {
+    "ko": "세 강이 만나는 늪 한가운데 섬이 하나 있다. 섬이 가끔 움직인다.",
+    "en": "An island sits where three rivers meet in the marsh. Now and then the island moves."
+  },
+  "region": "core:region/nagagar",
+  "kind": "core:sitekind/serpent_hollow",
+  "lore": {
+    "ko": "마하디파 사람들은 여왕 구렁이에게 해마다 쌀을 바친다. 바치지 않은 해에는 강이 넘쳤다.",
+    "en": "The people of Mahadipa offer rice to the queen serpent each year. In the years they did not, the rivers rose."
+  },
+  "rooms": 4,
+  "danger": 58,
+  "fame": 14,
+  "item": "core:item/serpent_queen_fang"
+}

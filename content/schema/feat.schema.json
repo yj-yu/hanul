@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/feat.schema.json",
+  "title": "Feat",
+  "description": "A deed of the wide world the travel journal keeps: a hundred regions walked, every continent, every shard place.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text",
+    "kind",
+    "count"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:feat/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "regions",
+        "continents",
+        "sites",
+        "landmarks",
+        "shards",
+        "delves",
+        "category",
+        "voyages",
+        "cuisines",
+        "peoples"
+      ]
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "ruin",
+        "shrine",
+        "cave",
+        "lair",
+        "village",
+        "wonder",
+        "shard",
+        "tomb",
+        "spring",
+        "relic"
+      ]
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

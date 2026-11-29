@@ -1,0 +1,17 @@
+{
+  "id": "core:item/chart_seori",
+  "names": {
+    "ko": "서리땅 해도",
+    "en": "Chart of the Frostlands"
+  },
+  "description": {
+    "ko": "피오르와 얼음길을 표시한 뱃사람의 해도.",
+    "en": "A seafarer's chart of the fjords and the ice roads."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 70,
+  "chart": {
+    "continent": "core:continent/seori"
+  }
+}

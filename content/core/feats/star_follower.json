@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/star_follower",
+  "names": {
+    "ko": "별을 따르는 이",
+    "en": "Star-Follower"
+  },
+  "text": {
+    "ko": "별조각과 얽힌 곳 셋을 찾았다.",
+    "en": "Found three places tied to the star shards."
+  },
+  "kind": "shards",
+  "count": 3,
+  "fame": 15
+}

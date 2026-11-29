@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/mahadipa",
+  "culture": "core:culture/mahadipa",
+  "dishes": [
+    {
+      "ko": "코코넛과 향신료로 끓인 생선 커리",
+      "en": "Fish curry simmered with coconut and spices"
+    },
+    {
+      "ko": "바나나 잎에 싼 찹쌀 과자",
+      "en": "Sticky rice sweets wrapped in banana leaf"
+    },
+    {
+      "ko": "사원 앞의 달콤한 우유 차",
+      "en": "Sweet milk tea before the temple"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "사원에 들 때는 신을 벗고 오른쪽으로 돈다.",
+      "en": "Enter a temple barefoot and walk round it to the right."
+    },
+    {
+      "ko": "코끼리 행렬이 지나가면 모두 길을 비킨다.",
+      "en": "Everyone gives way when the elephant procession passes."
+    },
+    {
+      "ko": "수레바퀴 축제 날에는 모든 빚을 하루 미룬다.",
+      "en": "On the day of the Wheel all debts wait a day."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"바퀴가 그대를 높이 올리기를.\"",
+      "en": "\"May the wheel carry you high.\""
+    }
+  ]
+}

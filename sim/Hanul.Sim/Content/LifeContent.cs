@@ -76,6 +76,20 @@ public sealed record LifeRequire
 
     /// <summary>The person must have at least this much silver.</summary>
     public int MinSilver { get; init; }
+
+    /// <summary>The season (by the calendar's season id) must be one of these, when any are listed.</summary>
+    public IReadOnlyList<string> Seasons { get; init; } = Array.Empty<string>();
+
+    /// <summary>The region must lie on one of these continents, when any are listed.</summary>
+    public IReadOnlyList<ContentId> Continents { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>"road": the person came in by a road; "wild": by the open country (or the sea); null: either. Only arrivals know the way they came.</summary>
+    public string? Ground { get; init; }
+
+    /// <summary>The hour of the day must lie in this range (0..23, wrapping past midnight when From is above To); null for any hour.</summary>
+    public int? HourFrom { get; init; }
+
+    public int? HourTo { get; init; }
 }
 
 /// <summary>A roll against an ability and a skill: the chance is 50% when they meet the difficulty, ±3% for each point either way, and never surer than 95% or hopeless below 5%.</summary>
@@ -156,6 +170,12 @@ public enum LifeEffectKind : byte
 
     /// <summary>Heals every affliction.</summary>
     Cure,
+
+    /// <summary>Hears where a site no one has told the person of lies, within a few days' ride (as many as the amount, at least one).</summary>
+    Reveal,
+
+    /// <summary>Learns the lie of the land: the regions within the amount of links (at least one) become known on the person's map.</summary>
+    Chart,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>

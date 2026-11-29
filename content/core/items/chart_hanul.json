@@ -1,0 +1,17 @@
+{
+  "id": "core:item/chart_hanul",
+  "names": {
+    "ko": "한울 대륙 전도",
+    "en": "Map of the Hanul Continent"
+  },
+  "description": {
+    "ko": "태경 지도방이 그린 대륙 전도. 길과 고을이 빠짐없이 있다.",
+    "en": "The continent as the Taegyeong map office drew it: every road and town."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 40,
+  "chart": {
+    "continent": "core:continent/hanul"
+  }
+}
