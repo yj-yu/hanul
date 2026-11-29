@@ -232,6 +232,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 {3} 봉토로 내렸다,{0} {1} granted {3} to {2} as a fief
 {0} {1} {2}에게 남김없이 털렸다,{0} {1} was stripped bare by {2}
 {0} {1} {2}에게 두 번 지고 숙적으로 삼았다,"{0} {1}, beaten twice by {2}, swore them a nemesis"
+{0} {1} {2}에게 사연을 털어놓았다: {3},{0} {1} told {2} of their past: {3}
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
 {0} {1} {2}에서 {3} 발견했다,{0} {1} sighted {3} from {2}
@@ -276,6 +277,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
 {0} {1} {2}의 무예 대회를 거두었다,{0} {1} called off the tournament at {2}
 "{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다",{0} {1} hired {2}'s band for {3} days at {4} silver a day
+{0} {1} {2}의 사연 '{3}'을(를) 도왔으나 뜻을 이루지 못했다 (은 {4}),{0} {1} helped {2} with '{3}' but fell short ({4} silver)
+{0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4}),{0} {1} helped {2} see '{3}' through ({4} silver)
+{0} {1} {2}의 사연을 외면했다,{0} {1} turned away from {2}'s story
+{0} {1} {2}의 사연을 외면했다. {2}은(는) 떠났다,"{0} {1} turned away from {2}'s story, and {2} left"
 {0} {1} {2}의 새 군주가 되었다,{0} {1} became the new ruler of {2}
 {0} {1} {2}의 약점을 쥐고 {3}했다,{0} {1} used a hook on {2}: {3}
 {0} {1} {2}의 요구를 {3},{0} {1} {3} the demand of the {2}
@@ -626,6 +631,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 방침: {1} ({2}),Focus of {0}: {1} ({2})
 {0}의 방침을 거두었다,Dropped the focus of {0}
 {0}의 사면을 받고 입조했다,Was pardoned by {0} and entered its service
+{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. Shift+Z로 외면할 수 있다,Helping with {0}'s story '{1}' takes {2} silver. Shift+Z turns away
+"{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})","Helping {0} with '{1}' (needs {2}, today's score {3})"
+{0}의 사연을 외면한다,Turning away from {0}'s story
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
 {0}의 의뢰 · {1}일 남음,Contract with {0} · {1} days left
 {0}의 의뢰를 받았다,took a contract from {0}
@@ -1035,6 +1043,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 돌아가기,Back
 돌진,Charge
 동굴,Cave
+동료,Companion
+동료의 사연,Companion's Story
 동맹,Alliance
 동맹 파기,Break alliance
 동맹: ,Allies: 
@@ -1276,6 +1286,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사막,Desert
 사면금으로 은 {0}이 필요하다 (지금 {1}),The pardon costs {0} silver (have {1})
 사업,Business
+사연 외면,Turn Away
+사연을 외면당함,story spurned
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
@@ -1526,6 +1538,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영지,Realm
 옛 글귀를 읽었다,read an old inscription
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.
+옛 사연,an old story
 옛 자취,Relic
 오간 제안,Offers
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
@@ -1813,6 +1826,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 {0}을 이끈다,Now leading {0}
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
 지금 처지로는 할 수 없다,not in your present state
+지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
@@ -2029,6 +2043,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 할 수 없다,Cannot
 할 수 있다,can do
 할 일,Work
+함께하는 동료가 없다,You have no companions
 합류,Merge
 합류할 군대가 근처에 없다,No friendly army nearby to join
 해 보신 소감을 들려주세요 · 정식판에서 이어집니다,Tell us how it felt · the full game carries on from here

@@ -995,6 +995,12 @@ public partial class CampaignScene : Node2D
             case "hero.oath_swear":
                 SwearPickedOath();
                 break;
+            case "hero.story":
+                AnswerOrShowStory(help: true);
+                break;
+            case "hero.story_spurn":
+                AnswerOrShowStory(help: false);
+                break;
             case "hero.hunt":
                 HuntOrShowMonsters();
                 break;
@@ -2903,6 +2909,47 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>X: the hero hunts the beast where they stand, or hears where beasts are at large.</summary>
+    /// <summary>Z helps with the story a companion told (Shift+Z turns away); with no story waiting, says how the company's trust stands.</summary>
+    private void AnswerOrShowStory(bool help)
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        if (World.OpenStoryOf(hero.Id) is not { } story)
+        {
+            var company = new List<Character>();
+            World.CompanionsOf(hero.Id, company);
+            int ready = company.Count(c => c.Loyalty >= CampaignWorld.StoryTrust && World.StoryOf(c.Id) is null);
+            run.Note(company.Count == 0
+                ? Loc.T("함께하는 동료가 없다")
+                : Loc.F("지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다", ready));
+            return;
+        }
+
+        StoryDef def = World.StoryDefOf(story);
+        string who = World.CharacterById(story.Person)?.Shown() ?? Loc.T("동료");
+        if (!help)
+        {
+            run.Note(Loc.F("{0}의 사연을 외면한다", who));
+            run.AnswerStory(false);
+            return;
+        }
+
+        if (World.StoryObstacle(hero) == "silver")
+        {
+            run.Note(Loc.F("{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. Shift+Z로 외면할 수 있다", who, def.Names.Local(), def.Cost));
+            return;
+        }
+
+        run.Note(Loc.F("{0}의 사연 '{1}'을(를) 돕는다 (목표 {2}, 오늘의 점수 {3})", who, def.Names.Local(), def.Difficulty, World.StoryScore(hero, World.CharacterById(story.Person)!, def, World.Day)));
+        run.AnswerStory(true);
+        GameAudio.Play("bookOpen", -8f, 100);
+    }
+
     private void HuntOrShowMonsters()
     {
         CampaignRun run = _run!;

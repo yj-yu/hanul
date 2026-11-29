@@ -102,6 +102,9 @@ public enum CompanionParting : byte
 
     /// <summary>The hero presented them to a court, which took them in as one of its own.</summary>
     Introduced,
+
+    /// <summary>The hero turned away when they told of their past, and their goodwill ran out.</summary>
+    Spurned,
 }
 
 /// <summary>

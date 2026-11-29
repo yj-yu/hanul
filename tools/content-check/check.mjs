@@ -27,6 +27,7 @@ const schemas = {
   festival: readJson(path.join(schemaDir, "festival.schema.json")),
   monster: readJson(path.join(schemaDir, "monster.schema.json")),
   feast: readJson(path.join(schemaDir, "feast.schema.json")),
+  story: readJson(path.join(schemaDir, "story.schema.json")),
   incident: readJson(path.join(schemaDir, "feast_incident.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
@@ -67,6 +68,7 @@ const achievements = new Map();
 const festivals = new Map();
 const monsters = new Map();
 const feasts = new Map();
+const stories = new Map();
 const incidents = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
@@ -179,6 +181,14 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, monster.id, ns, "monster");
     if (monsters.has(monster.id)) errors.push(`${file}: duplicate monster id ${monster.id}`);
     monsters.set(monster.id, { file, monster });
+  }
+
+  for (const file of listJson(path.join(dir, "stories"))) {
+    const story = validateFile(file, schemas.story);
+    if (!story) continue;
+    checkId(file, story.id, ns, "story");
+    if (stories.has(story.id)) errors.push(`${file}: duplicate story id ${story.id}`);
+    stories.set(story.id, { file, story });
   }
 
   for (const file of listJson(path.join(dir, "feasts"))) {
@@ -509,6 +519,13 @@ for (const [id, { file, monster }] of monsters) {
   if (monster.trophy && !items.has(monster.trophy)) errors.push(`${file}: monster ${id} leaves unknown trophy ${monster.trophy}`);
 }
 
+// Companion stories belong to backgrounds that exist.
+for (const [id, { file, story }] of stories) {
+  for (const background of story.backgrounds ?? []) {
+    if (!backgrounds.has(background)) errors.push(`${file}: story ${id} belongs to unknown background ${background}`);
+  }
+}
+
 // Feasts are thrown by cultures that exist.
 for (const [id, { file, feast }] of feasts) {
   for (const culture of feast.cultures ?? []) {
@@ -631,7 +648,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

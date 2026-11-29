@@ -732,6 +732,18 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA's fatigue crossed the weary line (Value 1) or is a step from collapse (Value 2).</summary>
     Weary,
+
+    /// <summary>Companion CharacterA told hero CharacterB of their past, story Value (an index into the story list).</summary>
+    StoryTold,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and saw it through, spending Amount silver.</summary>
+    StoryKept,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and fell short, spending Amount silver.</summary>
+    StoryFailed,
+
+    /// <summary>Hero CharacterB turned away from companion CharacterA's story Value; Amount 1 when the companion left.</summary>
+    StorySpurned,
 }
 
 /// <summary>Why a band's contract ended.</summary>
