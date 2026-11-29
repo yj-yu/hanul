@@ -78,6 +78,11 @@ live in `sheets.json` under `town_pieces`; TownView prefers these pieces over th
 smithy, school, yard, harbour, palace, alley, cottage, house, house_large, stall, tree, well, statue, shop, barracks
 (the two test sheets, hanmoe and karamsar, lack palace, shop and barracks).
 
+**Hero portraits** (kind `hero`): `client/assets/portraits/hero_<culture>_<f|m>_{128,64}.png`, attractive adult
+heroes and heroines (style `hero`, more mature proportions than the chibi generals, always fully clothed and
+store-safe). The client loads them with `PortraitArt.Hero(cultureKey, woman, size)`; 18 so far (two per original
+culture, plus fox, sea-folk, forest-folk and frost-hall heroes).
+
 **City concepts** (kind `concept`): `library/cities/city_<culture>.webp`, one street scene per culture at the town
 view's high three-quarter angle, and `library/cities/README.md`, the per-culture city style guide (walls, roofs,
 landmark, market, governor's office, barracks, people, what to mix in). Reference only: `fetch.py` keeps a
