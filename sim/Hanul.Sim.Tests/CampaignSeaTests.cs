@@ -3,6 +3,7 @@ using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 using Xunit;
 
@@ -226,6 +227,119 @@ public sealed class CampaignSeaTests
             Assert.Equal(world.Factions[f].Ships, restored.Factions[f].Ships);
             Assert.Equal(world.TradeIncome(f), restored.TradeIncome(f));
         }
+    }
+
+    [Fact]
+    public void AFleetOnStationShutsItsSeaToEnemyTradeAndIsVictualledFromItsHarbour()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup(5));
+        (int faction, int port, int sea) = OwnHarbour(world);
+        int enemy = (faction + 1) % world.Factions.Count;
+        world.SetStance(faction, enemy, Stance.War);
+        Army fleet = Afloat(world, faction, sea);
+        fleet.Food = Fix64.One;
+
+        Assert.True(world.OnStation(fleet));
+        Assert.Equal(sea, world.SeaZone(fleet));
+        Assert.True(world.SupplyPort(fleet) >= 0);
+        Assert.True(world.Blockaded(enemy, sea));
+        Assert.False(world.Blockaded(faction, sea));
+
+        var simulation = new Simulation<CampaignWorld>(world);
+        for (int t = 0; t < CampaignWorld.TicksPerDay; t++)
+        {
+            simulation.Step();
+        }
+
+        Assert.True(fleet.Food > Fix64.One, "the harbour sent out no victuals");
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AFleetOnStationCatchesAnEnemyCrossingItsSea()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup(5));
+        (int faction, _, int sea) = OwnHarbour(world);
+        int enemy = Enumerable.Range(0, world.Factions.Count).First(f => f != faction && world.Armies.Any(a => a.Faction == f && a.IsAlive && !a.Militia));
+        world.SetStance(faction, enemy, Stance.War);
+        Afloat(world, faction, sea);
+        int onward = world.LinksOf(sea).First(world.IsSea);
+        Army crossing = Afloat(world, enemy, sea);
+        crossing.Node = -1;
+        crossing.EdgeFrom = sea;
+        crossing.EdgeTo = onward;
+        crossing.Progress = Fix64.FromInt(3);
+        crossing.Path.Add(onward);
+        crossing.State = ArmyState.Marching;
+        Assert.Equal(sea, world.SeaZone(crossing));
+
+        var simulation = new Simulation<CampaignWorld>(world);
+        bool fought = false;
+        for (int t = 0; t < 6 * CampaignWorld.TicksPerHour && !fought; t++)
+        {
+            simulation.Step();
+            fought = world.Events.Any(e => e.Kind == CampaignEventKind.NavalBattle);
+        }
+
+        Assert.True(fought, "the fleet on station let the enemy slip past");
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void ACourtRaisesAFleetOnStationForSilverAndShips()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup(5));
+        (int faction, _, int sea) = OwnHarbour(world);
+        world.Factions[faction].Silver = CampaignWorld.FleetCost;
+        world.Factions[faction].Ships = 10;
+        Assert.True(world.CanRaiseFleet(faction, sea));
+        int armies = world.Armies.Count;
+
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new RaiseFleetCommand { Tick = 0, PlayerId = faction, Sequence = 0, Region = world.RegionData(sea).Id });
+        simulation.Step();
+
+        Assert.Equal(armies + 1, world.Armies.Count);
+        Army fleet = world.Armies[^1];
+        Assert.True(world.OnStation(fleet));
+        Assert.Equal(sea, fleet.Node);
+        Assert.Equal(0, world.Factions[faction].Silver);
+        Assert.Equal(10 - fleet.Ships, world.Factions[faction].Ships);
+        Assert.False(world.CanRaiseFleet(faction, sea));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    private static (int Faction, int Port, int Sea) OwnHarbour(CampaignWorld world)
+    {
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            int owner = world.Regions[r].Owner;
+            if (world.IsSea(r) || owner < 0 || !world.RegionData(r).Port)
+            {
+                continue;
+            }
+
+            foreach (int s in world.LinksOf(r))
+            {
+                if (world.IsSea(s) && world.Knows(owner, s) && world.SeaOpen(s) && world.LinksOf(s).Any(world.IsSea))
+                {
+                    return (owner, r, s);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no harbour on the sea");
+    }
+
+    /// <summary>Puts the court's first field army at rest afloat on the sea, with the ships it needs.</summary>
+    private static Army Afloat(CampaignWorld world, int faction, int sea)
+    {
+        Army army = world.Armies.First(a => a.Faction == faction && a.IsAlive && !a.Militia && !a.AtSea);
+        army.Node = sea;
+        army.State = ArmyState.Idle;
+        army.Path.Clear();
+        army.Ships = CampaignWorld.ShipsNeeded(army);
+        return army;
     }
 
     [Fact]

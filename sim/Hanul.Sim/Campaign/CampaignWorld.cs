@@ -959,6 +959,9 @@ public sealed partial class CampaignWorld : SimWorld
             case ExploreCommand explore:
                 Explore(explore);
                 break;
+            case RaiseFleetCommand fleet:
+                RaiseFleet(fleet);
+                break;
             case TurnOutlawCommand outlaw:
                 TurnOutlaw(outlaw);
                 break;
@@ -1003,6 +1006,7 @@ public sealed partial class CampaignWorld : SimWorld
             if (_anySea)
             {
                 RevealAroundArmies();
+                SeaIntercepts();
             }
 
             HourlyUpkeep();
@@ -1220,11 +1224,13 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
-            if (AtHome(army) && army.State != ArmyState.InBattle)
+            int larder = AtHome(army) && army.State != ArmyState.InBattle ? army.Node : _anySea ? SupplyPort(army) : -1;
+            if (larder >= 0)
             {
+                // At home, or keeping station off an own harbour that sends out the victuals.
                 int need = MaxFoodDays - army.Food.FloorToInt();
-                int taken = Math.Clamp(Math.Min(need, _regions[army.Node].Food), 0, MaxFoodDays);
-                _regions[army.Node].Food -= taken;
+                int taken = Math.Clamp(Math.Min(need, _regions[larder].Food), 0, MaxFoodDays);
+                _regions[larder].Food -= taken;
                 army.Food += Fix64.FromInt(taken);
             }
 
