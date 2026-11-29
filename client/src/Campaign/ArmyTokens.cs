@@ -203,7 +203,7 @@ public sealed class ArmyTokens
             var map = new Dictionary<uint, Color>
             {
                 [Key(from.Skin[0])] = s,
-                [Key(from.Skin[1])] = s.Darkened(0.25f),
+                [Key(from.Skin[1])] = s.Darkened(0.25f).Lerp(new Color(0.36f, 0.3f, 0.6f), 0.08f),
                 [Key(from.Skin[2])] = s.Lerp(Color.Color8(236, 110, 130), 0.4f),
                 [Key(from.Hair[0])] = h,
                 [Key(from.Hair[1])] = h.Lightened(0.35f),

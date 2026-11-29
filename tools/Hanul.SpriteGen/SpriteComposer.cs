@@ -43,7 +43,7 @@ public static class SpriteComposer
             {
                 for (int x = 0; x < FrameSize; x++)
                 {
-                    Rgba color = palette[canvas[y, x]];
+                    Rgba color = canvas[y, x] == 'k' ? SelOut(canvas, x, y, palette) : palette[canvas[y, x]];
                     if (frame == Dead && color.A > 0)
                     {
                         color = color.Shade(-0.3);
@@ -55,6 +55,53 @@ public static class SpriteComposer
         }
 
         return sheet;
+    }
+
+    /// <summary>
+    /// Selective outlining (sel-out): an outline pixel on the silhouette takes a dark, hue-shifted step of the colour it
+    /// borders instead of flat ink, lighter on the lit top and left, deeper on the right; the bottom edge where the
+    /// figure meets the ground and every inner line keep the full dark so the sprite still reads at 1x on any ground.
+    /// </summary>
+    private static Rgba SelOut(char[,] canvas, int x, int y, SpritePalette palette)
+    {
+        Rgba ink = palette['k'];
+        bool Empty(int cx, int cy) => cx < 0 || cy < 0 || cx >= FrameSize || cy >= FrameSize || canvas[cy, cx] == '.';
+        bool up = Empty(x, y - 1), down = Empty(x, y + 1), left = Empty(x - 1, y), right = Empty(x + 1, y);
+        if (!(up || down || left || right) || down)
+        {
+            return ink;
+        }
+
+        // The colour this outline wraps: across from the open side first, then any filled neighbour.
+        (int dx, int dy)[] look = up ? new[] { (0, 1), (1, 0), (-1, 0) }
+            : left ? new[] { (1, 0), (0, 1), (0, -1) }
+            : new[] { (-1, 0), (0, 1), (0, -1) };
+        foreach ((int dx, int dy) in look)
+        {
+            int nx = x + dx, ny = y + dy;
+            if (Empty(nx, ny))
+            {
+                continue;
+            }
+
+            char role = canvas[ny, nx];
+            if (role == 'k' || role == 'e' || role == 'E')
+            {
+                continue;
+            }
+
+            Rgba wrapped = palette[role];
+            if (wrapped.A == 0)
+            {
+                continue;
+            }
+
+            Rgba step = wrapped.Ramp(up || left ? -0.5 : -0.62);
+            // Never lighter than a readable edge: very light fills (linen, metal) still get a firm line.
+            return Rgba.Mix(step, ink, up || left ? 0.25 : 0.4);
+        }
+
+        return ink;
     }
 
     /// <summary>Stacks sheets of the same width into one picture, one sheet per row.</summary>
