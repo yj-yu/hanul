@@ -15,6 +15,9 @@ public static class GameAudio
     private const int PoolSize = 10;
     private static readonly Dictionary<string, AudioStream?> Streams = new(StringComparer.Ordinal);
     private static readonly List<AudioStreamPlayer> Pool = new();
+    private const string MusicRoot = "res://assets/audio/music/";
+    private static AudioStreamPlayer? _music;
+    private static string? _musicName;
     private static readonly Dictionary<string, ulong> LastPlayed = new(StringComparer.Ordinal);
     private static Node? _host;
     private static int _next;
@@ -33,6 +36,8 @@ public static class GameAudio
         }
 
         Pool.Clear();
+        _music = null;
+        _musicName = null;
         _host = host;
         for (int i = 0; i < PoolSize; i++)
         {
@@ -93,6 +98,61 @@ public static class GameAudio
     {
         int pick = 1 + (int)(NextUnit() * count);
         Play($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs);
+    }
+
+    /// <summary>
+    /// Starts a looping piece from assets/audio/music by file name on its own player; asking for the piece already
+    /// playing only adjusts its volume. The player dies with the scene it was attached to, so music stops at a scene change.
+    /// </summary>
+    public static void PlayMusic(string name, float volumeDb = -10f)
+    {
+        if (_host is null || !GodotObject.IsInstanceValid(_host))
+        {
+            return;
+        }
+
+        if (_music is null || !GodotObject.IsInstanceValid(_music))
+        {
+            _music = new AudioStreamPlayer { Bus = "Master" };
+            _host.AddChild(_music);
+            _musicName = null;
+        }
+
+        if (_musicName == name && _music.Playing)
+        {
+            _music.VolumeDb = volumeDb + VolumeDb;
+            return;
+        }
+
+        string path = MusicRoot + name + ".ogg";
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            GD.PushWarning($"Missing music {path}");
+            return;
+        }
+
+        AudioStreamOggVorbis? stream = AudioStreamOggVorbis.LoadFromFile(path);
+        if (stream is null)
+        {
+            GD.PushError($"Could not decode music {path}");
+            return;
+        }
+
+        stream.Loop = true;
+        _music.Stream = stream;
+        _music.VolumeDb = volumeDb + VolumeDb;
+        _music.Play();
+        _musicName = name;
+    }
+
+    public static void StopMusic()
+    {
+        if (_music is not null && GodotObject.IsInstanceValid(_music))
+        {
+            _music.Stop();
+        }
+
+        _musicName = null;
     }
 
     private static AudioStream? Stream(string name)

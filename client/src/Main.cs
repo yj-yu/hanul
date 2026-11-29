@@ -3,13 +3,15 @@ using Godot;
 namespace Hanul.Client;
 
 /// <summary>
-/// Entry scene: decides from the command line whether to open the campaign map (the default) or go straight to a
-/// battle (--skirmish, or the --autoplay / --connect switches the battle tooling already uses).
+/// Entry scene: decides from the command line whether to open the campaign map (--campaign), go straight to a
+/// battle (--skirmish, or the --autoplay / --connect switches the battle tooling already uses) or, with no switch,
+/// show the title screen.
 /// </summary>
 public partial class Main : Node
 {
     public const string CampaignScenePath = "res://scenes/Campaign.tscn";
     public const string BattleScenePath = "res://scenes/Battle.tscn";
+    public const string TitleScenePath = "res://scenes/Title.tscn";
 
     public override void _Ready()
     {
@@ -27,7 +29,7 @@ public partial class Main : Node
             }
         }
 
-        string scene = campaign || !battle ? CampaignScenePath : BattleScenePath;
+        string scene = campaign ? CampaignScenePath : battle ? BattleScenePath : TitleScenePath;
         GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
     }
 }

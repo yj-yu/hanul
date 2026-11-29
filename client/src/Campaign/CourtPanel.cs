@@ -22,6 +22,7 @@ public partial class CourtPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 15;
     private const int PortraitSize = 64;
+    private const int SpriteSize = 48;
 
     private static readonly (string Title, int X)[] CourtColumns =
     {
@@ -46,6 +47,7 @@ public partial class CourtPanel : Panel
     private readonly List<Character> _rows = new();
     private readonly List<BandRow> _bands = new();
     private UnitSprites? _sprites;
+    private TextureRect? _sprite;
     private int _spriteOf = -1;
     private readonly List<Label> _columns = new();
     private CampaignRun? _run;
@@ -211,6 +213,9 @@ public partial class CourtPanel : Panel
             ? $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}"
             : $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명";
         LayColumns(world, f);
+        int detailX = 10 + PortraitSize + 12 + (_page == Page.Mercenaries ? SpriteSize + 8 : 0);
+        _detail!.Position = new Vector2(detailX, _detail.Position.Y);
+        _detail.Size = new Vector2(PanelWidth - detailX - 12, _detail.Size.Y);
         _highlight!.Visible = count > 0;
         _highlight.Position = new Vector2(8, HeaderHeight + (_selected - _scroll) * RowHeight - 1);
         Describe(world, f);
@@ -538,7 +543,7 @@ public partial class CourtPanel : Panel
         Folk folk = world.FolkOf(row.People);
         ContentId unitId = row.Squad >= 0 ? ArmyOf(world, f)!.Squads[row.Squad].Unit : folk.Bands[row.Band].Unit;
         UnitType unit = _run!.Content.GetUnit(unitId);
-        ShowSprite(unitId);
+        ShowBand(folk.Id, unitId);
 
         var text = new StringBuilder();
         text.Append(folk.Names.Ko).Append(' ').Append(unit.Names.Ko).Append(" · ").Append(PeopleText.UnitTrait(folk.Trait)).Append(": ").Append(PeopleText.UnitTraitRule(folk.Trait)).Append('\n');
@@ -550,28 +555,39 @@ public partial class CourtPanel : Panel
         _detail!.Text = text.ToString();
     }
 
-    private void ShowSprite(ContentId unit)
+    /// <summary>The people's face in the portrait frame and one of the band's soldiers, twice life size, beside it.</summary>
+    private void ShowBand(ContentId people, ContentId unit)
     {
-        if (_portrait is not null && _spriteOf == unit.Value.GetHashCode(StringComparison.Ordinal) && _portraitOf == -2)
+        int key = HashCode.Combine(people.Value, unit.Value);
+        if (_portrait is not null && _portraitOf == -2 && _spriteOf == key)
         {
             return;
         }
 
         RemovePortrait();
+        var at = new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6);
+        _portrait = PortraitArt.Framed(PortraitArt.People(people, PortraitSize), PortraitSize, _accent, at);
+        AddChild(_portrait);
+
         _sprites ??= UnitSprites.Load();
         ImageTexture? sheet = _sprites.ForUnit(unit);
-        ImageTexture? frame = null;
         if (sheet is not null)
         {
             Image image = sheet.GetImage().GetRegion(new Rect2I(0, 0, _sprites.FrameSize, _sprites.FrameSize));
-            image.Resize(PortraitSize, PortraitSize, Image.Interpolation.Nearest);
-            frame = ImageTexture.CreateFromImage(image);
+            image.Resize(SpriteSize, SpriteSize, Image.Interpolation.Nearest);
+            _sprite = new TextureRect
+            {
+                Texture = ImageTexture.CreateFromImage(image),
+                Position = at + new Vector2(PortraitSize + 8, PortraitSize + 4 - SpriteSize),
+                Size = new Vector2(SpriteSize, SpriteSize),
+                StretchMode = TextureRect.StretchModeEnum.Keep,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            };
+            AddChild(_sprite);
         }
 
-        _portrait = PortraitArt.Framed(frame, PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
-        AddChild(_portrait);
         _portraitOf = -2;
-        _spriteOf = unit.Value.GetHashCode(StringComparison.Ordinal);
+        _spriteOf = key;
     }
 
     private bool HandleBandKey(InputEventKey key, CampaignWorld world, int f)
@@ -849,6 +865,8 @@ public partial class CourtPanel : Panel
     {
         _portrait?.QueueFree();
         _portrait = null;
+        _sprite?.QueueFree();
+        _sprite = null;
         _portraitOf = -1;
     }
 

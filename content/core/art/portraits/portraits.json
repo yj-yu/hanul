@@ -26,11 +26,17 @@
     },
     "core:culture/amanagi": {
       "file": "amanagi_general.png",
-      "source": "src/amanagi_general_512.png",
-      "figma_node": "2:2",
-      "prompt": "Pixel art portrait, bust of a stoic island warlord from a Japanese-inspired fantasy archipelago, facing slightly left, wearing deep indigo-blue lacquered plate armour (dō) laced with orange silk cords, a kabuto helmet with a crescent-moon crest and a pale pink cord, clean-shaven sharp face, calm resolute expression, 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
-      "version": 1,
-      "pending": "v2 generated as Figma node 3:4 (thousand-spirit isles sword-lord: indigo lacquer with coral and mother-of-pearl, wave-crest helm with a spirit-flame, sea-silk cloak, spirit-marks) but not yet captured: the Figma MCP call limit was hit on 2026-11-29; capture it when the limit resets."
+      "source": "(see generator.source; the Figma v1 capture src/amanagi_general_512.png is superseded)",
+      "prompt": "Pixel art portrait, bust of a sword-lord of the thousand-spirit isles in an invented fantasy world, facing slightly left: deep indigo lacquered plate armour inlaid with coral and mother-of-pearl, a helm with a breaking-wave crest crowned by a small pale-blue spirit-flame, a sea-silk cloak in teal and white, faint glowing spirit-marks under the eyes, calm sharp face, a curved blade hilt wrapped in orange cord at the shoulder; a mixed island-spirit fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
+      "version": 2,
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "job_id": "f7570067-f9dd-4cd5-ba54-a713a94ab07a",
+        "date": "2026-11-29",
+        "source": "tools/higgsfield/library/portraits/src/amanagi_general_src.png",
+        "manifest": "tools/higgsfield/library/portraits/manifest.json"
+      }
     },
     "core:culture/karamsar": {
       "file": "karamsar_general.png",
@@ -60,5 +66,18 @@
       "prompt": "Pixel art portrait, bust of a wheel-kingdom general of the monsoon jungles in an invented fantasy world, facing slightly left: saffron scale armour with peacock-teal silk, bronze many-faced-god shoulder masks, a tall golden lotus crown-helm with a glowing mandala halo, a full dark beard, calm eyes with a small third-eye mark; a mixed jungle-temple fantasy culture that resembles no single real-world nation. 16-bit SNES RPG character portrait style, limited palette of about 24 colours, crisp pixel clusters, no anti-aliasing, no gradients, flat dark slate background, square composition, no text, no watermark, no border.",
       "version": 2
     }
+  },
+  "peoples": {
+    "about": "The eight peoples (맥겨레) have faces too: client/assets/portraits/people_<id>_128.png and _64.png, generated with Higgsfield on 2026-11-29; prompts, job ids and sources live in tools/higgsfield/library/portraits/manifest.json. The client loads them with PortraitArt.People(id, size).",
+    "ids": [
+      "dolme",
+      "solbaram",
+      "dueok",
+      "haein",
+      "moraeiri",
+      "yeoubi",
+      "barga",
+      "garam"
+    ]
   }
 }

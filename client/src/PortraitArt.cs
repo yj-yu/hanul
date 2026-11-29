@@ -4,8 +4,8 @@ using Hanul.Sim.Content;
 namespace Hanul.Client;
 
 /// <summary>
-/// The general portraits under assets/portraits, one per culture at 128 and 64 pixels, loaded once and
-/// kept. A culture without a portrait gets null so panels can leave the frame empty.
+/// The portraits under assets/portraits: one general per culture and one face per people, at 128 and 64 pixels,
+/// loaded once and kept. A culture or people without a portrait gets null so panels can leave the frame empty.
 /// </summary>
 public static class PortraitArt
 {
@@ -14,9 +14,13 @@ public static class PortraitArt
     private static readonly Dictionary<string, ImageTexture?> Cache = new();
 
     /// <summary>The portrait of a culture's general at 128 or 64 pixels a side, or null when none is bundled.</summary>
-    public static ImageTexture? General(ContentId culture, int size)
+    public static ImageTexture? General(ContentId culture, int size) => Load($"{culture.Name}_general_{size}");
+
+    /// <summary>The portrait of one of the peoples (맥겨레) at 128 or 64 pixels a side, or null when none is bundled.</summary>
+    public static ImageTexture? People(ContentId people, int size) => Load($"people_{people.Name}_{size}");
+
+    private static ImageTexture? Load(string key)
     {
-        string key = $"{culture.Name}_general_{size}";
         if (Cache.TryGetValue(key, out ImageTexture? cached))
         {
             return cached;
