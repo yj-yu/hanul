@@ -1,0 +1,45 @@
+{
+  "id": "core:intent/serve",
+  "category": "war",
+  "names": {
+    "ko": "출사와 섬김",
+    "en": "Serve a lord"
+  },
+  "reason": {
+    "ko": "아직 섬기는 주인이 없다",
+    "en": "You serve no one yet"
+  },
+  "examples": {
+    "ko": [
+      "벼슬을 하고 싶어",
+      "주군을 섬기자",
+      "출사하자",
+      "입조하고 싶다",
+      "관직",
+      "나라를 위해 일하고 싶어",
+      "장수가 되고 싶다",
+      "군주 밑으로",
+      "충성을 바치자"
+    ],
+    "en": [
+      "serve a lord",
+      "enter service",
+      "join a court",
+      "become a general",
+      "swear fealty"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/enter_service",
+      "core:action/oath"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "masterless",
+      "above": 0,
+      "weight": 20
+    }
+  ]
+}

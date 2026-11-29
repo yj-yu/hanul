@@ -1,0 +1,44 @@
+{
+  "id": "core:intent/crime",
+  "category": "work",
+  "names": {
+    "ko": "뒷골목 일",
+    "en": "Shady work"
+  },
+  "examples": {
+    "ko": [
+      "도둑질하고 싶어",
+      "훔치자",
+      "소매치기",
+      "털자",
+      "밀수하자",
+      "나쁜 짓",
+      "몰래 한탕",
+      "장물",
+      "도적질",
+      "범죄"
+    ],
+    "en": [
+      "steal",
+      "pick pockets",
+      "burgle a house",
+      "smuggle",
+      "commit a crime",
+      "a quick score"
+    ]
+  },
+  "links": {
+    "effects": [
+      "heat+"
+    ],
+    "skills": [
+      "core:skill/thievery"
+    ],
+    "venues": [
+      "alley"
+    ],
+    "interactions": [
+      "core:interaction/pick_pocket"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:action/gamble_odd_even",
+  "category": "life",
+  "names": {
+    "ko": "홀짝 노름",
+    "en": "Odds and evens"
+  },
+  "text": {
+    "ko": "주사위 두 개의 합이 홀인지 짝인지 건다.",
+    "en": "Bet on whether two dice sum odd or even."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "gamble",
+  "arg": "odd_even"
+}

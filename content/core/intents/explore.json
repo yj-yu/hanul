@@ -1,0 +1,46 @@
+{
+  "id": "core:intent/explore",
+  "category": "travel",
+  "names": {
+    "ko": "탐험",
+    "en": "Explore"
+  },
+  "examples": {
+    "ko": [
+      "탐험하고 싶어",
+      "보물을 찾자",
+      "유적을 뒤지자",
+      "숨은 곳을 찾자",
+      "모험",
+      "던전",
+      "길잡이를 구하자",
+      "지도를 사자",
+      "사냥하자",
+      "들판을 걷자",
+      "주변을 살피자"
+    ],
+    "en": [
+      "explore",
+      "find treasure",
+      "search the ruins",
+      "go on an adventure",
+      "hire a guide",
+      "hunt in the wilds"
+    ]
+  },
+  "links": {
+    "venues": [
+      "wilds"
+    ],
+    "effects": [
+      "cache+",
+      "chart+"
+    ],
+    "actions": [
+      "core:action/search_region",
+      "core:action/hire_guide",
+      "core:action/journal",
+      "core:action/fields"
+    ]
+  }
+}

@@ -14,6 +14,7 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
+ (낱말로만 찾음), (by keywords only)
  (보기만), (view only)
  (부대와 함께), (with the band)
  (용병), (mercenary)
@@ -180,9 +181,15 @@ Shift+Y 로 맹세한다,Shift+Y to swear it
 "Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다","Space pauses time; 1, 2 and 3 change the speed"
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause · 1/2/3 speed · F5 quick save · F9 load · Esc menu\n\n"
 WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 거리로 · Esc 나가기,WASD walk · E by the keeper for business · walk out the door to the street · Esc leave
+<<<<<<< HEAD
 "WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person to talk · T the streets · Esc leave the town"
 WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로,WASD/click walk · E look/enter town · F search the region · G hire a guide · U journal · walk to a milestone at a road's end to go on · Esc map
 WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E 말 걸기 · B 마을 꾸미기 · T 저잣거리 · Esc 나가기,WASD/click to walk · E at a door (or click a building) to enter · E near someone to talk · B arrange the town · T market street · Esc leave
+=======
+"WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person (or right-click them) to talk · / what to do · Esc leave the town"
+WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로,WASD/click to walk · E at a door (or click a building) to enter · E near someone to talk · B arrange the town · T market street · Esc leave
+WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기,WASD/click walk · E at a door (or click the building) to enter · E by a person (or right-click) to talk · / what to do · B arrange the town · Esc leave
+>>>>>>> origin/main
 [col] 개발,Dev
 [col] 건물,Bldg
 [col] 단,T
@@ -557,6 +564,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 패거리,{0}'s gang
 {0} 풀어 주었다,was freed by {0}
 {0} 풀어주었다,Released {0}
+{0} 한다.,{0}.
 {0} 향해: {1},To {0}: {1}
 {0} 헐었다,Pulled down the {0}
 {0} 혼인했다,married {0}
@@ -639,9 +647,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 {1} 내린다 · 충성과 정이 오른다,Grants {1} to {0} · loyalty and affection rise
 {0}에게 {1} 봉토로 내린다 · 수입의 1/4이 그의 몫이 된다,Grants {1} to {0} as a fief · a quarter of its income becomes theirs
 {0}에게 {1} 자리를 맡긴다,{0} takes the {1} seat
+<<<<<<< HEAD
 {0}에게 뜻을 털어놓았다,told {0} what they were after
 {0}에게 마음을 전했다,confessed their feelings to {0}
 {0}에게 문전박대를 당했다,was turned away at the gate by {0}
+=======
+{0}에게 무엇을 할까?,What to do with {0}?
+>>>>>>> origin/main
 {0}에게 사람을 보냈다,Sent an envoy to {0}
 {0}에는 맹세를 받을 군주가 없다,{0} has no ruler to swear to
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
@@ -658,7 +670,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 길을 나섰다,Set out from {0}
 {0}에서 길잡이를 샀다 (은 {1}),Hired a guide in {0} ({1} silver)
 {0}에서 도적떼를 소탕했다,cleared the outlaws at {0}
+<<<<<<< HEAD
 {0}에서 배움을 얻었다,studied in {0}
+=======
+{0}에서 무엇을 할까?,What to do at the {0}?
+>>>>>>> origin/main
 {0}에서 부대를 일으켰다,raised a band at {0}
 {0}에서 빠져나왔다,escaped from {0}
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
@@ -731,6 +747,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·봉,·fief
 ·착용,·worn
 ·후계,·heir
+… 그 밖에 {0}가지,… and {0} more
 ←→ 또는 클릭으로 바꾼다 · 바로 저장된다,←→ or click to change · saved at once
 ↑↓ · 휠: 넘기기,↑↓ · wheel: scroll
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take companion · X dismiss companion · S swear kinship · W propose (Shift+W: 100 silver gift) · 1-4 answer events · recruiting is the ruler's work · Tab next page · C/Esc close
@@ -754,6 +771,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
 − 일꾼,− Worker
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
+「{0}」 같은 일을 말하는구나.,Something like “{0}”.
+「{0}」 쪽이구나. 이런 일이 있다.,"So, “{0}”. Here is what you can do."
+「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.,“{0}” is done with someone. Pick a person in town.
 가까이,Zoom in
 가까이서 오간 이야기가 아직 없다.,No talk nearby yet.
 가르침,Teaching
@@ -1016,6 +1036,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 끌어서 옮기기 · 두 번 눌러 가운데로,Drag to move · double-click to recentre
 끔,Off
 나,Me
+나: {0},Me: {0}
 나가기,Quit
 나그네,the traveller
 나는 기혼,you are married
@@ -1203,6 +1224,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 등급,Grade
 등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
 따라가기,Follow
+딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다.,Nothing fits that exactly. Here is what is worth doing now.
 땄다,won
 땅,Lands
 땅: {0},ground: {0}
@@ -1294,7 +1316,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
 무승부,Draw
 무심,Neutral
+<<<<<<< HEAD
 무예 대회 소식,News of a tournament
+=======
+무엇을 할까,What to do
+>>>>>>> origin/main
 무용,Valour
 무용 계승,Strongest
 무장한 백성이 없다 · 병영과 무기를 갖추고 병사를 세운다,"No armed commoners · build barracks, stock arms and appoint soldiers"
@@ -1464,6 +1490,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
+사이 {0} · 명성 {1},Bond {0} · Fame {1}
 사이가 맞지 않는다,your bond is not right
 사전,Codex
 사지! 결사항전,Death ground! No surrender
@@ -1813,6 +1840,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
 은 {0} · {1},{0} silver · {1}
 은 {0} · 명성 {1} · 공적 {2}/{3},Silver {0} · fame {1} · merit {2}/{3}
+은 {0} · 명성 {1} · 시름 {2},Silver {0} · Fame {1} · Stress {2}
 은 {0}을 내고 {1}의 사면을 받는다 · 패거리는 {2}의 군대가 된다,Pay {0} silver for a pardon from {1} · the gang becomes an army of {2}
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
@@ -1911,6 +1939,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이번 달 만난 사람: {0},Met this month: {0}
 이야기꾼,Bard
 이어하기,Continue
+이제 무엇을 할까?,What now?
 익힌 솜씨가 아직 없다,No skills learned yet
 인구 증가,Growth
 인망,Renown
@@ -2085,7 +2114,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금,now
 지금 {0}을 이끈다,Now leading {0}
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
+지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
 지금 처지로는 할 수 없다,not in your present state
+지금 추천,Suggested now
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
@@ -2110,6 +2141,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지도 장수가 있는 큰 고을이어야 한다,Needs a bigger town with a map-seller
 지도 처음 보기,Reset view
 지도를 펼쳐 보았다 ({0}),Studied a chart ({0})
+지도에서 갈 고을을 오른쪽 클릭하세요,Right-click the town to go to on the map
 "지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.","Hover a town on the map and press Shift+N, or pick a town you govern with ,/."
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
@@ -2198,6 +2230,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 최고관,Grand official
 추격: ,Pursuing: 
 추대,Elective
+추천,Tip
 추천 일과,Suggested plan
 추천 일과를 받았다,Took the suggested plan
 축제,festival
@@ -2307,6 +2340,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로 {0},Fatigue {0}
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
+"하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
 하나만 지을 수 있다,Only one allowed
 하는 방식,Mode
 하는 일,Used for
@@ -2344,6 +2378,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 해안,Coast
 행군,Marching
 행군 중 · 오른쪽 클릭으로 길을 바꾸거나 아래 정지 버튼,"Marching · right-click to change course, or Halt below"
+행동: {0},Did: {0}
 행적: ,Deeds: 
 향촌,Village
 허기,Hunger

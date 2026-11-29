@@ -1,0 +1,15 @@
+{
+  "id": "core:action/hire_guide",
+  "category": "travel",
+  "names": {
+    "ko": "길잡이 구하기",
+    "en": "Hire a guide"
+  },
+  "text": {
+    "ko": "이 땅을 잘 아는 길잡이를 산다.",
+    "en": "Hire a guide who knows this land."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "hire_guide"
+}

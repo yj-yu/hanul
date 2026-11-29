@@ -1,0 +1,15 @@
+{
+  "id": "core:action/follow_army",
+  "category": "war",
+  "names": {
+    "ko": "부대 따라가기",
+    "en": "Follow the army"
+  },
+  "text": {
+    "ko": "지도가 고른 부대를 따라간다.",
+    "en": "Keep the map on the chosen army."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.follow"
+}

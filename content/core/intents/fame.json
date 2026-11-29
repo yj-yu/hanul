@@ -1,0 +1,41 @@
+{
+  "id": "core:intent/fame",
+  "category": "life",
+  "names": {
+    "ko": "이름 알리기",
+    "en": "Win renown"
+  },
+  "reason": {
+    "ko": "아직 이름이 알려지지 않았다",
+    "en": "Few know your name"
+  },
+  "examples": {
+    "ko": [
+      "유명해지고 싶다",
+      "이름을 날리자",
+      "명성을 쌓자",
+      "사람들이 알아주면 좋겠어",
+      "공을 세우자",
+      "영웅이 되고 싶어",
+      "평판"
+    ],
+    "en": [
+      "become famous",
+      "win renown",
+      "make a name for myself",
+      "be a hero"
+    ]
+  },
+  "links": {
+    "effects": [
+      "fame+"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "fame",
+      "below": 10,
+      "weight": 20
+    }
+  ]
+}

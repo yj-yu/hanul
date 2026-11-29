@@ -1,0 +1,31 @@
+{
+  "id": "core:intent/leave",
+  "category": "war",
+  "names": {
+    "ko": "떠나기와 반기",
+    "en": "Leave or rebel"
+  },
+  "examples": {
+    "ko": [
+      "벼슬을 그만두자",
+      "주군을 떠나자",
+      "퇴조하고 싶다",
+      "산적이 되자",
+      "반란",
+      "도적 떼",
+      "자유롭게 살고 싶어"
+    ],
+    "en": [
+      "leave service",
+      "quit the court",
+      "become an outlaw",
+      "rebel"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/leave_service",
+      "core:action/outlaw"
+    ]
+  }
+}

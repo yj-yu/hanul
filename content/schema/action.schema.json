@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/action.schema.json",
+  "title": "Built-in action",
+  "description": "A verb of the action menu that is no other content's (eat, sleep, take a companion, open the court): a verb the client's action runner knows, or a key of the hotkey table it presses.",
+  "type": "object",
+  "required": [
+    "id",
+    "category",
+    "names",
+    "target",
+    "mode"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:action/[a-z][a-z0-9_-]*$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "talk",
+        "work",
+        "war",
+        "rule",
+        "travel",
+        "life"
+      ]
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "self",
+        "person"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "any",
+        "hero",
+        "ruler"
+      ]
+    },
+    "verb": {
+      "type": "string",
+      "enum": [
+        "dine",
+        "lodge",
+        "sleep",
+        "gamble",
+        "hire_companion",
+        "swear_kinship",
+        "propose",
+        "search_region",
+        "hire_guide",
+        "travel"
+      ]
+    },
+    "arg": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hotkey": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z0-9_]+$"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

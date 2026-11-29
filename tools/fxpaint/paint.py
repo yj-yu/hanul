@@ -17,6 +17,7 @@ import random
 from PIL import Image
 
 import ships
+import weather
 import siege
 
 # warm fire ramp from deep ember to white heart, and grey smoke from soot to pale haze
@@ -253,6 +254,8 @@ def main() -> None:
     write(out, "fx", sheet, atlas)
     siege_sheet, siege_atlas = pack(siege.build())
     write(out, "siege", siege_sheet, siege_atlas)
+    weather_sheet, weather_atlas = pack(weather.build())
+    write(out, "weather", weather_sheet, weather_atlas)
     ship_anims, ship_info = ships.build()
     ship_sheet, ship_atlas = pack(ship_anims)
     write(out, "ships", ship_sheet, ship_atlas)

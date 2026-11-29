@@ -272,7 +272,7 @@ public partial class BattleScene : Node2D
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
         AddChild(skyLayer);
-        _sky = new BattleWeatherFx();
+        _sky = new BattleWeatherFx { Art = FxArt.Load("weather") };
         skyLayer.AddChild(_sky);
 
         var hudLayer = new CanvasLayer();
@@ -1185,6 +1185,7 @@ public partial class BattleScene : Node2D
             {
                 _nextLightning = 14 + 18 * GD.Randf();
                 PostFx.Flash(_postFx, new Color(0.95f, 0.97f, 1f, 0.35f), 0.25f);
+                _sky.Strike();
                 _fx.Kick(1.5f);
                 GameAudio.Play("chop", -14f, 0, 0.3f);
             }

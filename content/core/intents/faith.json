@@ -1,0 +1,42 @@
+{
+  "id": "core:intent/faith",
+  "category": "life",
+  "names": {
+    "ko": "기도와 신앙",
+    "en": "Pray and worship"
+  },
+  "examples": {
+    "ko": [
+      "기도하고 싶어",
+      "절에 가자",
+      "참배하자",
+      "빌고 싶다",
+      "신께 바치자",
+      "제사",
+      "마음을 닦자",
+      "시주하자",
+      "점을 보자",
+      "운세"
+    ],
+    "en": [
+      "pray",
+      "visit the temple",
+      "make an offering",
+      "worship",
+      "have my fortune told"
+    ]
+  },
+  "links": {
+    "venues": [
+      "temple"
+    ],
+    "skills": [
+      "core:skill/faith",
+      "core:skill/divination"
+    ],
+    "interactions": [
+      "core:interaction/preach_to",
+      "core:interaction/fortune"
+    ]
+  }
+}
