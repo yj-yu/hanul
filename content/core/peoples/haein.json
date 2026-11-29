@@ -1,0 +1,44 @@
+{
+  "id": "core:people/haein",
+  "names": {
+    "ko": "해인",
+    "en": "Haein"
+  },
+  "description": {
+    "ko": "바다에서 올라온 겨레. 물속에서 숨을 쉬고 여울과 늪을 뭍처럼 달린다. 마하디파의 항구는 그들을 길잡이로 반기고, 아마나기 어부들은 그물을 두고 다툰다.",
+    "en": "A folk come up from the sea: they breathe under water and run fords and marshes like dry ground. Mahadipa's harbours welcome them as pilots; Amanagi fishermen quarrel with them over the nets."
+  },
+  "trait": "amphibious",
+  "homeTerrains": [
+    "coast",
+    "river"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/haein_harpoon",
+      "size": 50
+    },
+    {
+      "unit": "core:unit/haein_conch",
+      "size": 40
+    }
+  ],
+  "standing": {
+    "core:culture/amanagi": -20,
+    "core:culture/mahadipa": 30,
+    "core:culture/hanmoe": 10
+  },
+  "marriage": "open",
+  "talents": {
+    "wisdom": 1,
+    "charm": 1
+  },
+  "palette": {
+    "base": "#2F7F87",
+    "accent1": "#E0735A",
+    "accent2": "#5FC2B0",
+    "dark": "#143A42",
+    "light": "#E6F2EE"
+  },
+  "skin": "#9FCDBE"
+}

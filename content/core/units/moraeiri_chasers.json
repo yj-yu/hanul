@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/moraeiri_chasers",
+  "culture": "core:people/moraeiri",
+  "role": "archer",
+  "names": {
+    "ko": "모래이리 추격자",
+    "en": "Moraeiri Chasers"
+  },
+  "description": {
+    "ko": "달리면서 창을 던진다. 열린 땅에서 그들을 따라잡는 발은 없다.",
+    "en": "They throw spears at a run; on open ground no foot catches them."
+  },
+  "stats": {
+    "hp": 140,
+    "attack": 12,
+    "defense": 3,
+    "speed": "2.2",
+    "range": "3",
+    "morale": 55,
+    "cost": 55,
+    "upkeep": 2,
+    "ammo": 20
+  },
+  "sprite": {
+    "head": "jackal_head",
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "spear"
+  },
+  "tags": [
+    "ranged",
+    "swift"
+  ]
+}

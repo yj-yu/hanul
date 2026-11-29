@@ -1,0 +1,48 @@
+{
+  "id": "core:people/yeoubi",
+  "names": {
+    "ko": "여우비",
+    "en": "Yeoubi"
+  },
+  "description": {
+    "ko": "맑은 날 내리는 비처럼 있다가 없는 겨레. 여우 귀와 꼬리를 숨기지 않고 사람 사이에 섞여 산다. 아마나기 궁정은 그들의 환술을 사랑하고, 천원의 관리들은 그들을 믿지 않는다.",
+    "en": "A folk there and gone like rain on a clear day. They live among people without hiding their fox ears and tails. The Amanagi court loves their illusions; Cheonwon's magistrates trust none of them."
+  },
+  "trait": "elusive",
+  "homeTerrains": [
+    "plain",
+    "forest"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/yeoubi_illusionists",
+      "size": 30
+    },
+    {
+      "unit": "core:unit/yeoubi_shadows",
+      "size": 40
+    }
+  ],
+  "standing": {
+    "core:culture/cheonwon": -20,
+    "core:culture/amanagi": 40,
+    "core:culture/hanmoe": 10,
+    "core:culture/karamsar": 10,
+    "core:culture/eldmark": 10,
+    "core:culture/jargai": 10,
+    "core:culture/mahadipa": 10
+  },
+  "marriage": "open",
+  "talents": {
+    "charm": 2,
+    "valour": -1
+  },
+  "palette": {
+    "base": "#B5522A",
+    "accent1": "#D9893A",
+    "accent2": "#5A3A6E",
+    "dark": "#3A1F14",
+    "light": "#F6EEE2"
+  },
+  "skin": "#F0D6BC"
+}

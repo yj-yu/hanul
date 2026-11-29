@@ -41,5 +41,8 @@
     {
       "region": "core:region/suryanagara"
     }
+  ],
+  "peoples": [
+    "core:people/garam"
   ]
 }

@@ -105,7 +105,7 @@ public static class SpriteComposer
 
         int legSwing = walk >= 0 ? LegSwing[walk] : 0;
         BlitBody(canvas, parts.Get(kit.Body), bodyDx, bodyDy, hideLegs, legSwing);
-        Blit(canvas, parts.Get("head"), bodyDx, bodyDy, false);
+        Blit(canvas, parts.Get(kit.Head ?? "head"), bodyDx, bodyDy, false);
         Blit(canvas, parts.Get(kit.Helmet), bodyDx, bodyDy, false);
         if (kit.Shield is not null)
         {

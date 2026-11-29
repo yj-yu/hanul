@@ -43,6 +43,9 @@ public sealed class BattleWorld : SimWorld
     private static readonly Fix64 ImpactRadius = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ImpactRadiusSquared = ImpactRadius * ImpactRadius;
     private static readonly Fix64 HitChance = Fix64.FromFraction(3, 5);
+
+    /// <summary>Morale a squad loses each time one of its soldiers is hit by a poisoned dart.</summary>
+    private static readonly Fix64 PoisonMoralePenalty = Fix64.Half;
     private static readonly Fix64 ArrivalTolerance = Fix64.FromFraction(1, 4);
     private static readonly Fix64 SlotTolerance = Fix64.FromFraction(1, 10);
     private static readonly Fix64 RoutMorale = Fix64.FromInt(20);
@@ -333,6 +336,7 @@ public sealed class BattleWorld : SimWorld
             hasher.Add(q.AliveAtLastCheck);
             hasher.Add(q.Rallies);
             hasher.Add(q.Fled);
+            hasher.Add(q.TerrorLosses);
             hasher.Add(q.Skirmishing ? 1 : 0);
             hasher.Add(q.BoundTicks);
             hasher.Add(q.BlindTicks);
@@ -510,6 +514,7 @@ public sealed class BattleWorld : SimWorld
             writer.WriteInt32(q.AliveAtLastCheck);
             writer.WriteInt32(q.Rallies);
             writer.WriteInt32(q.Fled);
+            writer.WriteInt32(q.TerrorLosses);
             writer.WriteByte(q.Skirmishing ? (byte)1 : (byte)0);
             writer.WriteInt32(q.BoundTicks);
             writer.WriteInt32(q.BlindTicks);
@@ -659,6 +664,7 @@ public sealed class BattleWorld : SimWorld
             q.AliveAtLastCheck = reader.ReadInt32();
             q.Rallies = reader.ReadInt32();
             q.Fled = reader.ReadInt32();
+            q.TerrorLosses = reader.ReadInt32();
             q.Skirmishing = reader.ReadByte() != 0;
             q.BoundTicks = reader.ReadInt32();
             q.BlindTicks = reader.ReadInt32();
@@ -924,7 +930,7 @@ public sealed class BattleWorld : SimWorld
 
         UnitType unit = _unitTypes[squad.UnitIndex];
         bool mounted = IsMounted(unit);
-        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), mounted);
+        Fix64 speed = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(_field.At(squad.Anchor), unit.Traits, mounted);
 
         switch (squad.Order)
         {
@@ -1163,7 +1169,7 @@ public sealed class BattleWorld : SimWorld
         }
 
         Ground footing = _field.At(s.Position);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, IsMounted(unit));
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(footing, unit.Traits, IsMounted(unit));
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
             Flee(ref s, squad, unit, pace);
@@ -1295,8 +1301,9 @@ public sealed class BattleWorld : SimWorld
         UnitType targetUnit = _unitTypes[target.UnitIndex];
         Ground footing = _field.At(attacker.Position);
         bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
-        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), Battlefield.MeleeBonus(footing, _field.At(target.Position)));
-        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1));
+        int footingBonus = Battlefield.MeleeBonus(footing, _field.At(target.Position)) + Battlefield.TraitFooting(unit.Traits, footing);
+        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus);
+        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: -1, Terror: (unit.Traits & UnitTraits.Terrifying) != 0));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
     }
@@ -1315,6 +1322,12 @@ public sealed class BattleWorld : SimWorld
             if ((target.Traits & UnitTraits.AntiCavalry) != 0)
             {
                 charge /= 2;
+            }
+
+            if ((target.Traits & (UnitTraits.StoneFooted | UnitTraits.Giant)) != 0)
+            {
+                // Stone-footed and giant soldiers take no shock from a charge.
+                charge = 0;
             }
 
             damage += charge;
@@ -1371,11 +1384,15 @@ public sealed class BattleWorld : SimWorld
             }
 
             int victim = NearestEnemySoldier(p.Target, p.Side, ImpactRadius, current: true);
-            if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared
-                && Random.Chance(HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target))))
+            if (victim >= 0 && FixVec2.DistanceSquared(_soldiers[victim].Position, p.Target) <= ImpactRadiusSquared)
             {
-                int damage = ShotDamage(_unitTypes[_soldiers[p.ShooterId].UnitIndex], _unitTypes[_soldiers[victim].UnitIndex], Random.NextInt(0, 4));
-                _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1));
+                UnitType victimUnit = _unitTypes[_soldiers[victim].UnitIndex];
+                if (Random.Chance(HitChance * Battlefield.CoverFactor(_field.At(p.Origin), _field.At(p.Target), victimUnit.Traits)))
+                {
+                    UnitType shooterUnit = _unitTypes[_soldiers[p.ShooterId].UnitIndex];
+                    int damage = ShotDamage(shooterUnit, victimUnit, Random.NextInt(0, 4));
+                    _pendingHits.Add(new PendingHit(victim, damage, TargetIsGeneral: false, SourceGeneralId: -1, Poison: (shooterUnit.Traits & UnitTraits.MarshBorn) != 0));
+                }
             }
         }
 
@@ -1463,6 +1480,8 @@ public sealed class BattleWorld : SimWorld
             Fix64 maxMorale = Fix64.FromInt(unit.Stats.Morale);
             int lost = squad.AliveAtLastCheck - squad.Alive;
             squad.AliveAtLastCheck = squad.Alive;
+            int shock = lost + squad.TerrorLosses;
+            squad.TerrorLosses = 0;
             if (lost > 0)
             {
                 CloseRanks(squad);
@@ -1470,7 +1489,8 @@ public sealed class BattleWorld : SimWorld
                 // The shock of a loss is measured against the squad's full strength; the strain and pressure
                 // penalties below are what make a shrinking squad break sooner. Weighing losses against the
                 // survivors instead made whichever front rank fell first dissolve the whole squad at once.
-                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * lost, squad.SoldierCount);
+                // Soldiers killed by terrifying enemies count twice.
+                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * shock, squad.SoldierCount);
             }
 
             // Steady recovery; faster when nobody fell and when the general is close.
@@ -2082,8 +2102,19 @@ public sealed class BattleWorld : SimWorld
                 }
 
                 s.Hp -= hit.Damage;
+                if (hit.Poison)
+                {
+                    Squad poisoned = _squads[s.SquadId];
+                    poisoned.Morale = Fix64.Max(Fix64.Zero, poisoned.Morale - PoisonMoralePenalty);
+                }
+
                 if (s.Hp <= 0)
                 {
+                    if (hit.Terror)
+                    {
+                        _squads[s.SquadId].TerrorLosses++;
+                    }
+
                     Kill(ref s);
                     if (hit.SourceGeneralId >= 0)
                     {
@@ -2097,7 +2128,7 @@ public sealed class BattleWorld : SimWorld
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
-    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId);
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false);
 
     private void KillGeneral(General g)
     {

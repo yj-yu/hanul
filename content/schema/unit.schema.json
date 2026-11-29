@@ -3,11 +3,25 @@
   "$id": "https://hanul.game/schema/unit.schema.json",
   "title": "Hanul unit type (one culture's take on a shared role)",
   "type": "object",
-  "required": ["id", "culture", "role", "names", "stats", "sprite"],
+  "required": [
+    "id",
+    "culture",
+    "role",
+    "names",
+    "stats",
+    "sprite"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9_]+:unit/[a-z0-9_-]+$" },
-    "culture": { "type": "string", "pattern": "^[a-z0-9_]+:culture/[a-z0-9_-]+$" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:unit/[a-z0-9_-]+$"
+    },
+    "culture": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:(culture|people)/[a-z][a-z0-9_-]*$",
+      "description": "The culture that fields the unit, or the people whose mercenary band it is."
+    },
     "role": {
       "type": "string",
       "enum": [
@@ -25,55 +39,136 @@
       ],
       "description": "Shared role grid; balance is tuned per role, cultures move the strengths around."
     },
-    "names": { "$ref": "#/$defs/localized" },
-    "description": { "$ref": "#/$defs/localized" },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
     "stats": {
       "type": "object",
-      "required": ["hp", "attack", "defense", "speed", "range", "morale", "cost", "upkeep"],
+      "required": [
+        "hp",
+        "attack",
+        "defense",
+        "speed",
+        "range",
+        "morale",
+        "cost",
+        "upkeep"
+      ],
       "additionalProperties": false,
       "properties": {
-        "hp": { "type": "integer", "minimum": 1 },
-        "attack": { "type": "integer", "minimum": 0 },
-        "defense": { "type": "integer", "minimum": 0 },
-        "speed": { "$ref": "#/$defs/fixed", "description": "Tiles per second as a decimal string, e.g. \"1.6\"." },
-        "range": { "$ref": "#/$defs/fixed", "description": "Tiles. Melee units use \"1.2\"." },
-        "morale": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "cost": { "type": "integer", "minimum": 0 },
-        "upkeep": { "type": "integer", "minimum": 0 },
-        "charge": { "type": "integer", "minimum": 0, "description": "Bonus damage on the first strike after moving (cavalry)." },
-        "ammo": { "type": "integer", "minimum": 0 },
-        "trample": { "type": "integer", "minimum": 0, "description": "Damage a routing soldier deals to anyone it runs through, friend or foe (war beasts)." }
+        "hp": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attack": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "defense": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "speed": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles per second as a decimal string, e.g. \"1.6\"."
+        },
+        "range": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles. Melee units use \"1.2\"."
+        },
+        "morale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upkeep": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "charge": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Bonus damage on the first strike after moving (cavalry)."
+        },
+        "ammo": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trample": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Damage a routing soldier deals to anyone it runs through, friend or foe (war beasts)."
+        }
       }
     },
     "sprite": {
       "type": "object",
-      "required": ["body", "helmet", "weapon"],
+      "required": [
+        "body",
+        "helmet",
+        "weapon"
+      ],
       "additionalProperties": false,
       "properties": {
-        "body": { "type": "string" },
-        "helmet": { "type": "string" },
-        "weapon": { "type": "string" },
-        "shield": { "type": "string" },
-        "mount": { "type": "string" },
-        "cape": { "type": "string" }
+        "body": {
+          "type": "string"
+        },
+        "helmet": {
+          "type": "string"
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "shield": {
+          "type": "string"
+        },
+        "mount": {
+          "type": "string"
+        },
+        "cape": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string",
+          "description": "Replaces the human head part (jackal, scaled or horned heads)."
+        }
       },
-      "description": "Layer part names resolved against the culture's sprite kit; palette comes from the culture."
+      "description": "Layer part names resolved against the sprite parts; palette comes from the culture or people."
     },
     "tags": {
       "type": "array",
-      "items": { "type": "string", "pattern": "^[a-z0-9_]+$" },
-      "description": "Free-form, but the battle rules act on these: anti_cavalry (extra damage to mounted soldiers, and charges into the unit lose half their bonus), mounted (takes that damage), armor_piercing (shots ignore the target's defence). melee, ranged, elite, levy and elephant are descriptive for now."
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "description": "Free-form, but the battle rules act on these: anti_cavalry (extra damage to mounted soldiers, and charges into the unit lose half their bonus), mounted (takes that damage), armor_piercing (shots ignore the target's defence), and the peoples' traits stone_footed (no charge shock, +1 melee on hills), forest_born (full speed and double cover in woods), terrifying (its kills shake the enemy twice as hard), amphibious (full speed in water, ford and marsh, +2 melee in water), swift (+1/5 speed on open ground and roads), elusive (shots hit it 2/3 as often), giant (no charge shock, no cover), marsh_born (full speed in marsh and ford, +2 melee in marsh, poisoned shots sap morale). melee, ranged, elite, levy and elephant are descriptive for now."
     }
   },
   "$defs": {
     "localized": {
       "type": "object",
-      "required": ["ko", "en"],
+      "required": [
+        "ko",
+        "en"
+      ],
       "properties": {
-        "ko": { "type": "string" },
-        "en": { "type": "string" }
+        "ko": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
       },
-      "additionalProperties": { "type": "string" }
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "fixed": {
       "type": "string",

@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/haein_conch",
+  "culture": "core:people/haein",
+  "role": "archer",
+  "names": {
+    "ko": "해인 소라나팔",
+    "en": "Haein Conch-Callers"
+  },
+  "description": {
+    "ko": "가시 소라를 던지고 뿔나팔을 울린다. 가까이에서만 닿지만 물가에서는 누구보다 빠르다.",
+    "en": "They hurl spined shells and sound the conch; short of reach, but nothing on a shore is faster."
+  },
+  "stats": {
+    "hp": 140,
+    "attack": 12,
+    "defense": 3,
+    "speed": "1.6",
+    "range": "3.5",
+    "morale": 60,
+    "cost": 45,
+    "upkeep": 2,
+    "ammo": 18
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "conch"
+  },
+  "tags": [
+    "ranged",
+    "amphibious"
+  ]
+}

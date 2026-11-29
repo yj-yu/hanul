@@ -1,0 +1,32 @@
+{
+  "id": "core:unit/solbaram_shadeblade",
+  "culture": "core:people/solbaram",
+  "role": "infantry",
+  "names": {
+    "ko": "솔바람 그늘칼",
+    "en": "Solbaram Shade-Blades"
+  },
+  "description": {
+    "ko": "그늘에서 나와 베고 다시 그늘로 든다. 숲의 걸음이 사람보다 빠르다.",
+    "en": "They step from the shade, cut, and step back; in the forest their stride outpaces any man's."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 14,
+    "defense": 4,
+    "speed": "1.9",
+    "range": "1.2",
+    "morale": 65,
+    "cost": 65,
+    "upkeep": 3
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "tachi"
+  },
+  "tags": [
+    "melee",
+    "forest_born"
+  ]
+}

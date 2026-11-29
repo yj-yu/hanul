@@ -29,5 +29,8 @@
     {
       "region": "core:region/karansar"
     }
+  ],
+  "peoples": [
+    "core:people/haein"
   ]
 }

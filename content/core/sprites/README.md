@@ -1,8 +1,9 @@
 # Sprite parts
 
 Every unit sprite is composed by `tools/Hanul.SpriteGen` from the parts named in the unit's `sprite`
-block (`body`, `helmet`, `weapon`, optional `shield`, `mount`, `cape`) and coloured with the culture's
-palette. Parts are plain text grids on a 24x24 canvas, facing right; the client flips them to face left.
+block (`body`, `helmet`, `weapon`, optional `shield`, `mount`, `cape`, and `head` to replace the human head
+with a people's own, such as `fox_head` or `giant_head`) and coloured with the palette and skin of the unit's
+culture or people. Parts are plain text grids on a 24x24 canvas, facing right; the client flips them to face left.
 
 File format: `#` comment lines, optional `@offset x,y` (where the grid's top-left lands on the canvas),
 mount-only `@rider dx,dy` (how far the rider shifts), `@hide-legs` and `@coat #rrggbb` (the colour behind

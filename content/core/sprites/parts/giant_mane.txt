@@ -1,0 +1,7 @@
+# giant_mane: sprite part, see content/core/sprites/README.md for the legend
+# Barga: a frost-white mane framing the giant head.
+@offset 3,0
+.....khhhhhhhhk...
+....khhkkkkkkhhk..
+...khhk......khhk.
+...khk........khk.

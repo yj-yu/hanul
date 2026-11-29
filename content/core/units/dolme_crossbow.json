@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/dolme_crossbow",
+  "culture": "core:people/dolme",
+  "role": "archer",
+  "names": {
+    "ko": "돌메 쇠뇌수",
+    "en": "Dolme Bolt-Throwers"
+  },
+  "description": {
+    "ko": "굵은 쇠뇌로 갑옷을 꿰뚫는다. 느리지만 비탈에서 흔들리지 않는다.",
+    "en": "Heavy crossbows that punch through armour; slow, but unshaken on a slope."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 14,
+    "defense": 5,
+    "speed": "1.2",
+    "range": "7",
+    "morale": 70,
+    "cost": 75,
+    "upkeep": 3,
+    "ammo": 20
+  },
+  "sprite": {
+    "body": "stone_mail",
+    "helmet": "dolme_helm",
+    "weapon": "heavy_crossbow"
+  },
+  "tags": [
+    "ranged",
+    "armor_piercing",
+    "stone_footed"
+  ]
+}

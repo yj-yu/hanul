@@ -1,0 +1,36 @@
+{
+  "id": "core:unit/barga_giants",
+  "culture": "core:people/barga",
+  "role": "infantry",
+  "names": {
+    "ko": "바르가 거인",
+    "en": "Barga Giants"
+  },
+  "description": {
+    "ko": "통나무를 몽둥이 삼아 사람 부대를 밟고 지나간다. 화살이 늘 맞고, 돌격은 그들을 밀지 못한다.",
+    "en": "Whole trunks for clubs, they walk through a company of men. Arrows always find them; no charge moves them."
+  },
+  "stats": {
+    "hp": 900,
+    "attack": 30,
+    "defense": 8,
+    "speed": "1.6",
+    "range": "1.8",
+    "morale": 70,
+    "cost": 300,
+    "upkeep": 12,
+    "charge": 10,
+    "trample": 8
+  },
+  "sprite": {
+    "head": "giant_head",
+    "body": "giant_hide",
+    "helmet": "giant_mane",
+    "weapon": "great_club"
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "elite"
+  ]
+}

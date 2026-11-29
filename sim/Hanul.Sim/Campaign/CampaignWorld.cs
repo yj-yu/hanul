@@ -211,6 +211,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         world.CreatePeople(setup);
+        world.SeedStanding();
         return world;
     }
 
@@ -505,6 +506,7 @@ public sealed partial class CampaignWorld : SimWorld
                 hasher.Add(army.Squads[s].Unit.Value);
                 hasher.Add(army.Squads[s].Count);
                 hasher.Add(army.Squads[s].Full);
+                hasher.Add(army.Squads[s].People);
             }
 
             hasher.Add(army.Node);
@@ -542,6 +544,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         WritePeopleHash(hasher);
+        WriteStandingHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -574,6 +577,7 @@ public sealed partial class CampaignWorld : SimWorld
                 writer.WriteString(army.Squads[s].Unit.Value);
                 writer.WriteInt32(army.Squads[s].Count);
                 writer.WriteInt32(army.Squads[s].Full);
+                writer.WriteInt32(army.Squads[s].People);
             }
 
             writer.WriteInt32(army.Node);
@@ -611,6 +615,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         SavePeople(writer);
+        SaveStanding(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -653,7 +658,8 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 ContentId unit = ContentId.Parse(reader.ReadString());
                 int count = reader.ReadInt32();
-                squads.Add(new ArmySquad(unit, count, reader.ReadInt32()));
+                int full = reader.ReadInt32();
+                squads.Add(new ArmySquad(unit, count, full, reader.ReadInt32()));
             }
 
             var army = new Army(id, faction, culture, squads)
@@ -691,6 +697,7 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         LoadPeople(reader);
+        LoadStanding(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -795,6 +802,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             }
 
+            case HireBandCommand hire:
+                HireBand(hire);
+                break;
+            case DismissBandCommand dismiss:
+                DismissBand(dismiss);
+                break;
             case RecruitCharacterCommand recruit:
                 Recruit(recruit);
                 break;
@@ -1086,6 +1099,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
         }
 
+        RaidStanding();
         PeopleDaily(Day);
     }
 
@@ -1230,6 +1244,12 @@ public sealed partial class CampaignWorld : SimWorld
         for (int s = 0; s < army.Squads.Count && region.Recruits > 0; s++)
         {
             ArmySquad squad = army.Squads[s];
+            if (squad.Mercenary)
+            {
+                // A band fights with the men it came with; its people do not send more.
+                continue;
+            }
+
             int taken = Math.Min(region.Recruits, Math.Max(0, squad.Full - squad.Count));
             if (taken > 0)
             {
@@ -1331,6 +1351,11 @@ public sealed partial class CampaignWorld : SimWorld
             int left = Math.Clamp(survivors[s], 0, army.Squads[s].Count);
             if (left == 0)
             {
+                if (army.Squads[s].Mercenary)
+                {
+                    BandFell(army, army.Squads[s]);
+                }
+
                 army.Squads.RemoveAt(s);
             }
             else
@@ -1527,7 +1552,7 @@ public sealed partial class CampaignWorld : SimWorld
             for (int t = 0; t < into.Squads.Count && left > 0; t++)
             {
                 ArmySquad block = into.Squads[t];
-                if (block.Unit != squad.Unit || block.Count >= block.Full)
+                if (block.Unit != squad.Unit || block.People != squad.People || block.Count >= block.Full)
                 {
                     continue;
                 }
@@ -1539,7 +1564,7 @@ public sealed partial class CampaignWorld : SimWorld
 
             if (left > 0)
             {
-                into.Squads.Add(new ArmySquad(squad.Unit, left));
+                into.Squads.Add(new ArmySquad(squad.Unit, left, left, squad.People));
             }
         }
 

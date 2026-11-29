@@ -2,7 +2,7 @@ using Hanul.Sim.Content;
 
 namespace Hanul.SpriteGen;
 
-/// <summary>Maps role characters to colours for one culture (plus fixed skin, metal and wood tones).</summary>
+/// <summary>Maps role characters to colours for one culture or people: its palette and skin, plus fixed metal and wood tones.</summary>
 public sealed class SpritePalette
 {
     private const string Roles = ".ksSbBdcChHmMwWleoOLR";
@@ -14,15 +14,29 @@ public sealed class SpritePalette
 
     public static bool IsRole(char c) => Roles.Contains(c, StringComparison.Ordinal);
 
+    /// <summary>The skin every human culture shares; peoples bring their own.</summary>
+    public static readonly Rgba HumanSkin = new(232, 185, 138, 255);
+
     public static SpritePalette For(Culture culture, MountCoat coat)
     {
         ArgumentNullException.ThrowIfNull(culture);
-        Rgba baseColor = Rgba.FromHex(culture.Palette.Base);
-        Rgba accent1 = Rgba.FromHex(culture.Palette.Accent1);
-        Rgba accent2 = Rgba.FromHex(culture.Palette.Accent2);
-        Rgba dark = Rgba.FromHex(culture.Palette.Dark);
-        Rgba light = Rgba.FromHex(culture.Palette.Light);
-        Rgba skin = new(232, 185, 138, 255);
+        return For(culture.Palette, HumanSkin, coat);
+    }
+
+    public static SpritePalette For(Folk people, MountCoat coat)
+    {
+        ArgumentNullException.ThrowIfNull(people);
+        return For(people.Palette, Rgba.FromHex(people.Skin), coat);
+    }
+
+    public static SpritePalette For(Palette source, Rgba skin, MountCoat coat)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Rgba baseColor = Rgba.FromHex(source.Base);
+        Rgba accent1 = Rgba.FromHex(source.Accent1);
+        Rgba accent2 = Rgba.FromHex(source.Accent2);
+        Rgba dark = Rgba.FromHex(source.Dark);
+        Rgba light = Rgba.FromHex(source.Light);
         Rgba metal = new(184, 190, 196, 255);
         Rgba wood = new(139, 90, 43, 255);
 

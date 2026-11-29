@@ -32,5 +32,8 @@
     {
       "region": "core:region/kasumino"
     }
+  ],
+  "peoples": [
+    "core:people/dueok"
   ]
 }

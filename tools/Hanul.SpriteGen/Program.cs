@@ -35,9 +35,8 @@ Directory.CreateDirectory(Path.Combine(outDir, "units"));
 var atlas = new SortedDictionary<string, string>(StringComparer.Ordinal);
 int written = 0;
 
-void Write(string key, string fileName, SpriteKit kit, Culture culture)
+void Write(string key, string fileName, SpriteKit kit, SpritePalette palette)
 {
-    SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(kit.Mount, parts));
     Rgba[,] sheet = SpriteComposer.Sheet(kit, parts, palette);
     string relative = Path.Combine("units", fileName).Replace('\\', '/');
     string path = Path.Combine(outDir, relative);
@@ -51,12 +50,21 @@ foreach (Culture culture in content.Cultures)
 {
     foreach (UnitType unit in content.UnitsOf(culture.Id))
     {
-        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, culture);
+        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(culture, MountCoat.ForMount(unit.Sprite.Mount, parts)));
     }
 
     if (culture.GeneralSprite is not null)
     {
-        Write(culture.Id.Value + "#general", "general_" + culture.Id.Name + ".png", culture.GeneralSprite, culture);
+        Write(culture.Id.Value + "#general", "general_" + culture.Id.Name + ".png", culture.GeneralSprite, SpritePalette.For(culture, MountCoat.ForMount(culture.GeneralSprite.Mount, parts)));
+    }
+}
+
+// The peoples' mercenary bands: the same kits, coloured with the people's palette and skin.
+foreach (Folk people in content.Peoples)
+{
+    foreach (UnitType unit in content.UnitsOf(people.Id))
+    {
+        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(people, MountCoat.ForMount(unit.Sprite.Mount, parts)));
     }
 }
 

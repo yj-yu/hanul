@@ -15,6 +15,50 @@ public class BattlefieldTests
     private static readonly ContentId Karamsar = ContentId.Parse("core:culture/karamsar");
 
     [Fact]
+    public void ForestBornSoldiersKeepTheirPaceInTheWoodsAndHalfTheCoverAgainstThem()
+    {
+        Assert.True(Battlefield.SpeedFactor(Ground.Forest, UnitTraits.None, mounted: false) < Fix64.One);
+        Assert.Equal(Fix64.One, Battlefield.SpeedFactor(Ground.Forest, UnitTraits.ForestBorn, mounted: false));
+        Fix64 plain = Battlefield.CoverFactor(Ground.Open, Ground.Forest, UnitTraits.None);
+        Fix64 forestBorn = Battlefield.CoverFactor(Ground.Open, Ground.Forest, UnitTraits.ForestBorn);
+        Assert.Equal(plain / Fix64.FromInt(2), forestBorn);
+        Assert.Equal(Battlefield.CoverFactor(Ground.Open, Ground.Open, UnitTraits.None), Battlefield.CoverFactor(Ground.Open, Ground.Open, UnitTraits.ForestBorn));
+    }
+
+    [Fact]
+    public void WaterAndMarshFolkCrossWetGroundAtFullPaceAndStrikeHarderThere()
+    {
+        Assert.True(Battlefield.SpeedFactor(Ground.Water, UnitTraits.None, mounted: false) < Fix64.One);
+        Assert.Equal(Fix64.One, Battlefield.SpeedFactor(Ground.Water, UnitTraits.Amphibious, mounted: false));
+        Assert.Equal(Fix64.One, Battlefield.SpeedFactor(Ground.Ford, UnitTraits.Amphibious, mounted: true));
+        Assert.Equal(Fix64.One, Battlefield.SpeedFactor(Ground.Marsh, UnitTraits.MarshBorn, mounted: false));
+        Assert.True(Battlefield.SpeedFactor(Ground.Water, UnitTraits.MarshBorn, mounted: false) < Fix64.One);
+        Assert.True(Battlefield.TraitFooting(UnitTraits.Amphibious, Ground.Water) > 0);
+        Assert.True(Battlefield.TraitFooting(UnitTraits.MarshBorn, Ground.Marsh) > 0);
+        Assert.Equal(0, Battlefield.TraitFooting(UnitTraits.Amphibious, Ground.Open));
+        Assert.Equal(0, Battlefield.TraitFooting(UnitTraits.None, Ground.Marsh));
+    }
+
+    [Fact]
+    public void SwiftSoldiersRunFasterOnOpenGroundAndElusiveOnesAreHarderToHit()
+    {
+        Assert.True(Battlefield.SpeedFactor(Ground.Open, UnitTraits.Swift, mounted: false) > Fix64.One);
+        Assert.True(Battlefield.SpeedFactor(Ground.Road, UnitTraits.Swift, mounted: false) > Battlefield.SpeedFactor(Ground.Road, UnitTraits.None, mounted: false));
+        Assert.Equal(Battlefield.SpeedFactor(Ground.Forest, UnitTraits.None, mounted: false), Battlefield.SpeedFactor(Ground.Forest, UnitTraits.Swift, mounted: false));
+        Fix64 plain = Battlefield.CoverFactor(Ground.Open, Ground.Open, UnitTraits.None);
+        Assert.True(Battlefield.CoverFactor(Ground.Open, Ground.Open, UnitTraits.Elusive) < plain);
+    }
+
+    [Fact]
+    public void GiantsAreAlwaysHitAndStoneFootedSoldiersStandFirmOnAHill()
+    {
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.Open, Ground.Forest, UnitTraits.Giant));
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.Hill, Ground.Hill, UnitTraits.Giant));
+        Assert.True(Battlefield.TraitFooting(UnitTraits.StoneFooted, Ground.Hill) > 0);
+        Assert.Equal(0, Battlefield.TraitFooting(UnitTraits.StoneFooted, Ground.Open));
+    }
+
+    [Fact]
     public void TheSameSeedDrawsTheSameField()
     {
         Battlefield a = Battlefield.Generate(123, Terrain.River);

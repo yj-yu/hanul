@@ -247,7 +247,11 @@ public partial class CampaignScene : Node2D
             _openCourt = null;
         }
 
-        _court?.Refresh();
+        if (_court is not null)
+        {
+            _court.ArmyId = _selectedArmy;
+            _court.Refresh();
+        }
         QueueRedraw();
         _map?.QueueRedraw();
 
@@ -1046,7 +1050,13 @@ public partial class CampaignScene : Node2D
             info.Append("전투 ").Append(army.Victories).Append('/').Append(army.Battles).Append('\n');
             foreach (ArmySquad squad in army.Squads)
             {
-                info.Append(_content!.GetUnit(squad.Unit).Names.Ko).Append(' ').Append(squad.Count).Append('\n');
+                info.Append(_content!.GetUnit(squad.Unit).Names.Ko).Append(' ').Append(squad.Count);
+                if (squad.Mercenary)
+                {
+                    info.Append(" (용병)");
+                }
+
+                info.Append('\n');
             }
         }
         else if (_hoverRegion >= 0)

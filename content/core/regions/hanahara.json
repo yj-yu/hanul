@@ -35,5 +35,8 @@
     {
       "region": "core:region/kurosaki"
     }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
   ]
 }

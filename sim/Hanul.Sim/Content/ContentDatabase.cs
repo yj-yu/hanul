@@ -31,6 +31,7 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, Region> _regions = new();
     private readonly SortedDictionary<ContentId, Scenario> _scenarios = new();
     private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
+    private readonly SortedDictionary<ContentId, Folk> _peoples = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -86,6 +87,17 @@ public sealed class ContentDatabase
     /// <summary>Units of one culture in ascending id order.</summary>
     public IReadOnlyList<UnitType> UnitsOf(ContentId culture) =>
         _units.Values.Where(u => u.Culture == culture).ToList();
+
+    /// <summary>The peoples (맥겨레) in sorted id order.</summary>
+    public IEnumerable<Folk> Peoples => _peoples.Values;
+
+    public Folk GetPeople(ContentId id) =>
+        _peoples.TryGetValue(id, out Folk? people) ? people : throw new KeyNotFoundException($"Unknown people {id}.");
+
+    public bool TryGetPeople(ContentId id, out Folk? people) => _peoples.TryGetValue(id, out people);
+
+    /// <summary>Whether an id names a people rather than a culture; a unit's <see cref="UnitType.Culture"/> may be either.</summary>
+    public bool IsPeople(ContentId id) => _peoples.ContainsKey(id);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -228,6 +240,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "peoples":
+                {
+                    Folk people = Parse<Folk>(file);
+                    CheckId(file, people.Id, pack.Namespace, "people", fileName);
+                    if (!db._peoples.TryAdd(people.Id, people))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate people id {people.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -277,14 +301,69 @@ public sealed class ContentDatabase
     {
         foreach (UnitType unit in _units.Values)
         {
-            if (!_cultures.ContainsKey(unit.Culture))
+            if (!_cultures.ContainsKey(unit.Culture) && !_peoples.ContainsKey(unit.Culture))
             {
-                throw new ContentException(unit.Id.Value, $"references unknown culture {unit.Culture}.");
+                throw new ContentException(unit.Id.Value, $"references unknown culture or people {unit.Culture}.");
             }
 
             if (unit.Stats.Range.Sign <= 0 || unit.Stats.Speed.Sign <= 0)
             {
                 throw new ContentException(unit.Id.Value, "range and speed must be positive.");
+            }
+        }
+
+        foreach (Folk people in _peoples.Values)
+        {
+            if (UnitTraitNames.Parse(new[] { people.Trait }) == UnitTraits.None)
+            {
+                throw new ContentException(people.Id.Value, $"names unknown trait '{people.Trait}'.");
+            }
+
+            if (people.Bands.Count == 0)
+            {
+                throw new ContentException(people.Id.Value, "fields no bands.");
+            }
+
+            foreach (MercenaryBand band in people.Bands)
+            {
+                if (!_units.TryGetValue(band.Unit, out UnitType? unit))
+                {
+                    throw new ContentException(people.Id.Value, $"lists unknown unit {band.Unit}.");
+                }
+
+                if (unit.Culture != people.Id)
+                {
+                    throw new ContentException(people.Id.Value, $"band {band.Unit} belongs to {unit.Culture}.");
+                }
+
+                if ((unit.Traits & UnitTraitNames.Parse(new[] { people.Trait })) == 0)
+                {
+                    throw new ContentException(people.Id.Value, $"band {band.Unit} lacks the trait {people.Trait}.");
+                }
+
+                if (band.Size <= 0)
+                {
+                    throw new ContentException(people.Id.Value, $"band {band.Unit} has no size.");
+                }
+            }
+
+            foreach (string cultureId in people.Standing.Keys)
+            {
+                if (!_cultures.ContainsKey(ContentId.Parse(cultureId)))
+                {
+                    throw new ContentException(people.Id.Value, $"standing names unknown culture {cultureId}.");
+                }
+            }
+        }
+
+        foreach (Region region in _regions.Values)
+        {
+            foreach (ContentId peopleId in region.Peoples)
+            {
+                if (!_peoples.ContainsKey(peopleId))
+                {
+                    throw new ContentException(region.Id.Value, $"names unknown people {peopleId}.");
+                }
             }
         }
 

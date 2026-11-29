@@ -40,5 +40,8 @@
     {
       "region": "core:region/hwayangseong"
     }
+  ],
+  "peoples": [
+    "core:people/solbaram"
   ]
 }

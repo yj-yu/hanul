@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/moraeiri_guides",
+  "culture": "core:people/moraeiri",
+  "role": "infantry",
+  "names": {
+    "ko": "모래이리 길잡이",
+    "en": "Moraeiri Pathfinders"
+  },
+  "description": {
+    "ko": "사막과 초원을 건너는 길잡이이자 달리는 칼. 측면을 돌아 뒤를 친다.",
+    "en": "Guides across sand and steppe and running blades: they swing round a flank and strike the rear."
+  },
+  "stats": {
+    "hp": 150,
+    "attack": 13,
+    "defense": 4,
+    "speed": "2.4",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 55,
+    "upkeep": 2
+  },
+  "sprite": {
+    "head": "jackal_head",
+    "body": "sand_wrap",
+    "helmet": "jackal_ears",
+    "weapon": "scimitar"
+  },
+  "tags": [
+    "melee",
+    "swift"
+  ]
+}

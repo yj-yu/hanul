@@ -38,5 +38,9 @@
     {
       "region": "core:region/solbeol"
     }
+  ],
+  "peoples": [
+    "core:people/solbaram",
+    "core:people/dueok"
   ]
 }

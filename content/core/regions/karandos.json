@@ -32,5 +32,8 @@
     {
       "region": "core:region/safigan"
     }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
   ]
 }

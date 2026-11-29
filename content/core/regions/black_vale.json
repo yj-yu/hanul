@@ -43,5 +43,8 @@
       "region": "core:region/nurdos",
       "road": true
     }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
   ]
 }

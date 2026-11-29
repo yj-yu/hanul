@@ -19,12 +19,18 @@ public enum ArmyState
 }
 
 /// <summary>A block of one unit type in an army: how many men stand in it now and how many it is meant to have.</summary>
-public readonly record struct ArmySquad(ContentId Unit, int Count, int Full)
+/// <summary>
+/// A block of one unit type in an army. <see cref="People"/> is the index of the people whose mercenary band
+/// the block is (-1 for the faction's own soldiers); mercenaries are never refilled from a region's recruits.
+/// </summary>
+public readonly record struct ArmySquad(ContentId Unit, int Count, int Full, int People = -1)
 {
     public ArmySquad(ContentId unit, int count)
         : this(unit, count, count)
     {
     }
+
+    public bool Mercenary => People >= 0;
 }
 
 /// <summary>A faction on the campaign map: a culture's realm in the slice, a house or a court later.</summary>
@@ -247,10 +253,19 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA took the faction's seat after CharacterB.</summary>
     RulerSucceeded,
+
+    /// <summary>A faction hired a people's mercenary band into an army (People names the people).</summary>
+    BandHired,
+
+    /// <summary>A faction sent a mercenary band away.</summary>
+    BandDismissed,
+
+    /// <summary>A mercenary band died to the last; its people remember the faction it fell for.</summary>
+    BandFell,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

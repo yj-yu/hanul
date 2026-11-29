@@ -18,6 +18,7 @@ const schemas = {
   region: readJson(path.join(schemaDir, "region.schema.json")),
   scenario: readJson(path.join(schemaDir, "scenario.schema.json")),
   calendar: readJson(path.join(schemaDir, "calendar.schema.json")),
+  people: readJson(path.join(schemaDir, "people.schema.json")),
 };
 
 const errors = [];
@@ -26,6 +27,7 @@ const units = new Map();
 const regions = new Map();
 const scenarios = new Map();
 const calendars = new Map();
+const peoples = new Map();
 let fileCount = 0;
 
 for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
@@ -78,6 +80,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (calendars.has(calendar.id)) errors.push(`${file}: duplicate calendar id ${calendar.id}`);
     calendars.set(calendar.id, { file, calendar });
   }
+  for (const file of listJson(path.join(dir, "peoples"))) {
+    const people = validateFile(file, schemas.people);
+    if (!people) continue;
+    checkId(file, people.id, ns, "people");
+    if (peoples.has(people.id)) errors.push(`${file}: duplicate people id ${people.id}`);
+    peoples.set(people.id, { file, people });
+  }
 }
 
 // Calendars: every season has an id of its own.
@@ -86,9 +95,22 @@ for (const [id, { file, calendar }] of calendars) {
   if (new Set(ids).size !== ids.length) errors.push(`${file}: calendar ${id} names a season twice`);
 }
 
-// Cross-references: units point at existing cultures and cultures list existing units.
+// Cross-references: units point at existing cultures or peoples and cultures list existing units.
 for (const [id, { file, unit }] of units) {
-  if (!cultures.has(unit.culture)) errors.push(`${file}: unit ${id} references unknown culture ${unit.culture}`);
+  if (!cultures.has(unit.culture) && !peoples.has(unit.culture)) errors.push(`${file}: unit ${id} references unknown culture or people ${unit.culture}`);
+}
+
+// Peoples: bands are units of that people carrying its trait, standing names real cultures.
+for (const [id, { file, people }] of peoples) {
+  for (const band of people.bands) {
+    const entry = units.get(band.unit);
+    if (!entry) errors.push(`${file}: people ${id} lists unknown unit ${band.unit}`);
+    else if (entry.unit.culture !== id) errors.push(`${file}: unit ${band.unit} belongs to another culture or people`);
+    else if (!(entry.unit.tags ?? []).includes(people.trait)) errors.push(`${file}: unit ${band.unit} lacks the people's trait ${people.trait}`);
+  }
+  for (const cultureId of Object.keys(people.standing ?? {})) {
+    if (!cultures.has(cultureId)) errors.push(`${file}: people ${id} names unknown culture ${cultureId} in standing`);
+  }
 }
 for (const [id, { file, culture }] of cultures) {
   for (const unitId of culture.units) {
@@ -100,6 +122,9 @@ for (const [id, { file, culture }] of cultures) {
 // Regions: the culture exists, every link points at a region that links back the same way, and nothing links to itself.
 for (const [id, { file, region }] of regions) {
   if (!cultures.has(region.culture)) errors.push(`${file}: region ${id} references unknown culture ${region.culture}`);
+  for (const peopleId of region.peoples ?? []) {
+    if (!peoples.has(peopleId)) errors.push(`${file}: region ${id} names unknown people ${peopleId}`);
+  }
   const seen = new Set();
   for (const link of region.neighbours) {
     if (link.region === id) errors.push(`${file}: region ${id} links to itself`);
@@ -148,7 +173,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

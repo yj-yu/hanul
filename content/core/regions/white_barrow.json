@@ -34,5 +34,8 @@
     {
       "region": "core:region/sky_lake"
     }
+  ],
+  "peoples": [
+    "core:people/dolme"
   ]
 }

@@ -67,6 +67,9 @@ public sealed record SpriteKit
 
     public required string Weapon { get; init; }
 
+    /// <summary>Replaces the human head part for jackal, scaled or horned heads.</summary>
+    public string? Head { get; init; }
+
     public string? Shield { get; init; }
 
     public string? Mount { get; init; }
@@ -113,6 +116,30 @@ public enum UnitTraits
     Elite = 32,
     Levy = 64,
     Elephant = 128,
+
+    /// <summary>돌메: takes no charge shock, +1 melee on hills.</summary>
+    StoneFooted = 256,
+
+    /// <summary>솔바람: full speed and double cover in woods.</summary>
+    ForestBorn = 512,
+
+    /// <summary>두억: its kills shake the enemy squad twice as hard.</summary>
+    Terrifying = 1024,
+
+    /// <summary>해인: full speed in water, ford and marsh, +2 melee in water.</summary>
+    Amphibious = 2048,
+
+    /// <summary>모래이리: a fifth faster on open ground and roads.</summary>
+    Swift = 4096,
+
+    /// <summary>여우비: shots hit it two thirds as often.</summary>
+    Elusive = 8192,
+
+    /// <summary>바르가: takes no charge shock and gets no cover.</summary>
+    Giant = 16384,
+
+    /// <summary>가람: full speed in marsh and ford, +2 melee in marsh, poisoned shots sap morale.</summary>
+    MarshBorn = 32768,
 }
 
 /// <summary>The content spelling of each <see cref="UnitTraits"/> flag.</summary>
@@ -135,6 +162,14 @@ public static class UnitTraitNames
                 "elite" => UnitTraits.Elite,
                 "levy" => UnitTraits.Levy,
                 "elephant" => UnitTraits.Elephant,
+                "stone_footed" => UnitTraits.StoneFooted,
+                "forest_born" => UnitTraits.ForestBorn,
+                "terrifying" => UnitTraits.Terrifying,
+                "amphibious" => UnitTraits.Amphibious,
+                "swift" => UnitTraits.Swift,
+                "elusive" => UnitTraits.Elusive,
+                "giant" => UnitTraits.Giant,
+                "marsh_born" => UnitTraits.MarshBorn,
                 _ => UnitTraits.None,
             };
         }

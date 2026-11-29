@@ -137,6 +137,7 @@ public sealed class CampaignAi
             return;
         }
 
+        HireBands(world, commands);
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);
@@ -291,6 +292,61 @@ public sealed class CampaignAi
     }
 
     /// <summary>A grown, unmarried person of the other sex for <paramref name="single"/>: one of the court first, else a drifter in a held region.</summary>
+    /// <summary>
+    /// Hires one mercenary band a day when an army rests where a people lives, the people are at least neutral and
+    /// the treasury keeps a reserve after the price; an army carries at most <see cref="CampaignWorld.MaxBandsPerArmy"/> bands.
+    /// </summary>
+    private void HireBands(CampaignWorld world, List<SimCommand> commands)
+    {
+        Faction faction = world.Factions[Faction];
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army army = armies[i];
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.Node < 0 || army.Raiding)
+            {
+                continue;
+            }
+
+            int bands = 0;
+            for (int s = 0; s < army.Squads.Count; s++)
+            {
+                if (army.Squads[s].Mercenary)
+                {
+                    bands++;
+                }
+            }
+
+            if (bands >= CampaignWorld.MaxBandsPerArmy)
+            {
+                continue;
+            }
+
+            IReadOnlyList<int> peoples = world.RegionPeoples(army.Node);
+            for (int p = 0; p < peoples.Count; p++)
+            {
+                int people = peoples[p];
+                if (world.Standing(Faction, people) < 0)
+                {
+                    continue;
+                }
+
+                int bandCount = world.FolkOf(people).Bands.Count;
+                for (int band = 0; band < bandCount; band++)
+                {
+                    int price = world.BandPrice(Faction, people, band);
+                    if (price < 0 || faction.Silver < price * 2 + CampaignWorld.StartingSilver / 2)
+                    {
+                        continue;
+                    }
+
+                    commands.Add(new HireBandCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = army.Id, People = world.PeopleIds[people], Band = band });
+                    return;
+                }
+            }
+        }
+    }
+
     private Character? Match(CampaignWorld world, Character single)
     {
         IReadOnlyList<Character> people = world.People;

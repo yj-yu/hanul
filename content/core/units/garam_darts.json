@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/garam_darts",
+  "culture": "core:people/garam",
+  "role": "archer",
+  "names": {
+    "ko": "가람 독침수",
+    "en": "Garam Dart-Blowers"
+  },
+  "description": {
+    "ko": "긴 대로 독침을 분다. 갑옷 틈을 찌르고 맞은 부대의 기를 꺾는다.",
+    "en": "Poisoned darts from long reed pipes slip through armour and sap the heart of the squad they hit."
+  },
+  "stats": {
+    "hp": 120,
+    "attack": 11,
+    "defense": 2,
+    "speed": "1.6",
+    "range": "4",
+    "morale": 55,
+    "cost": 55,
+    "upkeep": 2,
+    "ammo": 24
+  },
+  "sprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "blowgun"
+  },
+  "tags": [
+    "ranged",
+    "armor_piercing",
+    "marsh_born"
+  ]
+}

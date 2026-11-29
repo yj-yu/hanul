@@ -44,5 +44,8 @@
       "region": "core:region/pyeongyangjin",
       "road": true
     }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
   ]
 }

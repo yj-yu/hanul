@@ -1,0 +1,43 @@
+{
+  "id": "core:people/dueok",
+  "names": {
+    "ko": "두억",
+    "en": "Dueok"
+  },
+  "description": {
+    "ko": "골짜기의 거친 겨레. 붉은 살가죽과 뿔난 이마, 뼈를 두른 목으로 나타나면 사람 병사는 창을 쥔 손부터 떨린다. 한뫼는 그들을 산신의 종으로 받아들였고, 천원은 요괴라 부른다.",
+    "en": "The rough folk of the ravines: red hide, horned brows, bone at the throat. Men's hands shake on their spears when the Dueok come down. Hanmoe took them in as servants of the mountain gods; Cheonwon calls them monsters."
+  },
+  "trait": "terrifying",
+  "homeTerrains": [
+    "hills",
+    "mountain"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/dueok_clubs",
+      "size": 30
+    },
+    {
+      "unit": "core:unit/dueok_slingers",
+      "size": 30
+    }
+  ],
+  "standing": {
+    "core:culture/hanmoe": 30,
+    "core:culture/cheonwon": -30
+  },
+  "marriage": "rare",
+  "talents": {
+    "valour": 2,
+    "governance": -2
+  },
+  "palette": {
+    "base": "#8A5A3C",
+    "accent1": "#C2432E",
+    "accent2": "#D9CBB0",
+    "dark": "#3A2419",
+    "light": "#E8DCC8"
+  },
+  "skin": "#B86C4B"
+}

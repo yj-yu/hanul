@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/yeoubi_illusionists",
+  "culture": "core:people/yeoubi",
+  "role": "archer",
+  "names": {
+    "ko": "여우비 환술사",
+    "en": "Yeoubi Illusionists"
+  },
+  "description": {
+    "ko": "부채 끝에서 여우불이 날아간다. 적의 화살은 그들이 있던 자리를 맞힌다.",
+    "en": "Foxfire flies from the tips of their fans; the enemy's arrows strike where they were."
+  },
+  "stats": {
+    "hp": 110,
+    "attack": 13,
+    "defense": 2,
+    "speed": "1.8",
+    "range": "5",
+    "morale": 60,
+    "cost": 80,
+    "upkeep": 4,
+    "ammo": 20
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "fox_fan"
+  },
+  "tags": [
+    "ranged",
+    "elusive"
+  ]
+}

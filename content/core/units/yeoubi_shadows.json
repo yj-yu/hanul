@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/yeoubi_shadows",
+  "culture": "core:people/yeoubi",
+  "role": "infantry",
+  "names": {
+    "ko": "여우비 그림자",
+    "en": "Yeoubi Shadows"
+  },
+  "description": {
+    "ko": "그림자 속에서 짧은 칼이 번쩍인다. 맞히기 어렵고 빨리 사라진다.",
+    "en": "Short blades flash out of shadow; hard to hit, quick to vanish."
+  },
+  "stats": {
+    "hp": 140,
+    "attack": 15,
+    "defense": 3,
+    "speed": "2.0",
+    "range": "1.2",
+    "morale": 60,
+    "cost": 70,
+    "upkeep": 3
+  },
+  "sprite": {
+    "head": "fox_head",
+    "body": "fox_robe",
+    "helmet": "fox_ears",
+    "weapon": "dao"
+  },
+  "tags": [
+    "melee",
+    "elusive"
+  ]
+}

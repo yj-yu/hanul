@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/haein_harpoon",
+  "culture": "core:people/haein",
+  "role": "spear",
+  "names": {
+    "ko": "해인 작살병",
+    "en": "Haein Harpooners"
+  },
+  "description": {
+    "ko": "미늘 달린 작살로 말과 사람을 꿴다. 여울과 물속에서 뭍처럼 싸운다.",
+    "en": "Barbed harpoons that pin horse and rider alike; they fight in ford and water as on dry land."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 11,
+    "defense": 5,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 65,
+    "cost": 50,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "scale_skin",
+    "helmet": "fin_crest",
+    "weapon": "harpoon"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "amphibious"
+  ]
+}

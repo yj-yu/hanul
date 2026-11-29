@@ -1,0 +1,43 @@
+{
+  "id": "core:people/solbaram",
+  "names": {
+    "ko": "솔바람",
+    "en": "Solbaram"
+  },
+  "description": {
+    "ko": "소나무 사이 바람처럼 오가는 숲의 겨레. 숲 속에서는 그들보다 빠른 발도, 그들을 맞히는 화살도 없다. 한뫼 사람과는 오래 혼인을 맺어 왔다.",
+    "en": "A forest folk who pass like wind between the pines. In the woods nothing outruns them and no arrow finds them; they have long married among the Hanmoe."
+  },
+  "trait": "forest_born",
+  "homeTerrains": [
+    "forest"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/solbaram_longbow",
+      "size": 40
+    },
+    {
+      "unit": "core:unit/solbaram_shadeblade",
+      "size": 50
+    }
+  ],
+  "standing": {
+    "core:culture/hanmoe": 40,
+    "core:culture/eldmark": -10,
+    "core:culture/mahadipa": 10
+  },
+  "marriage": "open",
+  "talents": {
+    "wisdom": 2,
+    "valour": -1
+  },
+  "palette": {
+    "base": "#3E6B45",
+    "accent1": "#C9A24A",
+    "accent2": "#7FB069",
+    "dark": "#1F3524",
+    "light": "#EDE6D2"
+  },
+  "skin": "#E9D9C3"
+}

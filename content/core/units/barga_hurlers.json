@@ -1,0 +1,35 @@
+{
+  "id": "core:unit/barga_hurlers",
+  "culture": "core:people/barga",
+  "role": "archer",
+  "names": {
+    "ko": "바르가 바위던지기",
+    "en": "Barga Rock-Hurlers"
+  },
+  "description": {
+    "ko": "어깨 위에서 바위가 날아간다. 적지만 한 번 떨어지면 줄이 끊긴다.",
+    "en": "Boulders fly from their shoulders: few, but where one lands the line breaks."
+  },
+  "stats": {
+    "hp": 800,
+    "attack": 28,
+    "defense": 6,
+    "speed": "1.4",
+    "range": "6",
+    "morale": 65,
+    "cost": 320,
+    "upkeep": 12,
+    "ammo": 10
+  },
+  "sprite": {
+    "head": "giant_head",
+    "body": "giant_hide",
+    "helmet": "giant_mane",
+    "weapon": "boulder"
+  },
+  "tags": [
+    "ranged",
+    "giant",
+    "elite"
+  ]
+}

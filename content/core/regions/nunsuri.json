@@ -35,5 +35,8 @@
     {
       "region": "core:region/ice_river"
     }
+  ],
+  "peoples": [
+    "core:people/dolme"
   ]
 }

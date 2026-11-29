@@ -1,3 +1,4 @@
+using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
 namespace Hanul.Sim.Campaign.People;
@@ -62,4 +63,25 @@ public sealed record PrisonerCommand : SimCommand
     public required int CharacterId { get; init; }
 
     public required PrisonerFate Fate { get; init; }
+}
+
+/// <summary>Hires a people's mercenary band into an army resting where that people lives; silver and standing decide the price.</summary>
+public sealed record HireBandCommand : SimCommand
+{
+    public int ArmyId { get; init; }
+
+    /// <summary>The people whose band is hired.</summary>
+    public ContentId People { get; init; }
+
+    /// <summary>Index into the people's band list.</summary>
+    public int Band { get; init; }
+}
+
+/// <summary>Sends a mercenary block away from an army; the people take it as a slight.</summary>
+public sealed record DismissBandCommand : SimCommand
+{
+    public int ArmyId { get; init; }
+
+    /// <summary>Index of the block in the army's squads.</summary>
+    public int Squad { get; init; }
 }

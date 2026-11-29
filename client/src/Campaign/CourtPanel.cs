@@ -4,12 +4,14 @@ using System.Text;
 using Godot;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The court screen of the campaign map: the player's people on one page, drifters within reach on another and
-/// the prisoners they hold on a third, with the keys that hire, appoint, wed, tutor, free or execute them.
+/// The court screen of the campaign map: the player's people on one page, drifters within reach on another, the
+/// prisoners they hold on a third and the mercenary bands the selected army can hire on a fourth, with the keys that
+/// hire, appoint, wed, tutor, free, execute, engage or dismiss them.
 /// Pure presentation: every action becomes a command through <see cref="CampaignRun"/>.
 /// </summary>
 public partial class CourtPanel : Panel
@@ -36,7 +38,15 @@ public partial class CourtPanel : Panel
         ("이름", 10), ("나이", 104), ("세력", 128), ("능력", 190), ("충성", 330), ("성격", 360), ("잡힌 지", 420), ("가망", 510),
     };
 
+    private static readonly (string Title, int X)[] BandColumns =
+    {
+        ("겨레", 10), ("용병단", 70), ("규모", 200), ("특성", 240), ("평판", 300), ("값", 370), ("상태", 420),
+    };
+
     private readonly List<Character> _rows = new();
+    private readonly List<BandRow> _bands = new();
+    private UnitSprites? _sprites;
+    private int _spriteOf = -1;
     private readonly List<Label> _columns = new();
     private CampaignRun? _run;
     private Page _page;
@@ -58,7 +68,11 @@ public partial class CourtPanel : Panel
         Court,
         Drifters,
         Prisoners,
+        Mercenaries,
     }
+
+    /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
+    public int ArmyId { get; set; } = -1;
 
     /// <summary>The person under the cursor, if any.</summary>
     public Character? Selected => _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : null;
@@ -106,7 +120,7 @@ public partial class CourtPanel : Panel
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
     public void Show(string page)
     {
-        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, _ => Page.Court };
+        _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
         Refresh();
@@ -149,6 +163,9 @@ public partial class CourtPanel : Panel
 
                 _rows.Sort((a, b) => b.AbilitySum != a.AbilitySum ? b.AbilitySum.CompareTo(a.AbilitySum) : a.Id.CompareTo(b.Id));
                 break;
+            case Page.Mercenaries:
+                CollectBands(world, f);
+                break;
             default:
                 foreach (Character person in world.People)
                 {
@@ -161,7 +178,12 @@ public partial class CourtPanel : Panel
                 break;
         }
 
-        if (keep is not null)
+        int count = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
+        if (_page == Page.Mercenaries)
+        {
+            _selected = Math.Min(_selected, Math.Max(0, count - 1));
+        }
+        else if (keep is not null)
         {
             int index = _rows.IndexOf(keep);
             _selected = index >= 0 ? index : Math.Min(_selected, Math.Max(0, _rows.Count - 1));
@@ -180,21 +202,24 @@ public partial class CourtPanel : Panel
             _scroll = _selected - VisibleRows + 1;
         }
 
-        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, count - VisibleRows));
 
         Faction faction = world.Factions[f];
         Character? ruler = world.RulerOf(f);
-        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", _ => "포로" };
-        _title!.Text = $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명";
+        string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", _ => "용병" };
+        _title!.Text = _page == Page.Mercenaries
+            ? $"{_run.FactionName(f)} 용병 · {(ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + " · " + _run.RegionName(shown.Node) : "부대를 고르지 않음")} · 은 {faction.Silver}"
+            : $"{_run.FactionName(f)} {page} · 군주 {(ruler is null ? "공석" : ruler.Name)} · 은 {faction.Silver} · {_rows.Count}명";
         LayColumns(world, f);
-        _highlight!.Visible = _rows.Count > 0;
+        _highlight!.Visible = count > 0;
         _highlight.Position = new Vector2(8, HeaderHeight + (_selected - _scroll) * RowHeight - 1);
         Describe(world, f);
         _footer!.Text = _page switch
         {
             Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · V 신하로 물리기 · W 군주와 혼인 · 1~5 아이 교육(무·지·통·정·매) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
-            _ => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
+            _ => "지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기",
         };
 
         if (_noticeFrames > 0 && --_noticeFrames == 0)
@@ -223,7 +248,7 @@ public partial class CourtPanel : Panel
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
-                _page = (Page)(((int)_page + 1) % 3);
+                _page = (Page)(((int)_page + 1) % 4);
                 _selected = 0;
                 _scroll = 0;
                 GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
@@ -243,6 +268,11 @@ public partial class CourtPanel : Panel
                 return true;
             default:
                 break;
+        }
+
+        if (_page == Page.Mercenaries)
+        {
+            return HandleBandKey(key, world, f);
         }
 
         if (person is null)
@@ -381,7 +411,8 @@ public partial class CourtPanel : Panel
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
-            if (click.Position.Y >= HeaderHeight && row >= 0 && row < _rows.Count)
+            int rows = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
+            if (click.Position.Y >= HeaderHeight && row >= 0 && row < rows)
             {
                 _selected = row;
                 GameAudio.Play("tick_001", -12f, 60);
@@ -404,12 +435,13 @@ public partial class CourtPanel : Panel
 
     private void Move(int delta)
     {
-        if (_rows.Count == 0)
+        int rows = _page == Page.Mercenaries ? _bands.Count : _rows.Count;
+        if (rows == 0)
         {
             return;
         }
 
-        _selected = Math.Clamp(_selected + delta, 0, _rows.Count - 1);
+        _selected = Math.Clamp(_selected + delta, 0, rows - 1);
         GameAudio.Play("tick_001", -12f, 60);
         Refresh();
     }
@@ -418,6 +450,200 @@ public partial class CourtPanel : Panel
     {
         _notice!.Text = text;
         _noticeFrames = 240;
+    }
+
+    /// <summary>One line of the mercenary page: an offer (Band >= 0) at the army's region or a band already serving (Squad >= 0).</summary>
+    private readonly record struct BandRow(int People, int Band, int Squad);
+
+    private Army? ArmyOf(CampaignWorld world, int f) =>
+        ArmyId >= 0 && world.ArmyById(ArmyId) is { IsAlive: true } army && army.Faction == f ? army : null;
+
+    private void CollectBands(CampaignWorld world, int f)
+    {
+        _bands.Clear();
+        Army? army = ArmyOf(world, f);
+        if (army is null)
+        {
+            return;
+        }
+
+        for (int s = 0; s < army.Squads.Count; s++)
+        {
+            if (army.Squads[s].Mercenary)
+            {
+                _bands.Add(new BandRow(army.Squads[s].People, -1, s));
+            }
+        }
+
+        if (army.Node < 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> peoples = world.RegionPeoples(army.Node);
+        for (int p = 0; p < peoples.Count; p++)
+        {
+            int bands = world.FolkOf(peoples[p]).Bands.Count;
+            for (int b = 0; b < bands; b++)
+            {
+                _bands.Add(new BandRow(peoples[p], b, -1));
+            }
+        }
+    }
+
+    private string[] BandCells(CampaignWorld world, int f, BandRow row)
+    {
+        Folk folk = world.FolkOf(row.People);
+        int standing = world.Standing(f, row.People);
+        string opinion = $"{PeopleText.Standing(CampaignWorld.BandOf(standing))} {standing:+0;-0;0}";
+        if (row.Squad >= 0)
+        {
+            Army army = ArmyOf(world, f)!;
+            ArmySquad squad = army.Squads[row.Squad];
+            UnitType serving = _run!.Content.GetUnit(squad.Unit);
+            return new[] { folk.Names.Ko, Trim(serving.Names.Ko, 12), $"{squad.Count}/{squad.Full}", PeopleText.UnitTrait(folk.Trait), opinion, "-", "복무 중" };
+        }
+
+        MercenaryBand offer = folk.Bands[row.Band];
+        UnitType unit = _run!.Content.GetUnit(offer.Unit);
+        int price = world.BandPrice(f, row.People, row.Band);
+        string? obstacle = world.HireObstacle(f, ArmyOf(world, f), row.People, row.Band);
+        string state = obstacle switch
+        {
+            null => "고용 가능",
+            "hostile" => "거절한다",
+            "silver" => "은 부족",
+            "full" => "자리 없음",
+            "army" => "부대가 쉬어야 한다",
+            _ => "여기 없음",
+        };
+        return new[] { folk.Names.Ko, Trim(unit.Names.Ko, 12), offer.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.UnitTrait(folk.Trait), opinion, price < 0 ? "-" : price.ToString(System.Globalization.CultureInfo.InvariantCulture), state };
+    }
+
+    private void DescribeBand(CampaignWorld world, int f)
+    {
+        if (_selected < 0 || _selected >= _bands.Count)
+        {
+            _detail!.Text = ArmyOf(world, f) switch
+            {
+                null => "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.",
+                { Node: < 0 } => "부대가 길 위에 있다. 땅에 멈춰 쉬면 그곳 겨레의 용병단이 보인다.",
+                _ => "이 땅에는 겨레의 마을이 없다. 산골, 숲, 바닷가, 사막, 늪지의 마을을 찾아가 보라.",
+            };
+            RemovePortrait();
+            return;
+        }
+
+        BandRow row = _bands[_selected];
+        Folk folk = world.FolkOf(row.People);
+        ContentId unitId = row.Squad >= 0 ? ArmyOf(world, f)!.Squads[row.Squad].Unit : folk.Bands[row.Band].Unit;
+        UnitType unit = _run!.Content.GetUnit(unitId);
+        ShowSprite(unitId);
+
+        var text = new StringBuilder();
+        text.Append(folk.Names.Ko).Append(' ').Append(unit.Names.Ko).Append(" · ").Append(PeopleText.UnitTrait(folk.Trait)).Append(": ").Append(PeopleText.UnitTraitRule(folk.Trait)).Append('\n');
+        text.Append("체력 ").Append(unit.Stats.Hp).Append(" 공격 ").Append(unit.Stats.Attack).Append(" 방어 ").Append(unit.Stats.Defense)
+            .Append(" 속도 ").Append(unit.Stats.Speed.ToDouble().ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))
+            .Append(" 사거리 ").Append(unit.Stats.Range.ToDouble().ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))
+            .Append(" 사기 ").Append(unit.Stats.Morale).Append(" · 유지비 ").Append(unit.Stats.Upkeep).Append('\n');
+        text.Append(PeopleText.Marriage(folk.Marriage)).Append(". ").Append(folk.Description?.Ko ?? string.Empty);
+        _detail!.Text = text.ToString();
+    }
+
+    private void ShowSprite(ContentId unit)
+    {
+        if (_portrait is not null && _spriteOf == unit.Value.GetHashCode(StringComparison.Ordinal) && _portraitOf == -2)
+        {
+            return;
+        }
+
+        RemovePortrait();
+        _sprites ??= UnitSprites.Load();
+        ImageTexture? sheet = _sprites.ForUnit(unit);
+        ImageTexture? frame = null;
+        if (sheet is not null)
+        {
+            Image image = sheet.GetImage().GetRegion(new Rect2I(0, 0, _sprites.FrameSize, _sprites.FrameSize));
+            image.Resize(PortraitSize, PortraitSize, Image.Interpolation.Nearest);
+            frame = ImageTexture.CreateFromImage(image);
+        }
+
+        _portrait = PortraitArt.Framed(frame, PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+        AddChild(_portrait);
+        _portraitOf = -2;
+        _spriteOf = unit.Value.GetHashCode(StringComparison.Ordinal);
+    }
+
+    private bool HandleBandKey(InputEventKey key, CampaignWorld world, int f)
+    {
+        if (key.Keycode is not (Key.E or Key.D))
+        {
+            return false;
+        }
+
+        Army? army = ArmyOf(world, f);
+        if (army is null)
+        {
+            Notice("먼저 지도에서 내 부대를 고른다");
+            return true;
+        }
+
+        if (_selected < 0 || _selected >= _bands.Count)
+        {
+            Notice("고를 용병단이 없다");
+            return true;
+        }
+
+        BandRow row = _bands[_selected];
+        Folk folk = world.FolkOf(row.People);
+        if (key.Keycode == Key.E)
+        {
+            if (row.Band < 0)
+            {
+                Notice("이미 복무 중인 용병단이다");
+                return true;
+            }
+
+            string? obstacle = world.HireObstacle(f, army, row.People, row.Band);
+            switch (obstacle)
+            {
+                case null:
+                    _run!.HireBand(army.Id, folk.Id, row.Band);
+                    Notice($"{folk.Names.Ko} {_run.Content.GetUnit(folk.Bands[row.Band].Unit).Names.Ko}을(를) 은 {world.BandPrice(f, row.People, row.Band)}에 들였다");
+                    GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
+                    break;
+                case "hostile":
+                    Notice($"{folk.Names.Ko}은(는) {_run!.FactionName(f)}에게 아무것도 팔지 않는다");
+                    break;
+                case "silver":
+                    Notice($"은이 모자란다 (필요 {world.BandPrice(f, row.People, row.Band)})");
+                    break;
+                case "full":
+                    Notice($"한 부대는 용병단을 {CampaignWorld.MaxBandsPerArmy}개까지만 거느린다");
+                    break;
+                case "army":
+                    Notice("부대가 땅에 멈춰 쉬고 있어야 한다");
+                    break;
+                default:
+                    Notice($"{folk.Names.Ko}은(는) 이 땅에 살지 않는다");
+                    break;
+            }
+
+            return true;
+        }
+
+        if (row.Squad < 0)
+        {
+            Notice("아직 들이지 않은 용병단이다");
+        }
+        else
+        {
+            _run!.DismissBand(army.Id, row.Squad);
+            Notice($"{folk.Names.Ko} 용병단을 내보냈다 (평판 -{CampaignWorld.DismissStandingLoss})");
+            GameAudio.Play("bookClose", -8f, 100);
+        }
+
+        return true;
     }
 
     private static int Rank(CharacterPost post) => post switch
@@ -433,7 +659,7 @@ public partial class CourtPanel : Panel
 
     private void LayColumns(CampaignWorld world, int f)
     {
-        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, _ => PrisonerColumns };
+        (string Title, int X)[] columns = _page switch { Page.Court => CourtColumns, Page.Drifters => DrifterColumns, Page.Prisoners => PrisonerColumns, _ => BandColumns };
         while (_columns.Count < columns.Length)
         {
             var label = new Label { Position = new Vector2(0, HeaderHeight - RowHeight - 3) };
@@ -448,16 +674,25 @@ public partial class CourtPanel : Panel
             texts[c] = new StringBuilder().Append(columns[c].Title).Append('\n').Append('\n');
         }
 
-        int last = Math.Min(_rows.Count, _scroll + VisibleRows);
+        int last = Math.Min(_page == Page.Mercenaries ? _bands.Count : _rows.Count, _scroll + VisibleRows);
         for (int i = _scroll; i < last; i++)
         {
-            Character person = _rows[i];
-            string[] cells = _page switch
+            string[] cells;
+            if (_page == Page.Mercenaries)
             {
-                Page.Court => CourtCells(world, f, person),
-                Page.Drifters => DrifterCells(world, f, person),
-                _ => PrisonerCells(world, f, person),
-            };
+                cells = BandCells(world, f, _bands[i]);
+            }
+            else
+            {
+                Character person = _rows[i];
+                cells = _page switch
+                {
+                    Page.Court => CourtCells(world, f, person),
+                    Page.Drifters => DrifterCells(world, f, person),
+                    _ => PrisonerCells(world, f, person),
+                };
+            }
+
             for (int c = 0; c < columns.Length; c++)
             {
                 texts[c].Append(c < cells.Length ? cells[c] : string.Empty).Append('\n');
@@ -536,6 +771,12 @@ public partial class CourtPanel : Panel
 
     private void Describe(CampaignWorld world, int f)
     {
+        if (_page == Page.Mercenaries)
+        {
+            DescribeBand(world, f);
+            return;
+        }
+
         Character? person = Selected;
         if (person is null)
         {

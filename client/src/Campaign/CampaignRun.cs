@@ -288,6 +288,17 @@ public sealed class CampaignRun
         _simulation.Submit(new PrisonerCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, CharacterId = characterId, Fate = fate });
     }
 
+    /// <summary>Korean name of a people by world index; a stranger's name for anything else.</summary>
+    public string PeopleName(int people) => people >= 0 && people < World.PeopleCount ? World.FolkOf(people).Names.Ko : "낯선 겨레";
+
+    /// <summary>Hires the people's band into the army; the sim checks village, standing, silver and room.</summary>
+    public void HireBand(int armyId, ContentId people, int band) =>
+        _simulation.Submit(new HireBandCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, People = people, Band = band });
+
+    /// <summary>Sends the army's mercenary block at that index home.</summary>
+    public void DismissBand(int armyId, int squad) =>
+        _simulation.Submit(new DismissBandCommand { Tick = World.Tick, PlayerId = PlayerFaction, Sequence = _sequence++, ArmyId = armyId, Squad = squad });
+
     public string RegionName(int region) => region >= 0 ? World.RegionData(region).Names.Ko : "들판";
 
     public string ArmyName(int armyId)
@@ -356,6 +367,9 @@ public sealed class CampaignRun
             CampaignEventKind.CharacterReleased => $"{when} {FactionName(e.Faction)}이(가) {PersonName(e.CharacterA)}을(를) 풀어주었다",
             CampaignEventKind.CharacterExecuted => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PersonName(e.CharacterA)}을(를) 처형했다",
             CampaignEventKind.RulerSucceeded => $"{when} {PersonName(e.CharacterA)}이(가) {FactionName(e.Faction)}의 새 군주가 되었다",
+            CampaignEventKind.BandHired => $"{when} {FactionName(e.Faction)}이(가) {where}에서 {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에 들였다",
+            CampaignEventKind.BandDismissed => $"{when} {FactionName(e.Faction)}이(가) {PeopleName(e.People)} 용병단을 {ArmyName(e.ArmyA)}에서 내보냈다",
+            CampaignEventKind.BandFell => $"{when} {ArmyName(e.ArmyA)}의 {PeopleName(e.People)} 용병단이 {where}에서 마지막 하나까지 쓰러졌다",
             _ => $"{when} {e.Kind}",
         };
     }

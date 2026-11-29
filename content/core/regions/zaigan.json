@@ -35,5 +35,8 @@
     {
       "region": "core:region/vajiragar"
     }
+  ],
+  "peoples": [
+    "core:people/moraeiri"
   ]
 }

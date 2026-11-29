@@ -32,5 +32,8 @@
     {
       "region": "core:region/hanahara"
     }
+  ],
+  "peoples": [
+    "core:people/haein"
   ]
 }

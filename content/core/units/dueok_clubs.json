@@ -1,0 +1,34 @@
+{
+  "id": "core:unit/dueok_clubs",
+  "culture": "core:people/dueok",
+  "role": "infantry",
+  "names": {
+    "ko": "두억 몽둥이패",
+    "en": "Dueok Club-Mob"
+  },
+  "description": {
+    "ko": "통나무 몽둥이를 휘두르는 거친 무리. 그들 손에 쓰러지는 병사는 둘레 아군의 사기를 두 배로 꺾는다.",
+    "en": "A rough mob swinging whole logs; every soldier they fell breaks the hearts of his fellows twice over."
+  },
+  "stats": {
+    "hp": 220,
+    "attack": 16,
+    "defense": 4,
+    "speed": "1.5",
+    "range": "1.3",
+    "morale": 50,
+    "cost": 60,
+    "upkeep": 3,
+    "charge": 4
+  },
+  "sprite": {
+    "head": "dueok_head",
+    "body": "hide_wrap",
+    "helmet": "bone_crown",
+    "weapon": "great_club"
+  },
+  "tags": [
+    "melee",
+    "terrifying"
+  ]
+}

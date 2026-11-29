@@ -67,6 +67,9 @@ public sealed record Region
 
     public required IReadOnlyList<RegionLink> Neighbours { get; init; }
 
+    /// <summary>Peoples with a village in the region; their mercenary bands can be hired here.</summary>
+    public IReadOnlyList<ContentId> Peoples { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>March speed factor of the terrain: plains are the reference, mountains halve the pace.</summary>
     public static Fix64 MarchFactor(Terrain terrain) => terrain switch
     {

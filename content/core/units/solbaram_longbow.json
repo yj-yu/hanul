@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/solbaram_longbow",
+  "culture": "core:people/solbaram",
+  "role": "archer",
+  "names": {
+    "ko": "솔바람 긴활수",
+    "en": "Solbaram Long-Bows"
+  },
+  "description": {
+    "ko": "숲 속에서는 쏘는 쪽이 늘 그들이다. 나무 사이로 빠르게 자리를 옮긴다.",
+    "en": "In the woods it is always they who shoot first, slipping between the trees to a new stand."
+  },
+  "stats": {
+    "hp": 120,
+    "attack": 15,
+    "defense": 3,
+    "speed": "1.7",
+    "range": "7",
+    "morale": 65,
+    "cost": 75,
+    "upkeep": 3,
+    "ammo": 28
+  },
+  "sprite": {
+    "body": "bark_cloak",
+    "helmet": "leaf_hood",
+    "weapon": "longbow"
+  },
+  "tags": [
+    "ranged",
+    "forest_born"
+  ]
+}

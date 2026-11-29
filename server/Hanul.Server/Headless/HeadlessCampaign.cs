@@ -171,6 +171,9 @@ public static class HeadlessCampaign
             CampaignEventKind.CharacterReleased => $"{FactionName(world, e.Faction)} frees {PersonName(world, e.CharacterA)}",
             CampaignEventKind.CharacterExecuted => $"{FactionName(world, e.Faction)} executes {PersonName(world, e.CharacterA)} at {where}",
             CampaignEventKind.RulerSucceeded => $"{PersonName(world, e.CharacterA)} takes the seat of {FactionName(world, e.Faction)}",
+            CampaignEventKind.BandHired => $"{FactionName(world, e.Faction)} hires a {PeopleName(world, e.People)} band into {ArmyName(world, e.ArmyA)} at {where}",
+            CampaignEventKind.BandDismissed => $"{FactionName(world, e.Faction)} sends a {PeopleName(world, e.People)} band away from {ArmyName(world, e.ArmyA)}",
+            CampaignEventKind.BandFell => $"the {PeopleName(world, e.People)} band of {ArmyName(world, e.ArmyA)} dies to the last at {where}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -180,6 +183,9 @@ public static class HeadlessCampaign
 
     private static string FactionName(CampaignWorld world, int faction) =>
         faction >= 0 && faction < world.Factions.Count ? world.Factions[faction].Names.En : "nobody";
+
+    private static string PeopleName(CampaignWorld world, int people) =>
+        people >= 0 && people < world.PeopleCount ? world.FolkOf(people).Names.En : "unknown";
 
     private static string Where(CampaignWorld world, int armyId)
     {

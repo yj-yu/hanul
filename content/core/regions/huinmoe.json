@@ -32,5 +32,8 @@
     {
       "region": "core:region/nunsuri"
     }
+  ],
+  "peoples": [
+    "core:people/dolme"
   ]
 }

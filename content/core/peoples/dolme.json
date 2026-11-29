@@ -1,0 +1,45 @@
+{
+  "id": "core:people/dolme",
+  "names": {
+    "ko": "돌메",
+    "en": "Dolme"
+  },
+  "description": {
+    "ko": "산속 돌을 깎아 살며 바위처럼 느리고 단단한 겨레. 한뫼와 엘드마르크의 산골 마을마다 그들의 대장간 연기가 오른다. 돌메 방패벽은 어떤 돌격에도 밀리지 않는다.",
+    "en": "A slow, hard folk who carve their homes out of the mountain. Their forge smoke rises over the hill villages of Hanmoe and Eldmark, and a Dolme shield wall gives to no charge."
+  },
+  "trait": "stone_footed",
+  "homeTerrains": [
+    "mountain",
+    "hills"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/dolme_shieldwall",
+      "size": 60
+    },
+    {
+      "unit": "core:unit/dolme_crossbow",
+      "size": 40
+    }
+  ],
+  "standing": {
+    "core:culture/hanmoe": 40,
+    "core:culture/eldmark": 40,
+    "core:culture/karamsar": 10,
+    "core:culture/jargai": -30
+  },
+  "marriage": "rare",
+  "talents": {
+    "command": 2,
+    "charm": -1
+  },
+  "palette": {
+    "base": "#6E7B86",
+    "accent1": "#B5652A",
+    "accent2": "#8C5A3C",
+    "dark": "#2A3038",
+    "light": "#D8DCE0"
+  },
+  "skin": "#B9AFA6"
+}

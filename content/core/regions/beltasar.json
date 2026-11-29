@@ -35,5 +35,8 @@
     {
       "region": "core:region/zaigan"
     }
+  ],
+  "peoples": [
+    "core:people/dolme"
   ]
 }

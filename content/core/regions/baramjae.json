@@ -41,5 +41,8 @@
       "region": "core:region/solbeol",
       "road": true
     }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
   ]
 }

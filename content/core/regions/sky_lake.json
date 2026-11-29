@@ -30,5 +30,8 @@
     {
       "region": "core:region/wolf_hill"
     }
+  ],
+  "peoples": [
+    "core:people/barga"
   ]
 }

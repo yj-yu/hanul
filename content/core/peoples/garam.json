@@ -1,0 +1,43 @@
+{
+  "id": "core:people/garam",
+  "names": {
+    "ko": "가람",
+    "en": "Garam"
+  },
+  "description": {
+    "ko": "큰 강의 늪에 사는 비늘 겨레. 독침을 불어 갑옷 틈을 뚫고, 늪 속에서는 아무도 그들을 당하지 못한다. 마하디파 강마을은 그들과 함께 벼를 심고, 천원은 둑을 쌓아 그들을 밀어냈다.",
+    "en": "The scaled folk of the great river's marshes. Their blown darts find the gaps in armour and in the swamp nothing bests them. Mahadipa's river villages plant rice beside them; Cheonwon built dykes to push them out."
+  },
+  "trait": "marsh_born",
+  "homeTerrains": [
+    "jungle",
+    "river"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/garam_darts",
+      "size": 40
+    },
+    {
+      "unit": "core:unit/garam_marshwardens",
+      "size": 50
+    }
+  ],
+  "standing": {
+    "core:culture/mahadipa": 40,
+    "core:culture/cheonwon": -30
+  },
+  "marriage": "rare",
+  "talents": {
+    "wisdom": 1,
+    "governance": 1
+  },
+  "palette": {
+    "base": "#4F6B3A",
+    "accent1": "#C9B23A",
+    "accent2": "#8CA64E",
+    "dark": "#22301A",
+    "light": "#DCE4C8"
+  },
+  "skin": "#9BA86A"
+}

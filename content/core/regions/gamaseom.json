@@ -35,5 +35,8 @@
     {
       "region": "core:region/maenaru"
     }
+  ],
+  "peoples": [
+    "core:people/haein"
   ]
 }

@@ -1,0 +1,43 @@
+{
+  "id": "core:people/moraeiri",
+  "names": {
+    "ko": "모래이리",
+    "en": "Moraeiri"
+  },
+  "description": {
+    "ko": "모래 위를 이리처럼 달리는 겨레. 긴 귀와 긴 주둥이, 그리고 아무도 따라잡지 못하는 다리. 카람사르 대상들은 그들을 길잡이로 사고, 자르가이 말은 그들의 냄새를 싫어한다.",
+    "en": "A folk who run the sands like wolves: long ears, long muzzles and legs nothing catches. Karamsar caravans buy them as guides; Jargai horses hate their scent."
+  },
+  "trait": "swift",
+  "homeTerrains": [
+    "desert",
+    "steppe"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/moraeiri_chasers",
+      "size": 40
+    },
+    {
+      "unit": "core:unit/moraeiri_guides",
+      "size": 40
+    }
+  ],
+  "standing": {
+    "core:culture/karamsar": 10,
+    "core:culture/jargai": -20
+  },
+  "marriage": "rare",
+  "talents": {
+    "valour": 1,
+    "governance": -1
+  },
+  "palette": {
+    "base": "#C9A563",
+    "accent1": "#A6442E",
+    "accent2": "#6B4A2C",
+    "dark": "#3C2A18",
+    "light": "#F2E8D0"
+  },
+  "skin": "#C79B64"
+}

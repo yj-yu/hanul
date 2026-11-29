@@ -1,0 +1,48 @@
+{
+  "id": "core:people/barga",
+  "names": {
+    "ko": "바르가",
+    "en": "Barga"
+  },
+  "description": {
+    "ko": "얼음강 너머의 거인 겨레. 사람 셋 키에 서리 같은 털, 들이받는 돌격도 그들을 밀지 못한다. 자르가이만이 그들과 말을 나누고, 다른 모든 세력은 그들을 피한다. 사람과는 혼인하지 않는다.",
+    "en": "The giant folk beyond the Ice River: three men tall, frost-maned, unmoved by any charge. Only the Jargai speak with them; every other power keeps away. They never marry among people."
+  },
+  "trait": "giant",
+  "homeTerrains": [
+    "steppe",
+    "mountain"
+  ],
+  "bands": [
+    {
+      "unit": "core:unit/barga_giants",
+      "size": 12
+    },
+    {
+      "unit": "core:unit/barga_hurlers",
+      "size": 8
+    }
+  ],
+  "standing": {
+    "core:culture/jargai": 50,
+    "core:culture/hanmoe": -20,
+    "core:culture/cheonwon": -20,
+    "core:culture/amanagi": -20,
+    "core:culture/karamsar": -20,
+    "core:culture/eldmark": -20,
+    "core:culture/mahadipa": -20
+  },
+  "marriage": "never",
+  "talents": {
+    "valour": 3,
+    "wisdom": -2
+  },
+  "palette": {
+    "base": "#6B4E3D",
+    "accent1": "#9FB7C9",
+    "accent2": "#DDE8F0",
+    "dark": "#22303A",
+    "light": "#E8F0F6"
+  },
+  "skin": "#BFD3E2"
+}

@@ -194,6 +194,78 @@ public sealed class Battlefield
     /// <summary>Charges need firm, open footing: no charge bonus out of woods, water or marsh.</summary>
     public static bool AllowsCharge(Ground ground) => ground is Ground.Open or Ground.Hill or Ground.Road;
 
+    /// <summary>
+    /// Speed multiplier for a soldier with these traits: forest-born keep full pace in woods, amphibious in water,
+    /// ford and marsh, marsh-born in marsh and ford, and the swift gain a fifth on open ground and roads.
+    /// </summary>
+    public static Fix64 SpeedFactor(Ground ground, UnitTraits traits, bool mounted)
+    {
+        if ((traits & UnitTraits.ForestBorn) != 0 && ground == Ground.Forest)
+        {
+            return Fix64.One;
+        }
+
+        if ((traits & UnitTraits.Amphibious) != 0 && ground is Ground.Ford or Ground.Water or Ground.Marsh)
+        {
+            return Fix64.One;
+        }
+
+        if ((traits & UnitTraits.MarshBorn) != 0 && ground is Ground.Marsh or Ground.Ford)
+        {
+            return Fix64.One;
+        }
+
+        Fix64 factor = SpeedFactor(ground, mounted);
+        if ((traits & UnitTraits.Swift) != 0 && ground is Ground.Open or Ground.Road)
+        {
+            factor *= SixFifths;
+        }
+
+        return factor;
+    }
+
+    /// <summary>
+    /// Hit-chance multiplier against a target with these traits: giants get no cover at all, the forest-born hide
+    /// twice as well in woods, and the elusive are hit two thirds as often anywhere.
+    /// </summary>
+    public static Fix64 CoverFactor(Ground shooter, Ground target, UnitTraits targetTraits)
+    {
+        Fix64 factor = (targetTraits & UnitTraits.Giant) != 0 ? Fix64.One : CoverFactor(shooter, target);
+        if ((targetTraits & UnitTraits.ForestBorn) != 0 && target == Ground.Forest)
+        {
+            factor *= Fix64.Half;
+        }
+
+        if ((targetTraits & UnitTraits.Elusive) != 0)
+        {
+            factor *= TwoThirds;
+        }
+
+        return factor;
+    }
+
+    /// <summary>Melee bonus a soldier's own traits give on the ground it stands on: stone-footed +1 on hills, amphibious +2 in water and fords, marsh-born +2 in marsh.</summary>
+    public static int TraitFooting(UnitTraits traits, Ground footing)
+    {
+        int bonus = 0;
+        if ((traits & UnitTraits.StoneFooted) != 0 && footing == Ground.Hill)
+        {
+            bonus += 1;
+        }
+
+        if ((traits & UnitTraits.Amphibious) != 0 && footing is Ground.Water or Ground.Ford)
+        {
+            bonus += 2;
+        }
+
+        if ((traits & UnitTraits.MarshBorn) != 0 && footing == Ground.Marsh)
+        {
+            bonus += 2;
+        }
+
+        return bonus;
+    }
+
     /// <summary>Range multiplier for a shooter standing on this ground: a hill adds a fifth.</summary>
     public static Fix64 RangeFactor(Ground shooter) => shooter == Ground.Hill ? SixFifths : Fix64.One;
 

@@ -1,0 +1,33 @@
+{
+  "id": "core:unit/garam_marshwardens",
+  "culture": "core:people/garam",
+  "role": "spear",
+  "names": {
+    "ko": "가람 늪지기",
+    "en": "Garam Marsh-Wardens"
+  },
+  "description": {
+    "ko": "늪을 지키는 창. 늪과 여울에서는 발이 빠지지 않고 창끝이 더 깊이 든다.",
+    "en": "The spears of the marsh: in swamp and ford their feet never sink and their points bite deeper."
+  },
+  "stats": {
+    "hp": 160,
+    "attack": 10,
+    "defense": 5,
+    "speed": "1.5",
+    "range": "1.6",
+    "morale": 65,
+    "cost": 45,
+    "upkeep": 2
+  },
+  "sprite": {
+    "body": "reed_wrap",
+    "helmet": "scale_crest",
+    "weapon": "spear"
+  },
+  "tags": [
+    "melee",
+    "anti_cavalry",
+    "marsh_born"
+  ]
+}
