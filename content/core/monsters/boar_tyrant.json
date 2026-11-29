@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/boar_tyrant",
+  "names": {
+    "ko": "멧돼지 폭군",
+    "en": "Boar Tyrant"
+  },
+  "description": {
+    "ko": "밭을 갈아엎는 산만 한 멧돼지. 가을걷이를 앞두고 농부들이 운다.",
+    "en": "A boar the size of a hill that ploughs up the fields; farmers weep before the harvest."
+  },
+  "terrains": [
+    "plain",
+    "forest",
+    "hills"
+  ],
+  "might": 50,
+  "ravage": 4,
+  "bounty": 50,
+  "fame": 6,
+  "days": 70
+}

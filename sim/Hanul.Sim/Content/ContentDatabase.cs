@@ -38,6 +38,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
+    private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -159,6 +160,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Festivals courts keep through the year, in id order.</summary>
     public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Beasts that may settle in the wild lands, in id order.</summary>
+    public IEnumerable<MonsterDef> Monsters => _monsters.Values;
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -405,6 +409,31 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "monsters":
+                {
+                    MonsterDef monster = Parse<MonsterDef>(file);
+                    CheckId(file, monster.Id, pack.Namespace, "monster", fileName);
+                    foreach (string terrain in monster.Terrains)
+                    {
+                        if (!Enum.TryParse(terrain, ignoreCase: true, out Terrain _) || int.TryParse(terrain, out _))
+                        {
+                            throw new ContentException(file.RelativePath, $"monster settles on unknown terrain {terrain}.");
+                        }
+                    }
+
+                    if (monster.Might < 1 || monster.Ravage < 0 || monster.Bounty < 0 || monster.Days < 1)
+                    {
+                        throw new ContentException(file.RelativePath, "a monster needs might and days from 1 and no negative ravage or bounty.");
+                    }
+
+                    if (!db._monsters.TryAdd(monster.Id, monster))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate monster id {monster.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "festivals":
                 {
                     FestivalDef festival = Parse<FestivalDef>(file);
@@ -591,6 +620,14 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
+            }
+        }
+
+        foreach (MonsterDef monster in _monsters.Values)
+        {
+            if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
+            {
+                throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
             }
         }
 

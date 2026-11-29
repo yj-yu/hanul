@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/mountain_lord",
+  "names": {
+    "ko": "산군",
+    "en": "Mountain Lord"
+  },
+  "description": {
+    "ko": "산마루를 다스린다는 늙은 범. 밤마다 마을의 소를 물어 간다.",
+    "en": "An old tiger said to rule the ridges; each night it carries off a village ox."
+  },
+  "terrains": [
+    "mountain",
+    "hills"
+  ],
+  "might": 70,
+  "ravage": 3,
+  "bounty": 80,
+  "fame": 10,
+  "trophy": "core:item/mountain_lord_pelt",
+  "days": 90
+}

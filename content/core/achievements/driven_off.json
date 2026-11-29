@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/driven_off",
+  "names": {
+    "ko": "쫓겨난 사냥꾼",
+    "en": "Driven Off"
+  },
+  "description": {
+    "ko": "괴수 사냥에서 쫓겨났다. 다음에는 동료를 데려가자.",
+    "en": "Get driven off by a monster. Bring companions next time."
+  },
+  "event": "MonsterHuntFailed",
+  "subject": "hero",
+  "count": 1,
+  "hidden": true
+}

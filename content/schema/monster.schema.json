@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/monster.schema.json",
+  "title": "Monster",
+  "description": "A beast that settles in a wild region of its ground, eats the granary each day and is killed by an army of enough men or hunted by a hero for the bounty, renown and a trophy.",
+  "type": "object",
+  "required": ["id", "names"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:monster/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "terrains": { "type": "array", "uniqueItems": true, "items": { "type": "string", "enum": ["plain", "river", "coast", "forest", "hills", "mountain", "steppe", "desert", "jungle"] } },
+    "might": { "type": "integer", "minimum": 1, "maximum": 300 },
+    "ravage": { "type": "integer", "minimum": 0, "maximum": 50 },
+    "bounty": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "fame": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "trophy": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$" },
+    "days": { "type": "integer", "minimum": 1, "maximum": 1000 }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

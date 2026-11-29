@@ -284,3 +284,6 @@ public sealed record SwearOathCommand : SimCommand
 {
     public required ContentId Oath { get; init; }
 }
+
+/// <summary>The played hero hunts the monster in the region where they stand, with their companions.</summary>
+public sealed record HuntMonsterCommand : SimCommand;

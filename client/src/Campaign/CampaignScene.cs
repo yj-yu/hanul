@@ -995,6 +995,9 @@ public partial class CampaignScene : Node2D
             case "hero.oath_swear":
                 SwearPickedOath();
                 break;
+            case "hero.hunt":
+                HuntOrShowMonsters();
+                break;
             case "map.court":
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
                 {
@@ -2897,6 +2900,39 @@ public partial class CampaignScene : Node2D
             _menu?.Toast(Loc.F("★ 업적 달성: {0}", def.Names.Local()));
             GameAudio.Play("bookOpen", -4f, 100);
         }
+    }
+
+    /// <summary>X: the hero hunts the beast where they stand, or hears where beasts are at large.</summary>
+    private void HuntOrShowMonsters()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        if (World.HuntObstacle(hero) is null && World.MonsterIn(World.LocationOf(hero)) is { } beast)
+        {
+            run.Note(Loc.F("{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)", World.DefOf(beast).Names.Local(), World.MightOf(beast), World.HuntMightOf(hero)));
+            run.HuntMonster();
+            GameAudio.Play("metalClick", -6f, 120);
+            return;
+        }
+
+        if (World.Monsters.Count == 0)
+        {
+            run.Note(Loc.T("지금은 날뛰는 괴수 소문이 없다"));
+            return;
+        }
+
+        var rumours = new List<string>();
+        foreach (Monster monster in World.Monsters)
+        {
+            rumours.Add(Loc.F("{0}({1}, 현상금 은 {2})", World.DefOf(monster).Names.Local(), run.RegionName(monster.Region), World.DefOf(monster).Bounty));
+        }
+
+        run.Note(Loc.F("괴수 소문: {0} · 그 땅에 서서 X로 사냥한다", string.Join(", ", rumours)));
     }
 
     /// <summary>Shift+Y: the hero swears the oath Y last showed.</summary>

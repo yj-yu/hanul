@@ -235,7 +235,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에게 은 {3}을 치르고 {4} 되찾았다,{0} {1} paid {2} {3} silver to get {4} back
 {0} {1} {2}에서 {3} 등용했다,{0} {1} recruited {3} at {2}
 {0} {1} {2}에서 {3} 발견했다,{0} {1} sighted {3} from {2}
+{0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다,{0} {1} hunted {3} at {2} and was driven off; the beast is wounded too
 {0} {1} {2}에서 {3} 사로잡았다,{0} {1} captured {3} at {2}
+{0} {1} {2}에서 {3} 쓰러뜨렸다 (현상금 은 {4}),{0} {1} slew {3} at {2} ({4} silver bounty)
 {0} {1} {2}에서 {3} 얻었다,{0} {1} found {3} at {2}
 {0} {1} {2}에서 {3} 열었다,{0} {1} held {3} at {2}
 {0} {1} {2}에서 {3} 용병단을 {4}에 들였다,{0} {1} hired a {3} band into {4} at {2}
@@ -263,6 +265,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 해산해 징집병이 되었다,{0} {1} disbanded at {2} and went back to the levy
 {0} {1} {2}와(과) 교역을 텄다,{0} {1} opened trade with {2}
 {0} {1} {2}와(과)의 교역이 끊겼다,{0} {1} lost its trade with {2}
+{0} {1} {2}을(를) 떠났다,{0} {1} left {2}
 {0} {1} {2}의 {3} 장원을 물려받았다,{0} {1} inherited the {3} manor of {2}
 {0} {1} {2}의 {3} 제안을 물리쳤다,{0} {1} turned down {2}'s offer of {3}
 {0} {1} {2}의 {3}에 올랐다,{0} {1} rose to {3} of {2}
@@ -324,6 +327,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
 {0} {1}군,{0} Army {1}
 {0} {1}단+,{0} tier {1}+
+{0} {1}에 {2} 나타나 곳간을 노린다,{0} {2} appeared in {1} and preys on its granary
 {0} {1}에 {2} 들어섰다,{0} {2} was completed at {1}
 {0} {1}에 {2}의 장원이 섰다,{0} {2} founded a manor in {1}
 {0} {1}에 {2}이(가) 있다는 소문을 들었다,{0} Heard of {2} in {1}
@@ -349,6 +353,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 가문이 {2}의 반열에 올랐다,{0} {1}'s house rose to the rank of {2}
 {0} {1}의 가장 깊은 곳에 닿았다! 은 {2},{0} Reached the heart of {1}! {2} silver
 {0} {1}의 개발도가 {2}에 이르렀다,{0} {1} reached development {2}
+{0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
 {0} {1}의 방침을 {2} 정했다,{0} {1} took the focus {2}
@@ -425,6 +430,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 봉토로 받았다,received {0} as a fief
 {0} 봉토를 받을 수 없다,A {0} cannot receive a fief
 {0} 부대,{0}'s band
+"{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)","Hunting the {0} (its might {1}, yours {2} + luck)"
 {0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터),{0} goes to the hills · every court will remember it (pardon from {1} silver)
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
 {0} 섬기기 시작했다,began serving {0}
@@ -497,6 +503,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 휴전 중이다 ({1}일 남음),In a truce with {0} ({1} days left)
 {0}% · 성공 {1}%,{0}% · success {1}%
 {0}%: {1} / 아니면: {2},{0}%: {1} / otherwise: {2}
+"{0}({1}, 현상금 은 {2})","{0} ({1}, bounty {2} silver)"
 {0}({1}명),{0} ({1})
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
@@ -775,6 +782,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 관직에 올리기 (은 {0}),Raise to court ({0} silver)
 관직에 올릴 수 있다 (은 {0}),Can be raised into the court ({0} silver)
 괴로움,strained
+괴수,beast
+괴수 사냥,Hunt beast
+괴수 소문: {0} · 그 땅에 서서 X로 사냥한다,Beasts at large: {0} · stand in that land and press X to hunt
 교리,Doctrine
 교리 ,Doctrine 
 교리 {0},doctrines {0}
@@ -1792,6 +1802,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 처지로는 할 수 없다,not in your present state
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
+지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
 지금은 맹세할 수 없다,Cannot swear it now
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
