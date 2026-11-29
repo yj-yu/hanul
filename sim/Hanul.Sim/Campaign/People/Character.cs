@@ -74,6 +74,9 @@ public enum CharacterPost : byte
     Governor,
     Ruler,
     Prisoner,
+
+    /// <summary>Leads a free band outside every court, paid from their own purse and hired out by contract.</summary>
+    Captain,
 }
 
 /// <summary>How one person feels about another, -100..100; friendships and grudges grow out of what they lived through together.</summary>
@@ -157,6 +160,9 @@ public sealed class Character
 
     /// <summary>Renown earned in the field and at court; it makes recruiting easier and ambitious men restless.</summary>
     public int Fame { get; set; }
+
+    /// <summary>The person's own purse: spoils, bounties, pay and ransoms. A captain pays their band from it.</summary>
+    public int Silver { get; set; }
 
     public int Spouse { get; set; } = -1;
 

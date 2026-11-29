@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Xunit;
@@ -39,6 +40,7 @@ public sealed class CampaignInvariantTests
             commanders.Add(new CampaignAi(f, f));
         }
 
+        var bands = new BandsAi();
         int sequence = 0;
         int battles = 0;
         var clock = Stopwatch.StartNew();
@@ -58,6 +60,11 @@ public sealed class CampaignInvariantTests
                 }
             }
 
+            foreach (SimCommand command in bands.Think(world))
+            {
+                simulation.Submit(command);
+            }
+
             simulation.Step();
             if (ran % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
             {
@@ -68,6 +75,101 @@ public sealed class CampaignInvariantTests
         }
 
         _output.WriteLine($"seed {seed}: {battles} battles, {world.Items.Count} items, {world.People.Count} people in {clock.ElapsedMilliseconds} ms");
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    /// <summary>
+    /// A fortnight of the border war with outlaws loose from the first day and drifters rich enough to raise bands: the
+    /// roads, the courts and the villagers must agree about who fights whom, who is paid and who is held.
+    /// </summary>
+    [Theory]
+    [InlineData(2ul)]
+    [InlineData(9ul)]
+    public void DaysOfBorderWarWithBandsLeaveNoContradictions(ulong seed)
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = CampaignSetup.BorderWar(content, seed, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        int loosed = 0;
+        for (int r = 0; r < world.RegionCount && loosed < 3; r++)
+        {
+            if (!world.Armies.Any(a => a.IsAlive && a.Node == r) && world.SpawnOutlaws(r) is not null)
+            {
+                loosed++;
+            }
+        }
+
+        foreach (Character drifter in world.People.Where(p => p.Post == CharacterPost.Drifter))
+        {
+            drifter.Silver += 200;
+            drifter.Fame += 15;
+        }
+
+        var commanders = new List<CampaignAi>();
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            commanders.Add(new CampaignAi(f, f));
+        }
+
+        var bands = new BandsAi();
+        int sequence = 0;
+        int battles = 0;
+        int raised = 0;
+        int scattered = 0;
+        int contracts = 0;
+        var clock = Stopwatch.StartNew();
+        for (int ran = 0; ran < 14 * CampaignWorld.TicksPerDay; ran++)
+        {
+            foreach (PendingBattle pending in world.PendingBattles.ToList())
+            {
+                simulation.Submit(CampaignBattles.FightHeadless(world, pending, maxTicks: 6000, playerId: -1, sequence++));
+                battles++;
+            }
+
+            foreach (CampaignAi ai in commanders)
+            {
+                foreach (SimCommand command in ai.Think(world))
+                {
+                    simulation.Submit(command);
+                }
+            }
+
+            foreach (SimCommand command in bands.Think(world))
+            {
+                simulation.Submit(command);
+            }
+
+            simulation.Step();
+            foreach (CampaignEvent e in world.Events)
+            {
+                switch (e.Kind)
+                {
+                    case CampaignEventKind.BandRaised:
+                        raised++;
+                        break;
+                    case CampaignEventKind.OutlawsScattered:
+                        scattered++;
+                        break;
+                    case CampaignEventKind.ContractSigned:
+                        contracts++;
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            if (ran % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
+            {
+                WorldInvariants.Check(world, world.Day);
+            }
+
+            world.ClearEvents();
+        }
+
+        _output.WriteLine($"seed {seed}: {battles} battles, {raised} bands raised, {contracts} contracts, {scattered} outlaw bands scattered, {world.Armies.Count(a => a.IsAlive && a.Outlaw)} outlaw bands left in {clock.ElapsedMilliseconds} ms");
+        Assert.True(loosed > 0, "no room for outlaws");
+        Assert.True(raised > 0, "no drifter raised a band in a fortnight");
         WorldInvariants.Check(world, world.Day);
     }
 

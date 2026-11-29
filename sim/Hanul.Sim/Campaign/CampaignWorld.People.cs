@@ -217,7 +217,7 @@ public sealed partial class CampaignWorld
     }
 
     private static bool AdultPost(CharacterPost post) =>
-        post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler;
+        post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler or CharacterPost.Captain;
 
     private bool ValidFaction(int faction) => faction >= 0 && faction < _factions.Length;
 
@@ -236,6 +236,7 @@ public sealed partial class CampaignWorld
             Culture culture = _content.GetCulture(_regionData[region].Culture);
             Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region);
             drifter.Fame = Random.NextInt(0, 15);
+            drifter.Silver = 60 + Random.NextInt(121);
             if (Random.NextInt(5) == 0 && DrawItem(null, 1, 1) is { } ware)
             {
                 Forge(ware, drifter);
@@ -316,6 +317,7 @@ public sealed partial class CampaignWorld
             army.General = general.Id;
             general.Loyalty = Random.NextInt(60, 91);
             general.Fame = Random.NextInt(10, 31);
+            general.Silver = Random.NextInt(60);
             AddPrestige(HouseOf(general), 10);
             if (Random.NextInt(2) == 0 && DrawItem(culture.Id, 1, 2) is { } arms)
             {
@@ -333,6 +335,7 @@ public sealed partial class CampaignWorld
             Character governor = NewPerson(culture, f, Random.NextInt(28, 58), CharacterPost.Governor, r, bias: new[] { Ability.Governance, Ability.Wisdom, Ability.Governance });
             governor.Governs = r;
             governor.Loyalty = Random.NextInt(55, 86);
+            governor.Silver = Random.NextInt(60);
             AddPrestige(HouseOf(governor), 8);
         }
 
@@ -342,6 +345,7 @@ public sealed partial class CampaignWorld
             Character courtier = NewPerson(culture, f, Random.NextInt(18, 45), CharacterPost.Courtier, seat, bias: bias);
             courtier.Loyalty = Random.NextInt(50, 81);
             courtier.Fame = Random.NextInt(0, 11);
+            courtier.Silver = Random.NextInt(40);
         }
     }
 
@@ -586,6 +590,7 @@ public sealed partial class CampaignWorld
                     DriftLoyalty(person, day);
                     break;
                 case CharacterPost.Drifter:
+                    person.Silver += DrifterWage;
                     Wander(person);
                     break;
                 default:
@@ -1011,8 +1016,9 @@ public sealed partial class CampaignWorld
             ? Math.Min(target, person.Loyalty + step)
             : Math.Max(target, person.Loyalty - step);
 
-        if (person.HasTrait(CharacterTrait.Loyal))
+        if (person.HasTrait(CharacterTrait.Loyal) || IsHero(person.Id))
         {
+            // The loyal never walk out; a hero walks out only when their player says so.
             return;
         }
 
@@ -1123,6 +1129,7 @@ public sealed partial class CampaignWorld
         {
             gw.Victories++;
             gw.Fame += 8;
+            gw.Silver += VictorySpoils;
             AddPrestige(HouseOf(gw), VictoryPrestige);
             gw.Loyalty = Math.Min(Character.MaxLoyalty, gw.Loyalty + 3);
             if (gw.Victories % 3 == 0)
@@ -1149,30 +1156,44 @@ public sealed partial class CampaignWorld
 
         if (gl is not null && gl.IsAlive && !loser.IsAlive && gl.Post != CharacterPost.Prisoner)
         {
-            FateOfBeatenGeneral(gl, loser.Id, winner.Faction, region, gw);
+            FateOfBeatenGeneral(gl, loser.Id, SideOf(winner), region, gw, winner.Free);
         }
     }
 
-    /// <summary>Two in five beaten generals are taken, three in twenty fall, the rest ride home to the seat.</summary>
-    private void FateOfBeatenGeneral(Character general, int armyId, int captor, int region, Character? victor)
+    /// <summary>
+    /// Two in five beaten generals are taken: a court keeps them, while a band sells them back to their court on the
+    /// field and hands them to its employer only when nobody pays. Three in twenty fall. The rest ride home to the
+    /// seat, or back to the road when they serve nobody.
+    /// </summary>
+    private void FateOfBeatenGeneral(Character general, int armyId, int captor, int region, Character? victor, bool byBand)
     {
         int roll = Random.NextInt(100);
         if (roll < 40)
         {
             Plunder(general, victor, region);
-            Capture(general, captor, region);
+            bool sold = byBand && victor is not null && victor.IsAlive && FieldRansom(general, victor, region);
+            if (!sold && ValidFaction(captor))
+            {
+                Capture(general, captor, region);
+                return;
+            }
         }
         else if (roll < 55)
         {
             Plunder(general, victor, region);
             Die(general, Day, CampaignEventKind.CharacterFell, general.Faction, armyId);
+            return;
         }
-        else
+
         {
             Unseat(general);
-            int home = CapitalOf(general.Faction);
+            int home = ValidFaction(general.Faction) ? CapitalOf(general.Faction) : -1;
             general.Region = home >= 0 ? home : region;
-            if (general.Post != CharacterPost.Ruler)
+            if (general.Faction < 0)
+            {
+                general.Post = CharacterPost.Drifter;
+            }
+            else if (general.Post != CharacterPost.Ruler)
             {
                 general.Post = CharacterPost.Courtier;
             }
@@ -1216,6 +1237,11 @@ public sealed partial class CampaignWorld
         if (general.Post == CharacterPost.General)
         {
             general.Post = CharacterPost.Courtier;
+        }
+        else if (general.Post == CharacterPost.Captain)
+        {
+            general.Post = CharacterPost.Drifter;
+            general.Faction = -1;
         }
     }
 
@@ -1290,6 +1316,14 @@ public sealed partial class CampaignWorld
 
         if (Day - person.LastApproach < RefusalDays)
         {
+            return;
+        }
+
+        if (IsHero(person.Id))
+        {
+            // A hero chooses their own lord; envoys come back with a polite no.
+            person.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterRefused, person.Region, -1, -1, f, person.Id, RulerOf(f)?.Id ?? -1));
             return;
         }
 
@@ -1452,6 +1486,14 @@ public sealed partial class CampaignWorld
         Character other = b.Faction != f ? b : a.Faction != f ? a : b;
         if (Day - other.LastApproach < RefusalDays)
         {
+            return;
+        }
+
+        if (other.Faction != f && IsHero(other.Id))
+        {
+            // A hero on the road or in another court marries by their own choice, not a court's envoys.
+            other.LastApproach = Day;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, LocationOf(other), -1, -1, f, other == b ? a.Id : b.Id, other.Id));
             return;
         }
 
@@ -1677,6 +1719,7 @@ public sealed partial class CampaignWorld
             hasher.Add((int)person.TraitB);
             hasher.Add(person.Loyalty);
             hasher.Add(person.Fame);
+            hasher.Add(person.Silver);
             hasher.Add(person.Spouse);
             hasher.Add(person.Father);
             hasher.Add(person.Mother);
@@ -1740,6 +1783,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32((int)person.TraitB);
             writer.WriteInt32(person.Loyalty);
             writer.WriteInt32(person.Fame);
+            writer.WriteInt32(person.Silver);
             writer.WriteInt32(person.Spouse);
             writer.WriteInt32(person.Father);
             writer.WriteInt32(person.Mother);
@@ -1810,6 +1854,7 @@ public sealed partial class CampaignWorld
                 TraitB = (CharacterTrait)reader.ReadInt32(),
                 Loyalty = reader.ReadInt32(),
                 Fame = reader.ReadInt32(),
+                Silver = reader.ReadInt32(),
                 Spouse = reader.ReadInt32(),
                 Father = reader.ReadInt32(),
                 Mother = reader.ReadInt32(),

@@ -64,6 +64,7 @@ public static class PeopleText
         CharacterPost.Governor => "총독",
         CharacterPost.Ruler => "군주",
         CharacterPost.Prisoner => "포로",
+        CharacterPost.Captain => "부대장",
         _ => post.ToString(),
     };
 

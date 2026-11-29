@@ -73,9 +73,25 @@ public sealed class Army
 
     public int Id { get; }
 
-    public int Faction { get; }
+    /// <summary>Faction index, or -1 for a band outside every court; a captain who swears to a court brings their band with them.</summary>
+    public int Faction { get; internal set; }
 
     public ContentId Culture { get; }
+
+    /// <summary>True for a band outside every court: a captain's free band or outlaws.</summary>
+    public bool Free => Faction < 0;
+
+    /// <summary>Outlaws: they live off whatever land they stand in, fight everyone but other outlaws and take no contract.</summary>
+    public bool Outlaw { get; set; }
+
+    /// <summary>Faction a free band fights for under contract, or -1.</summary>
+    public int Employer { get; set; } = -1;
+
+    /// <summary>Campaign day the band's contract runs out.</summary>
+    public int ContractUntil { get; set; }
+
+    /// <summary>Silver an outlaw band has carried off; whoever scatters the band takes it.</summary>
+    public int Loot { get; set; }
 
     /// <summary>Unit blocks in a fixed order; a battle lays them out and reports survivors in the same order.</summary>
     public List<ArmySquad> Squads { get; }
@@ -316,6 +332,49 @@ public enum CampaignEventKind
 
     /// <summary>Faction Value's offer to the faction went unanswered (Amount is the DiplomaticAction).</summary>
     OfferLapsed,
+
+    /// <summary>A band of Amount outlaws (ArmyA) gathered in the region.</summary>
+    OutlawsGathered,
+
+    /// <summary>The outlaws of ArmyA were wiped out by ArmyB; CharacterA (or the faction when there is none) took Amount silver in loot and bounty.</summary>
+    OutlawsScattered,
+
+    /// <summary>CharacterA raised a band (ArmyA) of Amount men in the region.</summary>
+    BandRaised,
+
+    /// <summary>CharacterA took Amount more men into their band (ArmyA) in the region.</summary>
+    BandGrew,
+
+    /// <summary>CharacterA's band (ArmyA) took the faction's contract for Value days at Amount silver a day.</summary>
+    ContractSigned,
+
+    /// <summary>CharacterA's band (ArmyA) left the faction's service; Value is the <see cref="ContractEnd"/>.</summary>
+    ContractEnded,
+
+    /// <summary>Amount unpaid men walked out of ArmyA, the band of CharacterA.</summary>
+    Deserted,
+
+    /// <summary>The faction paid CharacterB Amount silver on the field to let its beaten general CharacterA go.</summary>
+    FieldRansom,
+
+    /// <summary>CharacterA swore to the faction before its ruler CharacterB; ArmyA is the band they brought, or -1.</summary>
+    EnteredService,
+}
+
+/// <summary>Why a band's contract ended.</summary>
+public enum ContractEnd
+{
+    /// <summary>The agreed days ran out.</summary>
+    Expired,
+
+    /// <summary>The court could not pay.</summary>
+    Unpaid,
+
+    /// <summary>The captain walked away.</summary>
+    Quit,
+
+    /// <summary>The captain swore to the court and the band became its army.</summary>
+    Enlisted,
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>

@@ -193,7 +193,7 @@ public partial class CourtPanel : Panel
         }
 
         CampaignWorld world = _run.World;
-        int f = _run.PlayerFaction;
+        int f = _run.ViewFaction;
         Character? keep = Selected;
         _rows.Clear();
         switch (_page)
@@ -316,7 +316,7 @@ public partial class CourtPanel : Panel
         }
 
         CampaignWorld world = _run.World;
-        int f = _run.PlayerFaction;
+        int f = _run.ViewFaction;
         Character? person = Selected;
         switch (key.Keycode)
         {

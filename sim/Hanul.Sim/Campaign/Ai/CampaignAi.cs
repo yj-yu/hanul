@@ -46,8 +46,9 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
-            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0)
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General))
             {
+                // An army a hero leads is theirs to command.
                 continue;
             }
 
@@ -540,7 +541,7 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army weak = armies[i];
-            if (!Resting(world, weak) || weak.Strength >= MinAdvanceStrength || weak.Strength * 10 >= weak.FullStrength * 7)
+            if (!Resting(world, weak) || weak.Strength >= MinAdvanceStrength || weak.Strength * 10 >= weak.FullStrength * 7 || world.IsHero(weak.General))
             {
                 continue;
             }
@@ -810,7 +811,7 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army other = armies[i];
-            if (!other.IsAlive || !world.Hostile(other.Faction, Faction))
+            if (!other.IsAlive || !world.HostileTo(other, Faction))
             {
                 continue;
             }
@@ -832,7 +833,7 @@ public sealed class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army other = armies[i];
-            if (other.IsAlive && other.Node == region && world.Hostile(other.Faction, Faction))
+            if (other.IsAlive && other.Node == region && world.HostileTo(other, Faction))
             {
                 total += other.Strength;
             }

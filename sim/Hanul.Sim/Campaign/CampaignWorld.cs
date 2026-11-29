@@ -429,6 +429,8 @@ public sealed partial class CampaignWorld : SimWorld
         Army b = ArmyById(battle.ArmyB) ?? throw new InvalidOperationException($"Army {battle.ArmyB} vanished.");
         int generalA = a.General;
         int generalB = b.General;
+        int fullA = a.FullStrength;
+        int fullB = b.FullStrength;
         ApplySurvivors(a, outcome.SurvivorsA);
         ApplySurvivors(b, outcome.SurvivorsB);
         a.Battles++;
@@ -454,6 +456,11 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 Disband(loser);
             }
+            else if (loser.IsAlive && loser.Outlaw)
+            {
+                // A beaten outlaw band does not fall back in order; it scatters into the hills.
+                Destroy(loser);
+            }
             else if (loser.IsAlive)
             {
                 Retreat(loser);
@@ -466,8 +473,12 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         _battles.RemoveAt(index);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner?.Faction ?? -1));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
+        if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
+        {
+            ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, battle.Region);
+        }
     }
 
     public void ClearEvents() => _events.Clear();
@@ -529,6 +540,10 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(army.Pursuing);
             hasher.Add(army.Raiding ? 1 : 0);
             hasher.Add(army.General);
+            hasher.Add(army.Outlaw ? 1 : 0);
+            hasher.Add(army.Employer);
+            hasher.Add(army.ContractUntil);
+            hasher.Add(army.Loot);
         }
 
         hasher.Add(_battles.Count);
@@ -547,6 +562,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteHouseHash(hasher);
         WriteItemHash(hasher);
         WriteDiplomacyHash(hasher);
+        WriteBandsHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -603,6 +619,10 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteInt32(army.Pursuing);
             writer.WriteInt32(army.Raiding ? 1 : 0);
             writer.WriteInt32(army.General);
+            writer.WriteInt32(army.Outlaw ? 1 : 0);
+            writer.WriteInt32(army.Employer);
+            writer.WriteInt32(army.ContractUntil);
+            writer.WriteInt32(army.Loot);
         }
 
         writer.WriteInt32(_battles.Count);
@@ -621,6 +641,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHouses(writer);
         SaveItems(writer);
         SaveDiplomacy(writer);
+        SaveBands(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -691,6 +712,10 @@ public sealed partial class CampaignWorld : SimWorld
             army.Pursuing = reader.ReadInt32();
             army.Raiding = reader.ReadInt32() != 0;
             army.General = reader.ReadInt32();
+            army.Outlaw = reader.ReadInt32() != 0;
+            army.Employer = reader.ReadInt32();
+            army.ContractUntil = reader.ReadInt32();
+            army.Loot = reader.ReadInt32();
             _armies.Add(army);
         }
 
@@ -706,6 +731,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHouses(reader);
         LoadItems(reader);
         LoadDiplomacy(reader);
+        LoadBands(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -769,7 +795,7 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 Army? army = CommandedArmy(pursue.ArmyId, pursue.PlayerId);
                 Army? quarry = ArmyById(pursue.TargetArmyId);
-                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !Hostile(army.Faction, quarry.Faction))
+                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !Hostile(army, quarry))
                 {
                     return;
                 }
@@ -783,9 +809,9 @@ public sealed partial class CampaignWorld : SimWorld
             case ArmyRaidCommand raid:
             {
                 Army? army = CommandedArmy(raid.ArmyId, raid.PlayerId);
-                if (army is null || army.Militia || army.Node < 0 || army.Raiding || !Hostile(army.Faction, _regions[army.Node].Owner))
+                if (army is null || army.Militia || army.Node < 0 || army.Raiding || !HostileToLand(army, _regions[army.Node].Owner))
                 {
-                    // Only an enemy's land is raided; a court at peace keeps its hands off.
+                    // Only an enemy's land is raided; a court at peace keeps its hands off, and so does a band without a contract.
                     return;
                 }
 
@@ -802,8 +828,9 @@ public sealed partial class CampaignWorld : SimWorld
                 Army? army = CommandedArmy(merge.ArmyId, merge.PlayerId);
                 Army? into = ArmyById(merge.IntoArmyId);
                 if (army is null || into is null || into.Id == army.Id || !into.IsAlive || into.Militia || into.Faction != army.Faction
-                    || into.State == ArmyState.InBattle || army.Node < 0 || into.Node != army.Node)
+                    || army.Free || into.State == ArmyState.InBattle || army.Node < 0 || into.Node != army.Node)
                 {
+                    // Free bands do not merge: each is its captain's own.
                     return;
                 }
 
@@ -850,6 +877,21 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case AnswerOfferCommand answer:
                 AnswerOffer(answer);
+                break;
+            case ClaimHeroCommand claim:
+                ClaimHero(claim);
+                break;
+            case RaiseBandCommand raise:
+                RaiseBand(raise);
+                break;
+            case ContractCommand contract:
+                Contract(contract);
+                break;
+            case EnterServiceCommand enter:
+                EnterService(enter);
+                break;
+            case LeaveServiceCommand leave:
+                LeaveService(leave);
                 break;
 
             default:
@@ -899,15 +941,22 @@ public sealed partial class CampaignWorld : SimWorld
         UpdateCaptures();
     }
 
+    /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
     private Army? CommandedArmy(int armyId, int playerId)
     {
         Army? army = ArmyById(armyId);
-        if (army is null || !army.IsAlive || army.State == ArmyState.InBattle || army.Faction != playerId)
+        if (army is null || !army.IsAlive || army.State == ArmyState.InBattle)
         {
             return null;
         }
 
-        return army;
+        int hero = HeroOf(playerId);
+        if (hero >= 0)
+        {
+            return army.General == hero ? army : null;
+        }
+
+        return army.Faction == playerId ? army : null;
     }
 
     private void AddArmy(ArmyPlacement placement)
@@ -1007,7 +1056,7 @@ public sealed partial class CampaignWorld : SimWorld
             else if (army.State == ArmyState.Idle)
             {
                 army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - RestFatiguePerHour);
-                if (army.Node >= 0 && _regions[army.Node].Owner == army.Faction)
+                if (Resting(army))
                 {
                     army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RestMoralePerHour);
                 }
@@ -1022,8 +1071,9 @@ public sealed partial class CampaignWorld : SimWorld
         {
             Army army = _armies[i];
             if (!army.IsAlive || army.State != ArmyState.Idle || army.Node < 0 || army.Strength >= MinCaptureStrength
-                || _regions[army.Node].Owner != army.Faction || HostileArmyAt(army.Node, army.Faction))
+                || !AtHome(army) || HostileArmyAt(army.Node, army) || IsHero(army.General))
             {
+                // A hero's remnant is theirs to keep; a free band is its captain's business.
                 continue;
             }
 
@@ -1068,7 +1118,7 @@ public sealed partial class CampaignWorld : SimWorld
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
-            if (army.IsAlive && army.State == ArmyState.Idle && army.Node >= 0 && _regions[army.Node].Owner == army.Faction)
+            if (army.IsAlive && army.State == ArmyState.Idle && AtHome(army))
             {
                 if (!army.Militia)
                 {
@@ -1085,7 +1135,7 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
-            if (army.Node >= 0 && _regions[army.Node].Owner == army.Faction && army.State != ArmyState.InBattle)
+            if (AtHome(army) && army.State != ArmyState.InBattle)
             {
                 int need = MaxFoodDays - army.Food.FloorToInt();
                 int taken = Math.Clamp(Math.Min(need, _regions[army.Node].Food), 0, MaxFoodDays);
@@ -1126,6 +1176,7 @@ public sealed partial class CampaignWorld : SimWorld
         RaidStanding();
         PeopleDaily(Day);
         DiplomacyDaily(Day);
+        BandsDaily();
     }
 
     private void DetectEncounters()
@@ -1141,7 +1192,7 @@ public sealed partial class CampaignWorld : SimWorld
             for (int j = i + 1; j < _armies.Count; j++)
             {
                 Army b = _armies[j];
-                if (!CanFight(b) || !Hostile(a.Faction, b.Faction))
+                if (!CanFight(b) || !Hostile(a, b))
                 {
                     continue;
                 }
@@ -1213,10 +1264,12 @@ public sealed partial class CampaignWorld : SimWorld
             for (int i = 0; i < _armies.Count; i++)
             {
                 Army army = _armies[i];
-                if (army.IsAlive && army.Node == r && army.State != ArmyState.InBattle && army.Strength >= MinCaptureStrength
-                    && !army.Raiding && !_factionsPresent.Contains(army.Faction))
+                int side = SideOf(army);
+                if (army.IsAlive && side >= 0 && army.Node == r && army.State != ArmyState.InBattle && army.Strength >= MinCaptureStrength
+                    && !army.Raiding && !_factionsPresent.Contains(side))
                 {
-                    _factionsPresent.Add(army.Faction);
+                    // Outlaws and bands without a contract take no ground; a hired band takes it for its employer.
+                    _factionsPresent.Add(side);
                 }
             }
 
@@ -1248,7 +1301,7 @@ public sealed partial class CampaignWorld : SimWorld
             for (int i = 0; i < _armies.Count; i++)
             {
                 Army army = _armies[i];
-                if (army.IsAlive && army.Node == r && army.Faction == faction)
+                if (army.IsAlive && army.Node == r && SideOf(army) == faction)
                 {
                     army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + CaptureMorale);
                 }
@@ -1307,12 +1360,13 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
-            if (army.Faction == owner)
+            if (SideOf(army) == owner)
             {
+                // The court's own men, or a band in its pay, stand here: no need for the villagers to rise.
                 return;
             }
 
-            if (army.State == ArmyState.Idle && army.GraceTicks == 0 && army.Strength >= MinCaptureStrength && Hostile(army.Faction, owner))
+            if (army.State == ArmyState.Idle && army.GraceTicks == 0 && army.Strength >= MinCaptureStrength && HostileToLand(army, owner))
             {
                 intruder = true;
             }
@@ -1402,7 +1456,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Path.Clear();
         army.Pursuing = -1;
         army.Raiding = false;
-        AddWeariness(army.Faction, 8);
+        AddWeariness(SideOf(army), 8);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDestroyed, RegionOf(army), army.Id, -1, army.Faction));
     }
 
@@ -1422,9 +1476,10 @@ public sealed partial class CampaignWorld : SimWorld
 
         int[] links = _links[army.Node];
         int fallback = -1;
-        for (int k = 0; k < links.Length; k++)
+        int side = SideOf(army);
+        for (int k = 0; k < links.Length && side >= 0; k++)
         {
-            if (_regions[links[k]].Owner == army.Faction)
+            if (_regions[links[k]].Owner == side)
             {
                 fallback = links[k];
                 break;
@@ -1435,7 +1490,7 @@ public sealed partial class CampaignWorld : SimWorld
         {
             for (int k = 0; k < links.Length; k++)
             {
-                if (!HostileArmyAt(links[k], army.Faction))
+                if (!HostileArmyAt(links[k], army))
                 {
                     fallback = links[k];
                     break;
@@ -1474,7 +1529,7 @@ public sealed partial class CampaignWorld : SimWorld
     private void Chase(Army army)
     {
         Army? quarry = ArmyById(army.Pursuing);
-        if (quarry is null || !quarry.IsAlive || !Hostile(army.Faction, quarry.Faction))
+        if (quarry is null || !quarry.IsAlive || !Hostile(army, quarry))
         {
             army.Pursuing = -1;
             return;
@@ -1539,8 +1594,9 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         RegionState region = _regions[army.Node];
-        if (region.Owner == army.Faction)
+        if (!HostileToLand(army, region.Owner))
         {
+            // Peace was made, or the band's contract ran out: the raid ends.
             army.Raiding = false;
             return;
         }
@@ -1555,11 +1611,19 @@ public sealed partial class CampaignWorld : SimWorld
             army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RaidMoralePerHour);
         }
 
+        if (army.Outlaw && ValidFaction(region.Owner))
+        {
+            // Outlaws rob the holder's purse as well as the granary and carry the silver with them.
+            int silver = Math.Min(_factions[region.Owner].Silver, OutlawSilverPerHour);
+            _factions[region.Owner].Silver -= silver;
+            army.Loot += silver;
+        }
+
         if (region.Food == 0 && region.Recruits == 0)
         {
             army.Raiding = false;
-            ChangeOpinion(_regions[army.Node].Owner, army.Faction, -8);
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionPlundered, army.Node, army.Id, -1, army.Faction));
+            ChangeOpinion(region.Owner, SideOf(army), -8);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionPlundered, army.Node, army.Id, -1, SideOf(army)));
         }
     }
 
@@ -1622,12 +1686,12 @@ public sealed partial class CampaignWorld : SimWorld
         army.Progress = Fix64.Clamp(length - army.Progress, Fix64.Zero, length);
     }
 
-    private bool HostileArmyAt(int region, int faction)
+    private bool HostileArmyAt(int region, Army army)
     {
         for (int i = 0; i < _armies.Count; i++)
         {
             Army other = _armies[i];
-            if (other.IsAlive && other.Node == region && Hostile(other.Faction, faction))
+            if (other.IsAlive && other.Id != army.Id && other.Node == region && Hostile(other, army))
             {
                 return true;
             }
