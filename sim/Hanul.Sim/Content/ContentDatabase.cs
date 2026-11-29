@@ -33,6 +33,8 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, Calendar> _calendars = new();
     private readonly SortedDictionary<ContentId, Folk> _peoples = new();
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
+    private readonly SortedDictionary<ContentId, Continent> _continents = new();
+    private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -68,6 +70,35 @@ public sealed class ContentDatabase
         _regions.TryGetValue(id, out Region? region) ? region : throw new KeyNotFoundException($"Unknown region {id}.");
 
     public bool TryGetRegion(ContentId id, out Region? region) => _regions.TryGetValue(id, out region);
+
+    /// <summary>The regions a scenario plays on, in ascending id order: its list, else the regions of its continents, else all.</summary>
+    public IReadOnlyList<Region> RegionsOf(Scenario scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        if (scenario.Regions is { } listed)
+        {
+            return listed.Select(GetRegion).OrderBy(r => r.Id).ToList();
+        }
+
+        if (scenario.Continents is { } continents)
+        {
+            return _regions.Values.Where(r => r.Continent is { } c && continents.Contains(c)).ToList();
+        }
+
+        return _regions.Values.ToList();
+    }
+
+    /// <summary>Landmasses and oceans in ascending id order.</summary>
+    public IEnumerable<Continent> Continents => _continents.Values;
+
+    public Continent GetContinent(ContentId id) =>
+        _continents.TryGetValue(id, out Continent? continent) ? continent : throw new KeyNotFoundException($"Unknown continent {id}.");
+
+    /// <summary>Trade goods in ascending id order.</summary>
+    public IEnumerable<Good> Goods => _goods.Values;
+
+    public Good GetGood(ContentId id) =>
+        _goods.TryGetValue(id, out Good? good) ? good : throw new KeyNotFoundException($"Unknown good {id}.");
 
     /// <summary>Campaign scenarios in ascending id order.</summary>
     public IEnumerable<Scenario> Scenarios => _scenarios.Values;
@@ -256,6 +287,35 @@ public sealed class ContentDatabase
                     if (!db._peoples.TryAdd(people.Id, people))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate people id {people.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "continents":
+                {
+                    Continent continent = Parse<Continent>(file);
+                    CheckId(file, continent.Id, pack.Namespace, "continent", fileName);
+                    if (!db._continents.TryAdd(continent.Id, continent))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate continent id {continent.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "goods":
+                {
+                    Good good = Parse<Good>(file);
+                    CheckId(file, good.Id, pack.Namespace, "good", fileName);
+                    if (good.Value < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a good cannot be worth less than nothing.");
+                    }
+
+                    if (!db._goods.TryAdd(good.Id, good))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate good id {good.Id}.");
                     }
 
                     break;
@@ -497,7 +557,29 @@ public sealed class ContentDatabase
             }
         }
 
-        IReadOnlyList<ContentId> inPlay = scenario.Regions ?? _regions.Keys.ToList();
+        if (scenario.Continents is { } continents)
+        {
+            foreach (ContentId continent in continents)
+            {
+                if (!_continents.ContainsKey(continent))
+                {
+                    throw new ContentException(scenario.Id.Value, $"names unknown continent {continent}.");
+                }
+            }
+        }
+
+        if (scenario.Regions is { } listedRegions)
+        {
+            foreach (ContentId id in listedRegions)
+            {
+                if (!_regions.ContainsKey(id))
+                {
+                    throw new ContentException(scenario.Id.Value, $"lists unknown region {id}.");
+                }
+            }
+        }
+
+        IReadOnlyList<ContentId> inPlay = RegionsOf(scenario).Select(r => r.Id).ToList();
         if (inPlay.Count == 0)
         {
             throw new ContentException(scenario.Id.Value, "has no regions in play.");
@@ -560,6 +642,29 @@ public sealed class ContentDatabase
             throw new ContentException(region.Id.Value, "walls and food cannot be negative.");
         }
 
+        if (region.Continent is { } continent && !_continents.ContainsKey(continent))
+        {
+            throw new ContentException(region.Id.Value, $"lies on unknown continent {continent}.");
+        }
+
+        foreach (ContentId good in region.Goods)
+        {
+            if (!_goods.ContainsKey(good))
+            {
+                throw new ContentException(region.Id.Value, $"produces unknown good {good}.");
+            }
+        }
+
+        if (region.IsSea && (region.Capital || region.Port || region.Goods.Count > 0 || region.Peoples.Count > 0))
+        {
+            throw new ContentException(region.Id.Value, "a sea region has no capital, harbour, goods or villages.");
+        }
+
+        if (!region.IsSea && (region.Closed.Count > 0 || region.OpensDay != 0))
+        {
+            throw new ContentException(region.Id.Value, "only a sea region closes with the seasons or opens late.");
+        }
+
         for (int i = 0; i < region.Neighbours.Count; i++)
         {
             RegionLink link = region.Neighbours[i];
@@ -590,6 +695,16 @@ public sealed class ContentDatabase
             if (back.Road != link.Road)
             {
                 throw new ContentException(region.Id.Value, $"road flag to {link.Region} differs from the link back.");
+            }
+
+            if (region.IsSea != other.IsSea && !(region.IsSea ? other.Port : region.Port))
+            {
+                throw new ContentException(region.Id.Value, $"links land and sea at {link.Region}, but the land end has no harbour.");
+            }
+
+            if ((region.IsSea || other.IsSea) && link.Road)
+            {
+                throw new ContentException(region.Id.Value, $"a sea lane to {link.Region} cannot be a road.");
             }
         }
     }

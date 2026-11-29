@@ -232,7 +232,7 @@ public sealed partial class CampaignWorld
 
         for (int i = 0; i < setup.Drifters; i++)
         {
-            int region = Random.NextInt(_regionData.Length);
+            int region = _landRegions[Random.NextInt(_landRegions.Length)];
             Culture culture = _content.GetCulture(_regionData[region].Culture);
             Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region);
             drifter.Fame = Random.NextInt(0, 15);

@@ -127,9 +127,7 @@ public sealed class CampaignSetup
     {
         ArgumentNullException.ThrowIfNull(content);
         Scenario scenario = content.GetScenario(scenarioId);
-        List<Region> regions = scenario.Regions is null
-            ? content.Regions.ToList()
-            : scenario.Regions.Select(content.GetRegion).OrderBy(r => r.Id).ToList();
+        List<Region> regions = content.RegionsOf(scenario).ToList();
         IReadOnlyList<ContentId> cultures = factions
             ?? scenario.Factions
             ?? content.Cultures.Where(c => regions.Any(r => r.Capital && r.Culture == c.Id)).Select(c => c.Id).ToList();

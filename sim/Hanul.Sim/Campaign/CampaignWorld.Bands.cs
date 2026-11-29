@@ -703,6 +703,11 @@ public sealed partial class CampaignWorld
         int cap = Math.Max(1, _regionData.Length / RegionsPerOutlawBand);
         for (int r = 0; r < _regions.Length && alive < cap; r++)
         {
+            if (_sea[r])
+            {
+                continue;
+            }
+
             int owner = _regions[r].Owner;
             int chance = owner >= 0 ? 1 + WearinessOf(owner) / 25 : 3;
             if (Random.NextInt(100) >= chance || ArmyStandsAt(r))
