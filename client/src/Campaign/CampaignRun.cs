@@ -35,14 +35,14 @@ public sealed partial class CampaignRun
     /// promising drifter of <paramref name="heroCulture"/> (or of any culture) is theirs, every court is run by the AI,
     /// and the hero commands whatever army they come to lead.
     /// </summary>
-    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null)
+    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null, int heroId = -1)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
-        HeroId = hero ? PickHero(World, heroCulture) : -1;
+        HeroId = heroId >= 0 && World.CharacterById(heroId) is { IsAlive: true } ? heroId : World.CreatedHero >= 0 ? World.CreatedHero : hero ? PickHero(World, heroCulture) : -1;
         PlayerFaction = HeroId >= 0 ? -1 : playerFaction;
         for (int f = 0; f < World.Factions.Count; f++)
         {
@@ -55,7 +55,7 @@ public sealed partial class CampaignRun
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         if (HeroId >= 0)
         {
-            _simulation.Submit(new ClaimHeroCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId });
+            _simulation.Submit(new ClaimHeroCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId, Needs = true });
         }
     }
 
@@ -561,6 +561,33 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero lies down for some hours where they stand: in their room, at home, or rough.</summary>
+    public void Sleep(int hours)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SleepCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Hours = hours });
+        }
+    }
+
+    /// <summary>The hero pays the inn where they stand for some nights.</summary>
+    public void Lodge(int nights)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new LodgeCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Nights = nights });
+        }
+    }
+
+    /// <summary>The hero sits down to a proper meal.</summary>
+    public void Dine()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DineCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     public void DismissCompanion(int characterId)
     {
         if (HeroMode)
@@ -999,6 +1026,12 @@ public sealed partial class CampaignRun
             CampaignEventKind.CompanionRefused => Loc.F("{0} {1} {2}의 길벗이 되기를 마다했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.CompanionLeft => Loc.F("{0} {1} {2}에서 {3}의 곁을 떠났다 ({4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), PeopleText.Parting((CompanionParting)e.Value)),
             CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
+            CampaignEventKind.Slept => e.Value == 1 ? Loc.F("{0} {1} {2}의 객방에서 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where) : Loc.F("{0} {1} {2}에서 한데 잠을 잤다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
+            CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),

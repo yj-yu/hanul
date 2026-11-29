@@ -19,6 +19,9 @@ public static class HeadlessCampaign
 
     public const int BattleTickLimit = 12000;
 
+    /// <summary>Fights each tick's battles on all cores (the default); false fights them one after another, for comparing timings.</summary>
+    public static bool ParallelBattles { get; set; } = true;
+
     /// <summary>The border war between two cultures.</summary>
     public static HeadlessCampaignResult Run(ContentDatabase content, ulong seed, int days, ContentId left, ContentId right, TextWriter? chronicle = null)
     {
@@ -55,12 +58,14 @@ public static class HeadlessCampaign
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
             battleClock.Start();
-            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, pending, BattleTickLimit, HostPlayerId, sequence))
+            // the day's battles are independent fields: fought on all cores, applied in their order
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, pending, BattleTickLimit, HostPlayerId, sequence, ParallelBattles))
             {
                 simulation.Submit(result);
-                sequence++;
-                battles++;
             }
+
+            sequence += pending.Count;
+            battles += pending.Count;
 
             battleClock.Stop();
             mapClock.Start();

@@ -51,6 +51,7 @@ if (options.HeadlessDays > 0)
     CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
         ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
         : CampaignSetup.FromScenario(content, scenario, options.Seed);
+    HeadlessCampaign.ParallelBattles = !options.SerialBattles;
     HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
     stopwatch.Stop();
     Console.WriteLine(string.Create(

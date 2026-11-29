@@ -84,29 +84,58 @@ public static class CampaignBattles
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
-        BattleSetup setup = Setup(world, battle, SeedFor(world.Seed, battle));
-        return ResultCommand(world, battle, Fight(setup, maxTicks), playerId, sequence);
+        ulong seed = SeedFor(world.Seed, battle);
+        BattleSetup setup = Setup(world, battle, seed);
+        BattleOutcome outcome = Fight(setup, seed, maxTicks);
+        return ResultCommand(world, battle, outcome, playerId, sequence);
     }
 
     /// <summary>
-    /// Fights several pending battles at once, one per core, and returns their result commands in the order given
-    /// with sequences counting up from <paramref name="firstSequence"/>. The answers are exactly those of
-    /// <see cref="FightHeadless"/> called one by one.
+    /// Fights several pending battles headless at once, one field per worker thread, and returns their result
+    /// commands in the order given with sequences counting up from <paramref name="firstSequence"/>. Each field is
+    /// its own world with its own seed and touches nothing shared (setups are read from the map first, on the
+    /// calling thread), so the answers are exactly those of <see cref="FightHeadless"/> one after another.
     /// </summary>
-    public static IReadOnlyList<BattleResultCommand> FightAllHeadless(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, int playerId, int firstSequence)
+    public static IReadOnlyList<BattleResultCommand> FightAllHeadless(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, int playerId, int firstSequence, bool parallel = true)
     {
-        HeadlessBatch batch = HeadlessBatch.Prepare(world, battles, maxTicks);
-        batch.Fight();
-        return batch.Commands(world, playerId, firstSequence);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battles);
+        int n = battles.Count;
+        var setups = new BattleSetup[n];
+        var seeds = new ulong[n];
+        for (int i = 0; i < n; i++)
+        {
+            seeds[i] = SeedFor(world.Seed, battles[i]);
+            setups[i] = Setup(world, battles[i], seeds[i]);
+        }
+
+        var outcomes = new BattleOutcome[n];
+        if (!parallel || n == 1 || Environment.ProcessorCount == 1)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                outcomes[i] = Fight(setups[i], seeds[i], maxTicks);
+            }
+        }
+        else
+        {
+            Parallel.For(0, n, i => outcomes[i] = Fight(setups[i], seeds[i], maxTicks));
+        }
+
+        var commands = new BattleResultCommand[n];
+        for (int i = 0; i < n; i++)
+        {
+            commands[i] = ResultCommand(world, battles[i], outcomes[i], playerId, firstSequence + i);
+        }
+
+        return commands;
     }
 
-    /// <summary>Plays a laid-out field to its end (or <paramref name="maxTicks"/>) with the battle AI on both sides.</summary>
-    public static BattleOutcome Fight(BattleSetup setup, int maxTicks)
+    internal static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks)
     {
-        ArgumentNullException.ThrowIfNull(setup);
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
-        var commanders = new[] { new BattleAi(0, playerId: 0, setup.Seed ^ 0xA1), new BattleAi(1, playerId: 1, setup.Seed ^ 0xB2) };
+        var commanders = new[] { new BattleAi(0, playerId: 0, seed ^ 0xA1), new BattleAi(1, playerId: 1, seed ^ 0xB2) };
         for (int ran = 0; ran < maxTicks && !field.IsOver; ran++)
         {
             foreach (BattleAi ai in commanders)
@@ -147,22 +176,24 @@ public static class CampaignBattles
 }
 
 /// <summary>
-/// Battles the AI fights on its own, split so the field can run off the map's thread: <see cref="Prepare"/> reads the
-/// armies from the world (on the thread that steps it), <see cref="Fight"/> plays every field side by side and touches
-/// nothing but its own fields and the read-only content, and <see cref="Commands"/> hands back the results in the
-/// order the battles were given. The map must not step between <see cref="Prepare"/> and submitting the commands.
+/// AI battles split so their fields can run off the map's thread: <see cref="Prepare"/> reads the armies from the
+/// world (on the thread that steps it), <see cref="Fight"/> plays every field side by side touching only its own
+/// fields and the read-only content, and <see cref="Commands"/> hands back the results in the order given, exactly
+/// as <see cref="CampaignBattles.FightAllHeadless"/> would. The map must not step between Prepare and submitting.
 /// </summary>
 public sealed class HeadlessBatch
 {
     private readonly PendingBattle[] _battles;
     private readonly BattleSetup[] _setups;
+    private readonly ulong[] _seeds;
     private readonly BattleOutcome?[] _outcomes;
     private readonly int _maxTicks;
 
-    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, int maxTicks)
+    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, ulong[] seeds, int maxTicks)
     {
         _battles = battles;
         _setups = setups;
+        _seeds = seeds;
         _outcomes = new BattleOutcome?[battles.Length];
         _maxTicks = maxTicks;
     }
@@ -175,13 +206,15 @@ public sealed class HeadlessBatch
         ArgumentNullException.ThrowIfNull(battles);
         var list = new PendingBattle[battles.Count];
         var setups = new BattleSetup[battles.Count];
+        var seeds = new ulong[battles.Count];
         for (int i = 0; i < battles.Count; i++)
         {
             list[i] = battles[i];
-            setups[i] = CampaignBattles.Setup(world, battles[i], CampaignBattles.SeedFor(world.Seed, battles[i]));
+            seeds[i] = CampaignBattles.SeedFor(world.Seed, battles[i]);
+            setups[i] = CampaignBattles.Setup(world, battles[i], seeds[i]);
         }
 
-        return new HeadlessBatch(list, setups, maxTicks);
+        return new HeadlessBatch(list, setups, seeds, maxTicks);
     }
 
     /// <summary>Plays every field to its end, one per core. Safe to call off the map's thread.</summary>
@@ -189,11 +222,11 @@ public sealed class HeadlessBatch
     {
         if (_setups.Length == 1)
         {
-            _outcomes[0] = CampaignBattles.Fight(_setups[0], _maxTicks);
+            _outcomes[0] = CampaignBattles.Fight(_setups[0], _seeds[0], _maxTicks);
         }
         else if (_setups.Length > 1)
         {
-            Parallel.For(0, _setups.Length, i => _outcomes[i] = CampaignBattles.Fight(_setups[i], _maxTicks));
+            Parallel.For(0, _setups.Length, i => _outcomes[i] = CampaignBattles.Fight(_setups[i], _seeds[i], _maxTicks));
         }
     }
 

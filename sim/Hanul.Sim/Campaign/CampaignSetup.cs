@@ -107,6 +107,13 @@ public sealed class CampaignSetup
     /// <summary>How hard the storyteller pushes each court (see <see cref="Campaign.Storyteller"/>).</summary>
     public Storyteller Storyteller { get; init; } = Storyteller.Balanced;
 
+    /// <summary>The player's own person for the hero's road, made as a drifter when the world starts; null when none is asked for.</summary>
+    public HeroSetup? Hero { get; init; }
+
+    /// <summary>The same setup with a made hero (or none) in it.</summary>
+    public CampaignSetup WithHero(HeroSetup? hero) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters) { Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero };
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 

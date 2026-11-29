@@ -14,6 +14,12 @@ namespace Hanul.Sim.Campaign.Ai;
 /// </summary>
 public sealed partial class CampaignAi
 {
+    private readonly List<int> _threatenedScratch = new();
+    private CampaignWorld? _threatWorld;
+    private int _threatTick = -1;
+    private int[] _threatNear = Array.Empty<int>();
+    private int[] _threatBound = Array.Empty<int>();
+
     private const int MinFoodDaysToAdvance = 2;
 
     /// <summary>Below this many men an army waits at home for recruits unless it is already near its establishment.</summary>
@@ -37,6 +43,8 @@ public sealed partial class CampaignAi
     public IEnumerable<SimCommand> Think(CampaignWorld world)
     {
         ArgumentNullException.ThrowIfNull(world);
+        // the threat table holds for one look at the world; a caller may change it between two looks
+        _threatWorld = null;
         var commands = new List<SimCommand>();
         Court(world, commands);
         MergeRemnants(world, commands);
@@ -1038,20 +1046,35 @@ public sealed partial class CampaignAi
     /// <summary>Nearest own region within <see cref="GuardReach"/> that an enemy stands in or marches on, if the army can face it.</summary>
     private int NearestThreatenedOwnRegion(CampaignWorld world, Army army)
     {
-        int best = -1;
-        Fix64 bestCost = Fix64.FromInt(GuardReach);
-        int[] threats = ThreatsWithDestinations(world);
-        MarchTable? table = null;
+        // Most ticks nothing of ours is threatened: find the candidates first and only then pay for the march table.
+        List<int> threatened = _threatenedScratch;
+        threatened.Clear();
         for (int r = 0; r < world.RegionCount; r++)
         {
-            // Cheap tests first: on a quiet front no region is threatened and the march search is never run.
-            int threat = threats[r];
-            if (threat == 0 || world.Regions[r].Owner != Faction || Outmatched(army.Strength, threat))
+            if (world.Regions[r].Owner != Faction)
             {
                 continue;
             }
 
-            table ??= world.MarchTable(army, army.Node);
+            int threat = Threat(world, r, includeDestinations: true);
+            if (threat == 0 || Outmatched(army.Strength, threat))
+            {
+                continue;
+            }
+
+            threatened.Add(r);
+        }
+
+        if (threatened.Count == 0)
+        {
+            return -1;
+        }
+
+        int best = -1;
+        Fix64 bestCost = Fix64.FromInt(GuardReach);
+        MarchTable table = world.MarchTable(army, army.Node);
+        foreach (int r in threatened)
+        {
             if (!table.Reaches(r))
             {
                 continue;
@@ -1066,42 +1089,6 @@ public sealed partial class CampaignAi
         }
 
         return best;
-    }
-
-    /// <summary>
-    /// <see cref="Threat"/> with destinations for every region in one pass over the armies: an army standing in a
-    /// region, marching into it, or bound for it as its last stop.
-    /// </summary>
-    private int[] ThreatsWithDestinations(CampaignWorld world)
-    {
-        var threats = new int[world.RegionCount];
-        IReadOnlyList<Army> armies = world.Armies;
-        for (int i = 0; i < armies.Count; i++)
-        {
-            Army other = armies[i];
-            if (!other.IsAlive || !world.HostileTo(other, Faction))
-            {
-                continue;
-            }
-
-            if (other.Node >= 0)
-            {
-                threats[other.Node] += other.Strength;
-                continue;
-            }
-
-            if (other.EdgeTo >= 0)
-            {
-                threats[other.EdgeTo] += other.Strength;
-            }
-
-            if (other.Path.Count > 0 && other.Path[^1] != other.EdgeTo && other.Path[^1] >= 0)
-            {
-                threats[other.Path[^1]] += other.Strength;
-            }
-        }
-
-        return threats;
     }
 
     private ArmyMoveCommand Move(CampaignWorld world, Army army, int target) => new()
@@ -1172,7 +1159,31 @@ public sealed partial class CampaignAi
     /// </summary>
     private int Threat(CampaignWorld world, int region, bool includeDestinations = false)
     {
-        int total = 0;
+        RefreshThreats(world);
+        return includeDestinations ? _threatBound[region] : _threatNear[region];
+    }
+
+    /// <summary>
+    /// Hostile strength standing in or marching on every region, gathered in one pass over the armies and kept until
+    /// the next <see cref="Think"/> (the world does not change while the AI thinks; its commands apply next step).
+    /// </summary>
+    private void RefreshThreats(CampaignWorld world)
+    {
+        if (ReferenceEquals(_threatWorld, world) && _threatTick == world.Tick && _threatNear.Length == world.RegionCount)
+        {
+            return;
+        }
+
+        _threatWorld = world;
+        _threatTick = world.Tick;
+        if (_threatNear.Length != world.RegionCount)
+        {
+            _threatNear = new int[world.RegionCount];
+            _threatBound = new int[world.RegionCount];
+        }
+
+        Array.Clear(_threatNear);
+        Array.Clear(_threatBound);
         IReadOnlyList<Army> armies = world.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
@@ -1182,14 +1193,24 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            bool bound = other.Node < 0 && (other.EdgeTo == region || (includeDestinations && other.Path.Count > 0 && other.Path[^1] == region));
-            if (other.Node == region || bound)
+            if (other.Node >= 0)
             {
-                total += other.Strength;
+                _threatNear[other.Node] += other.Strength;
+                _threatBound[other.Node] += other.Strength;
+                continue;
+            }
+
+            if (other.EdgeTo >= 0)
+            {
+                _threatNear[other.EdgeTo] += other.Strength;
+                _threatBound[other.EdgeTo] += other.Strength;
+            }
+
+            if (other.Path.Count > 0 && other.Path[^1] >= 0 && other.Path[^1] != other.EdgeTo)
+            {
+                _threatBound[other.Path[^1]] += other.Strength;
             }
         }
-
-        return total;
     }
 
     private int HostileStrengthAt(CampaignWorld world, int region)

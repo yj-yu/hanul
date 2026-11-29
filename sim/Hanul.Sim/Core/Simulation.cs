@@ -20,26 +20,23 @@ public sealed class Simulation<TWorld>
 
     public CommandQueue Commands { get; } = new();
 
-    /// <summary>
-    /// Hash of the world after the most recent <see cref="Step"/> or <see cref="Advance"/>; zero before the first step.
-    /// After <see cref="Advance"/> it is worked out when first read.
-    /// </summary>
+    private ulong _lastHash;
+    private bool _hashStale;
+
+    /// <summary>Hash of the world after the most recent <see cref="Step"/> or <see cref="Advance"/>; zero before the first step. After <see cref="Advance"/> it is computed on first read.</summary>
     public ulong LastHash
     {
         get
         {
             if (_hashStale)
             {
-                _lastHash = HashNow();
+                _lastHash = ComputeHash();
                 _hashStale = false;
             }
 
             return _lastHash;
         }
     }
-
-    private ulong _lastHash;
-    private bool _hashStale;
 
     /// <summary>Commands executed by the most recent <see cref="Step"/>, in execution order.</summary>
     public IReadOnlyList<SimCommand> LastCommands { get; private set; } = Array.Empty<SimCommand>();
@@ -60,13 +57,18 @@ public sealed class Simulation<TWorld>
     /// <summary>Runs one tick and returns the resulting state hash.</summary>
     public ulong Step()
     {
-        Advance();
-        return LastHash;
+        List<SimCommand> due = Commands.Drain(World.Tick);
+        World.Advance(due);
+        LastCommands = due;
+
+        _lastHash = ComputeHash();
+        _hashStale = false;
+        return _lastHash;
     }
 
     /// <summary>
-    /// Runs one tick without hashing it. For single-player loops that do not compare hashes every tick (the campaign
-    /// map hashes three hundred regions and every living person); lockstep peers use <see cref="Step"/>.
+    /// Runs one tick without hashing the world: for hosts that only need the hash now and then (headless battles,
+    /// the single-player map). <see cref="LastHash"/> still answers the same value as <see cref="Step"/> would have.
     /// </summary>
     public void Advance()
     {
@@ -76,7 +78,7 @@ public sealed class Simulation<TWorld>
         _hashStale = true;
     }
 
-    private ulong HashNow()
+    private ulong ComputeHash()
     {
         _hasher.Reset();
         _hasher.Add(World.Tick);
