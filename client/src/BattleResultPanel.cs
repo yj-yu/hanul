@@ -21,7 +21,7 @@ public partial class BattleResultPanel : CanvasLayer
 
     private Label? _banner;
     private Label? _subtitle;
-    private Label? _footer;
+    private HBoxContainer? _footer;
     private Panel? _panel;
     private HFlowContainer? _squads;
     private readonly Label?[] _sideTitles = new Label?[2];
@@ -66,11 +66,15 @@ public partial class BattleResultPanel : CanvasLayer
         _panel.AddChild(_squads);
 
         _panel.AddChild(new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore });
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, Height - 22), new Vector2(Width - 24, 12), UiPalette.CreamLo, HorizontalAlignment.Center);
+        _footer = new HBoxContainer { Position = new Vector2(12, Height - 25), Size = new Vector2(Width - 24, 20), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _footer.AddThemeConstantOverride("separation", 6);
         _panel.AddChild(_footer);
     }
 
-    /// <summary>Fills the card from a finished world and shows it.</summary>
+    /// <summary>
+    /// Fills the card from a finished world and shows it. <paramref name="footer"/> lists the ways on as
+    /// "Enter:words|Esc:words"; each becomes a button that presses its key (the first is the primary one).
+    /// </summary>
     public void Present(BattleWorld world, ContentDatabase content, IReadOnlyDictionary<int, ContentId> sideCulture, int localSide, string footer)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -193,7 +197,33 @@ public partial class BattleResultPanel : CanvasLayer
             }
         }
 
-        _footer!.Text = footer;
+        foreach (Node old in _footer!.GetChildren())
+        {
+            old.QueueFree();
+        }
+
+        bool first = true;
+        foreach (string entry in footer.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = entry.IndexOf(':', StringComparison.Ordinal);
+            string key = colon > 0 ? entry[..colon] : string.Empty;
+            string words = colon > 0 ? entry[(colon + 1)..] : entry;
+            Key code = HotkeyButtons.Parse(key, out bool shift);
+            if (code == Key.None)
+            {
+                Label note = Widgets.Text(words, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+                note.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                _footer.AddChild(note);
+                continue;
+            }
+
+            Button button = Widgets.Button(words, Vector2.Zero, Vector2.Zero, primary: first, small: true);
+            button.CustomMinimumSize = new Vector2(Math.Max(80, button.GetCombinedMinimumSize().X + 12), 19);
+            button.TooltipText = $"[{key}]";
+            button.Pressed += () => HotkeyButtons.Send(code, shift);
+            _footer.AddChild(button);
+            first = false;
+        }
         Visible = true;
         UiFx.PopIn(_panel!);
         UiFx.Punch(_banner, 0.3f);

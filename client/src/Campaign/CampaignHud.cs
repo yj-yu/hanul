@@ -126,7 +126,7 @@ public sealed partial class CampaignHud : Control
     public Button AddAction(string label, string icon, string tooltip, Action onPress)
     {
         ArgumentNullException.ThrowIfNull(onPress);
-        Button button = ActionButton(label, icon);
+        Button button = HotkeyButtons.Make(label, icon);
         button.TooltipText = tooltip;
         button.Pressed += onPress;
         _actions!.AddChild(button);
@@ -148,7 +148,7 @@ public sealed partial class CampaignHud : Control
     /// </summary>
     private void AddKeyAction(string key, string words)
     {
-        Key code = ParseKey(key, out bool shift);
+        Key code = HotkeyButtons.Parse(key, out bool shift);
         if (code == Key.None)
         {
             Label hint = Widgets.Text(words, TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
@@ -159,57 +159,10 @@ public sealed partial class CampaignHud : Control
             return;
         }
 
-        Button button = ActionButton(words, null);
+        Button button = HotkeyButtons.Make(words, null);
         button.TooltipText = $"{words}  [{key}]";
-        button.Pressed += () => SendKey(code, shift);
+        button.Pressed += () => HotkeyButtons.Send(code, shift);
         _actions!.AddChild(button);
-    }
-
-    private static Button ActionButton(string label, string? icon)
-    {
-        Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true, icon: icon);
-        button.CustomMinimumSize = new Vector2(0, 17);
-        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
-        {
-            if (button.GetThemeStylebox(state) is StyleBox box)
-            {
-                StyleBox copy = (StyleBox)box.Duplicate();
-                copy.ContentMarginLeft = 5;
-                copy.ContentMarginRight = 5;
-                copy.ContentMarginTop = 1;
-                copy.ContentMarginBottom = 3;
-                button.AddThemeStyleboxOverride(state, copy);
-            }
-        }
-
-        return button;
-    }
-
-    private static void SendKey(Key code, bool shift)
-    {
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
-    }
-
-    private static Key ParseKey(string key, out bool shift)
-    {
-        shift = key.StartsWith("Shift+", StringComparison.Ordinal);
-        string name = shift ? key["Shift+".Length..] : key;
-        if (name.Length == 1 && char.IsAsciiLetterOrDigit(name[0]))
-        {
-            return name[0] >= '0' && name[0] <= '9' ? Key.Key0 + (name[0] - '0') : Key.A + (char.ToUpperInvariant(name[0]) - 'A');
-        }
-
-        return name switch
-        {
-            "Space" => Key.Space,
-            "Tab" => Key.Tab,
-            "Enter" => Key.Enter,
-            "Esc" => Key.Escape,
-            "F1" => Key.F1,
-            "Home" => Key.Home,
-            _ => Key.None,
-        };
     }
 
     /// <summary>Sets a chip of the top bar; chips appear in the order first set and hide when text is empty.</summary>

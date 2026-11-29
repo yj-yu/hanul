@@ -55,9 +55,25 @@ public partial class EncounterDialog : Panel
         {
             Label option = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 118 + i * 13), new Vector2(DialogWidth - 28, 12));
             option.ClipText = true;
+            option.MouseFilter = MouseFilterEnum.Stop;
+            option.MouseDefaultCursorShape = CursorShape.PointingHand;
+            Key answer = Key.Key1 + i;
+            option.MouseEntered += () => option.Modulate = new Color(1.25f, 1.15f, 0.8f);
+            option.MouseExited += () => option.Modulate = Colors.White;
+            option.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && option.Text.Length > 0)
+                {
+                    // Clicking an answer is the same as pressing its number.
+                    HotkeyButtons.Send(answer);
+                    option.AcceptEvent();
+                }
+            };
             AddChild(option);
             _options.Add(option);
         }
+
+        AddChild(PanelChrome.CloseButton(DialogWidth, "Esc", () => HotkeyButtons.Send(Key.Escape)));
 
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, DialogHeight - 18), new Vector2(DialogWidth - 24, 12));
         AddChild(_footer);
@@ -125,6 +141,20 @@ public partial class EncounterDialog : Panel
         if (notify)
         {
             Closed?.Invoke();
+        }
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        {
+            if (_outcome)
+            {
+                // The outcome card closes on a click as it does on a key.
+                HotkeyButtons.Send(Key.Enter);
+            }
+
+            AcceptEvent();
         }
     }
 

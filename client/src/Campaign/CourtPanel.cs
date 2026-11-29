@@ -433,7 +433,7 @@ public partial class CourtPanel : Panel
         if (_footer.Text != _actionsFor)
         {
             _actionsFor = _footer.Text;
-            BuildActions(_footer.Text);
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "C/Esc");
         }
 
         if (_noticeFrames > 0 && --_noticeFrames == 0)
@@ -793,73 +793,6 @@ public partial class CourtPanel : Panel
         _scroll = 0;
         GameAudio.PlayOneOf("bookFlip", 3, -10f, 100);
         Refresh();
-    }
-
-    /// <summary>
-    /// Turns the page's command line ("E 등용 · X 처형 · …") into small buttons: each one presses its key, so every
-    /// command is reachable by mouse. Entries that are not a single key stay as a quiet note.
-    /// </summary>
-    private void BuildActions(string footer)
-    {
-        foreach (Node child in _actions!.GetChildren())
-        {
-            child.QueueFree();
-        }
-
-        var notes = new List<string>();
-        foreach (string raw in footer.Split(" · ", StringSplitOptions.RemoveEmptyEntries))
-        {
-            string entry = raw.Trim();
-            int space = entry.IndexOf(' ', StringComparison.Ordinal);
-            string key = space > 0 ? entry[..space] : entry;
-            string words = space > 0 ? entry[(space + 1)..] : string.Empty;
-            if (key is "Tab" or "C/Esc" || words.Length == 0 && key == "Tab")
-            {
-                continue;
-            }
-
-            bool shift = key.StartsWith("Shift+", StringComparison.Ordinal);
-            string bare = shift ? key["Shift+".Length..] : key;
-            if (bare.Length != 1 || !char.IsAsciiLetterOrDigit(bare[0]) || words.Length == 0)
-            {
-                notes.Add(entry);
-                continue;
-            }
-
-            Key code = char.IsAsciiDigit(bare[0]) ? Key.Key0 + (bare[0] - '0') : Key.A + (char.ToUpperInvariant(bare[0]) - 'A');
-            int paren = words.IndexOf('(', StringComparison.Ordinal);
-            string label = paren > 0 ? words[..paren].Trim() : words;
-            Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true);
-            button.CustomMinimumSize = new Vector2(0, 12);
-            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-            {
-                if (button.GetThemeStylebox(state)?.Duplicate() is StyleBox box)
-                {
-                    box.ContentMarginLeft = 4;
-                    box.ContentMarginRight = 4;
-                    box.ContentMarginTop = 0;
-                    box.ContentMarginBottom = 2;
-                    button.AddThemeStyleboxOverride(state, box);
-                }
-            }
-
-            button.TooltipText = $"{entry}  [{key}]";
-            button.Pressed += () =>
-            {
-                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
-                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
-            };
-            _actions.AddChild(button);
-        }
-
-        if (notes.Count > 0)
-        {
-            // The longer rules of the page wait behind a "?" so the bar stays short.
-            Button help = Widgets.Button("?", Vector2.Zero, new Vector2(14, 12), small: true);
-            help.CustomMinimumSize = new Vector2(14, 12);
-            help.TooltipText = string.Join("\n", notes);
-            _actions.AddChild(help);
-        }
     }
 
     public override void _GuiInput(InputEvent @event)

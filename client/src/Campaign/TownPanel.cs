@@ -58,6 +58,8 @@ public partial class TownPanel : Panel
     private Label? _detail;
     private Label? _result;
     private Label? _footer;
+    private HFlowContainer? _actions;
+    private string _actionsFor = string.Empty;
     private Label? _notice;
     private Panel? _highlight;
     private HBoxContainer? _tabs;
@@ -89,7 +91,7 @@ public partial class TownPanel : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(420, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
         foreach (string name in PageNames)
@@ -99,6 +101,13 @@ public partial class TownPanel : Panel
             var box = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
             box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
             box.AddChild(tab);
+            int index = _tabs.GetChildCount();
+            PanelChrome.ClickableTab(box, () =>
+            {
+                Turn((Page)index);
+                GameAudio.Play("bookFlip1", -10f, 60);
+                Refresh();
+            });
             _tabs.AddChild(box);
         }
 
@@ -113,7 +122,15 @@ public partial class TownPanel : Panel
         AddChild(_result);
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _footer.Visible = false;
         AddChild(_footer);
+        _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
+        AddChild(_actions);
+        AddChild(PanelChrome.CloseButton(PanelWidth, "T / Esc", () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        }));
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
     }
@@ -521,11 +538,17 @@ public partial class TownPanel : Panel
         {
             Page.Deeds => Loc.T("↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기"),
             Page.People => Loc.T("↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기"),
-            Page.Dealings => Loc.T("↑↓ 고르기 · Enter 하기 · Esc/Backspace 사람 목록으로 · 사이와 성품이 가망을 바꾼다"),
+            Page.Dealings => Loc.T("↑↓ 고르기 · Enter 하기 · Esc 사람 목록으로 · 사이와 성품이 가망을 바꾼다"),
             Page.Games => Loc.T("↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽"),
             _ => Loc.T("솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기"),
         };
+        if (_footer.Text != _actionsFor)
+        {
+            _actionsFor = _footer.Text;
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "T", "T/Esc");
+        }
+
         Lay();
         PaintTabs();
     }
@@ -839,7 +862,7 @@ public partial class TownPanel : Panel
             float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
             Label header = _cells[c * stride];
             header.Visible = used;
-            header.Position = new Vector2(x, HeaderHeight - RowHeight - 4);
+            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
             header.Size = new Vector2(width, RowHeight);
             header.Text = used ? columns[c].Title : string.Empty;
             for (int r = 0; r < VisibleRows; r++)
@@ -847,7 +870,7 @@ public partial class TownPanel : Panel
                 Label cell = _cells[c * stride + 1 + r];
                 int i = _scroll + r;
                 cell.Visible = used && i < last;
-                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 3);
+                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
                 cell.Size = new Vector2(width, RowHeight);
                 if (cell.Visible)
                 {
@@ -864,6 +887,35 @@ public partial class TownPanel : Panel
 
         _highlight!.Visible = _rows.Count > 0;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
+            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + VisibleRows * RowHeight && row >= 0 && row < _rows.Count)
+            {
+                if (row == _selected && click.DoubleClick)
+                {
+                    // A double click does what Enter does on the row.
+                    HotkeyButtons.Send(Key.Enter);
+                }
+
+                _selected = row;
+                GameAudio.Play("tick_001", -12f, 60);
+                Refresh();
+            }
+
+            AcceptEvent();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            int step = wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
+            _selected = Math.Clamp(_selected + step, 0, Math.Max(0, _rows.Count - 1));
+            Refresh();
+            AcceptEvent();
+        }
     }
 
     private void PaintTabs()
