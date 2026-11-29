@@ -161,6 +161,7 @@ public sealed class CampaignWorldTests
         Assert.Equal(CampaignSetup.WorldWarScenario, CampaignSetup.ScenarioId("world"));
         Assert.Equal(CampaignSetup.BorderWarScenario, CampaignSetup.ScenarioId("border"));
         Assert.Equal(CampaignSetup.BorderWarScenario, CampaignSetup.ScenarioId("core:scenario/border_war"));
+        Assert.Equal(ContentId.Parse("core:scenario/five_continents"), CampaignSetup.ScenarioId("five_continents"));
 
         // The border war can be fought by any two cultures with a capital on the board, and refuses one without.
         CampaignSetup swapped = CampaignSetup.BorderWar(content, 1, Cheonwon, Hanmoe);

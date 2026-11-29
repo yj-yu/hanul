@@ -162,7 +162,7 @@ public sealed class CampaignSetup
     /// <summary>The whole continent: every culture that holds a capital takes the field.</summary>
     public static CampaignSetup WorldWar(ContentDatabase content, ulong seed) => FromScenario(content, WorldWarScenario, seed);
 
-    /// <summary>A scenario id from a command-line word: "border", "world" or a full id.</summary>
+    /// <summary>A scenario id from a command-line word: "border", "world", a bare scenario name such as "five_continents", or a full id.</summary>
     public static ContentId ScenarioId(string word)
     {
         ArgumentNullException.ThrowIfNull(word);
@@ -170,6 +170,7 @@ public sealed class CampaignSetup
         {
             "border" => BorderWarScenario,
             "world" => WorldWarScenario,
+            _ when !word.Contains(':', StringComparison.Ordinal) => ContentId.Parse("core:scenario/" + word),
             _ => ContentId.Parse(word),
         };
     }
