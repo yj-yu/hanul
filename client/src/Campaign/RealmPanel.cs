@@ -52,6 +52,8 @@ public partial class RealmPanel : Panel
     private Label? _title;
     private Label? _detail;
     private Label? _footer;
+    private HFlowContainer? _actions;
+    private string _actionsFor = string.Empty;
     private Label? _notice;
     private Panel? _highlight;
     private HBoxContainer? _tabs;
@@ -83,7 +85,7 @@ public partial class RealmPanel : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(372, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
-        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 8 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
         _tabs.AddThemeConstantOverride("separation", 2);
         AddChild(_tabs);
         foreach (string name in PageNames)
@@ -93,6 +95,13 @@ public partial class RealmPanel : Panel
             var box = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
             box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
             box.AddChild(tab);
+            int index = _tabs.GetChildCount();
+            PanelChrome.ClickableTab(box, () =>
+            {
+                Turn((Page)index);
+                GameAudio.Play("bookFlip1", -10f, 60);
+                Refresh();
+            });
             _tabs.AddChild(box);
         }
 
@@ -101,7 +110,15 @@ public partial class RealmPanel : Panel
         AddChild(_detail);
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _footer.Visible = false;
         AddChild(_footer);
+        _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
+        AddChild(_actions);
+        AddChild(PanelChrome.CloseButton(PanelWidth, "N / Esc", () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        }));
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
     }
@@ -552,6 +569,12 @@ public partial class RealmPanel : Panel
             _ => Loc.T("정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기"),
         };
         Lay();
+        if (_footer.Text != _actionsFor)
+        {
+            _actionsFor = _footer.Text;
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "N/Esc");
+        }
+
         PaintTabs();
     }
 
@@ -589,7 +612,7 @@ public partial class RealmPanel : Panel
             Color tint = realm.Order < CampaignWorld.RebelOrder ? UiPalette.Vermilion : realm.Order < 40 ? UiPalette.Gold : UiPalette.Cream;
             string focus = realm.Focus >= 0 ? world.FocusList[realm.Focus].Names.Local() : "-";
             Row(r, tint, (world.IsSeat(r) ? "★" : string.Empty) + _run!.RegionName(r), realm.Development.ToString(), $"{realm.Growth}/{CampaignWorld.GrowthNeeded(realm.Development)}",
-                $"{realm.Order}{trend}{realm.OrderTarget}", world.RegionIncome(r).ToString(), $"{realm.Buildings.Count}/{world.SlotsOf(r)}", project, focus, goods);
+                trend.Length == 0 ? realm.Order.ToString() : $"{realm.Order}{trend}{realm.OrderTarget}", world.RegionIncome(r).ToString(), $"{realm.Buildings.Count}/{world.SlotsOf(r)}", project, focus, goods);
         }
     }
 
@@ -896,7 +919,7 @@ public partial class RealmPanel : Panel
             float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
             Label header = _cells[c * stride];
             header.Visible = used;
-            header.Position = new Vector2(x, HeaderHeight - RowHeight - 4);
+            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
             header.Size = new Vector2(width, RowHeight);
             header.Text = used ? columns[c].Title : string.Empty;
             for (int r = 0; r < VisibleRows; r++)
@@ -904,7 +927,7 @@ public partial class RealmPanel : Panel
                 Label cell = _cells[c * stride + 1 + r];
                 int i = _scroll + r;
                 cell.Visible = used && i < last;
-                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 3);
+                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
                 cell.Size = new Vector2(width, RowHeight);
                 if (cell.Visible)
                 {
@@ -921,6 +944,35 @@ public partial class RealmPanel : Panel
 
         _highlight!.Visible = _rows.Count > 0;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
+            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + VisibleRows * RowHeight && row >= 0 && row < _rows.Count)
+            {
+                if (row == _selected && click.DoubleClick)
+                {
+                    // A double click does what Enter does on the row.
+                    HotkeyButtons.Send(Key.Enter);
+                }
+
+                _selected = row;
+                GameAudio.Play("tick_001", -12f, 60);
+                Refresh();
+            }
+
+            AcceptEvent();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            int step = wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
+            _selected = Math.Clamp(_selected + step, 0, Math.Max(0, _rows.Count - 1));
+            Refresh();
+            AcceptEvent();
+        }
     }
 
     private void PaintTabs()

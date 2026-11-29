@@ -243,7 +243,7 @@ public sealed partial class CampaignWorld
             {
                 int taken = Math.Min(hero.Silver, 5 + Random.NextInt(10));
                 hero.Silver -= taken;
-                hero.Stress += 2;
+                AddStress(hero, 2);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, where, -1, -1, -1, hero.Id, Amount: taken));
             }
         }
@@ -265,12 +265,12 @@ public sealed partial class CampaignWorld
 
             if (record.Fatigue >= WearyFatigue)
             {
-                hero.Stress += record.Fatigue >= 90 ? 4 : 2;
+                AddStress(hero, record.Fatigue >= 90 ? 4 : 2);
             }
 
             if (record.Hunger >= HungryHunger)
             {
-                hero.Stress += record.Hunger >= MaxNeed ? 4 : 2;
+                AddStress(hero, record.Hunger >= MaxNeed ? 4 : 2);
             }
 
             if (record.Hunger >= MaxNeed)
@@ -391,7 +391,7 @@ public sealed partial class CampaignWorld
         hero.Silver -= DinnerPrice;
         record.Hunger = 0;
         record.Fatigue = Math.Max(0, record.Fatigue - 5);
-        hero.Stress = Math.Max(0, hero.Stress - 2);
+        AddStress(hero, -2);
         record.Meals++;
         LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, Tick + TicksPerHour);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Dined, LocationOf(hero), -1, -1, -1, hero.Id, Amount: DinnerPrice));

@@ -96,9 +96,17 @@ ko,en
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
-1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살,1-4:squad|Tab:all|G:move|F:attack|H:halt|B:fall back (feint)|Z/X/C/V/Y/U:formation|I:fire arrows
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
+1부대,Squad 1
+2부대,Squad 2
+3부대,Squad 3
+4부대,Squad 4
+5부대,Squad 5
+6부대,Squad 6
+7부대,Squad 7
+8부대,Squad 8
+9부대,Squad 9
 ; {0} 두목이 되었다,; {0} leads them
 ??? · {0} 어딘가 · {1},??? · somewhere in {0} · {1}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
@@ -113,20 +121,18 @@ E 마을을 떠난다,E leave the town
 "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기","E take · X abandon · a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat · alone, right-click the map to travel to a neighbouring town · Tab people · C/Esc close"
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 "E 지도에서 고른 부대의 장수에게 맡기기 · X 거두기 · 조정은 매일 도적 토벌·침입자 축출·공략을 내걸고, 해낸 이에게 은·명망·공적을 준다 · 공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다 · Tab 다음 쪽","E Give it to the general of the army chosen on the map · X Withdraw · Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them · Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page) · Tab Next page"
-Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴,Enter Fight the same foe again (new seed) · Esc Menu
-Enter 결과를 들고 작전 지도로 돌아가기,Enter Return to the campaign map with the result
 "Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽",Enter enact/revoke · edicts cost silver every day and the dearest stop first when the treasury runs dry · a revoked edict cannot be re-enacted for a while · Tab next page
 "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽","Enter open / grow · X sell (half the price) · a business earns silver every day, and on your death your spouse or eldest takes it over · Tab next page"
 "Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽","Enter study this doctrine · every culture has three branches of its own doctrines, and the last one unlocks the Heavenspire wonder · Tab next page"
 Enter 주막 안으로 · Esc 닫기,Enter into the tavern · Esc close
 Enter/Esc 닫기,Enter/Esc close
-Enter:마을로|V:들판 걷기|U:여행 일지|T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말,Enter:Town|V:Walk the fields|U:Travel journal|T:Streets|B:Gather men|K:Contract|J:Join court|L:Leave court|Shift+O:Outlawry|H:Halt|R:Raid|C:People·Companions·Quests|Space:Pause|F1:Help
+Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
+Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
 Godot Engine · MIT 라이선스,Godot Engine · MIT licence
 Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
-H:정지|R:약탈|M:합류|Tab:다음 부대|F:따라가기|C:궁정|N:나라|Space:멈춤|1:느리게|2:보통|3:빠르게|F1:도움말,H:Halt|R:Raid|M:Merge|Tab:Next army|F:Follow|C:Court|N:Realm|Space:Pause|1:Slow|2:Normal|3:Fast|F1:Help
 "Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 P 명분 전쟁,P claim war
@@ -434,9 +440,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0}: 고을 {1} · 번영 {2} · 평균 질서 {3} · 교리 {4} · 칙령 {5} · {6} · 하루 수입 {7}, 유지 {8}, 녹봉 {9}","{0}: towns {1} · prosperity {2} · average order {3} · doctrines {4} · edicts {5} · {6} · daily income {7}, upkeep {8}, wages {9}"
 {0}: 새 키를 누르세요…,{0}: press a new key…
 {0}: 위업 {1}이 든다 (지금 {2}),{0}: costs {1} renown (have {2})
+{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:일기토,{0}:Move|Left-click:Attack|Right-click:Block|{1}:Charge|{2}:Duel
 {0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토,{0}:Move|Left-click:Attack|Right-click:Block|{1}:Charge|{2}:Rally|{3}/{4}:Culture skills|{5}:Duel
 {0}[{1} 의뢰],{0} [{1} contract]
 {0}{1} · {2}까지,{0}{1} · until {2}
+{0}개 부대,{0} squads
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 심부름,courier to {0}
@@ -544,17 +552,18 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
 "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기","↑↓ select · Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…) · Tab next page · T/Esc close"
 "↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽","↑↓ select · Enter build · H rush with silver · X stop work · ←→ other towns · higher development opens more slots, and the capital has two extra · Tab next page"
-↑↓ 고르기 · Enter 하기 · Esc/Backspace 사람 목록으로 · 사이와 성품이 가망을 바꾼다,↑↓ select · Enter do it · Esc/Backspace back to people · your bond and their nature change the odds
+↑↓ 고르기 · Enter 하기 · Esc 사람 목록으로 · 사이와 성품이 가망을 바꾼다,↑↓ Choose · Enter Do it · Esc Back to people · Standing and temperament change the odds
 ↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기,↑↓ select · Enter do it · every task takes time and builds skill · purple is a crime (with enough notoriety the constables come) · Tab next page · T close
 ↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Q 혼처 견주기 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · G general of the selected army · T governor of the region under the mouse · F grant that region as a fief · V back to courtier · W marry the ruler · N name heir · I gift · 1-5 educate a child · Q compare matches · Tab next page · C/Esc close
 ↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · L Release · K Win over and recruit · R Demand ransom · X Execute · Tab Next page · C/Esc Close
-↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀,↑↓ pick · PgUp/PgDn page · Tab new person · Enter set out as this person · Esc title
+↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주·장수가 되면 나라와 군대는 그 궁정이 꾸리고 나는 그 사람의 길을 산다,↑↓ pick · PgUp/PgDn page · Tab new person · Enter set out as this person · Esc title · as a ruler or general the realm and its armies stay with their court; you live that person's road
 "↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab) · C/Esc 닫기",↑↓ select · W propose (Shift+W: 100 silver gift) · running the court is the ruler's work; tasks are on the Task page (Tab) · C/Esc close
 ↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽,↑↓ game · ←→ stake (Shift by 50) · Q change pick · C cheat · Enter play a round · bigger towns run bigger tables · Tab next page
 ↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽,"↑↓ select an affair · 1-4 answer · unanswered by the deadline, the first answer is taken · Tab next page"
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
+가까이,Zoom in
 가망,Odds
 가문,Houses
 가문 위세 {0},house prestige {0}
@@ -574,6 +583,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가주 {0},Head {0}
 가주만이 유산을 세운다,Only the head of the house can establish a legacy
 갇혀 있다,You are locked up
+갈 곳을 클릭,Click a spot
+갈 곳을 클릭하라,Click where to go
 갈래,Branch
 갈무리 (Galmuri) · SIL Open Font License 1.1,Galmuri · SIL Open Font License 1.1
 갑옷,Armour
@@ -676,6 +687,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정,Court
 궁정 사건,Court event
 궁정 쪽에서 내 신하를 골라 첩보 담당으로 세운다,Pick one of your courtiers on the Court page to make spymaster
+궁정·곁의 사람,Court·People
 궁정·포로 쪽에서 사람을 고르면 표적이 된다,pick someone on the Court or Prisoners page to target them
 궁정에 가문이 없다.,The court has no houses.
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
@@ -730,6 +742,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나가기,Quit
 나그네,the traveller
 나는 기혼,you are married
+나라,Realm
 나라를 다스리는 것은 군주의 일이다,Ruling the realm is the ruler's work
 나랏일,Affairs
 나루,Harbour
@@ -766,10 +779,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 누군가,someone
 누군가 이미 비웠다. 시간이 지나야 다시 찬다,Someone emptied it already; it fills again in time
 누군가 이미 비웠다. 시간이 지나야 다시 찬다.,Someone emptied it already; it fills again in time.
+누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로],Then click the ground to send the chosen squads there · right-click cancels  [G: toward the mouse]
 눈,Snow
 눈앞의 일부터,deal with the matter at hand first
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
+느리게,Slow
 늙도록 지가 오른다,Wisdom keeps rising into old age
 능력,Abilities
 능력이 맞지 않는다,abilities fall short
@@ -795,6 +810,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다스리는 땅,your own land
 다스릴 나라가 없다,You have no realm to rule
 다음,Next
+다음 부대,Next army
 단,Tier
 닫기,Close
 닫기 (Esc),Close (Esc)
@@ -810,9 +826,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 더 깊이 (1),Deeper (1)
 더 서두를 수 없다,It cannot be rushed any further
 더 키울 수 없다,cannot grow further
+더해 고르기,Add to selection
 덫에 걸렸다,sprang a trap
 덫을 비켜 갔다,avoided a trap
 덫이 튀었다! 상처를 입었다.,A trap sprang! You are wounded.
+도움말,Help
 도읍,capital
 도읍에만,capital only
 도읍은 군주의 것이다,The capital belongs to the ruler
@@ -846,9 +864,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 들어간다 (1),Enter (1)
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
 들판,open field
+들판 걷기,Walk the fields
 들판을 떠나 지도로 돌아왔다,Left the fields for the map
 등급,Grade
 등용 값 {0} / 가망 {1}%,Recruit cost {0} / odds {1}%
+따라가기,Follow
 땄다,won
 땅,Lands
 땅을 다스리는 총독감,Made to govern lands
@@ -858,6 +878,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 떠돌이,Drifter
 로그: {0},Log: {0}
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
+마을로,Enter town
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
 만든 사람들,Credits
@@ -877,7 +898,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 먼저 지도에서 내 부대를 고른다,First pick one of your armies on the map
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
 먼지뿐이다.,Nothing but dust.
+멀리,Zoom out
 멈춤,Paused
+메뉴,Menu
 명 · X 그만두기, · X abandon
 명 · 노획 , men · loot 
 명망,Prestige
@@ -946,6 +969,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 방법,How
 "방원진 (측후방 없음, 돌격 반감, 느림)","Ring (no flank or rear, halves charges, slow)"
 방을 잡아 두었다 ({0}일까지),A room is kept (until day {0})
+방진,Square
 방침,Focus
 방침 {0}: {1},Focus {0}: {1}
 방침 없음 (F로 정하기),No focus (F to set)
@@ -973,12 +997,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보물은 지니는 것이지 입는 것이 아니다,"A treasure is kept, not worn"
 보물이 묻힌 곳이 아니다,no treasure is buried here
 보상 (은·명망·공적),Reward (silver·fame·merit)
+보통,Normal
 보통 세,Normal tax
 복무 중,Serving
 본거지,Seat
 본거지 {0},Seat {0}
 봉토 {0} 물려받았다,inherited the fief of {0}
 봉토 {0} 잃었다,lost the fief of {0}
+부대 명령,Orders
 부대가 길 위에 있다. 땅에 멈춰 쉬면 그곳 겨레의 용병단이 보인다.,The army is on the road. Stop and rest in a land to see its peoples' bands.
 부대가 땅에 멈춰 쉬고 있어야 한다,The army must be resting in a land
 부대가 쉬어야 한다,Army must rest
@@ -989,6 +1015,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 부대나 지역을 살핀다,Look over armies and lands
 "부대를 고르면 상태가, 지역에 마우스를 올리면 정보가 나온다",Pick an army to see its state; hover over a region for details
 부대를 고르지 않음,no army chosen
+부대를 고른다 ▸,Pick squads ▸
 부대를 이끄는 장수여야 한다,It must be a general leading an army
 부대를 이끌어야 맡을 수 있다 (B로 사람을 모은다),You must lead a band to take it (gather men with B)
 부대를 이끌어야 맡을 수 있다.,You must lead a band to take it.
@@ -998,6 +1025,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
+불화살,Fire arrows
 "불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대","Fire arrows (burns woods, twice the arrows) → {0} squads"
 불화살 거둠 → {0}개 부대,Fire arrows out → {0} squads
 불화살을 쏠 궁병이 없음,No archers to loose fire arrows
@@ -1009,12 +1037,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 비밀을 세상에 퍼뜨렸다,Spread a secret abroad
 빈 방이었다,found an empty room
 빈 칸이다,That slot is empty
+빠르게,Fast
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
 빠른 저장,Quick save
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: higher holds longer · rises with victories, falls with hunger and defeat"
 사당,Shrine
 사람,People
+사람 모으기,Recruit
 사람과 혼인하지 않는다,Never marries humans
 사람과 혼인한다,Marries humans
 사람과는 드물게 혼인한다,Rarely marries humans
@@ -1031,14 +1061,18 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사이,Bond
 사이 {0},bond {0}
 사이가 맞지 않는다,your bond is not right
+사전,Codex
 사지! 결사항전,Death ground! No surrender
 산,Mountain
+산개,Loose
 "산개 (화살에 강함, 백병전 약함)","Loose (good against arrows, weak in melee)"
 산다,Buy
 산물,Goods
 산물 ,Goods 
 산물: ,Goods: 
 산악,Mountains
+산적행,Turn outlaw
+산적행 안내,Outlaw hint
 살림꾼,Steward
 살림에 밝다: 사업을 열고 고을을 다스리는 데 유리하다.,Good with money: suited to ventures and governing a town.
 살인,murder
@@ -1059,7 +1093,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 서당,School
 서두르려면 은 {0}이 든다,Rushing costs {0} silver
 "서로의 정이 {0} 넘게 깊어야 한다 (나 {1}, 상대 {2})","Your bond must be above {0} both ways (you {1}, them {2})"
-서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴,The server closes the battle shortly · Esc Menu
+서버가 잠시 뒤 전투를 닫는다|Esc:메뉴,The server closes the battle shortly|Esc:Menu
 선물,Gift
 선물할 은이 모자란다 (필요 {0}),Not enough silver for the gift (needs {0})
 선전포고,Declare war
@@ -1137,7 +1171,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 승부,Result
 시간,Time
 시간), h)
-"시간의 빠르기 · Space 멈춤, 1/2/3 빠르기 (아래 버튼으로도 바꾼다)","Game speed · Space pauses, 1/2/3 set the speed (also the buttons below)"
+"시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기","Game speed · click to step pause → slow → normal → fast · Space pauses, 1/2/3 set the speed"
 시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
 시드,Seed
 시름,stress
@@ -1203,6 +1237,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어느 칸에 저장할까,Save to which slot?
 어둠 속으로 들어섰다,stepped into the dark
 어디에도 서 있지 않다,Not standing anywhere
+어린,Wedge
 "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
 어림,too young
 언어,언어
@@ -1303,6 +1338,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 음악 · {0},Music · {0}
 의 ,'s 
 의 옥좌,'s throne
+의뢰,Contract
 의뢰는 부대를 이끄는 부대장만 받을 수 있다 (B로 사람을 모으자),Only a captain leading a band can take contracts (gather men with B)
 의뢰로 묶인 몸 · 공적은 입조해야 쌓인다,Bound by contract · merit counts only once you join the court
 의뢰를 맡길 궁정이 없는 땅이다,There is no court here to offer a contract
@@ -1326,6 +1362,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이대로는 길을 나설 수 없다,Cannot set out like this
 이동,Move
 이동 · {0},Move · {0}
+이동 취소,Move cancelled
 이들 손에 쓰러진 병사는 아군 사기를 두 배로 꺾는다,Each soldier they fell shakes the enemy twice as hard
 이름,Name
 이름난 가문,Notable house
@@ -1371,6 +1408,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 임무,Errands
 임무판 · {0} · 주인 없는 땅에는 임무가 걸리지 않는다,Task board · {0} · no tasks are posted in unruled land
 입구에 섰다. 안쪽은 어둡다.,You stand at the entrance. It is dark inside.
+입조,Enter service
 입조했다,entered service
 입지전 · 떠돌이 한 사람으로 산다,Hero's Rise · live as one drifter
 입지전 · 새 인물을 세운다 · {0} · 씨앗 {1},Hero's Road · Make a new person · {0} · seed {1}
@@ -1380,6 +1418,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자기 자신은 길벗이 될 수 없다,You cannot be your own companion
 자기 자신하고는 의형제를 맺지 못한다,You cannot swear kinship with yourself
 자녀 {0}명,{0} children
+자동 결판,Auto-resolve
 자동 저장,Autosave
 자동 전투,Auto-resolve
 자리,Post
@@ -1395,12 +1434,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
 장수,General
 장수나 총독만 물릴 수 있다,Only generals and governors can be relieved
+장원,Manor
 장자 계승,Eldest
 장정,Recruits
 장정이 {0}명은 있어야 한다,Needs at least {0} recruits
 장터,Market
 재야,No faction
 저잣거리,Town
+저장,Save
 저장 폴더를 만들 수 없다 ({0}),Could not create the save folder ({0})
 저장 폴더를 열 수 없다,Could not open the save folder
 저장하기,Save
@@ -1417,6 +1458,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전쟁,War
 전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
 전쟁 피로,war weariness
+전체,All
 전체 음량 · {0},Master volume · {0}
 전체 화면,Fullscreen
 전투,Battle
@@ -1442,6 +1484,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
 조작법,Controls
+종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
@@ -1479,6 +1522,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지남,overdue
 지도 사기,Buy charts
 지도 장수가 있는 큰 고을이어야 한다,Needs a bigger town with a map-seller
+지도 처음 보기,Reset view
 지도를 펼쳐 보았다 ({0}),Studied a chart ({0})
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다 · ↑↓ 고르기 · E 고용 · D 해산 · Tab 다음 쪽 · C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there · ↑↓ Select · E Hire · D Dismiss · Tab Next page · C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
@@ -1493,6 +1537,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지키던 것을 물리쳤다. 은 {0}이 있었다.,You beat the guardian. It kept {0} silver.
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
+직접 싸운다,Fight it yourself
 직접 지휘,Command
 직책,Post
 진압됨,it was crushed
@@ -1500,6 +1545,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진행 중,Under way
 진행 중인 유세가 없다,No campaign in progress
 진행 중인 임무만 내려놓을 수 있다,Only an errand under way can be given up
+진형,Formation
 질서,Order
 질서{0},order{0}
 질주,Swift
@@ -1510,6 +1556,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 집결,Rally
 집결 외침 {0} · 문화 기술 {1},Rally shouts {0} · Culture skills {1}
 집결!,Rally!
+집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다,Rally: call scattered soldiers to the general and lift their morale
 짓는 중 {0}일 남음,"building, {0} days left"
 징집 {0},Levy {0}
 징집{0}%,levy{0}%
@@ -1566,6 +1613,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 콘텐츠가 없다,No content loaded
 콘텐츠를 찾을 수 없습니다: {0},Content not found: {0}
 큰 세력을 좇는다,Drawn to great powers
+클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 키울 수 있다,can grow
 타이틀로,To title
 타이틀로 (저장 안 한 진행은 사라짐),To title (unsaved progress is lost)
@@ -1578,6 +1626,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 통,Co
 통 (통솔),Command
 통솔,Command
+퇴조,Leave service
 투전,Cards
 특성,Trait
 파일을 열 수 없다 ({0}),Could not open the file ({0})
@@ -1627,6 +1676,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 학구,Scholarly
 학문,Learning
 학문{0},learning{0}
+학익,Crane
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
 한계,breaking
@@ -1634,6 +1684,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
 할 수 있다,can do
 할 일,Work
+합류,Merge
 해 보신 소감을 들려주세요 · 정식판에서 이어집니다,Tell us how it felt · the full game carries on from here
 해마다 지략이 는다,Grows wiser every year
 해안,Coast

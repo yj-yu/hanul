@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Client.Campaign;
 using Hanul.Client.Session;
@@ -71,6 +72,19 @@ public partial class BattleScene : Node2D
     private string _leftCulture = "core:culture/hanmoe";
     private string _rightCulture = "core:culture/cheonwon";
     private Control? _help;
+    private PanelContainer? _orderPlate;
+    private HBoxContainer? _orderBar;
+    private Label? _orderCaption;
+
+    /// <summary>Set by the move button: the next left click on the field sends the selected squads there.</summary>
+    private bool _pendingMove;
+
+    /// <summary>A left click that landed on the HUD keeps the general from swinging until the button is let go.</summary>
+    private bool _swallowLeft;
+
+    /// <summary>General buttons pressed from a skill slot, held for a moment so the sim sees them.</summary>
+    private GeneralButtons _tapButtons;
+    private double _tapLeft;
     private string _lastOrder = string.Empty;
     private readonly BattleFx _fx = new();
     private BattleHud? _squadHud;
@@ -260,10 +274,17 @@ public partial class BattleScene : Node2D
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
-        _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
-        _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints(GeneralHints(), 5));
-        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴(유인)|Z/X/C/V/Y/U:진형|I:불화살"), 5));
+        _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
+        HBoxContainer hints = Widgets.KeyHints(ShortGeneralHints(), 5);
+        hints.Position = new Vector2(6, 347);
+        _help.AddChild(hints);
+        _help.AddChild(BuildOrderBar());
+        _squadHud.CardClicked += index =>
+        {
+            SelectOwnSquad(index);
+            _swallowLeft = true;
+        };
+        _topHud.SlotClicked += TapSkill;
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -275,6 +296,18 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        _tapLeft -= delta;
+        if (_tapLeft <= 0)
+        {
+            _tapButtons = GeneralButtons.None;
+        }
+
+        if (!Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            _swallowLeft = false;
+        }
+
+        UpdateOrderBar();
         if (_session is null)
         {
             return;
@@ -402,25 +435,39 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        if (_pendingMove && @event is InputEventMouseButton { Pressed: true } click && _session is { Ready: true, AcceptsInput: true })
+        {
+            // The move button armed a target: a left click on the field sends the squads, a right click cancels.
+            _pendingMove = false;
+            _swallowLeft = true;
+            if (click.ButtonIndex == MouseButton.Left)
+            {
+                OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
+            }
+            else
+            {
+                _lastOrder = Loc.T("이동 취소");
+            }
+
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }
 
-        switch (key.Keycode)
+        string? order = Hotkeys.Match(key, HotkeyScope.Battle);
+        if (order is not null && order.StartsWith("battle.squad", StringComparison.Ordinal))
         {
-            case Key.Key1:
-            case Key.Key2:
-            case Key.Key3:
-            case Key.Key4:
-            case Key.Key5:
-            case Key.Key6:
-            case Key.Key7:
-            case Key.Key8:
-            case Key.Key9:
-                SelectOwnSquad((int)(key.Keycode - Key.Key1));
-                break;
-            case Key.Tab:
+            SelectOwnSquad(order["battle.squad".Length] - '1');
+            return;
+        }
+
+        switch (order)
+        {
+            case "battle.all":
                 _selectedSquads.Clear();
                 foreach (Squad squad in World.Squads)
                 {
@@ -431,37 +478,37 @@ public partial class BattleScene : Node2D
                 }
 
                 break;
-            case Key.G:
+            case "battle.move":
                 OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
                 break;
-            case Key.F:
+            case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);
                 break;
-            case Key.H:
+            case "battle.hold":
                 OrderSelected(SquadOrderKind.Hold, FixVec2.Zero);
                 break;
-            case Key.B:
+            case "battle.retreat":
                 OrderSelected(SquadOrderKind.Retreat, FixVec2.Zero);
                 break;
-            case Key.Z:
+            case "battle.line":
                 FormationSelected(FormationKind.Line);
                 break;
-            case Key.X:
+            case "battle.column":
                 FormationSelected(FormationKind.Column);
                 break;
-            case Key.C:
+            case "battle.loose":
                 FormationSelected(FormationKind.Loose);
                 break;
-            case Key.V:
+            case "battle.square":
                 FormationSelected(FormationKind.Square);
                 break;
-            case Key.Y:
+            case "battle.crane":
                 FormationSelected(FormationKind.Crane);
                 break;
-            case Key.U:
+            case "battle.wedge":
                 FormationSelected(FormationKind.Wedge);
                 break;
-            case Key.I:
+            case "battle.fire":
                 FireArrowsSelected();
                 break;
             default:
@@ -881,6 +928,13 @@ public partial class BattleScene : Node2D
         KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill2)),
         KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
 
+    /// <summary>The general's controls that have no button on screen (the skill slots and order bar carry the rest).</summary>
+    private static string ShortGeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
     private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
@@ -906,13 +960,16 @@ public partial class BattleScene : Node2D
         }
 
         FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
-        var buttons = GeneralButtons.None;
-        if (Input.IsMouseButtonPressed(MouseButton.Left) || KeyBinds.Held(GeneralKey.Attack))
+        var buttons = _tapButtons;
+
+        // Clicks on the HUD (squad cards, order buttons, skill slots) are not sword swings.
+        bool mouseFree = !_swallowLeft && !_pendingMove && GetViewport().GuiGetHoveredControl() is null;
+        if ((mouseFree && Input.IsMouseButtonPressed(MouseButton.Left)) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
         }
 
-        if (Input.IsMouseButtonPressed(MouseButton.Right))
+        if (mouseFree && Input.IsMouseButtonPressed(MouseButton.Right))
         {
             buttons |= GeneralButtons.Block;
         }
@@ -952,6 +1009,92 @@ public partial class BattleScene : Node2D
             Aim = aim,
             Buttons = buttons,
         };
+    }
+
+    /// <summary>
+    /// The squad order bar at the bottom right: every order the number and letter keys give, as buttons. Move arms a
+    /// target so the next click on the field is where the squads go.
+    /// </summary>
+    private Control BuildOrderBar()
+    {
+        _orderPlate = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _orderPlate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 3));
+        var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 2);
+        _orderPlate.AddChild(rows);
+        _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        _orderBar.AddThemeConstantOverride("separation", 2);
+        rows.AddChild(_orderBar);
+        _orderCaption = Widgets.Text(Loc.T("부대 명령"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.GoldHi);
+        _orderCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        _orderBar.AddChild(_orderCaption);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
+        Button move = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
+        move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로]");
+        move.Pressed += () =>
+        {
+            _pendingMove = true;
+            _lastOrder = Loc.T("갈 곳을 클릭하라");
+        };
+        _orderBar.AddChild(move);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.hold"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.fire"));
+
+        var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        formations.AddThemeConstantOverride("separation", 2);
+        rows.AddChild(formations);
+        Label caption = Widgets.Text(Loc.T("진형"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
+        caption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        formations.AddChild(caption);
+        foreach ((string id, FormationKind kind) in new[]
+        {
+            ("battle.line", FormationKind.Line),
+            ("battle.column", FormationKind.Column),
+            ("battle.loose", FormationKind.Loose),
+            ("battle.square", FormationKind.Square),
+            ("battle.crane", FormationKind.Crane),
+            ("battle.wedge", FormationKind.Wedge),
+        })
+        {
+            Button button = HotkeyButtons.ForId(id);
+            button.TooltipText = $"{FormationName(kind)}  [{Hotkeys.Caption(id)}]";
+            formations.AddChild(button);
+        }
+
+        return _orderPlate;
+    }
+
+    /// <summary>Keeps the order bar in the bottom-right corner and dims it while no squad is chosen.</summary>
+    private void UpdateOrderBar()
+    {
+        if (_orderBar is null || _orderPlate is null)
+        {
+            return;
+        }
+
+        bool any = _selectedSquads.Count > 0;
+        _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderPlate.ResetSize();
+        Vector2 size = _orderPlate.GetCombinedMinimumSize();
+        _orderPlate.Size = size;
+        _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
+        _orderPlate.Modulate = new Color(1f, 1f, 1f, any || _pendingMove ? 1f : 0.7f);
+    }
+
+    /// <summary>A click on a skill slot (0 rally, 1 and 2 the culture skills) presses it for a few frames.</summary>
+    private void TapSkill(int slot)
+    {
+        _swallowLeft = true;
+        _tapButtons |= slot switch
+        {
+            0 => GeneralButtons.Rally,
+            1 => GeneralButtons.Skill1,
+            2 => GeneralButtons.Skill2,
+            _ => GeneralButtons.None,
+        };
+        _tapLeft = 0.15;
     }
 
     private void SelectOwnSquad(int index)
@@ -1153,10 +1296,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? Loc.T("Enter 결과를 들고 작전 지도로 돌아가기")
+            ? Loc.T("Enter:작전 지도로 돌아가기")
             : _session is LocalBattleSession
-                ? Loc.T("Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴")
-                : Loc.T("서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴");
+                ? Loc.T("Enter:다시 싸우기|Esc:메뉴")
+                : Loc.T("서버가 잠시 뒤 전투를 닫는다|Esc:메뉴");
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }
