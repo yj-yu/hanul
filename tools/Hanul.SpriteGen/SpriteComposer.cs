@@ -140,13 +140,17 @@ public static class SpriteComposer
         bool shot = Shot.Contains(kit.Weapon);
         int lunge = frame switch
         {
-            Windup => thrust ? -1 : 0,
+            Windup => shot ? 0 : -1,
             Strike or Follow => shot ? 0 : 1,
             Hit => -1,
             _ => 0,
         };
         int bodyDx = riderDx + lunge;
         int bodyDy = riderDy + bob;
+
+        // Squash for anticipation and for taking a blow: the head sinks a pixel into the shoulders while the feet stay
+        // planted, so the wind-up reads as gathering and the flinch as a jolt.
+        int squash = frame is Windup or Hit ? 1 : 0;
 
         if (frame == Fall)
         {
@@ -205,8 +209,8 @@ public static class SpriteComposer
 
         int legSwing = walk >= 0 ? LegSwing[walk] : 0;
         BlitBody(canvas, parts.Get(kit.Body), bodyDx, bodyDy, hideLegs, legSwing);
-        Blit(canvas, parts.Get(kit.Head ?? "head"), bodyDx, bodyDy, false);
-        Blit(canvas, parts.Get(kit.Helmet), bodyDx, bodyDy, false);
+        Blit(canvas, parts.Get(kit.Head ?? "head"), bodyDx, bodyDy + squash, false);
+        Blit(canvas, parts.Get(kit.Helmet), bodyDx, bodyDy + squash, false);
         if (kit.Shield is not null)
         {
             Blit(canvas, parts.Get(kit.Shield), bodyDx, bodyDy, false);

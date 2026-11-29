@@ -755,6 +755,11 @@ public partial class BattleScene : Node2D
                 if (flash > 0)
                 {
                     tint = tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash);
+                    if (soldier.IsAlive)
+                    {
+                        // Knocked back a pixel from the blow for the first half of the flash.
+                        p.X += flash > 0.5f ? (faceRight ? -1 : 1) : 0;
+                    }
                 }
 
                 DrawSprite(sheet, p, frame, faceRight, size, tint);
@@ -898,13 +903,22 @@ public partial class BattleScene : Node2D
             return HasFrame(FrameFall) && _fx.SinceDeath(index) < 0.25f ? FrameFall : FrameDead;
         }
 
-        int cooldown = unit.Stats.IsRanged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
+        bool ranged = unit.Stats.IsRanged;
+        int cooldown = ranged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
+        bool flinch = HasFrame(FrameHit) && _fx.Flash(index) > 0f;
         if (soldier.TargetId >= 0)
         {
-            // Strike on the blow, follow through, rest, and wind up again just before the next one.
-            if (soldier.Cooldown > cooldown - 3)
+            // Timing after the animators' rule that the anticipation outlasts the action: the blow itself is a snap of
+            // two ticks, the follow-through eases back for five, and the wind-up is held for six before the next blow
+            // (a bow is drawn for ten). A flinch interrupts anything but the blow.
+            if (soldier.Cooldown > cooldown - 2)
             {
                 return FrameStrike;
+            }
+
+            if (flinch)
+            {
+                return FrameHit;
             }
 
             if (soldier.Cooldown > cooldown - 7)
@@ -912,13 +926,13 @@ public partial class BattleScene : Node2D
                 return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
             }
 
-            if (soldier.Cooldown is > 0 and <= 4)
+            if (soldier.Cooldown > 0 && soldier.Cooldown <= (ranged ? 10 : 6))
             {
                 return FrameWindup;
             }
         }
 
-        if (HasFrame(FrameHit) && _fx.Flash(index) > 0.45f)
+        if (flinch)
         {
             return FrameHit;
         }
@@ -943,7 +957,7 @@ public partial class BattleScene : Node2D
 
         bool moved = _generalLastDrawn.TryGetValue(general.Id, out Vector2 last) && last != p;
         _generalLastDrawn[general.Id] = p;
-        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 4)
+        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 3)
         {
             return FrameStrike;
         }
@@ -953,7 +967,7 @@ public partial class BattleScene : Node2D
             return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
         }
 
-        if (HasFrame(FrameHit) && _fx.GeneralFlash(index) > 0.45f)
+        if (HasFrame(FrameHit) && _fx.GeneralFlash(index) > 0f)
         {
             return FrameHit;
         }
