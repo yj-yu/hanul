@@ -15,6 +15,7 @@ public partial class Main : Node
 
     public override void _Ready()
     {
+        GameOptions.Load();
         bool campaign = false;
         bool battle = false;
         foreach (string arg in OS.GetCmdlineUserArgs())

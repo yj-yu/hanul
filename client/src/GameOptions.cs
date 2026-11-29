@@ -1,0 +1,145 @@
+using Godot;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// Display and sound options, kept in user://settings.cfg next to the language ([display] and [audio]) and applied
+/// at start. The game opens in a window by default; full screen and borderless full screen are a switch away.
+/// </summary>
+public static class GameOptions
+{
+    private const string SettingsPath = "user://settings.cfg";
+    private static bool _loaded;
+
+    public enum ScreenMode
+    {
+        Windowed,
+        Fullscreen,
+        Borderless,
+    }
+
+    /// <summary>Window sizes on offer: whole multiples of the 640×360 picture, so pixels stay square.</summary>
+    public static IReadOnlyList<Vector2I> WindowSizes { get; } = new[] { new Vector2I(1280, 720), new Vector2I(1920, 1080), new Vector2I(2560, 1440) };
+
+    public static ScreenMode Screen { get; set; } = ScreenMode.Windowed;
+
+    public static int WindowSize { get; set; }
+
+    public static bool VSync { get; set; } = true;
+
+    /// <summary>Volumes from 0 to 10.</summary>
+    public static int MasterVolume { get; set; } = 8;
+
+    public static int MusicVolume { get; set; } = 7;
+
+    public static int EffectsVolume { get; set; } = 8;
+
+    public static string ScreenName(ScreenMode mode) => mode switch
+    {
+        ScreenMode.Fullscreen => "전체 화면",
+        ScreenMode.Borderless => "테두리 없는 전체 화면",
+        _ => "창 모드",
+    };
+
+    /// <summary>Reads the file once and applies it; a missing or damaged file leaves the defaults.</summary>
+    public static void Load()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        _loaded = true;
+        var file = new ConfigFile();
+        if (file.Load(SettingsPath) == Error.Ok)
+        {
+            Screen = (ScreenMode)Math.Clamp((int)file.GetValue("display", "screen", (int)ScreenMode.Windowed), 0, 2);
+            WindowSize = Math.Clamp((int)file.GetValue("display", "window_size", 0), 0, WindowSizes.Count - 1);
+            VSync = (bool)file.GetValue("display", "vsync", true);
+            MasterVolume = Math.Clamp((int)file.GetValue("audio", "master", 8), 0, 10);
+            MusicVolume = Math.Clamp((int)file.GetValue("audio", "music", 7), 0, 10);
+            EffectsVolume = Math.Clamp((int)file.GetValue("audio", "effects", 8), 0, 10);
+        }
+
+        Apply();
+    }
+
+    /// <summary>Writes the options, keeping whatever else the file holds (the language).</summary>
+    public static void Save()
+    {
+        var file = new ConfigFile();
+        file.Load(SettingsPath);
+        file.SetValue("display", "screen", (int)Screen);
+        file.SetValue("display", "window_size", WindowSize);
+        file.SetValue("display", "vsync", VSync);
+        file.SetValue("audio", "master", MasterVolume);
+        file.SetValue("audio", "music", MusicVolume);
+        file.SetValue("audio", "effects", EffectsVolume);
+        Error saved = file.Save(SettingsPath);
+        if (saved != Error.Ok)
+        {
+            GD.PushWarning($"Could not save {SettingsPath}: {saved}");
+        }
+    }
+
+    public static void Apply()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            ApplyAudio();
+            return;
+        }
+
+        switch (Screen)
+        {
+            case ScreenMode.Fullscreen:
+                DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, false);
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.ExclusiveFullscreen);
+                break;
+            case ScreenMode.Borderless:
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+                break;
+            default:
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+                DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.Borderless, false);
+                Vector2I size = FitToScreen(WindowSizes[Math.Clamp(WindowSize, 0, WindowSizes.Count - 1)]);
+                DisplayServer.WindowSetSize(size);
+                Rect2I usable = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen());
+                DisplayServer.WindowSetPosition(usable.Position + (usable.Size - size) / 2);
+                break;
+        }
+
+        DisplayServer.WindowSetVsyncMode(VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        ApplyAudio();
+    }
+
+    /// <summary>Linear 0..10 to decibels on the buses; 0 mutes.</summary>
+    public static void ApplyAudio()
+    {
+        SetBus("Master", MasterVolume);
+        GameAudio.MusicVolume = Db(MusicVolume);
+        GameAudio.VolumeDb = Db(EffectsVolume);
+    }
+
+    private static void SetBus(string bus, int level)
+    {
+        int index = AudioServer.GetBusIndex(bus);
+        if (index < 0)
+        {
+            return;
+        }
+
+        AudioServer.SetBusVolumeDb(index, Db(level));
+        AudioServer.SetBusMute(index, level == 0);
+    }
+
+    private static float Db(int level) => level <= 0 ? -80f : Mathf.LinearToDb(level / 10f);
+
+    /// <summary>Shrinks a window that would not fit the screen to the largest multiple of 640×360 that does.</summary>
+    private static Vector2I FitToScreen(Vector2I wanted)
+    {
+        Vector2I usable = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
+        int scale = Math.Max(1, Math.Min(Math.Min(usable.X / 640, usable.Y / 360), wanted.X / 640));
+        return new Vector2I(640 * scale, 360 * scale);
+    }
+}

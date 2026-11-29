@@ -325,7 +325,14 @@ public partial class CampaignScene : Node2D
         {
             _menu.PauseTree = _screenshotPath is null;
             _menu.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
-            _menu.Open(toLoad: menuPage == "load", toSave: menuPage == "save");
+            if (menuPage == "options")
+            {
+                _menu.OpenOptions();
+            }
+            else
+            {
+                _menu.Open(toLoad: menuPage == "load", toSave: menuPage == "save");
+            }
         }
         if (!fresh)
         {

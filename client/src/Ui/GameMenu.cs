@@ -18,6 +18,7 @@ public sealed partial class GameMenu : CanvasLayer
         Main,
         Save,
         Load,
+        Options,
     }
 
     private Control? _root;
@@ -30,6 +31,7 @@ public sealed partial class GameMenu : CanvasLayer
     private string? _armed;
     private readonly List<Button> _buttons = new();
     private readonly HashSet<Button> _primary = new();
+    private readonly Dictionary<Button, (Func<string> Text, Action<int> Change)> _options = new();
     private int _selected;
 
     /// <summary>Writes the game into a slot and returns an error message, or null when it worked. Null hides saving.</summary>
@@ -173,6 +175,12 @@ public sealed partial class GameMenu : CanvasLayer
                 }
 
                 break;
+            case Key.Left or Key.A when _page == Page.Options:
+                Adjust(-1);
+                break;
+            case Key.Right or Key.D when _page == Page.Options:
+                Adjust(+1);
+                break;
             case Key.Up or Key.W:
                 Select((_selected + _buttons.Count - 1) % Math.Max(1, _buttons.Count));
                 break;
@@ -220,8 +228,30 @@ public sealed partial class GameMenu : CanvasLayer
                 AddEntry("계속하기", "play", Close, primary: true);
                 AddEntry("저장하기", "scroll", () => Show(Page.Save), disabled: SaveTo is null);
                 AddEntry("불러오기", "map", () => Show(Page.Load), disabled: LoadFrom is null);
+                AddEntry("설정", "star", () => Show(Page.Options));
                 AddEntry("타이틀로", "castle", () => Confirm("title", "타이틀로 (저장 안 한 진행은 사라짐)", ToTitle));
                 AddEntry("게임 종료", "pause", () => Confirm("quit", "정말 끝낼까? 다시 누르면 종료", () => GetTree().Quit()));
+                break;
+            case Page.Options:
+                _heading.Text = "설정";
+                _footnote.Text = "←→ 또는 클릭으로 바꾼다 · 바로 저장된다";
+                AddOption(() => $"화면 · {GameOptions.ScreenName(GameOptions.Screen)}", step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
+                AddOption(() => $"창 크기 · {GameOptions.WindowSizes[GameOptions.WindowSize].X}×{GameOptions.WindowSizes[GameOptions.WindowSize].Y}", step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
+                AddOption(() => $"수직 동기화 · {(GameOptions.VSync ? "켬" : "끔")}", _ => GameOptions.VSync = !GameOptions.VSync);
+                AddOption(() => $"전체 음량 · {Meter(GameOptions.MasterVolume)}", step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
+                AddOption(() => $"음악 · {Meter(GameOptions.MusicVolume)}", step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
+                AddOption(() => $"효과음 · {Meter(GameOptions.EffectsVolume)}", step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                AddEntry("돌아가기", null, () =>
+                {
+                    if (LoadOnly)
+                    {
+                        Close();
+                    }
+                    else
+                    {
+                        Show(Page.Main);
+                    }
+                }, small: true);
                 break;
             case Page.Save:
             case Page.Load:
@@ -328,6 +358,40 @@ public sealed partial class GameMenu : CanvasLayer
         GetTree().ChangeSceneToFile(Main.TitleScenePath);
     }
 
+    /// <summary>A settings row: its label comes from <paramref name="text"/>, a click or → steps forward, ← back; each change is applied and saved.</summary>
+    private void AddOption(Func<string> text, Action<int> change)
+    {
+        Button button = AddEntry(text(), null, () => Step(+1), small: true);
+        _options[button] = (text, change);
+    }
+
+    private void Adjust(int step) => Step(step);
+
+    private void Step(int step)
+    {
+        if (_selected >= _buttons.Count || !_options.TryGetValue(_buttons[_selected], out (Func<string> Text, Action<int> Change) option))
+        {
+            return;
+        }
+
+        option.Change(step);
+        GameOptions.Apply();
+        GameOptions.Save();
+        _buttons[_selected].Text = option.Text();
+        GameAudio.Play("tick_001", -8f, 30);
+    }
+
+    private static string Meter(int level) => new string('■', level) + new string('□', 10 - level);
+
+    private static int Wrap(int value, int count) => ((value % count) + count) % count;
+
+    /// <summary>Opens straight onto the settings page (the title's settings entry).</summary>
+    public void OpenOptions()
+    {
+        Open();
+        Show(Page.Options);
+    }
+
     private Button AddEntry(string text, string? icon, Action pressed, bool primary = false, bool disabled = false, bool small = false)
     {
         Button button = Widgets.Button(text, Vector2.Zero, new Vector2(PanelWidth - 32, small ? 22 : 26), primary, icon, small);
@@ -378,6 +442,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         _buttons.Clear();
         _primary.Clear();
+        _options.Clear();
         if (_list is null)
         {
             return;

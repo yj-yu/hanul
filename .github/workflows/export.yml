@@ -101,23 +101,26 @@ jobs:
       - name: Zip
         run: |
           cd build
-          (cd windows && zip -qr ../Hanul-windows-x86_64.zip .)
-          (cd macos && zip -qr ../Hanul-macos-universal.zip .)
-          (cd linux && zip -qr ../Hanul-linux-x86_64.zip .)
+          # Each build gets its own file name (date and commit), so a fresh download never lands as "(1).zip"
+          # next to an old one that gets unpacked by mistake.
+          TAG="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
+          (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
+          (cd linux && zip -qr ../Hanul-linux-x86_64-$TAG.zip .)
           ls -la
 
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-windows-x86_64
-          path: build/Hanul-windows-x86_64.zip
+          path: build/Hanul-windows-x86_64-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-macos-universal
-          path: build/Hanul-macos-universal.zip
+          path: build/Hanul-macos-universal-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-linux-x86_64
-          path: build/Hanul-linux-x86_64.zip
+          path: build/Hanul-linux-x86_64-*.zip
 
       - name: Publish rolling "latest" pre-release
         if: github.ref == 'refs/heads/main'
@@ -127,8 +130,10 @@ jobs:
           set -euo pipefail
           git tag -f latest
           git push -f origin latest
-          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
+            # Drop the previous build's files so the release holds only this one.
+            for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
             gh release upload latest build/Hanul-*.zip --clobber
             gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
           else
@@ -149,7 +154,7 @@ jobs:
       - name: Boot the campaign headless
         shell: pwsh
         run: |
-          Expand-Archive Hanul-windows-x86_64.zip -DestinationPath game
+          Expand-Archive (Get-ChildItem Hanul-windows-x86_64-*.zip | Select-Object -First 1).FullName -DestinationPath game
           Get-ChildItem game | Format-Table Name, Length
           Get-ChildItem game/data_* -Recurse | Select-Object -First 15 | Format-Table FullName, Length
           $p = Start-Process -FilePath game/Hanul.exe -ArgumentList '--headless','--verbose','--quit-after','900','--','--campaign','--scenario=border','--seed=3','--fast-forward=300' -NoNewWindow -PassThru -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
