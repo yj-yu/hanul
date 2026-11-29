@@ -1,0 +1,17 @@
+{
+  "id": "core:item/drowned_bell",
+  "names": {
+    "ko": "물귀신의 방울",
+    "en": "Drowned Bell"
+  },
+  "description": {
+    "ko": "물귀신이 지니던 녹슨 방울. 흔들면 물소리가 난다.",
+    "en": "A rusted bell the drowning spirit carried; shaken, it sounds like water."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2
+  },
+  "value": 90
+}

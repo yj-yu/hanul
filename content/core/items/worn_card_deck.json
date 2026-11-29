@@ -1,0 +1,17 @@
+{
+  "id": "core:item/worn_card_deck",
+  "names": {
+    "ko": "손때 묻은 패",
+    "en": "Worn Card Deck"
+  },
+  "description": {
+    "ko": "모서리가 닳아 둥글어진 패 한 벌. 손에 쥐면 수가 읽힌다.",
+    "en": "A deck worn round at the corners; holding it, you read the play."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "wisdom": 1
+  },
+  "value": 25
+}

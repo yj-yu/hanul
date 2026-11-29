@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/caravan_master",
+  "names": {
+    "ko": "대상단 행수",
+    "en": "The Caravan Master"
+  },
+  "description": {
+    "ko": "모래길 대상단을 이끄는 행수. 큰 판을 좋아하고 처음부터 몰아친다.",
+    "en": "Leader of a sand-road caravan who loves high stakes and presses from the start."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "habit": "bold",
+  "skill": 2,
+  "stake": 25,
+  "fame": 2
+}

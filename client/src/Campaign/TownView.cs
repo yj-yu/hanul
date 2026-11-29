@@ -42,6 +42,10 @@ public partial class TownView : Node2D
     private bool _faceLeft;
     private float _walked;
     private bool _moving;
+    private Vector2? _walkTo;
+    private Placed? _pendingDoor;
+    private Npc? _pendingNpc;
+    private float _stuck;
     private Placed? _atDoor;
     private Npc? _nearNpc;
     private Label? _prompt;
@@ -51,6 +55,7 @@ public partial class TownView : Node2D
     private Label? _innTitle;
     private Label? _innBody;
     private Label? _innNotice;
+    private DoorCard? _card;
     private double _noticeLeft;
     private float _time;
     private Random _rng = new(1);
@@ -66,7 +71,10 @@ public partial class TownView : Node2D
 
     public bool Active { get; private set; }
 
-    public bool InnOpen => _inn is { Visible: true };
+    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true };
+
+    /// <summary>The card a door opens (office, barracks…); the scene fills it with <see cref="DoorCard.Open"/>.</summary>
+    public DoorCard Card => _card!;
 
     public int Region => _region;
 
@@ -84,6 +92,9 @@ public partial class TownView : Node2D
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, Height - 13), new Vector2(Width - 12, 12), UiPalette.CreamLo);
         AddChild(_footer);
         BuildInnCard();
+        _card = new DoorCard();
+        AddChild(_card);
+        _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
     }
 
@@ -96,13 +107,18 @@ public partial class TownView : Node2D
         _region = region;
         _rng = new Random(unchecked((int)(run.World.Seed * 31 + (ulong)region * 7919)));
         LayOut();
+
+        // The cards stay above the signs the layout just added.
+        MoveChild(_inn!, GetChildCount() - 1);
+        MoveChild(_card!, GetChildCount() - 1);
         _hero = new Vector2(52, (StreetTop + StreetBottom) / 2f + 6);
         _faceLeft = false;
         _walked = 0;
         Active = true;
         Visible = true;
         _inn!.Visible = false;
-        _footer!.Text = Loc.T("WASD/방향키 걷기 · 문 앞에서 E 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
+        _card!.Visible = false;
+        _footer!.Text = Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E 말 걸기 · T 저잣거리 · Esc 마을 나가기");
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }
@@ -112,6 +128,7 @@ public partial class TownView : Node2D
         Active = false;
         Visible = false;
         _inn!.Visible = false;
+        _card!.Visible = false;
         Left?.Invoke();
     }
 
@@ -122,6 +139,11 @@ public partial class TownView : Node2D
         if (!Active || _run is null)
         {
             return false;
+        }
+
+        if (_card is { Visible: true } card)
+        {
+            return card.HandleKey(key);
         }
 
         if (InnOpen)
@@ -141,6 +163,48 @@ public partial class TownView : Node2D
             default:
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!Active || _run is null || InnOpen || @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        {
+            return;
+        }
+
+        Vector2 at = GetLocalMousePosition();
+        if (at.X < 0 || at.Y < 0 || at.X >= Width || at.Y >= Height)
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        _pendingDoor = null;
+        _pendingNpc = null;
+        _stuck = 0;
+        foreach (Placed placed in _placed)
+        {
+            // A click on a building walks to its door and goes in; the gate and the signpost work the same way.
+            if (placed.Venue is not null && (placed.Solid.Grow(2).HasPoint(at) || placed.DoorZone.Grow(4).HasPoint(at) || new Rect2(placed.Position, placed.Piece.Source.Size).HasPoint(at)))
+            {
+                Rect2 zone = placed.DoorZone;
+                _walkTo = placed.Venue is "exit" or "wilds" ? zone.GetCenter() : new Vector2(zone.GetCenter().X, zone.End.Y - 3);
+                _pendingDoor = placed;
+                return;
+            }
+        }
+
+        foreach (Npc npc in _npcs)
+        {
+            if (npc.Id >= 0 && !npc.Indoors && npc.Position.DistanceTo(at) < 12)
+            {
+                _walkTo = npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 2);
+                _pendingNpc = npc;
+                return;
+            }
+        }
+
+        _walkTo = new Vector2(Mathf.Clamp(at.X, 2, Width - 1), Mathf.Clamp(at.Y, 20, Height - 16));
     }
 
     public override void _Process(double delta)
@@ -163,7 +227,7 @@ public partial class TownView : Node2D
             _innNotice.Text = string.Empty;
         }
 
-        if (InnOpen)
+        if (_inn is { Visible: true })
         {
             RefreshInn();
         }
@@ -197,6 +261,13 @@ public partial class TownView : Node2D
 
         var bottom = new List<string> { "tavern", "market", "smithy", "yard" };
         bottom.Add(data.Port ? "harbour" : "house_2");
+
+        // A 군영 wherever soldiers are kept: a seat, a grown town, or any town with the holder's army standing in it.
+        int owner = world.Regions[_region].Owner;
+        if (seat || development >= 2 || (owner >= 0 && world.MusterAt(_region, owner).Count > 0))
+        {
+            bottom.Insert(3, "barracks");
+        }
         if (development <= 1)
         {
             top.Remove("school");
@@ -280,6 +351,7 @@ public partial class TownView : Node2D
                 int look = _rng.Next(sprites.FolkLooks.Count);
                 var folk = new Npc(-1, data.Culture, look) { Position = RandomStreetPoint(), Wait = (float)_rng.NextDouble() * 3f };
                 folk.Target = folk.Position;
+                folk.Door = RandomDoor();
                 _npcs.Add(folk);
             }
         }
@@ -317,7 +389,7 @@ public partial class TownView : Node2D
 
     private static string? VenueOf(string name) => name switch
     {
-        "tavern" or "market" or "smithy" or "temple" or "school" or "yard" or "office" or "harbour" or "alley" => name,
+        "tavern" or "market" or "smithy" or "temple" or "school" or "yard" or "office" or "harbour" or "alley" or "barracks" => name,
         _ => null,
     };
 
@@ -358,13 +430,34 @@ public partial class TownView : Node2D
             move.Y += 1;
         }
 
+        bool byKey = move != Vector2.Zero;
+        if (byKey)
+        {
+            _walkTo = null;
+            _pendingDoor = null;
+            _pendingNpc = null;
+        }
+        else if (_walkTo is { } goal)
+        {
+            Vector2 toGoal = goal - _hero;
+            if (toGoal.Length() < 2f)
+            {
+                Arrive();
+                _moving = false;
+                return;
+            }
+
+            move = toGoal;
+        }
+
         _moving = move != Vector2.Zero;
         if (!_moving)
         {
             return;
         }
 
-        move = move.Normalized() * HeroSpeed * delta;
+        Vector2 before = _hero;
+        move = move.Normalized() * Mathf.Min(HeroSpeed * delta, move.Length());
         if (move.X != 0)
         {
             _faceLeft = move.X < 0;
@@ -380,6 +473,18 @@ public partial class TownView : Node2D
         if (!Blocked(next))
         {
             _hero = next;
+        }
+
+        if (_walkTo is not null)
+        {
+            // A wall in the way: give up on the click after a moment instead of walking on the spot.
+            _stuck = _hero.DistanceTo(before) < 0.05f ? _stuck + delta : 0;
+            if (_stuck > 0.6f)
+            {
+                _walkTo = null;
+                _pendingDoor = null;
+                _pendingNpc = null;
+            }
         }
 
         _walked += move.Length();
@@ -412,10 +517,51 @@ public partial class TownView : Node2D
         return false;
     }
 
+    /// <summary>The doorstep of a house or venue, where townsfolk go in for the night and come out at dawn.</summary>
+    private Vector2? RandomDoor()
+    {
+        List<Placed> homes = _placed.Where(p => p.Venue is not ("exit" or "wilds") && (p.Venue is not null || p.Piece.Name.StartsWith("house", StringComparison.Ordinal))).ToList();
+        if (homes.Count == 0)
+        {
+            return null;
+        }
+
+        Rect2 zone = homes[_rng.Next(homes.Count)].DoorZone;
+        return new Vector2(zone.GetCenter().X, zone.End.Y - 2);
+    }
+
     private void MoveNpcs(float delta)
     {
+        float hour = _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        bool night = Daylight.IsNight(hour);
         foreach (Npc npc in _npcs)
         {
+            // Townsfolk go home at dusk and come back out at dawn; the people with names keep their own hours.
+            if (npc.Id < 0 && npc.Door is { } door)
+            {
+                if (night && !npc.Indoors)
+                {
+                    npc.Target = door;
+                    npc.Wait = 0;
+                    if (npc.Position.DistanceTo(door) < 2f)
+                    {
+                        npc.Indoors = true;
+                        continue;
+                    }
+                }
+                else if (night && npc.Indoors)
+                {
+                    continue;
+                }
+                else if (!night && npc.Indoors)
+                {
+                    npc.Indoors = false;
+                    npc.Position = door;
+                    npc.Target = RandomStreetPoint();
+                    npc.Wait = (float)_rng.NextDouble() * 2f;
+                }
+            }
+
             if (npc.Wait > 0)
             {
                 npc.Wait -= delta;
@@ -423,6 +569,7 @@ public partial class TownView : Node2D
             }
 
             Vector2 to = npc.Target - npc.Position;
+            bool homeward = night && npc.Id < 0 && npc.Door is not null;
             if (to.Length() < 1.5f)
             {
                 npc.Target = RandomStreetPoint();
@@ -432,7 +579,7 @@ public partial class TownView : Node2D
 
             Vector2 step = to.Normalized() * NpcSpeed * delta;
             Vector2 next = npc.Position + step;
-            if (Blocked(next))
+            if (Blocked(next) && !homeward)
             {
                 npc.Target = RandomStreetPoint();
                 continue;
@@ -482,6 +629,8 @@ public partial class TownView : Node2D
                 "exit" => Loc.T("E 마을을 떠난다"),
                 "wilds" => Loc.T("E 들판으로 (사냥·채집·길)"),
                 "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
+                "office" => Loc.T("E 관아 (출사·내정·일거리)"),
+                "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
                 _ => Loc.F("E {0}", LifeText.Venue(door.Venue!)),
             }
             : _nearNpc is { } near && _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : null;
@@ -499,6 +648,21 @@ public partial class TownView : Node2D
             _nameTag.Visible = !InnOpen;
             _nameTag.Text = who.Shown();
             _nameTag.Position = new Vector2(Mathf.Clamp(tagged.Position.X - 60, 0, Width - 120), tagged.Position.Y - SpriteSize - 2);
+        }
+    }
+
+    /// <summary>The click's goal is reached: go through the door or greet the person that was clicked.</summary>
+    private void Arrive()
+    {
+        Placed? door = _pendingDoor;
+        Npc? npc = _pendingNpc;
+        _walkTo = null;
+        _pendingDoor = null;
+        _pendingNpc = null;
+        UpdatePrompts();
+        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc))
+        {
+            Interact();
         }
     }
 
@@ -660,6 +824,11 @@ public partial class TownView : Node2D
 
         foreach (Npc npc in _npcs)
         {
+            if (npc.Indoors)
+            {
+                continue;
+            }
+
             Npc n = npc;
             order.Add((n.Position.Y, () => DrawPerson(n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0, look: n.Look)));
         }
@@ -668,6 +837,12 @@ public partial class TownView : Node2D
         if (hero is not null)
         {
             order.Add((_hero.Y + 0.1f, () => DrawPerson(hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true)));
+        }
+
+        if (_walkTo is { } marker && !InnOpen)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            DrawArc(marker, pulse, 0, Mathf.Tau, 12, new Color(UiPalette.GoldHi, 0.8f), 1f);
         }
 
         if (hero is not null && _run.World.IsAsleep(hero))
@@ -835,6 +1010,12 @@ public partial class TownView : Node2D
         public bool FaceLeft { get; set; }
 
         public float Walked { get; set; }
+
+        /// <summary>The doorstep a townsperson goes in at for the night, if the town gave them one.</summary>
+        public Vector2? Door { get; set; }
+
+        /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
+        public bool Indoors { get; set; }
     }
 }
 

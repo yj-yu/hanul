@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Paints the battle effects sheet in the game's pixel style: flames, smoke, dust, hit sparks, embers, arrows,
-fire arrows, bolts and stones, as short animations on one PNG with a JSON atlas (`fx.json`: name -> frame
+fire arrows, bolts and stones (and, from siege.py, a second sheet of rams, towers, ladders and wrecks), as short animations on one PNG with a JSON atlas (`fx.json`: name -> frame
 rectangles and frames per second). Every pixel comes from a small fixed palette and a seeded generator, so the
 sheet is the same on every run.
 
@@ -15,6 +15,9 @@ import pathlib
 import random
 
 from PIL import Image
+
+import ships
+import siege
 
 # warm fire ramp from deep ember to white heart, and grey smoke from soot to pale haze
 FIRE = [(122, 30, 18), (190, 58, 22), (234, 108, 34), (250, 166, 58), (255, 220, 120), (255, 248, 214)]
@@ -215,6 +218,31 @@ def build() -> tuple[Image.Image, dict]:
     return sheet, atlas
 
 
+def pack(anims: dict[str, tuple[list[Image.Image], int]]) -> tuple[Image.Image, dict]:
+    """Lays each animation out on its own row and returns the sheet with its atlas."""
+    width = max(sum(f.width for f in frames) for frames, _ in anims.values())
+    height = sum(max(f.height for f in frames) for frames, _ in anims.values())
+    sheet = new(width, height)
+    atlas: dict[str, dict] = {}
+    y = 0
+    for name, (frames, fps) in anims.items():
+        x = 0
+        rects = []
+        for f in frames:
+            sheet.alpha_composite(f, (x, y))
+            rects.append([x, y, f.width, f.height])
+            x += f.width
+        atlas[name] = {"fps": fps, "frames": rects}
+        y += max(f.height for f in frames)
+    return sheet, atlas
+
+
+def write(out: pathlib.Path, name: str, sheet: Image.Image, atlas: dict) -> None:
+    sheet.save(out / f"{name}.png", optimize=True)
+    (out / f"{name}.png.import").write_text('[remap]\n\nimporter="keep"\n')
+    (out / f"{name}.json").write_text(json.dumps({"sheet": f"{name}.png", "anims": atlas}, indent=2) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", required=True)
@@ -222,10 +250,16 @@ def main() -> None:
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sheet, atlas = build()
-    sheet.save(out / "fx.png", optimize=True)
-    (out / "fx.png.import").write_text('[remap]\n\nimporter="keep"\n')
-    (out / "fx.json").write_text(json.dumps({"sheet": "fx.png", "anims": atlas}, indent=2) + "\n")
-    print(f"fxpaint: {len(atlas)} effects -> {out}")
+    write(out, "fx", sheet, atlas)
+    siege_sheet, siege_atlas = pack(siege.build())
+    write(out, "siege", siege_sheet, siege_atlas)
+    ship_anims, ship_info = ships.build()
+    ship_sheet, ship_atlas = pack(ship_anims)
+    write(out, "ships", ship_sheet, ship_atlas)
+    doc = json.loads((out / "ships.json").read_text())
+    doc["ships"] = ship_info
+    (out / "ships.json").write_text(json.dumps(doc, indent=2) + "\n")
+    print(f"fxpaint: {len(atlas)} effects, {len(siege_atlas)} siege engines -> {out}")
 
 
 if __name__ == "__main__":

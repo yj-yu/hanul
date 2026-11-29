@@ -36,6 +36,13 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
+    private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
+    private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
+    private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
+    private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
+    private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
+    private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
+    private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
     private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
@@ -151,6 +158,27 @@ public sealed partial class ContentDatabase
     public IEnumerable<OathDef> Oaths => _oaths.Values;
 
     public bool TryGetOath(ContentId id, out OathDef? oath) => _oaths.TryGetValue(id, out oath);
+
+    /// <summary>Achievements remembered across campaigns, in id order.</summary>
+    public IEnumerable<AchievementDef> Achievements => _achievements.Values;
+
+    /// <summary>Festivals courts keep through the year, in id order.</summary>
+    public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Tavern card players, in id order.</summary>
+    public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
+
+    /// <summary>Companions' pasts that surface once they trust the hero, in id order.</summary>
+    public IEnumerable<StoryDef> Stories => _stories.Values;
+
+    /// <summary>Feasts courts throw, in id order.</summary>
+    public IEnumerable<FeastDef> Feasts => _feasts.Values;
+
+    /// <summary>Things that befall a guest at a feast, in id order.</summary>
+    public IEnumerable<FeastIncidentDef> FeastIncidents => _feastIncidents.Values;
+
+    /// <summary>Beasts that may settle in the wild lands, in id order.</summary>
+    public IEnumerable<MonsterDef> Monsters => _monsters.Values;
 
     public bool TryGetItemSet(ContentId id, out ItemSetDef? set) => _itemSets.TryGetValue(id, out set);
 
@@ -397,6 +425,148 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "monsters":
+                {
+                    MonsterDef monster = Parse<MonsterDef>(file);
+                    CheckId(file, monster.Id, pack.Namespace, "monster", fileName);
+                    foreach (string terrain in monster.Terrains)
+                    {
+                        if (!Enum.TryParse(terrain, ignoreCase: true, out Terrain _) || int.TryParse(terrain, out _))
+                        {
+                            throw new ContentException(file.RelativePath, $"monster settles on unknown terrain {terrain}.");
+                        }
+                    }
+
+                    if (monster.Might < 1 || monster.Ravage < 0 || monster.Bounty < 0 || monster.Days < 1)
+                    {
+                        throw new ContentException(file.RelativePath, "a monster needs might and days from 1 and no negative ravage or bounty.");
+                    }
+
+                    if (!db._monsters.TryAdd(monster.Id, monster))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate monster id {monster.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "festivals":
+                {
+                    FestivalDef festival = Parse<FestivalDef>(file);
+                    CheckId(file, festival.Id, pack.Namespace, "festival", fileName);
+                    if (festival.Contest is not (null or "valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"festival contest names unknown ability {festival.Contest}.");
+                    }
+
+                    if (festival.Day < 1 || festival.Cost < 0 || festival.Purse < 0 || festival.Calm < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a festival needs a day from 1 and no negative cost, purse or calm.");
+                    }
+
+                    if (!db._festivals.TryAdd(festival.Id, festival))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate festival id {festival.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "card_rivals":
+                {
+                    CardRivalDef rival = Parse<CardRivalDef>(file);
+                    CheckId(file, rival.Id, pack.Namespace, "rival", fileName);
+                    if (rival.Skill is < 0 or > 4 || rival.Stake <= 0 || rival.Fame < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a card player needs skill 0 to 4, a positive stake and no negative fame.");
+                    }
+
+                    if (!db._cardRivals.TryAdd(rival.Id, rival))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate card player id {rival.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "stories":
+                {
+                    StoryDef story = Parse<StoryDef>(file);
+                    CheckId(file, story.Id, pack.Namespace, "story", fileName);
+                    if (story.Ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"story tests unknown ability {story.Ability}.");
+                    }
+
+                    if (story.Cost < 0 || story.Loyalty < 0 || story.Growth < 0 || story.Fame < 0 || story.Refusal < 0 || story.FailStress < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a story's cost, loyalty, growth, fame, refusal and stress are never negative.");
+                    }
+
+                    if (!db._stories.TryAdd(story.Id, story))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate story id {story.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "feasts":
+                {
+                    FeastDef feast = Parse<FeastDef>(file);
+                    CheckId(file, feast.Id, pack.Namespace, "feast", fileName);
+                    if (feast.ToastAbility is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"feast toast names unknown ability {feast.ToastAbility}.");
+                    }
+
+                    if (feast.Cost < 0 || feast.Calm < 0 || feast.Fame < 0 || feast.Honour < 0 || feast.Snub < 0 || feast.ToastLoyalty < 0 || feast.ToastStress < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a feast's cost, calm, fame, honour, snub and toast numbers are never negative.");
+                    }
+
+                    if (!db._feasts.TryAdd(feast.Id, feast))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate feast id {feast.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "incidents":
+                {
+                    FeastIncidentDef incident = Parse<FeastIncidentDef>(file);
+                    CheckId(file, incident.Id, pack.Namespace, "incident", fileName);
+                    if (!db._feastIncidents.TryAdd(incident.Id, incident))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate feast incident id {incident.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "achievements":
+                {
+                    AchievementDef achievement = Parse<AchievementDef>(file);
+                    CheckId(file, achievement.Id, pack.Namespace, "achievement", fileName);
+                    if (!Enum.TryParse(achievement.Event, ignoreCase: false, out Campaign.CampaignEventKind _) || int.TryParse(achievement.Event, out _))
+                    {
+                        throw new ContentException(file.RelativePath, $"achievement counts unknown event {achievement.Event}.");
+                    }
+
+                    if (achievement.Count <= 0 || achievement.Silver < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "an achievement needs a positive count and no negative silver.");
+                    }
+
+                    if (!db._achievements.TryAdd(achievement.Id, achievement))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate achievement id {achievement.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "backgrounds":
                 {
                     BackgroundDef background = Parse<BackgroundDef>(file);
@@ -539,6 +709,63 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
+            }
+        }
+
+        foreach (MonsterDef monster in _monsters.Values)
+        {
+            if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
+            {
+                throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
+            }
+        }
+
+        foreach (CardRivalDef rival in _cardRivals.Values)
+        {
+            foreach (ContentId culture in rival.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(rival.Id.Value, $"sits at the tables of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (StoryDef story in _stories.Values)
+        {
+            foreach (ContentId background in story.Backgrounds)
+            {
+                if (!_backgrounds.ContainsKey(background))
+                {
+                    throw new ContentException(story.Id.Value, $"belongs to unknown background {background}.");
+                }
+            }
+        }
+
+        foreach (FeastDef feast in _feasts.Values)
+        {
+            foreach (ContentId culture in feast.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(feast.Id.Value, $"is thrown by unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (FestivalDef festival in _festivals.Values)
+        {
+            foreach (ContentId culture in festival.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(festival.Id.Value, $"is kept by unknown culture {culture}.");
+                }
+            }
+
+            if (_calendars.Count > 0 && !_calendars.Values.Any(c => c.Seasons.Any(season => season.Id == festival.Season && festival.Day <= season.Days)))
+            {
+                throw new ContentException(festival.Id.Value, $"falls on day {festival.Day} of {festival.Season}, which no calendar has.");
             }
         }
 

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/legend",
+  "names": {
+    "ko": "전설의 끝",
+    "en": "End of a Legend"
+  },
+  "description": {
+    "ko": "전설의 임무를 끝까지 마쳤다.",
+    "en": "Finish a legendary quest chain."
+  },
+  "event": "LegendWon",
+  "subject": "hero",
+  "count": 1,
+  "silver": 50
+}

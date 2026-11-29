@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/old_grudge_mended",
+  "names": {
+    "ko": "풀린 옛 원한",
+    "en": "An Old Grudge Mended"
+  },
+  "description": {
+    "ko": "오랫동안 말도 섞지 않던 이와 잔을 나누고 화해했다.",
+    "en": "Shared a cup with someone long unspoken to, and made peace."
+  },
+  "stress": -8,
+  "loyalty": 3
+}

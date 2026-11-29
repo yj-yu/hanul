@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/talk_of_the_feast",
+  "names": {
+    "ko": "연회의 화젯거리",
+    "en": "Talk of the Feast"
+  },
+  "description": {
+    "ko": "연회에서 사건을 다섯 번 겪었다.",
+    "en": "Have five things befall you at feasts."
+  },
+  "event": "FeastIncident",
+  "subject": "hero",
+  "count": 5,
+  "silver": 25
+}

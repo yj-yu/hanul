@@ -1,0 +1,24 @@
+{
+  "id": "core:feast/victory_banquet",
+  "names": {
+    "ko": "개선 연회",
+    "en": "Victory Banquet"
+  },
+  "description": {
+    "ko": "싸움에서 돌아온 장수들을 위한 성대한 잔치. 자리다툼이 가장 치열하다.",
+    "en": "A great feast for generals home from war, where the fight for seats is fiercest."
+  },
+  "cost": 60,
+  "calm": 8,
+  "fame": 4,
+  "honour": 10,
+  "snub": 8,
+  "toast": {
+    "ko": "피 흘린 자들에게, 그리고 돌아오지 못한 자들에게.",
+    "en": "To those who bled, and to those who did not come home."
+  },
+  "toastAbility": "command",
+  "toastDifficulty": 60,
+  "toastLoyalty": 4,
+  "toastStress": 8
+}

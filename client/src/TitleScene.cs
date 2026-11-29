@@ -45,6 +45,8 @@ public partial class TitleScene : Node2D
     private CanvasLayer? _layer;
     private int _openNewGame = -1;
     private CreditsCard? _credits;
+    private AchievementsCard? _achievements;
+    private bool _openAchievements;
     private bool _openCredits;
 
     private enum Entry
@@ -81,6 +83,10 @@ public partial class TitleScene : Node2D
             else if (arg == "--open-credits")
             {
                 _openCredits = true;
+            }
+            else if (arg == "--open-achievements")
+            {
+                _openAchievements = true;
             }
             else if (arg == "--open-settings")
             {
@@ -217,6 +223,11 @@ public partial class TitleScene : Node2D
             OpenCredits();
         }
 
+        if (_openAchievements)
+        {
+            OpenAchievements();
+        }
+
         if (_openNewGame >= 0)
         {
             _newGame = BuildNewGame();
@@ -299,6 +310,13 @@ public partial class TitleScene : Node2D
             OpenCredits();
         };
         card.AddChild(credits);
+        Button deeds = Widgets.Button(Loc.T("업적 일람"), new Vector2(116, 82), new Vector2(96, 22), small: true);
+        deeds.Pressed += () =>
+        {
+            CloseSettings();
+            OpenAchievements();
+        };
+        card.AddChild(deeds);
         Button display = Widgets.Button(Loc.T("화면 · 소리"), new Vector2(14, H - 32), new Vector2(96, 22), small: true);
         display.Pressed += () =>
         {
@@ -334,6 +352,21 @@ public partial class TitleScene : Node2D
 
         GameAudio.Play("bookOpen", -6f, 100);
         _credits.Open();
+    }
+
+    private void OpenAchievements()
+    {
+        // Built fresh each time so it shows the tally as it stands now.
+        _achievements?.QueueFree();
+        _achievements = new AchievementsCard(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        _layer?.AddChild(_achievements);
+        if (_fade is not null)
+        {
+            _layer?.MoveChild(_fade, -1);
+        }
+
+        GameAudio.Play("bookOpen", -6f, 100);
+        _achievements.Open();
     }
 
     private void CloseSettings()
@@ -413,6 +446,13 @@ public partial class TitleScene : Node2D
 
         if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
+            return;
+        }
+
+        if (_achievements is { Visible: true } deedsCard)
+        {
+            deedsCard.HandleKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
             return;
         }
 

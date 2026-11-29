@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/manor_lord",
+  "names": {
+    "ko": "장원의 주인",
+    "en": "Lord of the Manor"
+  },
+  "description": {
+    "ko": "장원을 세웠다.",
+    "en": "Found a manor."
+  },
+  "event": "ManorFounded",
+  "subject": "hero",
+  "count": 1,
+  "silver": 30
+}

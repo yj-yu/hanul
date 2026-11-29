@@ -21,6 +21,7 @@ public static class LifeText
         "alley" => Loc.T("뒷골목"),
         "office" => Loc.T("관아"),
         "harbour" => Loc.T("나루"),
+        "barracks" => Loc.T("군영"),
         "wilds" => Loc.T("들·산"),
         "road" => Loc.T("길"),
         _ => venue,

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/ally",
+  "names": {
+    "ko": "맹약",
+    "en": "Pact"
+  },
+  "description": {
+    "ko": "다른 나라와 동맹을 맺었다.",
+    "en": "Form an alliance."
+  },
+  "event": "AllianceFormed",
+  "subject": "court",
+  "count": 1,
+  "silver": 10
+}

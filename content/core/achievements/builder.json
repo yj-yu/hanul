@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/builder",
+  "names": {
+    "ko": "쌓아 올린 나라",
+    "en": "A Realm Built"
+  },
+  "description": {
+    "ko": "궁정이 건물 열 채를 완성했다.",
+    "en": "Your court finishes ten buildings."
+  },
+  "event": "BuildingCompleted",
+  "subject": "court",
+  "count": 10,
+  "silver": 20
+}

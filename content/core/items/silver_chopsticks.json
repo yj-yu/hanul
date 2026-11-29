@@ -1,0 +1,17 @@
+{
+  "id": "core:item/silver_chopsticks",
+  "names": {
+    "ko": "은젓가락",
+    "en": "Silver Chopsticks"
+  },
+  "description": {
+    "ko": "독이 닿으면 검게 변한다는 은젓가락. 연회에서 늘 품고 다닌다.",
+    "en": "Silver chopsticks said to blacken at a touch of poison; carried to every feast."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "wisdom": 1
+  },
+  "value": 35
+}

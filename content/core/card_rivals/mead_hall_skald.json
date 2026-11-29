@@ -1,0 +1,20 @@
+{
+  "id": "core:rival/mead_hall_skald",
+  "names": {
+    "ko": "꿀술 전당의 음유시인",
+    "en": "The Mead-Hall Skald"
+  },
+  "description": {
+    "ko": "노래 한 소절마다 패를 놓는 음유시인. 이기든 지든 노래가 된다.",
+    "en": "A skald who lays a card with every verse; win or lose, it becomes a song."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/seorihol",
+    "core:culture/dolme_deephold"
+  ],
+  "habit": "steady",
+  "skill": 1,
+  "stake": 10,
+  "fame": 2
+}

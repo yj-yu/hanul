@@ -2,11 +2,11 @@
   "version": 3,
   "scenario": "core:scenario/world_war",
   "originX": 580.5,
-  "originY": 404.0,
+  "originY": 330.0,
   "pixelsPerUnit": 1.3333333333333333,
   "scale": 0.6666666666666666,
   "width": 1006,
-  "height": 450,
+  "height": 647,
   "regions": [
     "core:region/ansupo",
     "core:region/asashima",
@@ -74,88 +74,88 @@
       "a": "core:region/ansupo",
       "b": "core:region/namgyojin",
       "bend": [
-        912.69,
-        604.147
+        912.232,
+        606.207
       ]
     },
     {
       "a": "core:region/baramjae",
       "b": "core:region/maenaru",
       "bend": [
-        1078.148,
-        535.988
+        1078.66,
+        534.793
       ]
     },
     {
       "a": "core:region/baramjae",
       "b": "core:region/solbeol",
       "bend": [
-        1046.623,
-        544.448
+        1046.018,
+        543.721
       ]
     },
     {
       "a": "core:region/black_vale",
       "b": "core:region/fire_rock",
       "bend": [
-        825.765,
-        490.153
+        822.63,
+        489.526
       ]
     },
     {
       "a": "core:region/black_vale",
       "b": "core:region/nurdos",
       "bend": [
-        808.017,
-        549.039
+        810.087,
+        549.483
       ]
     },
     {
       "a": "core:region/bukgwan",
       "b": "core:region/nakunseong",
       "bend": [
-        982.684,
-        541.209
+        982.767,
+        540.629
       ]
     },
     {
       "a": "core:region/bukgwan",
       "b": "core:region/solbeol",
       "bend": [
-        1015.247,
-        549.26
+        1014.976,
+        550.071
       ]
     },
     {
       "a": "core:region/cheonghahyeon",
       "b": "core:region/nakunseong",
       "bend": [
-        958.891,
-        524.305
+        956.823,
+        525.339
       ]
     },
     {
       "a": "core:region/cheonghahyeon",
       "b": "core:region/taegyeong",
       "bend": [
-        940.188,
-        530.094
+        938.791,
+        529.396
       ]
     },
     {
       "a": "core:region/fire_rock",
       "b": "core:region/white_barrow",
       "bend": [
-        857.552,
-        457.692
+        856.816,
+        454.991
       ]
     },
     {
       "a": "core:region/geonjeongju",
       "b": "core:region/hwagungwan",
       "bend": [
-        861.029,
-        560.244
+        859.778,
+        556.908
       ]
     },
     {
@@ -163,15 +163,15 @@
       "b": "core:region/taegyeong",
       "bend": [
         905.0,
-        547.307
+        552.99
       ]
     },
     {
       "a": "core:region/greenford",
       "b": "core:region/hartmark",
       "bend": [
-        795.451,
-        543.647
+        795.275,
+        544.176
       ]
     },
     {
@@ -179,54 +179,54 @@
       "b": "core:region/loengard",
       "bend": [
         762.5,
-        543.397
+        543.114
       ]
     },
     {
       "a": "core:region/hansuhyeon",
       "b": "core:region/pyeongyangjin",
       "bend": [
-        897.122,
-        505.146
+        897.853,
+        500.03
       ]
     },
     {
       "a": "core:region/hansuhyeon",
       "b": "core:region/white_barrow",
       "bend": [
-        882.289,
-        474.979
+        887.038,
+        475.454
       ]
     },
     {
       "a": "core:region/iwaminato",
       "b": "core:region/kasumino",
       "bend": [
-        1160.492,
-        540.984
+        1159.729,
+        539.457
       ]
     },
     {
       "a": "core:region/iwaminato",
       "b": "core:region/maenaru",
       "bend": [
-        1117.433,
-        548.102
+        1117.314,
+        549.17
       ]
     },
     {
       "a": "core:region/kalatirtha",
       "b": "core:region/namgyojin",
       "bend": [
-        943.395,
-        629.151
+        937.365,
+        630.659
       ]
     },
     {
       "a": "core:region/kalatirtha",
       "b": "core:region/tarapura",
       "bend": [
-        942.626,
+        942.116,
         667.5
       ]
     },
@@ -234,15 +234,15 @@
       "a": "core:region/loengard",
       "b": "core:region/ridbruck",
       "bend": [
-        752.0,
-        566.2
+        757.401,
+        564.04
       ]
     },
     {
       "a": "core:region/mirzavan",
       "b": "core:region/nurdos",
       "bend": [
-        805.029,
+        808.729,
         610.0
       ]
     },
@@ -250,24 +250,24 @@
       "a": "core:region/mirzavan",
       "b": "core:region/ridbruck",
       "bend": [
-        784.756,
-        612.717
+        781.103,
+        615.964
       ]
     },
     {
       "a": "core:region/mirzavan",
       "b": "core:region/safigan",
       "bend": [
-        827.095,
-        658.631
+        832.594,
+        651.758
       ]
     },
     {
       "a": "core:region/nagagar",
       "b": "core:region/safigan",
       "bend": [
-        875.631,
-        677.474
+        875.623,
+        677.508
       ]
     },
     {
@@ -275,31 +275,31 @@
       "b": "core:region/tarapura",
       "bend": [
         920.0,
-        680.699
+        682.152
       ]
     },
     {
       "a": "core:region/nakunseong",
       "b": "core:region/taegyeong",
       "bend": [
-        946.64,
-        541.99
+        946.643,
+        542.001
       ]
     },
     {
       "a": "core:region/namgyojin",
       "b": "core:region/taegyeong",
       "bend": [
-        929.073,
-        580.286
+        931.992,
+        580.042
       ]
     },
     {
       "a": "core:region/pyeongyangjin",
       "b": "core:region/taegyeong",
       "bend": [
-        924.544,
-        526.819
+        922.05,
+        527.65
       ]
     }
   ]

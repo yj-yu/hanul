@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/story_keeper_five",
+  "names": {
+    "ko": "모두의 사연",
+    "en": "Every Story Told"
+  },
+  "description": {
+    "ko": "동료 다섯의 사연을 풀어 주었다.",
+    "en": "See five companions' stories through."
+  },
+  "event": "StoryKept",
+  "subject": "hero",
+  "count": 5,
+  "silver": 40
+}
