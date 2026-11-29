@@ -147,6 +147,7 @@ public partial class TownView : Node2D
         ClearWalk();
         CloseBuilder();
         PeopleIntoStreets();
+        AnimalsIntoStreets();
         _footer!.Text = WalkHint();
         GameAudio.Play("open_001", -10f, 150);
     }
@@ -506,6 +507,7 @@ public partial class TownView : Node2D
         {
             ClampCamera();
             MoveNpcs((float)delta);
+            MoveAnimals((float)delta);
             UpdatePrompts();
         }
 
@@ -1437,6 +1439,15 @@ public partial class TownView : Node2D
             }
         }
 
+        for (int i = 0; i < _critters.Count; i++)
+        {
+            Critter c = _critters[i];
+            if (view.HasPoint(c.Position) && !(c.Kind == Beast.Chicken && Daylight.IsNight(Hour)))
+            {
+                order.Add((c.Position.Y, 3, i));
+            }
+        }
+
         Character? hero = _run.Hero;
         if (hero is not null && !Building)
         {
@@ -1459,6 +1470,9 @@ public partial class TownView : Node2D
                     }
 
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look);
+                    break;
+                case 3:
+                    DrawCritter(canvas, _critters[index]);
                     break;
                 default:
                     DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true);
