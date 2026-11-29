@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/feats",
+  "names": {
+    "ko": "이름난 길손",
+    "en": "Storied Wanderer"
+  },
+  "description": {
+    "ko": "위업을 다섯 개 이뤘다.",
+    "en": "Earn five feats."
+  },
+  "event": "FeatEarned",
+  "subject": "hero",
+  "count": 5,
+  "silver": 30
+}

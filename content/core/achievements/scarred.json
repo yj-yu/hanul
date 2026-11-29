@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/scarred",
+  "names": {
+    "ko": "흉터투성이",
+    "en": "Covered in Scars"
+  },
+  "description": {
+    "ko": "전장에서 흉터를 세 번 얻고도 살아남았다.",
+    "en": "Survive three lasting wounds."
+  },
+  "event": "Scarred",
+  "subject": "hero",
+  "count": 3,
+  "silver": 20
+}

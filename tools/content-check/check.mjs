@@ -23,6 +23,7 @@ const schemas = {
   itemset: readJson(path.join(schemaDir, "item_set.schema.json")),
   background: readJson(path.join(schemaDir, "background.schema.json")),
   oath: readJson(path.join(schemaDir, "oath.schema.json")),
+  achievement: readJson(path.join(schemaDir, "achievement.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
   event: readJson(path.join(schemaDir, "court_event.schema.json")),
@@ -58,6 +59,14 @@ const items = new Map();
 const itemSets = new Map();
 const backgrounds = new Map();
 const oaths = new Map();
+const achievements = new Map();
+// Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
+const eventKinds = (() => {
+  const army = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "../../sim/Hanul.Sim/Campaign/Army.cs"), "utf8");
+  const body = army.slice(army.indexOf("public enum CampaignEventKind"));
+  const block = body.slice(body.indexOf("{") + 1, body.indexOf("}"));
+  return new Set(block.replace(/\/\/\/.*$/gm, "").split(",").map((x) => x.trim()).filter((x) => /^[A-Z][A-Za-z]+$/.test(x)));
+})();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
@@ -156,6 +165,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (items.has(item.id)) errors.push(`${file}: duplicate item id ${item.id}`);
     items.set(item.id, { file, item });
   }
+  for (const file of listJson(path.join(dir, "achievements"))) {
+    const achievement = validateFile(file, schemas.achievement);
+    if (!achievement) continue;
+    checkId(file, achievement.id, ns, "achievement");
+    if (achievements.has(achievement.id)) errors.push(`${file}: duplicate achievement id ${achievement.id}`);
+    if (!eventKinds.has(achievement.event)) errors.push(`${file}: achievement ${achievement.id} counts unknown event ${achievement.event}`);
+    achievements.set(achievement.id, { file, achievement });
+  }
+
   for (const file of listJson(path.join(dir, "oaths"))) {
     const oath = validateFile(file, schemas.oath);
     if (!oath) continue;
@@ -551,7 +569,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${oaths.size} oaths, ${achievements.size} achievements, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

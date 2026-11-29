@@ -1,0 +1,18 @@
+{
+  "id": "core:item/harvest_sickle_blade",
+  "names": {
+    "ko": "낫날 언월도",
+    "en": "Sickle-Moon Glaive"
+  },
+  "description": {
+    "ko": "가을걷이 낫을 벼려 만든 언월도. 농군 출신 장수가 아낀다.",
+    "en": "A glaive forged from harvest sickles, prized by generals born to the plough."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "abilities": {
+    "valour": 2,
+    "command": 1
+  },
+  "value": 90
+}

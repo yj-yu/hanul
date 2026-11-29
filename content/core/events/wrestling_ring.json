@@ -1,0 +1,71 @@
+{
+  "id": "core:event/wrestling_ring",
+  "names": {
+    "ko": "씨름판",
+    "en": "The Wrestling Ring"
+  },
+  "text": {
+    "ko": "장터에 씨름판이 섰습니다. 장사들이 {subject}에게 한 판 붙어 보자고 소리칩니다.",
+    "en": "A wrestling ring stands in the market, and the strongmen shout for {subject} to try a bout."
+  },
+  "subject": "courtier",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "샅바를 잡는다",
+        "en": "Take hold of the belt"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "황소를 상으로 내건다",
+        "en": "Put up a bull as the prize"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "fame",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "charming": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "구경꾼 틈에 섞인다",
+        "en": "Mingle with the crowd"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "wanderer": 2
+      }
+    }
+  ]
+}

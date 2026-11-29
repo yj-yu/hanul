@@ -100,6 +100,7 @@ ko,en
 (가보),(heirloom)
 (도읍),(capital)
 (수배),(wanted)
+(은 +{0}),(+{0} silver)
 + 일꾼,+ Worker
 ", 공적 ",", merit "
 ", 두목은 {0}",", led by {0}"
@@ -601,6 +602,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기,↑↓:Choose|←→:Change|Enter:Start|Esc:Back
 − 일꾼,− Worker
+★ 업적 달성: {0},★ Achievement unlocked: {0}
 가까이,Zoom in
 가망,Odds
 가문,Houses
@@ -1178,6 +1180,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 상대가 여기 없다,they are not here
 상태,State
 "새 땅, {0} · {1}","A new land, {0} · {1}"
+새 영웅의 전대에 은 {0} 더함,A new hero starts with {0} more silver
 새 판 짜기,New Game
 샘,Spring
 생김새,Look
@@ -1261,6 +1264,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순함,Mild
 숨겨야 한다,keep it hidden
+숨겨진 업적,Hidden achievement
 숨은 마을,Hidden village
 숲,Forest
 숲에서 제 속도로 달리고 화살의 절반만 맞는다,"Full speed in woods, and only half the arrows hit"
@@ -1351,6 +1355,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 얼굴형,Face shape
 얼마 전에 했다,done recently
 업적,Feats
+업적 {0}/{1},Achievements {0}/{1}
+업적 일람,Achievements
 업적: {0},Feat: {0}
 없음,none
 엔진,Engine
