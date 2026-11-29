@@ -1,0 +1,18 @@
+{
+  "id": "core:item/gamblers_jade_ring",
+  "names": {
+    "ko": "노름꾼의 옥반지",
+    "en": "Gambler's Jade Ring"
+  },
+  "description": {
+    "ko": "큰 판에서 딴 옥반지. 끼고 있으면 얼굴빛이 변하지 않는다.",
+    "en": "A jade ring won in a great game; wearing it, your face never gives you away."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 1,
+    "charm": 1
+  },
+  "value": 70
+}

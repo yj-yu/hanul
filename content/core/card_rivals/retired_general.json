@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/retired_general",
+  "names": {
+    "ko": "은퇴한 노장",
+    "en": "The Retired General"
+  },
+  "description": {
+    "ko": "전장을 떠난 노장이 주막 구석에서 패로 옛 싸움을 다시 치른다.",
+    "en": "An old general who refights old battles with cards in a tavern corner."
+  },
+  "habit": "bold",
+  "skill": 3,
+  "stake": 20,
+  "fame": 3
+}

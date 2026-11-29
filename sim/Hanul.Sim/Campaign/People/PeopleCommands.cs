@@ -293,3 +293,9 @@ public sealed record AnswerStoryCommand : SimCommand
 {
     public bool Help { get; init; }
 }
+
+/// <summary>The played hero sits down at the card table where they stand and plays the day's player with a tactic.</summary>
+public sealed record PlayCardsCommand : SimCommand
+{
+    public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+}

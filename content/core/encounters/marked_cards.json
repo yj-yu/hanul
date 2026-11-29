@@ -1,0 +1,87 @@
+{
+  "id": "core:encounter/marked_cards",
+  "names": {
+    "ko": "표시된 패",
+    "en": "Marked Cards"
+  },
+  "venues": [
+    "tavern"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "옆 탁자의 패에 손톱자국이 나 있다. 판을 벌인 자가 속이고 있다.",
+        "en": "The cards at the next table carry nail marks: whoever runs the game is cheating."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "크게 외쳐 판을 엎는다",
+            "en": "Call it out and overturn the table"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "주막이 들썩였고 속은 이들이 술을 샀다.",
+            "en": "The tavern roared, and the cheated bought you drinks."
+          }
+        },
+        {
+          "names": {
+            "ko": "조용히 같은 수로 되갚는다",
+            "en": "Quietly beat them at their own trick"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15
+            }
+          ],
+          "text": {
+            "ko": "눈치채기 전에 판돈을 쓸어 담았다.",
+            "en": "You swept the pot before they caught on."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -10
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "되레 들켜 은을 물어 주었다.",
+            "en": "You were the one caught, and paid for it."
+          }
+        },
+        {
+          "names": {
+            "ko": "모른 척한다",
+            "en": "Look away"
+          },
+          "effects": [],
+          "text": {
+            "ko": "남의 판이다.",
+            "en": "Not your game."
+          }
+        }
+      ]
+    }
+  ]
+}

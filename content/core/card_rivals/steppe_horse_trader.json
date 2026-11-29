@@ -1,0 +1,20 @@
+{
+  "id": "core:rival/steppe_horse_trader",
+  "names": {
+    "ko": "초원 말장수",
+    "en": "The Steppe Horse Trader"
+  },
+  "description": {
+    "ko": "말 흥정하듯 패를 놓는다. 겁 없이 몰아붙인다.",
+    "en": "Plays the way they haggle over horses: fearless and pressing."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/barga_clans"
+  ],
+  "habit": "bold",
+  "skill": 1,
+  "stake": 12,
+  "fame": 1
+}

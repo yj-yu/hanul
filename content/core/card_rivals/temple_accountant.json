@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/temple_accountant",
+  "names": {
+    "ko": "사원 회계승",
+    "en": "The Temple Reckoner"
+  },
+  "description": {
+    "ko": "사원의 장부를 맡은 승려. 계산이 빈틈없다.",
+    "en": "A monk who keeps the temple's books; their reckoning has no gaps."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/byeotnuri"
+  ],
+  "habit": "steady",
+  "skill": 3,
+  "stake": 18,
+  "fame": 3
+}
