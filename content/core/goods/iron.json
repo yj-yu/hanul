@@ -1,0 +1,12 @@
+{
+  "id": "core:good/iron",
+  "names": {
+    "ko": "철",
+    "en": "Iron"
+  },
+  "description": {
+    "ko": "칼과 갑옷과 쟁기가 되는 쇠. 돌메의 산과 엘드마르크의 고원에서 난다.",
+    "en": "Iron for blades, armour and ploughs, from the Dolme mountains and the Eldmark uplands."
+  },
+  "value": 4
+}

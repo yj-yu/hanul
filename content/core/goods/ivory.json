@@ -1,0 +1,12 @@
+{
+  "id": "core:good/ivory",
+  "names": {
+    "ko": "상아",
+    "en": "Ivory"
+  },
+  "description": {
+    "ko": "큰 짐승의 엄니. 볕땅과 마하디파의 자랑.",
+    "en": "Tusks of great beasts, the pride of Byeotttang and Mahadipa."
+  },
+  "value": 6
+}

@@ -1,0 +1,12 @@
+{
+  "id": "core:good/horses",
+  "names": {
+    "ko": "말",
+    "en": "Horses"
+  },
+  "description": {
+    "ko": "초원과 사막의 좋은 말. 기병의 다리다.",
+    "en": "Fine horses of steppe and desert, the legs of every cavalry."
+  },
+  "value": 5
+}
