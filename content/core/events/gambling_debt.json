@@ -9,6 +9,7 @@
     "en": "Talk of the debt {subject} ran up at the gambling house has reached the court."
   },
   "subject": "courtier",
+  "tone": "trouble",
   "weight": 6,
   "requiresTraits": [
     "greedy",

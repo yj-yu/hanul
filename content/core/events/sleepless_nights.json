@@ -9,6 +9,7 @@
     "en": "For days now {subject} has not slept. The weight on the mind grows."
   },
   "subject": "anyone",
+  "tone": "relief",
   "weight": 12,
   "minStress": 40,
   "options": [

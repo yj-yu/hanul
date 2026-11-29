@@ -330,6 +330,7 @@ public static class HeadlessCampaign
             CampaignEventKind.MarkEarned => $"{PersonName(world, e.CharacterA)} earns the mark {(Hanul.Sim.Campaign.People.BattleMark)e.Value} at {where}",
             CampaignEventKind.TournamentAnnounced => string.Create(CultureInfo.InvariantCulture, $"{FactionName(world, e.Faction)} calls a tournament at {where} for day {e.Value + 1}, purse {e.Amount} silver"),
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
+            CampaignEventKind.CalmBroken => string.Create(CultureInfo.InvariantCulture, $"the long calm of {FactionName(world, e.Faction)} breaks: {e.Amount} outlaws rise in {where} (tension {e.Value})"),
             CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
             CampaignEventKind.CompanionJoined => $"{PersonName(world, e.CharacterA)} rides with {PersonName(world, e.CharacterB)} from {where} for {e.Amount} silver",
             CampaignEventKind.CompanionRefused => $"{PersonName(world, e.CharacterA)} will not ride with {PersonName(world, e.CharacterB)}",

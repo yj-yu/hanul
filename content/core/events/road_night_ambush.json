@@ -9,6 +9,7 @@
     "en": "Three or four robbers creep into the camp at midnight, blades glinting past the firelight. What does {subject} do?"
   },
   "subject": "road",
+  "tone": "trouble",
   "weight": 9,
   "options": [
     {

@@ -104,6 +104,9 @@ public sealed class CampaignSetup
     /// <summary>When the campaign is won (see <see cref="VictoryRules"/>).</summary>
     public VictoryRules Victory { get; init; } = VictoryRules.Default;
 
+    /// <summary>How hard the storyteller pushes each court (see <see cref="Campaign.Storyteller"/>).</summary>
+    public Storyteller Storyteller { get; init; } = Storyteller.Balanced;
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 

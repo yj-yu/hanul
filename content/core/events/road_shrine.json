@@ -9,6 +9,7 @@
     "en": "A small mossy shrine stands by the road, a few silver coins on its offering plate before {subject}."
   },
   "subject": "road",
+  "tone": "relief",
   "weight": 8,
   "options": [
     {

@@ -9,6 +9,7 @@
     "en": "Refugees fleeing the wars gather at the border and wait on {subject}'s word."
   },
   "subject": "ruler",
+  "tone": "trouble",
   "weight": 7,
   "options": [
     {

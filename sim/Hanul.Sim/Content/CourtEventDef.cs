@@ -64,6 +64,18 @@ public sealed record CourtEffect
     public string? Ability { get; init; }
 }
 
+/// <summary>The mood of a court event, read by the storyteller.</summary>
+public enum CourtEventTone
+{
+    Neutral,
+
+    /// <summary>Strain: a debt, a slander, a quarrel.</summary>
+    Trouble,
+
+    /// <summary>A breath: a feast, a friend, a healer.</summary>
+    Relief,
+}
+
 /// <summary>One answer to a court event.</summary>
 public sealed record CourtEventOption
 {
@@ -106,6 +118,9 @@ public sealed record CourtEventDef
 
     /// <summary>The event needs the subject to be married.</summary>
     public bool Married { get; init; }
+
+    /// <summary>What the event does to a court's story; the storyteller weighs relief up under strain and trouble up in a calm.</summary>
+    public CourtEventTone Tone { get; init; }
 
     public required IReadOnlyList<CourtEventOption> Options { get; init; }
 }

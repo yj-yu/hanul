@@ -9,6 +9,7 @@
     "en": "{subject} and {other} have a rare idle day together."
   },
   "subject": "anyone",
+  "tone": "relief",
   "weight": 10,
   "other": "friend",
   "options": [

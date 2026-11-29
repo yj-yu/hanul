@@ -9,6 +9,7 @@
     "en": "Words grow hot by the fire between {subject} and {other}, and a hand drifts toward a hilt."
   },
   "subject": "road",
+  "tone": "trouble",
   "weight": 10,
   "other": "rival",
   "options": [
