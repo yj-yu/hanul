@@ -579,6 +579,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteServiceHash(hasher);
         WriteSeaHash(hasher);
         WriteIntrigueHash(hasher);
+        WriteScarHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -662,6 +663,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveService(writer);
         SaveSea(writer);
         SaveIntrigue(writer);
+        SaveScars(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -756,6 +758,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadService(reader);
         LoadSea(reader);
         LoadIntrigue(reader);
+        LoadScars(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1255,6 +1258,7 @@ public sealed partial class CampaignWorld : SimWorld
         BandsDaily();
         ServiceDaily();
         IntrigueDaily(Day);
+        TournamentDaily(Day);
     }
 
     private void DetectEncounters()

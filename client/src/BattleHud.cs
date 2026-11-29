@@ -273,7 +273,9 @@ public partial class BattleTopHud : Control
         _usCount!.Text = alive.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _themCount!.Text = enemies.ToString(System.Globalization.CultureInfo.InvariantCulture);
         int seconds = world.Tick / Sim.Core.SimClock.BattleTicksPerSecond;
-        _clock!.Text = $"{seconds / 60}:{seconds % 60:00}";
+        _clock!.Text = world.Weather == BattleWeather.Clear
+            ? $"{seconds / 60}:{seconds % 60:00}"
+            : $"{seconds / 60}:{seconds % 60:00} · {BattleWeatherFx.NameOf(world.Weather)}";
 
         bool hasGeneral = localGeneral >= 0 && localGeneral < world.Generals.Count;
         _plate!.Visible = _hp!.GetParent<Control>().Visible = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;

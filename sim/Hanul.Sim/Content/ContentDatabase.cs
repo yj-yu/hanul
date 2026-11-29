@@ -546,6 +546,11 @@ public sealed class ContentDatabase
                 throw new ContentException(calendar.Id.Value, $"season {season.Id} needs a positive march factor and no negative food use or harvest.");
             }
 
+            if (season.Weather is { } odds && (odds.Clear < 0 || odds.Rain < 0 || odds.Fog < 0 || odds.Snow < 0))
+            {
+                throw new ContentException(calendar.Id.Value, $"season {season.Id} has negative weather odds.");
+            }
+
             for (int j = 0; j < i; j++)
             {
                 if (calendar.Seasons[j].Id == season.Id)

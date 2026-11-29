@@ -40,7 +40,8 @@ public static class CampaignBattles
             Blocks(right),
             terrain,
             world.GeneralStatsFor(left),
-            world.GeneralStatsFor(right));
+            world.GeneralStatsFor(right),
+            WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
     }
 
     /// <summary>
