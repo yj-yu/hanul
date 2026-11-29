@@ -601,6 +601,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteLooksHash(hasher);
+        WriteAgendaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -697,6 +698,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveExplore(writer);
         SaveManors(writer);
         SaveLooks(writer);
+        SaveAgendas(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -804,6 +806,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadExplore(reader);
         LoadManors(reader);
         LoadLooks(reader);
+        LoadAgendas(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1126,6 +1129,21 @@ public sealed partial class CampaignWorld : SimWorld
             case SwearOathCommand oath:
                 SwearOath(oath);
                 break;
+            case SetAgendaCommand agenda:
+                SetAgenda(agenda);
+                break;
+
+            case ActNowCommand now:
+                ActNow(now);
+                break;
+
+            case TakeFieldCommand field:
+                TakeField(field);
+                break;
+
+            case StandDownCommand stand:
+                StandDown(stand);
+                break;
 
             default:
                 break;
@@ -1165,6 +1183,7 @@ public sealed partial class CampaignWorld : SimWorld
             RaidUpkeep();
             DisbandRemnants();
             DailyHourly();
+            AgendaHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1440,6 +1459,7 @@ public sealed partial class CampaignWorld : SimWorld
         RoadEventsDaily();
         LifeDaily();
         DailyNeeds();
+        AgendaDaily();
     }
 
     /// <summary>

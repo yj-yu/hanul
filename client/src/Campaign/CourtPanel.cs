@@ -1642,7 +1642,7 @@ public partial class CourtPanel : Panel
         if (_portraitOf != person.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
+            _portrait = PortraitArt.Framed(PortraitArt.StoryHero(_run!.World, person, _run.HeroId, PortraitSize, bust: true) ?? FaceArt.Of(_run.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = person.Id;
         }
