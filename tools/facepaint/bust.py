@@ -19,12 +19,13 @@ B = 64  # width
 H = 80  # height: head, shoulders and the body down to the waist
 CX = 31.5  # the vertical axis; x mirrors to B - 1 - x
 
-# The face looks a little to the viewer's right: the outline of the head stays symmetric (a clean V line), and only
-# the features move as if the head were a cylinder of radius R turned by THETA, so the eyes, nose and mouth slide a
-# couple of pixels towards the far cheek and the far eye and brow are one pixel narrower.
+# The face looks to the viewer's right, three-quarters on: the features move as if the head were a cylinder of radius
+# R turned by THETA, so the eyes, nose and mouth slide towards the far cheek and the far eye and brow are narrower;
+# the jaw is drawn for the turn (see face_edges): a long clean line on the near side down to a chin that has moved
+# with the features, and a short steep curve on the far side.
 R = 13.5
-THETA = math.radians(10)
-TURN_FULL, TURN_NONE = 44, 52
+THETA = math.radians(14)
+TURN_FULL, TURN_NONE = 48, 54
 
 
 def turn_at(y: int) -> float:
@@ -204,9 +205,70 @@ def face_hw(shape: tuple, y: int, female: bool = False) -> float:
     return chin_w + (w - chin_w) * (1 - t ** 1.25)
 
 
-def in_face(shape: tuple, x: int, y: int, female: bool = False) -> bool:
+def chin_shift() -> float:
+    """How far the middle of the face (the nose, mouth and chin) has moved to the right with the turn."""
+    return R * math.sin(THETA)
+
+
+def face_edges(shape: tuple, y: int, female: bool = False) -> tuple[float, float] | None:
+    """The left and right edge of the turned face at a row, as offsets from the axis, or None off the face. Above the
+    jaw the near cheek shows a little more; below it the near jaw runs almost straight to the chin, which has moved
+    with the features, and the far jaw stays out under the cheekbone and then turns in steeply."""
+    w, jaw, chin, chin_w = shape
+    if female:
+        w, chin_w = w - 0.5, max(2.0, chin_w - 1.0)
     hw = face_hw(shape, y, female)
-    return hw >= 0 and abs(dx(x)) <= hw
+    if hw < 0:
+        return None
+    c = chin_shift()
+    near_w = w + 0.5
+    near_jaw, far_jaw = jaw - 2, jaw + 1
+    if y <= near_jaw:
+        left = -hw - 0.5
+    else:
+        t = (y - near_jaw) / (chin - near_jaw)
+        left = -near_w + (near_w + c - chin_w) * t ** 1.1
+    if y <= far_jaw:
+        right = hw
+    else:
+        t = (y - far_jaw) / (chin - far_jaw)
+        right = w - (w - c - chin_w) * t ** 1.7
+    return left, right
+
+
+def in_face(shape: tuple, x: int, y: int, female: bool = False) -> bool:
+    e = face_edges(shape, y, female)
+    return e is not None and e[0] <= dx(x) <= e[1]
+
+
+def to_face(g: Canvas, shape: tuple, female: bool = False) -> Canvas:
+    """A part drawn on the front-on face (a beard, stubble) moved onto the turned one: each row's left half is
+    stretched from the near edge to the turned middle and its right half squeezed from there to the far edge."""
+    out = Canvas()
+    chin = shape[2]
+    c = chin_shift()
+    for y in range(H):
+        row = min(y, chin)
+        hw = face_hw(shape, row, female)
+        e = face_edges(shape, row, female)
+        for x in range(B):
+            col = g.get(x, y)
+            if col == ".":
+                continue
+            d = dx(x)
+            if e is None or hw <= 0:
+                nd = d + c
+            elif d < 0:
+                nd = c + d * (c - e[0]) / hw
+            else:
+                nd = c + d * (e[1] - c) / hw
+            out.set(int(math.floor(CX + nd + 0.5)), y, col)
+    # fill the one-pixel gaps the stretch leaves on the near side
+    for y in range(H):
+        for x in range(1, B - 1):
+            if out.get(x, y) == "." and out.get(x - 1, y) != "." and out.get(x + 1, y) == out.get(x - 1, y) and x < CX:
+                out.set(x, y, out.get(x - 1, y))
+    return out
 
 
 def face(shape: tuple, female: bool) -> Canvas:
@@ -245,6 +307,14 @@ def face(shape: tuple, female: bool) -> Canvas:
 # ------------------------------------------------------------------------------------------------ ears
 
 def ears(kind: str) -> Canvas:
+    g = ears_front(kind)
+    if kind in ("human", "small"):
+        # the far ear is hidden behind the turned head
+        g.fill(lambda x, y: x > CX, ".")
+    return g
+
+
+def ears_front(kind: str) -> Canvas:
     g = Canvas()
     if kind == "none":
         return g
@@ -341,8 +411,8 @@ def pair(rows: list[str], x0: int, y0: int) -> Canvas:
     centre = x0 + (w - 1) / 2 - CX
     near = at(centre, y0) - (w - 1) // 2
     g.put(near, y0, rows)
-    far_rows = [r[::-1][:-1] for r in rows]
-    fw = w - 1
+    far_rows = [r[::-1][:-2] for r in rows]
+    fw = w - 2
     far = at(-centre, y0) - (fw - 1) // 2
     g.put(far, y0, far_rows)
     return g
@@ -694,7 +764,7 @@ def beard(kind: str) -> Canvas:
                 if hw > 0 and abs(dx(x)) <= hw - 0.5 and (abs(dx(x)) > hw - 4 or y >= 44) and (x * 2 + y) % 5 == 0:
                     if not (39 <= y <= 43 and abs(dx(x)) < 5):
                         g.set(x, y, "H")
-        return g
+        return to_face(g, shape)
     moustache = ["..hhhh", ".hhhhh", "hh...."]
     if kind in ("moustache", "goatee", "full", "long", "braided"):
         g.put(26, 39, moustache, mirror=True)
@@ -732,7 +802,7 @@ def beard(kind: str) -> Canvas:
     g.shade_right("h", "H", 2, keep="g")
     g.shade_bottom("h", "H", 1, keep="g")
     g.outline("hH", "j")
-    return g
+    return to_face(g, shape)
 
 
 # ------------------------------------------------------------------------------------------------ marks, scars, trinkets
@@ -863,7 +933,7 @@ def feature(kind: str) -> Canvas:
 # ------------------------------------------------------------------------------------------------ clothes
 
 SHOULDERS_M = [6.5, 10, 13.5, 17, 19.5, 21.5, 22.8, 23.5, 24, 24, 24, 24]
-SHOULDERS_F = [5.5, 8, 10.5, 13, 15, 16.5, 17.4, 18, 18.3, 18.5, 18.5, 18.5]
+SHOULDERS_F = [6, 9, 12, 14.5, 16.5, 18, 19, 19.6, 20, 20, 20, 20]
 BUST_Y = 62  # the fullest row of a woman's chest
 
 
@@ -881,7 +951,7 @@ def body_hw(y: int, female: bool) -> tuple[float, float, float]:
             torso = 14.0 - 4.0 * math.sin((y - 66) / 7 * math.pi / 2)
         else:
             torso = 10.0 + (y - 73) * 0.45
-        return torso, 13.6 + (y - 60) * 0.05, 18.4 - (y - 60) * 0.05
+        return torso, 13.6 + (y - 60) * 0.05, 20.0 - (y - 60) * 0.05
     torso = 16.0 - 2.5 * math.sin(min(1.0, (y - 60) / 14) * math.pi / 2)
     return torso, torso - 1.0, 24.0 - (y - 60) * 0.04
 
@@ -975,7 +1045,7 @@ def forearm(g: Canvas, pts: list[tuple[float, float]], width: float, female: boo
 
 def pose(kind: str, female: bool) -> Canvas:
     g = Canvas()
-    w = 2.6 if female else 4.0
+    w = 3.3 if female else 4.0
     if kind == "rest":
         return g
     if kind == "crossed":
