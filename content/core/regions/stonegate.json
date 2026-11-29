@@ -12,8 +12,8 @@
   "culture": "core:culture/dolme_deephold",
   "terrain": "steppe",
   "position": {
-    "x": 135,
-    "y": 104
+    "x": 165,
+    "y": 134
   },
   "city": {
     "names": {

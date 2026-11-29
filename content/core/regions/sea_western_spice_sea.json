@@ -13,8 +13,8 @@
   "culture": "core:culture/untamed",
   "terrain": "coast",
   "position": {
-    "x": 300,
-    "y": 650
+    "x": 364,
+    "y": 649
   },
   "city": {
     "names": {

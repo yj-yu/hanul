@@ -693,6 +693,15 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
     OathReleased,
+
+    /// <summary>Faction kept festival Value (an index into the festival list) at its seat, the region, spending Amount silver.</summary>
+    FestivalKept,
+
+    /// <summary>CharacterA won the contest of festival Value at Faction's seat, the region, over CharacterB, for Amount silver.</summary>
+    FestivalContestWon,
+
+    /// <summary>Month Value began for the played hero CharacterA, whose plan was carried out Amount times in the month before.</summary>
+    MonthBegan,
 }
 
 /// <summary>Why a band's contract ended.</summary>

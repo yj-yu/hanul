@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/festival_regular",
+  "names": {
+    "ko": "축제마다 일등",
+    "en": "First at Every Feast"
+  },
+  "description": {
+    "ko": "축제 겨루기에서 다섯 번 이겼다.",
+    "en": "Win five festival contests."
+  },
+  "event": "FestivalContestWon",
+  "subject": "hero",
+  "count": 5,
+  "silver": 30
+}
