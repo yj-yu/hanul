@@ -220,19 +220,21 @@ def face_edges(shape: tuple, y: int, female: bool = False) -> tuple[float, float
     hw = face_hw(shape, y, female)
     if hw < 0:
         return None
-    c = chin_shift()
+    # the chin moves only part of the way the features do, so the jaw turns without the face looking twisted
+    c = chin_shift() * 0.45
     near_w = w + 0.5
-    near_jaw, far_jaw = jaw - 2, jaw + 1
+    near_jaw, far_jaw = jaw, jaw + 1
     if y <= near_jaw:
         left = -hw - 0.5
     else:
+        # a full, rounded cheek on the near side that turns into the jaw lower down
         t = (y - near_jaw) / (chin - near_jaw)
-        left = -near_w + (near_w + c - chin_w) * t ** 1.1
+        left = -near_w + (near_w + c - chin_w) * t ** 1.45
     if y <= far_jaw:
         right = hw
     else:
         t = (y - far_jaw) / (chin - far_jaw)
-        right = w - (w - c - chin_w) * t ** 1.7
+        right = w - (w - c - chin_w) * t ** 1.5
     return left, right
 
 
@@ -246,7 +248,7 @@ def to_face(g: Canvas, shape: tuple, female: bool = False) -> Canvas:
     stretched from the near edge to the turned middle and its right half squeezed from there to the far edge."""
     out = Canvas()
     chin = shape[2]
-    c = chin_shift()
+    c = chin_shift() * 0.45
     for y in range(H):
         row = min(y, chin)
         hw = face_hw(shape, row, female)
@@ -263,10 +265,10 @@ def to_face(g: Canvas, shape: tuple, female: bool = False) -> Canvas:
             else:
                 nd = c + d * (e[1] - c) / hw
             out.set(int(math.floor(CX + nd + 0.5)), y, col)
-    # fill the one-pixel gaps the stretch leaves on the near side
+    # fill the one-pixel gaps the stretch leaves where the source had something
     for y in range(H):
         for x in range(1, B - 1):
-            if out.get(x, y) == "." and out.get(x - 1, y) != "." and out.get(x + 1, y) == out.get(x - 1, y) and x < CX:
+            if out.get(x, y) == "." and out.get(x - 1, y) != "." and out.get(x + 1, y) != "." and g.get(x, y) != ".":
                 out.set(x, y, out.get(x - 1, y))
     return out
 
