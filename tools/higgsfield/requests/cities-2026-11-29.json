@@ -1,0 +1,133 @@
+{
+  "batch": "cities-2026-11-29",
+  "kind": "concept",
+  "about": "One city concept per culture (architecture, streets, market, governor's office, barracks, palette, people) to steer the walkable pixel towns.",
+  "items": [
+    {
+      "id": "core:concept/city_amanagi",
+      "name": "city_amanagi",
+      "culture": "core:culture/amanagi",
+      "prompt": "City concept art for Amanagi Isles (아마나기 열도), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a moated castle town with a tiered white keep on a stone base, red spirit gates over a lantern lane, a fish and blade market, a magistrate's hall with a walled courtyard, a spear barracks yard, cherry-pink blossom accents. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3B4C8C, accents #E0762B and #EFA7B6, shadows #1C2030, highlights #F5EFE3."
+    },
+    {
+      "id": "core:concept/city_barga_clans",
+      "name": "city_barga_clans",
+      "culture": "core:culture/barga_clans",
+      "prompt": "City concept art for Barga Snow Clans (바르가 눈부족), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a snow camp of hide tents gathered round a giants' great fire ring, bone fences and snow walls, a fur and antler trading circle, the chief's big tent, a hunters' muster ground with reindeer sleds, friendly giant folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #8BA5B8, accents #6B4E3D and #D9C27A, shadows #22303A, highlights #F0F4F7."
+    },
+    {
+      "id": "core:concept/city_black_sails",
+      "name": "city_black_sails",
+      "culture": "core:culture/black_sails",
+      "prompt": "City concept art for Black Sails (검은 돛), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a pirate den inside a volcanic sea cave, houses and walls patched together from shipwrecks, sailcloth roofs, a skull flagpole, a plunder market on piers, the captain's hall in a hulk, a rope-and-cannon drill deck. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3A3A44, accents #C9372C and #D9C27A, shadows #121216, highlights #E8E6E0."
+    },
+    {
+      "id": "core:concept/city_byeotnuri",
+      "name": "city_byeotnuri",
+      "culture": "core:culture/byeotnuri",
+      "prompt": "City concept art for Byeotnuri Sun Kingdom (볕누리 왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: ring villages of round red-earth houses with brass-topped thatch around a sun palace, a giant brass sun colossus, a cloth and gold market under shade trees, the mask king's court, a drum-and-spear muster field. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #D9A440, accents #2E6B5A and #A33A2A, shadows #2B2015, highlights #FBF1D6."
+    },
+    {
+      "id": "core:concept/city_cheonwon",
+      "name": "city_cheonwon",
+      "culture": "core:culture/cheonwon",
+      "prompt": "City concept art for Cheonwon Empire (천원 제국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a grid city with brick-faced earthen walls and square gate towers, jade-green curved tile roofs, multi-storey pavilions, canal bridges, a silk and tea market street, the governor's yamen-like administration courtyard at the centre, a crossbow barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C8402A, accents #3F8F7A and #D9A441, shadows #2B2B2B, highlights #EFE6D0."
+    },
+    {
+      "id": "core:concept/city_dolme_deephold",
+      "name": "city_dolme_deephold",
+      "culture": "core:culture/dolme_deephold",
+      "prompt": "City concept art for Dolme Deephold (돌메 깊은홀), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a city of stepped stone galleries carved into a mountain hall, gates hewn from rock, glowing vein lamps, a forge and gem market, the great hall of the stone council, an axe-guard barracks, sturdy short stone folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #6E6A73, accents #C9A24A and #8E3B2E, shadows #25232A, highlights #EDE6D8."
+    },
+    {
+      "id": "core:concept/city_dueok_fireisles",
+      "name": "city_dueok_fireisles",
+      "culture": "core:culture/dueok_fireisles",
+      "prompt": "City concept art for Dueok Fire-Isle Chieftains (두억 불섬 족장회), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: chieftains' villages of palm-roofed huts on black lava-stone walls around a wrestling ring below a smoking volcano, a fish and obsidian market on the beach, the chiefs' long hut, a club-warrior training ground, big horned ogre-like folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #A8432E, accents #E3B04A and #3A2A22, shadows #20140F, highlights #F6E6D6."
+    },
+    {
+      "id": "core:concept/city_eldmark",
+      "name": "city_eldmark",
+      "culture": "core:culture/eldmark",
+      "prompt": "City concept art for Kingdom of Eldmark (엘드마르크 왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a walled town of timber-framed houses inside grey stone curtain walls with round towers, slate roofs, a cathedral with bell tower and stained glass, a cobbled market square with a well, the lord's keep and gatehouse, a knights' barracks yard. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #8B1E3F, accents #D9A627 and #2C4FA3, shadows #231A1E, highlights #EDE4D3."
+    },
+    {
+      "id": "core:concept/city_garam_thrones",
+      "name": "city_garam_thrones",
+      "culture": "core:culture/garam_thrones",
+      "prompt": "City concept art for Garam River Thrones (가람 강왕좌), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: island villages of reed houses on stilts joined by channels, deep reed roofs, a throne stone in mid-river, a floating boat market, the river king's stilt hall, a canoe-spear barracks, gentle river folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #4F7A55, accents #C9B36B and #2E5A73, shadows #1C2A22, highlights #E9EFE3."
+    },
+    {
+      "id": "core:concept/city_haein_tidecourt",
+      "name": "city_haein_tidecourt",
+      "culture": "core:culture/haein_tidecourt",
+      "prompt": "City concept art for Haein Tide Court (해인 물궁정), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: island palaces round a turquoise lagoon, coral walls and shell roofs, a palace half covered by high tide, a pearl and kelp market on stepping stones, the tide court's hall, a trident guard post, merfolk-like sea folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3A8AA8, accents #E8D9B0 and #D96A6A, shadows #14283A, highlights #E6F3F7."
+    },
+    {
+      "id": "core:concept/city_hanmoe",
+      "name": "city_hanmoe",
+      "culture": "core:culture/hanmoe",
+      "prompt": "City concept art for Hanmoe Confederation (한뫼 연합), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a stacked-stone mountain fortress town bending along a ridge, black tile roofs with upswept eaves, a gate pavilion, sotdae poles with wooden birds and jangseung guardian posts, a herb and ginseng market, the governor's office with a stone stair, an archer barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #78A99A, accents #B6442C and #2F5D8A, shadows #2F4A3A, highlights #F2F0E6."
+    },
+    {
+      "id": "core:concept/city_hornwind",
+      "name": "city_hornwind",
+      "culture": "core:culture/hornwind",
+      "prompt": "City concept art for Hornwind Tribes (뿔바람 부족연맹), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: ring villages of round dung-and-clay huts behind thorn-bush fences around cattle pens, a great rain-drum rock, a cattle and salt market under an acacia, the chief's kraal, a horned-beast rider muster ground, savanna light. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #A86F3A, accents #E3D2A1 and #3E6E8C, shadows #2E1F14, highlights #F6EEDD."
+    },
+    {
+      "id": "core:concept/city_jargai",
+      "name": "city_jargai",
+      "culture": "core:culture/jargai",
+      "prompt": "City concept art for Jargai Khanate (자르가이 칸국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a moving camp of white round felt tents inside a ring of wagons under horsehair standards, a gathering fire and wagon altar, a horse and wool market, the khan's great tent at the centre, a mounted archer practice field, wide grassland sky. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #4A90C8, accents #C9372C and #A8743A, shadows #1F2A38, highlights #F4F1E8."
+    },
+    {
+      "id": "core:concept/city_karamsar",
+      "name": "city_karamsar",
+      "culture": "core:culture/karamsar",
+      "prompt": "City concept art for Karamsar Oasis League (카람사르 오아시스 연합), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: an oasis city in concentric rings with plastered brick walls, round watchtowers, white domes, geometric tile, wind-catcher towers, a star-shaped well, a caravanserai with camels, an arched spice bazaar, the emir-like governor's palace, a lancer barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C9A24A, accents #2FB5B0 and #2E4E9E, shadows #3A2A1A, highlights #F7F1E1."
+    },
+    {
+      "id": "core:concept/city_mahadipa",
+      "name": "city_mahadipa",
+      "culture": "core:culture/mahadipa",
+      "prompt": "City concept art for Kingdoms of Mahadipa (마하디파 연합왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: square wards of red brick around a stepped temple tower with a gilded top, a lotus pond, elephant stables, wide gates, a cloth and spice market with awnings, the raja-like governor's pavilion, an elephant-and-spear barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #E8912A, accents #1F7A8C and #9B1B30, shadows #3A2612, highlights #F1E7D0."
+    },
+    {
+      "id": "core:concept/city_misttower",
+      "name": "city_misttower",
+      "culture": "core:culture/misttower",
+      "prompt": "City concept art for Misttower League (안개탑 도시연맹), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a stair city climbing from a misty lakeshore on stone terraces, steep reed roofs, an ancient tower hung with lanterns, a book and lantern market on stairs, the league council hall, a halberd watch post, soft violet mist. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #7A6AA8, accents #E0C66A and #3A8A8A, shadows #221E33, highlights #F1EEF7."
+    },
+    {
+      "id": "core:concept/city_moraeiri_pack",
+      "name": "city_moraeiri_pack",
+      "culture": "core:culture/moraeiri_pack",
+      "prompt": "City concept art for Moraeiri Great Pack (모래이리 큰무리), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: burrow villages round the deepest well in a desert, sand walls and cairns, cloth awnings over burrow mouths, a salt and bone market, the pack elder's den, a scout-runner muster ground, cute jackal-eared folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C9A15A, accents #7A3B2E and #E8D9A8, shadows #3A2A1C, highlights #F7EFD9."
+    },
+    {
+      "id": "core:concept/city_seorihol",
+      "name": "city_seorihol",
+      "culture": "core:culture/seorihol",
+      "prompt": "City concept art for Frosthall Compact (서리홀 맹약), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: long turf-roofed halls strung along a fjord behind log palisades and dry-stone walls, an aurora oath-stone, long ships at the jetty, a fish and fur market, the jarl-like chief's great hall, a shield-wall training yard, green aurora sky. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #5B7FA6, accents #E8E2D0 and #B4473A, shadows #1E2A36, highlights #F2F5F7."
+    },
+    {
+      "id": "core:concept/city_solbaram_greatwood",
+      "name": "city_solbaram_greatwood",
+      "culture": "core:culture/solbaram_greatwood",
+      "prompt": "City concept art for Solbaram Greatwood (솔바람 큰숲), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a village of rope bridges and leaf-roofed houses in the canopy of giant trees, fences of living trees, an old tower hidden in the wood, a fruit and herb market on platforms, the elder's tree hall, an archer lookout, slender forest folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3E7A4E, accents #C9D98A and #7A4E2E, shadows #16281C, highlights #E8F2DC."
+    },
+    {
+      "id": "core:concept/city_untamed",
+      "name": "city_untamed",
+      "culture": "core:culture/untamed",
+      "prompt": "City concept art for The Untamed Lands (주인 없는 땅), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: scattered frontier steadings with stake fences and bark roofs around a wild wellspring, a muddy crossroads market, a reeve's cabin, a militia muster yard with mixed settlers, wild woods and hills. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #7F8A7A, accents #B9A88A and #5A6A5A, shadows #22261F, highlights #EEF0EA."
+    },
+    {
+      "id": "core:concept/city_yeoubi_markets",
+      "name": "city_yeoubi_markets",
+      "culture": "core:culture/yeoubi_markets",
+      "prompt": "City concept art for Yeoubi Lantern Markets (여우비 등불장터), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: market lanes along canals with painted wooden houses, red tile roofs strung with lanterns, an illusion theatre with a tall painted facade, a night market of masks and charms, the guild hall office, a lantern-watch barracks, cute fox-eared folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #D96A3A, accents #F2D16B and #4A3A7A, shadows #2A1A16, highlights #FBEDE2."
+    }
+  ]
+}

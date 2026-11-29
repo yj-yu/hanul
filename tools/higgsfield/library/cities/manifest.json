@@ -1,0 +1,383 @@
+{
+  "version": 1,
+  "entries": {
+    "core:concept/city_amanagi": {
+      "file": "city_amanagi.webp",
+      "source": "city_amanagi.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "78101994-94d3-47e7-9847-439ad0a754f8",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Amanagi Isles (아마나기 열도), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a moated castle town with a tiered white keep on a stone base, red spirit gates over a lantern lane, a fish and blade market, a magistrate's hall with a walled courtyard, a spear barracks yard, cherry-pink blossom accents. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3B4C8C, accents #E0762B and #EFA7B6, shadows #1C2030, highlights #F5EFE3. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_barga_clans": {
+      "file": "city_barga_clans.webp",
+      "source": "city_barga_clans.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "3dcc2103-3117-4932-8968-1da02fa9fd4e",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Barga Snow Clans (바르가 눈부족), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a snow camp of hide tents gathered round a giants' great fire ring, bone fences and snow walls, a fur and antler trading circle, the chief's big tent, a hunters' muster ground with reindeer sleds, friendly giant folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #8BA5B8, accents #6B4E3D and #D9C27A, shadows #22303A, highlights #F0F4F7. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_black_sails": {
+      "file": "city_black_sails.webp",
+      "source": "city_black_sails.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "7a47554f-d108-4002-a1f7-38339bc3d457",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Black Sails (검은 돛), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a pirate den inside a volcanic sea cave, houses and walls patched together from shipwrecks, sailcloth roofs, a skull flagpole, a plunder market on piers, the captain's hall in a hulk, a rope-and-cannon drill deck. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3A3A44, accents #C9372C and #D9C27A, shadows #121216, highlights #E8E6E0. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_byeotnuri": {
+      "file": "city_byeotnuri.webp",
+      "source": "city_byeotnuri.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "b022e15d-06b0-4516-8080-1f1748d1a4d8",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Byeotnuri Sun Kingdom (볕누리 왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: ring villages of round red-earth houses with brass-topped thatch around a sun palace, a giant brass sun colossus, a cloth and gold market under shade trees, the mask king's court, a drum-and-spear muster field. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #D9A440, accents #2E6B5A and #A33A2A, shadows #2B2015, highlights #FBF1D6. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_cheonwon": {
+      "file": "city_cheonwon.webp",
+      "source": "city_cheonwon.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "37939dcc-d9fa-49e8-bd22-ff96bb80d242",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Cheonwon Empire (천원 제국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a grid city with brick-faced earthen walls and square gate towers, jade-green curved tile roofs, multi-storey pavilions, canal bridges, a silk and tea market street, the governor's yamen-like administration courtyard at the centre, a crossbow barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C8402A, accents #3F8F7A and #D9A441, shadows #2B2B2B, highlights #EFE6D0. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_dolme_deephold": {
+      "file": "city_dolme_deephold.webp",
+      "source": "city_dolme_deephold.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "d8a56102-a62e-4353-b1b8-fc9e3fedd864",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Dolme Deephold (돌메 깊은홀), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a city of stepped stone galleries carved into a mountain hall, gates hewn from rock, glowing vein lamps, a forge and gem market, the great hall of the stone council, an axe-guard barracks, sturdy short stone folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #6E6A73, accents #C9A24A and #8E3B2E, shadows #25232A, highlights #EDE6D8. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_dueok_fireisles": {
+      "file": "city_dueok_fireisles.webp",
+      "source": "city_dueok_fireisles.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "49ca6f2c-0f40-44fb-b41e-6baf2012d8fb",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Dueok Fire-Isle Chieftains (두억 불섬 족장회), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: chieftains' villages of palm-roofed huts on black lava-stone walls around a wrestling ring below a smoking volcano, a fish and obsidian market on the beach, the chiefs' long hut, a club-warrior training ground, big horned ogre-like folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #A8432E, accents #E3B04A and #3A2A22, shadows #20140F, highlights #F6E6D6. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_eldmark": {
+      "file": "city_eldmark.webp",
+      "source": "city_eldmark.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "12f86038-9980-4969-a5e4-20d3d85cf598",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Kingdom of Eldmark (엘드마르크 왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a walled town of timber-framed houses inside grey stone curtain walls with round towers, slate roofs, a cathedral with bell tower and stained glass, a cobbled market square with a well, the lord's keep and gatehouse, a knights' barracks yard. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #8B1E3F, accents #D9A627 and #2C4FA3, shadows #231A1E, highlights #EDE4D3. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_garam_thrones": {
+      "file": "city_garam_thrones.webp",
+      "source": "city_garam_thrones.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "9e41c208-6706-44c6-8315-c0109a6937cb",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Garam River Thrones (가람 강왕좌), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: island villages of reed houses on stilts joined by channels, deep reed roofs, a throne stone in mid-river, a floating boat market, the river king's stilt hall, a canoe-spear barracks, gentle river folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #4F7A55, accents #C9B36B and #2E5A73, shadows #1C2A22, highlights #E9EFE3. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_haein_tidecourt": {
+      "file": "city_haein_tidecourt.webp",
+      "source": "city_haein_tidecourt.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "ff9ba450-6aae-47e6-82ad-4e6958071149",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Haein Tide Court (해인 물궁정), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: island palaces round a turquoise lagoon, coral walls and shell roofs, a palace half covered by high tide, a pearl and kelp market on stepping stones, the tide court's hall, a trident guard post, merfolk-like sea folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3A8AA8, accents #E8D9B0 and #D96A6A, shadows #14283A, highlights #E6F3F7. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_hanmoe": {
+      "file": "city_hanmoe.webp",
+      "source": "city_hanmoe.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "4408b981-b1d2-4304-8a85-fb9c7785cdff",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Hanmoe Confederation (한뫼 연합), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a stacked-stone mountain fortress town bending along a ridge, black tile roofs with upswept eaves, a gate pavilion, sotdae poles with wooden birds and jangseung guardian posts, a herb and ginseng market, the governor's office with a stone stair, an archer barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #78A99A, accents #B6442C and #2F5D8A, shadows #2F4A3A, highlights #F2F0E6. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_hornwind": {
+      "file": "city_hornwind.webp",
+      "source": "city_hornwind.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "09f329cd-8712-4f85-b542-6555d6cd3c6d",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Hornwind Tribes (뿔바람 부족연맹), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: ring villages of round dung-and-clay huts behind thorn-bush fences around cattle pens, a great rain-drum rock, a cattle and salt market under an acacia, the chief's kraal, a horned-beast rider muster ground, savanna light. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #A86F3A, accents #E3D2A1 and #3E6E8C, shadows #2E1F14, highlights #F6EEDD. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_jargai": {
+      "file": "city_jargai.webp",
+      "source": "city_jargai.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "6c466233-3a5d-49c1-8efc-35746bb84934",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Jargai Khanate (자르가이 칸국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a moving camp of white round felt tents inside a ring of wagons under horsehair standards, a gathering fire and wagon altar, a horse and wool market, the khan's great tent at the centre, a mounted archer practice field, wide grassland sky. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #4A90C8, accents #C9372C and #A8743A, shadows #1F2A38, highlights #F4F1E8. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_karamsar": {
+      "file": "city_karamsar.webp",
+      "source": "city_karamsar.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "a288d1c4-a433-4cc6-8a93-f643dc681655",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Karamsar Oasis League (카람사르 오아시스 연합), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: an oasis city in concentric rings with plastered brick walls, round watchtowers, white domes, geometric tile, wind-catcher towers, a star-shaped well, a caravanserai with camels, an arched spice bazaar, the emir-like governor's palace, a lancer barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C9A24A, accents #2FB5B0 and #2E4E9E, shadows #3A2A1A, highlights #F7F1E1. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_mahadipa": {
+      "file": "city_mahadipa.webp",
+      "source": "city_mahadipa.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "7fb6ac5f-a577-4ec6-b769-5b2772e9764a",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Kingdoms of Mahadipa (마하디파 연합왕국), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: square wards of red brick around a stepped temple tower with a gilded top, a lotus pond, elephant stables, wide gates, a cloth and spice market with awnings, the raja-like governor's pavilion, an elephant-and-spear barracks. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #E8912A, accents #1F7A8C and #9B1B30, shadows #3A2612, highlights #F1E7D0. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_misttower": {
+      "file": "city_misttower.webp",
+      "source": "city_misttower.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "1d85a227-2ba9-4383-a4f8-6e52957d3e69",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Misttower League (안개탑 도시연맹), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a stair city climbing from a misty lakeshore on stone terraces, steep reed roofs, an ancient tower hung with lanterns, a book and lantern market on stairs, the league council hall, a halberd watch post, soft violet mist. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #7A6AA8, accents #E0C66A and #3A8A8A, shadows #221E33, highlights #F1EEF7. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_moraeiri_pack": {
+      "file": "city_moraeiri_pack.webp",
+      "source": "city_moraeiri_pack.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "db746c4d-b664-402d-beaf-7dc7615528c5",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Moraeiri Great Pack (모래이리 큰무리), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: burrow villages round the deepest well in a desert, sand walls and cairns, cloth awnings over burrow mouths, a salt and bone market, the pack elder's den, a scout-runner muster ground, cute jackal-eared folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #C9A15A, accents #7A3B2E and #E8D9A8, shadows #3A2A1C, highlights #F7EFD9. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_seorihol": {
+      "file": "city_seorihol.webp",
+      "source": "city_seorihol.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "ece2c83a-d86e-4b01-bcc4-b1df40342b2d",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Frosthall Compact (서리홀 맹약), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: long turf-roofed halls strung along a fjord behind log palisades and dry-stone walls, an aurora oath-stone, long ships at the jetty, a fish and fur market, the jarl-like chief's great hall, a shield-wall training yard, green aurora sky. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #5B7FA6, accents #E8E2D0 and #B4473A, shadows #1E2A36, highlights #F2F5F7. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_solbaram_greatwood": {
+      "file": "city_solbaram_greatwood.webp",
+      "source": "city_solbaram_greatwood.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "e7f395ed-e07e-41b2-a616-fa7b08b8cd4b",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Solbaram Greatwood (솔바람 큰숲), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: a village of rope bridges and leaf-roofed houses in the canopy of giant trees, fences of living trees, an old tower hidden in the wood, a fruit and herb market on platforms, the elder's tree hall, an archer lookout, slender forest folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #3E7A4E, accents #C9D98A and #7A4E2E, shadows #16281C, highlights #E8F2DC. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_untamed": {
+      "file": "city_untamed.webp",
+      "source": "city_untamed.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "898caba7-2556-4f8c-8022-46f1b64563ee",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for The Untamed Lands (주인 없는 땅), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: scattered frontier steadings with stake fences and bark roofs around a wild wellspring, a muddy crossroads market, a reeve's cabin, a militia muster yard with mixed settlers, wild woods and hills. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #7F8A7A, accents #B9A88A and #5A6A5A, shadows #22261F, highlights #EEF0EA. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    },
+    "core:concept/city_yeoubi_markets": {
+      "file": "city_yeoubi_markets.webp",
+      "source": "city_yeoubi_markets.webp",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "16:9"
+        },
+        "job_id": "240a7232-485b-4347-911a-0dc4f0752338",
+        "batch": "cities-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "City concept art for Yeoubi Lantern Markets (여우비 등불장터), a fantasy culture that resembles no single real-world nation. One town scene seen from a high three-quarter top-down angle like a walkable town map: market lanes along canals with painted wooden houses, red tile roofs strung with lanterns, an illusion theatre with a tall painted facade, a night market of masks and charms, the guild hall office, a lantern-watch barracks, cute fox-eared folk. Busy streets with small cute chibi townsfolk, guards and merchants. Palette led by #D96A3A, accents #F2D16B and #4A3A7A, shadows #2A1A16, highlights #FBEDE2. Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "version": 1
+    }
+  }
+}

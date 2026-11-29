@@ -50,6 +50,20 @@
           960
         ]
       }
+    },
+    "concept": {
+      "version": 1,
+      "model": "gpt_image_2_6",
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "16:9"
+      },
+      "suffix": "Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "process": {
+        "preview_width": 1024,
+        "quality": 88
+      }
     }
   },
   "world_rule": "Every culture and people is Hanul's own fantasy fusion of several aesthetics plus invented elements (vein-magic, creatures, materials). Never prompt a single real-world nation, and say so in the prompt: 'resembles no single real-world nation'.",

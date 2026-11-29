@@ -69,6 +69,11 @@ beats.
 in Song Myung give every Steam size in `marketing/steam/` (header, small, main, vertical, library capsule, library
 hero, page background, library logo). Rerun after changing the logo or the crops.
 
+**City concepts** (kind `concept`): `library/cities/city_<culture>.webp`, one street scene per culture at the town
+view's high three-quarter angle, and `library/cities/README.md`, the per-culture city style guide (walls, roofs,
+landmark, market, governor's office, barracks, people, what to mix in). Reference only: `fetch.py` keeps a
+1024-wide WebP and never copies concept art into `client/assets`.
+
 ## What else Higgsfield can do for the game (and when to use it)
 
 Prices are the quotes seen on 2026-11-29 (Plus plan). Prefer the in-repo generators (`tools/Hanul.SpriteGen`,
