@@ -13,5 +13,6 @@
   "culture": "core:culture/cheonwon",
   "hpPercent": 8,
   "defense": 2,
-  "value": 150
+  "value": 150,
+  "set": "core:itemset/imperial_guard_gear"
 }

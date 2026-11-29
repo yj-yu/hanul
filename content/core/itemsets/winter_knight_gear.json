@@ -1,0 +1,24 @@
+{
+  "id": "core:itemset/winter_knight_gear",
+  "names": {
+    "ko": "겨울 기사의 차림",
+    "en": "Winter Knight Gear"
+  },
+  "description": {
+    "ko": "검은 쇠 갑옷과 서리 칼, 숲 그림자 말. 북쪽 기사단의 정식 차림.",
+    "en": "Black iron plate, frost blade and the forest-shadow horse: the full kit of the northern orders."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "defense": 2
+    },
+    {
+      "count": 3,
+      "hpPercent": 10,
+      "abilities": {
+        "valour": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "core:itemset/rainbow_court_gear",
+  "names": {
+    "ko": "무지개 궁정의 차림",
+    "en": "Rainbow Court Gear"
+  },
+  "description": {
+    "ko": "무지개 비단옷과 상아 칼, 전투 코끼리. 궁정 행차의 위엄.",
+    "en": "Rainbow silk, ivory blade and war elephant: the majesty of a court procession."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "abilities": {
+        "charm": 2
+      }
+    },
+    {
+      "count": 3,
+      "hpPercent": 15
+    }
+  ]
+}

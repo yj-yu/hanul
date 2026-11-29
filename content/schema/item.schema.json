@@ -24,7 +24,8 @@
     "speedPercent": { "type": "integer", "minimum": -40, "maximum": 60 },
     "prestige": { "type": "integer", "minimum": 0, "maximum": 40, "description": "House prestige per year while held." },
     "value": { "type": "integer", "minimum": 1, "maximum": 9999 },
-    "unique": { "type": "boolean" }
+    "unique": { "type": "boolean" },
+    "set": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:itemset/[a-z][a-z0-9_-]*$", "description": "The item set it belongs to; worn treasures only, never a kept treasure." }
   },
   "$defs": {
     "localized": {

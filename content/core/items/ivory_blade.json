@@ -15,5 +15,6 @@
     "valour": 2
   },
   "attackPercent": 10,
-  "value": 160
+  "value": 160,
+  "set": "core:itemset/rainbow_court_gear"
 }

@@ -916,6 +916,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세움,established
 세율,Tax
 세율: {0},Tax: {0}
+세트 {0} {1}/{2},Set {0} {1}/{2}
 소 (6 이하),low (6-)
 소규모 전투,Skirmish
 소규모 전투 · 한 판 싸움,Skirmish · a single battle

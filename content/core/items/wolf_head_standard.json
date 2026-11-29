@@ -15,5 +15,6 @@
     "command": 5
   },
   "prestige": 12,
-  "value": 750
+  "value": 750,
+  "set": "core:itemset/steppe_rider_gear"
 }
