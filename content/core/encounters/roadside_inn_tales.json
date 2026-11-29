@@ -1,0 +1,80 @@
+{
+  "id": "core:encounter/roadside_inn_tales",
+  "names": {
+    "ko": "주막의 이야기꾼",
+    "en": "Tales at a Roadside Inn"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "ground": "road",
+    "land": "held",
+    "hourFrom": 17,
+    "hourTo": 23
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "주막 마루에서 이야기꾼이 옛 유적 이야기를 늘어놓는다. 손님들이 숨을 죽인다.",
+        "en": "On the inn's porch a storyteller spins tales of old ruins; the guests hold their breath."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "술 한 잔 사고 끝까지 듣는다 (은 2)",
+            "en": "Buy a cup and hear it out (2 silver)"
+          },
+          "cost": 2,
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "이야기 속 유적이 실제로 있는 곳 같다.",
+            "en": "The ruin in the tale sounds like a real place."
+          }
+        },
+        {
+          "names": {
+            "ko": "내 여행담으로 맞받아친다",
+            "en": "Answer with your own travels"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "손님들이 네 이야기에 더 빠져들었다.",
+            "en": "The guests are more taken with your story."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "아무도 믿지 않는다.",
+            "en": "No one believes you."
+          }
+        }
+      ]
+    }
+  ]
+}

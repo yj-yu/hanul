@@ -1,0 +1,20 @@
+{
+  "id": "core:item/first_stars_atlas",
+  "names": {
+    "ko": "첫 별의 천도",
+    "en": "Atlas of the First Stars"
+  },
+  "description": {
+    "ko": "아홉 별이 떨어지기 전 하늘을 그린 별그림. 지금 하늘과 별 두 개가 다르다.",
+    "en": "A star chart of the sky before the nine stars fell; two of its stars differ from tonight's."
+  },
+  "slot": "trinket",
+  "tier": 4,
+  "abilities": {
+    "wisdom": 5,
+    "command": 3
+  },
+  "value": 1700,
+  "prestige": 15,
+  "unique": true
+}

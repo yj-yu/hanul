@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/cloud_bridge",
+  "names": {
+    "ko": "창강 구름다리",
+    "en": "Cloud Bridge of the Changgang"
+  },
+  "text": {
+    "ko": "강 하구에 걸린 돌다리. 안개가 끼면 다리 끝이 보이지 않는다.",
+    "en": "A stone bridge over the river mouth; in fog its far end vanishes."
+  },
+  "region": "core:region/changgangjin",
+  "kind": "core:sitekind/wonder",
+  "fame": 6
+}

@@ -1,0 +1,59 @@
+{
+  "id": "core:sitekind/hermit_cell",
+  "names": {
+    "ko": "은자의 암자",
+    "en": "Hermit's Cell"
+  },
+  "text": {
+    "ko": "벼랑에 붙은 작은 암자. 늙은 은자가 차를 끓이며 손님을 기다린 듯 웃는다.",
+    "en": "A cell clinging to a cliff; an old hermit brewing tea smiles as if he expected you."
+  },
+  "category": "shrine",
+  "terrains": [
+    "mountain",
+    "forest",
+    "hills"
+  ],
+  "weight": 5,
+  "hidden": 30,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -10
+    },
+    {
+      "kind": "reveal",
+      "amount": 2
+    }
+  ],
+  "visitText": {
+    "ko": "은자가 차를 따라 주며 근처의 숨은 곳들을 일러 준다.",
+    "en": "Pouring tea, the hermit tells you of hidden places nearby."
+  },
+  "prefixes": [
+    {
+      "ko": "구름 위",
+      "en": "Cloud-high"
+    },
+    {
+      "ko": "솔바람",
+      "en": "Pine-wind"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "외딴",
+      "en": "Lonely"
+    }
+  ]
+}

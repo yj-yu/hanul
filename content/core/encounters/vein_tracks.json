@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/vein_tracks",
+  "names": {
+    "ko": "맥짐승 발자국",
+    "en": "Vein-Beast Tracks"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "mountain",
+      "forest",
+      "hills",
+      "jungle"
+    ],
+    "ground": "wild"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "진흙에 사람 머리만 한 발자국이 찍혀 있다. 아직 따뜻한 냄새가 난다.",
+        "en": "Tracks the size of a man's head are pressed into the mud; the smell is still warm."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "발자국을 따라간다",
+            "en": "Follow the tracks"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour",
+            "skill": "core:skill/hunting"
+          },
+          "effects": [
+            {
+              "kind": "reveal",
+              "amount": 1
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "굴이 있는 자리를 알아냈다. 다음엔 제대로 채비하고 오리라.",
+            "en": "You find where its den lies. Next time you will come prepared."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            }
+          ],
+          "failText": {
+            "ko": "덤불 너머에서 짐승이 울었다. 정신없이 달아났다.",
+            "en": "A roar beyond the thicket sends you running."
+          }
+        },
+        {
+          "names": {
+            "ko": "돌아서 간다",
+            "en": "Go round"
+          },
+          "effects": [
+            {
+              "kind": "busy",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "core:sitekind/village_solbaram",
+  "names": {
+    "ko": "솔바람 나무 위 마을",
+    "en": "Solbaram Treetop Village"
+  },
+  "text": {
+    "ko": "높은 가지 사이에 다리와 오두막이 걸려 있다. 아래서는 잎만 보인다.",
+    "en": "Bridges and huts hang among the high branches; from below you see only leaves."
+  },
+  "category": "village",
+  "people": "core:people/solbaram",
+  "weight": 3,
+  "hidden": 65,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "reveal",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "솔바람 사람들이 바람 소리로 노래를 가르쳐 준다.",
+    "en": "The Solbaram teach you a song sung in the voice of the wind."
+  },
+  "prefixes": [
+    {
+      "ko": "구름 닿는",
+      "en": "Cloud-brushing"
+    },
+    {
+      "ko": "잎사귀",
+      "en": "Leafhush"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ]
+}

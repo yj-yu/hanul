@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/black_sails",
+  "culture": "core:culture/black_sails",
+  "dishes": [
+    {
+      "ko": "럼에 절인 말린 과일",
+      "en": "Dried fruit soaked in rum"
+    },
+    {
+      "ko": "뱃사람의 딱딱한 비스킷과 소금 고기",
+      "en": "Sailor's hardtack and salt meat"
+    },
+    {
+      "ko": "훔친 향신료로 끓인 생선국",
+      "en": "Fish stew boiled with stolen spices"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "항구에서는 칼집을 묶어 둔다. 묶지 않으면 싸우자는 뜻이다.",
+      "en": "In port, scabbards are tied shut; an untied one means a fight."
+    },
+    {
+      "ko": "전리품은 선장이 아니라 제비뽑기로 나눈다.",
+      "en": "Plunder is shared by lot, not by the captain."
+    },
+    {
+      "ko": "검은 돛을 올린 배끼리는 서로 털지 않는다.",
+      "en": "Ships under black sails never rob each other."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"바다는 넓고 금은 많다!\"",
+      "en": "\"The sea is wide and the gold is plenty!\""
+    }
+  ]
+}

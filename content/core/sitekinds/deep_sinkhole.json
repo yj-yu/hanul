@@ -1,0 +1,63 @@
+{
+  "id": "core:sitekind/deep_sinkhole",
+  "names": {
+    "ko": "깊은 구멍",
+    "en": "Deep Sinkhole"
+  },
+  "text": {
+    "ko": "숲 한가운데 땅이 꺼져 거대한 구멍이 열렸다. 밑에서 다른 숲이 자란다.",
+    "en": "In the midst of the woods the ground has given way; another forest grows at the bottom."
+  },
+  "category": "cave",
+  "terrains": [
+    "jungle",
+    "forest",
+    "plain"
+  ],
+  "weight": 4,
+  "hidden": 40,
+  "rooms": 4,
+  "danger": 40,
+  "silverMin": 6,
+  "silverMax": 24,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 6,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "밑 없는",
+      "en": "Bottomless"
+    },
+    {
+      "ko": "초록",
+      "en": "Green"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "하늘을 삼킨",
+      "en": "Sky-swallowing"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "물방울 소리가 끝없이 울린다. 횃불이 흔들린다.",
+      "en": "Dripping echoes without end. The torch gutters."
+    },
+    {
+      "ko": "좁은 틈을 몸을 비틀어 빠져나간다. 저편이 넓다.",
+      "en": "You squeeze through a narrow gap; it opens out beyond."
+    },
+    {
+      "ko": "종유석이 이빨처럼 늘어선 굴. 무언가 지나간 자국이 있다.",
+      "en": "Stalactites hang like teeth. Something has passed this way."
+    },
+    {
+      "ko": "푸른 이끼가 희미하게 빛난다. 맥이 가까이 흐른다.",
+      "en": "Blue moss glows faintly. A vein runs close."
+    }
+  ]
+}

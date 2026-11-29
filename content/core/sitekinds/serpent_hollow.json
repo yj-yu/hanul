@@ -1,0 +1,61 @@
+{
+  "id": "core:sitekind/serpent_hollow",
+  "names": {
+    "ko": "큰구렁이 굴",
+    "en": "Great Serpent Hollow"
+  },
+  "text": {
+    "ko": "강가의 진흙 언덕에 집채만 한 구멍이 뚫려 있다. 허물이 돛처럼 걸려 있다.",
+    "en": "A hole big as a house is bored into the river bank; a shed skin hangs like a sail."
+  },
+  "category": "lair",
+  "terrains": [
+    "jungle",
+    "river"
+  ],
+  "weight": 4,
+  "rooms": 3,
+  "danger": 55,
+  "silverMin": 10,
+  "silverMax": 34,
+  "itemTierMin": 2,
+  "itemTierMax": 3,
+  "fame": 9,
+  "refillDays": 80,
+  "prefixes": [
+    {
+      "ko": "허물 벗는",
+      "en": "Sloughing"
+    },
+    {
+      "ko": "늪",
+      "en": "Marsh"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "노란 눈",
+      "en": "Yellow-eyed"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "뼈가 수북이 쌓였다. 사람의 것도 있다.",
+      "en": "Bones lie heaped. Some are human."
+    },
+    {
+      "ko": "짐승 냄새가 짙다. 어둠 속에서 숨소리가 들린다.",
+      "en": "The beast-reek is thick; something breathes in the dark."
+    },
+    {
+      "ko": "발톱 자국이 바위를 깊게 갈랐다.",
+      "en": "Claw marks have split the rock deep."
+    },
+    {
+      "ko": "둥지에 반짝이는 것들이 모여 있다. 짐승도 빛나는 것을 좋아한다.",
+      "en": "Shiny things are gathered in the nest; beasts love a glitter too."
+    }
+  ]
+}

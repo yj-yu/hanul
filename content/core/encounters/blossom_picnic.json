@@ -1,0 +1,84 @@
+{
+  "id": "core:encounter/blossom_picnic",
+  "names": {
+    "ko": "꽃놀이",
+    "en": "Blossom Picnic"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "seasons": [
+      "spring"
+    ],
+    "ground": "road",
+    "land": "held"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "길가 꽃나무 아래 고을 사람들이 돗자리를 펴고 노래한다. 한 사람이 술잔을 내민다.",
+        "en": "Under the blossoming trees by the road townsfolk sit on mats singing; one holds out a cup."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "잔을 받고 함께 노래한다",
+            "en": "Take the cup and sing along"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -12
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "꽃잎이 술잔에 떨어진다. 좋은 봄날이다.",
+            "en": "Petals fall into the cup. A fine spring day."
+          }
+        },
+        {
+          "names": {
+            "ko": "시 한 수를 읊는다",
+            "en": "Recite a poem"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/letters"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "고을 선비들이 시를 베껴 간다. 이름이 퍼진다.",
+            "en": "The local scholars copy your verse; your name spreads."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "운이 맞지 않았다. 다들 웃어 넘긴다.",
+            "en": "The rhyme falls flat; everyone laughs it off."
+          }
+        }
+      ]
+    }
+  ]
+}

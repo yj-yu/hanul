@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/hornwind",
+  "culture": "core:culture/hornwind",
+  "dishes": [
+    {
+      "ko": "불에 구운 들소 갈비",
+      "en": "Buffalo ribs roasted over open flame"
+    },
+    {
+      "ko": "우유와 피를 섞은 전사의 음료",
+      "en": "The warriors' drink of milk and blood"
+    },
+    {
+      "ko": "들꿀을 바른 구운 뿌리",
+      "en": "Roasted roots glazed with wild honey"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "젊은이는 세뿔짐승의 뿔을 만져야 어른이 된다.",
+      "en": "Youths become adults by touching a three-horn's horn."
+    },
+    {
+      "ko": "목장 울타리는 가시나무로 둘러친다.",
+      "en": "Kraal fences are woven of thorn."
+    },
+    {
+      "ko": "노래로 소 떼를 부르는데, 소마다 제 노래가 있다.",
+      "en": "Cattle are called by song, and every beast has its own."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"그대 소 떼가 불어나기를.\"",
+      "en": "\"May your herds grow.\""
+    }
+  ]
+}

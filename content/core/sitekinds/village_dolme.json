@@ -1,0 +1,55 @@
+{
+  "id": "core:sitekind/village_dolme",
+  "names": {
+    "ko": "돌메 산굴 마을",
+    "en": "Dolme Hill-Delve"
+  },
+  "text": {
+    "ko": "바위벽에 작은 쇠문이 박혀 있다. 두드리면 누군가 오래 망설이다 연다.",
+    "en": "A small iron door is set in the rock face; knock, and someone hesitates a long while before opening."
+  },
+  "category": "village",
+  "people": "core:people/dolme",
+  "weight": 3,
+  "hidden": 65,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "reveal",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "돌메 대장장이들이 말없이 대장간 불을 나눠 준다.",
+    "en": "Dolme smiths share their forge fire without a word."
+  },
+  "prefixes": [
+    {
+      "ko": "연기 오르는",
+      "en": "Smoking"
+    },
+    {
+      "ko": "쇠문",
+      "en": "Iron-Door"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    }
+  ]
+}

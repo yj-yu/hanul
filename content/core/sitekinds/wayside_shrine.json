@@ -1,0 +1,57 @@
+{
+  "id": "core:sitekind/wayside_shrine",
+  "names": {
+    "ko": "길가 사당",
+    "en": "Wayside Shrine"
+  },
+  "text": {
+    "ko": "길 옆 돌무더기 위에 작은 사당이 앉아 있다. 나그네들이 돌 하나씩 얹고 간다.",
+    "en": "A little shrine sits on a cairn by the road; travellers each add a stone as they pass."
+  },
+  "category": "shrine",
+  "weight": 10,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -10
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "visitText": {
+    "ko": "돌 하나를 얹고 두 손을 모았다. 마음이 조금 가벼워진다.",
+    "en": "You add a stone and bow. Your heart is a little lighter."
+  },
+  "prefixes": [
+    {
+      "ko": "돌무더기",
+      "en": "Cairn"
+    },
+    {
+      "ko": "나그네",
+      "en": "Wayfarers'"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "서낭",
+      "en": "Guardian"
+    },
+    {
+      "ko": "고갯마루",
+      "en": "Pass-top"
+    }
+  ]
+}

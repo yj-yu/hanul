@@ -1,0 +1,14 @@
+{
+  "id": "core:feat/nine_stars",
+  "names": {
+    "ko": "아홉 별의 길",
+    "en": "Road of the Nine Stars"
+  },
+  "text": {
+    "ko": "별조각과 얽힌 곳 아홉을 모두 찾았다.",
+    "en": "Found all nine places of the star shards."
+  },
+  "kind": "shards",
+  "count": 9,
+  "fame": 60
+}

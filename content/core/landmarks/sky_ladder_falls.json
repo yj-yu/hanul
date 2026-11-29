@@ -1,0 +1,18 @@
+{
+  "id": "core:landmark/sky_ladder_falls",
+  "names": {
+    "ko": "하늘사다리 폭포",
+    "en": "Sky-Ladder Falls"
+  },
+  "text": {
+    "ko": "아홉 단으로 떨어지는 폭포. 무지개가 계단처럼 걸린다.",
+    "en": "A waterfall dropping in nine steps, with rainbows hung across it like stairs."
+  },
+  "region": "core:region/baramjae",
+  "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "한뫼 사람들은 이 폭포를 타고 첫 별이 내려왔다고 말한다.",
+    "en": "The Hanmoe say the first star came down the falls."
+  },
+  "fame": 8
+}

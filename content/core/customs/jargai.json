@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/jargai",
+  "culture": "core:culture/jargai",
+  "dishes": [
+    {
+      "ko": "말젖 술과 말린 양고기",
+      "en": "Fermented mare's milk and dried mutton"
+    },
+    {
+      "ko": "돌을 달궈 익힌 통양 구이",
+      "en": "A whole sheep cooked with hot stones"
+    },
+    {
+      "ko": "버터를 띄운 짠 차",
+      "en": "Salt tea with a slick of butter"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "천막 문턱을 밟으면 큰 실례다. 넘어서 들어간다.",
+      "en": "Treading on a tent's threshold is a grave insult; step over it."
+    },
+    {
+      "ko": "손님이 오면 가장 좋은 자리, 북쪽 자리를 내준다.",
+      "en": "A guest is given the best seat, the north side of the tent."
+    },
+    {
+      "ko": "독수리 사냥꾼은 새를 형제라 부른다.",
+      "en": "Eagle hunters call their birds brothers."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"푸른 하늘 아래 평안하오?\"",
+      "en": "\"Are you at peace beneath the blue sky?\""
+    }
+  ]
+}

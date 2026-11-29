@@ -1,0 +1,18 @@
+{
+  "id": "core:item/guide_dawn_wonders",
+  "names": {
+    "ko": "새벽땅 경관록",
+    "en": "Wonders of the Dawnlands"
+  },
+  "description": {
+    "ko": "새벽땅의 이름난 곳들을 그린 화첩.",
+    "en": "A painted album of the famous places of the Dawnlands."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 110,
+  "chart": {
+    "continent": "core:continent/saebyeok",
+    "landmarks": true
+  }
+}

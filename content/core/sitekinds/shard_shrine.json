@@ -1,0 +1,35 @@
+{
+  "id": "core:sitekind/shard_shrine",
+  "names": {
+    "ko": "별조각 성소",
+    "en": "Shard Sanctum"
+  },
+  "text": {
+    "ko": "천추의 별조각을 모신 곳.",
+    "en": "Where a star shard of the Heavenspire is kept."
+  },
+  "category": "shard",
+  "weight": 0,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -15
+    },
+    {
+      "kind": "fame",
+      "amount": 6
+    }
+  ],
+  "visitText": {
+    "ko": "조각이 내는 빛이 살갗을 스친다. 하늘이 아주 가까이 있다.",
+    "en": "The shard's light brushes your skin. Heaven is very near."
+  }
+}

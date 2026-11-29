@@ -1,0 +1,16 @@
+{
+  "id": "core:landmark/tooth_ridge_lair",
+  "names": {
+    "ko": "이빨등 사자왕의 굴",
+    "en": "Den of the Lion King of Tooth Ridge"
+  },
+  "text": {
+    "ko": "바위 이빨 사이 굴에서 큰 울음이 들린다. 뿔바람 사냥꾼들도 이곳만은 피한다.",
+    "en": "A great roar sounds from a cave between the rock teeth; even Hornwind hunters avoid it."
+  },
+  "region": "core:region/toothridge",
+  "kind": "core:sitekind/vein_beast_den",
+  "rooms": 4,
+  "danger": 60,
+  "fame": 14
+}

@@ -1,0 +1,63 @@
+{
+  "id": "core:sitekind/barrow",
+  "names": {
+    "ko": "고분",
+    "en": "Barrow"
+  },
+  "text": {
+    "ko": "들판에 솟은 둥근 흙무덤. 무덤길 입구를 큰 돌이 막고 있다.",
+    "en": "A round mound rising from the fields; a great stone seals the grave road."
+  },
+  "category": "tomb",
+  "terrains": [
+    "plain",
+    "steppe",
+    "hills"
+  ],
+  "weight": 7,
+  "hidden": 20,
+  "rooms": 3,
+  "danger": 34,
+  "silverMin": 8,
+  "silverMax": 26,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 4,
+  "refillDays": 0,
+  "prefixes": [
+    {
+      "ko": "왕의",
+      "en": "King's"
+    },
+    {
+      "ko": "쌍",
+      "en": "Twin"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "말 탄",
+      "en": "Horseman's"
+    },
+    {
+      "ko": "일곱",
+      "en": "Seven"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "무덤길 양쪽에 돌사람이 늘어서 있다. 눈이 따라오는 것 같다.",
+      "en": "Stone figures line the grave road; their eyes seem to follow."
+    },
+    {
+      "ko": "관 뚜껑이 열려 있다. 안은 비었다.",
+      "en": "A coffin lid stands open. It is empty."
+    },
+    {
+      "ko": "부장품을 담던 항아리들이 깨져 있다. 도굴꾼이 먼저 왔다.",
+      "en": "Grave jars lie broken; robbers came first."
+    }
+  ]
+}

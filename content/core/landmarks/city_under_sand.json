@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/city_under_sand",
+  "names": {
+    "ko": "모래 아래 도시",
+    "en": "The City under the Sand"
+  },
+  "text": {
+    "ko": "붉은우물 밑으로 계단이 이어진다. 그 아래 거리가 있다.",
+    "en": "A stair runs down beneath the red well, and below lies a street."
+  },
+  "region": "core:region/redwell",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "모래이리는 그 도시를 '먼저 산 자들의 굴'이라 부르며 들어가지 않는다.",
+    "en": "The Moraeiri call it 'the burrow of those who lived first' and do not go in."
+  },
+  "rooms": 5,
+  "danger": 50,
+  "hidden": 25,
+  "fame": 16
+}

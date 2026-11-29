@@ -1,0 +1,80 @@
+{
+  "id": "core:encounter/frost_aurora",
+  "names": {
+    "ko": "오로라 아래",
+    "en": "Beneath the Aurora"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "continents": [
+      "core:continent/seori"
+    ],
+    "hourFrom": 19,
+    "hourTo": 4
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "하늘에 초록 비단이 펄럭인다. 서리홀 사람들은 조상의 혼이 춤춘다고 한다.",
+        "en": "Green silk ripples across the sky; the Frosthall folk say the ancestors are dancing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "밤새 하늘을 본다",
+            "en": "Watch the sky all night"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -14
+            },
+            {
+              "kind": "busy",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "마음 깊은 곳까지 맑아졌다.",
+            "en": "You feel clear to the bottom of your heart."
+          }
+        },
+        {
+          "names": {
+            "ko": "오로라 아래서 노래를 짓는다",
+            "en": "Compose a song beneath it"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "사가 시인들이 너의 노래를 외워 간다.",
+            "en": "The saga-poets learn your song by heart."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "입김만 얼었다.",
+            "en": "Only your breath freezes."
+          }
+        }
+      ]
+    }
+  ]
+}

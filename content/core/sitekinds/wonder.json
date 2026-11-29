@@ -1,0 +1,35 @@
+{
+  "id": "core:sitekind/wonder",
+  "names": {
+    "ko": "경이",
+    "en": "Wonder"
+  },
+  "text": {
+    "ko": "온 세상이 이야기하는 광경.",
+    "en": "A sight the whole world speaks of."
+  },
+  "category": "wonder",
+  "weight": 0,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "stress",
+      "amount": -20
+    },
+    {
+      "kind": "fame",
+      "amount": 4
+    }
+  ],
+  "visitText": {
+    "ko": "한참을 말없이 바라보았다. 이것을 보러 먼 길을 왔다.",
+    "en": "You stand and look a long while in silence. This is what you came all this way to see."
+  }
+}

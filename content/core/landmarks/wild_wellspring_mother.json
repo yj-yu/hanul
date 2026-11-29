@@ -1,0 +1,20 @@
+{
+  "id": "core:landmark/wild_wellspring_mother",
+  "names": {
+    "ko": "거친혈 맥짐승 어미",
+    "en": "Mother of the Wild Wellspring"
+  },
+  "text": {
+    "ko": "땅이 붉게 갈라진 혈 한가운데 굴이 있다. 굴에서 나오는 맥짐승은 모두 같은 어미의 새끼라 한다.",
+    "en": "A den lies in the middle of a vein where the earth has split red; every vein beast that comes out, they say, is one mother's brood."
+  },
+  "region": "core:region/wildwellspring",
+  "kind": "core:sitekind/vein_beast_den",
+  "lore": {
+    "ko": "수맥원은 이 혈을 진정시키려다 수행자 열둘을 잃었다.",
+    "en": "The Vein Wardens lost twelve monks trying to calm this wellspring."
+  },
+  "rooms": 5,
+  "danger": 66,
+  "fame": 18
+}

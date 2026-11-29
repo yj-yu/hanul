@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/mountain",
+  "terrain": "mountain",
+  "lines": [
+    {
+      "ko": "봉우리가 구름을 뚫고 솟았다. 숨이 차다.",
+      "en": "The peaks pierce the clouds; your breath comes short."
+    },
+    {
+      "ko": "벼랑 끝 소나무가 바람에 꺾일 듯 버틴다.",
+      "en": "A pine on the cliff edge holds against the wind."
+    },
+    {
+      "ko": "고갯마루 서낭당에 오색 천이 펄럭인다.",
+      "en": "Five-coloured cloths flutter at the shrine on the pass."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "골짜기마다 눈 녹은 물이 폭포가 되어 떨어진다.",
+        "en": "Snowmelt falls as waterfalls down every valley."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "구름바다가 발아래 펼쳐졌다.",
+        "en": "A sea of cloud spreads beneath your feet."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "산 전체가 붉고 노랗게 물들었다.",
+        "en": "The whole mountain is dyed red and gold."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "눈보라가 고개를 덮었다. 한 걸음 앞이 보이지 않는다.",
+        "en": "A blizzard buries the pass; you cannot see a step ahead."
+      }
+    ]
+  }
+}

@@ -245,3 +245,36 @@ public sealed record SwearKinshipCommand : SimCommand
 {
     public required int CharacterId { get; init; }
 }
+
+/// <summary>
+/// The hero takes the next step at a site they have found where they stand: visits a shrine or spring, enters a delve,
+/// presses on to the next room, or (with <see cref="Press"/> false) walks out of the delve with the haul.
+/// </summary>
+public sealed record ExploreSiteCommand : SimCommand
+{
+    public required int Site { get; init; }
+
+    public bool Press { get; init; } = true;
+}
+
+/// <summary>The hero spends some hours combing the region they stand in for hidden places, and may hear of others nearby.</summary>
+public sealed record SearchRegionCommand : SimCommand;
+
+/// <summary>The hero hires a local guide for some days: open country goes quicker, hidden places show, and the guide knows the land around.</summary>
+public sealed record HireGuideCommand : SimCommand;
+
+/// <summary>The hero buys a chart or guidebook from the map-seller of the town they stand in.</summary>
+public sealed record BuyChartCommand : SimCommand
+{
+    public required ContentId Chart { get; init; }
+}
+
+/// <summary>The hero sets a mark with a short note on a region of their map, or clears it with <see cref="MapMark.None"/>.</summary>
+public sealed record MarkMapCommand : SimCommand
+{
+    public required int Region { get; init; }
+
+    public required MapMark Mark { get; init; }
+
+    public string? Note { get; init; }
+}

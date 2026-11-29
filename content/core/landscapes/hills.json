@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/hills",
+  "terrain": "hills",
+  "lines": [
+    {
+      "ko": "구릉이 물결처럼 이어지고, 비탈에 양 떼가 흩어졌다.",
+      "en": "Hills roll like waves, and sheep are scattered on the slopes."
+    },
+    {
+      "ko": "언덕 꼭대기 돌무더기에서 사방이 내려다보인다.",
+      "en": "From the cairn on the hilltop you can see in every direction."
+    },
+    {
+      "ko": "비탈 밭에 돌담이 구불구불 쌓였다.",
+      "en": "Stone walls wind across the hillside fields."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "언덕마다 진달래가 붉게 번졌다.",
+        "en": "Azaleas have spread red over every hill."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "소나기가 구릉을 지나며 무지개를 남긴다.",
+        "en": "A shower crosses the hills and leaves a rainbow."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "억새가 은빛으로 흔들린다.",
+        "en": "Silver grass sways on the slopes."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "언덕길이 얼어 미끄럽다.",
+        "en": "The hill path is iced and slick."
+      }
+    ]
+  }
+}
