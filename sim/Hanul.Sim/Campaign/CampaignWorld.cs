@@ -1463,6 +1463,7 @@ public sealed partial class CampaignWorld : SimWorld
         ManorDaily();
         TournamentDaily(Day);
         FestivalsDaily(Day);
+        FeastsDaily(Day);
         MonstersDaily(Day);
         RoadEventsDaily();
         LifeDaily();

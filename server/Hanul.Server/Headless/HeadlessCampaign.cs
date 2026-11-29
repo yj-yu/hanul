@@ -361,6 +361,14 @@ public static class HeadlessCampaign
             CampaignEventKind.MonsterLeft => $"{MonsterName(world, e.Value)} leaves {where}",
             CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
             CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
+            CampaignEventKind.FeastHeld => e.CharacterB >= 0
+                ? $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver); {PersonName(world, e.CharacterB)} takes the seat of honour"
+                : $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver)",
+            CampaignEventKind.FeastSnubbed => $"{PersonName(world, e.CharacterA)} is passed over for the seat of honour in favour of {PersonName(world, e.CharacterB)} and sulks",
+            CampaignEventKind.FeastToast => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterA)}'s toast moves the hall: \"{FeastToast(world, e.Value)}\""
+                : $"{PersonName(world, e.CharacterA)}'s toast falls flat: \"{FeastToast(world, e.Value)}\"",
+            CampaignEventKind.FeastIncident => $"At {PersonName(world, e.CharacterB)}'s feast: {IncidentName(world, e.Value)} for {PersonName(world, e.CharacterA)}" + (e.Amount != 0 ? $" ({e.Amount:+#;-#} silver)" : string.Empty),
             CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
             CampaignEventKind.OathBroken => $"{PersonName(world, e.CharacterA)} breaks {OathName(world, e.Value)}; the days ran out",
             CampaignEventKind.OathReleased => $"{PersonName(world, e.CharacterA)} is released from {OathName(world, e.Value)}: {PersonName(world, e.CharacterB)} died first",
@@ -401,6 +409,15 @@ public static class HeadlessCampaign
 
     private static string MonsterName(CampaignWorld world, int index) =>
         index >= 0 && index < world.MonsterDefs.Count ? $"the {world.MonsterDefs[index].Names.En}" : "a beast";
+
+    private static string FeastName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? $"a {world.FeastDefs[index].Names.En}" : "a feast";
+
+    private static string FeastToast(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? world.FeastDefs[index].Toast.En : "To us!";
+
+    private static string IncidentName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastIncidentDefs.Count ? world.FeastIncidentDefs[index].Names.En.ToLowerInvariant() : "a stir";
 
     private static string FestivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.FestivalDefs.Count ? $"the {world.FestivalDefs[index].Names.En}" : "a festival";

@@ -38,6 +38,8 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
+    private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
+    private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
@@ -160,6 +162,12 @@ public sealed partial class ContentDatabase
 
     /// <summary>Festivals courts keep through the year, in id order.</summary>
     public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Feasts courts throw, in id order.</summary>
+    public IEnumerable<FeastDef> Feasts => _feasts.Values;
+
+    /// <summary>Things that befall a guest at a feast, in id order.</summary>
+    public IEnumerable<FeastIncidentDef> FeastIncidents => _feastIncidents.Values;
 
     /// <summary>Beasts that may settle in the wild lands, in id order.</summary>
     public IEnumerable<MonsterDef> Monsters => _monsters.Values;
@@ -456,6 +464,40 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "feasts":
+                {
+                    FeastDef feast = Parse<FeastDef>(file);
+                    CheckId(file, feast.Id, pack.Namespace, "feast", fileName);
+                    if (feast.ToastAbility is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"feast toast names unknown ability {feast.ToastAbility}.");
+                    }
+
+                    if (feast.Cost < 0 || feast.Calm < 0 || feast.Fame < 0 || feast.Honour < 0 || feast.Snub < 0 || feast.ToastLoyalty < 0 || feast.ToastStress < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a feast's cost, calm, fame, honour, snub and toast numbers are never negative.");
+                    }
+
+                    if (!db._feasts.TryAdd(feast.Id, feast))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate feast id {feast.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "incidents":
+                {
+                    FeastIncidentDef incident = Parse<FeastIncidentDef>(file);
+                    CheckId(file, incident.Id, pack.Namespace, "incident", fileName);
+                    if (!db._feastIncidents.TryAdd(incident.Id, incident))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate feast incident id {incident.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "achievements":
                 {
                     AchievementDef achievement = Parse<AchievementDef>(file);
@@ -628,6 +670,17 @@ public sealed partial class ContentDatabase
             if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
             {
                 throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
+            }
+        }
+
+        foreach (FeastDef feast in _feasts.Values)
+        {
+            foreach (ContentId culture in feast.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(feast.Id.Value, $"is thrown by unknown culture {culture}.");
+                }
             }
         }
 

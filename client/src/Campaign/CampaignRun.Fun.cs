@@ -5,7 +5,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// Chronicle lines for the lighter side of the war: tournaments, festivals, scars and battle marks, nemeses,
-/// oaths and legendary quests.
+/// oaths, legendary quests, monsters and court feasts.
 /// </summary>
 public sealed partial class CampaignRun
 {
@@ -38,12 +38,29 @@ public sealed partial class CampaignRun
             CampaignEventKind.MonsterLeft => Loc.F("{0} {1} {2}을(를) 떠났다", when, PeopleText.Subject(MonsterName(e.Value)), where),
             CampaignEventKind.FestivalKept => Loc.F("{0} {1} {2}에서 {3} 열었다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(FestivalName(e.Value))),
             CampaignEventKind.FestivalContestWon => Loc.F("{0} {1} 겨루기에서 {2} 이겼다 (은 {3})", when, FestivalName(e.Value), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.FeastHeld => e.CharacterB >= 0
+                ? Loc.F("{0} {1} {2}에서 {3} 열었다 (은 {4}). 상석에는 {5} 앉았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(FeastName(e.Value)), e.Amount, PeopleText.Subject(PersonName(e.CharacterB)))
+                : Loc.F("{0} {1} {2}에서 {3} 열었다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(FeastName(e.Value)), e.Amount),
+            CampaignEventKind.FeastSnubbed => Loc.F("{0} {1} 상석을 {2}에게 빼앗기고 토라졌다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.FeastToast => e.Amount > 0
+                ? Loc.F("{0} {1}의 건배사가 좌중을 울렸다: \"{2}\"", when, PersonName(e.CharacterA), FeastToast(e.Value))
+                : Loc.F("{0} {1}의 건배사가 싸늘하게 식었다: \"{2}\"", when, PersonName(e.CharacterA), FeastToast(e.Value)),
+            CampaignEventKind.FeastIncident => Loc.F("{0} {1}의 연회에서 {2}: {3}", when, PersonName(e.CharacterB), PersonName(e.CharacterA), IncidentName(e.Value)),
             _ => null,
         };
     }
 
     private string MonsterName(int index) =>
         index >= 0 && index < World.MonsterDefs.Count ? World.MonsterDefs[index].Names.Local() : Loc.T("괴수");
+
+    private string FeastName(int index) =>
+        index >= 0 && index < World.FeastDefs.Count ? World.FeastDefs[index].Names.Local() : Loc.T("연회");
+
+    private string FeastToast(int index) =>
+        index >= 0 && index < World.FeastDefs.Count ? World.FeastDefs[index].Toast.Local() : Loc.T("우리를 위하여!");
+
+    private string IncidentName(int index) =>
+        index >= 0 && index < World.FeastIncidentDefs.Count ? World.FeastIncidentDefs[index].Names.Local() : Loc.T("작은 소동");
 
     private string FestivalName(int index) =>
         index >= 0 && index < World.FestivalDefs.Count ? World.FestivalDefs[index].Names.Local() : Loc.T("축제");

@@ -1,0 +1,18 @@
+{
+  "id": "core:item/toastmaster_fan",
+  "names": {
+    "ko": "건배사 부채",
+    "en": "Toastmaster's Fan"
+  },
+  "description": {
+    "ko": "펼치면 좌중이 조용해진다는 접부채. 살마다 옛 건배사가 적혀 있다.",
+    "en": "A folding fan said to hush any hall; each rib carries an old toast."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "charm": 1,
+    "wisdom": 1
+  },
+  "value": 45
+}

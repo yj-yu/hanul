@@ -1,0 +1,28 @@
+{
+  "id": "core:feast/ancestor_table",
+  "names": {
+    "ko": "제사 음복 잔치",
+    "en": "Ancestral Table"
+  },
+  "description": {
+    "ko": "제를 올린 뒤 음식을 나눠 먹으며 조상의 공을 기리는 자리.",
+    "en": "After the rites the offerings are shared and the ancestors' deeds recalled."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe"
+  ],
+  "cost": 30,
+  "calm": 10,
+  "fame": 2,
+  "honour": 8,
+  "snub": 5,
+  "toast": {
+    "ko": "선대가 세운 터 위에서 오늘도 잔을 듭니다.",
+    "en": "On ground our forebears won, we raise our cups once more."
+  },
+  "toastAbility": "governance",
+  "toastDifficulty": 55,
+  "toastLoyalty": 3,
+  "toastStress": 5
+}

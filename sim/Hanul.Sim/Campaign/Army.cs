@@ -714,6 +714,18 @@ public enum CampaignEventKind
 
     /// <summary>Monster Amount (kind Value) left the region of its own accord.</summary>
     MonsterLeft,
+
+    /// <summary>Faction's ruler CharacterA threw feast Value (an index into the feast list) for Amount silver; CharacterB took the seat of honour (or -1).</summary>
+    FeastHeld,
+
+    /// <summary>CharacterA was passed over for the seat of honour at feast Value in favour of CharacterB and lost Amount loyalty.</summary>
+    FeastSnubbed,
+
+    /// <summary>The host CharacterA raised the toast of feast Value; Amount 1 when it moved the hall, 0 when it fell flat.</summary>
+    FeastToast,
+
+    /// <summary>Incident Value (an index into the feast incident list) befell guest CharacterA at the feast of host CharacterB; Amount silver gained or lost.</summary>
+    FeastIncident,
 }
 
 /// <summary>Why a band's contract ended.</summary>
