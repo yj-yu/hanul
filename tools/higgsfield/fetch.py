@@ -92,7 +92,21 @@ def process_concept(root: pathlib.Path, src: pathlib.Path, name: str, spec: dict
     print(f"{name}: preview {picture.width}x{picture.height} -> {source_dir}")
 
 
-PROCESSORS = {"portrait": process_portrait, "hero": process_portrait, "keyart": process_keyart, "story": process_keyart, "concept": process_concept}
+def process_hero(root: pathlib.Path, src: pathlib.Path, name: str, spec: dict, source_dir: str, out_dir: str) -> None:
+    """A hero gets the square portrait sizes plus a bust in the half-body frame of the procedural faces (64x80)."""
+    process_portrait(root, src, name, spec, source_dir, out_dir)
+    if "bust" not in spec:
+        return
+    bw, bh = spec["bust"]
+    picture = Image.open(src).convert("RGB")
+    crop_w = round(picture.height * bw / bh)
+    left = (picture.width - crop_w) // 2
+    bust = picture.crop((left, 0, left + crop_w, picture.height)).resize((bw, bh), Image.Resampling.BOX)
+    bust = bust.quantize(colors=spec["colours"], method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+    bust.save(root / out_dir / f"{name}_{bw}x{bh}.png", optimize=True)
+
+
+PROCESSORS = {"portrait": process_portrait, "hero": process_hero, "keyart": process_keyart, "story": process_keyart, "concept": process_concept}
 
 
 def update_manifest(root: pathlib.Path, kind: str, batch: dict, item: dict, job: dict, style: dict) -> None:

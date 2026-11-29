@@ -41,6 +41,11 @@ public static class PortraitArt
         return follows ? Hero(person.Culture.Name, person.Sex == Hanul.Sim.Campaign.People.Sex.Female, size) : null;
     }
 
+    /// <summary>
+    /// The same hero as a 64x80 half-body bust, the frame of the procedural FaceArt busts, so both can sit side by side.
+    /// </summary>
+    public static ImageTexture? HeroBust(string cultureKey, bool woman) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_64x80");
+
     private static ImageTexture? Load(string key)
     {
         if (Cache.TryGetValue(key, out ImageTexture? cached))
