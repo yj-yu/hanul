@@ -20,7 +20,7 @@ SOURCES = ROOT / "client" / "src"
 TABLE = ROOT / "client" / "assets" / "i18n" / "ui.csv"
 HANGUL = re.compile("[가-힣]")
 # Literals that are not player text: Korean particles picked by code, and language names shown in their own script.
-IGNORED = {"을", "를", "이", "가", "과", "와", "은", "는", "한국어"}
+IGNORED = {"을", "를", "이", "가", "과", "와", "은", "는", "으로", "로", "한국어"}
 # Files whose Korean literals are data for the code, not text to translate.
 SKIP_FILES = {"NameRoman.cs"}
 ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "'": "'", "0": "\0"}

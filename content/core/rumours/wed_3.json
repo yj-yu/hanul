@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wed_3",
+  "kind": "wed",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {b:와} 백년가약을 맺었다지.",
+    "en": "{a} has pledged a hundred years to {b}."
+  }
+}

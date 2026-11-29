@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/learned_2",
+  "kind": "learned",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 병법서를 끼고 {region}에서 밤을 새운다더군.",
+    "en": "{a} sits up nights in {region} over the books of war."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/outlaws_3",
+  "kind": "outlaws",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 고개를 넘던 상단이 털렸다는구먼.",
+    "en": "A caravan was robbed crossing the pass in {region}."
+  }
+}

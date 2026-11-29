@@ -67,6 +67,7 @@ public static class HotkeyTable
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람"),
         new("map.realm", HotkeyScope.Map, "N", "나라"),
         new("map.manor", HotkeyScope.Map, "P", "장원"),
+        new("map.people", HotkeyScope.Map, "I", "인연·소문"),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", OnBar: false),
 
         // Reserved for the codex of the world's lore and people.

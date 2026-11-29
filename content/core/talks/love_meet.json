@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/love_meet",
+  "tone": "romance",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "또 뵙는구려. 우연이 세 번이면 인연이라던데.",
+        "en": "We meet again. Three chances make a fate, they say."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...이번이 몇 번째인지 세고 계셨소?",
+        "en": "...You've been counting?"
+      }
+    }
+  ]
+}

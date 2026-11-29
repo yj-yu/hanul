@@ -1066,6 +1066,7 @@ public sealed partial class CampaignWorld
         // Rank and land are what a court has to give: those who hold them are the harder to pry loose.
         target += person.Rank * 2 + (person.Fief >= 0 ? 10 : 0);
         target += IntrigueLoyaltyShift(person);
+        target += SoulLoyaltyShift(person);
         target = Math.Clamp(target, 0, Character.MaxLoyalty);
         int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
         person.Loyalty = target > person.Loyalty
@@ -1110,6 +1111,7 @@ public sealed partial class CampaignWorld
         person.LastApproach = day;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterLeft, person.Region, -1, -1, old, person.Id));
         Record(person, DeedKind.Left, old);
+        SoulsOnLeave(person, old);
     }
 
     /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
@@ -1123,7 +1125,12 @@ public sealed partial class CampaignWorld
         int[] links = _links[person.Region];
         if (links.Length > 0)
         {
-            person.Region = links[Random.NextInt(links.Length)];
+            int to = links[Random.NextInt(links.Length)];
+            if (!SoulSteers(person))
+            {
+                // Someone with a road of their own keeps to it; the idle drift only takes the aimless.
+                person.Region = to;
+            }
         }
     }
 
@@ -1226,6 +1233,7 @@ public sealed partial class CampaignWorld
         }
 
         BattleScars(gw, gl, region);
+        SoulsAfterBattle(gw, gl, region);
 
         if (gw is not null && gw.IsAlive)
         {

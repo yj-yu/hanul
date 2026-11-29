@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_love_1",
+  "tone": "aim",
+  "aim": "love",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "길 위에서 마음 맞는 사람 하나 만나는 게 꿈이오.",
+        "en": "My dream is to meet someone on the road who sees things my way."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "꼭 만나길 바라오.",
+        "en": "I hope you do."
+      }
+    }
+  ]
+}

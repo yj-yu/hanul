@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_homecoming_1",
+  "tone": "aim",
+  "aim": "homecoming",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "고향으로 돌아가는 길이오. 너무 오래 떠나 있었소.",
+        "en": "Going home. I've been away too long."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "고향 사람들이 반기겠구려.",
+        "en": "Your people will be glad."
+      }
+    }
+  ]
+}

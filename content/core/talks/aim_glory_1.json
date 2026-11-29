@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_glory_1",
+  "tone": "aim",
+  "aim": "glory",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "무예 대회가 열린다는 소문 들었소? 거기서 이름을 떨칠 참이오.",
+        "en": "Heard there's a tournament? I mean to make my name there."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "실력을 보고 싶구려.",
+        "en": "I'd like to see you fight."
+      }
+    }
+  ]
+}

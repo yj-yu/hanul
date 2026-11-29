@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/greet_proud",
+  "tone": "greeting",
+  "traits": [
+    "ambitious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내 이름은 들어 봤겠지? 내가 바로 {a}!",
+        "en": "You'll have heard my name. {a}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...글쎄, 처음 듣는데.",
+        "en": "...Can't say I have."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "흥, 곧 듣게 될 거요.",
+        "en": "Hmph. You will."
+      }
+    }
+  ]
+}

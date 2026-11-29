@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/rival_silver",
+  "tone": "rivalry",
+  "traits": [
+    "greedy"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 일감, 내가 먼저 봤소.",
+        "en": "I saw that job first."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "먼저 본 사람이 아니라 먼저 잡은 사람 것이오.",
+        "en": "It goes to who takes it, not who sees it."
+      }
+    }
+  ]
+}

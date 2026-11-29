@@ -1,0 +1,31 @@
+{
+  "id": "core:aim/star_shard",
+  "names": {
+    "ko": "별조각을 보러",
+    "en": "To See Where the Star Fell"
+  },
+  "description": {
+    "ko": "별조각이 떨어졌다는 땅을 제 눈으로 본다.",
+    "en": "Look with one's own eyes on the ground where a star shard fell."
+  },
+  "kind": "pilgrimage",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "wanderer",
+      "weight": 2
+    },
+    {
+      "trait": "scholarly",
+      "weight": 2
+    }
+  ],
+  "days": 140,
+  "fame": 8,
+  "stress": -15,
+  "ability": "wisdom",
+  "gain": 2,
+  "sites": [
+    "shard"
+  ]
+}

@@ -100,6 +100,8 @@ public partial class CampaignScene : Node2D
     private TownView? _townView;
     private FieldView? _fieldView;
     private ExplorePanel? _explorePanel;
+    private PeoplePanel? _peoplePanel;
+    private int _openPeople = -1;
     private int _arrivalSeen = -1;
     private bool _enterTown;
     private bool _enterFields;
@@ -289,6 +291,10 @@ public partial class CampaignScene : Node2D
                 _enterFields = true;
                 _fieldsPeek = arg != "--fields";
                 _fieldsCard = arg == "--fields-card";
+            }
+            else if (arg.StartsWith("--people=", StringComparison.Ordinal))
+            {
+                _openPeople = int.Parse(arg["--people=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--journal=", StringComparison.Ordinal))
             {
@@ -516,6 +522,12 @@ public partial class CampaignScene : Node2D
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_openPeople >= 0)
+        {
+            OpenPeople();
+            _peoplePanel?.HandleKey(new InputEventKey { Keycode = Key.Key1 + _openPeople, Pressed = true });
         }
 
         if (_openJournal >= 0 && _run.HeroMode)
@@ -804,6 +816,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_peoplePanel is { BookOpen: true } people && people.HandleKey(key))
+        {
+            return;
+        }
+
         if (_run.AwaitingBattle is null && _townView is { Active: true } walk && walk.HandleKey(key))
         {
             return;
@@ -923,6 +940,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.outlaw_hint":
                 _run.Note(Loc.T("Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다"));
+                break;
+            case "map.people":
+                OpenPeople();
                 break;
             case "map.court":
                 if (_court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -1248,6 +1268,20 @@ public partial class CampaignScene : Node2D
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
         layer.AddChild(_explorePanel);
+        _peoplePanel = new PeoplePanel();
+        layer.AddChild(_peoplePanel);
+    }
+
+    /// <summary>The book of people and talk: rumours here, recent conversations, who is about, and the web of relations.</summary>
+    private void OpenPeople()
+    {
+        if (_peoplePanel is null || _run is null)
+        {
+            return;
+        }
+
+        _explorePanel?.Close();
+        _peoplePanel.Open(_run);
     }
 
     /// <summary>The hero walks out into the open country of the region they stand in.</summary>

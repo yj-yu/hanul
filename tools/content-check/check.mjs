@@ -44,6 +44,9 @@ const schemas = {
   feat: readJson(path.join(schemaDir, "feat.schema.json")),
   customs: readJson(path.join(schemaDir, "customs.schema.json")),
   landscape: readJson(path.join(schemaDir, "landscape.schema.json")),
+  aim: readJson(path.join(schemaDir, "aim.schema.json")),
+  rumour: readJson(path.join(schemaDir, "rumour.schema.json")),
+  talk: readJson(path.join(schemaDir, "talk.schema.json")),
 };
 
 const errors = [];
@@ -56,6 +59,9 @@ const peoples = new Map();
 const items = new Map();
 const itemSets = new Map();
 const backgrounds = new Map();
+const aims = new Map();
+const rumours = new Map();
+const talks = new Map();
 const continents = new Map();
 const goods = new Map();
 const events = new Map();
@@ -160,6 +166,39 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     checkId(file, background.id, ns, "background");
     if (backgrounds.has(background.id)) errors.push(`${file}: duplicate background id ${background.id}`);
     backgrounds.set(background.id, { file, background });
+  }
+  for (const file of listJson(path.join(dir, "aims"))) {
+    const aim = validateFile(file, schemas.aim);
+    if (!aim) continue;
+    checkId(file, aim.id, ns, "aim");
+    if (aims.has(aim.id)) errors.push(`${file}: duplicate aim id ${aim.id}`);
+    if ((aim.ability === undefined) !== ((aim.gain ?? 0) === 0)) errors.push(`${file}: an aim names an ability exactly when it raises one`);
+    aims.set(aim.id, { file, aim });
+  }
+  for (const file of listJson(path.join(dir, "rumours"))) {
+    const rumour = validateFile(file, schemas.rumour);
+    if (!rumour) continue;
+    checkId(file, rumour.id, ns, "rumour");
+    if (rumours.has(rumour.id)) errors.push(`${file}: duplicate rumour id ${rumour.id}`);
+    const tokens = (rumour.text.ko + rumour.text.en).match(/\{[^}]*\}/g) ?? [];
+    for (const t of tokens) {
+      if (!/^\{(a|b|region|faction)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
+    }
+    rumours.set(rumour.id, { file, rumour });
+  }
+  for (const file of listJson(path.join(dir, "talks"))) {
+    const talk = validateFile(file, schemas.talk);
+    if (!talk) continue;
+    checkId(file, talk.id, ns, "talk");
+    if (talks.has(talk.id)) errors.push(`${file}: duplicate talk id ${talk.id}`);
+    if ((talk.tone === "aim") !== (talk.aim !== undefined)) errors.push(`${file}: an aim talk names its aim, and only an aim talk does`);
+    for (const line of talk.lines) {
+      const tokens = (line.text.ko + line.text.en).match(/\{[^}]*\}/g) ?? [];
+      for (const t of tokens) {
+        if (!/^\{(a|b|region|faction)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
+      }
+    }
+    talks.set(talk.id, { file, talk });
   }
   for (const file of listJson(path.join(dir, "itemsets"))) {
     const set = validateFile(file, schemas.itemset);
@@ -541,7 +580,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

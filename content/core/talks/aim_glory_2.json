@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/aim_glory_2",
+  "tone": "aim",
+  "aim": "glory",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "도적 떼가 들끓는 곳이 있다더군. 내 칼이 근질거리오.",
+        "en": "There's outlaw country nearby. My sword's itching."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "혼자서는 위험하오.",
+        "en": "Alone, that's dangerous."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그래서 이름이 나는 거요.",
+        "en": "That's how a name is made."
+      }
+    }
+  ]
+}

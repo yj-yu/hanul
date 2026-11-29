@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/oath_quiet",
+  "tone": "oath",
+  "traits": [
+    "cautious",
+    "stubborn"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "거창한 말은 못 하겠네. 그냥... 끝까지 함께하세.",
+        "en": "I'm no good at grand words. Just... to the end, together."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그거면 충분하네.",
+        "en": "That's enough."
+      }
+    }
+  ]
+}

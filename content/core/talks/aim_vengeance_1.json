@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/aim_vengeance_1",
+  "tone": "aim",
+  "aim": "vengeance",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "원수를 쫓고 있소. 어디서 봤다는 소문 들으면 알려 주시오.",
+        "en": "I'm hunting a foe. Tell me if you hear where they were seen."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "복수는 끝이 없다던데.",
+        "en": "They say vengeance never ends."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "끝은 내가 정하오.",
+        "en": "I'll decide where it ends."
+      }
+    }
+  ]
+}

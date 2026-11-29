@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/joined_2",
+  "kind": "joined",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}의 군주가 {a:을} 맞아들였다지.",
+    "en": "The lord of {faction} took {a} in."
+  }
+}

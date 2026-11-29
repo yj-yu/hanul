@@ -62,6 +62,7 @@ public sealed partial class ContentDatabase
             default:
                 LoadExplore(file, folder, ns, fileName);
                 LoadManor(file, folder, ns, fileName);
+                LoadSouls(file, folder, ns, fileName);
                 break;
         }
 

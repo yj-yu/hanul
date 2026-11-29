@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/duel_2",
+  "kind": "duel",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {b}에게 결투를 청해 이겼다지.",
+    "en": "{a} called {b} out and won the duel."
+  }
+}

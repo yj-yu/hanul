@@ -171,8 +171,13 @@ public sealed class CampaignScarTests
         CampaignWorld world = simulation.World;
         var commanders = new List<CampaignAi> { new(0, 0), new(1, 1) };
         int sequence = 0;
-        // Forty days, and up to sixteen more while a tournament announced towards the end is still to be held.
-        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay || (world.TournamentHost >= 0 && ran < 56 * CampaignWorld.TicksPerDay); ran++)
+        // Forty days, and up to sixteen more while a tournament announced towards the end is still to be held; a war
+        // that has not yet left a wound or a mark runs on a while (how soon the first one comes shifts with everything else).
+        // A war can also leave both treasuries too thin for a purse by day forty; the courts then hold one once they can.
+        bool marked = false;
+        bool tourneyed = false;
+        for (int ran = 0; ran < 40 * CampaignWorld.TicksPerDay || (world.TournamentHost >= 0 && ran < 120 * CampaignWorld.TicksPerDay)
+            || ((!marked || !tourneyed) && ran < 100 * CampaignWorld.TicksPerDay); ran++)
         {
             foreach (PendingBattle pending in world.PendingBattles.ToList())
             {
@@ -191,6 +196,8 @@ public sealed class CampaignScarTests
             if (ran % CampaignWorld.TicksPerDay == CampaignWorld.TicksPerDay - 1)
             {
                 WorldInvariants.Check(world, world.Day);
+                marked = world.Events.Any(e => e.Kind is CampaignEventKind.Scarred or CampaignEventKind.MarkEarned);
+                tourneyed = world.Events.Any(e => e.Kind is CampaignEventKind.TournamentHeld or CampaignEventKind.TournamentCancelled);
             }
         }
 
