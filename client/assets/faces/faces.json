@@ -1,0 +1,3147 @@
+{
+ "size": 32,
+ "parts": {
+  "face": [
+   {
+    "name": "round",
+    "x": 4,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkk.....",
+     "...kkssssssssssssSSkk...",
+     "..kssssssssssssssssSSk..",
+     ".kssssssssssssssssssSSk.",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     ".kssssssssssssssssssSSk.",
+     ".kssssssssssssssssssSSk.",
+     "..kssssssssssssssssSSk..",
+     "...kssssssssssssssSSk...",
+     "....kkSSSSSSSSSSSSkk....",
+     "......kkkSSSSSSkkk......",
+     "........kSSSSSSk........",
+     "........kSSSSSSk........",
+     ".........kkkkkk........."
+    ]
+   },
+   {
+    "name": "oval",
+    "x": 5,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkk.....",
+     "...kkssssssssssSSkk...",
+     "..kssssssssssssssSSk..",
+     ".kssssssssssssssssSSk.",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     "kssssssssssssssssssSSk",
+     ".kssssssssssssssssSSk.",
+     "..kssssssssssssssSSk..",
+     "...kssssssssssssSSk...",
+     "....kkSSSSSSSSSSkk....",
+     "......kkSSSSSSkk......",
+     ".......kSSSSSSk.......",
+     ".......kSSSSSSk.......",
+     "........kkkkkk........"
+    ]
+   },
+   {
+    "name": "square",
+    "x": 4,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkk.....",
+     "...kkssssssssssssSSkk...",
+     "..kssssssssssssssssSSk..",
+     ".kssssssssssssssssssSSk.",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     ".kssssssssssssssssssSSk.",
+     ".kssssssssssssssssssSSk.",
+     "..kssssssssssssssssSSk..",
+     "...kSSSSSSSSSSSSSSSSk...",
+     "....kkkkkSSSSSSkkkkk....",
+     "........kSSSSSSk........",
+     "........kSSSSSSk........",
+     ".........kkkkkk........."
+    ]
+   },
+   {
+    "name": "heart",
+    "x": 4,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkk.....",
+     "...kkssssssssssssSSkk...",
+     "..kssssssssssssssssSSk..",
+     ".kssssssssssssssssssSSk.",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     "kssssssssssssssssssssSSk",
+     ".kssssssssssssssssssSSk.",
+     ".kssssssssssssssssssSSk.",
+     "..kssssssssssssssssSSk..",
+     "...kssssssssssssssSSk...",
+     "....kssssssssssssSSk....",
+     ".....kkssssssssSSkk.....",
+     ".......kSSSSSSSSk.......",
+     "........kSSSSSSk........",
+     "........kSSSSSSk........",
+     "........kSSSSSSk........",
+     ".........kkkkkk........."
+    ]
+   },
+   {
+    "name": "long",
+    "x": 6,
+    "y": 7,
+    "rows": [
+     "....kkkkkkkkkkkk....",
+     "..kkssssssssssSSkk..",
+     ".kssssssssssssssSSk.",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     "kssssssssssssssssSSk",
+     ".kssssssssssssssSSk.",
+     ".kssssssssssssssSSk.",
+     "..kssssssssssssSSk..",
+     "...kkSSSSSSSSSSkk...",
+     ".....kkSSSSSSkk.....",
+     "......kSSSSSSk......",
+     "......kSSSSSSk......",
+     ".......kkkkkk......."
+    ]
+   },
+   {
+    "name": "broad",
+    "x": 3,
+    "y": 7,
+    "rows": [
+     ".....kkkkkkkkkkkkkkkk.....",
+     "...kkssssssssssssssSSkk...",
+     "..kssssssssssssssssssSSk..",
+     ".kssssssssssssssssssssSSk.",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     "kssssssssssssssssssssssSSk",
+     ".kssssssssssssssssssssSSk.",
+     "..kssssssssssssssssssSSk..",
+     "...kkSSSSSSSSSSSSSSSSkk...",
+     ".....kkkkkSSSSSSkkkkk.....",
+     ".........kSSSSSSk.........",
+     ".........kSSSSSSk.........",
+     "..........kkkkkk.........."
+    ]
+   }
+  ],
+  "ears": [
+   {
+    "name": "human",
+    "x": 2,
+    "y": 14,
+    "rows": [
+     ".kk......................kk.",
+     "kss......................ssk",
+     "kSs......................sSk",
+     "kss......................ssk",
+     ".kk......................kk."
+    ]
+   },
+   {
+    "name": "pointed",
+    "x": 0,
+    "y": 10,
+    "rows": [
+     "k..............................k",
+     "sk............................ks",
+     "ssk..........................kss",
+     "kssk........................kssk",
+     ".kSss......................ssSk.",
+     ".ksss......................sssk.",
+     "..kss......................ssk..",
+     "...kk......................kk..."
+    ]
+   },
+   {
+    "name": "fin",
+    "x": 1,
+    "y": 12,
+    "rows": [
+     "kk..........................kk",
+     "vvk........................kvv",
+     "kvvs......................svvk",
+     "vvSs......................sSvv",
+     "kvss......................ssvk",
+     ".kks......................skk."
+    ]
+   },
+   {
+    "name": "small",
+    "x": 3,
+    "y": 14,
+    "rows": [
+     ".k......................k.",
+     "ks......................sk",
+     "kS......................Sk",
+     ".k......................k."
+    ]
+   },
+   {
+    "name": "none",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   }
+  ],
+  "eyes": [
+   {
+    "name": "round",
+    "x": 9,
+    "y": 14,
+    "rows": [
+     ".ll........ll.",
+     "lwel......lewl",
+     "leEl......lEel",
+     ".ll........ll."
+    ]
+   },
+   {
+    "name": "bright",
+    "x": 9,
+    "y": 14,
+    "rows": [
+     "llll......llll",
+     "lwe........ewl",
+     ".eE........Ee.",
+     ".EE........EE."
+    ]
+   },
+   {
+    "name": "gentle",
+    "x": 9,
+    "y": 15,
+    "rows": [
+     ".lll......lll.",
+     "lwe........ewl",
+     ".eE........Ee."
+    ]
+   },
+   {
+    "name": "sharp",
+    "x": 9,
+    "y": 14,
+    "rows": [
+     "...l......l...",
+     ".lll......lll.",
+     "lweE......Eewl",
+     "..E........E.."
+    ]
+   },
+   {
+    "name": "narrow",
+    "x": 9,
+    "y": 16,
+    "rows": [
+     "llll......llll",
+     ".eE........Ee."
+    ]
+   },
+   {
+    "name": "sleepy",
+    "x": 9,
+    "y": 15,
+    "rows": [
+     "llll......llll",
+     "lweE......Eewl"
+    ]
+   },
+   {
+    "name": "wide",
+    "x": 9,
+    "y": 14,
+    "rows": [
+     "llll......llll",
+     "lwel......lewl",
+     "leEl......lEel",
+     "lEEl......lEEl"
+    ]
+   },
+   {
+    "name": "almond",
+    "x": 9,
+    "y": 15,
+    "rows": [
+     ".lll......lll.",
+     "lweE......Eewl",
+     ".ll........ll."
+    ]
+   },
+   {
+    "name": "dot",
+    "x": 10,
+    "y": 15,
+    "rows": [
+     "ll........ll",
+     "we........ew",
+     "EE........EE"
+    ]
+   },
+   {
+    "name": "smiling",
+    "x": 9,
+    "y": 15,
+    "rows": [
+     ".ll........ll.",
+     "l..l......l..l"
+    ]
+   }
+  ],
+  "brows": [
+   {
+    "name": "thin",
+    "x": 10,
+    "y": 12,
+    "rows": [
+     "jjj......jjj"
+    ]
+   },
+   {
+    "name": "thick",
+    "x": 9,
+    "y": 12,
+    "rows": [
+     "jjjj......jjjj",
+     ".jjj......jjj."
+    ]
+   },
+   {
+    "name": "angled",
+    "x": 9,
+    "y": 12,
+    "rows": [
+     "jj..........jj",
+     ".jjj......jjj."
+    ]
+   },
+   {
+    "name": "soft",
+    "x": 9,
+    "y": 12,
+    "rows": [
+     "..jj......jj..",
+     "jj..........jj"
+    ]
+   },
+   {
+    "name": "short",
+    "x": 10,
+    "y": 12,
+    "rows": [
+     "jj........jj"
+    ]
+   },
+   {
+    "name": "bushy",
+    "x": 9,
+    "y": 12,
+    "rows": [
+     "jjjj......jjjj",
+     "jjjj......jjjj"
+    ]
+   },
+   {
+    "name": "arched",
+    "x": 9,
+    "y": 12,
+    "rows": [
+     ".jj........jj.",
+     "j..j......j..j"
+    ]
+   }
+  ],
+  "nose": [
+   {
+    "name": "dot",
+    "x": 15,
+    "y": 18,
+    "rows": [
+     "S"
+    ]
+   },
+   {
+    "name": "small",
+    "x": 15,
+    "y": 18,
+    "rows": [
+     ".S",
+     "SS"
+    ]
+   },
+   {
+    "name": "line",
+    "x": 16,
+    "y": 16,
+    "rows": [
+     "S",
+     "S",
+     "S"
+    ]
+   },
+   {
+    "name": "button",
+    "x": 14,
+    "y": 18,
+    "rows": [
+     "S..S"
+    ]
+   },
+   {
+    "name": "hook",
+    "x": 15,
+    "y": 16,
+    "rows": [
+     ".S",
+     ".S",
+     "SS"
+    ]
+   },
+   {
+    "name": "snout",
+    "x": 13,
+    "y": 17,
+    "rows": [
+     ".uuuu.",
+     "uuxxuu",
+     ".uuuu."
+    ]
+   },
+   {
+    "name": "slits",
+    "x": 14,
+    "y": 18,
+    "rows": [
+     "k..k"
+    ]
+   }
+  ],
+  "mouth": [
+   {
+    "name": "smile",
+    "x": 13,
+    "y": 20,
+    "rows": [
+     "r....r",
+     ".rrrr."
+    ]
+   },
+   {
+    "name": "small",
+    "x": 15,
+    "y": 21,
+    "rows": [
+     "rr"
+    ]
+   },
+   {
+    "name": "flat",
+    "x": 14,
+    "y": 21,
+    "rows": [
+     "kkkk"
+    ]
+   },
+   {
+    "name": "frown",
+    "x": 13,
+    "y": 20,
+    "rows": [
+     ".kkkk.",
+     "k....k"
+    ]
+   },
+   {
+    "name": "open",
+    "x": 13,
+    "y": 20,
+    "rows": [
+     "rrrrrr",
+     ".rRRr."
+    ]
+   },
+   {
+    "name": "smirk",
+    "x": 14,
+    "y": 20,
+    "rows": [
+     "....r",
+     "rrrr."
+    ]
+   },
+   {
+    "name": "cat",
+    "x": 13,
+    "y": 20,
+    "rows": [
+     "k.kk.k",
+     ".k..k."
+    ]
+   },
+   {
+    "name": "grin",
+    "x": 13,
+    "y": 20,
+    "rows": [
+     "rrrrrr",
+     ".XXXX.",
+     "..rr.."
+    ]
+   },
+   {
+    "name": "fangs",
+    "x": 14,
+    "y": 20,
+    "rows": [
+     "kkkk",
+     "X..X"
+    ]
+   },
+   {
+    "name": "pout",
+    "x": 15,
+    "y": 20,
+    "rows": [
+     "rr",
+     "RR"
+    ]
+   }
+  ],
+  "hair_back": [
+   {
+    "name": "short",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "crop",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "topknot",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "spiky",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "bald",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "side_part",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "steppe",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "long_tied",
+    "x": 26,
+    "y": 9,
+    "rows": [
+     ".jjj.",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jhhHj",
+     "jHHHj",
+     ".jjj."
+    ]
+   },
+   {
+    "name": "long",
+    "x": 2,
+    "y": 7,
+    "rows": [
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjj.",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jHHHHHHHHHHHHHHHHHHHHHHHHHHj",
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjj."
+    ]
+   },
+   {
+    "name": "hime",
+    "x": 1,
+    "y": 7,
+    "rows": [
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjjjj.",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jHHHHHHHHHHHHHHHHHHHHHHHHHHHHj",
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjjjj."
+    ]
+   },
+   {
+    "name": "bob",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "wavy",
+    "x": 1,
+    "y": 7,
+    "rows": [
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjjjj.",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jHHHHHHHHHHHHHHHHHHHHHHHHHHHHj",
+     ".jjjjjjjjjjjjjjjjjjjjjjjjjjjj."
+    ]
+   },
+   {
+    "name": "ponytail",
+    "x": 23,
+    "y": 3,
+    "rows": [
+     ".jjjj....",
+     "jhhhHj...",
+     "jHhhhHj..",
+     ".jhhhhHj.",
+     ".jHhhhHj.",
+     "..jhhhHj.",
+     "..jhhhhHj",
+     "..jHhhhHj",
+     "...jhhhHj",
+     "...jhhhHj",
+     "...jhhhHj",
+     "...jHhhHj",
+     "....jhhHj",
+     "....jhhHj",
+     "....jhhHj",
+     "....jhhHj",
+     "....jhHj.",
+     "....jhHj.",
+     "....jHHj.",
+     ".....jj.."
+    ]
+   },
+   {
+    "name": "twin_buns",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "braids",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "curly",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "mane",
+    "x": 0,
+    "y": 1,
+    "rows": [
+     ".........j.j.j.j.j.j.j..........",
+     "......j.jHjHjHjHjHjHjHj.j.......",
+     ".....jHjhhhhhhhhhhhhhhHjHj.j....",
+     "....jhhhhhhhhhhhhhhhhhhhhHjHj...",
+     "...jhhhhhhhhhhhhhhhhhhhhhhhhHj..",
+     "..jhhhhhhhhhhhhhhhhhhhhhhhhhhHj.",
+     ".jhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj.",
+     "HhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhH",
+     "HhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhH",
+     "HhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhH",
+     "HhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhH",
+     "HhhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jHhhhhhhhhhhhhhhhhhhhhhhhhhhhhhH",
+     ".jhhhhhhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jHhhhhhhhhhhhhhhhhhhhhhhhhhhhHj.",
+     ".jHhhhhhhhhhhhhhhhhhhhhhhhhhHj..",
+     "..jHhhhhhhhhhhhhhhhhhhhhhhhHj...",
+     "...jHHHhhhhhhhhhhhhhhhhhhhHj....",
+     "....jjjHhhhhhhhhhhhhhhhHHHj.....",
+     ".......jHHHhhhhhhhhhhhHjjj......",
+     "........jjjHhhhhhhhHHHj.........",
+     "...........jHHHHHHHjjj..........",
+     "............jjjjjjj............."
+    ]
+   },
+   {
+    "name": "crest",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "shaggy",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   }
+  ],
+  "hair_front": [
+   {
+    "name": "short",
+    "x": 3,
+    "y": 1,
+    "rows": [
+     "..........jjjjjj..........",
+     ".......jjjhhhhhHjjj.......",
+     ".....jjhhhhhhhhhhhHjj.....",
+     "...jjhhhiihhhhhhhihhHjj...",
+     "..jhhhiihhhhhhhhhhihhhHj..",
+     ".jhhhiHhhhhHhhhhhhhhHhhHj.",
+     "jhhhihHhhhhHhhhHHhhhHhhhHj",
+     "jhhhhhHhhhhHhhhHHhhhHhhhHj",
+     "jhhhhHShhhHShhhHHhhHShhhHj",
+     "jhhhhHjHhHSjHhHSShhHjHhhHj",
+     "jhhHHS.SHHj.ShHjjHHS.jHhHj",
+     "jhHjHj..SHj.jHS..SHj..jhHj",
+     "jhHjj....S...S....S...jHHj",
+     "jHj....................jHj",
+     "jHj....................jHj",
+     ".j......................j."
+    ]
+   },
+   {
+    "name": "crop",
+    "x": 4,
+    "y": 1,
+    "rows": [
+     ".........jjjjjj.........",
+     "......jjjhhhhhHjjj......",
+     "....jjhhhhhhhhhhhHjj....",
+     "...jhhhiihhhhhhhihhHj...",
+     ".jjhhiihhhhhhhhhhihhHjj.",
+     "jHhhiHhhhHHhhhHhhhHHhhHj",
+     "jhhihHhhhHHhhhHhhhHHhhHj",
+     "jhHhHSHhHSSHhHSHhHSSHhHj",
+     "jHjHS.SHHj.SHS.SHHj.jHHj",
+     "jHjj...SS...S...SS...jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     ".j....................j."
+    ]
+   },
+   {
+    "name": "topknot",
+    "x": 4,
+    "y": 0,
+    "rows": [
+     "........jhhhhhHj........",
+     "........jhhhhhHj........",
+     "......jjjHHHHHHjjj......",
+     "....jjhhHgggggghhHjj....",
+     "...jhhhiihhhhhhhihhHj...",
+     "..jhhiihhhhhhhhhhihhHj..",
+     ".jhhihhhhhhhhhhhhhhhhHj.",
+     "jhhihhhhhhhHHHHHHHHHHHHj",
+     "jhHHHHHHHHHSSSSSSSSSjjHj",
+     "jHjjSSSSSSS..........jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     "jHj..................jHj",
+     ".j....................j."
+    ]
+   },
+   {
+    "name": "spiky",
+    "x": 2,
+    "y": 0,
+    "rows": [
+     "....jHjjj.jHj.j.jHjjj.jHj...",
+     "...jHjjHHjHHjjHjHjjHHjHHj...",
+     "....j..jjjjHjhhHjjjjj.jj....",
+     "......jjhhhhhhhhhhHjjj......",
+     "....jjhhhiihhhhhhhihhHjj....",
+     "...jhhhiihhhhhhhhhhihhhHj...",
+     ".jjhhhiHhhhhhhhHhhhhhhhHHjj.",
+     "jhhhHihHhhHhHhhHhhHhHhhHhhHj",
+     "jhhhHhhHhhHhHhhHhhHhHhhHhhHj",
+     "jhhhHhHShhHhHhHShhHhHhHjhhHj",
+     "jhhHjHHjhHSHSHHjhHSHSHHjhhHj",
+     "jhhHjjHjHHjHjSHjHHjHjSHjHhHj",
+     "jhhHjjHjSHjHjjHjSHjHjjHjjhHj",
+     "jhHj.jHj.S.S.jHj.S.S.jHjjHHj",
+     "jHj...j.......j.......j..jHj",
+     "jHj......................jHj",
+     ".j........................j."
+    ]
+   },
+   {
+    "name": "bald",
+    "x": 3,
+    "y": 11,
+    "rows": [
+     ".jj....................jj.",
+     "jhHj..................jhHj",
+     "jhHj..................jhHj",
+     "jhHj..................jhHj",
+     "jHHj..................jHHj",
+     ".jj....................jj."
+    ]
+   },
+   {
+    "name": "side_part",
+    "x": 2,
+    "y": 1,
+    "rows": [
+     "...........jjjjjj...........",
+     "........jjjhhhhhHjjj........",
+     "......jjhhhhhhhhhhhHjj......",
+     "....jjhhhiihhhhhhhihhHjj....",
+     "...jhhhiihhhhhhhhhhihhhHj...",
+     ".jjhhhihhhhhhhhhhhhhhhhhHjj.",
+     "jhhhhihhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhHhhHhHj",
+     "jhhhhhhhhhhhhhhhhHhhHHHHjhHj",
+     "jhhhhhhhhhhhhHhhHHHHSSjjjhHj",
+     "jhhhhhhhhHhhHHHHSSSS....jhHj",
+     "jhhhhHhhHHHHSSSS........jhHj",
+     "jhhHHHHHSSSS............jhHj",
+     "jhHjjjjj................jhHj",
+     "jHHj....................jHHj",
+     ".jj......................jj."
+    ]
+   },
+   {
+    "name": "steppe",
+    "x": 3,
+    "y": 0,
+    "rows": [
+     ".........jjjjjjjj..",
+     "........jhhhhhhhHj.",
+     ".......jhhhhhhhhhHj",
+     ".......jhhhhhhhhhHj",
+     ".......jiihhhhhhhHj",
+     ".......jhhhhhhhhhHj",
+     ".......jhhhhhhhhhHj",
+     ".......jHhhhhhhhhHj",
+     "........ShhhhhhhHS.",
+     "........jHHHHHHHHj.",
+     ".........SSSSSSSS..",
+     ".jj................",
+     "jHHj...............",
+     "jhHj...............",
+     "jhHj...............",
+     "jHHj...............",
+     "jhHj...............",
+     "jhHj...............",
+     "jHHj...............",
+     "jhHj...............",
+     "jhHj...............",
+     "jHHj...............",
+     "jhHj...............",
+     "jhHj...............",
+     "jHHj...............",
+     "jHHj...............",
+     ".gg................"
+    ]
+   },
+   {
+    "name": "long_tied",
+    "x": 3,
+    "y": 1,
+    "rows": [
+     "..........jjjjjj..........",
+     ".......jjjhhhhhHjjj.......",
+     ".....jjhhhhhhhhhhhHjj.....",
+     "....jhhhiihhhhhhhihhHj....",
+     "..jjhhiihhhhhhhhhhihhHjj..",
+     ".jhhhihhhhhhhhhhhhhhhhhHj.",
+     "jhhhihhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhHHHHHHHHHHHHHj",
+     "jhHHHHHHHHHHSSSSSSSSSjjjHj",
+     "jHjjjSSSSSSS...........jHj",
+     "jHj....................jHj",
+     "jHj....................jHj",
+     "jHj....................jHj",
+     "jHj....................jHj",
+     ".j......................j."
+    ]
+   },
+   {
+    "name": "long",
+    "x": 2,
+    "y": 1,
+    "rows": [
+     "...........jjjjjj...........",
+     "........jjjhhhhhHjjj........",
+     "......jjhhhhhhhhhhhHjj......",
+     "....jjhhhiihhhhhhhihhHjj....",
+     "...jhhhiihhhhhhhhhhihhhHj...",
+     ".jjhhhiHhhhhHhhhhhhHhhhhHjj.",
+     "jhhhhihHhhhhHhhhhhhHhhhhhhHj",
+     "jhhhhhhHhhhhHhhHhhhHhhhhhhHj",
+     "jhhhhhHSHhhHShhHhhHSHhhhhhHj",
+     "jhhhhHS.ShhHjHhHhHS.ShhHhhHj",
+     "jhhhhHj.jHHS.SHShHj.jHHjhhHj",
+     "jhhhHj...SHj.jHjHS...SHjhhHj",
+     "jhhHj.....S...S.S.....jjhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jhhHj",
+     "jhhHj..................jHhHj",
+     "jhHj....................jhHj",
+     "jHHj....................jHHj",
+     ".jj......................jj."
+    ]
+   },
+   {
+    "name": "hime",
+    "x": 3,
+    "y": 1,
+    "rows": [
+     "..........jjjjjj..........",
+     ".......jjjhhhhhHjjj.......",
+     ".....jjhhhhhhhhhhhHjj.....",
+     "...jjhhhiihhhhhhhihhHjj...",
+     "..jhhhiihhhhhhhhhhihhhHj..",
+     ".jhhhihhhhhhhhhhhhhhhhhHj.",
+     "jhhhihhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhHhhhHhhhHhhhHhhhHhhHj",
+     "jhhhHHHHHHHHHHHHHHHHHHhhHj",
+     "jhhHjSSSSSSSSSSSSSSSSjhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jhhHj................jhhHj",
+     "jHHHj................jHHHj",
+     ".jjj..................jjj."
+    ]
+   },
+   {
+    "name": "bob",
+    "x": 1,
+    "y": 1,
+    "rows": [
+     "...........jjjjjjjj...........",
+     "........jjjhhhhhhhHjjj........",
+     "......jjhhhhhhhhhhhhhHjj......",
+     "....jjhhhhiihhhhhhhihhhHjj....",
+     "...jhhhhiihhhhhhhhhhihhhhHj...",
+     ".jjhhhhihHhhhhhhhhhHhhhhhhHjj.",
+     "jhhhhhihhHhhhhhhhhhHhhhhhhhhHj",
+     "jhhhhhhhhHhhhhhhhhhHhhhhhhhhHj",
+     "jhhhhhhhHShhhHHhhhHShhhHHhhhHj",
+     "jhhhhhhHSjHhhHHhhHSjHhhHHhhhHj",
+     "jhhhhhhHj.ShhHHhhHj.ShhHHhhhHj",
+     "jhhhhHHS..jHHSSHHS..jHHjjhhhHj",
+     "jhhhHjj....SS..SS....SS.jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jhhhHj..................jhhhHj",
+     "jHHhHj..................jhhHHj",
+     ".jjHHj..................jHHjj.",
+     "...jj....................jj..."
+    ]
+   },
+   {
+    "name": "wavy",
+    "x": 1,
+    "y": 1,
+    "rows": [
+     "...........jjjjjjjj...........",
+     "........jjjhhhhhhhHjjj........",
+     "......jjhhhhhhhhhhhhhHjj......",
+     "....jjhhhhiihhhhhhhihhhHjj....",
+     "...jhhhhiihhhhhhhhhhihhhhHj...",
+     "..jhhhhihHhhhhhhhhHhhhhhhhHj..",
+     ".jHHHhihhHhhhHhhhhHhhhHhhhHHj.",
+     "..jjHhhhhHhhhHhhhhHhhhHhhHjj..",
+     "..jjhhhhHShhhHhhhHShhhHhhHjj..",
+     ".jhhhhhHSjHhHShhHSjHhHShhhhHj.",
+     ".jhhHHhHj.ShHjHhHj.ShHjHhHhHj.",
+     "jhhHjjHS..jHS.SHS..jHS.jHjhhHj",
+     "jhhHj.j....S...S....S...jjhhHj",
+     "jHhHj....................jhhHj",
+     ".jhhHj..................jhhHj.",
+     ".jhhHj..................jhhHj.",
+     ".jhhHj..................jHhHj.",
+     "jhhHj....................jhhHj",
+     "jhhHj....................jhhHj",
+     "jHhHj....................jhhHj",
+     ".jhhHj..................jhhHj.",
+     ".jhhHj..................jhhHj.",
+     ".jhhHj..................jHhHj.",
+     "jhhHj....................jhhHj",
+     "jhhHj....................jhhHj",
+     "jHHHj....................jHHHj",
+     ".jjj......................jjj."
+    ]
+   },
+   {
+    "name": "ponytail",
+    "x": 2,
+    "y": 1,
+    "rows": [
+     "...........jjjjjj...........",
+     "........jjjhhhhhHjjj........",
+     "......jjhhhhhhhhhhhHjj......",
+     "....jjhhhiihhhhhhhihhHjj....",
+     "...jhhhiihhhhhhhhhhihhhHj...",
+     ".jjhhhihhhhhhhhhhhhhhhhhHjj.",
+     "jhhhhihhhhhhhhhhhhhhhhhhhhHj",
+     "jhhhhhHhhhHhhhhHhhHHHHHHHhHj",
+     "jhhhhhhhhhHHHHHHHHSSSSjjjhHj",
+     "jhhHHHHHHHSSSSSSSS......jhHj",
+     "jhHjjjSSSS..............jhHj",
+     "jhHj....................jhHj",
+     "jhHj....................jhHj",
+     "jHHj....................jHHj",
+     ".jj......................jj."
+    ]
+   },
+   {
+    "name": "twin_buns",
+    "x": 2,
+    "y": 0,
+    "rows": [
+     "..jhhhHj............jhhhHj..",
+     ".jhhhhhHj..jjjjjj..jhhhhhHj.",
+     ".jHhhhhHjjjhhhhhHjjjHhhhhHj.",
+     "..jHHHHjhhhhhhhhhhhHjhHHHj..",
+     "...jjjhhhiihhhhhhhihhHjjj...",
+     "...jhhhiihhhhhhhhhhihhhHj...",
+     ".jjhhhiHhhhHhhhhhhhHhhhHHjj.",
+     "jhhHhihHhhhHhhhHhhhHhhhHhhHj",
+     "jhhHhhhHhhhHhhhHhhhHhhhHhhHj",
+     "jhhHhhHShhHShhhHhhHShhHjhhHj",
+     "jhHjhhHjhhHjHhHShhHjhhHjHhHj",
+     "jhHjHHSjHHS.ShHjHHSjHHj.jhHj",
+     "jhHjjHj.SHj.jHS.SHj.SHj.jhHj",
+     "jHHj.j...S...S...S...S..jHHj",
+     ".jj......................jj."
+    ]
+   },
+   {
+    "name": "braids",
+    "x": 4,
+    "y": 1,
+    "rows": [
+     ".........jjjjjj.........",
+     "......jjjhhHhhHjjj......",
+     "....jjhhhhhHhhhhhHjj....",
+     "..jjhhhiihhHhhhhihhHjj..",
+     ".jhhhiihhhhHhhhhhihhhHj.",
+     "jhhhihhhhhhHhhhhhhhhhhHj",
+     "jhhihhhhhhhHHhhhhhhhhhHj",
+     "jhhhhhhhhhHSShhhhhhhhhHj",
+     "jhhhhhhhhhHjjhhhhhhhhhHj",
+     "jHHHHHHHHHHjjHHHHHHHHHHj",
+     ".jjjSSSSSSS..SSSSSSSjjj.",
+     "jhHj................jHHj",
+     "jHHj................jhHj",
+     "jhHj................jhHj",
+     "jhHj................jHHj",
+     "jHHj................jhHj",
+     "jhHj................jhHj",
+     "jhHj................jHHj",
+     "jHHj................jhHj",
+     "jhHj................jhHj",
+     "jhHj................jHHj",
+     "jHHj................jhHj",
+     "jhHj................jhHj",
+     "jhHj................jHHj",
+     "jHHj................jhHj",
+     "jhHj................jhHj",
+     "jhHj................jHHj",
+     "jHHj................jHHj",
+     ".gg..................gg."
+    ]
+   },
+   {
+    "name": "curly",
+    "x": 0,
+    "y": 0,
+    "rows": [
+     "..........jj.jj.jj.jj...........",
+     ".......jjjhHjhHjhHjhHjjj........",
+     ".....jjhHjhhhhhhhhhhhhhHjjj.....",
+     "....jHjhhhhhhhhhhhhhhhhhhhHjj...",
+     "..jjhhhhhhhiihhhhhhhihhhhhHjHj..",
+     ".jhhhhhhhiihhhhhhhhhhihhhhhhhHj.",
+     ".jhhhhhhihhhhhhhhhhhhhhhhhhhhHj.",
+     "jhhhhHhihHhhhHhhhHhhhHhhhHhhhhHj",
+     "jhhhhHhhhHhhhHhhhHhhhHhhhHhhhhHj",
+     "jhhhHHhhhHHhhHhhHHhhhHHhhHhhhhHj",
+     "jhhhHjHHHSHhHSHhHSHHHSHhHjHhhhHj",
+     "jhhhHjjHS.SHS.SHS.SHS.SHj.jhhhHj",
+     "jhhhHj.j...S...S...S...S..jhhhHj",
+     "jhhhHj....................jhhhHj",
+     "jhhhHj....................jhhhHj",
+     "jhhhHj....................jhhhHj",
+     "jhhhHj....................jhhhHj",
+     "jHHHHj....................jHHHHj",
+     ".jjjj......................jjjj."
+    ]
+   },
+   {
+    "name": "mane",
+    "x": 1,
+    "y": 1,
+    "rows": [
+     "............jj.jj.j...........",
+     ".........jjjhHjhHjHj.j........",
+     "......jjjhhhhhhhhhhHjHj.......",
+     "....jjhhhhiihhhhhhhihhHjjj....",
+     "...jhhhhiihhhhhhhhhhihhhhHj...",
+     ".jjhhHhihHhhhhHhhhHhhhhHhhHjj.",
+     "jhhhhHihhHhhhhHhhhHhhhhHhhhhHj",
+     "jhhhhHhhhHhhHhHhhhHhhHhHhhhhHj",
+     "jhhhHjhhHShhHHShhHShhHHjhhhhHj",
+     "jhhhHjHHSjhhHHjHHSjhhHHjHhhhHj",
+     "jhhhHjjHjjHHSHjSHjjHHSHjjhhhHj",
+     "jhhHj.jHj.SHjS.jHj.SHjS.jHhhHj",
+     "jhhHj..S...S....S...S....jhhHj",
+     "jhhHj....................jhhHj",
+     "jhhHj....................jhhHj",
+     "jhhHj....................jhhHj",
+     "jhhHj....................jHhHj",
+     "jhHj......................jhHj",
+     "jHHj......................jHHj",
+     ".jj........................jj."
+    ]
+   },
+   {
+    "name": "crest",
+    "x": 12,
+    "y": 0,
+    "rows": [
+     ".jhhhHj.",
+     "jhhHHhHj",
+     "jhhhhhHj",
+     "jhhHHhHj",
+     "jHhhhhHj",
+     ".jhHHHj.",
+     ".jHHHHj.",
+     "..jjjj.."
+    ]
+   },
+   {
+    "name": "shaggy",
+    "x": 1,
+    "y": 1,
+    "rows": [
+     "............jj.jj.j...........",
+     ".........jjjhHjhHjHj.j........",
+     "......jjjhhhhhhhhhhHjHj.......",
+     "....jjhhhhiihhhhhhhihhHjjj....",
+     "...jHjhhiihhhhhhhhhhihhhhHj...",
+     ".jjhhhhihhHhhhhhhhhhHhhhhHjjj.",
+     "jHjhhhHhhhHhhHhhHhhhHhhHhhhhHj",
+     "jhhhHhHhhhHHhHhhHhhhHhhHhhhhHj",
+     "jhhhHHHhhHSShHHhHHhHShhHhhhhHj",
+     "jhhhHjjhHHjjHSSHSShHjhHjHhhhHj",
+     "jhhHj.jHSS.jHjjHjjHSjHHjjhhhHj",
+     "jhhHj..S...jHjjHjjHj.SHjjHHhHj",
+     "jhhHj......jHj.S.jHj.jHj.jjhHj",
+     "jhhHj.......j.....j...j...jhHj",
+     "jhhHj.....................jhHj",
+     "jhHHj.....................jhHj",
+     "jHjj......................jhHj",
+     "jHj.......................jHHj",
+     ".j.........................jj."
+    ]
+   }
+  ],
+  "beard": [
+   {
+    "name": "none",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "stubble",
+    "x": 8,
+    "y": 20,
+    "rows": [
+     ".H............H.",
+     "H..............H",
+     "..HH........HH..",
+     "....H.H..H.H...."
+    ]
+   },
+   {
+    "name": "moustache",
+    "x": 11,
+    "y": 18,
+    "rows": [
+     ".jjjjjjjj.",
+     "jhHHHHHHHj",
+     "jHjjjjjjHj",
+     ".j......j."
+    ]
+   },
+   {
+    "name": "goatee",
+    "x": 12,
+    "y": 18,
+    "rows": [
+     ".jjjjjj.",
+     "jHHHHHHj",
+     ".jjjjjj.",
+     "..jjjj..",
+     ".jhhhHj.",
+     ".jHhhHj.",
+     "..jHHj..",
+     "...jj..."
+    ]
+   },
+   {
+    "name": "full",
+    "x": 4,
+    "y": 18,
+    "rows": [
+     "........jjjjjjjj........",
+     ".jjjjjjjhHHHHHHHjjjjjjj.",
+     "jHhhhhhhHjjjjjjhhhhhhhHj",
+     ".jHhhhhhHjjjjjjhhhhhhHj.",
+     "..jHhhhhhhhhhhhhhhhhHj..",
+     "...jHHhhhhhhhhhhhhHHj...",
+     "....jjHHHHHHHHHHHHjj....",
+     "......jjjjjjjjjjjj......"
+    ]
+   },
+   {
+    "name": "long",
+    "x": 5,
+    "y": 18,
+    "rows": [
+     ".......jjjjjjjj.......",
+     ".jjjjjjhHHHHHHHjjjjjj.",
+     "jHhhhhhHjjjjjjhhhhhhHj",
+     ".jHhhhhHjjjjjjhhhhhHj.",
+     "..jHhhhhhhhhhhhhhhHj..",
+     "...jHhhhhhhhhhhhhHj...",
+     "....jHhhhhhhhhhhHj....",
+     ".....jHhhhhhhhhHj.....",
+     "......jHhhhhhhHj......",
+     ".......jHhhhhHj.......",
+     "........jHHHHj........",
+     ".........jjjj........."
+    ]
+   },
+   {
+    "name": "braided",
+    "x": 5,
+    "y": 18,
+    "rows": [
+     ".......jjjjjjjj.......",
+     ".jjjjjjhHHHHHHHjjjjjj.",
+     "jHhhhhhHjjjjjjhhhhhhHj",
+     ".jHhhhhhhhhhhhhhhhhHj.",
+     "..jHHhhhhhhhhhhhhHHj..",
+     "...jjHHhhHHHHhhHHjj...",
+     ".....jjHHjjjjHHjj.....",
+     "......jhHj..jhHj......",
+     "......jHHj..jHHj......",
+     "......jhHj..jhHj......",
+     "......jHHj..jHHj......",
+     "......jHHj..jHHj......",
+     ".......gg....gg......."
+    ]
+   },
+   {
+    "name": "chops",
+    "x": 4,
+    "y": 14,
+    "rows": [
+     ".jjj................jjj.",
+     "jhhHj..............jhhHj",
+     "jhhHj..............jhhHj",
+     "jhhHj..............jhhHj",
+     "jHhhHj............jhhhHj",
+     ".jhhhHj..........jhhhHj.",
+     ".jHhhhHj........jhhhhHj.",
+     "..jHHHHHj......jHHHHHj..",
+     "...jjjjj........jjjjj..."
+    ]
+   }
+  ],
+  "mark": [
+   {
+    "name": "none",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "freckles",
+    "x": 8,
+    "y": 18,
+    "rows": [
+     "S.S..........S.S",
+     ".S............S."
+    ]
+   },
+   {
+    "name": "mole",
+    "x": 20,
+    "y": 19,
+    "rows": [
+     "k"
+    ]
+   },
+   {
+    "name": "beauty_mark",
+    "x": 19,
+    "y": 22,
+    "rows": [
+     "k"
+    ]
+   },
+   {
+    "name": "rosy",
+    "x": 8,
+    "y": 18,
+    "rows": [
+     "ppp..........ppp"
+    ]
+   },
+   {
+    "name": "face_paint",
+    "x": 7,
+    "y": 16,
+    "rows": [
+     "a................a",
+     "aa..............aa",
+     ".a..............a."
+    ]
+   },
+   {
+    "name": "forehead_gem",
+    "x": 15,
+    "y": 10,
+    "rows": [
+     "gg"
+    ]
+   },
+   {
+    "name": "brow_scar",
+    "x": 20,
+    "y": 11,
+    "rows": [
+     "k.",
+     ".k"
+    ]
+   }
+  ],
+  "trinket": [
+   {
+    "name": "none",
+    "x": 0,
+    "y": 0,
+    "rows": []
+   },
+   {
+    "name": "earring",
+    "x": 3,
+    "y": 19,
+    "rows": [
+     "g........................g"
+    ]
+   },
+   {
+    "name": "hairpin",
+    "x": 20,
+    "y": 4,
+    "rows": [
+     "...g",
+     "..g.",
+     ".g..",
+     "a..."
+    ]
+   },
+   {
+    "name": "headband",
+    "x": 4,
+    "y": 9,
+    "rows": [
+     "tttttttttttttttttttttttt",
+     ".t......................",
+     "t......................."
+    ]
+   },
+   {
+    "name": "flower",
+    "x": 22,
+    "y": 5,
+    "rows": [
+     ".p.",
+     "pgp",
+     ".p."
+    ]
+   },
+   {
+    "name": "feather",
+    "x": 24,
+    "y": 1,
+    "rows": [
+     "..u",
+     ".uu",
+     "uU.",
+     "U..",
+     "U..",
+     "a.."
+    ]
+   },
+   {
+    "name": "beads",
+    "x": 4,
+    "y": 16,
+    "rows": [
+     "g......................g",
+     "a......................a",
+     "g......................g"
+    ]
+   }
+  ],
+  "feature": [
+   {
+    "name": "fox_ears",
+    "x": 6,
+    "y": 0,
+    "rows": [
+     "hj................jh",
+     "hhj..............jhh",
+     "hphj............jhph",
+     "hpphj..........jhpph",
+     "hhhhhj........jhhhhh"
+    ]
+   },
+   {
+    "name": "jackal_ears",
+    "x": 6,
+    "y": 0,
+    "rows": [
+     "hj................jh",
+     "hhj..............jhh",
+     "hphj............jhph",
+     "hpphj..........jhpph",
+     "hpphhj........jhhpph",
+     "hhhhhh........hhhhhh"
+    ]
+   },
+   {
+    "name": "horns",
+    "x": 7,
+    "y": 0,
+    "rows": [
+     "...x..........x...",
+     "..xbx........xbx..",
+     ".xbBx........xBbx.",
+     ".xbBx........xBbx.",
+     "xbBx..........xBbx",
+     "xbBx..........xBbx",
+     ".xx............xx."
+    ]
+   },
+   {
+    "name": "stone",
+    "x": 7,
+    "y": 12,
+    "rows": [
+     "...............v.",
+     "...............v.",
+     "................v",
+     ".................",
+     ".................",
+     "v................",
+     ".v...............",
+     ".v..............."
+    ]
+   },
+   {
+    "name": "veins",
+    "x": 7,
+    "y": 17,
+    "rows": [
+     "v................v",
+     ".v..............v.",
+     ".vv............vv."
+    ]
+   },
+   {
+    "name": "scales",
+    "x": 6,
+    "y": 9,
+    "rows": [
+     ".........vv.........",
+     "........vvvv........",
+     "....................",
+     "....................",
+     "....................",
+     "....................",
+     "v..................v",
+     "....................",
+     ".v................v.",
+     "...v............v...",
+     "..v..............v..",
+     "....v..........v...."
+    ]
+   },
+   {
+    "name": "gills",
+    "x": 13,
+    "y": 24,
+    "rows": [
+     "v....v",
+     "......",
+     "v....v"
+    ]
+   },
+   {
+    "name": "frost",
+    "x": 15,
+    "y": 10,
+    "rows": [
+     "vv",
+     ".v"
+    ]
+   }
+  ],
+  "scar": [
+   {
+    "name": "eyepatch",
+    "x": 4,
+    "y": 11,
+    "rows": [
+     "...................xxxxx",
+     "..............xxxxx.....",
+     ".....xxxxxxxxx..........",
+     "xxxxxxxxx...............",
+     "....xxxxx...............",
+     ".....xxx................"
+    ]
+   },
+   {
+    "name": "face_scar",
+    "x": 19,
+    "y": 15,
+    "rows": [
+     "kp....",
+     ".k....",
+     "..k...",
+     "...k..",
+     "....p.",
+     ".....k"
+    ]
+   },
+   {
+    "name": "wrinkles",
+    "x": 8,
+    "y": 10,
+    "rows": [
+     ".....S....S.....",
+     "................",
+     "................",
+     "................",
+     "................",
+     "................",
+     "................",
+     "................",
+     "S..............S",
+     ".S............S."
+    ]
+   },
+   {
+    "name": "shadows",
+    "x": 10,
+    "y": 18,
+    "rows": [
+     "SS........SS"
+    ]
+   },
+   {
+    "name": "sparkle",
+    "x": 9,
+    "y": 15,
+    "rows": [
+     "w..........w"
+    ]
+   }
+  ],
+  "garb": [
+   {
+    "name": "wrap",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     ".....dddcCCtTuuuutTcCCddd.....",
+     "...ddccccCCtTuuuutTccccCCdd...",
+     "..dcccccccCCTuuuuTcccccccCCd..",
+     ".dccccccccCCtTCCtTccccccccCCd.",
+     ".dcccccccccCCtttTcccccccccCCd.",
+     "dccccccccccCCtttTccccccccccCCd",
+     "dcccccccccccCCtTcccccccccccCCd"
+    ]
+   },
+   {
+    "name": "robe",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     "..........dddddddddd..........",
+     "........ddtttttttttTdd........",
+     ".....dddCttttTuuttttTCddd.....",
+     "...ddccCCttttTuuttttTccCCdd...",
+     "..dcccccccccCCTTcccccccccCCd..",
+     ".dcccccccccCCgTTgcccccccccCCd.",
+     ".dccccccccccCCTTccccccccccCCd.",
+     "dcccccccccccCCTTcccccccccccCCd",
+     "dcccccccccccCCTTcccccccccccCCd"
+    ]
+   },
+   {
+    "name": "cloak",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     ".....dddaaaaaaaaaaaaAAddd.....",
+     "...ddaaaaaaAAggggaaaaaaAAdd...",
+     "..daaaAAccccCCGGccccCCaaaAAd..",
+     ".daaaaAAccccccccccccCCaaaaAAd.",
+     ".daaaaAAccccccccccccCCaaaaAAd.",
+     "daaaaaAAccccccccccccCCaaaaaAAd",
+     "daaaaaAAccccccccccccCCaaaaaAAd"
+    ]
+   },
+   {
+    "name": "fur",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     ".........dddddddddddd.........",
+     "......dddFFFFuuuuFFFFddd......",
+     "....ddFFFFFFFuuuuFFFFFFFdd....",
+     "...dFFFFFFFFFFFFFFFFFFFFFFd...",
+     "..dCFFFFFFFFFFFFFFFFFFFFFFCd..",
+     ".dCCFCFCFCFCFCFCFCFCFCFCFcCCd.",
+     ".dccccccccccccccccccccccccCCd.",
+     "dcccccccccccCCtTcccccccccccCCd",
+     "dccccccccccccccccccccccccccCCd"
+    ]
+   },
+   {
+    "name": "sash",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     "...........dddddddd...........",
+     ".......dddduuuuuuuuddd........",
+     ".....ddttTuuuuuuuuuuCCddd.....",
+     "...ddccCCttTcccccccccccCCdd...",
+     "..dccccccCCttTcccccccccccCCd..",
+     ".dcccccccccCCttTccccccccccCCd.",
+     ".dcccccccccccCCttTccccccccCCd.",
+     "dccccccccccccccCCttTcccccccCCd",
+     "dccccccccccccccccCCttTcccccCCd"
+    ]
+   },
+   {
+    "name": "drape",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     ".....dddcCCgCgCgAgaAACddd.....",
+     "...ddcccccCCAcCCaaaaAAcCCdd...",
+     "..dccccccccccccCCaaaaAAccCCd..",
+     ".dccccccccccccccCCaaaaAAccCCd.",
+     ".dcccccccccccccccCCaaaaAAcCCd.",
+     "dcccccccccccccccccCCaaaaAAcCCd",
+     "dccccccccccccccccccCCaaaaAACCd"
+    ]
+   },
+   {
+    "name": "armour",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     "....ddddmmmmmmmmmmmmmmdddd....",
+     "..ddMMMMMmmmmmmmmmmmmMMMMMdd..",
+     ".dMMMMMMMtttttttttttTMMMMMMMd.",
+     "dMMMMMMMMccccccccccCCMMMMMMMMd",
+     ".dmmmmmmmCCgccccCCgCCmmmmmmmd.",
+     "dmmmmmmmmccccccccccCCmmmmmmmmd",
+     "dmmmmmmmmccccccccccCCmmmmmmmmd"
+    ]
+   },
+   {
+    "name": "layered",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     ".....dddCCAATuuuuTAACCddd.....",
+     "...ddcccCCAATuuuuTAAcccCCdd...",
+     "..dccccccCCAAtttTAAccccccCCd..",
+     ".dcccccccCCAAtttTAAcccccccCCd.",
+     ".dccccccccCCAAtTAAccccccccCCd.",
+     "dcccccccccCCAAtTAAcccccccccCCd",
+     "dccccccccccCCtTAAccccccccccCCd"
+    ]
+   },
+   {
+    "name": "hide",
+    "x": 1,
+    "y": 24,
+    "rows": [
+     "........dddddddddddddd........",
+     ".....dddCAbCbCbCbCbCbCddd.....",
+     "...ddccccCCAbcCCbccccccCCdd...",
+     "..dccccccccCCAAccccccccccCCd..",
+     ".dcccccccccccCCAAcccccccccCCd.",
+     ".dcccccccccccccCCAAcccccccCCd.",
+     "dccccccccccccccccCCAAccccccCCd",
+     "dccccccccccccccccccCCAAccccCCd"
+    ]
+   },
+   {
+    "name": "mantle",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     "..........dddddddddd..........",
+     ".......dddaaAAAAAAAAddd.......",
+     ".....ddaaaaaaaaaaaaaaAAdd.....",
+     "...ddaaaaaaaaaaaaaaaaaaAAdd...",
+     "..dCaaaaaaaaaaaaaaaaaaaaAACd..",
+     ".dCCaaaaaaaaAAggaaaaaaaaAACCd.",
+     ".dccccccccccccccccccccccccCCd.",
+     "dccccccccccccccccccccccccccCCd",
+     "dccccccccccccccccccccccccccCCd"
+    ]
+   },
+   {
+    "name": "rags",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     "............dddddd............",
+     "........dddduuuuuudddd........",
+     ".....dddccccccccccccCCddd.....",
+     "...ddccccccccccccccccccCCdd...",
+     "..dccccccccccccccccccccccCCd..",
+     ".dccccccccccccccccccccCcccCCd.",
+     ".dcccccCCcccccccccccccccccCCd.",
+     "dccccccCcccccccccccccccccccCCd",
+     "dccccccccccccccccccccccccccCCd"
+    ]
+   },
+   {
+    "name": "scale_mail",
+    "x": 1,
+    "y": 23,
+    "rows": [
+     "...........dddddddd...........",
+     "........dddtttttttTddd........",
+     ".....dddmmmmmmmmmmmmmmddd.....",
+     "...ddmMmMmMmMmMmMmMmMmMmMdd...",
+     "..dMmMmMmMmMmMmMmMmMmMmMmMmd..",
+     ".dMmMmMmMmMmMmMmMmMmMmMmMmMmd.",
+     ".dmMmMmMmMmMmMmMmMmMmMmMmMmMd.",
+     "dmMmMmMmMmMmMmMmMmMmMmMmMmMmmd",
+     "dmmMmMmMmMmMmMmMmMmMmMmMmMmMmd"
+    ]
+   }
+  ],
+  "crown": [
+   {
+    "name": "circlet",
+    "x": 6,
+    "y": 6,
+    "rows": [
+     ".........aa.........",
+     "gggggggggaaggggggggg"
+    ]
+   },
+   {
+    "name": "crown",
+    "x": 6,
+    "y": 1,
+    "rows": [
+     ".x...x...xx...x...x.",
+     "xGx.xGx.xaax.xGx.xGx",
+     "xGxxggGxxxxxxggGxxGx",
+     "xgggggggGxxgggggggGx",
+     "xgggggggggggggggggGx",
+     "xgggggggGaagggggggGx",
+     ".xxxxxxxxxxxxxxxxxx."
+    ]
+   },
+   {
+    "name": "guan",
+    "x": 9,
+    "y": 0,
+    "rows": [
+     ".kxxxxxxxxxxk.",
+     ".kxxxggggxxxk.",
+     ".kxxxxxxxxxxk.",
+     ".kxxxxxxxxxxk.",
+     "kxxxxxxxxxxxxk",
+     "kggggggggggggk",
+     ".kkkkkkkkkkkk."
+    ]
+   },
+   {
+    "name": "court_cap",
+    "x": 10,
+    "y": 0,
+    "rows": [
+     "...xxxxxxx..",
+     "..xxxxxxxx..",
+     ".xxxxxxxxxx.",
+     "xxxxxxxxxxxx",
+     "xxxxxxxxxxxx"
+    ]
+   },
+   {
+    "name": "wrap_hat",
+    "x": 4,
+    "y": 0,
+    "rows": [
+     "......dddddddddddd......",
+     "...ddduuuuuuuuuuuuddd...",
+     "..duuuUuuuUuuuUuuuUuud..",
+     ".duuuUuuuUuuuUuuuUuuuUd.",
+     "duuuUuuuUuuaauuuUuuuUuud",
+     "duuUuuuUuuugguuUuuuUuuud",
+     "duUuuuUuuuUuuuUuuuUuuuUd",
+     ".duuuUuuuUuuuUuuuUuuuUd.",
+     "..dddddddddddddddddddd.."
+    ]
+   },
+   {
+    "name": "fur_hat",
+    "x": 4,
+    "y": 0,
+    "rows": [
+     "......ddccccccccdd......",
+     ".....dccccccccccccd.....",
+     "..ddddccccccccccccdddd..",
+     ".dFFFFFFFFFFFFFFFFFFFFd.",
+     "dFFFFFFFFFFFFFFFFFFFFFFd",
+     "dFFFFFFFFFFFFFFFFFFFFFFd",
+     "dfFfFfFfFfFfFfFfFfFfFfFd",
+     ".dddddddddddddddddddddd."
+    ]
+   },
+   {
+    "name": "jewel_band",
+    "x": 5,
+    "y": 5,
+    "rows": [
+     "..........gg..........",
+     ".........gaag.........",
+     "..........gg..........",
+     "gggagggaggggggagggaggg"
+    ]
+   },
+   {
+    "name": "horn_helm",
+    "x": 1,
+    "y": 0,
+    "rows": [
+     "xbx........................xbx",
+     "xbbx....xxxxxxxxxxxxxx....xbbx",
+     ".xbbx.xxmmmmmmmmmmmmMMxx.xbbx.",
+     "..xbbxmmmmmmmmmmmmmmmmMMxbbx..",
+     "...xxmmmmmmmmmmmmmmmmmmMMxx...",
+     "...xmmmmmmmmmmmmmmmmmmmmMMx...",
+     "...xmmmmmmmmmmmmmmmmmmmmMMx...",
+     "...xmmmmmmmmmmmmmmmmmmmmMMx...",
+     "....xxxxxxxxxxxxxxxxxxxxxx...."
+    ]
+   },
+   {
+    "name": "sun_crown",
+    "x": 6,
+    "y": 3,
+    "rows": [
+     ".........gg.........",
+     "........gaag........",
+     ".g..G..g..G..g..G...",
+     ".g..g..g..g..g..g...",
+     "gggggggggggggggggggg"
+    ]
+   },
+   {
+    "name": "tiara",
+    "x": 9,
+    "y": 5,
+    "rows": [
+     "......aa......",
+     "g............g",
+     ".g.g.g..g.g.g.",
+     "..gggg..gggg.."
+    ]
+   }
+  ]
+ },
+ "colours": {
+  "hair": {
+   "black": "#2A2430",
+   "darkbrown": "#4A3428",
+   "brown": "#6E4A32",
+   "chestnut": "#8A4E2E",
+   "auburn": "#A8452E",
+   "ginger": "#D07A3A",
+   "blond": "#E0B860",
+   "ash": "#B8AE9C",
+   "platinum": "#ECE6D6",
+   "white": "#F2F0EC",
+   "silver": "#C4CAD8",
+   "sea": "#3C8C88",
+   "teal": "#2F6E7A",
+   "moss": "#5E7A3A",
+   "leaf": "#8AA84A",
+   "frost": "#D2E6F4",
+   "rust": "#9A5A3A",
+   "grey": "#8A8890",
+   "crimson": "#8E2A36",
+   "navy": "#2E3C66",
+   "sand": "#C79B64",
+   "cream": "#E8D4B0",
+   "ochre": "#B08A3A",
+   "flame": "#E0582A",
+   "jade": "#3E8A66",
+   "violet": "#5A3E7A"
+  },
+  "eyes": {
+   "dark": "#2B1E1A",
+   "brown": "#5A3A24",
+   "amber": "#B07A2A",
+   "hazel": "#7A6A2E",
+   "green": "#3E7A44",
+   "blue": "#3A6AB0",
+   "grey": "#6E7A8C",
+   "violet": "#6A4A9A",
+   "gold": "#E0B030",
+   "red": "#B03030",
+   "sea": "#2A9A9A",
+   "ice": "#8CC8E8"
+  }
+ },
+ "default": {
+  "skins": [
+   "#F6DCC4",
+   "#F0CDAA",
+   "#E8BC90",
+   "#DCA77A",
+   "#C98E62",
+   "#AE744C",
+   "#8C5A3C"
+  ],
+  "hairColours": [
+   "black",
+   "black",
+   "darkbrown",
+   "darkbrown",
+   "brown",
+   "chestnut",
+   "auburn",
+   "black",
+   "darkbrown",
+   "ash"
+  ],
+  "eyeColours": [
+   "dark",
+   "dark",
+   "brown",
+   "brown",
+   "amber",
+   "hazel",
+   "dark",
+   "brown",
+   "grey",
+   "green"
+  ],
+  "faces": [
+   "round",
+   "oval",
+   "square",
+   "heart",
+   "long",
+   "round",
+   "oval"
+  ],
+  "ears": "human",
+  "eyes": [
+   "round",
+   "bright",
+   "gentle",
+   "sharp",
+   "narrow",
+   "sleepy",
+   "wide",
+   "almond",
+   "dot",
+   "smiling"
+  ],
+  "brows": [
+   "thin",
+   "thick",
+   "angled",
+   "soft",
+   "short",
+   "bushy",
+   "arched"
+  ],
+  "noses": [
+   "dot",
+   "small",
+   "line",
+   "button",
+   "hook",
+   "small",
+   "dot"
+  ],
+  "mouths": [
+   "smile",
+   "small",
+   "flat",
+   "frown",
+   "open",
+   "smirk",
+   "cat",
+   "grin",
+   "pout",
+   "small",
+   "smile"
+  ],
+  "hairMen": [
+   "short",
+   "crop",
+   "topknot",
+   "spiky",
+   "side_part",
+   "long_tied",
+   "shaggy",
+   "ponytail",
+   "short",
+   "topknot",
+   "curly",
+   "bald"
+  ],
+  "hairWomen": [
+   "long",
+   "hime",
+   "bob",
+   "wavy",
+   "ponytail",
+   "twin_buns",
+   "braids",
+   "long_tied",
+   "topknot",
+   "side_part",
+   "long",
+   "curly"
+  ],
+  "beards": [
+   "none",
+   "none",
+   "none",
+   "stubble",
+   "moustache",
+   "goatee",
+   "full",
+   "long",
+   "chops",
+   "none",
+   "moustache",
+   "goatee"
+  ],
+  "marks": [
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "freckles",
+   "mole",
+   "beauty_mark",
+   "rosy",
+   "brow_scar"
+  ],
+  "trinkets": [
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "none",
+   "earring",
+   "hairpin",
+   "headband",
+   "flower"
+  ],
+  "garb": "wrap",
+  "armour": "armour",
+  "plain": "rags",
+  "crown": "circlet",
+  "queenCrown": "tiara",
+  "features": []
+ },
+ "cultures": {
+  "core:culture/cheonwon": {
+   "skins": [
+    "#F6DCC4",
+    "#F0CDAA",
+    "#E8BC90",
+    "#DCA77A",
+    "#C98E62"
+   ],
+   "garb": "robe",
+   "crown": "guan",
+   "trinkets": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "none",
+    "none",
+    "hairpin",
+    "hairpin",
+    "earring",
+    "flower"
+   ]
+  },
+  "core:culture/hanmoe": {
+   "skins": [
+    "#F6DCC4",
+    "#F0CDAA",
+    "#E8BC90",
+    "#DCA77A",
+    "#C98E62"
+   ],
+   "garb": "wrap",
+   "crown": "circlet",
+   "hairMen": [
+    "topknot",
+    "topknot",
+    "long_tied",
+    "short",
+    "shaggy",
+    "crop",
+    "ponytail",
+    "topknot",
+    "side_part"
+   ]
+  },
+  "core:culture/amanagi": {
+   "skins": [
+    "#F6DCC4",
+    "#F0CDAA",
+    "#E8BC90",
+    "#DCA77A"
+   ],
+   "garb": "layered",
+   "crown": "court_cap",
+   "hairMen": [
+    "topknot",
+    "ponytail",
+    "long_tied",
+    "short",
+    "spiky",
+    "crop",
+    "topknot",
+    "shaggy"
+   ],
+   "hairWomen": [
+    "hime",
+    "long",
+    "hime",
+    "twin_buns",
+    "long_tied",
+    "bob",
+    "topknot",
+    "long"
+   ]
+  },
+  "core:culture/karamsar": {
+   "skins": [
+    "#E8BC90",
+    "#DCA77A",
+    "#C98E62",
+    "#AE744C",
+    "#8C5A3C",
+    "#70462E"
+   ],
+   "eyeColours": [
+    "dark",
+    "brown",
+    "amber",
+    "hazel",
+    "brown",
+    "green",
+    "dark",
+    "amber"
+   ],
+   "garb": "sash",
+   "crown": "wrap_hat",
+   "beards": [
+    "none",
+    "full",
+    "long",
+    "goatee",
+    "moustache",
+    "full",
+    "stubble",
+    "chops"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "earring",
+    "earring",
+    "beads",
+    "headband"
+   ]
+  },
+  "core:culture/eldmark": {
+   "skins": [
+    "#FAE6D6",
+    "#F6DCC4",
+    "#F0CDAA",
+    "#E8BC90"
+   ],
+   "hairColours": [
+    "blond",
+    "brown",
+    "chestnut",
+    "auburn",
+    "ginger",
+    "ash",
+    "darkbrown",
+    "blond",
+    "platinum",
+    "black"
+   ],
+   "eyeColours": [
+    "blue",
+    "grey",
+    "green",
+    "hazel",
+    "brown",
+    "blue",
+    "grey",
+    "amber"
+   ],
+   "garb": "cloak",
+   "crown": "crown",
+   "hairMen": [
+    "short",
+    "side_part",
+    "shaggy",
+    "long_tied",
+    "crop",
+    "curly",
+    "bald",
+    "short",
+    "spiky"
+   ],
+   "marks": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "none",
+    "freckles",
+    "freckles",
+    "rosy",
+    "mole",
+    "brow_scar"
+   ]
+  },
+  "core:culture/jargai": {
+   "skins": [
+    "#F0CDAA",
+    "#E8BC90",
+    "#DCA77A",
+    "#C98E62",
+    "#AE744C"
+   ],
+   "garb": "fur",
+   "crown": "fur_hat",
+   "hairMen": [
+    "steppe",
+    "steppe",
+    "braids",
+    "ponytail",
+    "shaggy",
+    "bald",
+    "long_tied",
+    "steppe"
+   ],
+   "hairWomen": [
+    "braids",
+    "braids",
+    "long",
+    "ponytail",
+    "twin_buns",
+    "long_tied",
+    "steppe"
+   ],
+   "marks": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "face_paint",
+    "face_paint",
+    "rosy",
+    "mole",
+    "brow_scar"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "none",
+    "feather",
+    "earring",
+    "beads",
+    "headband"
+   ]
+  },
+  "core:culture/mahadipa": {
+   "skins": [
+    "#DCA77A",
+    "#C98E62",
+    "#AE744C",
+    "#8C5A3C",
+    "#70462E",
+    "#5A3826"
+   ],
+   "garb": "drape",
+   "crown": "jewel_band",
+   "queenCrown": "jewel_band",
+   "marks": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "forehead_gem",
+    "forehead_gem",
+    "beauty_mark",
+    "mole"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "earring",
+    "earring",
+    "beads",
+    "flower",
+    "hairpin"
+   ]
+  },
+  "core:culture/byeotnuri": {
+   "skins": [
+    "#DCA77A",
+    "#C98E62",
+    "#AE744C",
+    "#8C5A3C",
+    "#70462E"
+   ],
+   "garb": "drape",
+   "crown": "sun_crown",
+   "queenCrown": "sun_crown",
+   "hairColours": [
+    "black",
+    "black",
+    "darkbrown",
+    "brown",
+    "ochre",
+    "black"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "none",
+    "earring",
+    "beads",
+    "feather",
+    "headband"
+   ]
+  },
+  "core:culture/seorihol": {
+   "skins": [
+    "#FAE6D6",
+    "#F6DCC4",
+    "#F0CDAA",
+    "#E8BC90"
+   ],
+   "hairColours": [
+    "blond",
+    "platinum",
+    "ginger",
+    "auburn",
+    "ash",
+    "brown",
+    "blond",
+    "white"
+   ],
+   "eyeColours": [
+    "blue",
+    "ice",
+    "grey",
+    "green",
+    "blue",
+    "hazel"
+   ],
+   "garb": "fur",
+   "crown": "horn_helm",
+   "queenCrown": "circlet",
+   "hairMen": [
+    "braids",
+    "long_tied",
+    "shaggy",
+    "short",
+    "long",
+    "ponytail",
+    "bald"
+   ],
+   "beards": [
+    "full",
+    "long",
+    "braided",
+    "full",
+    "stubble",
+    "moustache",
+    "none",
+    "chops"
+   ]
+  },
+  "core:culture/misttower": {
+   "hairColours": [
+    "black",
+    "navy",
+    "silver",
+    "violet",
+    "darkbrown",
+    "ash",
+    "white",
+    "brown"
+   ],
+   "eyeColours": [
+    "violet",
+    "grey",
+    "blue",
+    "dark",
+    "amber",
+    "green"
+   ],
+   "garb": "mantle",
+   "crown": "circlet"
+  },
+  "core:culture/hornwind": {
+   "skins": [
+    "#E8BC90",
+    "#DCA77A",
+    "#C98E62",
+    "#AE744C",
+    "#8C5A3C"
+   ],
+   "garb": "hide",
+   "crown": "horn_helm",
+   "queenCrown": "circlet",
+   "hairMen": [
+    "steppe",
+    "braids",
+    "shaggy",
+    "long",
+    "ponytail",
+    "mane",
+    "bald"
+   ],
+   "marks": [
+    "none",
+    "none",
+    "none",
+    "face_paint",
+    "face_paint",
+    "brow_scar",
+    "mole"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "feather",
+    "feather",
+    "beads",
+    "earring"
+   ]
+  },
+  "core:culture/black_sails": {
+   "garb": "sash",
+   "crown": "circlet",
+   "marks": [
+    "none",
+    "none",
+    "none",
+    "brow_scar",
+    "brow_scar",
+    "mole",
+    "freckles"
+   ],
+   "trinkets": [
+    "none",
+    "none",
+    "earring",
+    "earring",
+    "headband",
+    "beads"
+   ],
+   "beards": [
+    "none",
+    "stubble",
+    "stubble",
+    "full",
+    "goatee",
+    "chops",
+    "moustache",
+    "long"
+   ]
+  },
+  "core:culture/untamed": {
+   "garb": "rags"
+  },
+  "core:culture/dolme_deephold": {
+   "vein": "#6E665E",
+   "skins": [
+    "#C9C1B8",
+    "#B9AFA6",
+    "#A49A92",
+    "#8E857E"
+   ],
+   "hairColours": [
+    "rust",
+    "grey",
+    "darkbrown",
+    "ash",
+    "black",
+    "chestnut",
+    "white"
+   ],
+   "eyeColours": [
+    "amber",
+    "gold",
+    "brown",
+    "grey",
+    "dark"
+   ],
+   "faces": [
+    "broad",
+    "square",
+    "broad",
+    "round"
+   ],
+   "ears": "small",
+   "noses": [
+    "button",
+    "hook",
+    "small",
+    "button"
+   ],
+   "beards": [
+    "braided",
+    "long",
+    "full",
+    "braided",
+    "long",
+    "full",
+    "chops"
+   ],
+   "hairMen": [
+    "bald",
+    "crop",
+    "short",
+    "shaggy",
+    "long_tied",
+    "bald"
+   ],
+   "hairWomen": [
+    "braids",
+    "braids",
+    "bob",
+    "twin_buns",
+    "long_tied"
+   ],
+   "garb": "scale_mail",
+   "crown": "crown",
+   "features": [
+    "stone"
+   ]
+  },
+  "core:culture/solbaram_greatwood": {
+   "vein": "#6E9A5E",
+   "skins": [
+    "#F2E6D4",
+    "#E9D9C3",
+    "#DCC8AE",
+    "#C8B496"
+   ],
+   "hairColours": [
+    "moss",
+    "leaf",
+    "ash",
+    "blond",
+    "platinum",
+    "jade",
+    "brown",
+    "cream"
+   ],
+   "eyeColours": [
+    "green",
+    "jade",
+    "amber",
+    "hazel",
+    "green",
+    "gold"
+   ],
+   "faces": [
+    "oval",
+    "long",
+    "heart",
+    "oval"
+   ],
+   "ears": "pointed",
+   "hairMen": [
+    "long",
+    "long_tied",
+    "ponytail",
+    "side_part",
+    "braids",
+    "long"
+   ],
+   "hairWomen": [
+    "long",
+    "wavy",
+    "braids",
+    "hime",
+    "long_tied",
+    "long"
+   ],
+   "beards": [
+    "none",
+    "none",
+    "none",
+    "none",
+    "goatee"
+   ],
+   "garb": "mantle",
+   "crown": "tiara",
+   "trinkets": [
+    "none",
+    "none",
+    "flower",
+    "flower",
+    "feather",
+    "hairpin"
+   ],
+   "features": [
+    "veins"
+   ]
+  },
+  "core:culture/dueok_fireisles": {
+   "skins": [
+    "#C8805A",
+    "#B86C4B",
+    "#A45C3E",
+    "#8E4C32"
+   ],
+   "hairColours": [
+    "black",
+    "crimson",
+    "flame",
+    "darkbrown",
+    "black",
+    "rust"
+   ],
+   "eyeColours": [
+    "gold",
+    "amber",
+    "red",
+    "dark",
+    "gold"
+   ],
+   "faces": [
+    "broad",
+    "square",
+    "round",
+    "broad"
+   ],
+   "mouths": [
+    "fangs",
+    "grin",
+    "fangs",
+    "frown",
+    "open",
+    "flat",
+    "fangs"
+   ],
+   "hairMen": [
+    "shaggy",
+    "spiky",
+    "mane",
+    "crop",
+    "steppe",
+    "bald"
+   ],
+   "hairWomen": [
+    "shaggy",
+    "wavy",
+    "braids",
+    "ponytail",
+    "bob"
+   ],
+   "garb": "hide",
+   "crown": "horn_helm",
+   "queenCrown": "circlet",
+   "features": [
+    "horns"
+   ]
+  },
+  "core:culture/haein_tidecourt": {
+   "vein": "#4E8E9C",
+   "skins": [
+    "#B6DDD0",
+    "#9FCDBE",
+    "#88BBAC",
+    "#74A69A"
+   ],
+   "hairColours": [
+    "sea",
+    "teal",
+    "white",
+    "navy",
+    "jade",
+    "silver",
+    "sea"
+   ],
+   "eyeColours": [
+    "sea",
+    "ice",
+    "blue",
+    "violet",
+    "sea",
+    "gold"
+   ],
+   "ears": "fin",
+   "beards": [
+    "none",
+    "none",
+    "none",
+    "goatee",
+    "long"
+   ],
+   "garb": "drape",
+   "crown": "tiara",
+   "queenCrown": "tiara",
+   "trinkets": [
+    "none",
+    "none",
+    "beads",
+    "beads",
+    "earring",
+    "hairpin"
+   ],
+   "features": [
+    "gills"
+   ]
+  },
+  "core:culture/moraeiri_pack": {
+   "skins": [
+    "#D8B07A",
+    "#C79B64",
+    "#B4874F",
+    "#9A7040"
+   ],
+   "hairColours": [
+    "sand",
+    "cream",
+    "ochre",
+    "brown",
+    "darkbrown",
+    "sand"
+   ],
+   "eyeColours": [
+    "amber",
+    "gold",
+    "dark",
+    "amber",
+    "hazel"
+   ],
+   "ears": "none",
+   "noses": [
+    "snout"
+   ],
+   "mouths": [
+    "small",
+    "flat",
+    "cat",
+    "fangs",
+    "smirk",
+    "small"
+   ],
+   "hairMen": [
+    "shaggy",
+    "crop",
+    "short",
+    "mane",
+    "steppe"
+   ],
+   "hairWomen": [
+    "shaggy",
+    "bob",
+    "braids",
+    "long_tied",
+    "wavy"
+   ],
+   "beards": [
+    "none"
+   ],
+   "garb": "sash",
+   "crown": "wrap_hat",
+   "queenCrown": "wrap_hat",
+   "features": [
+    "jackal_ears"
+   ]
+  },
+  "core:culture/yeoubi_markets": {
+   "skins": [
+    "#FAE6D6",
+    "#F6DCC4",
+    "#F0D6BC",
+    "#E8BC90"
+   ],
+   "hairColours": [
+    "flame",
+    "ginger",
+    "cream",
+    "white",
+    "auburn",
+    "black",
+    "flame",
+    "silver"
+   ],
+   "eyeColours": [
+    "amber",
+    "gold",
+    "amber",
+    "violet",
+    "brown",
+    "red"
+   ],
+   "ears": "none",
+   "mouths": [
+    "cat",
+    "smile",
+    "smirk",
+    "cat",
+    "small",
+    "grin",
+    "pout"
+   ],
+   "hairMen": [
+    "shaggy",
+    "long_tied",
+    "side_part",
+    "ponytail",
+    "short",
+    "long"
+   ],
+   "hairWomen": [
+    "long",
+    "hime",
+    "twin_buns",
+    "ponytail",
+    "wavy",
+    "bob",
+    "long_tied"
+   ],
+   "beards": [
+    "none",
+    "none",
+    "none",
+    "goatee",
+    "moustache"
+   ],
+   "garb": "layered",
+   "crown": "tiara",
+   "queenCrown": "tiara",
+   "trinkets": [
+    "none",
+    "none",
+    "flower",
+    "hairpin",
+    "earring",
+    "beads"
+   ],
+   "features": [
+    "fox_ears"
+   ]
+  },
+  "core:culture/barga_clans": {
+   "vein": "#F4FAFF",
+   "skins": [
+    "#D6E4EE",
+    "#BFD3E2",
+    "#A8C0D2",
+    "#92AEC2"
+   ],
+   "hairColours": [
+    "frost",
+    "white",
+    "silver",
+    "frost",
+    "ash"
+   ],
+   "eyeColours": [
+    "ice",
+    "blue",
+    "grey",
+    "ice"
+   ],
+   "faces": [
+    "broad",
+    "square",
+    "broad"
+   ],
+   "ears": "small",
+   "hairMen": [
+    "mane",
+    "mane",
+    "shaggy",
+    "braids"
+   ],
+   "hairWomen": [
+    "mane",
+    "braids",
+    "shaggy",
+    "wavy"
+   ],
+   "beards": [
+    "long",
+    "full",
+    "braided",
+    "long"
+   ],
+   "garb": "fur",
+   "crown": "horn_helm",
+   "queenCrown": "circlet",
+   "features": [
+    "frost"
+   ]
+  },
+  "core:culture/garam_thrones": {
+   "vein": "#5E6E3A",
+   "skins": [
+    "#AEBA7E",
+    "#9BA86A",
+    "#879558",
+    "#738248"
+   ],
+   "hairColours": [
+    "jade",
+    "moss",
+    "teal",
+    "ochre",
+    "sea"
+   ],
+   "eyeColours": [
+    "gold",
+    "amber",
+    "gold",
+    "green"
+   ],
+   "faces": [
+    "long",
+    "oval",
+    "square"
+   ],
+   "ears": "none",
+   "noses": [
+    "slits"
+   ],
+   "mouths": [
+    "flat",
+    "smirk",
+    "fangs",
+    "small",
+    "flat"
+   ],
+   "hairMen": [
+    "crest"
+   ],
+   "hairWomen": [
+    "crest"
+   ],
+   "beards": [
+    "none"
+   ],
+   "garb": "scale_mail",
+   "crown": "jewel_band",
+   "queenCrown": "jewel_band",
+   "features": [
+    "scales"
+   ]
+  }
+ }
+}

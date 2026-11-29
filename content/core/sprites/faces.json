@@ -1,0 +1,222 @@
+{
+  "_comment": "Face styles for tools/facepaint: each culture's skin ramp and the pools a look gene's variant picks from (v % pool length; skin reads the ramp in order, so blended parents land between their tones). Repeating an entry makes it more common. A culture lists only what differs from the default.",
+  "colours": {
+    "hair": {
+      "black": "#2A2430", "darkbrown": "#4A3428", "brown": "#6E4A32", "chestnut": "#8A4E2E", "auburn": "#A8452E",
+      "ginger": "#D07A3A", "blond": "#E0B860", "ash": "#B8AE9C", "platinum": "#ECE6D6", "white": "#F2F0EC",
+      "silver": "#C4CAD8", "sea": "#3C8C88", "teal": "#2F6E7A", "moss": "#5E7A3A", "leaf": "#8AA84A",
+      "frost": "#D2E6F4", "rust": "#9A5A3A", "grey": "#8A8890", "crimson": "#8E2A36", "navy": "#2E3C66",
+      "sand": "#C79B64", "cream": "#E8D4B0", "ochre": "#B08A3A", "flame": "#E0582A", "jade": "#3E8A66", "violet": "#5A3E7A"
+    },
+    "eyes": {
+      "dark": "#2B1E1A", "brown": "#5A3A24", "amber": "#B07A2A", "hazel": "#7A6A2E", "green": "#3E7A44",
+      "blue": "#3A6AB0", "grey": "#6E7A8C", "violet": "#6A4A9A", "gold": "#E0B030", "red": "#B03030",
+      "sea": "#2A9A9A", "ice": "#8CC8E8"
+    }
+  },
+  "default": {
+    "skins": ["#F6DCC4", "#F0CDAA", "#E8BC90", "#DCA77A", "#C98E62", "#AE744C", "#8C5A3C"],
+    "hairColours": ["black", "black", "darkbrown", "darkbrown", "brown", "chestnut", "auburn", "black", "darkbrown", "ash"],
+    "eyeColours": ["dark", "dark", "brown", "brown", "amber", "hazel", "dark", "brown", "grey", "green"],
+    "faces": ["round", "oval", "square", "heart", "long", "round", "oval"],
+    "ears": "human",
+    "eyes": ["round", "bright", "gentle", "sharp", "narrow", "sleepy", "wide", "almond", "dot", "smiling"],
+    "brows": ["thin", "thick", "angled", "soft", "short", "bushy", "arched"],
+    "noses": ["dot", "small", "line", "button", "hook", "small", "dot"],
+    "mouths": ["smile", "small", "flat", "frown", "open", "smirk", "cat", "grin", "pout", "small", "smile"],
+    "hairMen": ["short", "crop", "topknot", "spiky", "side_part", "long_tied", "shaggy", "ponytail", "short", "topknot", "curly", "bald"],
+    "hairWomen": ["long", "hime", "bob", "wavy", "ponytail", "twin_buns", "braids", "long_tied", "topknot", "side_part", "long", "curly"],
+    "beards": ["none", "none", "none", "stubble", "moustache", "goatee", "full", "long", "chops", "none", "moustache", "goatee"],
+    "marks": ["none", "none", "none", "none", "none", "none", "none", "none", "freckles", "mole", "beauty_mark", "rosy", "brow_scar"],
+    "trinkets": ["none", "none", "none", "none", "none", "none", "none", "earring", "hairpin", "headband", "flower"],
+    "garb": "wrap",
+    "armour": "armour",
+    "plain": "rags",
+    "crown": "circlet",
+    "queenCrown": "tiara",
+    "features": []
+  },
+  "cultures": {
+    "core:culture/cheonwon": {
+      "skins": ["#F6DCC4", "#F0CDAA", "#E8BC90", "#DCA77A", "#C98E62"],
+      "garb": "robe", "crown": "guan",
+      "trinkets": ["none", "none", "none", "none", "none", "none", "hairpin", "hairpin", "earring", "flower"]
+    },
+    "core:culture/hanmoe": {
+      "skins": ["#F6DCC4", "#F0CDAA", "#E8BC90", "#DCA77A", "#C98E62"],
+      "garb": "wrap", "crown": "circlet",
+      "hairMen": ["topknot", "topknot", "long_tied", "short", "shaggy", "crop", "ponytail", "topknot", "side_part"]
+    },
+    "core:culture/amanagi": {
+      "skins": ["#F6DCC4", "#F0CDAA", "#E8BC90", "#DCA77A"],
+      "garb": "layered", "crown": "court_cap",
+      "hairMen": ["topknot", "ponytail", "long_tied", "short", "spiky", "crop", "topknot", "shaggy"],
+      "hairWomen": ["hime", "long", "hime", "twin_buns", "long_tied", "bob", "topknot", "long"]
+    },
+    "core:culture/karamsar": {
+      "skins": ["#E8BC90", "#DCA77A", "#C98E62", "#AE744C", "#8C5A3C", "#70462E"],
+      "eyeColours": ["dark", "brown", "amber", "hazel", "brown", "green", "dark", "amber"],
+      "garb": "sash", "crown": "wrap_hat",
+      "beards": ["none", "full", "long", "goatee", "moustache", "full", "stubble", "chops"],
+      "trinkets": ["none", "none", "none", "none", "earring", "earring", "beads", "headband"]
+    },
+    "core:culture/eldmark": {
+      "skins": ["#FAE6D6", "#F6DCC4", "#F0CDAA", "#E8BC90"],
+      "hairColours": ["blond", "brown", "chestnut", "auburn", "ginger", "ash", "darkbrown", "blond", "platinum", "black"],
+      "eyeColours": ["blue", "grey", "green", "hazel", "brown", "blue", "grey", "amber"],
+      "garb": "cloak", "crown": "crown",
+      "hairMen": ["short", "side_part", "shaggy", "long_tied", "crop", "curly", "bald", "short", "spiky"],
+      "marks": ["none", "none", "none", "none", "none", "freckles", "freckles", "rosy", "mole", "brow_scar"]
+    },
+    "core:culture/jargai": {
+      "skins": ["#F0CDAA", "#E8BC90", "#DCA77A", "#C98E62", "#AE744C"],
+      "garb": "fur", "crown": "fur_hat",
+      "hairMen": ["steppe", "steppe", "braids", "ponytail", "shaggy", "bald", "long_tied", "steppe"],
+      "hairWomen": ["braids", "braids", "long", "ponytail", "twin_buns", "long_tied", "steppe"],
+      "marks": ["none", "none", "none", "none", "face_paint", "face_paint", "rosy", "mole", "brow_scar"],
+      "trinkets": ["none", "none", "none", "feather", "earring", "beads", "headband"]
+    },
+    "core:culture/mahadipa": {
+      "skins": ["#DCA77A", "#C98E62", "#AE744C", "#8C5A3C", "#70462E", "#5A3826"],
+      "garb": "drape", "crown": "jewel_band", "queenCrown": "jewel_band",
+      "marks": ["none", "none", "none", "none", "forehead_gem", "forehead_gem", "beauty_mark", "mole"],
+      "trinkets": ["none", "none", "earring", "earring", "beads", "flower", "hairpin"]
+    },
+    "core:culture/byeotnuri": {
+      "skins": ["#DCA77A", "#C98E62", "#AE744C", "#8C5A3C", "#70462E"],
+      "garb": "drape", "crown": "sun_crown", "queenCrown": "sun_crown",
+      "hairColours": ["black", "black", "darkbrown", "brown", "ochre", "black"],
+      "trinkets": ["none", "none", "none", "earring", "beads", "feather", "headband"]
+    },
+    "core:culture/seorihol": {
+      "skins": ["#FAE6D6", "#F6DCC4", "#F0CDAA", "#E8BC90"],
+      "hairColours": ["blond", "platinum", "ginger", "auburn", "ash", "brown", "blond", "white"],
+      "eyeColours": ["blue", "ice", "grey", "green", "blue", "hazel"],
+      "garb": "fur", "crown": "horn_helm", "queenCrown": "circlet",
+      "hairMen": ["braids", "long_tied", "shaggy", "short", "long", "ponytail", "bald"],
+      "beards": ["full", "long", "braided", "full", "stubble", "moustache", "none", "chops"]
+    },
+    "core:culture/misttower": {
+      "hairColours": ["black", "navy", "silver", "violet", "darkbrown", "ash", "white", "brown"],
+      "eyeColours": ["violet", "grey", "blue", "dark", "amber", "green"],
+      "garb": "mantle", "crown": "circlet"
+    },
+    "core:culture/hornwind": {
+      "skins": ["#E8BC90", "#DCA77A", "#C98E62", "#AE744C", "#8C5A3C"],
+      "garb": "hide", "crown": "horn_helm", "queenCrown": "circlet",
+      "hairMen": ["steppe", "braids", "shaggy", "long", "ponytail", "mane", "bald"],
+      "marks": ["none", "none", "none", "face_paint", "face_paint", "brow_scar", "mole"],
+      "trinkets": ["none", "none", "feather", "feather", "beads", "earring"]
+    },
+    "core:culture/black_sails": {
+      "garb": "sash", "crown": "circlet",
+      "marks": ["none", "none", "none", "brow_scar", "brow_scar", "mole", "freckles"],
+      "trinkets": ["none", "none", "earring", "earring", "headband", "beads"],
+      "beards": ["none", "stubble", "stubble", "full", "goatee", "chops", "moustache", "long"]
+    },
+    "core:culture/untamed": {"garb": "rags"},
+    "core:culture/dolme_deephold": {
+      "vein": "#6E665E",
+      "skins": ["#C9C1B8", "#B9AFA6", "#A49A92", "#8E857E"],
+      "hairColours": ["rust", "grey", "darkbrown", "ash", "black", "chestnut", "white"],
+      "eyeColours": ["amber", "gold", "brown", "grey", "dark"],
+      "faces": ["broad", "square", "broad", "round"],
+      "ears": "small",
+      "noses": ["button", "hook", "small", "button"],
+      "beards": ["braided", "long", "full", "braided", "long", "full", "chops"],
+      "hairMen": ["bald", "crop", "short", "shaggy", "long_tied", "bald"],
+      "hairWomen": ["braids", "braids", "bob", "twin_buns", "long_tied"],
+      "garb": "scale_mail", "crown": "crown",
+      "features": ["stone"]
+    },
+    "core:culture/solbaram_greatwood": {
+      "vein": "#6E9A5E",
+      "skins": ["#F2E6D4", "#E9D9C3", "#DCC8AE", "#C8B496"],
+      "hairColours": ["moss", "leaf", "ash", "blond", "platinum", "jade", "brown", "cream"],
+      "eyeColours": ["green", "jade", "amber", "hazel", "green", "gold"],
+      "faces": ["oval", "long", "heart", "oval"],
+      "ears": "pointed",
+      "hairMen": ["long", "long_tied", "ponytail", "side_part", "braids", "long"],
+      "hairWomen": ["long", "wavy", "braids", "hime", "long_tied", "long"],
+      "beards": ["none", "none", "none", "none", "goatee"],
+      "garb": "mantle", "crown": "tiara",
+      "trinkets": ["none", "none", "flower", "flower", "feather", "hairpin"],
+      "features": ["veins"]
+    },
+    "core:culture/dueok_fireisles": {
+      "skins": ["#C8805A", "#B86C4B", "#A45C3E", "#8E4C32"],
+      "hairColours": ["black", "crimson", "flame", "darkbrown", "black", "rust"],
+      "eyeColours": ["gold", "amber", "red", "dark", "gold"],
+      "faces": ["broad", "square", "round", "broad"],
+      "mouths": ["fangs", "grin", "fangs", "frown", "open", "flat", "fangs"],
+      "hairMen": ["shaggy", "spiky", "mane", "crop", "steppe", "bald"],
+      "hairWomen": ["shaggy", "wavy", "braids", "ponytail", "bob"],
+      "garb": "hide", "crown": "horn_helm", "queenCrown": "circlet",
+      "features": ["horns"]
+    },
+    "core:culture/haein_tidecourt": {
+      "vein": "#4E8E9C",
+      "skins": ["#B6DDD0", "#9FCDBE", "#88BBAC", "#74A69A"],
+      "hairColours": ["sea", "teal", "white", "navy", "jade", "silver", "sea"],
+      "eyeColours": ["sea", "ice", "blue", "violet", "sea", "gold"],
+      "ears": "fin",
+      "beards": ["none", "none", "none", "goatee", "long"],
+      "garb": "drape", "crown": "tiara", "queenCrown": "tiara",
+      "trinkets": ["none", "none", "beads", "beads", "earring", "hairpin"],
+      "features": ["gills"]
+    },
+    "core:culture/moraeiri_pack": {
+      "skins": ["#D8B07A", "#C79B64", "#B4874F", "#9A7040"],
+      "hairColours": ["sand", "cream", "ochre", "brown", "darkbrown", "sand"],
+      "eyeColours": ["amber", "gold", "dark", "amber", "hazel"],
+      "ears": "none",
+      "noses": ["snout"],
+      "mouths": ["small", "flat", "cat", "fangs", "smirk", "small"],
+      "hairMen": ["shaggy", "crop", "short", "mane", "steppe"],
+      "hairWomen": ["shaggy", "bob", "braids", "long_tied", "wavy"],
+      "beards": ["none"],
+      "garb": "sash", "crown": "wrap_hat", "queenCrown": "wrap_hat",
+      "features": ["jackal_ears"]
+    },
+    "core:culture/yeoubi_markets": {
+      "skins": ["#FAE6D6", "#F6DCC4", "#F0D6BC", "#E8BC90"],
+      "hairColours": ["flame", "ginger", "cream", "white", "auburn", "black", "flame", "silver"],
+      "eyeColours": ["amber", "gold", "amber", "violet", "brown", "red"],
+      "ears": "none",
+      "mouths": ["cat", "smile", "smirk", "cat", "small", "grin", "pout"],
+      "hairMen": ["shaggy", "long_tied", "side_part", "ponytail", "short", "long"],
+      "hairWomen": ["long", "hime", "twin_buns", "ponytail", "wavy", "bob", "long_tied"],
+      "beards": ["none", "none", "none", "goatee", "moustache"],
+      "garb": "layered", "crown": "tiara", "queenCrown": "tiara",
+      "trinkets": ["none", "none", "flower", "hairpin", "earring", "beads"],
+      "features": ["fox_ears"]
+    },
+    "core:culture/barga_clans": {
+      "vein": "#F4FAFF",
+      "skins": ["#D6E4EE", "#BFD3E2", "#A8C0D2", "#92AEC2"],
+      "hairColours": ["frost", "white", "silver", "frost", "ash"],
+      "eyeColours": ["ice", "blue", "grey", "ice"],
+      "faces": ["broad", "square", "broad"],
+      "ears": "small",
+      "hairMen": ["mane", "mane", "shaggy", "braids"],
+      "hairWomen": ["mane", "braids", "shaggy", "wavy"],
+      "beards": ["long", "full", "braided", "long"],
+      "garb": "fur", "crown": "horn_helm", "queenCrown": "circlet",
+      "features": ["frost"]
+    },
+    "core:culture/garam_thrones": {
+      "vein": "#5E6E3A",
+      "skins": ["#AEBA7E", "#9BA86A", "#879558", "#738248"],
+      "hairColours": ["jade", "moss", "teal", "ochre", "sea"],
+      "eyeColours": ["gold", "amber", "gold", "green"],
+      "faces": ["long", "oval", "square"],
+      "ears": "none",
+      "noses": ["slits"],
+      "mouths": ["flat", "smirk", "fangs", "small", "flat"],
+      "hairMen": ["crest"], "hairWomen": ["crest"],
+      "beards": ["none"],
+      "garb": "scale_mail", "crown": "jewel_band", "queenCrown": "jewel_band",
+      "features": ["scales"]
+    }
+  }
+}
