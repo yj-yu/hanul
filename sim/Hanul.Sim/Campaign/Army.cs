@@ -804,6 +804,15 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA made camp on the road for Amount hours (Value 1 when a fire and food made it a fair night, 0 when they lay down hungry).</summary>
     Camped,
+
+    /// <summary>Faction posted wanted notice Value (an index into the notice list) on outlaw chief CharacterA of band ArmyA, offering Amount silver.</summary>
+    WantedPosted,
+
+    /// <summary>CharacterA scattered wanted chief CharacterB's band and took Amount silver from Faction's notice Value.</summary>
+    WantedClaimed,
+
+    /// <summary>Faction's notice Value on CharacterA came down: Amount 0 when its days ran out, 1 when the chief died, was taken or lost the band.</summary>
+    WantedLapsed,
 }
 
 /// <summary>Why a band's contract ended.</summary>

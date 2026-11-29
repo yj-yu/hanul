@@ -245,6 +245,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
 {0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
+{0} {1} {2}에 대한 수배를 거두었다,{0} {1} takes down its notice on {2}
 {0} {1} {2}에 동맹을 청했다,{0} {1} proposed an alliance to {2}
 {0} {1} {2}에 상륙했다,{0} {1} landed at {2}
 {0} {1} {2}에 은 {3}을 선물로 보냈다,{0} {1} sent {2} a gift of {3} silver
@@ -255,6 +256,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에 함대를 띄웠다: {3} (배 {4}척),{0} {1} launched a fleet at {2}: {3} ({4} ships)
 {0} {1} {2}에 항해사를 보내 {3}곳을 새로 알았다,{0} {1} sent navigators out of {2} and charted {3} new places
 {0} {1} {2}에 화친을 청했다{3},{0} {1} offered peace to {2}{3}
+{0} {1} {2}에게 {3} 내걸었다 (현상금 은 {4}),{0} {1} posts {3} on {2} ({4} silver reward)
 {0} {1} {2}에게 {3} 내렸다,{0} {1} granted {3} to {2}
 {0} {1} {2}에게 {3} 봉토로 내렸다,{0} {1} granted {3} to {2} as a fief
 {0} {1} {2}에게 남김없이 털렸다,{0} {1} was stripped bare by {2}
@@ -351,6 +353,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
 {0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다,{0} {1} inherited the fief of {3} from the late {2}
+{0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4}),{0} {1} scatters the wanted {2}'s band and claims {3}'s reward ({4} silver)
 {0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
@@ -398,6 +401,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 조우: {2} 대 {3},{0} Clash at {1}: {2} vs {3}
 {0} {1}을(를) 뒤져 {2}곳을 찾았다,{0} Searched {1} and found {2} places
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
+{0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
 {0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다,{0} {1}'s {2} band fell to the last at {3}
 {0} {1}의 {2} 제안이 답을 듣지 못하고 지나갔다,{0} {1}'s offer of {2} lapsed unanswered
 {0} {1}의 {2}가 군주에게 요구를 들이밀었다,{0} The {2} of {1} pressed its demands on the ruler
@@ -427,6 +431,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}일 {2},"{0} day {1}, {2}"
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
 {0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
+{0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
 {0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n,{0} · {1} · age {2} · fame {3} · silver {4}{5}\n
 {0} · {1} · 방 {2}칸,{0} · {1} · {2} rooms
 {0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5},{0} · {1} · places found {2}/{3}{4} · {5} silver
@@ -965,6 +970,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 궁정·곁의 사람,Court·People
 궁정·임무,Court and missions
 궁정·포로 쪽에서 사람을 고르면 표적이 된다,pick someone on the Court or Prisoners page to target them
+궁정들이 성문에 내건 도적 괴수 수배 방을 본다,Read the wanted notices courts have nailed to their gates
 궁정에 가문이 없다.,The court has no houses.
 궁정의 사랑을 받고 포로가 죽으면 마음이 꺾인다,Loved at court; broken when a prisoner dies
 궁정이 비었다.,The court is empty.
@@ -1069,6 +1075,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내가 바로 그 사람이다 · 천거는 다른 이가 한다,You are that person · someone else must introduce you
 내가 바로 그 사람이다.,You are that person.
 내가 이끄는 군에 명한다,order the army you lead
+내걸린 수배 방 {0}장,{0} wanted notices posted
 "내걸린 임무가 없다. 도적떼가 땅에 들거나, 적이 쳐들어오거나, 전쟁이 나면 조정이 임무를 내걸고, 틈틈이 심부름·호위·천거도 내건다.","No tasks are posted. The court posts tasks when outlaws enter its land, enemies invade or war breaks out, and now and then courier, escort and introduction tasks too."
 내력,Wins
 내용,What
@@ -1174,6 +1181,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 도읍은 군주의 것이다,The capital belongs to the ruler
 도읍이나 개발 3 이상인 고을에서만,Only in the capital or a town of development 3 or more
 도적,Outlaws
+도적 괴수,outlaw chief
 도적 두목 ,Outlaw chief 
 도적 소식,News of outlaws
 도적 토벌,Outlaw hunt
@@ -1602,6 +1610,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수련장,Yard
+수배 방,Wanted Notices
 수염,Beard
 수입,Income
 수입{0}%,income{0}%
@@ -1704,6 +1713,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 악명 때문에 안 된다,too notorious
 안개,Fog
 안내 건너뛰기,Skip the guide
+알 수 없는 곳,somewhere unknown
 알아볼 것,To look into
 암살,murder
 앙금,Grudge
@@ -2103,6 +2113,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금,now
 지금 {0}을 이끈다,Now leading {0}
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
+지금 내걸린 수배 방은 없다,No wanted notices are posted right now
 지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now

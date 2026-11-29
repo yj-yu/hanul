@@ -1065,6 +1065,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.OutlawsScattered, region, outlaws.Id, victor.Id, SideOf(victor), general?.Id ?? -1, chiefId, Amount: prize));
+        ClaimWanted(chiefId, general is { IsAlive: true } ? general : null, region);
         OnOutlawsScattered(outlaws, victor, general is { IsAlive: true } ? general : null);
     }
 
