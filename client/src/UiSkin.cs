@@ -7,7 +7,8 @@ namespace Hanul.Client;
 /// <summary>
 /// Panel and button skins cut from Kenney's CC0 pixel UI pack (client/assets/ui/kenney_pixel_ui): nine-slice
 /// pieces whose 16-pixel corners stay crisp while the middle stretches. Falls back to the old flat boxes when a
-/// picture is missing so a broken asset never hides a panel.
+/// picture is missing so a broken asset never hides a panel. Superseded by the painted kit in client/src/Ui
+/// (Widgets, UiKit); kept for code that still names the Kenney pieces.
 /// </summary>
 public static class UiSkin
 {
