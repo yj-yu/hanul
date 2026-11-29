@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "source": "tools/higgsfield/sheet.py",
+ "pieces": {
+  "alley:s": {
+   "x": 310,
+   "y": 125,
+   "w": 48,
+   "h": 40,
+   "feet": 40,
+   "door": 24,
+   "view": "s"
+  },
+  "cottage:s": {
+   "x": 359,
+   "y": 125,
+   "w": 32,
+   "h": 33,
+   "feet": 33,
+   "door": 16,
+   "view": "s"
+  },
+  "harbour:s": {
+   "x": 276,
+   "y": 1,
+   "w": 80,
+   "h": 77,
+   "feet": 77,
+   "door": 40,
+   "view": "s"
+  },
+  "house:s": {
+   "x": 261,
+   "y": 125,
+   "w": 48,
+   "h": 44,
+   "feet": 44,
+   "door": 24,
+   "view": "s"
+  },
+  "house_large:s": {
+   "x": 66,
+   "y": 125,
+   "w": 64,
+   "h": 58,
+   "feet": 58,
+   "door": 32,
+   "view": "s"
+  },
+  "landmark:s": {
+   "x": 1,
+   "y": 1,
+   "w": 96,
+   "h": 123,
+   "feet": 123,
+   "door": 48,
+   "view": "s"
+  },
+  "market:s": {
+   "x": 131,
+   "y": 125,
+   "w": 80,
+   "h": 48,
+   "feet": 48,
+   "door": 40,
+   "view": "s"
+  },
+  "office:s": {
+   "x": 98,
+   "y": 1,
+   "w": 96,
+   "h": 94,
+   "feet": 94,
+   "door": 48,
+   "view": "s"
+  },
+  "school:s": {
+   "x": 1,
+   "y": 125,
+   "w": 64,
+   "h": 61,
+   "feet": 61,
+   "door": 32,
+   "view": "s"
+  },
+  "smithy:s": {
+   "x": 212,
+   "y": 125,
+   "w": 48,
+   "h": 45,
+   "feet": 45,
+   "door": 24,
+   "view": "s"
+  },
+  "stall:s": {
+   "x": 442,
+   "y": 125,
+   "w": 32,
+   "h": 28,
+   "feet": 28,
+   "door": 16,
+   "view": "s"
+  },
+  "statue:s": {
+   "x": 425,
+   "y": 125,
+   "w": 16,
+   "h": 30,
+   "feet": 30,
+   "door": 8,
+   "view": "s"
+  },
+  "tavern:s": {
+   "x": 438,
+   "y": 1,
+   "w": 64,
+   "h": 61,
+   "feet": 61,
+   "door": 32,
+   "view": "s"
+  },
+  "temple:s": {
+   "x": 195,
+   "y": 1,
+   "w": 80,
+   "h": 87,
+   "feet": 87,
+   "door": 40,
+   "view": "s"
+  },
+  "tree:s": {
+   "x": 392,
+   "y": 125,
+   "w": 32,
+   "h": 33,
+   "feet": 33,
+   "door": 16,
+   "view": "s"
+  },
+  "well:s": {
+   "x": 475,
+   "y": 125,
+   "w": 16,
+   "h": 18,
+   "feet": 18,
+   "door": 8,
+   "view": "s"
+  },
+  "yard:s": {
+   "x": 357,
+   "y": 1,
+   "w": 80,
+   "h": 64,
+   "feet": 64,
+   "door": 40,
+   "view": "s"
+  }
+ }
+}
