@@ -22,17 +22,17 @@ public partial class TownPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 14;
 
-    private static readonly string[] PageNames = { "할 일", "사람", "노름", "사업", "직업", "솜씨" };
+    private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨") };
 
-    private static readonly (string Title, int X)[][] Columns =
+    private static (string Title, int X)[][] Columns => new[]
     {
-        new[] { ("곳", 10), ("할 일", 60), ("시간", 210), ("은", 244), ("가망", 276), ("얻는 것", 312), ("상태", 500) },
-        new[] { ("이름", 10), ("자리", 120), ("세력", 180), ("명성", 270), ("사이", 306), ("성품", 342), ("능력", 430) },
-        new[] { ("놀이", 10), ("방법", 50), ("판돈", 380), ("가망", 420), ("상태", 460) },
-        new[] { ("사업", 10), ("고을", 110), ("단", 196), ("식구", 220), ("하루", 256), ("번 돈", 292), ("다음", 340), ("상태", 470) },
-        new[] { ("직업", 10), ("칭호", 76), ("단", 166), ("녹봉", 190), ("다음 단", 226), ("상태", 470) },
-        new[] { ("솜씨", 10), ("단", 92), ("숙련", 118), ("능력", 180), ("하는 일", 210) },
-        new[] { ("대할 일", 10), ("은", 140), ("가망", 172), ("얻는 것", 208), ("상태", 500) },
+        new[] { (Loc.T("곳"), 10), (Loc.T("할 일"), 60), (Loc.T("시간"), 210), (Loc.C("col", "은"), 244), (Loc.T("가망"), 276), (Loc.T("얻는 것"), 312), (Loc.T("상태"), 500) },
+        new[] { (Loc.T("이름"), 10), (Loc.T("자리"), 120), (Loc.T("세력"), 180), (Loc.T("명성"), 270), (Loc.T("사이"), 306), (Loc.T("성품"), 342), (Loc.T("능력"), 430) },
+        new[] { (Loc.T("놀이"), 10), (Loc.T("방법"), 50), (Loc.T("판돈"), 380), (Loc.T("가망"), 420), (Loc.T("상태"), 460) },
+        new[] { (Loc.T("사업"), 10), (Loc.T("고을"), 110), (Loc.T("단"), 196), (Loc.T("식구"), 220), (Loc.T("하루"), 256), (Loc.T("번 돈"), 292), (Loc.T("다음"), 340), (Loc.T("상태"), 470) },
+        new[] { (Loc.T("직업"), 10), (Loc.T("칭호"), 76), (Loc.T("단"), 166), (Loc.T("녹봉"), 190), (Loc.T("다음 단"), 226), (Loc.T("상태"), 470) },
+        new[] { (Loc.T("솜씨"), 10), (Loc.T("단"), 92), (Loc.T("숙련"), 118), (Loc.T("능력"), 180), (Loc.T("하는 일"), 210) },
+        new[] { (Loc.T("대할 일"), 10), (Loc.C("col", "은"), 140), (Loc.T("가망"), 172), (Loc.T("얻는 것"), 208), (Loc.T("상태"), 500) },
     };
 
     private enum Page
@@ -132,7 +132,7 @@ public partial class TownPanel : Panel
         }
     }
 
-    /// <summary>Shows the panel for the run's hero, on a page by number (0 deeds .. 5 skills) when one is given.</summary>
+    /// <summary>Shows the panel for the run's hero, on a page by number (0 deeds .. 4 skills) when one is given.</summary>
     public void Open(CampaignRun run, int page = -1)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
@@ -282,7 +282,7 @@ public partial class TownPanel : Panel
             if (why is null)
             {
                 Act(() => _run!.DoActivity(def.Id));
-                Notice($"{def.Names.Ko} · {def.Hours}시간");
+                Notice(Loc.F("{0} · {1}시간", def.Names.Local(), def.Hours));
                 GameAudio.Play(def.Cost > 0 ? "handleCoins1" : "click_002", -8f, 100);
             }
             else
@@ -321,7 +321,7 @@ public partial class TownPanel : Panel
             if (why is null)
             {
                 Act(() => _run!.Interact(other.Id, def.Id));
-                Notice($"{PeopleText.Object(other.Name)} 향해: {def.Names.Ko}");
+                Notice(Loc.F("{0} 향해: {1}", PeopleText.Object(other.Shown()), def.Names.Local()));
                 GameAudio.Play(def.Special is InteractionSpecial.Duel or InteractionSpecial.DeathDuel or InteractionSpecial.Spar ? "drawKnife1" : "select_001", -8f, 100);
             }
             else
@@ -355,7 +355,7 @@ public partial class TownPanel : Panel
                 return true;
             case Key.C:
                 _cheat = !_cheat;
-                Notice(_cheat ? $"속임수를 쓴다 · 들킬 가망 {world.CheatCaughtChance(hero)}%" : "정정당당하게 논다");
+                Notice(_cheat ? Loc.F("속임수를 쓴다 · 들킬 가망 {0}%", world.CheatCaughtChance(hero)) : Loc.T("정정당당하게 논다"));
                 Refresh();
                 return true;
             default:
@@ -408,7 +408,7 @@ public partial class TownPanel : Panel
                 if (why is null)
                 {
                     Act(() => _run!.RaiseVenture(id));
-                    Notice($"{world.VentureList[venture.Def].Names.Ko}을(를) 키운다 (은 {world.RaiseCost(venture)})");
+                    Notice(Loc.F("{0}을(를) 키운다 (은 {1})", world.VentureList[venture.Def].Names.Local(), world.RaiseCost(venture)));
                     GameAudio.Play("handleCoins1", -6f, 100);
                 }
                 else
@@ -425,7 +425,7 @@ public partial class TownPanel : Panel
                 if (why is null)
                 {
                     Act(() => _run!.SellVenture(id));
-                    Notice($"{world.VentureList[venture.Def].Names.Ko}을(를) 판다");
+                    Notice(Loc.F("{0}을(를) 판다", world.VentureList[venture.Def].Names.Local()));
                     GameAudio.Play("handleCoins2", -6f, 100);
                 }
                 else
@@ -443,7 +443,7 @@ public partial class TownPanel : Panel
             if (why is null)
             {
                 Act(() => _run!.FoundVenture(def.Id));
-                Notice($"{def.Names.Ko}을(를) 연다 (은 {def.Cost})");
+                Notice(Loc.F("{0}을(를) 연다 (은 {1})", def.Names.Local(), def.Cost));
                 GameAudio.Play("confirmation_001", -6f, 100);
             }
             else
@@ -466,7 +466,7 @@ public partial class TownPanel : Panel
         if (key.Keycode == Key.X && mine >= 0)
         {
             Act(() => _run!.LeaveCalling());
-            Notice($"{world.CallingList[mine].Names.Ko}의 길을 그만둔다");
+            Notice(Loc.F("{0}의 길을 그만둔다", world.CallingList[mine].Names.Local()));
             return true;
         }
 
@@ -482,7 +482,7 @@ public partial class TownPanel : Panel
             if (why is null)
             {
                 Act(() => _run!.SitCallingExam());
-                Notice($"{def.Names.Ko} 시험을 치른다 · {CampaignWorld.ExamHours}시간");
+                Notice(Loc.F("{0} 시험을 치른다 · {1}시간", def.Names.Local(), CampaignWorld.ExamHours));
                 GameAudio.Play("bookFlip2", -8f, 100);
             }
             else
@@ -498,7 +498,7 @@ public partial class TownPanel : Panel
         if (not is null)
         {
             Act(() => _run!.TakeCalling(def.Id));
-            Notice($"{def.Names.Ko}의 길에 들어선다" + (mine >= 0 ? $" ({world.CallingList[mine].Names.Ko}은 그만둔다)" : string.Empty));
+            Notice(Loc.F("{0}의 길에 들어선다", def.Names.Local()) + (mine >= 0 ? Loc.F(" ({0}은 그만둔다)", world.CallingList[mine].Names.Local()) : string.Empty));
             GameAudio.Play("confirmation_001", -6f, 100);
         }
         else
@@ -526,12 +526,14 @@ public partial class TownPanel : Panel
                 CallingDef def = all[i];
                 int at = i == mine ? rank : 0;
                 string next = at + 1 < def.Ranks.Count
-                    ? $"{def.Ranks[at + 1].Names.Ko} (솜씨 {def.Ranks[at + 1].SkillLevel}단{(def.Ranks[at + 1].MinFame > 0 ? $"·명성 {def.Ranks[at + 1].MinFame}" : string.Empty)}{(def.Ranks[at + 1].Fee > 0 ? $"·은 {def.Ranks[at + 1].Fee}" : string.Empty)})"
-                    : "끝";
+                    ? Loc.F("{0} (솜씨 {1}단{2}{3})", def.Ranks[at + 1].Names.Local(), def.Ranks[at + 1].SkillLevel,
+                        def.Ranks[at + 1].MinFame > 0 ? Loc.F("·명성 {0}", def.Ranks[at + 1].MinFame) : string.Empty,
+                        def.Ranks[at + 1].Fee > 0 ? Loc.F("·은 {0}", def.Ranks[at + 1].Fee) : string.Empty)
+                    : Loc.T("끝");
                 string? why = i == mine ? world.ExamObstacle(hero) : world.TakeCallingObstacle(hero, def);
-                string state = i == mine ? (why is null ? "시험 볼 수 있다" : LifeText.Obstacle(why)) : why is null ? "얻을 수 있다" : LifeText.Obstacle(why);
+                string state = i == mine ? (why is null ? Loc.T("시험 볼 수 있다") : LifeText.Obstacle(why)) : why is null ? Loc.T("얻을 수 있다") : LifeText.Obstacle(why);
                 Color tint = i == mine ? UiPalette.GoldHi : StateTint(why);
-                Row(i, tint, def.Names.Ko, def.Ranks[at].Names.Ko, i == mine ? (rank + 1).ToString() : "-", $"{def.Ranks[at].Wage}냥", next, state);
+                Row(i, tint, def.Names.Local(), def.Ranks[at].Names.Local(), i == mine ? (rank + 1).ToString() : "-", Loc.F("{0}냥", def.Ranks[at].Wage), next, state);
             }
         }
     }
@@ -541,7 +543,7 @@ public partial class TownPanel : Panel
         var ranks = new List<string>();
         for (int r = 0; r < def.Ranks.Count; r++)
         {
-            ranks.Add($"{def.Ranks[r].Names.Ko}({def.Ranks[r].Wage}냥)");
+            ranks.Add(Loc.F("{0}({1}냥)", def.Ranks[r].Names.Local(), def.Ranks[r].Wage));
         }
 
         var work = new List<string>();
@@ -549,14 +551,14 @@ public partial class TownPanel : Panel
         {
             if (a.Requires.Calling == def.Id)
             {
-                work.Add(a.Requires.CallingRank > 0 ? $"{a.Names.Ko}({def.Ranks[Math.Min(a.Requires.CallingRank, def.Ranks.Count - 1)].Names.Ko})" : a.Names.Ko);
+                work.Add(a.Requires.CallingRank > 0 ? $"{a.Names.Local()}({def.Ranks[Math.Min(a.Requires.CallingRank, def.Ranks.Count - 1)].Names.Local()})" : a.Names.Local());
             }
         }
 
         string exam = world.CallingOf(hero.Id).Calling >= 0 && world.CallingList[world.CallingOf(hero.Id).Calling] == def && world.ExamCheck(hero) is { } check
-            ? $" · 다음 시험 가망 {world.CheckChance(hero, check)}%"
+            ? Loc.F(" · 다음 시험 가망 {0}%", world.CheckChance(hero, check))
             : string.Empty;
-        return $"{def.Text?.Ko ?? string.Empty}\n{string.Join(" → ", ranks)} · 솜씨: {LifeText.SkillName(world, def.Skill)}{exam}\n하는 일: {(work.Count > 0 ? string.Join(", ", work) : "-")}";
+        return Loc.F("{0}\n{1} · 솜씨: {2}{3}\n하는 일: {4}", def.Text?.Local() ?? string.Empty, string.Join(" → ", ranks), LifeText.SkillName(world, def.Skill), exam, work.Count > 0 ? string.Join(", ", work) : "-");
     }
 
     /// <summary>Rebuilds the page from the world; cheap enough to run every frame while open.</summary>
@@ -573,18 +575,18 @@ public partial class TownPanel : Panel
         _tint.Clear();
         if (_run.Hero is not { IsAlive: true } hero)
         {
-            _title!.Text = "저잣거리";
-            _detail!.Text = "길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.";
+            _title!.Text = Loc.T("저잣거리");
+            _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
             Lay();
             return;
         }
 
         int where = world.LocationOf(hero);
         int heat = world.HeatOf(hero.Id);
-        string state = world.IsJailed(hero) ? " · 옥중" : world.IsBusy(hero) ? $" · {world.BusyHoursLeft(hero)}시간 바쁨" : string.Empty;
+        string state = world.IsJailed(hero) ? Loc.T(" · 옥중") : world.IsBusy(hero) ? Loc.F(" · {0}시간 바쁨", world.BusyHoursLeft(hero)) : string.Empty;
         (int calling, int rank) = world.CallingOf(hero.Id);
-        string title = calling >= 0 ? $" · {world.CallingList[calling].Ranks[rank].Names.Ko}" : string.Empty;
-        string head = $"{_run.RegionName(where)} 저잣거리{title} · 은 {hero.Silver} · 명성 {hero.Fame} · 시름 {hero.Stress} · 악명 {heat}{(heat >= CampaignWorld.WantedHeat ? "(수배)" : string.Empty)}{state}";
+        string title = calling >= 0 ? " · " + world.CallingList[calling].Ranks[rank].Names.Local() : string.Empty;
+        string head = Loc.F("{0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6}", _run.RegionName(where) + title, hero.Silver, hero.Fame, hero.Stress, heat, (heat >= CampaignWorld.WantedHeat ? Loc.T("(수배)") : string.Empty), state);
         switch (_page)
         {
             case Page.Deeds:
@@ -610,7 +612,7 @@ public partial class TownPanel : Panel
                 break;
         }
 
-        _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? $"{other.Name} · 사이 {other.RelationWith(hero.Id)} · {head}" : head;
+        _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0} · 사이 {1} · {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
@@ -626,13 +628,13 @@ public partial class TownPanel : Panel
         _result!.Text = LatestNote(world, hero);
         _footer!.Text = _page switch
         {
-            Page.Deeds => "↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기",
-            Page.People => "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기",
-            Page.Dealings => "↑↓ 고르기 · Enter 하기 · Esc/Backspace 사람 목록으로 · 사이와 성품이 가망을 바꾼다",
-            Page.Games => "↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽",
-            Page.Callings => "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽",
-            Page.Ventures => "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽",
-            _ => "솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기",
+            Page.Deeds => Loc.T("↑↓ 고르기 · Enter 하기 · 일마다 시간이 들고 솜씨가 붙는다 · 보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다) · Tab 다음 쪽 · T 닫기"),
+            Page.People => Loc.T("↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기"),
+            Page.Dealings => Loc.T("↑↓ 고르기 · Enter 하기 · Esc/Backspace 사람 목록으로 · 사이와 성품이 가망을 바꾼다"),
+            Page.Games => Loc.T("↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽"),
+            Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽"),
+            Page.Ventures => Loc.T("Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽"),
+            _ => Loc.T("솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기"),
         };
         Lay();
         PaintTabs();
@@ -640,8 +642,8 @@ public partial class TownPanel : Panel
 
     private string EmptyText() => _page switch
     {
-        Page.People => "여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다.",
-        Page.Deeds => "여기서 할 수 있는 일이 없다.",
+        Page.People => Loc.T("여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다."),
+        Page.Deeds => Loc.T("여기서 할 수 있는 일이 없다."),
         _ => string.Empty,
     };
 
@@ -660,7 +662,7 @@ public partial class TownPanel : Panel
         _ => UiPalette.Muted,
     };
 
-    private static string StateText(string? why) => why is null ? "할 수 있다" : LifeText.Obstacle(why);
+    private static string StateText(string? why) => why is null ? Loc.T("할 수 있다") : LifeText.Obstacle(why);
 
     private void CollectDeeds(CampaignWorld world, Character hero)
     {
@@ -671,7 +673,7 @@ public partial class TownPanel : Panel
             int index = IndexOf(all, def);
             string? why = world.ActivityObstacle(hero, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
-            Row(index, def.Crime ? (why is null ? UiPalette.Plum : StateTint(why)) : StateTint(why), LifeText.Venue(def.Venue), def.Names.Ko, $"{def.Hours}시간", def.Cost > 0 ? def.Cost.ToString() : "-", chance, LifeText.Effects(world, def.Success), StateText(why));
+            Row(index, def.Crime ? (why is null ? UiPalette.Plum : StateTint(why)) : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, LifeText.Effects(world, def.Success), StateText(why));
         }
     }
 
@@ -720,7 +722,7 @@ public partial class TownPanel : Panel
         {
             int feeling = p.RelationWith(hero.Id);
             Color tint = feeling >= 30 ? UiPalette.Jade : feeling <= -30 ? UiPalette.Vermilion : UiPalette.Cream;
-            Row(p.Id, tint, p.Name, PeopleText.Post(p.Post), p.Faction >= 0 ? _run!.FactionName(p.Faction) : "-", p.Fame.ToString(), LifeText.Signed(feeling), PeopleText.Traits(p), PeopleText.Abilities(p));
+            Row(p.Id, tint, p.Shown(), PeopleText.Post(p.Post), p.Faction >= 0 ? _run!.FactionName(p.Faction) : "-", p.Fame.ToString(), LifeText.Signed(feeling), PeopleText.Traits(p), PeopleText.Abilities(p));
         }
     }
 
@@ -744,7 +746,7 @@ public partial class TownPanel : Panel
             bool rolls = def.Ability is not null || def.Special != InteractionSpecial.None;
             string chance = rolls ? $"{world.InteractionChance(hero, other, def)}%" : "-";
             Color tint = def.Special == InteractionSpecial.DeathDuel || def.Crime ? (why is null ? UiPalette.Vermilion : UiPalette.Muted) : StateTint(why);
-            Row(i, tint, def.Names.Ko, def.Cost > 0 ? def.Cost.ToString() : "-", chance, LifeText.Effects(world, def.Success), StateText(why));
+            Row(i, tint, def.Names.Local(), def.Cost > 0 ? def.Cost.ToString() : "-", chance, LifeText.Effects(world, def.Success), StateText(why));
         }
     }
 
@@ -752,13 +754,13 @@ public partial class TownPanel : Panel
     {
         string? why = world.GambleObstacle(hero, _stake);
         int cheat = world.CheatCaughtChance(hero);
-        string cheatText = _cheat ? $" · 속임수 (들킬 가망 {cheat}%)" : string.Empty;
-        string oddEven = _pick == 1 ? "홀" : "짝";
-        string highLow = _pick == 1 ? "대 (8 이상)" : "소 (6 이하)";
-        Row(0, StateTint(why), "홀짝", $"주사위 둘의 합이 {oddEven}{cheatText}", _stake.ToString(), _cheat ? $"{100 - cheat}%" : "50%", StateText(why));
-        Row(1, StateTint(why), "대소", $"주사위 둘의 합 {highLow}, 7은 판이 먹는다{cheatText}", _stake.ToString(), _cheat ? $"{100 - cheat}%" : "42%", StateText(why));
+        string cheatText = _cheat ? Loc.F(" · 속임수 (들킬 가망 {0}%)", cheat) : string.Empty;
+        string oddEven = _pick == 1 ? Loc.T("홀") : Loc.T("짝");
+        string highLow = _pick == 1 ? Loc.T("대 (8 이상)") : Loc.T("소 (6 이하)");
+        Row(0, StateTint(why), Loc.T("홀짝"), Loc.F("주사위 둘의 합이 {0}{1}", oddEven, cheatText), _stake.ToString(), _cheat ? $"{100 - cheat}%" : "50%", StateText(why));
+        Row(1, StateTint(why), Loc.T("대소"), Loc.F("주사위 둘의 합 {0}, 7은 판이 먹는다{1}", highLow, cheatText), _stake.ToString(), _cheat ? $"{100 - cheat}%" : "42%", StateText(why));
         int cards = world.CardsDrawn(hero);
-        Row(2, StateTint(why), "투전", $"패 {cards}장 중 가장 높은 것으로 판의 두 장 중 높은 것을 이긴다{cheatText}", _stake.ToString(), _cheat ? $"{100 - cheat}%" : $"{CardOdds(cards)}%", StateText(why));
+        Row(2, StateTint(why), Loc.T("투전"), Loc.F("패 {0}장 중 가장 높은 것으로 판의 두 장 중 높은 것을 이긴다{1}", cards, cheatText), _stake.ToString(), _cheat ? $"{100 - cheat}%" : $"{CardOdds(cards)}%", StateText(why));
     }
 
     /// <summary>The odds in a hundred of beating the house's best of two cards (1..10) with the best of n cards.</summary>
@@ -800,8 +802,8 @@ public partial class TownPanel : Panel
         {
             VentureDef def = world.VentureList[v.Def];
             string? why = world.VentureObstacle(hero, v, selling: false);
-            string next = v.Level >= def.MaxLevel ? "다 키움" : $"은 {world.RaiseCost(v)}";
-            Row(VentureRowBase + v.Id, UiPalette.GoldHi, def.Names.Ko, _run!.RegionName(v.Region), v.Level.ToString(), v.Members.ToString(), world.VentureIncome(v).ToString(), v.Earned.ToString(), next, why is null ? "키울 수 있다" : LifeText.Obstacle(why));
+            string next = v.Level >= def.MaxLevel ? Loc.T("다 키움") : Loc.F("은 {0}", world.RaiseCost(v));
+            Row(VentureRowBase + v.Id, UiPalette.GoldHi, def.Names.Local(), _run!.RegionName(v.Region), v.Level.ToString(), v.Members.ToString(), world.VentureIncome(v).ToString(), v.Earned.ToString(), next, why is null ? Loc.T("키울 수 있다") : LifeText.Obstacle(why));
         }
 
         IReadOnlyList<VentureDef> all = world.VentureList;
@@ -814,7 +816,7 @@ public partial class TownPanel : Panel
                 continue;
             }
 
-            Row(i, StateTint(why), def.Names.Ko, "여기", "-", "-", $"{def.Income}+", "-", $"은 {def.Cost}", why is null ? "열 수 있다" : LifeText.Obstacle(why));
+            Row(i, StateTint(why), def.Names.Local(), Loc.T("여기"), "-", "-", $"{def.Income}+", "-", Loc.F("은 {0}", def.Cost), why is null ? Loc.T("열 수 있다") : LifeText.Obstacle(why));
         }
     }
 
@@ -827,8 +829,8 @@ public partial class TownPanel : Panel
             SkillDef s = skills[i];
             int practice = record is not null && i < record.Practice.Length ? record.Practice[i] : 0;
             int level = LifeRecord.LevelOf(practice);
-            string toward = level >= LifeRecord.MaxLevel ? "최고" : $"{practice}/{LifeRecord.LevelPractice[level + 1]}";
-            Row(i, level > 0 ? UiPalette.Cream : UiPalette.Muted, s.Names.Ko, level.ToString(), toward, LifeText.AbilityName(s.Ability), s.Text?.Ko ?? string.Empty);
+            string toward = level >= LifeRecord.MaxLevel ? Loc.T("최고") : $"{practice}/{LifeRecord.LevelPractice[level + 1]}";
+            Row(i, level > 0 ? UiPalette.Cream : UiPalette.Muted, s.Names.Local(), level.ToString(), toward, LifeText.AbilityName(s.Ability), s.Text?.Local() ?? string.Empty);
         }
     }
 
@@ -839,37 +841,37 @@ public partial class TownPanel : Panel
             case Page.Deeds when row >= 0 && row < world.ActivityList.Count:
             {
                 ActivityDef def = world.ActivityList[row];
-                string text = def.Text is { } t ? LifeText.Fill(_run!, t.Ko, -1, world.LocationOf(hero)) : string.Empty;
+                string text = def.Text is { } t ? LifeText.Fill(_run!, t.Local(), -1, world.LocationOf(hero)) : string.Empty;
                 string needs = LifeText.Requirement(world, def.Requires);
-                string check = def.Check is { } c ? $"\n판정: {LifeText.AbilityName(c.Ability)}{(c.Skill is not null ? "+" + LifeText.SkillName(world, c.Skill) : string.Empty)} (어려움 {c.Difficulty}) · 실패하면 {(def.Failure.Count > 0 ? LifeText.Effects(world, def.Failure) : "헛걸음")}" : string.Empty;
-                return $"{text}{check}{(needs.Length > 0 ? "\n조건: " + needs : string.Empty)}{(def.Crime ? "\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다" : string.Empty)}";
+                string check = def.Check is { } c ? Loc.F("\n판정: {0}{1} (어려움 {2}) · 실패하면 {3}", LifeText.AbilityName(c.Ability), (c.Skill is not null ? "+" + LifeText.SkillName(world, c.Skill) : string.Empty), c.Difficulty, (def.Failure.Count > 0 ? LifeText.Effects(world, def.Failure) : Loc.T("헛걸음"))) : string.Empty;
+                return $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
             }
 
             case Page.People when world.CharacterById(row) is { } p:
             {
-                string house = p.Spouse >= 0 && world.CharacterById(p.Spouse) is { } spouse ? $" · 짝 {spouse.Name}" : string.Empty;
-                return $"{p.Name} · {PeopleText.Post(p.Post)} · 나이 {p.AgeAt(world.Day, world.DaysPerYear)} · 명성 {p.Fame} · 은 {p.Silver}{house}\n" +
-                       $"성품 {PeopleText.Traits(p)} · {PeopleText.Abilities(p)} · 나를 향한 마음 {LifeText.Signed(p.RelationWith(hero.Id))}\n솜씨: {LifeText.SkillsLine(world, p.Id)}";
+                string house = p.Spouse >= 0 && world.CharacterById(p.Spouse) is { } spouse ? Loc.F(" · 짝 {0}", spouse.Shown()) : string.Empty;
+                return Loc.F("{0} · {1} · 나이 {2} · 명성 {3} · 은 {4}{5}\n", p.Shown(), PeopleText.Post(p.Post), p.AgeAt(world.Day, world.DaysPerYear), p.Fame, p.Silver, house) +
+                       Loc.F("성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3}", PeopleText.Traits(p), PeopleText.Abilities(p), LifeText.Signed(p.RelationWith(hero.Id)), LifeText.SkillsLine(world, p.Id));
             }
 
             case Page.Dealings when row >= 0 && row < world.InteractionList.Count:
             {
                 InteractionDef def = world.InteractionList[row];
-                string text = def.Text is { } t ? LifeText.Fill(_run!, t.Ko, _target, world.LocationOf(hero)) : string.Empty;
-                string fail = def.Failure.Count > 0 ? "\n잘못되면: " + LifeText.Effects(world, def.Failure) : string.Empty;
+                string text = def.Text is { } t ? LifeText.Fill(_run!, t.Local(), _target, world.LocationOf(hero)) : string.Empty;
+                string fail = def.Failure.Count > 0 ? Loc.T("\n잘못되면: ") + LifeText.Effects(world, def.Failure) : string.Empty;
                 string special = def.Special switch
                 {
-                    InteractionSpecial.Duel => "\n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다",
-                    InteractionSpecial.DeathDuel => "\n생사결: 진 쪽은 죽는다. 그 핏줄이 원한을 품는다",
-                    InteractionSpecial.Teach => world.CharacterById(_target) is { } teacher && world.TeachableAbility(hero, teacher) is >= 0 and var ability ? $"\n배울 것: {LifeText.AbilityName((Ability)ability)}" : "\n배울 것이 없다",
+                    InteractionSpecial.Duel => Loc.T("\n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다"),
+                    InteractionSpecial.DeathDuel => Loc.T("\n생사결: 진 쪽은 죽는다. 그 핏줄이 원한을 품는다"),
+                    InteractionSpecial.Teach => world.CharacterById(_target) is { } teacher && world.TeachableAbility(hero, teacher) is >= 0 and var ability ? Loc.F("\n배울 것: {0}", LifeText.AbilityName((Ability)ability)) : Loc.T("\n배울 것이 없다"),
                     _ => string.Empty,
                 };
                 return $"{text}{special}{fail}";
             }
 
             case Page.Games:
-                return $"판돈 {_stake} (이 고을 한도 {world.StakeLimit(hero)}) · 이기면 판돈에서 열에 하나를 뗀 만큼 번다 · 노름 솜씨 {world.SkillLevel(hero.Id, world.SkillIndex(GamblingId(world)))}단\n" +
-                       "속임수는 판정 없이 이기지만, 들키면 판돈을 잃고 악명과 시름이 붙고 이름이 깎인다.";
+                return Loc.F("판돈 {0} (이 고을 한도 {1}) · 이기면 판돈에서 열에 하나를 뗀 만큼 번다 · 노름 솜씨 {2}단\n", _stake, world.StakeLimit(hero), world.SkillLevel(hero.Id, world.SkillIndex(GamblingId(world)))) +
+                       Loc.T("속임수는 판정 없이 이기지만, 들키면 판돈을 잃고 악명과 시름이 붙고 이름이 깎인다.");
             case Page.Ventures when row >= VentureRowBase:
             {
                 Venture? v = world.Ventures.FirstOrDefault(x => x.Id == row - VentureRowBase);
@@ -879,21 +881,21 @@ public partial class TownPanel : Panel
                 }
 
                 VentureDef def = world.VentureList[v.Def];
-                return $"{def.Text?.Ko ?? def.Names.Ko}\n{_run!.DayText(v.FoundedDay)}에 열었다 · {v.Level}/{def.MaxLevel}단 · 식구 {v.Members} · 하루 {world.VentureIncome(v)}냥 · 지금까지 {v.Earned}냥";
+                return Loc.F("{0}\n{1}에 열었다 · {2}/{3}단 · 식구 {4} · 하루 {5}냥 · 지금까지 {6}냥", def.Text?.Local() ?? def.Names.Local(), _run!.DayText(v.FoundedDay), v.Level, def.MaxLevel, v.Members, world.VentureIncome(v), v.Earned);
             }
 
             case Page.Ventures when row >= 0 && row < world.VentureList.Count:
             {
                 VentureDef def = world.VentureList[row];
                 string needs = LifeText.Requirement(world, def.Requires);
-                string extra = (def.PerDevelopment > 0 ? $" · 고을 개발에 따라 더" : string.Empty) + (def.PerTenMembers > 0 ? " · 식구가 늘면 더" : string.Empty) + (def.Fame > 0 ? $" · 열흘마다 명성 +{def.Fame}" : string.Empty) + (def.Heat > 0 ? $" · 열흘마다 악명 +{def.Heat}" : string.Empty);
-                return $"{def.Text?.Ko ?? string.Empty}\n하루 {def.Income}냥부터{extra}{(def.Skill is not null ? $" · {LifeText.SkillName(world, def.Skill)} 솜씨가 수입을 키운다" : string.Empty)}{(needs.Length > 0 ? "\n조건: " + needs : string.Empty)}";
+                string extra = (def.PerDevelopment > 0 ? Loc.T(" · 고을 개발에 따라 더") : string.Empty) + (def.PerTenMembers > 0 ? Loc.T(" · 식구가 늘면 더") : string.Empty) + (def.Fame > 0 ? Loc.F(" · 열흘마다 명성 +{0}", def.Fame) : string.Empty) + (def.Heat > 0 ? Loc.F(" · 열흘마다 악명 +{0}", def.Heat) : string.Empty);
+                return Loc.F("{0}\n하루 {1}냥부터{2}{3}{4}", def.Text?.Local() ?? string.Empty, def.Income, extra, (def.Skill is not null ? Loc.F(" · {0} 솜씨가 수입을 키운다", LifeText.SkillName(world, def.Skill)) : string.Empty), (needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty));
             }
 
             case Page.Callings when row >= 0 && row < world.CallingList.Count:
                 return CallingDetail(world, hero, world.CallingList[row]);
             case Page.Skills:
-                return "지난 일: " + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
+                return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
                 return string.Empty;
         }

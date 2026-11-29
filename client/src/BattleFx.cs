@@ -392,23 +392,23 @@ public sealed class BattleFx
             Vector2 anchor = Pixels(squad.Anchor) + new Vector2(0, -26);
             if (squad.State == SquadState.Routing && _sqState[i] != SquadState.Routing)
             {
-                _callouts.Add(new Callout { P = anchor, Text = "와해!", Life = CalloutSeconds, C = RoutColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("와해!"), Life = CalloutSeconds, C = RoutColor });
             }
             else if (squad.State == SquadState.Destroyed && _sqState[i] != SquadState.Destroyed)
             {
-                _callouts.Add(new Callout { P = anchor, Text = "전멸", Life = CalloutSeconds, C = BrokenColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("전멸"), Life = CalloutSeconds, C = BrokenColor });
             }
 
             if (squad.Rallies > _sqRallies[i])
             {
-                _callouts.Add(new Callout { P = anchor, Text = "집결!", Life = CalloutSeconds, C = RallyColor });
+                _callouts.Add(new Callout { P = anchor, Text = Loc.T("집결!"), Life = CalloutSeconds, C = RallyColor });
             }
 
             ShoutAspect(world, squad, anchor);
             if (squad.Ambushes > _sqAmbushes[i])
             {
                 // Out of the trees: the loudest shout on the field and a hard jolt.
-                _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = "기습!", Life = CalloutSeconds * 1.5f, C = AmbushColor });
+                _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = Loc.T("기습!"), Life = CalloutSeconds * 1.5f, C = AmbushColor });
                 Kick(3.5f);
                 Burst(anchor + new Vector2(0, 26), 14, blood: false);
                 _sqAmbushes[i] = squad.Ambushes;
@@ -457,7 +457,7 @@ public sealed class BattleFx
         _callouts.Add(new Callout
         {
             P = anchor + new Vector2(0, -10),
-            Text = fromBehind ? "배후 공격!" : "측면 공격!",
+            Text = fromBehind ? Loc.T("배후 공격!") : Loc.T("측면 공격!"),
             Life = CalloutSeconds * 1.2f,
             C = fromBehind ? RearColor : FlankColor,
         });
@@ -477,7 +477,7 @@ public sealed class BattleFx
         if (g.DuelsWon > _gDuelsWon[i])
         {
             _gDuelsWon[i] = g.DuelsWon;
-            _callouts.Add(new Callout { P = _gCurr[i] + new Vector2(0, -44), Text = "일기토 승리!", Life = CalloutSeconds * 2f, C = DuelColor });
+            _callouts.Add(new Callout { P = _gCurr[i] + new Vector2(0, -44), Text = Loc.T("일기토 승리!"), Life = CalloutSeconds * 2f, C = DuelColor });
             Kick(3f);
             Burst(_gCurr[i] + new Vector2(0, -10), 12, blood: false);
         }
@@ -485,7 +485,7 @@ public sealed class BattleFx
         if (now >= 0 && was < 0 && i < now)
         {
             Vector2 mid = (_gCurr[i] + Pixels(world.Generals[now].Position)) / 2f;
-            _callouts.Add(new Callout { P = mid + new Vector2(0, -44), Text = "일기토!", Life = CalloutSeconds * 2f, C = DuelColor });
+            _callouts.Add(new Callout { P = mid + new Vector2(0, -44), Text = Loc.T("일기토!"), Life = CalloutSeconds * 2f, C = DuelColor });
             Kick(2.5f);
         }
     }
@@ -507,7 +507,7 @@ public sealed class BattleFx
 
         if (world.GateHp == 0 && _gateHp > 0)
         {
-            _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = "성문 함락!", Life = CalloutSeconds * 2.5f, C = RearColor });
+            _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = Loc.T("성문 함락!"), Life = CalloutSeconds * 2.5f, C = RearColor });
             Kick(6f);
             Burst(gate, 30, blood: false);
         }

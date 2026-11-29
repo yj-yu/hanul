@@ -350,6 +350,12 @@ public sealed class Character
     /// <summary>Victories in a row since the last defeat.</summary>
     public int WinStreak { get; set; }
 
+    /// <summary>숙적: the person sworn as nemesis after two defeats running at their hands, or -1.</summary>
+    public int Nemesis { get; set; } = -1;
+
+    /// <summary>The general who beat this one last, or -1.</summary>
+    public int LastBeatenBy { get; set; } = -1;
+
     public bool Has(Scar scar) => (Scars & scar) != 0;
 
     public bool Has(BattleMark mark) => (Marks & mark) != 0;

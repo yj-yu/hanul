@@ -376,6 +376,12 @@ for (const [id, { file, people }] of peoples) {
   }
 }
 for (const [id, { file, culture }] of cultures) {
+  // English spellings of name parts, when given, line up one to one with the Korean parts.
+  for (const [rule, value] of Object.entries(culture.nameRules ?? {})) {
+    if (!value || typeof value !== "object") continue;
+    if (value.partsEn && value.partsEn.length !== value.parts.length) errors.push(`${file}: culture ${id} nameRules.${rule}.partsEn has ${value.partsEn.length} entries for ${value.parts.length} parts`);
+    if (value.suffixesEn && value.suffixesEn.length !== (value.suffixes ?? []).length) errors.push(`${file}: culture ${id} nameRules.${rule}.suffixesEn has ${value.suffixesEn.length} entries for ${(value.suffixes ?? []).length} suffixes`);
+  }
   for (const unitId of culture.units) {
     if (!units.has(unitId)) errors.push(`${file}: culture ${id} lists unknown unit ${unitId}`);
     else if (units.get(unitId).unit.culture !== id) errors.push(`${file}: unit ${unitId} belongs to another culture`);

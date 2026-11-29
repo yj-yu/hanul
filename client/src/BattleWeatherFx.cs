@@ -34,10 +34,10 @@ public partial class BattleWeatherFx : Node2D
     /// <summary>Korean name of the weather for the HUD.</summary>
     public static string NameOf(BattleWeather weather) => weather switch
     {
-        BattleWeather.Rain => "비",
-        BattleWeather.Fog => "안개",
-        BattleWeather.Snow => "눈",
-        _ => "맑음",
+        BattleWeather.Rain => Loc.T("비"),
+        BattleWeather.Fog => Loc.T("안개"),
+        BattleWeather.Snow => Loc.T("눈"),
+        _ => Loc.T("맑음"),
     };
 
     /// <summary>How the weather shades the daylight: rain and fog grey it, snow cools and brightens it.</summary>
