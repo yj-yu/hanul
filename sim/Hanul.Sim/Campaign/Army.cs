@@ -819,6 +819,15 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA stopped riding with army ArmyA (general CharacterB); Value is the <see cref="OfficerParting"/>.</summary>
     OfficerLeft,
+
+    /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
+    HorseBought,
+
+    /// <summary>A foal ArmyA of line Value was born in CharacterA's stable; Amount is its worth (speed and half the stamina).</summary>
+    FoalBorn,
+
+    /// <summary>CharacterA rode horse ArmyA in Faction's race at its seat and came in place Value, taking Amount silver.</summary>
+    HorseRaceRun,
 }
 
 /// <summary>Why a band's contract ended.</summary>

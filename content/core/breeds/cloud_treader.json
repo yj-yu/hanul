@@ -1,0 +1,19 @@
+{
+  "id": "core:breed/cloud_treader",
+  "names": {
+    "ko": "구름디딤말",
+    "en": "Cloud Treader"
+  },
+  "description": {
+    "ko": "발굽이 땅에 닿지 않는다는 전설의 혈통. 아주 드물게 장에 나온다.",
+    "en": "A legendary line whose hooves are said never to touch the ground; rarely sold."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/cheonwon",
+    "core:culture/garam_thrones"
+  ],
+  "speed": 78,
+  "stamina": 62,
+  "price": 260
+}

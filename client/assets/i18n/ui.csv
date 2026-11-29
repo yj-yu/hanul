@@ -218,6 +218,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} ({1}, 솜씨 {2}, 판돈 은 {3})와(과) {4} 패를 놓는다. 내 솜씨 {5}","Playing {0} ({1}, skill {2}, stake {3} silver), {4}. Your skill {5}"
 {0} ({1}명 이상),{0} ({1}+ men)
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
+{0} (은 {1}),{0} ({1} silver)
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
@@ -238,6 +239,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 첩보 담당으로 세웠다,{0} {1} made {2} spymaster
 {0} {1} {2} 타고 태어났다,{0} {1} was born with {2}
 {0} {1} {2} 풀어주었다,{0} {1} released {2}
+{0} {1} {2} 혈통의 말을 샀다 (은 {3}),{0} {1} buys a horse of the {2} line ({3} silver)
 {0} {1} {2} 혼인으로 두 해의 휴전을 맺었다,{0} {1} and {2} sealed a two-year truce by marriage
 {0} {1} {2} 화친을 맺고 한 해의 휴전에 들어갔다{3},{0} {1} and {2} made peace and began a one-year truce{3}
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
@@ -305,6 +307,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
 {0} {1} {2}의 곁을 떠났다 ({3}),{0} {1} left the side of {2} ({3})
 {0} {1} {2}의 길벗이 되기를 마다했다,{0} {1} refused to become {2}'s companion
+{0} {1} {2}의 말 경주에서 {3}등으로 들어왔다 (은 {4}),{0} {1} comes in {3} in {2}'s horse race ({4} silver)
 {0} {1} {2}의 몸값으로 은 {3}을 {4}에 요구했다,{0} {1} asked {4} for {3} silver to ransom {2}
 {0} {1} {2}의 무예 대회를 거두었다,{0} {1} called off the tournament at {2}
 "{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다",{0} {1} hired {2}'s band for {3} days at {4} silver a day
@@ -325,7 +328,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 주막에서 {3}에게 패 놀이로 졌다 (은 {4}),{0} {1} lost to {3} at cards in a tavern of {2} ({4} silver)
 {0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다,{0} {1} and {3} split the rounds at cards in a tavern of {2}
 {0} {1} {2}의 청혼을 거절했다,{0} {1} refused {2}'s proposal
+{0} {1} {3}에서 열린 {2}의 말 경주에서 이겼다 (은 {4}),{0} {1} wins {2}'s horse race at {3} ({4} silver)
 {0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
+{0} {1} · 빠르기 {2} · 지구력 {3} · {4}대 · {5},{0} {1} · speed {2} · stamina {3} · generation {4} · {5}
 {0} {1} · 집 {2}채{3},{0} {1} · {2} homes{3}
 {0} {1} 갖춘다,{0} equips {1}
 {0} {1} 겨루기에서 {2} 이겼다 (은 {3}),{0} {2} won the contest of the {1} ({3} silver)
@@ -351,6 +356,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 봉토 {2} 적에게 잃었다,{0} {1} lost the fief of {2} to the enemy
 {0} {1} 부름을 받고 {2}의 부관으로 출전했다,{0} {1} answered the call and rode to war as an officer of {2}
 {0} {1} 빈속으로 한데서 밤을 난다,{0} {1} spends the night in the open on an empty stomach
+{0} {1} 산다 (은 {2}),Buying a {0} {1} ({2} silver)
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
@@ -416,6 +422,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
+{0} {1}의 마구간에서 {2} 혈통의 망아지가 태어났다 (값어치 {3}),{0} A foal of the {2} line is born in {1}'s stable (worth {3})
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
 {0} {1}의 방침을 {2} 정했다,{0} {1} took the focus {2}
 {0} {1}의 방침을 거두었다,{0} {1} dropped its focus
@@ -795,6 +802,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가장 깊은 곳에 닿았다! 은 {0}과 보물을 들고 나왔다.,Reached the very heart! Came out with {0} silver and the treasure.
 가장 깊은 곳의 주인에게 밀려났다,was driven off by the keeper of the heart
 가장 깊은 곳의 주인이 길을 막았다! 상처를 입고 물러섰다.,"The keeper of the heart barred the way! Wounded, you fall back."
+가장 좋은 수말과 암말을 짝지어 망아지를 기다린다,Pair your best stallion and mare and wait for a foal
 가졌다,Owned
 가주,Head
 가주 {0},Head {0}
@@ -1068,6 +1076,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
 내 땅이나 내 부대가 머무는 땅에 유랑객이 없다. 부대를 움직이면 새 얼굴을 만난다.,No drifters in your lands or where your armies stand. Move an army to meet new faces.
+"내 말들과 타는 말, 다음 경주를 본다","See your horses, the one you ride and the next race"
 내 무리를 꾸린다,gather a band of your own
 내 부대를 좌클릭해 고른다,Left-click one of your armies to select it
 내 비밀,My secret
@@ -1121,6 +1130,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 늦,Late
 늪과 여울을 뭍처럼 달리고 독침이 적의 사기를 깎는다,Runs through marsh and ford as on land; poisoned darts sap enemy morale
 늪태생,Marsh-born
+다 자란 수말과 새끼 배지 않은 암말이 한 마리씩 있어야 한다,You need a grown stallion and a grown mare not already in foal
 다 키움,maxed
 다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9},Visited {0} · known {1}/{2} · lands {3} · places {4}/{5} · delves {6} · voyages {7} · feats {8}/{9}
 다른 곳,elsewhere
@@ -1146,6 +1156,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다스릴 나라가 없다,You have no realm to rule
 다음,Next
 다음 등급 {0}: {1}명,Next tier {0}: {1} people
+다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
 "다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다","Next: J swear to the lord of this land as a retainer, or B gather men and become a captain"
 "다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다","Next: K take contracts for pay and renown, J swear service to become that court's officer"
@@ -1252,6 +1263,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뜻을 이루었다: {0},fulfilled an aim: {0}
 뜻을 접었다,gave up an aim
 로그: {0},Log: {0}
+마구간,Stable
+마구간이 가득 찼다 (말 {0}마리),Your stable is full ({0} horses)
+마구간이 비었다. 이 고을 말 시장: {0},Your stable is empty. This town's horse fair: {0}
+마구간이 비었다. 이 고을에는 말 시장이 없다,Your stable is empty. This town has no horse fair
 마실 것,Drink
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마을,village
@@ -1265,7 +1280,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 만든 사람들 · 라이선스,Credits · Licences
 만듦,Made
 만만찮음,Tough
+말 사기,Buy Horse
+말 짝짓기,Breed Horses
 맑음,Clear
+"망아지, {0}일 뒤 다 자람","foal, grown in {0} days"
+망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 맡길 수 없는 사람이다,That person cannot take it
 맡은 이,Taken by
 매,Ch
@@ -1517,6 +1536,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 산적행 안내,Outlaw hint
 산채 두령,Outlaw chief
 살 {0} · 팔 {1},buy {0} · sell {1}
+살 수 있는 말이 없다: 은이 모자란다,No horse you can buy: not enough silver
 살림,Civic
 살림꾼,Steward
 살림에 밝다: 사업을 열고 고을을 다스리는 데 유리하다.,Good with money: suited to ventures and governing a town.
@@ -1534,6 +1554,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "새 땅, {0} · {1}","A new land, {0} · {1}"
 새 영웅의 전대에 은 {0} 더함,A new hero starts with {0} more silver
 새 판 짜기,New Game
+"새끼 뱀, {0}일 뒤","in foal, due in {0} days"
 새로 짓기,Build new
 샘,Spring
 생김새,Look
@@ -1622,6 +1643,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수련장,Yard
+수말,stallion
+수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
+수말을,stallion
 수배 방,Wanted Notices
 수염,Beard
 수입,Income
@@ -1638,6 +1662,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 숲에서 제 속도로 달리고 화살의 절반만 맞는다,"Full speed in woods, and only half the arrows hit"
 숲태생,Forest-born
 쉬게,Rest
+쉬는 중,resting
 쉼,idle
 쉽게 떠나지도 넘어오지도 않고 지가 조금씩 오른다,Slow to leave or defect; wisdom rises a little
 스스로 내려놓았다,gave up
@@ -1727,8 +1752,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 악명 때문에 안 된다,too notorious
 안개,Fog
 안내 건너뛰기,Skip the guide
+알 수 없는,unknown
 알 수 없는 곳,somewhere unknown
 알아볼 것,To look into
+암말,mare
+암말을,mare
 암살,murder
 앙금,Grudge
 앙숙,Rival
@@ -1888,8 +1916,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 의형제,Sworn kin
 의형제는 {0}명까지다,At most {0} sworn kin
 의형제를 맺을 길벗을 고른다,Pick a companion to swear kinship with
+"이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)","Buy the best horse this town's fair sells that you can afford (a stallion if you have none, else a mare)"
 이 고을 사람 {0}명 · 매력으로 사이 +1~4,"{0} people in town · charm check, relation +1-4"
 이 고을 일,Happened here
+이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
@@ -2136,6 +2166,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
+지금은 말을 살 수 없다,You cannot buy a horse now
+지금은 말을 짝지을 수 없다,You cannot breed horses now
 지금은 맹세할 수 없다,Cannot swear it now
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
@@ -2206,6 +2238,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 징집해 보내기 (M),Muster (M)
 짝,even
 짝이 될 수 없는 사이다,They cannot be matched
+짝짓기 값 은 {0}이 모자란다,You lack the {0} silver to pair them
 "차분하게 (가운데 패부터, 끝에 가장 센 패)","steadily (middling cards first, the best last)"
 차분히 두는 버릇,plays steadily
 창 모드,Windowed
@@ -2284,6 +2317,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
+타는 말,ridden
 타이틀로,To title
 타이틀로 (저장 안 한 진행은 사라짐),To title (unsaved progress is lost)
 탈것,Mount

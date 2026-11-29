@@ -1,0 +1,14 @@
+{
+  "id": "core:breed/village_pony",
+  "names": {
+    "ko": "마을 조랑말",
+    "en": "Village Pony"
+  },
+  "description": {
+    "ko": "어느 장터에나 끌려 나오는 작고 순한 말. 느리지만 쉽게 지치지 않는다.",
+    "en": "A small, gentle horse led out at every fair: slow but hard to tire."
+  },
+  "speed": 22,
+  "stamina": 46,
+  "price": 30
+}

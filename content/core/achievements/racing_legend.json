@@ -1,0 +1,17 @@
+{
+  "id": "core:achievement/racing_legend",
+  "names": {
+    "ko": "경주의 전설",
+    "en": "Racing Legend"
+  },
+  "description": {
+    "ko": "궁정의 말 경주에서 다섯 번 이겼다.",
+    "en": "Win five court horse races."
+  },
+  "event": "HorseRaceRun",
+  "subject": "hero",
+  "count": 5,
+  "value": 1,
+  "silver": 80,
+  "hidden": true
+}

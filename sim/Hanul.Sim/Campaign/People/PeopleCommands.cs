@@ -300,6 +300,18 @@ public sealed record PlayCardsCommand : SimCommand
     public Hanul.Sim.Content.CardTactic Tactic { get; init; }
 }
 
+/// <summary>The played hero buys a grown horse at the fair where they stand: of the line Breed (an index into the lines), or with -1 the best they can afford.</summary>
+public sealed record BuyHorseCommand : SimCommand
+{
+    public int Breed { get; init; } = -1;
+
+    /// <summary>True for a mare, false for a stallion.</summary>
+    public bool Mare { get; init; }
+}
+
+/// <summary>The played hero pairs their best grown stallion and mare for a foal.</summary>
+public sealed record BreedHorsesCommand : SimCommand;
+
 /// <summary>The army's commander (its court, or the played hero who leads it) calls a court member to ride beside the general as an officer, or sends one home.</summary>
 public sealed record CallOfficerCommand : SimCommand
 {

@@ -1,0 +1,14 @@
+{
+  "id": "core:breed/cart_horse",
+  "names": {
+    "ko": "짐수레말",
+    "en": "Cart Horse"
+  },
+  "description": {
+    "ko": "수레를 끌던 튼튼한 말. 빠르지는 않아도 먼 길을 버틴다.",
+    "en": "A sturdy draught horse: never quick, but it lasts the long road."
+  },
+  "speed": 26,
+  "stamina": 52,
+  "price": 40
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:breed/tide_pony",
+  "names": {
+    "ko": "갯벌 조랑말",
+    "en": "Tidal Flat Pony"
+  },
+  "description": {
+    "ko": "갯벌과 모래톱을 가볍게 달리는 바닷가 조랑말.",
+    "en": "A seaside pony that skips over mudflats and sandbars."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails",
+    "core:culture/dueok_fireisles"
+  ],
+  "speed": 42,
+  "stamina": 50,
+  "price": 80
+}

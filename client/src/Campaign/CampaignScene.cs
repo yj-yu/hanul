@@ -2485,6 +2485,9 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
+            _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel);
         }
 
         _hudView.FightPressed += () =>
@@ -3124,6 +3127,100 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The bar's 동료의 사연 helps with the story a companion told (사연 외면 turns away); with no story waiting, says how the company's trust stands.</summary>
+    /// <summary>The bar's 마구간 lists the hero's horses, the one they ride and the next race at a court seat.</summary>
+    private void ShowStable()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        List<Horse> stable = World.StableOf(hero.Id);
+        if (stable.Count == 0)
+        {
+            List<int> sold = World.BreedsSoldAt(World.LocationOf(hero));
+            run.Note(sold.Count == 0
+                ? Loc.T("마구간이 비었다. 이 고을에는 말 시장이 없다")
+                : Loc.F("마구간이 비었다. 이 고을 말 시장: {0}", string.Join(", ", sold.Select(i => Loc.F("{0} (은 {1})", World.BreedDefs[i].Names.Local(), World.BreedDefs[i].Price)))));
+            return;
+        }
+
+        Horse? mount = World.MountOf(hero.Id);
+        foreach (Horse horse in stable)
+        {
+            int breed = World.BreedIndexOf(horse.Breed);
+            string line = breed >= 0 ? World.BreedDefs[breed].Names.Local() : Loc.T("알 수 없는");
+            string state = !World.IsGrown(horse, World.Day)
+                ? Loc.F("망아지, {0}일 뒤 다 자람", CampaignWorld.HorseGrowDays - (World.Day - horse.BornDay))
+                : horse.FoalDue >= 0 ? Loc.F("새끼 뱀, {0}일 뒤", horse.FoalDue - World.Day)
+                : horse == mount ? Loc.T("타는 말") : Loc.T("쉬는 중");
+            run.Note(Loc.F("{0} {1} · 빠르기 {2} · 지구력 {3} · {4}대 · {5}", line, horse.Mare ? Loc.T("암말") : Loc.T("수말"), horse.Speed, horse.Stamina, horse.Generation, state));
+        }
+
+        for (int day = World.Day; day < World.Day + CampaignWorld.RaceEvery; day++)
+        {
+            for (int f = 0; f < World.Factions.Count; f++)
+            {
+                if (World.IsRaceDay(f, day) && World.CapitalOf(f) >= 0)
+                {
+                    run.Note(Loc.F("다음 말 경주: {0}일 뒤 {1}의 {2}", day - World.Day, run.FactionName(f), run.RegionName(World.CapitalOf(f))));
+                    return;
+                }
+            }
+        }
+    }
+
+    private void BuyHorseHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        bool mare = World.StableOf(hero.Id).Any(h => !h.Mare);
+        int breed = World.BestBreedFor(hero);
+        string? why = breed < 0 ? (World.BreedsSoldAt(World.LocationOf(hero)).Count == 0 ? "place" : "silver") : World.HorseBuyObstacle(hero, breed);
+        if (why is not null)
+        {
+            run.Note(why switch
+            {
+                "place" => Loc.T("이 고을에는 말 시장이 없다"),
+                "full" => Loc.F("마구간이 가득 찼다 (말 {0}마리)", CampaignWorld.MaxHorses),
+                "silver" => Loc.T("살 수 있는 말이 없다: 은이 모자란다"),
+                _ => Loc.T("지금은 말을 살 수 없다"),
+            });
+            return;
+        }
+
+        run.Note(Loc.F("{0} {1} 산다 (은 {2})", World.BreedDefs[breed].Names.Local(), mare ? Loc.T("암말을") : Loc.T("수말을"), World.BreedDefs[breed].Price));
+        run.BuyHorse(mare);
+    }
+
+    private void BreedHorsesNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.BreedObstacle(hero);
+        run.Note(why switch
+        {
+            null => Loc.F("수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1})", CampaignWorld.FoalDays, CampaignWorld.BreedFee),
+            "pair" => Loc.T("다 자란 수말과 새끼 배지 않은 암말이 한 마리씩 있어야 한다"),
+            "full" => Loc.F("망아지가 들어설 자리가 없다 (말 {0}마리까지)", CampaignWorld.MaxHorses),
+            "silver" => Loc.F("짝짓기 값 은 {0}이 모자란다", CampaignWorld.BreedFee),
+            _ => Loc.T("지금은 말을 짝지을 수 없다"),
+        });
+        if (why is null)
+        {
+            run.BreedHorses();
+        }
+    }
+
     /// <summary>The bar's 수배 방 lists the open wanted notices, richest first: who, where their band is, which court pays and how much.</summary>
     private void ShowWanted()
     {

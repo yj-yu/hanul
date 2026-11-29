@@ -43,6 +43,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.CardsDrawn => Loc.F("{0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value)),
             CampaignEventKind.WantedPosted => Loc.F("{0} {1} {2}에게 {3} 내걸었다 (현상금 은 {4})", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), PeopleText.Object(WantedName(e.Value)), e.Amount),
             CampaignEventKind.WantedClaimed => Loc.F("{0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), FactionName(e.Faction), e.Amount),
+            CampaignEventKind.HorseBought => Loc.F("{0} {1} {2} 혈통의 말을 샀다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), BreedName(e.Value), e.Amount),
+            CampaignEventKind.FoalBorn => Loc.F("{0} {1}의 마구간에서 {2} 혈통의 망아지가 태어났다 (값어치 {3})", when, PersonName(e.CharacterA), BreedName(e.Value), e.Amount),
+            CampaignEventKind.HorseRaceRun => e.Value == 1
+                ? Loc.F("{0} {1} {3}에서 열린 {2}의 말 경주에서 이겼다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), where, e.Amount)
+                : Loc.F("{0} {1} {2}의 말 경주에서 {3}등으로 들어왔다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value, e.Amount),
             CampaignEventKind.WantedLapsed => e.Amount > 0
                 ? Loc.F("{0} {1} {2}에 대한 수배를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA))
                 : Loc.F("{0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다", when, FactionName(e.Faction), PersonName(e.CharacterA)),
@@ -69,6 +74,9 @@ public sealed partial class CampaignRun
 
     private string RivalName(int index) =>
         index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
+
+    private string BreedName(int index) =>
+        index >= 0 && index < World.BreedDefs.Count ? World.BreedDefs[index].Names.Local() : Loc.T("알 수 없는");
 
     private string WantedName(int index) =>
         index >= 0 && index < World.WantedDefs.Count ? World.WantedDefs[index].Names.Local() : Loc.T("수배 방");

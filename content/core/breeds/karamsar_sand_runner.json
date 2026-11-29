@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/karamsar_sand_runner",
+  "names": {
+    "ko": "카람사르 모래달리기",
+    "en": "Karamsar Sand Runner"
+  },
+  "description": {
+    "ko": "모래 언덕을 물 없이 건너는 가는 다리의 말.",
+    "en": "A fine-legged runner that crosses the dunes without water."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "speed": 64,
+  "stamina": 50,
+  "price": 150
+}

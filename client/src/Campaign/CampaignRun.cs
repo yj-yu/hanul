@@ -644,6 +644,24 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero buys the best horse they can afford at the fair where they stand.</summary>
+    public void BuyHorse(bool mare)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyHorseCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Mare = mare });
+        }
+    }
+
+    /// <summary>The hero pairs their best stallion and mare.</summary>
+    public void BreedHorses()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BreedHorsesCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero answers the story a companion told them: help with it, or turn away.</summary>
     public void AnswerStory(bool help)
     {
