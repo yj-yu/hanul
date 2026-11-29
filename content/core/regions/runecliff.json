@@ -12,8 +12,8 @@
   "culture": "core:culture/seorihol",
   "terrain": "mountain",
   "position": {
-    "x": 482,
-    "y": 348
+    "x": 512,
+    "y": 378
   },
   "city": {
     "names": {

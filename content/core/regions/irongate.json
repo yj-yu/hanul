@@ -12,8 +12,8 @@
   "culture": "core:culture/dolme_deephold",
   "terrain": "forest",
   "position": {
-    "x": 230,
-    "y": 249
+    "x": 260,
+    "y": 279
   },
   "city": {
     "names": {

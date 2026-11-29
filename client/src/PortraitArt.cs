@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Godot;
 using Hanul.Sim.Content;
 
@@ -45,6 +46,64 @@ public static class PortraitArt
     /// The same hero as a 64x80 half-body bust, the frame of the procedural FaceArt busts, so both can sit side by side.
     /// </summary>
     public static ImageTexture? HeroBust(string cultureKey, bool woman) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_64x80");
+
+    private static readonly Dictionary<string, AtlasTexture[]?> BustSheets = new();
+
+    /// <summary>
+    /// One of a culture's eight painted 64x80 busts (tools/higgsfield bust sheets, four women and four men), picked
+    /// steadily by a seed such as a person id, or null when the culture has no sheet. Same frame as FaceArt busts.
+    /// </summary>
+    public static AtlasTexture? CultureBust(string cultureKey, bool woman, int seed)
+    {
+        AtlasTexture[]? sheet = BustSheet(cultureKey);
+        if (sheet is null)
+        {
+            return null;
+        }
+
+        int pick = ((seed % 4) + 4) % 4;
+        return sheet[(woman ? 0 : 4) + pick];
+    }
+
+    private static AtlasTexture[]? BustSheet(string cultureKey)
+    {
+        if (BustSheets.TryGetValue(cultureKey, out AtlasTexture[]? cached))
+        {
+            return cached;
+        }
+
+        AtlasTexture[]? result = null;
+        ImageTexture? atlas = Load($"hf/busts_{cultureKey}");
+        string jsonPath = $"{Root}hf/busts_{cultureKey}.json";
+        if (atlas is not null && Godot.FileAccess.FileExists(jsonPath))
+        {
+            using JsonDocument doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(jsonPath));
+            JsonElement pieces = doc.RootElement.GetProperty("pieces");
+            var frames = new AtlasTexture[8];
+            bool complete = true;
+            for (int i = 0; i < 8; i++)
+            {
+                string name = (i < 4 ? "f" : "m") + (i % 4);
+                if (!pieces.TryGetProperty(name, out JsonElement piece))
+                {
+                    complete = false;
+                    break;
+                }
+
+                frames[i] = new AtlasTexture
+                {
+                    Atlas = atlas,
+                    Region = new Rect2(piece.GetProperty("x").GetInt32(), piece.GetProperty("y").GetInt32(),
+                        piece.GetProperty("w").GetInt32(), piece.GetProperty("h").GetInt32()),
+                };
+            }
+
+            result = complete ? frames : null;
+        }
+
+        BustSheets[cultureKey] = result;
+        return result;
+    }
 
     private static ImageTexture? Load(string key)
     {

@@ -154,6 +154,14 @@ def main() -> None:
                 "outline": True, "sheets": [{"source": args.atlas, "grid": shared["grid"],
                                              "cells": [None if i in shared["overrides"].get(args.atlas, []) else c
                                                        for i, c in enumerate(shared["cells"])]}]}
+    elif args.atlas.startswith("busts_") and args.atlas not in sheets["atlases"]:
+        # Painted busts: one 4x2 sheet per culture, every cell fitted into the 64x80 FaceArt bust frame.
+        shared = sheets["bust_pieces"]
+        spec = {"format": "busts", "png": f"client/assets/portraits/hf/{args.atlas}.png",
+                "json": f"client/assets/portraits/hf/{args.atlas}.json", "colours": shared["colours"], "width": 4 * (shared["box"]["w"] + 1) + 1,
+                "pieces": {c: dict(shared["box"]) for c in shared["cells"]}, "outline": False,
+                "flip": shared.get("flip", False), "top": float(shared.get("top", "1")),
+                "sheets": [{"source": args.atlas, "grid": shared["grid"], "cells": shared["cells"]}]}
     else:
         spec = sheets["atlases"][args.atlas]
     SRC.mkdir(parents=True, exist_ok=True)
@@ -175,6 +183,10 @@ def main() -> None:
             box = dict(spec["pieces"][name])
             w = box["w"]
             piece = cut(picture, cols, rows, index, sheet.get("alpha_min", 32))
+            if spec.get("top", 1) < 1:
+                piece = piece.crop((0, 0, piece.width, round(piece.height * spec["top"])))
+            if spec.get("flip"):
+                piece = piece.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             if "h" not in box:
                 # Width-bound pieces (town structures): the footprint fixes the width, the art decides the height.
                 inner = w - 2 if spec.get("outline", True) else w
