@@ -1,0 +1,18 @@
+{
+  "id": "core:festival/harvest_archery",
+  "names": {
+    "ko": "가을걷이 활쏘기",
+    "en": "Harvest Archery"
+  },
+  "description": {
+    "ko": "곳간이 찬 날, 과녁 앞에 온 고을이 모인다.",
+    "en": "When the granaries are full the whole town gathers before the butts."
+  },
+  "season": "autumn",
+  "day": 15,
+  "cost": 25,
+  "calm": 8,
+  "contest": "valour",
+  "purse": 40,
+  "fame": 5
+}
