@@ -51,6 +51,9 @@ public sealed partial class CampaignWorld
 
     public const int MaxNeed = 100;
 
+    /// <summary>Stress a night in one's own home takes off.</summary>
+    public const int HomeComfort = 2;
+
     /// <summary>The most meals of road food a hero carries.</summary>
     public const int MaxRations = 6;
 
@@ -274,6 +277,11 @@ public sealed partial class CampaignWorld
         {
             // Every night under a roof counts, paid tonight, paid ahead or at home.
             record.Nights++;
+            if (record.Home == where)
+            {
+                // One's own bed eases the mind a little: the reason to own a house beyond the free night.
+                AddStress(hero, -HomeComfort);
+            }
         }
 
         record.RoughSleep = !lodged;

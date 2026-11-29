@@ -420,7 +420,8 @@ public sealed class CampaignDailyTests
         Assert.Equal("home", world.HomeObstacle(hero));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HomeBought && e.CharacterA == hero.Id && e.Region == next && e.Amount == price);
 
-        // The night there costs nothing and is not rough.
+        // The night there costs nothing, is not rough, and one's own bed eases the mind.
+        hero.Stress = 20;
         while (!world.IsAsleep(hero))
         {
             simulation.Step();
@@ -428,6 +429,7 @@ public sealed class CampaignDailyTests
 
         Assert.False(record.RoughSleep);
         Assert.NotEqual(next, record.LodgedRegion);
+        Assert.True(hero.Stress <= 20 - CampaignWorld.HomeComfort, $"a night at home left stress at {hero.Stress}");
         WorldInvariants.Check(world, world.Day);
     }
 
