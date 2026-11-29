@@ -585,6 +585,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteScarHash(hasher);
         WriteStoryHash(hasher);
         WriteBloodHash(hasher);
+        WriteChainHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -672,6 +673,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveScars(writer);
         SaveStory(writer);
         SaveBlood(writer);
+        SaveChains(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -770,6 +772,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadScars(reader);
         LoadStory(reader);
         LoadBlood(reader);
+        LoadChains(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1320,6 +1323,7 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         StorytellerDaily();
+        ChainsDaily();
         IntrigueDaily(Day);
         RealmDaily();
         TournamentDaily(Day);

@@ -1,0 +1,81 @@
+{
+  "id": "core:event/fortune_trial",
+  "names": {
+    "ko": "점괘의 날",
+    "en": "The day of the reading"
+  },
+  "text": {
+    "ko": "점쟁이가 말한 그날, {subject}의 말이 놀라 날뛰고 낡은 다리가 무너져 내립니다. 순간의 선택이 남았습니다.",
+    "en": "On the very day the teller named, {subject}'s horse bolts and an old bridge gives way. There is a heartbeat to choose."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 1,
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "고삐를 놓지 않는다",
+        "en": "Hold on to the reins"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "stubborn": 2
+      },
+      "against": [
+        "cautious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "말에서 뛰어내린다",
+        "en": "Leap clear of the horse"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -5
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "scholarly": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "하늘에 맡기고 기도한다",
+        "en": "Pray and let fate decide"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "pious": 4
+      }
+    }
+  ]
+}
