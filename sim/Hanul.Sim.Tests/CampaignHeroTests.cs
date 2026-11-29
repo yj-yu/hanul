@@ -225,6 +225,13 @@ public sealed class CampaignHeroTests
         world.ClearEvents();
 
         hero.Silver = 50;
+        foreach (Character governor in world.People.Where(p => p.Faction == 0 && p.HasTrait(CharacterTrait.Greedy)))
+        {
+            // No governor's hand in the till today: the sum below is the contract's alone.
+            governor.TraitA = governor.TraitA == CharacterTrait.Greedy ? CharacterTrait.Loyal : governor.TraitA;
+            governor.TraitB = governor.TraitB == CharacterTrait.Greedy ? CharacterTrait.Loyal : governor.TraitB;
+        }
+
         int treasury = world.Factions[0].Silver;
         int pay = CampaignWorld.ContractPay(band);
         StepDays(simulation, 1);

@@ -1,0 +1,56 @@
+{
+  "id": "core:event/wandering_healer",
+  "names": {
+    "ko": "떠돌이 의원",
+    "en": "The wandering healer"
+  },
+  "text": {
+    "ko": "마음의 병을 고친다는 떠돌이 의원이 성문 앞에 왔습니다. {subject}을(를) 보겠다고 합니다.",
+    "en": "A wandering healer said to cure troubled minds is at the gate, and asks to see {subject}."
+  },
+  "subject": "anyone",
+  "weight": 6,
+  "minStress": 30,
+  "options": [
+    {
+      "names": {
+        "ko": "치료를 받는다",
+        "en": "Take the cure"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "cure"
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        }
+      ],
+      "traits": {
+        "cautious": 1,
+        "pious": 1,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Send them away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "stubborn": 4,
+        "greedy": 3
+      }
+    }
+  ]
+}

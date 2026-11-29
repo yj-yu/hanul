@@ -1,0 +1,78 @@
+{
+  "id": "core:event/ancestral_rites",
+  "names": {
+    "ko": "조상 제례",
+    "en": "The ancestral rites"
+  },
+  "text": {
+    "ko": "가문의 시조를 모시는 날이 다가옵니다. {subject}께서 제례를 어찌 치르실지 정하셔야 합니다.",
+    "en": "The day of the house's founder draws near. {subject} must decide how the rites are kept."
+  },
+  "subject": "ruler",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "성대히 모신다",
+        "en": "Keep them in splendour"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "prestige",
+          "amount": 15
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "pious": 5,
+        "loyal": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "간소하게 모신다",
+        "en": "Keep them simply"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "greedy": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "올해는 건너뛴다",
+        "en": "Skip them this year"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -5
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "greedy": 3,
+        "wanderer": 2
+      },
+      "against": [
+        "pious"
+      ]
+    }
+  ]
+}

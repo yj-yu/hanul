@@ -757,6 +757,7 @@ public sealed partial class CampaignWorld
         person.Post = person.Faction >= 0 ? CharacterPost.Courtier : CharacterPost.Drifter;
         person.Loyalty = 70;
         person.Education = -1;
+        ApplyLegacy(person);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ComingOfAge, LocationOf(person), -1, -1, person.Faction, person.Id));
     }
 
@@ -769,6 +770,7 @@ public sealed partial class CampaignWorld
         DropMissions(person, blame: false);
         InheritFief(person);
         PassHeadship(person);
+        IntrigueOnDeath(person);
         InheritItems(person, where);
         if (person.Spouse >= 0)
         {
@@ -884,6 +886,15 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        Enthrone(f, heir, old, house);
+    }
+
+    /// <summary>
+    /// Seats the heir: posts, fame and house are set, the court's ambitious and the late (or deposed) ruler's
+    /// passed-over children resent it, and claims and factions take note.
+    /// </summary>
+    private void Enthrone(int f, Character heir, Character? old, House? house)
+    {
         heir.Governs = -1;
         heir.Post = CharacterPost.Ruler;
         heir.Loyalty = Character.MaxLoyalty;
@@ -933,6 +944,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
+        IntrigueAfterSuccession(f, heir, old);
     }
 
     private bool Eligible(Character person, int f) =>
@@ -1028,6 +1040,7 @@ public sealed partial class CampaignWorld
 
         // Rank and land are what a court has to give: those who hold them are the harder to pry loose.
         target += person.Rank * 2 + (person.Fief >= 0 ? 10 : 0);
+        target += IntrigueLoyaltyShift(person);
         target = Math.Clamp(target, 0, Character.MaxLoyalty);
         int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
         person.Loyalty = target > person.Loyalty
@@ -1157,6 +1170,7 @@ public sealed partial class CampaignWorld
             }
 
             Record(gw, DeedKind.Victory, region);
+            AddStress(gw, gw.HasTrait(CharacterTrait.Brave) ? -10 : -5);
             LootAfterVictory(gw, gl, loser.Culture, region);
             if (!loser.Outlaw && gw.Faction >= 0 && gw.Faction == SideOf(winner))
             {
@@ -1169,6 +1183,7 @@ public sealed partial class CampaignWorld
             gl.Fame = Math.Max(0, gl.Fame - 3);
             AddPrestige(HouseOf(gl), -1);
             Record(gl, DeedKind.Defeat, region);
+            AddStress(gl, gl.HasTrait(CharacterTrait.Brave) || gl.HasTrait(CharacterTrait.Ambitious) ? 12 : 8);
         }
 
         if (gw is not null && gl is not null && gw.IsAlive && gl.IsAlive)
@@ -1294,6 +1309,7 @@ public sealed partial class CampaignWorld
         }
 
         OnRegionCapturedForService(region, captor, _regions[region].Owner);
+        IntrigueRegionCaptured(region, captor, _regions[region].Owner);
         RegionLost(_regions[region].Owner, captor);
         SearchVault(region, captor);
 
@@ -1688,6 +1704,11 @@ public sealed partial class CampaignWorld
                 PrisonerKilled(person.Faction, f);
                 Die(person, Day, CampaignEventKind.CharacterExecuted, f);
                 bool cruel = ruler is not null && ruler.HasTrait(CharacterTrait.Cruel);
+                if (ruler is not null && (ruler.HasTrait(CharacterTrait.Kind) || ruler.HasTrait(CharacterTrait.Pious)))
+                {
+                    // Putting a captive to death goes against a gentle nature.
+                    AddStress(ruler, AgainstNatureStress);
+                }
                 if (ruler is not null)
                 {
                     ruler.Fame += 5;

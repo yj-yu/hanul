@@ -212,6 +212,14 @@ public sealed class Character
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
 
+    /// <summary>스트레스 0..100: acts against the person's nature, grief and captivity raise it; at 100 the mind breaks.</summary>
+    public int Stress { get; set; }
+
+    /// <summary>Scars of past breaks.</summary>
+    public Affliction Afflictions { get; set; }
+
+    public bool Has(Affliction affliction) => (Afflictions & affliction) != 0;
+
     /// <summary>Feelings toward other people, kept in ascending id order.</summary>
     public List<Relation> Relations { get; } = new();
 

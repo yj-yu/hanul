@@ -35,6 +35,7 @@ public sealed class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemDef> _items = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
     private readonly SortedDictionary<ContentId, Good> _goods = new();
+    private readonly SortedDictionary<ContentId, CourtEventDef> _courtEvents = new();
     private readonly List<PackManifest> _packs = new();
 
     private ContentDatabase()
@@ -138,6 +139,14 @@ public sealed class ContentDatabase
         _items.TryGetValue(id, out ItemDef? item) ? item : throw new KeyNotFoundException($"Unknown item {id}.");
 
     public bool TryGetItem(ContentId id, out ItemDef? item) => _items.TryGetValue(id, out item);
+
+    /// <summary>Court events in id order.</summary>
+    public IEnumerable<CourtEventDef> CourtEvents => _courtEvents.Values;
+
+    public CourtEventDef GetCourtEvent(ContentId id) =>
+        _courtEvents.TryGetValue(id, out CourtEventDef? def) ? def : throw new KeyNotFoundException($"Unknown court event {id}.");
+
+    public bool TryGetCourtEvent(ContentId id, out CourtEventDef? def) => _courtEvents.TryGetValue(id, out def);
 
     /// <summary>Loads every pack folder (any folder holding pack.json) under <paramref name="contentRoot"/>.</summary>
     public static ContentDatabase LoadDirectory(string contentRoot)
@@ -333,6 +342,18 @@ public sealed class ContentDatabase
                     break;
                 }
 
+                case "events":
+                {
+                    CourtEventDef courtEvent = Parse<CourtEventDef>(file);
+                    CheckId(file, courtEvent.Id, pack.Namespace, "event", fileName);
+                    if (!db._courtEvents.TryAdd(courtEvent.Id, courtEvent))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate court event id {courtEvent.Id}.");
+                    }
+
+                    break;
+                }
+
                 default:
                     break;
             }
@@ -380,6 +401,11 @@ public sealed class ContentDatabase
 
     private void Validate()
     {
+        foreach (CourtEventDef courtEvent in _courtEvents.Values)
+        {
+            ValidateCourtEvent(courtEvent);
+        }
+
         foreach (ItemDef item in _items.Values)
         {
             if (item.Culture is { } origin && !_cultures.ContainsKey(origin))
@@ -531,6 +557,58 @@ public sealed class ContentDatabase
     }
 
     /// <summary>A scenario's regions and cultures must exist, be listed once, and every faction needs a capital in play.</summary>
+    private static void ValidateCourtEvent(CourtEventDef def)
+    {
+        if (def.Options.Count == 0 || def.Weight <= 0)
+        {
+            throw new ContentException(def.Id.Value, "a court event needs a positive weight and at least one option.");
+        }
+
+        if (def.Other is not null and not "rival" and not "friend")
+        {
+            throw new ContentException(def.Id.Value, $"other must be rival or friend, not '{def.Other}'.");
+        }
+
+        foreach (string trait in def.RequiresTraits)
+        {
+            CheckTraitName(def, trait);
+        }
+
+        foreach (CourtEventOption option in def.Options)
+        {
+            foreach (string trait in option.Traits.Keys)
+            {
+                CheckTraitName(def, trait);
+            }
+
+            foreach (string trait in option.Against)
+            {
+                CheckTraitName(def, trait);
+            }
+
+            foreach (CourtEffect effect in option.Effects)
+            {
+                if (effect.Kind == CourtEffectKind.Ability && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(effect.Ability, ignoreCase: true, out _))
+                {
+                    throw new ContentException(def.Id.Value, $"unknown ability '{effect.Ability}'.");
+                }
+
+                if ((effect.Kind == CourtEffectKind.RelationOther) && def.Other is null)
+                {
+                    throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
+                }
+            }
+        }
+    }
+
+    private static void CheckTraitName(CourtEventDef def, string trait)
+    {
+        if (!Enum.TryParse<Hanul.Sim.Campaign.People.CharacterTrait>(trait, ignoreCase: true, out _) || int.TryParse(trait, out _))
+        {
+            throw new ContentException(def.Id.Value, $"unknown trait '{trait}'.");
+        }
+    }
+
     private void ValidateScenario(Scenario scenario)
     {
         if (scenario.FrontierArmies < 0)

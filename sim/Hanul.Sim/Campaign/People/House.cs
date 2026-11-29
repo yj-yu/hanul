@@ -73,6 +73,23 @@ public sealed class House
     /// <summary>How many times the headship passed from parent to child, counting the founder's.</summary>
     public int Generations { get; set; } = 1;
 
+    /// <summary>위업: renown the house has earned and not yet spent on its legacies; every gain of prestige adds as much.</summary>
+    public int Renown { get; set; }
+
+    public const int LegacyTracks = 5;
+
+    public const int MaxLegacy = 3;
+
+    private readonly int[] _legacy = new int[LegacyTracks];
+
+    /// <summary>Steps taken on a legacy track, 0..<see cref="MaxLegacy"/>.</summary>
+    public int Legacy(LegacyTrack track) => _legacy[(int)track];
+
+    public void SetLegacy(LegacyTrack track, int level) => _legacy[(int)track] = Math.Clamp(level, 0, MaxLegacy);
+
+    /// <summary>Renown the next step on a track costs.</summary>
+    public int LegacyCost(LegacyTrack track) => 150 * (Legacy(track) + 1);
+
     public HouseRank Rank => RankOf(Prestige);
 
     public static HouseRank RankOf(int prestige) =>
