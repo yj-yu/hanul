@@ -180,10 +180,19 @@ public partial class BattleScene : Node2D
             }
         }
 
+        if (GameStart.Take() is { Mode: GameStart.Kind.Skirmish } start)
+        {
+            // A skirmish set up on the title's new-game card.
+            leftCulture = start.Culture ?? leftCulture;
+            rightCulture = start.Opponent;
+            seed = start.Seed;
+        }
+
         _seed = seed;
         _autoplay = autoplay;
         _leftCulture = leftCulture;
         _rightCulture = rightCulture;
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();

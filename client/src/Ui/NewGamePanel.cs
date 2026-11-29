@@ -1,0 +1,298 @@
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Ui;
+
+/// <summary>How a game started from the title should be set up; the map and the battle read it instead of command-line flags.</summary>
+public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Culture, string Opponent, ulong Seed)
+{
+    public enum Kind
+    {
+        Court,
+        Hero,
+        Skirmish,
+    }
+
+    /// <summary>Set by the new-game screen, taken (and cleared) by the scene it opens.</summary>
+    public static GameStart? Pending { get; set; }
+
+    public static GameStart? Take()
+    {
+        GameStart? start = Pending;
+        Pending = null;
+        return start;
+    }
+}
+
+/// <summary>
+/// The new-game card on the title: way of playing (lead a court, live one hero, or a single battle), the board, the
+/// side or birthplace, and the seed. Up/down picks a row, left/right changes it, Enter starts, Esc backs out.
+/// </summary>
+public sealed partial class NewGamePanel : Control
+{
+    private const float CardWidth = 360;
+    private const float CardHeight = 252;
+    private const float RowHeight = 26;
+
+    private readonly ContentDatabase _content;
+    private readonly List<Scenario> _scenarios;
+    private readonly List<Culture> _armies;
+    private readonly Dictionary<ContentId, List<FactionSetup>> _factions = new();
+    private readonly List<(Label Name, Button Value)> _rows = new();
+    private Panel? _card;
+    private Label? _about;
+    private Button? _start;
+    private GameStart.Kind _mode;
+    private int _scenario;
+    private int _side;
+    private int _opponent = 1;
+    private ulong _seed;
+    private int _row;
+
+    public NewGamePanel(ContentDatabase content)
+    {
+        _content = content ?? throw new ArgumentNullException(nameof(content));
+        _scenarios = content.Scenarios.OrderBy(s => s.Id.ToString() == CampaignSetup.BorderWarScenario.ToString() ? 0 : 1).ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
+        _armies = content.Cultures.Where(c => content.UnitsOf(c.Id).Count > 0).OrderBy(c => c.Id.ToString(), StringComparer.Ordinal).ToList();
+        _seed = (ulong)(Time.GetUnixTimeFromSystem() * 1000) % 100000UL;
+        Size = new Vector2(640, 360);
+        MouseFilter = MouseFilterEnum.Stop;
+        Visible = false;
+    }
+
+    /// <summary>Raised with the chosen setup when the player starts; the title changes scene.</summary>
+    public event Action<GameStart>? Started;
+
+    public event Action? Closed;
+
+    public override void _Ready()
+    {
+        AddChild(new ColorRect { Size = Size, Color = new Color(UiPalette.Void, 0.7f), MouseFilter = MouseFilterEnum.Ignore });
+        _card = Widgets.Panel("panel", new Vector2((640 - CardWidth) / 2f, (360 - CardHeight) / 2f), new Vector2(CardWidth, CardHeight));
+        _card.PivotOffset = _card.Size / 2f;
+        AddChild(_card);
+        _card.AddChild(Widgets.Text("새 판 짜기", TextStyle.Title, new Vector2(0, 8), new Vector2(CardWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center));
+        for (int i = 0; i < 4; i++)
+        {
+            int index = i;
+            Label name = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(18, 40 + i * RowHeight + 5), new Vector2(84, 14));
+            Button value = Widgets.Button(string.Empty, new Vector2(104, 40 + i * RowHeight), new Vector2(CardWidth - 122, 22), small: true);
+            value.ClipText = true;
+            value.Pressed += () => Change(index, +1);
+            value.GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+                {
+                    Change(index, -1);
+                }
+            };
+            value.MouseEntered += () => Focus(index);
+            _card.AddChild(name);
+            _card.AddChild(value);
+            _rows.Add((name, value));
+        }
+
+        _about = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(18, 150), new Vector2(CardWidth - 36, 60));
+        _about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _card.AddChild(_about);
+        _start = Widgets.Button("시작한다", new Vector2(CardWidth - 136, CardHeight - 36), new Vector2(118, 24), primary: true, icon: "play");
+        _start.Pressed += Start;
+        _card.AddChild(_start);
+        Button back = Widgets.Button("돌아가기", new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
+        back.Pressed += Close;
+        _card.AddChild(back);
+        HBoxContainer hints = Widgets.KeyHints("↑↓:고르기|←→:바꾸기|Enter:시작|Esc:돌아가기");
+        hints.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + CardHeight) / 2f + 6);
+        AddChild(hints);
+        Refresh();
+    }
+
+    public void Open()
+    {
+        Visible = true;
+        Refresh();
+        if (_card is not null)
+        {
+            UiFx.PopIn(_card);
+        }
+    }
+
+    public void Close()
+    {
+        Visible = false;
+        Closed?.Invoke();
+    }
+
+    /// <summary>Takes the title's keys while the card is up; returns whether the key was used.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!Visible || !key.Pressed)
+        {
+            return false;
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Up or Key.W:
+                Focus((_row + RowCount - 1) % RowCount);
+                break;
+            case Key.Down or Key.S:
+                Focus((_row + 1) % RowCount);
+                break;
+            case Key.Left or Key.A:
+                Change(_row, -1);
+                break;
+            case Key.Right or Key.D:
+                Change(_row, +1);
+                break;
+            case Key.Enter or Key.KpEnter or Key.Space:
+                Start();
+                break;
+            case Key.Escape:
+                Close();
+                break;
+            default:
+                return true;
+        }
+
+        return true;
+    }
+
+    private int RowCount => 4;
+
+    private Scenario CurrentScenario => _scenarios[Math.Clamp(_scenario, 0, _scenarios.Count - 1)];
+
+    /// <summary>The courts of a board, from the scenario's setup (built once per board).</summary>
+    private List<FactionSetup> FactionsOf(Scenario scenario)
+    {
+        if (!_factions.TryGetValue(scenario.Id, out List<FactionSetup>? list))
+        {
+            CampaignSetup setup = scenario.Id == CampaignSetup.BorderWarScenario
+                ? CampaignSetup.BorderWar(_content, 1, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"))
+                : CampaignSetup.FromScenario(_content, scenario.Id, 1);
+            list = setup.Factions.ToList();
+            _factions[scenario.Id] = list;
+        }
+
+        return list;
+    }
+
+    private void Change(int row, int step)
+    {
+        Focus(row);
+        switch (row)
+        {
+            case 0:
+                _mode = (GameStart.Kind)(((int)_mode + 3 + step) % 3);
+                _side = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/hanmoe")) : 0;
+                _opponent = _mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/cheonwon")) : 1;
+                break;
+            case 1 when _mode == GameStart.Kind.Skirmish:
+                _side = Wrap(_side + step, _armies.Count);
+                break;
+            case 1:
+                _scenario = Wrap(_scenario + step, _scenarios.Count);
+                _side = 0;
+                break;
+            case 2 when _mode == GameStart.Kind.Skirmish:
+                _opponent = Wrap(_opponent + step, _armies.Count);
+                break;
+            case 2 when _mode == GameStart.Kind.Hero:
+                _side = Wrap(_side + step, FactionsOf(CurrentScenario).Count + 1);
+                break;
+            case 2:
+                _side = Wrap(_side + step, FactionsOf(CurrentScenario).Count);
+                break;
+            case 3:
+                _seed = step > 0 ? (_seed * 6364136223846793005UL + 1442695040888963407UL) % 100000UL : (_seed + 99999UL) % 100000UL;
+                break;
+        }
+
+        GameAudio.Play("tick_001", -10f, 30);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (_rows.Count < 4 || _about is null)
+        {
+            return;
+        }
+
+        Set(0, "하는 방식", _mode switch
+        {
+            GameStart.Kind.Court => "세력 · 한 나라의 궁정을 이끈다",
+            GameStart.Kind.Hero => "입지전 · 떠돌이 한 사람으로 산다",
+            _ => "소규모 전투 · 한 판 싸움",
+        });
+        if (_mode == GameStart.Kind.Skirmish)
+        {
+            Set(1, "우리 편", _armies[_side].Names.Ko);
+            Set(2, "상대", _armies[_opponent].Names.Ko);
+            _about.Text = "두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G·F·H·B).";
+        }
+        else
+        {
+            Scenario scenario = CurrentScenario;
+            List<FactionSetup> factions = FactionsOf(scenario);
+            Set(1, "판", scenario.Names.Ko);
+            if (_mode == GameStart.Kind.Hero)
+            {
+                Set(2, "출신", _side == 0 ? "아무 데서나 (가장 이름난 떠돌이)" : factions[_side - 1].Names.Ko);
+            }
+            else
+            {
+                Set(2, "세력", factions[Math.Clamp(_side, 0, factions.Count - 1)].Names.Ko);
+            }
+
+            _about.Text = scenario.Description?.Ko ?? string.Empty;
+        }
+
+        Set(3, "시드", _seed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Focus(_row);
+    }
+
+    private void Set(int row, string name, string value)
+    {
+        _rows[row].Name.Text = name;
+        _rows[row].Value.Text = $"◀  {value}  ▶";
+    }
+
+    private void Focus(int row)
+    {
+        _row = row;
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            _rows[i].Value.AddThemeStyleboxOverride("normal", UiKit.Box(i == row ? "button_hover" : "button"));
+            _rows[i].Name.AddThemeColorOverride("font_color", i == row ? UiPalette.GoldHi : UiPalette.Muted);
+        }
+    }
+
+    private void Start()
+    {
+        GameStart start;
+        if (_mode == GameStart.Kind.Skirmish)
+        {
+            start = new GameStart(_mode, string.Empty, _armies[_side].Id.ToString(), _armies[_opponent].Id.ToString(), _seed);
+        }
+        else
+        {
+            List<FactionSetup> factions = FactionsOf(CurrentScenario);
+            string? culture = _mode == GameStart.Kind.Hero
+                ? (_side == 0 ? null : factions[_side - 1].Culture.ToString())
+                : factions[Math.Clamp(_side, 0, factions.Count - 1)].Culture.ToString();
+            start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, _seed);
+        }
+
+        if (_start is not null)
+        {
+            UiFx.Punch(_start, 0.08f);
+        }
+
+        Started?.Invoke(start);
+    }
+
+    private static int Wrap(int value, int count) => count <= 0 ? 0 : ((value % count) + count) % count;
+}

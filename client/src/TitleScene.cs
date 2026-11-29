@@ -25,6 +25,9 @@ public partial class TitleScene : Node2D
     private readonly List<(string Label, string Icon, Entry Action)> _entries = new();
     private SaveSlotInfo? _latest;
     private GameMenu? _menu;
+    private NewGamePanel? _newGame;
+    private int _openNewGame = -1;
+    private CanvasLayer? _layer;
 
     private enum Entry
     {
@@ -51,10 +54,16 @@ public partial class TitleScene : Node2D
             {
                 _screenshotFrame = int.Parse(arg["--screenshot-frame=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--new-game" || arg.StartsWith("--new-game=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the new-game card, optionally stepped to a mode (--new-game=1 hero, 2 skirmish).
+                _openNewGame = arg.Length > "--new-game=".Length ? int.Parse(arg["--new-game=".Length..], CultureInfo.InvariantCulture) : 0;
+            }
         }
 
         UiFx.Still = _screenshotPath is not null;
         var layer = new CanvasLayer();
+        _layer = layer;
         AddChild(layer);
 
         ImageTexture? art = LoadPng(KeyArtPath);
@@ -168,6 +177,20 @@ public partial class TitleScene : Node2D
 
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
+        if (_openNewGame >= 0)
+        {
+            _newGame = BuildNewGame();
+            _newGame.Open();
+            for (int i = 0; i < _openNewGame; i++)
+            {
+                _newGame.HandleKey(new InputEventKey { Keycode = Key.Right, Pressed = true });
+            }
+
+            if (OS.GetCmdlineUserArgs().Contains("--new-game-go"))
+            {
+                _newGame.HandleKey(new InputEventKey { Keycode = Key.Enter, Pressed = true });
+            }
+        }
         _menu = new GameMenu
         {
             LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), slot, GetTree()),
@@ -219,6 +242,13 @@ public partial class TitleScene : Node2D
     {
         if (@event is not InputEventKey { Pressed: true, Echo: false } key || _leaving || _menu is { IsOpen: true })
         {
+            return;
+        }
+
+        if (_newGame is { Visible: true } card)
+        {
+            card.HandleKey(key);
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -290,8 +320,8 @@ public partial class TitleScene : Node2D
                 break;
             case Entry.NewCampaign:
                 GameAudio.Play("bookOpen", -6f, 100);
-                Campaign.CampaignHandoff.Run = null;
-                Leave(Main.CampaignScenePath);
+                _newGame ??= BuildNewGame();
+                _newGame.Open();
                 break;
             case Entry.Load:
                 _menu?.Open(toLoad: true);
@@ -304,6 +334,27 @@ public partial class TitleScene : Node2D
                 GetTree().Quit();
                 break;
         }
+    }
+
+    /// <summary>The new-game card, built on first use (it reads the content to list boards and courts).</summary>
+    private NewGamePanel BuildNewGame()
+    {
+        var card = new NewGamePanel(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        card.Started += start =>
+        {
+            GameStart.Pending = start;
+            Campaign.CampaignHandoff.Abandon();
+            Campaign.CampaignHandoff.Run = null;
+            Leave(start.Mode == GameStart.Kind.Skirmish ? Main.BattleScenePath : Main.CampaignScenePath);
+        };
+        (_layer ?? (Node)this).AddChild(card);
+        if (_fade is not null && _fade.GetParent() == _layer)
+        {
+            // Keep the leaving fade above the card.
+            _layer!.MoveChild(_fade, -1);
+        }
+
+        return card;
     }
 
     private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));

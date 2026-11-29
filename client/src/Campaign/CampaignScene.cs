@@ -262,6 +262,16 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        if (CampaignHandoff.Run is null && GameStart.Take() is { Mode: not GameStart.Kind.Skirmish } start)
+        {
+            // Started from the title's new-game card rather than from flags.
+            scenario = start.Scenario;
+            seed = start.Seed;
+            hero = start.Mode == GameStart.Kind.Hero;
+            heroCulture = hero ? start.Culture : null;
+            culture = hero ? null : start.Culture;
+        }
+
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         if (loadFrom is not null && CampaignHandoff.Run is null)
         {
