@@ -1535,13 +1535,20 @@ public sealed class SiteSheet
 
     public TownPiece Get(string name) => _pieces.TryGetValue(name, out TownPiece piece) ? piece : new TownPiece(name, new Rect2(0, 0, 0, 0), 0, -1);
 
-    public static SiteSheet? Load()
+    /// <summary>Loads the generated sheet (assets/explore/hf, from tools/higgsfield) when it is there, else the painted one.</summary>
+    public static SiteSheet? Load() => LoadFrom(Root + "hf/") ?? LoadFrom(Root);
+
+    private static SiteSheet? LoadFrom(string root)
     {
-        string json = Godot.FileAccess.GetFileAsString(Root + "sites.json");
-        string png = Root + "sites.png";
+        string json = Godot.FileAccess.FileExists(root + "sites.json") ? Godot.FileAccess.GetFileAsString(root + "sites.json") : string.Empty;
+        string png = root + "sites.png";
         if (string.IsNullOrEmpty(json) || !Godot.FileAccess.FileExists(png))
         {
-            GD.PushError("Site art is missing: run tools/explorepaint/paint.py.");
+            if (root == Root)
+            {
+                GD.PushError("Site art is missing: run tools/explorepaint/paint.py.");
+            }
+
             return null;
         }
 
@@ -1557,7 +1564,9 @@ public sealed class SiteSheet
         {
             JsonElement p = pair.Value;
             var source = new Rect2(p.GetProperty("x").GetInt32(), p.GetProperty("y").GetInt32(), p.GetProperty("w").GetInt32(), p.GetProperty("h").GetInt32());
-            pieces[pair.Name] = new TownPiece(pair.Name, source, p.GetProperty("feet").GetInt32(), p.GetProperty("door").GetInt32());
+            int feet = p.TryGetProperty("feet", out JsonElement f) && f.ValueKind == JsonValueKind.Number ? f.GetInt32() : (int)source.Size.Y;
+            int door = p.TryGetProperty("door", out JsonElement d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : (int)source.Size.X / 2;
+            pieces[pair.Name] = new TownPiece(pair.Name, source, feet, door);
         }
 
         return new SiteSheet(ImageTexture.CreateFromImage(image), pieces);
