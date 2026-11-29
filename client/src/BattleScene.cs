@@ -51,6 +51,8 @@ public partial class BattleScene : Node2D
     private bool _portraitShown;
     private BattleResultPanel? _result;
     private bool _resultShown;
+    private int _lastAlive = -1;
+    private int _lastRouting;
     private int _resultFrames;
     private ulong _seed;
     private bool _autoplay;
@@ -68,6 +70,7 @@ public partial class BattleScene : Node2D
 
     public override void _Ready()
     {
+        GameAudio.Attach(this);
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         string? connect = null;
@@ -236,6 +239,7 @@ public partial class BattleScene : Node2D
             ? ToPixels(World.Generals[LocalGeneralId].Position)
             : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
         UpdateHud();
+        PlayBattleSounds();
         if (World.IsOver && !_resultShown)
         {
             ShowResult();
@@ -682,8 +686,45 @@ public partial class BattleScene : Node2D
         }
     }
 
+    /// <summary>Sword hits for the soldiers who fell since the last frame, a rustle when a squad breaks.</summary>
+    private void PlayBattleSounds()
+    {
+        int alive = 0;
+        int routing = 0;
+        foreach (Squad squad in World.Squads)
+        {
+            alive += squad.Alive;
+            if (squad.State == SquadState.Routing)
+            {
+                routing++;
+            }
+        }
+
+        if (_lastAlive >= 0)
+        {
+            int fallen = _lastAlive - alive;
+            if (fallen > 0)
+            {
+                GameAudio.PlayOneOf("knifeSlice", 2, Math.Min(0f, -12f + fallen * 2f), 90, 0.15f);
+                if (fallen >= 6)
+                {
+                    GameAudio.Play("chop", -4f, 250, 0.1f);
+                }
+            }
+
+            if (routing > _lastRouting)
+            {
+                GameAudio.PlayOneOf("cloth", 2, -4f, 300, 0.1f);
+            }
+        }
+
+        _lastAlive = alive;
+        _lastRouting = routing;
+    }
+
     private void OrderSelected(SquadOrderKind order, FixVec2 target)
     {
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
         foreach (int squadId in _selectedSquads.OrderBy(id => id))
         {
             Submit(new SquadOrderCommand
@@ -744,6 +785,7 @@ public partial class BattleScene : Node2D
     private void ShowResult()
     {
         _resultShown = true;
+        GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
             ? "Enter 결과를 들고 작전 지도로 돌아가기 · Esc 종료"
             : _session is LocalBattleSession

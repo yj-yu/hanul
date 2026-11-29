@@ -32,14 +32,12 @@ public partial class BattleResultPanel : CanvasLayer
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(dim);
 
-        var style = new StyleBoxFlat { BgColor = new Color("#1b1b24"), BorderColor = new Color("#efe6d0") };
-        style.SetBorderWidthAll(2);
         var panel = new Panel
         {
             Position = new Vector2((640 - Width) / 2f, (360 - Height) / 2f),
             Size = new Vector2(Width, Height),
         };
-        panel.AddThemeStyleboxOverride("panel", style);
+        UiSkin.Skin(panel, "brown");
         AddChild(panel);
         _panel = panel;
 

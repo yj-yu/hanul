@@ -21,6 +21,7 @@ public sealed class CampaignRun
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
     private readonly List<string> _chronicle = new();
+    private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
     private double _accumulator;
     private int _sequence;
@@ -63,6 +64,19 @@ public sealed class CampaignRun
     public ulong LastHash => _simulation.LastHash;
 
     public IReadOnlyList<string> Chronicle => _chronicle;
+
+    /// <summary>The events since the last call, for sounds and flashes; the chronicle keeps their words.</summary>
+    public IReadOnlyList<CampaignEvent> TakeFreshEvents()
+    {
+        if (_fresh.Count == 0)
+        {
+            return Array.Empty<CampaignEvent>();
+        }
+
+        CampaignEvent[] taken = _fresh.ToArray();
+        _fresh.Clear();
+        return taken;
+    }
 
     /// <summary>A battle of the player's that waits for them to fight it or hand it to the AI; map time stands still meanwhile.</summary>
     public PendingBattle? AwaitingBattle { get; private set; }
@@ -153,6 +167,7 @@ public sealed class CampaignRun
         foreach (CampaignEvent e in world.Events)
         {
             _chronicle.Add(Describe(e));
+            _fresh.Add(e);
         }
 
         if (_chronicle.Count > ChronicleLength)

@@ -1,0 +1,35 @@
+# Third-party assets and code
+
+Hanul is headed for a commercial Steam release, so everything pulled in from outside must carry a licence that
+allows commercial use without copyleft on the game itself (CC0, CC-BY, SIL OFL, MIT, Apache-2.0, MPL-2.0 and
+the like). GPL/AGPL code and CC-BY-NC/ND art are never copied in; open-source projects under those licences are
+read for their structure only (see `docs/open-source-references.md`).
+
+Add a row here for every asset or library that enters the repository, keep the licence text next to the files,
+and note anything the licence asks for (attribution wording, change notices).
+
+## Assets
+
+| What | Where in the repo | Source | Licence | Notes |
+| --- | --- | --- | --- | --- |
+| Galmuri pixel font (Galmuri9, Galmuri11) | `client/assets/fonts/` | https://github.com/quiple/galmuri (v2.404) | SIL Open Font License 1.1 (`client/assets/fonts/OFL-Galmuri.md`) | Korean, Latin, kana and common Hanja/Kanji at 1:1 pixel scale. Reserved font name "Galmuri" must stay if the font is modified. |
+| Kenney "Pixel UI pack" (9-slice panels, 16 px UI sprite sheet) | `client/assets/ui/kenney_pixel_ui/` | https://opengameart.org/content/pixel-ui-pack-750-assets (Kenney Vleugels, www.kenney.nl) | CC0 1.0 (`client/assets/ui/kenney_pixel_ui/LICENSE-CC0.txt`) | Credit not required; we credit Kenney in the game's credits anyway. Only the "Ancient" 9-slice set, `list`/`space` pieces and the sheet are checked in. |
+| Kenney "50 RPG sound effects" (sword, book, coins, footsteps, cloth, latches) | `client/assets/audio/kenney/` | https://opengameart.org/content/50-rpg-sound-effects (Kenney) | CC0 1.0 (`client/assets/audio/kenney/LICENSE-CC0.txt`) | Curated subset as OGG; `knifeSlice.ogg` is checked in as `knifeSlice1.ogg` and `handleCoins.ogg` as `handleCoins1.ogg` so variations share a prefix. |
+| Kenney "Interface Sounds" (click, back, confirmation, error, drop, bong, select, tick, toggle, open, close, question) | `client/assets/audio/kenney/` | https://opengameart.org/content/interface-sounds (Kenney) | CC0 1.0 | Curated subset. |
+| Kenney "85 Short music jingles" (jingles_HIT03, jingles_NES00/05/13) | `client/assets/audio/kenney/` | https://opengameart.org/content/85-short-music-jingles (Kenney) | CC0 1.0 | Battle-open stinger and win/loss/draw jingles. |
+
+## Code and tools
+
+| What | Where | Source | Licence | Notes |
+| --- | --- | --- | --- | --- |
+| Godot Engine 4 (.NET) | engine, not vendored | https://godotengine.org | MIT | Client runtime. Export templates carry the same licence; the engine's third-party notices must ship with the game (Godot: Project Settings → Licence). |
+| .NET 8 runtime and SDK | toolchain | https://dotnet.microsoft.com | MIT | |
+| NuGet packages | `*.csproj` | see each package | MIT / Apache-2.0 | Only permissive packages are referenced; check before adding one. |
+
+## Credits text (for the in-game credits screen)
+
+```
+Galmuri font by quiple (SIL Open Font License 1.1)
+Pixel UI pack, RPG sound effects, Interface Sounds and Short music jingles by Kenney (www.kenney.nl), CC0
+Made with Godot Engine (MIT)
+```

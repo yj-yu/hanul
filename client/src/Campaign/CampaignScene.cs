@@ -78,6 +78,7 @@ public partial class CampaignScene : Node2D
 
     public override void _Ready()
     {
+        GameAudio.Attach(this);
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         string left = "core:culture/hanmoe";
@@ -219,6 +220,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
+        PlayCampaignSounds(_run.TakeFreshEvents());
         PanWithKeys((float)delta);
         PlaceArmies();
         UpdateMapArt();
@@ -280,6 +282,10 @@ public partial class CampaignScene : Node2D
             else if (mouse.ButtonIndex == MouseButton.Left)
             {
                 _selectedArmy = ArmyAt(at);
+                if (_selectedArmy >= 0)
+                {
+                    GameAudio.PlayOneOf("drawKnife", 3, -8f, 120, 0.08f);
+                }
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy >= 0 && _run.AwaitingBattle is null)
             {
@@ -288,10 +294,12 @@ public partial class CampaignScene : Node2D
                 if (quarry >= 0)
                 {
                     _run.Pursue(_selectedArmy, quarry);
+                    GameAudio.Play("metalClick", -6f, 120);
                 }
                 else if (region >= 0)
                 {
                     _run.March(_selectedArmy, World.RegionData(region).Id);
+                    GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
                 }
             }
 
@@ -923,8 +931,10 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         _hudLayer = layer;
         _hud = new Label { Position = new Vector2(4, 3) };
-        _info = new Label { Position = new Vector2(510, 72), Size = new Vector2(126, 180), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _info = new Label { Position = new Vector2(510, 72), Size = new Vector2(122, 180), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _log = new Label { Position = new Vector2(12, 268) };
+        layer.AddChild(UiSkin.MakePanel("grey", new Vector2(502, 66), new Vector2(134, 192), alpha: 0.94f));
+        layer.AddChild(UiSkin.MakePanel("brown", new Vector2(4, 262), new Vector2(ViewWidth - 8, 70), alpha: 0.94f));
         _help = new Label
         {
             Position = new Vector2(4, 334),
@@ -942,15 +952,13 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_log);
         layer.AddChild(_help);
 
-        var style = new StyleBoxFlat { BgColor = new Color("#1b1b24"), BorderColor = new Color("#efe6d0") };
-        style.SetBorderWidthAll(2);
         _prompt = new Panel
         {
             Position = new Vector2((ViewWidth - PromptWidth) / 2f, (ViewHeight - PromptHeight) / 2f),
             Size = new Vector2(PromptWidth, PromptHeight),
             Visible = false,
         };
-        _prompt.AddThemeStyleboxOverride("panel", style);
+        UiSkin.Skin(_prompt, "brown");
         _promptText = new Label { Position = new Vector2(12, 10), Size = new Vector2(PromptWidth - 24, PromptHeight - 20), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         PixelFont.Apply(_promptText);
         _prompt.AddChild(_promptText);
@@ -1037,6 +1045,65 @@ public partial class CampaignScene : Node2D
         }
 
         _log!.Text = log.Length > 0 ? log.ToString().TrimEnd() : "연대기: 아직 아무 일도 없다";
+    }
+
+    /// <summary>Sounds for what the chronicle just wrote: a page turn for any line, and a voice for the player's own court.</summary>
+    private void PlayCampaignSounds(IReadOnlyList<CampaignEvent> events)
+    {
+        if (events.Count == 0)
+        {
+            return;
+        }
+
+        int player = _run!.PlayerFaction;
+        GameAudio.PlayOneOf("bookFlip", 3, -14f, 900, 0.1f);
+        foreach (CampaignEvent e in events)
+        {
+            bool mine = e.Faction == player;
+            switch (e.Kind)
+            {
+                case CampaignEventKind.BattleOpened:
+                    GameAudio.Play("jingles_HIT03", -6f, 500);
+                    break;
+                case CampaignEventKind.RegionCaptured:
+                    GameAudio.Play(mine ? "confirmation_002" : "drop_002", -6f, 300);
+                    break;
+                case CampaignEventKind.ArmyDestroyed:
+                    GameAudio.Play("chop", -6f, 300, 0.1f);
+                    break;
+                case CampaignEventKind.CharacterRecruited when mine:
+                    GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+                    break;
+                case CampaignEventKind.CharacterRefused when mine:
+                case CampaignEventKind.MarriageRefused when mine:
+                    GameAudio.Play("error_004", -10f, 300);
+                    break;
+                case CampaignEventKind.Marriage when mine:
+                case CampaignEventKind.Birth when mine:
+                case CampaignEventKind.ComingOfAge when mine:
+                    GameAudio.Play("confirmation_001", -8f, 300);
+                    break;
+                case CampaignEventKind.CharacterAppointed when mine:
+                    GameAudio.Play("metalClick", -8f, 300);
+                    break;
+                case CampaignEventKind.CharacterCaptured:
+                    GameAudio.Play("metalLatch", -6f, 300);
+                    break;
+                case CampaignEventKind.CharacterDied when mine:
+                case CampaignEventKind.CharacterFell when mine:
+                case CampaignEventKind.CharacterExecuted when mine:
+                    GameAudio.Play("drop_001", -6f, 300);
+                    break;
+                case CampaignEventKind.CharacterLeft when mine:
+                    GameAudio.Play("back_001", -8f, 300);
+                    break;
+                case CampaignEventKind.RulerSucceeded:
+                    GameAudio.Play("bong_001", -6f, 300);
+                    break;
+                default:
+                    break;
+            }
+        }
     }
 
     private void UpdatePrompt()

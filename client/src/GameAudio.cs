@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// Plays the game's sound effects from the CC0 Kenney packs under client/assets/audio/kenney through a small pool
+/// of players, so overlapping hits do not cut each other off. Scenes call <see cref="Attach"/> once; every sound
+/// is a name like "knifeSlice1" and a missing file only logs once, so audio never breaks a build or a run.
+/// </summary>
+public static class GameAudio
+{
+    private const string Root = "res://assets/audio/kenney/";
+    private const int PoolSize = 10;
+    private static readonly Dictionary<string, AudioStream?> Streams = new(StringComparer.Ordinal);
+    private static readonly List<AudioStreamPlayer> Pool = new();
+    private static readonly Dictionary<string, ulong> LastPlayed = new(StringComparer.Ordinal);
+    private static Node? _host;
+    private static int _next;
+    private static uint _jitter = 2463534242u;
+
+    /// <summary>Master volume in decibels; -80 is silence.</summary>
+    public static float VolumeDb { get; set; }
+
+    /// <summary>Creates the player pool under <paramref name="host"/>; later calls re-home it when the old host is gone.</summary>
+    public static void Attach(Node host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        if (_host is not null && GodotObject.IsInstanceValid(_host) && _host.IsInsideTree())
+        {
+            return;
+        }
+
+        Pool.Clear();
+        _host = host;
+        for (int i = 0; i < PoolSize; i++)
+        {
+            var player = new AudioStreamPlayer { Bus = "Master" };
+            host.AddChild(player);
+            Pool.Add(player);
+        }
+    }
+
+    /// <summary>
+    /// Plays a sound by file name (without ".ogg"). <paramref name="minGapMs"/> drops repeats of the same sound that
+    /// come sooner than that; <paramref name="pitchSpread"/> randomises the pitch by up to that fraction so a hundred
+    /// sword hits do not sound like one.
+    /// </summary>
+    public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
+    {
+        if (Pool.Count == 0)
+        {
+            return;
+        }
+
+        ulong now = Time.GetTicksMsec();
+        if (minGapMs > 0 && LastPlayed.TryGetValue(name, out ulong last) && now - last < (ulong)minGapMs)
+        {
+            return;
+        }
+
+        AudioStream? stream = Stream(name);
+        if (stream is null)
+        {
+            return;
+        }
+
+        LastPlayed[name] = now;
+        AudioStreamPlayer player = Pool[_next];
+        _next = (_next + 1) % Pool.Count;
+        if (!GodotObject.IsInstanceValid(player))
+        {
+            return;
+        }
+
+        player.Stop();
+        player.Stream = stream;
+        player.VolumeDb = VolumeDb + volumeDb;
+        player.PitchScale = pitchSpread > 0f ? 1f + (NextUnit() * 2f - 1f) * pitchSpread : 1f;
+        player.Play();
+    }
+
+    /// <summary>Plays one of "name1".."nameN" at random, for sounds that come in variations.</summary>
+    public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
+    {
+        int pick = first + (int)(NextUnit() * count);
+        Play(prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture), volumeDb, minGapMs, pitchSpread);
+    }
+
+    /// <summary>Plays one of "prefix_001".."prefix_00N" from the interface pack.</summary>
+    public static void PlayInterface(string prefix, int count, float volumeDb = 0f, int minGapMs = 0)
+    {
+        int pick = 1 + (int)(NextUnit() * count);
+        Play($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs);
+    }
+
+    private static AudioStream? Stream(string name)
+    {
+        if (Streams.TryGetValue(name, out AudioStream? cached))
+        {
+            return cached;
+        }
+
+        AudioStream? stream = null;
+        string path = Root + name + ".ogg";
+        if (Godot.FileAccess.FileExists(path))
+        {
+            stream = AudioStreamOggVorbis.LoadFromFile(path);
+            if (stream is null)
+            {
+                GD.PushError($"Could not decode sound {path}");
+            }
+        }
+        else
+        {
+            GD.PushWarning($"Missing sound {path}");
+        }
+
+        Streams[name] = stream;
+        return stream;
+    }
+
+    /// <summary>Presentation-only randomness (xorshift); the simulation never sees it.</summary>
+    private static float NextUnit()
+    {
+        _jitter ^= _jitter << 13;
+        _jitter ^= _jitter >> 17;
+        _jitter ^= _jitter << 5;
+        return (_jitter & 0xFFFFFF) / (float)0x1000000;
+    }
+}
