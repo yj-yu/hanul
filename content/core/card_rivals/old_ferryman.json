@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/old_ferryman",
+  "names": {
+    "ko": "늙은 뱃사공",
+    "en": "The Old Ferryman"
+  },
+  "description": {
+    "ko": "손님 기다리는 틈틈이 패를 잡는 뱃사공. 늘 차분하게 둔다.",
+    "en": "A ferryman who plays between passengers; always steady."
+  },
+  "habit": "steady",
+  "skill": 1,
+  "stake": 8,
+  "fame": 0
+}

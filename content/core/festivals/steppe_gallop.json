@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/steppe_gallop",
+  "names": {
+    "ko": "초원 말달리기",
+    "en": "Steppe Gallop"
+  },
+  "description": {
+    "ko": "자르가이의 여름 끝, 기수들이 초원을 가로질러 달린다.",
+    "en": "At summer's end the riders of Jargai race across the steppe."
+  },
+  "season": "summer",
+  "day": 20,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "cost": 20,
+  "calm": 6,
+  "contest": "command",
+  "purse": 40,
+  "fame": 5
+}

@@ -24,7 +24,7 @@ TERRAIN = {
     "steppe": (0.20, 0.12, (166, 160, 98)),
     "desert": (0.15, 0.00, (216, 190, 134)),
     "hills": (0.40, 0.30, (132, 140, 84)),
-    "mountain": (0.74, 0.10, (126, 120, 104)),
+    "mountain": (0.50, 0.10, (126, 120, 104)),
 }
 
 ROCK = np.array((124, 114, 100), dtype=float)
@@ -99,27 +99,56 @@ class Relief:
         return fbm(self.shape, max(2, int(units * self.k)), self.p.rng, octaves=octaves)
 
     def run(self) -> tuple[np.ndarray, np.ndarray]:
+        from terra import BIOMES, BIOME_NAMES, Climate, rivers
         p = self.p
         h, w = self.shape
         land = p.land
         names = [r["terrain"] for r in p.regions]
-        idx = np.where(p.ids < 0, len(names), p.ids)
+        # the terrain look of a texel is read a little way off, through fractal noise, so the boundary between a
+        # desert region and a forest region frays into tongues and islands instead of tracing a round cell
+        n = p.shaper.noise
+        X, Y = p.X.astype(np.float32), p.Y.astype(np.float32)
+        jx = (n.fbm(X + 500, Y, 45, 5, 0.6) * 55 * self.k).astype(np.int32)
+        jy = (n.fbm(X, Y - 500, 45, 5, 0.6) * 55 * self.k).astype(np.int32)
+        yy0, xx0 = np.indices(self.shape)
+        look = p.ids[np.clip(yy0 + jy, 0, h - 1), np.clip(xx0 + jx, 0, w - 1)]
+        look = np.where((look < 0) | ~land, p.ids, look)
+        idx = np.where(look < 0, len(names), look)
+
+        # how far a texel lies from its town, against the land's reach there: near a town the region's own terrain
+        # rules, out in the open country the climate's biome takes over
+        reach = np.append(np.maximum(p.shaper.reach_of, 1.0), 1.0)[idx]
+        wild = np.where(land, smoothstep(0.35, 1.0, p.best / reach), 0.0)
+        wild = box_blur(wild, self.u(3))
+        landfrac = box_blur(land.astype(float), self.u(7))
+        climate = Climate(p, p.shaper)
+        temp, rain = climate.fields(box_blur(land.astype(float), self.u(40)))
+        biome = Climate.biome(temp, rain)
+        self.biome = biome
+        biome_tab = [BIOMES[n] for n in BIOME_NAMES]
 
         def table(i: int) -> np.ndarray:
             values = np.array([TERRAIN.get(n, TERRAIN["plain"])[i] for n in names] + [0.0])
-            return values[idx]
+            own = values[idx]
+            wildv = np.array([b[i] for b in biome_tab])[biome]
+            return own * (1 - wild) + wildv * wild
 
         def weight(name: str, units: float) -> np.ndarray:
             mask = np.array([n == name for n in names] + [False])[idx] & land
-            return box_blur(mask.astype(float), self.u(units))
+            return box_blur((mask * (1 - wild)).astype(float), self.u(units))
 
         base = np.where(land, table(0), 0.0)
         base = box_blur(base, self.u(7))
         mountain = weight("mountain", 6)
         hills = weight("hills", 5)
-        desert = weight("desert", 5)
-        landfrac = box_blur(land.astype(float), self.u(7))
+        desert = np.maximum(weight("desert", 5), box_blur(((biome == BIOME_NAMES.index("desert")) & land) * wild, self.u(5)))
         inland = smoothstep(0.5, 0.92, landfrac)
+
+        # mountain belts: long ridged chains where old plates met, crossing the open country (never a town)
+        belt = n.fbm(X * 0.8 + 900, Y * 1.2 - 300, 230, 3, 0.5, ridged=True)
+        belt = smoothstep(0.55, 0.92, belt) * wild * inland
+        mountain = np.maximum(mountain, box_blur(belt, self.u(3)) * 1.1)
+        hills = np.maximum(hills, 0.6 * box_blur(smoothstep(0.35, 0.6, belt + 0.25 * (n.fbm(X, Y, 60, 3) + 1) * wild), self.u(4)))
 
         # ridged, domain-warped noise for ranges; softer rolls for hills; a little everywhere
         warp = (self.noise(18, 2) - 0.5) * 2.0
@@ -129,7 +158,7 @@ class Relief:
         roll = self.noise(5, 3)
         detail = self.noise(3, 3) - 0.5
         elev = base * (0.30 + 0.70 * inland)
-        elev += mountain * (0.45 * ridged + 0.08 * warp) * inland
+        elev += mountain * (0.62 * ridged + 0.08 * warp + 0.10) * inland
         elev += hills * 0.18 * (roll - 0.4)
         elev += 0.012 * detail + 0.02 * (roll - 0.5)
         # dunes: long ripples across the deserts
@@ -139,8 +168,9 @@ class Relief:
         elev = np.where(land, np.clip(elev, 0.01, 1.2), 0.0)
         self.elev = elev
 
-        rivers = self.trace_rivers(elev)
-        river_mask = np.array(rivers) > 0
+        self.river_paths = rivers(p, elev, rain, max(2, int(round(3 * self.k))))
+        rivers_mask = self.river_mask()
+        river_mask = rivers_mask > 0
         carve = box_blur(river_mask.astype(float), self.u(2.5))
         elev = np.where(land, np.maximum(0.01, elev - 0.12 * carve * (0.4 + elev)), 0.0)
 
@@ -166,8 +196,12 @@ class Relief:
         # ground colour: blended terrain colours, then rock and snow with height, a little noise
         colour = np.zeros(self.shape + (3,))
         terrain_rgb = np.array([TERRAIN.get(n, TERRAIN["plain"])[2] for n in names] + [(0, 0, 0)], dtype=float)
+        biome_rgb = np.array([b[2] for b in biome_tab], dtype=float)
         for c in range(3):
-            colour[..., c] = box_blur(np.where(land, terrain_rgb[idx, c], 0.0), self.u(4))
+            # the climate tints even the towns' own ground a little: a steppe in the far south is a cold steppe
+            tint = 0.3 + 0.7 * wild
+            mixed = terrain_rgb[idx, c] * (1 - tint) + biome_rgb[biome, c] * tint
+            colour[..., c] = box_blur(np.where(land, mixed, 0.0), self.u(4))
         # keep the coast from going dark where the blur reached the water
         norm = box_blur(land.astype(float), self.u(4))
         colour = colour / np.maximum(norm, 0.05)[..., None]
@@ -175,8 +209,8 @@ class Relief:
         colour = colour * (1 - 0.35 * canopy[..., None]) + green * 0.35 * canopy[..., None]
         rock = smoothstep(0.38, 0.70, elev)[..., None]
         colour = colour * (1 - rock) + (ROCK * (1 - 0.4 * rock) + ROCK_DARK * 0.4 * rock) * rock
-        lat = (yy / max(1, h - 1))
-        snow = smoothstep(1.02, 1.12, elev + 0.08 * (1 - lat))[..., None]
+        cold = np.clip(0.45 - temp, 0, 0.45)
+        snow = smoothstep(1.0, 1.1, elev + 0.3 * cold)[..., None]
         colour = colour * (1 - snow) + SNOW * snow
         colour *= (1.0 + (self.noise(2, 2) - 0.5) * 0.12)[..., None]
 
@@ -202,8 +236,8 @@ class Relief:
         shoreline = p.sea & self.near(land, 1)
         depth[shoreline] = 0.0
         sea_rgb = ramp(SEA_RAMP, depth)
-        ocean = p.sea & self.ocean_mask()
-        lakes = p.sea & ~ocean
+        ocean = p.ocean
+        lakes = p.lakes
         colour[p.sea] = sea_rgb[p.sea]
         colour[lakes] = LAKE * (0.9 + 0.2 * self.noise(6, 2)[lakes, None])
         # pale water over the shallow shelf, a foam line at the shore
@@ -214,7 +248,7 @@ class Relief:
         img = self.dither(colour)
 
         # rivers on top, widening as they run
-        img = self.draw_rivers(img, rivers)
+        img = self.draw_rivers(img, None)
 
         data = np.zeros(self.shape + (3,), dtype=np.uint8)
         data[..., 0] = np.where(land, np.clip(elev / 1.0 * 255, 1, 255), 0).astype(np.uint8)
@@ -233,13 +267,6 @@ class Relief:
         from paint import dilate
         return dilate(mask, steps)
 
-    def ocean_mask(self) -> np.ndarray:
-        from paint import geodesic_dilate
-        sea = self.p.sea
-        seed = np.zeros_like(sea)
-        seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
-        return geodesic_dilate(seed & sea, sea)
-
     def dither(self, colour: np.ndarray) -> np.ndarray:
         """Posterises to steps of 10 per channel with a 4x4 ordered dither: smooth light, crisp texels."""
         h, w = self.shape
@@ -248,75 +275,26 @@ class Relief:
         q = np.floor(colour / step + 0.5 + bayer) * step
         return np.clip(q, 0, 255).astype(np.uint8)
 
-    def trace_rivers(self, elev: np.ndarray) -> list:
-        """Each river region sends a river downhill to the sea; the walk follows the valley floor towards the shore."""
+    def river_mask(self) -> np.ndarray:
         p = self.p
-        coast = p.coastline_points()
-        self.river_paths = []
         mask = Image.new("L", (p.width, p.height), 0)
-        if len(coast) == 0:
-            self.river_pixels = np.zeros(self.shape, dtype=bool)
-            return np.array(mask)
-        smooth = box_blur(elev, self.u(4))
-        gy, gx = np.gradient(smooth)
-        for r in p.regions:
-            if r["terrain"] != "river":
-                continue
-            cx, cy = p.texel(r["position"]["x"], r["position"]["y"])
-            # rise in the hills behind the town and pass beside it
-            start_angle = p.rand.uniform(0, math.tau)
-            x = cx + math.cos(start_angle) * 16 * self.k
-            y = cy + math.sin(start_angle) * 16 * self.k
-            points = [(x, y)]
-            heading = None
-            for _ in range(900):
-                d = np.hypot(coast[:, 0] - x, coast[:, 1] - y)
-                j = int(np.argmin(d))
-                if d[j] < 2:
-                    points.append((float(coast[j, 0]), float(coast[j, 1])))
-                    break
-                goal = math.atan2(coast[j, 1] - y, coast[j, 0] - x)
-                ix, iy = int(min(p.width - 1, max(0, x))), int(min(p.height - 1, max(0, y)))
-                dx, dy = -gx[iy, ix], -gy[iy, ix]
-                if math.hypot(dx, dy) > 1e-6:
-                    down = math.atan2(dy, dx)
-                    goal = math.atan2(math.sin(goal) * 0.65 + math.sin(down) * 0.35, math.cos(goal) * 0.65 + math.cos(down) * 0.35)
-                if heading is None:
-                    heading = goal
-                turn = (goal - heading + math.pi) % math.tau - math.pi
-                heading += max(-0.3, min(0.3, turn)) + p.rand.uniform(-0.35, 0.35)
-                x += math.cos(heading) * 2.5
-                y += math.sin(heading) * 2.5
-                if not (0 <= x < p.width and 0 <= y < p.height):
-                    break
-                points.append((x, y))
-                if p.sea[int(y), int(x)]:
-                    break
-            if len(points) > 3:
-                self.river_paths.append(points)
         draw = ImageDraw.Draw(mask)
-        for points in self.river_paths:
-            for i, (a, b) in enumerate(zip(points, points[1:])):
-                width = self.river_width(i, len(points))
-                draw.line([a, b], fill=255, width=width)
+        for points, widths in self.river_paths:
+            for a, b, wd in zip(points, points[1:], widths):
+                draw.line([a, b], fill=255, width=max(1, int(round(wd))))
         arr = np.array(mask)
         self.river_pixels = arr > 0
         return arr
 
-    def river_width(self, i: int, n: int) -> int:
-        t = i / max(1, n - 1)
-        return max(1, int(round((0.6 + 1.2 * t) * self.k)))
-
     def draw_rivers(self, img: np.ndarray, _mask) -> np.ndarray:
         canvas = Image.fromarray(img)
         draw = ImageDraw.Draw(canvas)
-        for points in self.river_paths:
-            for i, (a, b) in enumerate(zip(points, points[1:])):
-                width = self.river_width(i, len(points))
-                draw.line([a, b], fill=RIVER_BANK, width=width + 2)
-        for points in self.river_paths:
-            for i, (a, b) in enumerate(zip(points, points[1:])):
-                width = self.river_width(i, len(points))
+        for points, widths in self.river_paths:
+            for a, b, wd in zip(points, points[1:], widths):
+                draw.line([a, b], fill=RIVER_BANK, width=max(1, int(round(wd))) + 2)
+        for points, widths in self.river_paths:
+            for i, (a, b, wd) in enumerate(zip(points, points[1:], widths)):
+                width = max(1, int(round(wd)))
                 draw.line([a, b], fill=RIVER, width=width)
                 if width >= 3 and i % 3 == 0:
                     draw.line([(a[0] - 0.5, a[1] - 0.5), (b[0] - 0.5, b[1] - 0.5)], fill=RIVER_LIGHT, width=1)

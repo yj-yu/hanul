@@ -12,8 +12,8 @@
   "culture": "core:culture/haein_tidecourt",
   "terrain": "coast",
   "position": {
-    "x": 1364,
-    "y": 535
+    "x": 1352,
+    "y": 550
   },
   "capital": true,
   "city": {

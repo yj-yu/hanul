@@ -12,8 +12,8 @@
   "culture": "core:culture/black_sails",
   "terrain": "mountain",
   "position": {
-    "x": 1303,
-    "y": 270
+    "x": 1291,
+    "y": 285
   },
   "city": {
     "names": {

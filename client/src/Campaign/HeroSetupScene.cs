@@ -47,6 +47,7 @@ public partial class HeroSetupScene : Node2D
     private ContentDatabase? _content;
     private CampaignSetup? _setup;
     private CampaignWorld? _preview;
+    private System.Threading.Tasks.Task<CampaignWorld>? _previewTask;
     private string _scenario = "border";
     private ulong _seed;
     private int _tab;
@@ -123,6 +124,9 @@ public partial class HeroSetupScene : Node2D
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         NameRoman.Use(_content);
         _setup = BuildSetup(_content, _scenario, _seed);
+        // The world's people take a second or two to make on the big maps: start now, off the frame.
+        CampaignSetup preview = _setup;
+        _previewTask = System.Threading.Tasks.Task.Run(() => CampaignWorld.Create(preview));
         foreach (ContentId id in _setup.Regions.Where(r => r.Kind == RegionKind.Land).Select(r => r.Culture).Distinct().OrderBy(c => c.Value, StringComparer.Ordinal))
         {
             _cultures.Add(_content.GetCulture(id));
@@ -145,6 +149,11 @@ public partial class HeroSetupScene : Node2D
     public override void _Process(double delta)
     {
         _time += delta;
+        if (_tab == 1 && _preview is null && PreviewReady)
+        {
+            Refresh();
+        }
+
         if (_tab == 0 && _row is Row.Given or Row.Family && (int)(_time * 2) != (int)((_time - delta) * 2))
         {
             RefreshCreate();
@@ -153,6 +162,7 @@ public partial class HeroSetupScene : Node2D
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0 && _notice is not null)
         {
             _notice.Text = string.Empty;
+            _hint!.Visible = true;
         }
 
         if (_screenshotPath is not null && ++_frames > 8)
@@ -508,6 +518,8 @@ public partial class HeroSetupScene : Node2D
         _ => Loc.T("장신구"),
     };
 
+    private bool PreviewReady => _preview is not null || _previewTask is { IsCompletedSuccessfully: true };
+
     private void EnsurePreview()
     {
         if (_preview is not null)
@@ -515,7 +527,21 @@ public partial class HeroSetupScene : Node2D
             return;
         }
 
-        _preview = CampaignWorld.Create(_setup!);
+        if (_previewTask is { IsFaulted: true } or null)
+        {
+            _previewTask = null;
+            _preview = CampaignWorld.Create(_setup!);
+        }
+        else if (_previewTask.IsCompletedSuccessfully)
+        {
+            _preview = _previewTask.Result;
+            _previewTask = null;
+        }
+        else
+        {
+            return;
+        }
+
         _candidates.Clear();
         foreach (Character person in _preview.People)
         {
@@ -579,6 +605,7 @@ public partial class HeroSetupScene : Node2D
         {
             _notice.Text = text;
             _noticeLeft = 4;
+            _hint!.Visible = false;
         }
     }
 
@@ -594,9 +621,12 @@ public partial class HeroSetupScene : Node2D
 
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(16, 8), new Vector2(Width - 32, 18), UiPalette.GoldHi);
         root.AddChild(_title);
-        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 16), new Vector2(Width - 32, 12));
+        // The hint wraps into the strip left of the two buttons; a notice takes its place for a moment.
+        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 31), new Vector2(Width - 300, 26));
+        _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_hint);
-        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 30), new Vector2(Width - 32, 12), UiPalette.Vermilion);
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 31), new Vector2(Width - 300, 26), UiPalette.Vermilion);
+        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_notice);
 
         // The creation sheet: portrait and culture on the left, the rows in the middle, the summary on the right.
@@ -722,8 +752,15 @@ public partial class HeroSetupScene : Node2D
         // The face the player is putting together, as the world will draw it.
         _createPanel!.RemoveChild(_portrait);
         _portrait?.QueueFree();
-        _portrait = Widgets.Portrait(FacePreview() ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
+        // The painted hero of the culture leads; the genetic face the world will draw sits in the corner.
+        Texture2D? painted = PortraitArt.Hero(culture.Id.Name, _sex == Sex.Female, 64);
+        Texture2D? face = FacePreview();
+        _portrait = Widgets.Portrait(painted ?? face ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
         _createPanel.AddChild(_portrait);
+        if (painted is not null && face is not null)
+        {
+            _portrait.AddChild(Widgets.Portrait(face, 24, UiPalette.Gold, new Vector2(44, 44)));
+        }
 
         var text = new StringBuilder();
         string shown = culture.NameRules.FamilyFirst ? _family + culture.NameRules.Separator + _given : _given + culture.NameRules.Separator + _family;
@@ -804,7 +841,22 @@ public partial class HeroSetupScene : Node2D
             _scroll = _pick - PickRows + 1;
         }
 
-        CampaignWorld world = _preview!;
+        if (_preview is null)
+        {
+            // Still being made: say so on the first row and come back when it is done.
+            for (int i = 1; i <= PickRows; i++)
+            {
+                foreach (Label cell in _pickRows[i])
+                {
+                    cell.Text = string.Empty;
+                }
+            }
+
+            _pickRows[1][0].Text = Loc.T("세상을 짓는 중…");
+            return;
+        }
+
+        CampaignWorld world = _preview;
         for (int i = 0; i < PickRows; i++)
         {
             int at = _scroll + i;

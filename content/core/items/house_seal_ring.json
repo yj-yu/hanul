@@ -1,0 +1,17 @@
+{
+  "id": "core:item/house_seal_ring",
+  "names": {
+    "ko": "가문의 인장 반지",
+    "en": "House Seal Ring"
+  },
+  "description": {
+    "ko": "몰락한 가문의 문양이 새겨진 인장 반지. 보는 이마다 예를 갖춘다.",
+    "en": "A signet carved with a fallen house's crest; all who see it bow a little."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "charm": 2
+  },
+  "value": 80
+}

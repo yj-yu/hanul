@@ -1,0 +1,18 @@
+{
+  "id": "core:rival/fox_card_sharp",
+  "names": {
+    "ko": "여우비 장터의 타짜",
+    "en": "The Fox-Rain Card Sharp"
+  },
+  "description": {
+    "ko": "손이 눈보다 빠르다는 소문의 타짜. 이기면 이름이 난다.",
+    "en": "A sharp whose hands are said to be quicker than eyes; beating them makes a name."
+  },
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "habit": "sly",
+  "skill": 3,
+  "stake": 30,
+  "fame": 4
+}

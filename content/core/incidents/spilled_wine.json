@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/spilled_wine",
+  "names": {
+    "ko": "엎지른 술",
+    "en": "Spilled Wine"
+  },
+  "description": {
+    "ko": "귀한 손님의 옷에 술을 엎질렀다.",
+    "en": "Spilled wine down an honoured guest's robe."
+  },
+  "stress": 8,
+  "loyalty": -2
+}

@@ -232,7 +232,7 @@ public sealed partial class CampaignHud : Control
     /// <summary>The portrait of the ruler or the hero in the top right corner.</summary>
     public void Portrait(Texture2D? picture, Color trim)
     {
-        Control frame = Widgets.Portrait(picture, 32, trim, new Vector2(ViewWidth - 44, 4));
+        Control frame = Widgets.Portrait(FaceArt.Fit(picture, 32), 32, trim, new Vector2(ViewWidth - 44, 4));
         AddChild(frame);
         UiFx.PopIn(frame);
     }

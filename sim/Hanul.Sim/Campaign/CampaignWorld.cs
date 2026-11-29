@@ -598,11 +598,15 @@ public sealed partial class CampaignWorld : SimWorld
         WriteNemesisHash(hasher);
         WriteBackgroundHash(hasher);
         WriteOathHash(hasher);
+        WriteMonsterHash(hasher);
+        WriteCompanionStoryHash(hasher);
+        WriteCardHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
+        WriteAgendaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -695,11 +699,15 @@ public sealed partial class CampaignWorld : SimWorld
         SaveNemesis(writer);
         SaveBackgrounds(writer);
         SaveOaths(writer);
+        SaveMonsters(writer);
+        SaveCompanionStories(writer);
+        SaveCards(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveCities(writer);
         SaveLooks(writer);
+        SaveAgendas(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -803,11 +811,15 @@ public sealed partial class CampaignWorld : SimWorld
         LoadNemesis(reader);
         LoadBackgrounds(reader);
         LoadOaths(reader);
+        LoadMonsters(reader);
+        LoadCompanionStories(reader);
+        LoadCards(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadCities(reader);
         LoadLooks(reader);
+        LoadAgendas(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1162,6 +1174,33 @@ public sealed partial class CampaignWorld : SimWorld
             case SwearOathCommand oath:
                 SwearOath(oath);
                 break;
+            case SetAgendaCommand agenda:
+                SetAgenda(agenda);
+                break;
+
+            case ActNowCommand now:
+                ActNow(now);
+                break;
+
+            case TakeFieldCommand field:
+                TakeField(field);
+                break;
+
+            case StandDownCommand stand:
+                StandDown(stand);
+                break;
+
+            case HuntMonsterCommand hunt:
+                HuntMonster(hunt);
+                break;
+
+            case AnswerStoryCommand answer:
+                AnswerStory(answer);
+                break;
+
+            case PlayCardsCommand cards:
+                PlayCardsCommanded(cards);
+                break;
 
             default:
                 break;
@@ -1201,6 +1240,7 @@ public sealed partial class CampaignWorld : SimWorld
             RaidUpkeep();
             DisbandRemnants();
             DailyHourly();
+            AgendaHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1464,6 +1504,7 @@ public sealed partial class CampaignWorld : SimWorld
         BandsDaily();
         ServiceDaily();
         CompanionsDaily();
+        StoriesDaily();
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();
@@ -1473,9 +1514,13 @@ public sealed partial class CampaignWorld : SimWorld
         ManorDaily();
         CityDaily();
         TournamentDaily(Day);
+        FestivalsDaily(Day);
+        FeastsDaily(Day);
+        MonstersDaily(Day);
         RoadEventsDaily();
         LifeDaily();
         DailyNeeds();
+        AgendaDaily();
     }
 
     /// <summary>

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/card_table_win",
+  "names": {
+    "ko": "첫 판승",
+    "en": "First Hand Won"
+  },
+  "description": {
+    "ko": "주막 패 놀이에서 처음 이겼다.",
+    "en": "Win a hand of cards at a tavern."
+  },
+  "event": "CardsWon",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

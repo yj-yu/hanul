@@ -69,6 +69,20 @@ beats.
 in Song Myung give every Steam size in `marketing/steam/` (header, small, main, vertical, library capsule, library
 hero, page background, library logo). Rerun after changing the logo or the crops.
 
+**Town atlases** (`sheet.py --atlas town_<culture>`): one 5x4 sheet per culture (`requests/towns-2026-11-29.json`,
+sources as WebP in `library/sheets/src/town_<culture>.webp`) cut into `client/assets/town/hf/<culture>.png` + `.json` on
+the town-plan contract: a piece is `<structure>:s` (door facing the viewer), its width is the structure's footprint
+width x 16 px, its height follows the art, `feet` is the bottom row and `door` the door x. The cell order and widths
+live in `sheets.json` under `town_pieces`; TownView prefers these pieces over the painted
+`client/assets/town/<culture>.png` one by one. Twenty pieces per culture: landmark, temple, office, tavern, market,
+smithy, school, yard, harbour, palace, alley, cottage, house, house_large, stall, tree, well, statue, shop, barracks
+(the two test sheets, hanmoe and karamsar, lack palace, shop and barracks).
+
+**Hero portraits** (kind `hero`): `client/assets/portraits/hero_<culture>_<f|m>_{128,64}.png`, attractive adult
+heroes and heroines (style `hero`, more mature proportions than the chibi generals, always fully clothed and
+store-safe). The client loads them with `PortraitArt.Hero(cultureKey, woman, size)`; 18 so far (two per original
+culture, plus fox, sea-folk, forest-folk and frost-hall heroes).
+
 **City concepts** (kind `concept`): `library/cities/city_<culture>.webp`, one street scene per culture at the town
 view's high three-quarter angle, and `library/cities/README.md`, the per-culture city style guide (walls, roofs,
 landmark, market, governor's office, barracks, people, what to mix in). Reference only: `fetch.py` keeps a
@@ -101,3 +115,5 @@ Outputs are generated on Youngjae's paid Higgsfield plan (Plus). Higgsfield answ
 reachable from the build container, so the wording has **not been checked yet**. Before release, read both pages,
 note the answer in `THIRD_PARTY.md`, and keep every asset traceable through `library/*/manifest.json` so it can be
 replaced if needed.
+
+**Culture busts** (`bust_pieces` in sheets.json): one transparent 4x2 sheet per culture (request `requests/busts-2026-11-29.json`, ~1 credit each) cut by `python3 tools/higgsfield/sheet.py --atlas busts_<culture>` into `client/assets/portraits/hf/busts_<culture>.png/.json`, pieces `f0..f3`, `m0..m3`, 64x80, mirrored so heads turn to the viewer's right like FaceArt, top 88% kept so the head fills the frame. Client: `PortraitArt.CultureBust(cultureKey, woman, seed)`.

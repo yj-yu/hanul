@@ -284,3 +284,18 @@ public sealed record SwearOathCommand : SimCommand
 {
     public required ContentId Oath { get; init; }
 }
+
+/// <summary>The played hero hunts the monster in the region where they stand, with their companions.</summary>
+public sealed record HuntMonsterCommand : SimCommand;
+
+/// <summary>The played hero answers the story a companion told them: help (paying its cost and taking its test) or turn away.</summary>
+public sealed record AnswerStoryCommand : SimCommand
+{
+    public bool Help { get; init; }
+}
+
+/// <summary>The played hero sits down at the card table where they stand and plays the day's player with a tactic.</summary>
+public sealed record PlayCardsCommand : SimCommand
+{
+    public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+}

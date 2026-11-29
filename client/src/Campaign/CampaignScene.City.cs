@@ -20,6 +20,22 @@ public partial class CampaignScene
         _city.ShowPage(page);
     }
 
+    /// <summary>The governor's office in the walkable town: opens the town screen on its town.</summary>
+    partial void OpenCityPanel(int region, ref bool opened)
+    {
+        if (_city is null || _run is null || World.CityAt(region) is null)
+        {
+            return;
+        }
+
+        if (!(_city.Visible && _city.Region == region))
+        {
+            OpenCity(region);
+        }
+
+        opened = true;
+    }
+
     /// <summary>Opens the town screen on a region's town, closing the other books first.</summary>
     private void OpenCity(int region)
     {

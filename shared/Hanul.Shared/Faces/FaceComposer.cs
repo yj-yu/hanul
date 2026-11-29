@@ -62,6 +62,9 @@ public sealed record FaceChoice
 
     public string? Crown { get; init; }
 
+    /// <summary>How a grown person holds their arms in a bust (crossed, a hand on a hilt …); "rest" draws nothing.</summary>
+    public string Pose { get; init; } = "rest";
+
     public required string[] Features { get; init; }
 
     public required string[] Scars { get; init; }
@@ -83,12 +86,12 @@ public sealed record FaceChoice
 
     public bool Glow { get; init; }
 
-    /// <summary>Drawn with the grown parts (adult_ layers) rather than a child's round ones.</summary>
+    /// <summary>Drawn as a grown person's bust (bust_ layers, <see cref="FaceBook.BustWidth"/> by <see cref="FaceBook.BustHeight"/>) rather than a child's round face.</summary>
     public bool Adult { get; init; }
 
     public bool Female { get; init; }
 
-    public string Key => string.Join("|", Face, Ears, Eyes, Brows, Nose, Mouth, Hair, Beard, Mark, Trinket, Garb, Crown ?? "-",
+    public string Key => string.Join("|", Face, Ears, Eyes, Brows, Nose, Mouth, Hair, Beard, Mark, Trinket, Garb, Crown ?? "-", Pose,
         string.Join(",", Features), string.Join(",", Scars), Skin, HairColour, EyeColour, OtherEye, SlitPupils, string.Join(",", Palette.Select(p => p.ToString())), Vein?.ToString() ?? "-", Glow, Adult, Female);
 }
 
@@ -120,7 +123,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 }
 
 /// <summary>
-/// Turns a person into a 32x32 portrait: picks parts from the culture's pools by the variants the look genes show,
+/// Turns a person into a portrait (a child's 32-pixel round face or a grown person's 64-pixel bust): picks parts from the culture's pools by the variants the look genes show,
 /// lets age, scars, rank and blood change what is drawn, and layers the parts over a backdrop in the culture's colours.
 /// </summary>
 public static class FaceComposer
@@ -133,6 +136,10 @@ public static class FaceComposer
     public const int AdultAge = 15;
 
     private static readonly string[] SkinFeatures = { "stone", "veins", "scales", "gills", "frost" };
+    private static readonly string[] FineGarbs = { "wrap", "layered", "robe", "sash", "drape", "mantle", "cloak" };
+    private static readonly string[] ArmedPoses = { "hilt", "crossed", "spear", "hilt", "rest", "spear" };
+    private static readonly string[] MalePoses = { "crossed", "hilt", "rest", "heart", "clasped", "spear", "scroll" };
+    private static readonly string[] FemalePoses = { "clasped", "heart", "fan", "rest", "crossed", "scroll", "fan", "hilt" };
 
     /// <summary>The pool a gene's variants map into for a culture and sex (empty for a gene no pool picks).</summary>
     public static string[] Pool(FaceStyle style, LookGene gene, bool male) => gene switch
@@ -273,6 +280,36 @@ public static class FaceComposer
         }
 
         string garb = subject.Armoured ? style.Armour : subject.Plain ? style.Plain : style.Garb;
+        // Clothes vary from person to person: half wear their people's usual cut and the rest another fine cut, and
+        // the cloth is dyed lighter, darker or in the accent colour, so a court is not a row of uniforms.
+        int taste = looks.Hidden(LookGene.Trinket) + looks.Hidden(LookGene.Mark) * 7;
+        if (!child && !subject.Armoured && !subject.Plain && taste % 10 >= 5)
+        {
+            garb = FineGarbs[(taste / 10) % FineGarbs.Length];
+        }
+
+        Rgb[] palette = subject.Palette.Select(Rgb.Hex).ToArray();
+        if (!child && palette.Length >= 3)
+        {
+            switch ((taste / 3) % 5)
+            {
+                case 1:
+                    (palette[0], palette[2]) = (palette[2], palette[0]);
+                    break;
+                case 2:
+                    palette[0] = palette[0].Mix(White, 22);
+                    break;
+                case 3:
+                    palette[0] = palette[0].Mix(Black, 24);
+                    break;
+                case 4:
+                    (palette[0], palette[1]) = (palette[1].Mix(Black, 12), palette[0]);
+                    break;
+            }
+        }
+        // The bearing is in the blood like the face: some stand with folded arms, some with a hand on the hilt.
+        string[] poses = subject.Armoured ? ArmedPoses : subject.Male ? MalePoses : FemalePoses;
+        string pose = poses[(looks.Hidden(LookGene.Face) + looks.Hidden(LookGene.Brows) * 3) % poses.Length];
         return new FaceChoice
         {
             Face = faceShape,
@@ -287,6 +324,7 @@ public static class FaceComposer
             Trinket = child ? "none" : Pick(LookGene.Trinket, "none"),
             Garb = garb,
             Crown = crown,
+            Pose = pose,
             Features = style.Features,
             Scars = scars.ToArray(),
             Skin = skin,
@@ -294,7 +332,7 @@ public static class FaceComposer
             EyeColour = eye,
             OtherEye = other,
             SlitPupils = Shows("dragon_blood"),
-            Palette = subject.Palette.Select(Rgb.Hex).ToArray(),
+            Palette = palette,
             Vein = style.Vein is { } vein ? Rgb.Hex(vein) : null,
             Glow = Shows("radiant") || Shows("dragon_blood"),
             Adult = age >= AdultAge,
@@ -302,16 +340,24 @@ public static class FaceComposer
         };
     }
 
-    /// <summary>The face as RGBA bytes, <see cref="FaceBook.Size"/> pixels a side, row by row.</summary>
+    /// <summary>The face as RGBA bytes, <see cref="SizeOf"/> pixels wide and high, row by row.</summary>
     public static byte[] Compose(FaceBook book, FaceSubject subject) => Compose(book, Choose(book, subject));
+
+    /// <summary>The size of the composed picture: a grown person's half-body bust when the book has busts, else the square face.</summary>
+    public static (int Width, int Height) SizeOf(FaceBook book, FaceChoice choice) =>
+        Bust(book, choice) ? (book.BustWidth, book.BustHeight) : (book.Size, book.Size);
+
+    private static bool Bust(FaceBook book, FaceChoice choice) => choice.Adult && book.BustWidth > 0;
 
     public static byte[] Compose(FaceBook book, FaceChoice choice)
     {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(choice);
-        int size = book.Size;
-        var pixels = new Rgb?[size * size];
-        Backdrop(pixels, size, choice);
+        bool bust = Bust(book, choice);
+        (int size, int height) = SizeOf(book, choice);
+        var pixels = new Rgb?[size * height];
+        Backdrop(pixels, size, height, choice);
+        var ground = (Rgb?[])pixels.Clone();
 
         Rgb[] pal = choice.Palette.Length >= 5 ? choice.Palette : new[] { new Rgb(120, 110, 100), new Rgb(200, 160, 80), new Rgb(140, 60, 50), new Rgb(40, 34, 40), new Rgb(230, 222, 210) };
         Rgb skin = choice.Skin;
@@ -327,22 +373,28 @@ public static class FaceComposer
             {
                 's' => skin,
                 'S' => skin.Mix(warmShadow, 24),
-                'k' => skin.Mix(ink, 64),
+                'o' => skin.Mix(warmShadow, 44),
+                'n' => skin.Mix(White, 22),
+                'k' => skin.Mix(ink, bust ? 56 : 64),
                 'p' => skin.Mix(new Rgb(240, 110, 120), 38),
                 'h' => hair,
                 'H' => hair.Mix(new Rgb(24, 12, 34), 30),
                 'j' => hair.Mix(new Rgb(18, 10, 24), 62),
-                'i' => hair.Mix(White, 32),
+                'y' => hair.Mix(new Rgb(20, 10, 30), 46),
+                'i' => hair.Mix(White, 38),
                 'e' => iris,
+                'z' => iris.Mix(White, 38),
                 'E' => choice.SlitPupils ? Black : iris.Mix(Black, 45),
                 'W' => new Rgb(244, 240, 234),
                 'w' => White,
                 'l' => new Rgb(36, 24, 34),
+                'L' => skin.Mix(new Rgb(36, 24, 34), 50),
                 'r' => skin.Mix(new Rgb(176, 58, 72), choice.Adult && !choice.Female ? 38 : 55),
                 'R' => new Rgb(92, 30, 44),
                 'X' => new Rgb(244, 240, 234),
                 'c' => pal[0],
                 'C' => pal[0].Mix(Black, 28),
+                'q' => pal[0].Mix(White, 18),
                 'd' => clothDark,
                 't' => pal[1],
                 'T' => pal[1].Mix(Black, 26),
@@ -371,7 +423,8 @@ public static class FaceComposer
                 return;
             }
 
-            FacePart? part = (choice.Adult ? book.Part("adult_" + layer, name) : null) ?? book.Part(layer, name);
+            FacePart? part = !bust ? book.Part(layer, name)
+                : (choice.Female ? book.Part("bust_f_" + layer, name) : null) ?? book.Part("bust_" + layer, name);
             if (part is null)
             {
                 return;
@@ -381,7 +434,7 @@ public static class FaceComposer
             {
                 string row = part.Rows[dy];
                 int y = part.Y + dy;
-                if (y < 0 || y >= size)
+                if (y < 0 || y >= height)
                 {
                     continue;
                 }
@@ -391,6 +444,13 @@ public static class FaceComposer
                     int x = part.X + dx;
                     if (x < 0 || x >= size || row[dx] == '.')
                     {
+                        continue;
+                    }
+
+                    if (row[dx] == '_')
+                    {
+                        // painted back to the backdrop, as where a pose folds an arm away
+                        pixels[y * size + x] = ground[y * size + x];
                         continue;
                     }
 
@@ -404,6 +464,7 @@ public static class FaceComposer
 
         Draw("hair_back", choice.Hair);
         Draw("garb", choice.Garb);
+        Draw("pose", choice.Pose);
         Draw("ears", choice.Ears);
         Draw("face", choice.Face);
         foreach (string feature in choice.Features)
@@ -412,6 +473,11 @@ public static class FaceComposer
             {
                 Draw("feature", feature);
             }
+        }
+
+        if (bust && choice.Female && choice.Mark is not ("rosy" or "face_paint"))
+        {
+            Draw("scar", "blush");
         }
 
         Draw("mark", choice.Mark);
@@ -424,7 +490,7 @@ public static class FaceComposer
         }
 
         Draw("eyes", choice.Eyes);
-        if (choice.Adult && choice.Female && choice.Eyes is not ("smiling" or "narrow"))
+        if (bust && choice.Female && choice.Eyes is not ("smiling" or "narrow"))
         {
             Draw("scar", "lashes");
         }
@@ -458,7 +524,7 @@ public static class FaceComposer
         Draw("trinket", choice.Trinket);
         Draw("crown", choice.Crown);
 
-        var bytes = new byte[size * size * 4];
+        var bytes = new byte[size * height * 4];
         for (int i = 0; i < pixels.Length; i++)
         {
             if (pixels[i] is { } c)
@@ -474,7 +540,7 @@ public static class FaceComposer
     }
 
     /// <summary>A disc of the culture's base colour, dimmed, on its dark colour, with a dithered rim; a glow for the radiant.</summary>
-    private static void Backdrop(Rgb?[] pixels, int size, FaceChoice choice)
+    private static void Backdrop(Rgb?[] pixels, int size, int height, FaceChoice choice)
     {
         Rgb dark = choice.Palette.Length >= 4 ? choice.Palette[3] : new Rgb(30, 26, 36);
         Rgb baseColour = choice.Palette.Length >= 1 ? choice.Palette[0] : new Rgb(90, 80, 100);
@@ -483,7 +549,7 @@ public static class FaceComposer
         int cx2 = size - 1;
         int cy2 = size * 3 / 4;
         int r = size * 15 / 32;
-        for (int y = 0; y < size; y++)
+        for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < size; x++)
             {
