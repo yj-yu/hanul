@@ -67,7 +67,7 @@ public static class ManorText
         ManorObstacle.Army => Loc.T("합류할 군대가 근처에 없다"),
         ManorObstacle.Market => Loc.T("장터가 있어야 한다"),
         ManorObstacle.Store => Loc.T("곳간이 모자라거나 비었다"),
-        ManorObstacle.Taken => Loc.T("이미 장원이 있거나 자리가 찼다"),
+        ManorObstacle.Taken => Loc.T("이미 무언가 서 있다"),
         ManorObstacle.Here => Loc.T("그 땅에 있어야 한다"),
         _ => reason,
     };

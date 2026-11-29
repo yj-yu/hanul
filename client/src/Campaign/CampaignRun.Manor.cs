@@ -61,7 +61,20 @@ public sealed partial class CampaignRun
             return hovered;
         }
 
-        return ViewFaction >= 0 ? World.ManorAt(World.CapitalOf(ViewFaction)) : null;
+        if (ViewFaction >= 0 && World.ManorAt(World.CapitalOf(ViewFaction)) is Manor seat)
+        {
+            return seat;
+        }
+
+        foreach (Manor manor in World.Manors)
+        {
+            if (World.MayManage(PlayerId, manor) || World.Regions[manor.Region].Owner == ViewFaction)
+            {
+                return manor;
+            }
+        }
+
+        return World.Manors.Count > 0 ? World.Manors[0] : null;
     }
 
     /// <summary>Where Shift+G would found a manor: the hero's own spot, or the region under the cursor for a court.</summary>

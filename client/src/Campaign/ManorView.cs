@@ -21,9 +21,9 @@ public partial class ManorView : Panel
     private const int FieldY = 34;
     private const int SideX = FieldX + ManorField.Width + 8;
     private const int SideWidth = PanelWidth - SideX - 8;
-    private const int ListTop = 52;
+    private const int ListTop = FieldY + 31;
     private const int RowHeight = 12;
-    private const int VisibleRows = 13;
+    private const int VisibleRows = 11;
     private const int BarY = FieldY + ManorField.Height + 4;
 
     private enum Page
@@ -96,7 +96,7 @@ public partial class ManorView : Panel
         for (int i = 0; i < names.Length; i++)
         {
             int page = i;
-            Button tab = Widgets.Button($"{names[i]} {i + 1}", new Vector2(SideX + i * (tabWidth + 2), FieldY - 2), new Vector2(tabWidth, 14), small: true);
+            Button tab = Widgets.Button($"{names[i]} {i + 1}", new Vector2(SideX + i * (tabWidth + 2), FieldY - 2), new Vector2(tabWidth, 20), small: true);
             tab.Pressed += () => Turn((Page)page);
             _tabs.Add(tab);
             AddChild(tab);
