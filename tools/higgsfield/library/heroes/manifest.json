@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "entries": {
+    "core:hero/amanagi_f": {
+      "file": "hero_amanagi_f.png",
+      "source": "src/hero_amanagi_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "dbcd9c07-4f51-482d-9286-2b313b64e7fe",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a swordswoman of the thousand-spirit isles: long straight black hair with an orange cord, a deep indigo lacquered half-armour over a white and coral silk robe, a pale-blue spirit flame floating by her shoulder, cherry petals; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, head and shoulders down to the chest, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, atmospheric background tinted to the character's colours with drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/eldmark_m": {
+      "file": "hero_eldmark_m.png",
+      "source": "src/hero_eldmark_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "76751307-537d-487b-a5c9-932b8ed51597",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a bard-knight: wavy auburn hair, a charming smile, a burgundy doublet with a cobalt sunburst under a steel pauldron, a lute neck over his shoulder, stained glass light behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, head and shoulders down to the chest, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, atmospheric background tinted to the character's colours with drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/amanagi_m": {
+      "file": "hero_amanagi_m.png",
+      "source": "src/hero_amanagi_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "38398617-efdd-4f63-9ac5-e64b02069932",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a spirit duellist of the isles: tousled dark hair tied back, a sharp handsome face with a thin scar, an open indigo coat over coral-trimmed lacquer plates, a curved blade hilt at the shoulder, spirit lanterns behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/cheonwon_f": {
+      "file": "hero_cheonwon_f.png",
+      "source": "src/hero_cheonwon_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "60d3fa75-bb47-46e5-af79-22165a303c60",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of an imperial court strategist: elegant updo with jade and gold pins, vermilion and black layered robes with glowing ink script on the sleeves, a jade fan, poised and clever; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/cheonwon_m": {
+      "file": "hero_cheonwon_m.png",
+      "source": "src/hero_cheonwon_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "f96f6793-c852-43f3-9077-2c512d686c71",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a young imperial general: long dark hair in a high crown-tail, a handsome stern face, vermilion lacquered scale armour inscribed with glowing script, a black cape; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/hanmoe_f": {
+      "file": "hero_hanmoe_f.png",
+      "source": "src/hero_hanmoe_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "4c687924-c669-474d-88f5-b2d1d2096adb",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a mountain huntress-archer: dark braided hair with a red ribbon, celadon-green and white layered coat with fur collar, a horn bow, pine forest and mist behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/hanmoe_m": {
+      "file": "hero_hanmoe_m.png",
+      "source": "src/hero_hanmoe_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "20d8eae4-75d8-490a-9ee6-10234ef4ec33",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a mountain warlord's heir: black hair in a topknot with loose strands, a rugged handsome face, slate stone-scale armour with vermilion knotwork, a black tiled-roof fortress in mist behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/karamsar_f": {
+      "file": "hero_karamsar_f.png",
+      "source": "src/hero_karamsar_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "8c353f76-35a7-485c-a7c2-5ca38612a0fa",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of an oasis star-reader: dark wavy hair under a sheer turquoise veil with gold coins, kohl-lined eyes, a gold and turquoise embroidered robe, a brass astrolabe glowing with constellations; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/karamsar_m": {
+      "file": "hero_karamsar_m.png",
+      "source": "src/hero_karamsar_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "ff0150cb-dd2b-41ad-afca-829941450748",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a desert lancer captain: short dark curls, neat beard, warm brown skin, turquoise scarf over gold-sand mail, white domes and wind towers behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/eldmark_f": {
+      "file": "hero_eldmark_f.png",
+      "source": "src/hero_eldmark_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "45595647-fef8-444a-bceb-c360adee84bb",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a knight-captain of the sun relic: golden hair in a loose braid, steel plate with gold sigils, a burgundy cloak, a glowing stained-glass relic, determined bright eyes; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/jargai_f": {
+      "file": "hero_jargai_f.png",
+      "source": "src/hero_jargai_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "e87df81b-0cc9-4f5e-8782-2557c1eb7896",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a steppe horse-archer princess: long dark braids with silver rings, a sky-blue felt coat with red trim and a fur hat, a composite bow, wide grassland sky; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/jargai_m": {
+      "file": "hero_jargai_m.png",
+      "source": "src/hero_jargai_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "250bce69-8441-4f12-af04-8d707fc4d2ab",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a young khan's champion: windswept dark hair, a strong handsome face, red and blue lamellar over a felt coat, a horsehair standard behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/mahadipa_f": {
+      "file": "hero_mahadipa_f.png",
+      "source": "src/hero_mahadipa_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "5cece517-d394-4b63-8812-e3b64588c2cd",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a temple-dancer swordswoman: long black hair with gold ornaments, an orange and teal silk outfit with a gold-trimmed jacket, twin curved blades, lotus lights behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/mahadipa_m": {
+      "file": "hero_mahadipa_m.png",
+      "source": "src/hero_mahadipa_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "59229226-d449-4579-9502-0c6998d1b4c8",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of an elephant-rider prince: dark wavy hair, a gold circlet, a teal and saffron armoured coat, a gilded temple tower behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/yeoubi_markets_f": {
+      "file": "hero_yeoubi_markets_f.png",
+      "source": "src/hero_yeoubi_markets_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "a6e7bc9a-0ce9-4565-9735-dccf015a0c33",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a fox-spirit merchant heiress with soft fox ears and a fluffy tail, silver-white hair, amber eyes, a red and violet coat hung with tiny lanterns and charms, a sly smile; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/haein_tidecourt_f": {
+      "file": "hero_haein_tidecourt_f.png",
+      "source": "src/hero_haein_tidecourt_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "a4aa46f6-e5be-4bb5-bc93-72c8788ef688",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a tide-court singer of the sea folk: flowing sea-green hair with pearls and shells, faint scales on the cheekbones, a coral and white silk gown with a nacre collar, glowing jellyfish lights; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/solbaram_greatwood_m": {
+      "file": "hero_solbaram_greatwood_m.png",
+      "source": "src/hero_solbaram_greatwood_m_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "4ab63011-2afb-4e28-b20a-17ffccd612fe",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a greatwood ranger of the forest folk: long pale hair, slightly pointed ears, a calm handsome face, a leaf-green hooded cloak and bark-leather armour, a longbow, canopy light; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    },
+    "core:hero/seorihol_f": {
+      "file": "hero_seorihol_f.png",
+      "source": "src/hero_seorihol_f_src.png",
+      "generator": {
+        "service": "Higgsfield MCP",
+        "model": "gpt_image_2_6",
+        "params": {
+          "quality": "medium",
+          "resolution": "1k",
+          "aspect_ratio": "1:1"
+        },
+        "job_id": "d0d10c3e-d663-474f-b061-6f357074a33b",
+        "batch": "heroes-2026-11-29",
+        "date": "2026-11-29"
+      },
+      "prompt": "Pixel art portrait of a frost-hall shieldmaiden: platinum braids, blue eyes, a fur mantle over blue and red mail, a round painted shield, aurora sky behind; a mixed fantasy culture that resembles no single real-world nation. Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "version": 1
+    }
+  }
+}

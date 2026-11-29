@@ -1,0 +1,71 @@
+{
+  "id": "core:event/feast_leftovers",
+  "names": {
+    "ko": "잔치 뒤 남은 음식",
+    "en": "After the Feast"
+  },
+  "text": {
+    "ko": "연회가 끝나고 산더미 같은 음식이 남았습니다. {subject}는 어떻게 하겠습니까?",
+    "en": "The feast is over and mountains of food are left. What will {subject} do with it?"
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "백성에게 나눠 준다",
+        "en": "Give it to the townsfolk"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "loyal": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "병사들 몫으로 돌린다",
+        "en": "Send it to the soldiers"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 1,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "팔아서 금고에 넣는다",
+        "en": "Sell it for the treasury"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 12
+        },
+        {
+          "kind": "prestige",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "ambitious": 1
+      }
+    }
+  ]
+}

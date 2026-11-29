@@ -12,8 +12,8 @@
   "culture": "core:culture/untamed",
   "terrain": "mountain",
   "position": {
-    "x": 695,
-    "y": 1395
+    "x": 705,
+    "y": 1290
   },
   "city": {
     "names": {

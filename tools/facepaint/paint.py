@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paints the parts of the generals' faces (용모) as text grids on a 32x32 canvas and writes them, with the
 culture face styles from content/<pack>/sprites/faces.json, to client/assets/faces/faces.json. The client's
-face composer layers the parts a person's genes and life pick (face shape, ears, eyes, brows, nose, mouth, hair,
+face composer layers the parts (children's round 32-pixel faces here, grown people's 64-pixel busts in bust.py) a person's genes and life pick (face shape, ears, eyes, brows, nose, mouth, hair,
 beard, marks, scars, clothes, crowns, the peoples' horns and ears) and colours them from the style's ramps.
 
 Every part is drawn by code from masks, then outlined and shaded the same way, so the parts match each other and
@@ -23,6 +23,10 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import bust  # noqa: E402  (grown people's 64-pixel busts)
 
 N = 32
 FACE_TOP = 8  # first row of the face mask
@@ -777,118 +781,6 @@ CROWNS = ["circlet", "crown", "guan", "court_cap", "wrap_hat", "fur_hat", "jewel
 
 # ------------------------------------------------------------------------------------------------ write
 
-# ------------------------------------------------------------------------------------------------ grown faces
-#
-# Grown people (15 and over) get their own face, eyes, brows, nose and mouth under the same names, so a child's
-# features grow into the grown ones: a narrower face with a real chin and jaw, eyes with whites and lids, a nose
-# bridge in shadow and quieter lips. The composer looks for "adult_<layer>" first and falls back to the child part.
-
-ADULT_FACES = {
-    "round": [9, 7, 6, 5, 5, 5, 5, 5, 5, 6, 6, 7, 8, 9, 11, 13],
-    "oval": [10, 8, 7, 6, 6, 6, 6, 6, 6, 6, 7, 7, 8, 10, 11, 13],
-    "square": [9, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9, 11],
-    "heart": [9, 7, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9, 10, 11, 12, 14],
-    "long": [10, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 10, 11, 13],
-    "broad": [8, 6, 5, 4, 4, 4, 4, 4, 4, 4, 5, 5, 6, 7, 9, 11],
-}
-
-
-def adult_face(lefts) -> Grid:
-    g = Grid()
-    for y in range(21, 27):
-        for x in range(14, 18):
-            g.set(x, y, "S")
-    g.fill_rows(FACE_TOP, lefts, "s")
-    g.shade("s", "S", right=2, bottom=False)
-    bottom = FACE_TOP + len(lefts) - 1
-    # the jaw: a shadow along the lower edge and under the chin, so the face has a shape and not a ball
-    for i, left in enumerate(lefts):
-        y = FACE_TOP + i
-        if y >= 19:
-            g.set(left, y, "S")
-    for x in range(lefts[-1], N - lefts[-1]):
-        g.set(x, bottom, "S")
-    # cheekbones catch a little shadow below the outer eye
-    g.set(lefts[10] + 1, FACE_TOP + 10, "S")
-    g.outline("sS", "k")
-    return g
-
-
-def adult_ears(kind: str) -> Grid:
-    g = Grid()
-    if kind == "none":
-        return g
-    top, rows = EARS[kind]
-    g.put(5 - len(rows[0]) + 1, top, rows, mirror=True)
-    return g
-
-
-# the left eye at x 8..12, rows 13..16; the right is its mirror
-ADULT_EYES = {
-    # an iris two pixels tall with a catch-light, a dark upper lid and a white at the outer corner
-    "round": [".lll.", "lWwEl", ".WeE.", "....."],
-    "bright": ["lllll", "lWwEW", ".WeE.", "....."],
-    "gentle": [".....", ".llll", "lWwE.", "l.eE."],
-    "sharp": ["l....", ".llll", ".WwEl", "..eE."],
-    "narrow": [".....", ".....", "lllll", ".WeE."],
-    "sleepy": [".....", "lllll", ".WeE.", "....."],
-    "wide": [".lll.", "lWwEl", "lWeEl", ".lll."],
-    "almond": [".....", ".llll", "lWwEl", "..eE."],
-    "dot": [".....", ".lll.", "..wE.", "..EE."],
-    "smiling": [".....", ".....", ".lll.", "l...l"],
-}
-
-ADULT_BROWS = {
-    "thin": [".jjj.", "j...."],
-    "thick": ["jjjj.", ".jjjj"],
-    "angled": ["jjj..", "...jj"],
-    "soft": ["...jj", "jjj.."],
-    "short": [".jjj.", "....."],
-    "bushy": ["jjjjj", "jjjj."],
-    "arched": [".jjj.", "j...j"],
-}
-
-ADULT_NOSES = {
-    "dot": (16, 18, ["S", "SS"]),
-    "small": (16, 17, ["S", "S", "SS"]),
-    "line": (16, 15, ["S", "S", "S", "SS"]),
-    "button": (14, 18, ["..S.", "S..S"]),
-    "hook": (16, 15, ["S", "S", ".S", "SS"]),
-    "snout": NOSES["snout"],
-    "slits": NOSES["slits"],
-}
-
-ADULT_MOUTHS = {
-    "smile": (14, 21, ["r..r", ".rr."]),
-    "small": (15, 21, ["rr", "pp"]),
-    "flat": (14, 21, ["rrrr"]),
-    "frown": (14, 21, [".rr.", "r..r"]),
-    "open": (14, 21, ["rRRr", ".rr."]),
-    "smirk": (14, 21, ["...r", "rrr."]),
-    "cat": (14, 21, ["r..r", ".rr."]),
-    "grin": (13, 21, ["rXXXXr", ".rrrr."]),
-    "fangs": (14, 21, ["rrrr", "X..X"]),
-    "pout": (15, 21, ["rr", "pp"]),
-}
-
-
-def lashes() -> Grid:
-    """A grown woman's lashes: a flick at the outer corner of each eye."""
-    return Grid().put(7, 13, ["l", "l"], mirror=True)
-
-
-def adult_parts() -> dict[str, list[dict]]:
-    return {
-        "adult_face": [adult_face(v).part(k) for k, v in ADULT_FACES.items()],
-        "adult_ears": [adult_ears(k).part(k) for k in ["human", "pointed", "fin", "small", "none"]],
-        "adult_eyes": [Grid().put(8, 13, v, mirror=True).part(k) for k, v in ADULT_EYES.items()],
-        "adult_brows": [Grid().put(8, 11, v, mirror=True).part(k) for k, v in ADULT_BROWS.items()],
-        "adult_nose": [Grid().put(x, y, rows).part(k) for k, (x, y, rows) in ADULT_NOSES.items()],
-        "adult_mouth": [Grid().put(x, y, rows).part(k) for k, (x, y, rows) in ADULT_MOUTHS.items()],
-        "adult_scar": [lashes().part("lashes")],
-    }
-
-
 def build() -> dict:
     parts: dict[str, list[dict]] = {
         "face": [face(v).part(k) for k, v in FACES.items()],
@@ -907,7 +799,8 @@ def build() -> dict:
         "garb": [garb(k).part(k) for k in GARBS],
         "crown": [crown(k).part(k) for k in CROWNS],
     }
-    parts.update(adult_parts())
+    parts.update(bust.parts(list(FACES), ["human", "pointed", "fin", "small", "none"], HAIRS, BEARDS, MARKS[1:],
+                            TRINKETS[1:], FEATURES, SCARS, GARBS, CROWNS))
     for style in HAIRS:
         back, front = hair_parts(style)
         parts["hair_back"].append(back.part(style))
@@ -929,7 +822,7 @@ def main() -> None:
                 if key in data:
                     styles.setdefault(key, {}).update(data[key])
             styles.setdefault("cultures", {}).update(data.get("cultures", {}))
-    book = {"size": N, "parts": build(), **styles}
+    book = {"size": N, "bustWidth": bust.B, "bustHeight": bust.H, "parts": build(), **styles}
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(book, ensure_ascii=False, indent=1, sort_keys=False)

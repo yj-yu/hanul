@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/drowning_spirit",
+  "names": {
+    "ko": "물귀신",
+    "en": "Drowning Spirit"
+  },
+  "description": {
+    "ko": "나루터 물밑에서 사람을 끌어들인다는 귀신. 뱃사공들이 강을 꺼린다.",
+    "en": "A spirit beneath the ferry that drags people under; boatmen shun the river."
+  },
+  "terrains": [
+    "river",
+    "coast"
+  ],
+  "might": 55,
+  "ravage": 2,
+  "bounty": 60,
+  "fame": 8,
+  "trophy": "core:item/drowned_bell",
+  "days": 80
+}

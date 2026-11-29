@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/festival_champion",
+  "names": {
+    "ko": "잔치의 주인공",
+    "en": "Belle of the Feast"
+  },
+  "description": {
+    "ko": "축제 겨루기에서 이겼다.",
+    "en": "Win a festival contest."
+  },
+  "event": "FestivalContestWon",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

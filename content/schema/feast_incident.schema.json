@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/feast_incident.schema.json",
+  "title": "Feast incident",
+  "description": "Something that befalls one guest at a court feast; its numbers are added to that guest (loyalty only for the host's own courtiers, silver never below an empty purse).",
+  "type": "object",
+  "required": [
+    "id",
+    "names"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:incident/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    },
+    "stress": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 30
+    },
+    "loyalty": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    },
+    "silver": {
+      "type": "integer",
+      "minimum": -200,
+      "maximum": 200
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

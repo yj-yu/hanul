@@ -12,8 +12,8 @@
   "culture": "core:culture/misttower",
   "terrain": "mountain",
   "position": {
-    "x": 1750,
-    "y": 950
+    "x": 1655,
+    "y": 970
   },
   "city": {
     "names": {

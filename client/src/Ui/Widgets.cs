@@ -247,10 +247,12 @@ public static class Widgets
     /// <summary>A portrait in a rounded kit frame with a coloured inner trim.</summary>
     public static Control Portrait(Texture2D? picture, int size, Color trim, Vector2 position)
     {
-        var frame = Panel("card", position, new Vector2(size + 6, size + 6));
-        var trimRect = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(size + 2, size + 2), Color = trim, MouseFilter = Control.MouseFilterEnum.Ignore };
+        // a tall picture (a grown person's half-body bust) keeps its shape: the frame grows downwards
+        int high = PortraitArt.HeightFor(picture, size);
+        var frame = Panel("card", position, new Vector2(size + 6, high + 6));
+        var trimRect = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(size + 2, high + 2), Color = trim, MouseFilter = Control.MouseFilterEnum.Ignore };
         frame.AddChild(trimRect);
-        frame.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(size, size), Color = UiPalette.Well, MouseFilter = Control.MouseFilterEnum.Ignore });
+        frame.AddChild(new ColorRect { Position = new Vector2(3, 3), Size = new Vector2(size, high), Color = UiPalette.Well, MouseFilter = Control.MouseFilterEnum.Ignore });
         if (picture is not null)
         {
             frame.AddChild(new TextureRect
@@ -258,7 +260,7 @@ public static class Widgets
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = picture,
                 Position = new Vector2(3, 3),
-                Size = new Vector2(size, size),
+                Size = new Vector2(size, high),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 MouseFilter = Control.MouseFilterEnum.Ignore,

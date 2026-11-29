@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/remembered_verse",
+  "names": {
+    "ko": "기억될 시 한 수",
+    "en": "A Verse to Remember"
+  },
+  "description": {
+    "ko": "즉석에서 읊은 시가 온 궁정에 퍼졌다.",
+    "en": "An off-hand verse was repeated through the whole court."
+  },
+  "fame": 3,
+  "stress": -4
+}

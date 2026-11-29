@@ -12,8 +12,8 @@
   "culture": "core:culture/barga_clans",
   "terrain": "mountain",
   "position": {
-    "x": 484,
-    "y": 80
+    "x": 514,
+    "y": 110
   },
   "capital": true,
   "city": {

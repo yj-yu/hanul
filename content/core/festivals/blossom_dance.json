@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/blossom_dance",
+  "names": {
+    "ko": "꽃비 춤잔치",
+    "en": "Blossom-Rain Dance"
+  },
+  "description": {
+    "ko": "꽃잎이 비처럼 지는 날, 아마나기 사람들은 춤으로 봄을 보낸다.",
+    "en": "On the day petals fall like rain the people of Amanagi see the spring out with dancing."
+  },
+  "season": "spring",
+  "day": 8,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "cost": 20,
+  "calm": 8,
+  "contest": "charm",
+  "purse": 30,
+  "fame": 4
+}

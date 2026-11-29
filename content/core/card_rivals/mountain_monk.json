@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/mountain_monk",
+  "names": {
+    "ko": "하산한 스님",
+    "en": "The Wandering Monk"
+  },
+  "description": {
+    "ko": "산에서 내려와 공양 대신 패를 잡는 스님. 욕심 없이 꾀를 부린다.",
+    "en": "A monk come down from the hills who plays for alms; sly without greed."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/cheonwon"
+  ],
+  "habit": "sly",
+  "skill": 1,
+  "stake": 8,
+  "fame": 1
+}

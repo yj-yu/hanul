@@ -1,0 +1,29 @@
+{
+  "id": "core:feast/mead_hall_night",
+  "names": {
+    "ko": "꿀술 전당의 밤",
+    "en": "Night in the Mead Hall"
+  },
+  "description": {
+    "ko": "화로 둘레 긴 탁자에서 꿀술 뿔잔을 부딪치며 무용담을 겨루는 밤.",
+    "en": "Horns of mead clashed at long tables round the hearth, and boasts traded all night."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/dolme_deephold",
+    "core:culture/seorihol"
+  ],
+  "cost": 40,
+  "calm": 8,
+  "fame": 3,
+  "honour": 8,
+  "snub": 6,
+  "toast": {
+    "ko": "가장 큰 무용담을 가진 자, 일어나 말하라!",
+    "en": "Whoever has the greatest tale, stand and tell it!"
+  },
+  "toastAbility": "valour",
+  "toastDifficulty": 55,
+  "toastLoyalty": 4,
+  "toastStress": 6
+}

@@ -224,6 +224,8 @@ public partial class BattleScene : Node2D
         _ground = GroundArt.Load();
         _fxArt = FxArt.Load();
         _fx.Art = _fxArt;
+        _walls.Engines = FxArt.Load("siege");
+        _walls.Fx = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
         _groundLayer = new BattleGround { ShowBehindParent = true };
         AddChild(_groundLayer);
@@ -1352,7 +1354,7 @@ public partial class BattleScene : Node2D
 
         _portraitShown = true;
         Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
-        _hudLayer!.AddChild(PortraitArt.Framed(FaceArt.BattleSide(LocalSide, culture), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
+        _hudLayer!.AddChild(PortraitArt.Framed(FaceArt.Fit(FaceArt.BattleSide(LocalSide, culture), BattleTopHud.PortraitSize), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
     private void UpdateHud()

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/card_table_ruin",
+  "names": {
+    "ko": "털린 주머니",
+    "en": "Emptied Purse"
+  },
+  "description": {
+    "ko": "주막 패 놀이에서 다섯 번 졌다.",
+    "en": "Lose five hands of cards at taverns."
+  },
+  "event": "CardsLost",
+  "subject": "hero",
+  "count": 5,
+  "silver": 0
+}

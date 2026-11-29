@@ -1,0 +1,73 @@
+{
+  "id": "core:event/festival_brawl",
+  "names": {
+    "ko": "잔치판 싸움",
+    "en": "Brawl at the Feast"
+  },
+  "text": {
+    "ko": "축제 술자리에서 싸움이 붙었습니다. 사람들이 {subject}만 바라봅니다.",
+    "en": "A fight breaks out over the festival drink, and every eye turns to {subject}."
+  },
+  "subject": "courtier",
+  "tone": "trouble",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "둘 사이에 뛰어든다",
+        "en": "Leap in between them"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "brave": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "말로 달랜다",
+        "en": "Calm them with words"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "charm"
+        }
+      ],
+      "traits": {
+        "charming": 3,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "못 본 척한다",
+        "en": "Pretend not to see"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        },
+        {
+          "kind": "fame",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "wanderer": 1
+      }
+    }
+  ]
+}

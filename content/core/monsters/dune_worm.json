@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/dune_worm",
+  "names": {
+    "ko": "모래 벌레",
+    "en": "Dune Worm"
+  },
+  "description": {
+    "ko": "모래 언덕 밑을 헤엄치는 큰 벌레. 대상의 낙타가 사라진다.",
+    "en": "A great worm that swims beneath the dunes; caravan camels vanish."
+  },
+  "terrains": [
+    "desert"
+  ],
+  "might": 80,
+  "ravage": 3,
+  "bounty": 90,
+  "fame": 10,
+  "trophy": "core:item/worm_tooth_dagger",
+  "days": 100
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:feast/tide_banquet",
+  "names": {
+    "ko": "물때 연회",
+    "en": "Tide Banquet"
+  },
+  "description": {
+    "ko": "배 위에서 밀물과 함께 시작해 썰물과 함께 끝나는 섬나라의 잔치.",
+    "en": "An island feast aboard ship that begins with the flood tide and ends with the ebb."
+  },
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails"
+  ],
+  "cost": 45,
+  "calm": 8,
+  "fame": 3,
+  "honour": 7,
+  "snub": 5,
+  "toast": {
+    "ko": "바다가 오늘 밤은 우리 편이다!",
+    "en": "Tonight the sea is on our side!"
+  },
+  "toastAbility": "charm",
+  "toastDifficulty": 55,
+  "toastLoyalty": 3,
+  "toastStress": 6
+}

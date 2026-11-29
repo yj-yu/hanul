@@ -1,0 +1,18 @@
+{
+  "id": "core:item/goblin_club",
+  "names": {
+    "ko": "도깨비 방망이",
+    "en": "Goblin's Club"
+  },
+  "description": {
+    "ko": "서리 도깨비가 휘두르던 방망이. 두드리면 은이 나온다는 소문이 있다.",
+    "en": "The club the frost goblin swung; rumour says silver falls out when you knock with it."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "abilities": {
+    "valour": 1,
+    "charm": 1
+  },
+  "value": 120
+}

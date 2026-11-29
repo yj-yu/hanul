@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/torch_night",
+  "names": {
+    "ko": "횃불 밤",
+    "en": "Night of Torches"
+  },
+  "description": {
+    "ko": "겨울 한가운데, 엘드마르크 사람들은 횃불을 들고 통나무 던지기를 겨룬다.",
+    "en": "In midwinter the folk of Eldmark take up torches and vie at tossing logs."
+  },
+  "season": "winter",
+  "day": 18,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "cost": 20,
+  "calm": 8,
+  "contest": "valour",
+  "purse": 35,
+  "fame": 4
+}

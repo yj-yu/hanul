@@ -1,0 +1,24 @@
+{
+  "id": "core:feast/moon_verses",
+  "names": {
+    "ko": "달맞이 시회",
+    "en": "Night of Moon Verses"
+  },
+  "description": {
+    "ko": "달빛 아래 시를 짓고 차를 나누는 조용한 연회.",
+    "en": "Verses and tea beneath the moon: a quiet, learned feast."
+  },
+  "cost": 35,
+  "calm": 10,
+  "fame": 2,
+  "honour": 6,
+  "snub": 4,
+  "toast": {
+    "ko": "이 달이 지기 전에 모두 한 줄씩 남기시오.",
+    "en": "Before this moon sets, let each of us leave a line behind."
+  },
+  "toastAbility": "wisdom",
+  "toastDifficulty": 60,
+  "toastLoyalty": 4,
+  "toastStress": 5
+}

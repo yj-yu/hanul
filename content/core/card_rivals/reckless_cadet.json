@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/reckless_cadet",
+  "names": {
+    "ko": "철없는 무관 생도",
+    "en": "The Reckless Cadet"
+  },
+  "description": {
+    "ko": "가진 패를 처음부터 다 쏟아붓는 젊은 생도.",
+    "en": "A young cadet who throws their best cards down at once."
+  },
+  "habit": "bold",
+  "skill": 0,
+  "stake": 6,
+  "fame": 0
+}

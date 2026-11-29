@@ -1,0 +1,20 @@
+{
+  "id": "core:rival/tea_house_widow",
+  "names": {
+    "ko": "찻집 과부",
+    "en": "The Tea-House Widow"
+  },
+  "description": {
+    "ko": "찻잔을 내려놓을 때마다 패를 하나씩 놓는다. 좀처럼 지지 않는다.",
+    "en": "Lays a card each time she sets down her cup, and seldom loses."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe",
+    "core:culture/byeotnuri"
+  ],
+  "habit": "steady",
+  "skill": 2,
+  "stake": 12,
+  "fame": 1
+}

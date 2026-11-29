@@ -1,0 +1,24 @@
+{
+  "id": "core:feast/wedding_table",
+  "names": {
+    "ko": "혼례 잔칫상",
+    "en": "Wedding Table"
+  },
+  "description": {
+    "ko": "궁정의 혼례를 축하하며 온 고을에 국수를 돌리는 잔치.",
+    "en": "A wedding of the court, with noodles sent round the whole town."
+  },
+  "cost": 50,
+  "calm": 12,
+  "fame": 3,
+  "honour": 6,
+  "snub": 3,
+  "toast": {
+    "ko": "두 집안이 한 그릇에서 먹듯 오래 함께하기를.",
+    "en": "May the two houses share one bowl for as long as they live."
+  },
+  "toastAbility": "charm",
+  "toastDifficulty": 50,
+  "toastLoyalty": 3,
+  "toastStress": 4
+}
