@@ -258,6 +258,34 @@ public sealed class CampaignDailyTests
         Assert.NotEqual(Hash(world), Hash(restored));
     }
 
+    [Fact]
+    public void ARulerOrAGeneralOfTheWorldCanBePlayedWithNeedsAndTheWorldKeepsItsShape()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 25, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Character ruler = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Ruler);
+        Character general = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General && p.Faction != ruler.Faction);
+        int sequence = 0;
+        Claim(simulation, ruler, ref sequence);
+        Claim(simulation, general, ref sequence);
+        Assert.NotNull(world.DailyOf(ruler.Id));
+        StepDays(simulation, 30);
+        Assert.True(world.IsHero(ruler.Id) && world.IsHero(general.Id));
+        if (ruler.IsAlive)
+        {
+            Assert.Equal(CharacterPost.Ruler, ruler.Post);
+        }
+
+        WorldInvariants.Check(world, world.Day);
+        ulong before = Hash(world);
+        var copy = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 25, Hanmoe, Cheonwon)));
+        int again = 0;
+        Claim(copy, copy.World.CharacterById(ruler.Id)!, ref again);
+        Claim(copy, copy.World.CharacterById(general.Id)!, ref again);
+        StepDays(copy, 30);
+        Assert.Equal(before, Hash(copy.World));
+    }
+
     private static Simulation<CampaignWorld> Border(ulong seed, HeroSetup hero) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon).WithHero(hero)));
 

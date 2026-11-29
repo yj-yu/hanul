@@ -442,7 +442,8 @@ public partial class HeroSetupScene : Node2D
         _pick = 0;
     }
 
-    private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Ruler ? 100 : 0);
+    // The free people come first: a drifter's road is the fullest; a ruler's realm is still run by their court.
+    private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Drifter ? 60 : person.Post == CharacterPost.Ruler ? -60 : 0);
 
     private void SetOut()
     {
@@ -588,7 +589,7 @@ public partial class HeroSetupScene : Node2D
         _title!.Text = _tab == 0 ? Loc.F("입지전 · 새 인물을 세운다 · {0} · 씨앗 {1}", scenarioName, _seed) : Loc.F("입지전 · 세상의 인물이 된다 · {0} · 씨앗 {1}", scenarioName, _seed);
         _hint!.Text = _tab == 0
             ? Loc.T("↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc")
-            : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀");
+            : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주·장수가 되면 나라와 군대는 그 궁정이 꾸리고 나는 그 사람의 길을 산다");
         _createPanel!.Visible = _tab == 0;
         _pickPanel!.Visible = _tab == 1;
         if (_tab == 0)
