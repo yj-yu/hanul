@@ -9,6 +9,7 @@
     "en": "In a roadside inn a one-eyed old soldier tells of wars long past. There may be something in it for {subject}."
   },
   "subject": "road",
+  "tone": "relief",
   "weight": 10,
   "options": [
     {

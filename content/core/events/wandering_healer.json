@@ -9,6 +9,7 @@
     "en": "A wandering healer said to cure troubled minds is at the gate, and asks to see {subject}."
   },
   "subject": "anyone",
+  "tone": "relief",
   "weight": 6,
   "minStress": 30,
   "options": [

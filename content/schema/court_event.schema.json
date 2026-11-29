@@ -16,6 +16,7 @@
     "requiresTraits": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
     "other": { "type": "string", "enum": ["rival", "friend"], "description": "A second person: the member of the court (or, on the road, the companion or fellow traveller) the subject likes least, or best." },
     "married": { "type": "boolean" },
+    "tone": { "type": "string", "enum": ["neutral", "trouble", "relief"], "description": "What the event does to a court's story; the storyteller offers relief under strain and trouble in a calm." },
     "options": {
       "type": "array",
       "minItems": 1,

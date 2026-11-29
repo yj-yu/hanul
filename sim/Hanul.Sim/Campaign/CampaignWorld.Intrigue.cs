@@ -2129,7 +2129,7 @@ public sealed partial class CampaignWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             Character? ruler = RulerOf(f);
-            if (ruler is null || !ruler.IsAlive || Random.NextInt(CourtEventOdds) != 0)
+            if (ruler is null || !ruler.IsAlive || Random.NextInt(StoryOdds(f)) != 0)
             {
                 continue;
             }
@@ -2143,20 +2143,21 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int d = 0; d < defs.Count; d++)
         {
-            total += defs[d].Weight;
+            total += StoryWeight(f, defs[d]);
         }
 
         int roll = Random.NextInt(total);
         CourtEventDef def = defs[0];
         for (int d = 0; d < defs.Count; d++)
         {
-            if (roll < defs[d].Weight)
+            int weight = StoryWeight(f, defs[d]);
+            if (roll < weight)
             {
                 def = defs[d];
                 break;
             }
 
-            roll -= defs[d].Weight;
+            roll -= weight;
         }
 
         var candidates = new List<Character>();

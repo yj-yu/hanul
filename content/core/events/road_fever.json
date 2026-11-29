@@ -9,6 +9,7 @@
     "en": "The fever has not broken in days. The road is long and the purse is light. What does {subject} do?"
   },
   "subject": "road",
+  "tone": "trouble",
   "weight": 8,
   "minStress": 20,
   "options": [

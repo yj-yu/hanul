@@ -217,6 +217,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.CreatePeople(setup);
         world.SeedStanding();
         world.InitRealm(setup);
+        world.SetStoryteller(setup.Storyteller);
         return world;
     }
 
@@ -582,6 +583,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteSeaHash(hasher);
         WriteIntrigueHash(hasher);
         WriteScarHash(hasher);
+        WriteStoryHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -667,6 +669,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveSea(writer);
         SaveIntrigue(writer);
         SaveScars(writer);
+        SaveStory(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -763,6 +766,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadSea(reader);
         LoadIntrigue(reader);
         LoadScars(reader);
+        LoadStory(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1299,6 +1303,7 @@ public sealed partial class CampaignWorld : SimWorld
         BandsDaily();
         ServiceDaily();
         CompanionsDaily();
+        StorytellerDaily();
         IntrigueDaily(Day);
         RealmDaily();
         TournamentDaily(Day);

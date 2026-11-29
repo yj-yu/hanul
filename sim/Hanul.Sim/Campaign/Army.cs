@@ -556,6 +556,9 @@ public enum CampaignEventKind
     /// <summary>Faction called off its tournament at the region; its treasury or its ruler failed it.</summary>
     TournamentCancelled,
 
+    /// <summary>The storyteller broke a long calm at the faction's court: outlaws ArmyA (Amount strong) rose in the region at tension Value.</summary>
+    CalmBroken,
+
     /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
     CompanionJoined,
 

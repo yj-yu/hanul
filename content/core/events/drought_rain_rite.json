@@ -1,0 +1,84 @@
+{
+  "id": "core:event/drought_rain_rite",
+  "names": {
+    "ko": "가뭄과 기우제",
+    "en": "A drought and a rain rite"
+  },
+  "text": {
+    "ko": "석 달째 비가 오지 않아 논이 갈라졌습니다. 백성들이 {subject}의 궁 앞에 모여 하늘에 제를 올려 달라고 청합니다.",
+    "en": "No rain has fallen for three months and the paddies are cracking. The people gather before {subject}'s hall and beg for a rite to the sky."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "곳간을 열고 몸소 제단에 오른다",
+        "en": "Open the granaries and climb the altar yourself"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "kind": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "무당을 불러 제를 맡긴다",
+        "en": "Summon a shaman to hold the rite"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "greedy": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "하늘 탓은 하늘에 맡긴다",
+        "en": "Leave the sky to the sky"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -4
+        },
+        {
+          "kind": "prestige",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "cruel": 2
+      },
+      "against": [
+        "pious",
+        "kind"
+      ]
+    }
+  ]
+}
