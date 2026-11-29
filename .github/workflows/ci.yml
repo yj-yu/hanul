@@ -1,10 +1,13 @@
 name: ci
 
-# The repository is private, so every runner minute counts against the account's monthly
-# allowance, and the full suite takes ~15 minutes. It runs on the newest push of each ready
-# pull request and by hand, not again on the merge to main (export.yml still builds main);
-# changes that only touch docs skip it.
+# The full suite takes ~15 minutes, so it runs on the newest push of each ready pull request,
+# on main and by hand, and changes that only touch docs skip it.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
