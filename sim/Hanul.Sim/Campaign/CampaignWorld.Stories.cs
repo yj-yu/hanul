@@ -123,7 +123,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(def);
         Ability ability = AbilityOf(def.Ability);
         return EffectiveAbility(hero, ability) + EffectiveAbility(companion, ability) / 2
-            + (((hero.Id * 7) + (companion.Id * 3) + (day * 13)) % (StoryLuck + 1));
+            + (((hero.Id * 7) + (companion.Id * 3) + (day * 13)) % (StoryLuck + 1)) + OmenStory(hero.Id);
     }
 
     /// <summary>Why the hero cannot help with the open story ("none", "silver"), or null when they can.</summary>

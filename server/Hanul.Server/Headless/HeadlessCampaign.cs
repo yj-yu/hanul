@@ -382,6 +382,7 @@ public static class HeadlessCampaign
             CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
             CampaignEventKind.WantedPosted => $"{FactionName(world, e.Faction)} posts {WantedName(world, e.Value)} on {PersonName(world, e.CharacterA)} ({e.Amount} silver)",
             CampaignEventKind.WantedClaimed => $"{PersonName(world, e.CharacterA)} brings down the wanted {PersonName(world, e.CharacterB)} and claims {FactionName(world, e.Faction)}'s reward ({e.Amount} silver)",
+            CampaignEventKind.FortuneTold => $"a teller at {where} reads {PersonName(world, e.CharacterA)} {OmenName(world, e.Value)} ({e.Amount} days)",
             CampaignEventKind.HorseBought => $"{PersonName(world, e.CharacterA)} buys a horse of the {BreedName(world, e.Value)} line ({e.Amount} silver)",
             CampaignEventKind.FoalBorn => $"a foal of the {BreedName(world, e.Value)} line is born in {PersonName(world, e.CharacterA)}'s stable (worth {e.Amount})",
             CampaignEventKind.HorseRaceRun => e.Value == 1
@@ -458,6 +459,9 @@ public static class HeadlessCampaign
 
     private static string RivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string OmenName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.OmenDefs.Count ? $"\"{world.OmenDefs[index].Names.En}\"" : "a fortune";
 
     private static string BreedName(CampaignWorld world, int index) =>
         index >= 0 && index < world.BreedDefs.Count ? world.BreedDefs[index].Names.En : "unknown";

@@ -1,0 +1,17 @@
+{
+  "id": "core:breed/fire_isle_ash",
+  "names": {
+    "ko": "불섬 잿빛말",
+    "en": "Fire Isle Ash"
+  },
+  "description": {
+    "ko": "화산재 위를 달리며 자라 발굽이 단단한 말.",
+    "en": "Raised running over volcanic ash, its hooves are hard as stone."
+  },
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "speed": 50,
+  "stamina": 58,
+  "price": 115
+}

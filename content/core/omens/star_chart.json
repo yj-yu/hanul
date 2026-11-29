@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/star_chart",
+  "names": {
+    "ko": "별자리 점",
+    "en": "Star Chart"
+  },
+  "text": {
+    "ko": "탑의 학인이 별자리를 짚었다. 꾀를 쓰는 이에게 별이 웃는다.",
+    "en": "A tower scholar traced the stars: they smile on the cunning."
+  },
+  "cultures": [
+    "core:culture/misttower",
+    "core:culture/solbaram_greatwood",
+    "core:culture/garam_thrones"
+  ],
+  "days": 12,
+  "cardEdge": 2,
+  "story": 4,
+  "stress": -3
+}

@@ -309,6 +309,9 @@ public sealed record BuyHorseCommand : SimCommand
     public bool Mare { get; init; }
 }
 
+/// <summary>The played hero pays the teller where they stand to hear a fortune.</summary>
+public sealed record AskFortuneCommand : SimCommand;
+
 /// <summary>The played hero pairs their best grown stallion and mare for a foal.</summary>
 public sealed record BreedHorsesCommand : SimCommand;
 

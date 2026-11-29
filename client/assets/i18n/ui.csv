@@ -440,6 +440,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
+{0} {1}의 점쟁이가 {2}에게 '{3}' 점괘를 읽어 주었다 ({4}일),{0} A teller at {1} reads {2} the fortune '{3}' ({4} days)
 {0} {1}의 총독으로,{0} to governor of {1}
 {0} {1}일,{0} {1}d
 {0} {1}일 {2},"{0} day {1}, {2}"
@@ -754,6 +755,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}일,{0} days
 {0}일 {1},"Day {0}, {1}"
 {0}일 남음,{0} days left
+{0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4}),For {0} days · cards {1:+0;-0;0} · races {2:+0;-0;0} · stories {3:+0;-0;0} ({4} silver)
 {0}일 뒤,in {0} days
 {0}일 안에 Y 받아들임 / N 물리침 · 조정의 판단: ,{0} days to answer: Y accept / N refuse · The court's view: 
 {0}일간 {1},{1} for {0} days
@@ -894,6 +896,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 살림을 본다,See to the town's business
 고을 일을 아전에게 맡긴다,The clerks run the town
 고을 일을 직접 챙긴다.,You run the town yourself.
+"고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)","Pay the town's teller for a fortune (for some days it bends your luck at cards, in races and in companions' trials)"
 고을 질서 {0},town order {0}
 고을 크기가 맞지 않는다,wrong size of town
 고을에 있지 않다,not in a town
@@ -1950,6 +1953,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
+이 고을에는 점쟁이가 없다,There is no teller in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
 이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
@@ -2137,7 +2141,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전투 중에는 저장할 수 없다 · 지도에서 자동 저장됨,No saving in battle · the map autosaved before it
 절·사당,Temple
 절름발이,a lame leg
+점값 은 {0}이 모자란다,You lack the {0} silver for a reading
 점과 주근깨,Marks
+점괘,Fortune
+점괘 '{0}': {1},Fortune '{0}': {1}
+점괘는 {0}일에 한 번만 들을 수 있다,You can hear a fortune only once every {0} days
 정,Go
 정 (정치),Governance
 정담,Warm talk
@@ -2188,6 +2196,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
 지금 내걸린 수배 방은 없다,No wanted notices are posted right now
 지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
+지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
@@ -2203,6 +2212,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
 지금은 저장할 수 없다,Cannot save right now
+지금은 점괘를 들을 수 없다,You cannot hear a fortune now
 "지금은 조정에 올라온 나랏일이 없다. 고을의 질서와 계절, 전쟁과 곳간에 따라 일이 생긴다.","No affairs await the court. They arise from the towns' order, the seasons, war and the treasury."
 지금은 청혼할 수 없다,Cannot propose now
 지금은 할 수 없다,Not now

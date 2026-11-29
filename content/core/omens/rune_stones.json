@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/rune_stones",
+  "names": {
+    "ko": "룬 돌",
+    "en": "Rune Stones"
+  },
+  "text": {
+    "ko": "던진 돌 셋이 모두 엎어졌다. 칼날을 조심하고 말을 아껴라.",
+    "en": "All three stones fell face down: mind the blade and spare your horse."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/hornwind"
+  ],
+  "days": 10,
+  "cardEdge": -1,
+  "race": -8,
+  "story": 4,
+  "stress": 3
+}

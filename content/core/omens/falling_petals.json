@@ -1,0 +1,17 @@
+{
+  "id": "core:omen/falling_petals",
+  "names": {
+    "ko": "지는 꽃잎",
+    "en": "Falling Petals"
+  },
+  "text": {
+    "ko": "꽃잎은 지되 뿌리는 남는다. 잃는 것이 있어야 얻는 것도 있다.",
+    "en": "Petals fall, roots remain: something lost makes room for something won."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "days": 10,
+  "cardEdge": -1,
+  "story": 12
+}

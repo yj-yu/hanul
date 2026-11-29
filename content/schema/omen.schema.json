@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/omen.schema.json",
+  "title": "Fortune",
+  "description": "A fortune a teller reads for a hero: the words, the cultures whose tellers read it, how many days it holds and how it bends the hero's luck at cards, in races and in companions' trials, with stress gained or eased on hearing it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:omen/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    },
+    "cardEdge": {
+      "type": "integer",
+      "minimum": -2,
+      "maximum": 2
+    },
+    "race": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    },
+    "story": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    },
+    "stress": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

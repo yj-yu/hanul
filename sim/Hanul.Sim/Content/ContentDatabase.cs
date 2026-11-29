@@ -43,6 +43,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
     private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
+    private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -172,6 +173,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The horse lines, in id order.</summary>
     public IEnumerable<BreedDef> Breeds => _breeds.Values;
+
+    /// <summary>The fortunes tellers read, in id order.</summary>
+    public IEnumerable<OmenDef> Omens => _omens.Values;
 
     /// <summary>Tavern card players, in id order.</summary>
     public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
@@ -497,6 +501,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "omens":
+                {
+                    OmenDef omen = Parse<OmenDef>(file);
+                    CheckId(file, omen.Id, pack.Namespace, "omen", fileName);
+                    if (omen.Days is < 1 or > 60 || omen.CardEdge is < -2 or > 2 || omen.Race is < -20 or > 20 || omen.Story is < -20 or > 20 || omen.Stress is < -20 or > 20)
+                    {
+                        throw new ContentException(file.RelativePath, "a fortune holds 1 to 60 days, bends cards by -2 to 2, races and stories by -20 to 20 and stress by -20 to 20.");
+                    }
+
+                    if (!db._omens.TryAdd(omen.Id, omen))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate fortune id {omen.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "breeds":
                 {
                     BreedDef breed = Parse<BreedDef>(file);
@@ -769,6 +790,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(notice.Id.Value, $"is posted by unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (OmenDef omen in _omens.Values)
+        {
+            foreach (ContentId culture in omen.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(omen.Id.Value, $"is read by the tellers of unknown culture {culture}.");
                 }
             }
         }

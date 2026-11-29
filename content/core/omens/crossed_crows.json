@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/crossed_crows",
+  "names": {
+    "ko": "엇갈린 까마귀",
+    "en": "Crossed Crows"
+  },
+  "text": {
+    "ko": "까마귀 두 마리가 엇갈려 날았다. 판돈은 아껴 두어라.",
+    "en": "Two crows crossed in flight: keep your stakes close."
+  },
+  "days": 8,
+  "cardEdge": -1,
+  "race": -4,
+  "stress": 4
+}

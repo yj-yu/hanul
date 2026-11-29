@@ -653,6 +653,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero pays the teller where they stand for a fortune.</summary>
+    public void AskFortune()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AskFortuneCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero pairs their best stallion and mare.</summary>
     public void BreedHorses()
     {

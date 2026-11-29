@@ -846,6 +846,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA rode horse ArmyA in Faction's race at its seat and came in place Value, taking Amount silver.</summary>
     HorseRaceRun,
+
+    /// <summary>CharacterA heard fortune Value (an index into the fortunes) from the teller of the region; it holds Amount days.</summary>
+    FortuneTold,
 }
 
 /// <summary>Why a band's contract ended.</summary>

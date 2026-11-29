@@ -61,8 +61,8 @@ public sealed partial class CampaignWorld
         return here.Count == 0 ? -1 : here[((day * 7) + (region * 3)) % here.Count];
     }
 
-    /// <summary>The hero's edge on every card: their wisdom over <see cref="WisdomPerCardEdge"/>.</summary>
-    public int CardEdgeOf(Character hero) => EffectiveAbility(hero, Ability.Wisdom) / WisdomPerCardEdge;
+    /// <summary>The hero's edge on every card: their wisdom over <see cref="WisdomPerCardEdge"/>, bent by their fortune.</summary>
+    public int CardEdgeOf(Character hero) => Math.Max(0, (EffectiveAbility(hero, Ability.Wisdom) / WisdomPerCardEdge) + OmenCardEdge(hero.Id));
 
     /// <summary>The day the hero last sat at a card table, or -1.</summary>
     public int LastCardDay(int hero)

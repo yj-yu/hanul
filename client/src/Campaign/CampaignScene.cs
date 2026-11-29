@@ -2485,6 +2485,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
+            _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel);
             _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel);
@@ -3127,6 +3128,40 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The bar's 동료의 사연 helps with the story a companion told (사연 외면 turns away); with no story waiting, says how the company's trust stands.</summary>
+    /// <summary>The bar's 점괘 hears a fortune from the town's teller, or tells the one holding and why no reading now.</summary>
+    private void AskOrShowFortune()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.FortuneObstacle(hero);
+        if (why is null)
+        {
+            int index = World.FortuneFor(hero.Id, World.LocationOf(hero), World.Day);
+            OmenDef omen = World.OmenDefs[index];
+            run.Note(Loc.F("점괘 '{0}': {1}", omen.Names.Local(), omen.Text.Local()));
+            run.Note(Loc.F("{0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4})", omen.Days, omen.CardEdge, omen.Race, omen.Story, CampaignWorld.FortuneFee));
+            run.AskFortune();
+            return;
+        }
+
+        if (World.OmenOf(hero.Id) is { } holding)
+        {
+            run.Note(Loc.F("지금 점괘 '{0}': {1}일 남음", holding.Names.Local(), World.OmenDaysLeft(hero.Id)));
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 점쟁이가 없다"),
+            "soon" => Loc.F("점괘는 {0}일에 한 번만 들을 수 있다", CampaignWorld.FortuneEvery),
+            "silver" => Loc.F("점값 은 {0}이 모자란다", CampaignWorld.FortuneFee),
+            _ => Loc.T("지금은 점괘를 들을 수 없다"),
+        });
+    }
+
     /// <summary>The bar's 마구간 lists the hero's horses, the one they ride and the next race at a court seat.</summary>
     private void ShowStable()
     {
