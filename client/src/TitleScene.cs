@@ -233,9 +233,20 @@ public partial class TitleScene : Node2D
         var card = new NewGamePanel(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
         card.Started += start =>
         {
-            GameStart.Pending = start;
             Campaign.CampaignHandoff.Abandon();
             Campaign.CampaignHandoff.Run = null;
+            if (start.Mode == GameStart.Kind.Hero)
+            {
+                // A hero's road starts at the setup screen: make a person or take one of the world's, then the map.
+                Campaign.CampaignHandoff.ClearHeroChoice();
+                Campaign.CampaignHandoff.Scenario = start.Scenario;
+                Campaign.CampaignHandoff.Seed = start.Seed;
+                Campaign.CampaignHandoff.HeroCulture = start.Culture is null ? null : ContentId.Parse(start.Culture);
+                Leave(Main.HeroSetupScenePath);
+                return;
+            }
+
+            GameStart.Pending = start;
             Leave(start.Mode == GameStart.Kind.Skirmish ? Main.BattleScenePath : Main.CampaignScenePath);
         };
         (_layer ?? (Node)this).AddChild(card);
