@@ -24,6 +24,7 @@ internal static class WorldInvariants
             Character person = people[i];
             Assert.Equal(i, person.Id);
             Assert.True(person.House >= 0 && person.House < world.Houses.Count, $"{person.Name} belongs to no house");
+            Assert.True(person.Nemesis != person.Id && person.Nemesis < people.Count, $"{person.Name} has a nemesis outside the world or is their own");
             Assert.True(!person.Has(BattleMark.Hardened) || CampaignWorld.ScarCount(person.Scars) >= CampaignWorld.HardenedScars, $"{person.Name} is hardened with fewer than two scars");
             Assert.Equal(person.Culture, world.Houses[person.House].Culture);
             Assert.True(person.Silver >= 0, $"{person.Name} owes silver");

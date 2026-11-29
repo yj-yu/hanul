@@ -77,11 +77,11 @@ public partial class BattleResultPanel : CanvasLayer
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(sideCulture);
 
-        string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? content.GetCulture(id).Names.Ko : $"side {side}";
+        string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? Loc.Of(content.GetCulture(id).Names) : Loc.F("{0}편", side);
 
         bool draw = world.Winner == 2;
         bool won = !draw && (localSide < 0 || world.Winner == localSide);
-        _banner!.Text = draw ? "무승부" : localSide < 0 ? "승부" : won ? "승리" : "패배";
+        _banner!.Text = Loc.T(draw ? Loc.T("무승부") : localSide < 0 ? Loc.T("승부") : won ? Loc.T("승리") : Loc.T("패배"));
         _banner.AddThemeColorOverride("font_color", draw ? UiPalette.Cream : won ? UiPalette.GoldHi : UiPalette.Vermilion);
         int seconds = System.Math.Max(0, world.EndTick) / SimClock.BattleTicksPerSecond;
         int rallies = 0;
@@ -90,8 +90,8 @@ public partial class BattleResultPanel : CanvasLayer
             rallies += squad.Rallies;
         }
 
-        string keeper = draw ? "어느 쪽도 전장을 지키지 못했다" : $"{NameOf(world.Winner)}이 전장을 지켰다";
-        _subtitle!.Text = $"{keeper}\n전투 {seconds / 60}분 {seconds % 60}초 · 재집결 {rallies}회";
+        string keeper = draw ? Loc.T("어느 쪽도 전장을 지키지 못했다") : Loc.F("{0} 전장을 지켰다", Campaign.PeopleText.Subject(NameOf(world.Winner)));
+        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies);
 
         foreach (Control old in _portraits)
         {
@@ -155,17 +155,17 @@ public partial class BattleResultPanel : CanvasLayer
                 kills += general.Kills;
                 shouts += general.RallyShouts;
                 casts += general.SkillCasts;
-                generals.Append(general.IsAlive ? "건재" : "전사").Append(' ');
+                generals.Append(Loc.T(general.IsAlive ? Loc.T("건재") : Loc.T("전사"))).Append(' ');
             }
 
             Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
-            _sideTitles[side]!.Text = NameOf(side) + (side == localSide ? " (나)" : string.Empty);
+            _sideTitles[side]!.Text = NameOf(side) + (side == localSide ? Loc.T(" (나)") : string.Empty);
             _sideTitles[side]!.AddThemeColorOverride("font_color", accent.Lerp(UiPalette.Cream, 0.35f));
             _sideBodies[side]!.Text =
-                $"생존 {alive + fled}/{total} · 전사 {total - alive - fled}\n"
-                + $"탈출 {fled} · 패주 중 {routing}\n"
-                + $"장군 {(generals.Length > 0 ? generals.ToString().TrimEnd() : "없음")} · 직접 처치 {kills}\n"
-                + $"집결 외침 {shouts} · 문화 기술 {casts}";
+                Loc.F("생존 {0}/{1} · 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
+                + Loc.F("탈출 {0} · 패주 중 {1}", fled, routing) + "\n"
+                + Loc.F("장군 {0} · 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
+                + Loc.F("집결 외침 {0} · 문화 기술 {1}", shouts, casts);
         }
 
         foreach (Node child in _squads!.GetChildren())
@@ -185,7 +185,7 @@ public partial class BattleResultPanel : CanvasLayer
                 UnitType unit = world.UnitTypeOf(squad);
                 string piece = squad.State switch { SquadState.Steady => "chip_jade", SquadState.Wavering => "chip_gold", SquadState.Routing => "chip_red", _ => "chip" };
                 PanelContainer chip = Widgets.Chip(piece);
-                var label = new Label { Text = $"{unit.Names.Ko} {squad.Alive}/{squad.SoldierCount} · {StateName(squad.State)}" };
+                var label = new Label { Text = $"{Loc.Of(unit.Names)} {squad.Alive}/{squad.SoldierCount} · {StateName(squad.State)}" };
                 Widgets.Style(label, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
                 label.RemoveThemeColorOverride("font_shadow_color");
                 chip.AddChild(label);
@@ -201,9 +201,9 @@ public partial class BattleResultPanel : CanvasLayer
 
     private static string StateName(SquadState state) => state switch
     {
-        SquadState.Steady => "굳건",
-        SquadState.Wavering => "동요",
-        SquadState.Routing => "패주",
-        _ => "전멸",
+        SquadState.Steady => Loc.T("굳건"),
+        SquadState.Wavering => Loc.T("동요"),
+        SquadState.Routing => Loc.T("패주"),
+        _ => Loc.T("전멸"),
     };
 }

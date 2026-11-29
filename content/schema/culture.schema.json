@@ -71,7 +71,12 @@
     },
     "succession": {
       "type": "string",
-      "enum": ["eldest", "elective", "chosen", "strongest"],
+      "enum": [
+        "eldest",
+        "elective",
+        "chosen",
+        "strongest"
+      ],
       "description": "How this culture's courts pass a seat on: 장자, 추대, 지명 or 무용"
     },
     "ranks": {
@@ -265,6 +270,14 @@
           },
           "description": "Syllables or name elements that are joined to form a name."
         },
+        "partsEn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "English (Latin-script) spelling of each part, in the same order; the client uses it to show generated names in English."
+        },
         "minParts": {
           "type": "integer",
           "minimum": 1
@@ -279,6 +292,13 @@
             "type": "string"
           },
           "description": "Optional endings such as -재, -골, -푸라."
+        },
+        "suffixesEn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "English spelling of each suffix, in the same order."
         },
         "joiner": {
           "type": "string",

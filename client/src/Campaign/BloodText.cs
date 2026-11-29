@@ -8,10 +8,10 @@ namespace Hanul.Client.Campaign;
 /// <summary>Korean words for the blood: aptitudes, blood traits and what a match would give the children.</summary>
 public static class BloodText
 {
-    private static readonly string[] AbilityShort = { "무", "지", "통", "정", "매" };
+    private static string[] AbilityShort => new[] { Loc.T("무"), Loc.T("지"), Loc.T("통"), Loc.T("정"), Loc.T("매") };
 
     public static string Name(CampaignWorld world, int trait) =>
-        trait >= 0 && trait < world.BloodTraitDefs.Count ? world.BloodTraitDefs[trait].Names.Ko : "?";
+        trait >= 0 && trait < world.BloodTraitDefs.Count ? world.BloodTraitDefs[trait].Names.Local() : "?";
 
     /// <summary>"무7 지5 통6 정4 매8": the aptitudes a person lives with.</summary>
     public static string Aptitudes(CampaignWorld world, Character person)
@@ -39,7 +39,7 @@ public static class BloodText
     /// <summary>One line of what the children of the two would be like: mean aptitudes, the likeliest traits, twins and kinship.</summary>
     public static string Forecast(CampaignWorld world, BloodForecast forecast)
     {
-        var text = new StringBuilder("자질 ");
+        var text = new StringBuilder(Loc.T("자질 "));
         for (int x = 0; x < Character.AbilityCount; x++)
         {
             int mean = forecast.AptitudeMean[x];
@@ -55,12 +55,12 @@ public static class BloodText
 
         if (forecast.Twins > 0)
         {
-            text.Append(" · 쌍둥이 ").Append(forecast.Twins).Append('%');
+            text.Append(Loc.T(" · 쌍둥이 ")).Append(forecast.Twins).Append('%');
         }
 
         if (forecast.Kinship > 0)
         {
-            text.Append(" · 근친 ").Append(forecast.Kinship / 100).Append('.').Append(forecast.Kinship % 100 / 10).Append('%');
+            text.Append(Loc.T(" · 근친 ")).Append(forecast.Kinship / 100).Append('.').Append(forecast.Kinship % 100 / 10).Append('%');
         }
 
         return text.ToString();

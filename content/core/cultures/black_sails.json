@@ -107,6 +107,20 @@
         "시",
         "도"
       ],
+      "partsEn": [
+        "to",
+        "ki",
+        "ro",
+        "jin",
+        "ba",
+        "s",
+        "ha",
+        "re",
+        "mu",
+        "ka",
+        "shi",
+        "do"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -120,6 +134,15 @@
         "밀물",
         "재"
       ],
+      "partsEn": [
+        "Black",
+        "Skull",
+        "Salt",
+        "Hook",
+        "Red",
+        "Flood",
+        "Ash"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -128,6 +151,13 @@
         "섬",
         "곶",
         "항"
+      ],
+      "suffixesEn": [
+        "den",
+        "bay",
+        "isle",
+        "cape",
+        "port"
       ]
     },
     "family": {
@@ -138,6 +168,14 @@
         "갈고리",
         "붉은수염",
         "바다개"
+      ],
+      "partsEn": [
+        "One-Eye",
+        "Blacksail",
+        "Salthand",
+        "Hook",
+        "Redbeard",
+        "Seadog"
       ],
       "minParts": 1,
       "maxParts": 1

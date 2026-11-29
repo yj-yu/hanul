@@ -118,6 +118,30 @@
         "림",
         "굴"
       ],
+      "partsEn": [
+        "mir",
+        "zad",
+        "nur",
+        "dal",
+        "sha",
+        "ru",
+        "dil",
+        "ba",
+        "hram",
+        "ya",
+        "s",
+        "min",
+        "fa",
+        "r",
+        "za",
+        "han",
+        "ta",
+        "ri",
+        "sa",
+        "ka",
+        "rim",
+        "gul"
+      ],
       "minParts": 2,
       "maxParts": 3,
       "examples": [
@@ -141,6 +165,18 @@
         "굴",
         "타브"
       ],
+      "partsEn": [
+        "mir",
+        "karam",
+        "nur",
+        "sha",
+        "bad",
+        "za",
+        "ha",
+        "sa",
+        "gul",
+        "tab"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "suffixes": [
@@ -150,6 +186,14 @@
         "사르",
         "잔",
         "반"
+      ],
+      "suffixesEn": [
+        "zaban",
+        "abad",
+        "kur",
+        "sar",
+        "zan",
+        "ban"
       ],
       "examples": [
         "미르자반",
@@ -173,6 +217,20 @@
         "루드사르",
         "하프자데",
         "케이반"
+      ],
+      "partsEn": [
+        "Mirzade",
+        "Karamban",
+        "Nursar",
+        "Shakur",
+        "Badabadi",
+        "Zarban",
+        "Dilsar",
+        "Gulzade",
+        "Yasban",
+        "Rudsar",
+        "Hafzade",
+        "Keiban"
       ],
       "minParts": 1,
       "maxParts": 1,

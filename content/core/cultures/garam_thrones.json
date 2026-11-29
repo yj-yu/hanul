@@ -109,6 +109,20 @@
         "라",
         "키"
       ],
+      "partsEn": [
+        "sa",
+        "ro",
+        "gu",
+        "ma",
+        "ta",
+        "neu",
+        "ha",
+        "e",
+        "mu",
+        "o",
+        "ra",
+        "ki"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -122,6 +136,15 @@
         "큰물",
         "독"
       ],
+      "partsEn": [
+        "Garam",
+        "Blue",
+        "Marsh",
+        "Reed",
+        "Saro",
+        "Bigwater",
+        "Venom"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -130,6 +153,13 @@
         "섬",
         "왕좌",
         "둑"
+      ],
+      "suffixesEn": [
+        "ferry",
+        "pool",
+        "isle",
+        "throne",
+        "levee"
       ]
     },
     "family": {
@@ -140,6 +170,14 @@
         "강돌",
         "독이빨",
         "느린물"
+      ],
+      "partsEn": [
+        "Longtail",
+        "Bluescale",
+        "Marsheye",
+        "Riverstone",
+        "Venomfang",
+        "Slowwater"
       ],
       "minParts": 1,
       "maxParts": 1

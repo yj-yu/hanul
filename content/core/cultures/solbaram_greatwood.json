@@ -108,6 +108,20 @@
         "사",
         "온"
       ],
+      "partsEn": [
+        "el",
+        "li",
+        "sol",
+        "na",
+        "e",
+        "rin",
+        "a",
+        "ro",
+        "bel",
+        "mi",
+        "sa",
+        "on"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -121,6 +135,15 @@
         "새벽",
         "긴뿌리"
       ],
+      "partsEn": [
+        "Pine",
+        "Moss",
+        "Green",
+        "El",
+        "Birch",
+        "Dawn",
+        "Deeproot"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -129,6 +152,13 @@
         "샘",
         "탑",
         "가지"
+      ],
+      "suffixesEn": [
+        "wood",
+        "glade",
+        "spring",
+        "tower",
+        "bough"
       ]
     },
     "family": {
@@ -139,6 +169,14 @@
         "솔바늘",
         "흰자작",
         "새벽이슬"
+      ],
+      "partsEn": [
+        "Greenleaf",
+        "Longroot",
+        "Mosssong",
+        "Pineneedle",
+        "Whitebirch",
+        "Dawndew"
       ],
       "minParts": 1,
       "maxParts": 1

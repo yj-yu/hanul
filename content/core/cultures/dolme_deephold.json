@@ -109,6 +109,21 @@
         "히",
         "르"
       ],
+      "partsEn": [
+        "dum",
+        "ba",
+        "g",
+        "rom",
+        "dur",
+        "kan",
+        "mo",
+        "b",
+        "ran",
+        "do",
+        "gum",
+        "hi",
+        "r"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -123,6 +138,16 @@
         "모루",
         "돌"
       ],
+      "partsEn": [
+        "Dum",
+        "Kan",
+        "Bar",
+        "Deep",
+        "Iron",
+        "Vein",
+        "Anvil",
+        "Stone"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -131,6 +156,13 @@
         "문",
         "봉",
         "갱"
+      ],
+      "suffixesEn": [
+        "hall",
+        "delve",
+        "gate",
+        "peak",
+        "mine"
       ]
     },
     "family": {
@@ -142,6 +174,15 @@
         "금맥",
         "모루",
         "석판"
+      ],
+      "partsEn": [
+        "Stonebeard",
+        "Ironhammer",
+        "Deepdelve",
+        "Greyrock",
+        "Goldvein",
+        "Anvil",
+        "Slate"
       ],
       "minParts": 1,
       "maxParts": 1

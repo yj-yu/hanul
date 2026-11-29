@@ -113,6 +113,24 @@
         "준",
         "영"
       ],
+      "partsEn": [
+        "yun",
+        "mo",
+        "yeon",
+        "so",
+        "hyeon",
+        "jin",
+        "ha",
+        "seol",
+        "myeong",
+        "seo",
+        "un",
+        "bin",
+        "hae",
+        "rin",
+        "jun",
+        "yeong"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "examples": [
@@ -136,6 +154,18 @@
         "옥",
         "장"
       ],
+      "partsEn": [
+        "buk",
+        "nam",
+        "dong",
+        "seo",
+        "un",
+        "cheon",
+        "geum",
+        "cheong",
+        "ok",
+        "jang"
+      ],
       "minParts": 1,
       "maxParts": 2,
       "suffixes": [
@@ -146,6 +176,15 @@
         "하",
         "릉",
         "경"
+      ],
+      "suffixesEn": [
+        "gwan",
+        "ju",
+        "seong",
+        "jin",
+        "ha",
+        "neung",
+        "gyeong"
       ],
       "examples": [
         "북관",
@@ -173,6 +212,24 @@
         "묵",
         "서",
         "규"
+      ],
+      "partsEn": [
+        "Gi",
+        "Dan",
+        "Seol",
+        "Baekri",
+        "So",
+        "Yun",
+        "Mo",
+        "Baek",
+        "Un",
+        "Dam",
+        "Hyeon",
+        "Wi",
+        "Ryeo",
+        "Muk",
+        "Seo",
+        "Gyu"
       ],
       "minParts": 1,
       "maxParts": 1,

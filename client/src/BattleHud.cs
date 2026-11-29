@@ -73,7 +73,7 @@ public partial class BattleHud : Control
             }
 
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            card.Name.Text = unit.Names.Ko;
+            card.Name.Text = Loc.Of(unit.Names);
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
             {
@@ -171,6 +171,9 @@ public partial class BattleTopHud : Control
     private const int PanelX = 58;
     private const int BarWidth = 92;
     private const int SlotSize = 20;
+
+    /// <summary>Room for a skill name beside its slot: two Hangul syllables, or the start of one English word (the plate must stay clear of the balance bar).</summary>
+    private static int NameWidth => Loc.IsEnglish ? 27 : 17;
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
@@ -209,7 +212,7 @@ public partial class BattleTopHud : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(PanelX + BarWidth + 36, 52));
+        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2), 52));
         AddChild(_plate);
 
         AddChild(new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore });
@@ -288,7 +291,7 @@ public partial class BattleTopHud : Control
             _hp.Color = hp < 0.3f ? HpColor.Lerp(Colors.White, 0.5f + 0.5f * MathF.Sin((float)Time.GetTicksMsec() / 120f)) : HpColor;
             _stamina.Size = new Vector2(MathF.Round((BarWidth - 2) * stamina), 3);
             _hpText.Text = $"{general.Hp}";
-            _kills.Text = general.Kills > 0 ? $"격파 {general.Kills}" : string.Empty;
+            _kills.Text = general.Kills > 0 ? Loc.F("격파 {0}", general.Kills) : string.Empty;
             PresentSlots(general);
         }
         else
@@ -311,12 +314,12 @@ public partial class BattleTopHud : Control
     private void PresentSlots(General general)
     {
         int shown = 0;
-        Fill(shown++, "Q", "집결", general.RallyCooldown, BattleWorld.RallyCooldownTicks);
+        Fill(shown++, "Q", Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
-            Fill(shown++, k == 0 ? "E" : "R", skill.Names.Ko, general.SkillCooldowns[k], total);
+            Fill(shown++, k == 0 ? "E" : "R", ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total);
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -347,18 +350,27 @@ public partial class BattleTopHud : Control
         }
     }
 
+    /// <summary>English skill names are phrases; the slot shows their first word.</summary>
+    private static string ShortName(string name)
+    {
+        int space = name.IndexOf(' ', StringComparison.Ordinal);
+        return Loc.IsEnglish && space > 0 ? name[..space] : name;
+    }
+
     private Slot SlotAt(int index)
     {
         while (_slots.Count <= index)
         {
-            Panel panel = Widgets.Panel("card_selected", new Vector2(PanelX + _slots.Count * (SlotSize + 18), 27), new Vector2(SlotSize, SlotSize));
+            // Latin skill names need more room beside the slot than two Hangul syllables do.
+            int nameWidth = NameWidth;
+            Panel panel = Widgets.Panel("card_selected", new Vector2(PanelX + _slots.Count * (SlotSize + nameWidth + 1), 27), new Vector2(SlotSize, SlotSize));
             AddChild(panel);
             var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
             PanelContainer key = Widgets.KeyCap("Q");
             key.Position = new Vector2(5, 4);
             panel.AddChild(key);
-            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(17, 12), UiPalette.CreamLo);
+            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(nameWidth, 12), UiPalette.CreamLo);
             name.ClipText = true;
             panel.AddChild(name);
             _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Shade = shade });

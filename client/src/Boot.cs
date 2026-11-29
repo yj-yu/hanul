@@ -26,11 +26,11 @@ public partial class Boot : Node2D
                 ContentId.Parse("core:culture/cheonwon"));
             var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
             simulation.Run(SimClock.BattleTicks(5));
-            status = $"protocol {ProtocolVersion.Current} · content {content.Version} · 5초 전투 해시 {simulation.LastHash:x16}";
+            status = Loc.F("protocol {0} · content {1} · 5초 전투 해시 {2:x16}", ProtocolVersion.Current, content.Version, simulation.LastHash);
         }
         catch (System.IO.IOException ex)
         {
-            status = $"콘텐츠를 찾을 수 없습니다: {ex.Message}";
+            status = Loc.F("콘텐츠를 찾을 수 없습니다: {0}", ex.Message);
         }
 
         GD.Print(status);
