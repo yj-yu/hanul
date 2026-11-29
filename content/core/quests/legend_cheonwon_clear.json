@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_cheonwon_clear",
+  "names": {
+    "ko": "전설 원정: 천문대 터를 차지한 도적 떼 토벌",
+    "en": "Legend: clearing the bandit band camped in the ruins"
+  },
+  "text": {
+    "ko": "정찰한 길목을 천문대 터를 차지한 도적 떼가 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The bandit band camped in the ruins bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/cheonwon",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_cheonwon_stand",
+      "odds": 100
+    }
+  ]
+}

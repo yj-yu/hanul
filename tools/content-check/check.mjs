@@ -211,6 +211,8 @@ for (const [id, { file, quest }] of quests) {
   if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
   if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
   if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
+  if (quest.culture && !cultures.has(quest.culture)) errors.push(`${file}: quest ${id} names unknown culture ${quest.culture}`);
+  if (quest.rewardItem && !items.has(quest.rewardItem)) errors.push(`${file}: quest ${id} rewards unknown item ${quest.rewardItem}`);
   if (quest.kind !== "introduce" && (quest.ability || quest.minAbility !== undefined)) errors.push(`${file}: only an introduction asks for an ability (${id})`);
   for (const next of quest.followUps ?? []) {
     if (next.quest === id) errors.push(`${file}: quest ${id} follows itself`);

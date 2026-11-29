@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_mahadipa_stand",
+  "names": {
+    "ko": "전설 원정: 천 개의 강의 보주를 건 결전",
+    "en": "Legend: the stand for the Jewel of a Thousand Rivers"
+  },
+  "text": {
+    "ko": "마지막으로 보주를 빼앗으려는 반란 영주가 앞을 막습니다. {region}에서 이기면 천 개의 강의 보주는 그대의 것입니다.",
+    "en": "Last of all, the rebel lord who would seize the jewel stand in the way. Win at {region} and the Jewel of a Thousand Rivers is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/mahadipa",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/thousand_rivers_jewel"
+}

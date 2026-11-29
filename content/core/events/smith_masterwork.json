@@ -1,0 +1,75 @@
+{
+  "id": "core:event/smith_masterwork",
+  "names": {
+    "ko": "대장장이의 걸작",
+    "en": "The smith's masterwork"
+  },
+  "text": {
+    "ko": "궁정 대장장이가 평생의 걸작을 만들겠다며 {subject}에게 좋은 쇠를 청합니다.",
+    "en": "The court smith begs {subject} for fine iron to forge the masterwork of a lifetime."
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "창고를 열어 준다",
+        "en": "Open the storehouse"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "prestige",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "ambitious": 2,
+        "kind": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "반만 내준다",
+        "en": "Give half of it"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -20
+        },
+        {
+          "kind": "prestige",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "쇠는 군대 몫이라 거절한다",
+        "en": "Refuse: the iron is for the army"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "cruel": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_karamsar_clear",
+  "names": {
+    "ko": "전설 원정: 대상로를 끊은 사막 도적 토벌",
+    "en": "Legend: clearing the desert raiders who cut the caravan road"
+  },
+  "text": {
+    "ko": "정찰한 길목을 대상로를 끊은 사막 도적이 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The desert raiders who cut the caravan road bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/karamsar",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_karamsar_stand",
+      "odds": 100
+    }
+  ]
+}

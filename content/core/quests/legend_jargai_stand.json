@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_jargai_stand",
+  "names": {
+    "ko": "전설 원정: 하늘늑대의 안장을 건 결전",
+    "en": "Legend: the stand for the Sky Wolf Saddle"
+  },
+  "text": {
+    "ko": "마지막으로 안장을 지키는 늙은 늑대 무리가 앞을 막습니다. {region}에서 이기면 하늘늑대의 안장은 그대의 것입니다.",
+    "en": "Last of all, the old wolf pack that guards the saddle stand in the way. Win at {region} and the Sky Wolf Saddle is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/jargai",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/sky_wolf_saddle"
+}
