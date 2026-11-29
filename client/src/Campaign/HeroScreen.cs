@@ -739,7 +739,7 @@ public sealed partial class HeroScreen : Panel
         CampaignWorld world = _run.World;
         bool sworn = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler;
         AgendaSlot train = BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds)) ?? new AgendaSlot(AgendaKind.Rest);
-        AgendaSlot work = BestOf(world, hero, WorkIds) ?? new AgendaSlot(AgendaKind.Rest);
+        AgendaSlot work = BestOf(world, hero, WorkIds, maxHours: 8) ?? new AgendaSlot(AgendaKind.Rest);
         _slots[0] = sworn ? new AgendaSlot(AgendaKind.Serve) : train;
         _slots[1] = sworn ? train : work;
         _slots[2] = world.AgendaObstacle(hero, new AgendaSlot(AgendaKind.Visit)) is null ? new AgendaSlot(AgendaKind.Visit) : new AgendaSlot(AgendaKind.Rest);
@@ -750,7 +750,7 @@ public sealed partial class HeroScreen : Panel
     }
 
     /// <summary>The first activity of the list the hero can do here, best chance first among those open.</summary>
-    private static AgendaSlot? BestOf(CampaignWorld world, Character hero, IEnumerable<string> ids)
+    private static AgendaSlot? BestOf(CampaignWorld world, Character hero, IEnumerable<string> ids, int maxHours = 8)
     {
         AgendaSlot? best = null;
         int bestChance = -1;
@@ -765,7 +765,7 @@ public sealed partial class HeroScreen : Panel
 
             ActivityDef def = world.ActivityList.First(d => d.Id == id);
             string? why = world.ActivityObstacle(hero, def);
-            if (why is not (null or "busy"))
+            if (why is not (null or "busy") || def.Hours > maxHours)
             {
                 continue;
             }
