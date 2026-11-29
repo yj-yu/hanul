@@ -90,6 +90,7 @@ public sealed class CampaignCityTests
             towns++;
             Assert.True(city.Population > 1000);
             Assert.True(city.Workshops.Count > 3);
+            Assert.True(world.DistrictCount(city) < world.TierDistricts(city.Tier), $"{world.RegionData(r).Id} has {world.DistrictCount(city)} districts and room for {world.TierDistricts(city.Tier)}");
             for (int k = 0; k < city.People.Length; k++)
             {
                 Assert.True(city.Housing[k] >= city.People[k], $"{world.RegionData(r).Id} class {k} has {city.People[k]} people and {city.Housing[k]} homes");
@@ -221,7 +222,13 @@ public sealed class CampaignCityTests
         long last = world.TierList[^1].Population;
         Assert.Equal(last * CampaignWorld.TierStepTenths / 10, world.TierPopulation(listed));
         Assert.True(world.TierPopulation(listed + 5) > world.TierPopulation(listed + 4));
-        Assert.Equal(world.TierList[^1].Districts + 3, world.TierDistricts(listed + 2));
+        int room = world.TierList[^1].Districts;
+        for (int step = 0; step < 3; step++)
+        {
+            room = room * CampaignWorld.TierStepTenths / 10;
+        }
+
+        Assert.Equal(room, world.TierDistricts(listed + 2));
         (CityTierDef? tier, int beyond) = world.TierOf(listed + 2);
         Assert.Equal(world.TierList[^1], tier);
         Assert.Equal(3, beyond);

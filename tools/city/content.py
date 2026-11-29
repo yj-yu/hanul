@@ -260,14 +260,14 @@ TAXES = [
 
 # id, ko, en, rank, population, districts, desc
 TIERS = [
-    ("hamlet", "마을", "Hamlet", 0, 0, 3),
-    ("village", "촌", "Village", 1, 1500, 4),
-    ("town", "읍", "Town", 2, 4000, 5),
-    ("county", "현", "County seat", 3, 9000, 6),
-    ("prefecture", "군", "Prefecture", 4, 18000, 7),
-    ("province", "주", "Provincial city", 5, 32000, 8),
-    ("great_city", "부", "Great city", 6, 55000, 9),
-    ("metropolis", "도읍", "Metropolis", 7, 90000, 10),
+    ("hamlet", "마을", "Hamlet", 0, 0, 8),
+    ("village", "촌", "Village", 1, 1500, 15),
+    ("town", "읍", "Town", 2, 4000, 18),
+    ("county", "현", "County seat", 3, 9000, 26),
+    ("prefecture", "군", "Prefecture", 4, 18000, 36),
+    ("province", "주", "Provincial city", 5, 32000, 52),
+    ("great_city", "부", "Great city", 6, 55000, 76),
+    ("metropolis", "도읍", "Metropolis", 7, 90000, 112),
 ]
 
 

@@ -160,7 +160,7 @@ public sealed partial class CampaignWorld
         return people;
     }
 
-    /// <summary>Districts a town of tier <paramref name="rank"/> may hold; one more for each tier past the listed ones.</summary>
+    /// <summary>Districts a town of tier <paramref name="rank"/> may hold; past the listed tiers the room grows with the people.</summary>
     public int TierDistricts(int rank)
     {
         if (_tierDefs.Length == 0)
@@ -168,7 +168,19 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
-        return rank < _tierDefs.Length ? _tierDefs[Math.Max(0, rank)].Districts : _tierDefs[^1].Districts + rank - (_tierDefs.Length - 1);
+        if (rank < _tierDefs.Length)
+        {
+            return _tierDefs[Math.Max(0, rank)].Districts;
+        }
+
+        // Past the list, room grows with the people: each tier needs TierStepTenths/10 times the people.
+        long districts = _tierDefs[^1].Districts;
+        for (int r = _tierDefs.Length - 1; r < rank && districts < 100_000; r++)
+        {
+            districts = districts * TierStepTenths / 10;
+        }
+
+        return (int)districts;
     }
 
     /// <summary>The listed tier at or below a rank (the last for ranks past the list), and how many steps past it the rank is.</summary>
@@ -576,10 +588,18 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>Sends the court its whole silver, pays the court people in office, and clears seats whose holder died or left the court.</summary>
+    /// <summary>Covers a coffer in the red from the court's share, sends the court its whole silver, pays the court people in office, and clears seats whose holder died or left the court.</summary>
     private void SettleCity(City city)
     {
         int owner = _regions[city.Region].Owner;
+        if (city.Coffer < 0 && city.Owing > 0)
+        {
+            // A town in the red keeps back the court's share until its own coffer is out of debt.
+            long cover = Math.Min(city.Owing, -city.Coffer);
+            city.Owing -= cover;
+            city.Coffer += cover;
+        }
+
         if (owner >= 0 && city.Owing >= 100)
         {
             int silver = (int)Math.Min(int.MaxValue / 4, city.Owing / 100);
