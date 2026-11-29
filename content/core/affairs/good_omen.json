@@ -1,0 +1,41 @@
+{
+  "id": "core:affair/good_omen",
+  "names": {
+    "ko": "상서로운 징조",
+    "en": "Auspicious Omen"
+  },
+  "description": {
+    "ko": "궁 연못에 흰 사슴이 나타났다.",
+    "en": "A white deer appeared by the palace pond."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 5,
+    "seasons": [
+      "spring"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "조용히 기념한다",
+        "en": "Mark it quietly"
+      },
+      "effect": {
+        "realmOrder": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "크게 제사를 올린다",
+        "en": "Hold a great rite"
+      },
+      "effect": {
+        "silver": -60,
+        "realmOrder": 6,
+        "prestige": 5
+      },
+      "ai": 2
+    }
+  ]
+}

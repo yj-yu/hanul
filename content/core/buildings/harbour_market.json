@@ -1,0 +1,27 @@
+{
+  "id": "core:building/harbour_market",
+  "names": {
+    "ko": "포구 장터",
+    "en": "Harbour Market"
+  },
+  "description": {
+    "ko": "배가 닿는 곳에 장이 선다.",
+    "en": "Where boats tie up, a market springs."
+  },
+  "cost": 160,
+  "days": 10,
+  "terrain": [
+    "coast",
+    "river"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 25
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

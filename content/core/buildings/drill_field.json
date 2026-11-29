@@ -1,0 +1,26 @@
+{
+  "id": "core:building/drill_field",
+  "names": {
+    "ko": "연병장",
+    "en": "Drill Field"
+  },
+  "description": {
+    "ko": "깃발과 북에 맞춰 진을 바꾸는 넓은 마당.",
+    "en": "A broad yard where ranks wheel to flag and drum."
+  },
+  "cost": 280,
+  "days": 14,
+  "upkeep": 2,
+  "upgrades": "core:building/barracks",
+  "doctrine": "core:doctrine/conscription",
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 60
+    },
+    {
+      "stat": "rest",
+      "value": 3
+    }
+  ]
+}

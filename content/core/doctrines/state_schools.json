@@ -1,0 +1,23 @@
+{
+  "id": "core:doctrine/state_schools",
+  "names": {
+    "ko": "관학",
+    "en": "State Schools"
+  },
+  "description": {
+    "ko": "나라가 학교를 세운다. 장서각이 열린다.",
+    "en": "The realm founds its schools; opens the great library."
+  },
+  "branch": "learning",
+  "tier": 2,
+  "cost": 130,
+  "requires": [
+    "core:doctrine/scholarship"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    }
+  ]
+}

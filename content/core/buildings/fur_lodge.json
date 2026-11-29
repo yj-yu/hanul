@@ -1,0 +1,24 @@
+{
+  "id": "core:building/fur_lodge",
+  "names": {
+    "ko": "모피 교역소",
+    "en": "Fur Lodge"
+  },
+  "description": {
+    "ko": "사냥꾼이 가죽을 들고 오는 곳.",
+    "en": "Where hunters bring their pelts."
+  },
+  "cost": 120,
+  "days": 8,
+  "good": "core:good/furs",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 20
+    },
+    {
+      "stat": "food",
+      "value": 10
+    }
+  ]
+}

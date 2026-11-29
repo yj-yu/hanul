@@ -1,0 +1,29 @@
+{
+  "id": "core:building/hill_village",
+  "names": {
+    "ko": "산채",
+    "en": "Hill Stockade"
+  },
+  "description": {
+    "ko": "산비탈의 목책 마을. 마을 사람이 곧 병사다.",
+    "en": "A stockaded village on the slope; every villager is a soldier."
+  },
+  "cost": 150,
+  "days": 10,
+  "culture": "core:culture/hanmoe",
+  "terrain": [
+    "hills",
+    "mountain",
+    "forest"
+  ],
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 20
+    }
+  ]
+}

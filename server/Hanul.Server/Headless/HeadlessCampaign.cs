@@ -131,6 +131,21 @@ public static class HeadlessCampaign
         }
 
         log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands ({namedBands} under a named chief)"));
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            FactionRealm realm = world.RealmOfFaction(f);
+            int buildings = 0;
+            for (int r = 0; r < world.RegionCount; r++)
+            {
+                buildings += world.Regions[r].Owner == f ? world.RealmOf(r).Buildings.Count : 0;
+            }
+
+            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  realm {world.Factions[f].Names.En}: {world.RegionsHeld(f)} regions, prosperity {world.ProsperityOf(f)}/{world.ProsperityTarget}, order {world.AverageOrder(f)}, {buildings} buildings, {realm.Doctrines.Count} doctrines, edicts {realm.Edicts.Count}, tax {realm.Tax}, income {realm.LastIncome} upkeep {realm.LastUpkeep} wages {realm.LastWages}, {world.Factions[f].Silver} silver"));
+        }
+
+        log.WriteLine(world.Victor >= 0
+            ? string.Create(CultureInfo.InvariantCulture, $"final  victory: {world.Factions[world.Victor].Names.En} by {world.VictoryKind} on day {world.VictoryDay}")
+            : "final  victory: none yet");
         int done = 0;
         int failed = 0;
         int running = 0;
@@ -292,6 +307,22 @@ public static class HeadlessCampaign
             CampaignEventKind.FiefGranted => $"{FactionName(world, e.Faction)} grants {world.RegionData(e.Region).Names.En} in fief to {PersonName(world, e.CharacterA)}",
             CampaignEventKind.FiefLost => $"{PersonName(world, e.CharacterA)} loses the fief of {world.RegionData(e.Region).Names.En} ({(FiefLoss)e.Value})",
             CampaignEventKind.FiefInherited => $"{PersonName(world, e.CharacterA)} inherits the fief of {world.RegionData(e.Region).Names.En} from the late {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.BuildingStarted => $"{FactionName(world, e.Faction)} begins {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En} ({e.Amount} silver)",
+            CampaignEventKind.BuildingCompleted => $"{world.BuildingList[e.Value].Names.En} stands in {world.RegionData(e.Region).Names.En} ({FactionName(world, e.Faction)})",
+            CampaignEventKind.BuildingHurried => $"{FactionName(world, e.Faction)} pays {e.Amount} silver to hurry {world.BuildingList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.RegionDeveloped => $"{world.RegionData(e.Region).Names.En} grows to development {e.Value}",
+            CampaignEventKind.DoctrineLearned => $"{FactionName(world, e.Faction)} adopts the doctrine {world.DoctrineList[e.Value].Names.En}",
+            CampaignEventKind.EdictEnacted => $"{FactionName(world, e.Faction)} proclaims {world.EdictList[e.Value].Names.En}",
+            CampaignEventKind.EdictRevoked => $"{FactionName(world, e.Faction)} revokes {world.EdictList[e.Value].Names.En}",
+            CampaignEventKind.EdictLapsed => $"{FactionName(world, e.Faction)} cannot pay for {world.EdictList[e.Value].Names.En}; it lapses",
+            CampaignEventKind.TaxChanged => $"{FactionName(world, e.Faction)} sets taxes {(TaxLevel)e.Value}",
+            CampaignEventKind.AffairRaised => $"before {FactionName(world, e.Faction)}: {world.AffairList[e.Value].Names.En} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.AffairAnswered => $"{FactionName(world, e.Faction)} answers {world.AffairList[e.Value].Names.En}: {world.AffairList[e.Value].Options[e.Amount % 100].Names.En}{(e.Amount >= 100 ? " (it goes wrong)" : string.Empty)}",
+            CampaignEventKind.RebelsRose => $"rebels rise in {world.RegionData(e.Region).Names.En} against {FactionName(world, e.Faction)} ({e.Amount} men)",
+            CampaignEventKind.RegionDefected => $"{world.RegionData(e.Region).Names.En} throws off {FactionName(world, e.Value)} and goes over to {FactionName(world, e.Faction)}",
+            CampaignEventKind.ArmyRaised => $"{FactionName(world, e.Faction)} raises {ArmyName(world, e.ArmyA)} in {world.RegionData(e.Region).Names.En}",
+            CampaignEventKind.WagesUnpaid => $"{FactionName(world, e.Faction)} cannot pay its soldiers ({e.Amount} silver short)",
+            CampaignEventKind.VictoryWon => $"*** {FactionName(world, e.Faction)} wins the campaign: {(VictoryKind)e.Value} ***",
             CampaignEventKind.TurnedOutlaw => $"{PersonName(world, e.CharacterA)} takes to the hills at {where} with {e.Amount} men",
             CampaignEventKind.Pardoned => $"{FactionName(world, e.Faction)} pardons the outlaw chief {PersonName(world, e.CharacterA)} for {e.Amount} silver before {PersonName(world, e.CharacterB)}; the band marches under its flag now",
             CampaignEventKind.Scarred => $"{PersonName(world, e.CharacterA)} is wounded for good at {where} ({(Hanul.Sim.Campaign.People.Scar)e.Value})",

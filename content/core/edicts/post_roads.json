@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/post_roads",
+  "names": {
+    "ko": "역로 정비령",
+    "en": "Post Roads"
+  },
+  "description": {
+    "ko": "길을 닦고 역마를 늘린다.",
+    "en": "Roads mended and couriers added."
+  },
+  "upkeep": 3,
+  "doctrine": "core:doctrine/bureaucracy",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 4
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

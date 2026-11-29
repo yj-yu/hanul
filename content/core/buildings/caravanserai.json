@@ -1,0 +1,24 @@
+{
+  "id": "core:building/caravanserai",
+  "names": {
+    "ko": "대상 숙소",
+    "en": "Caravanserai"
+  },
+  "description": {
+    "ko": "낙타가 쉬고 상인이 값을 흥정한다.",
+    "en": "Camels rest and merchants haggle."
+  },
+  "cost": 200,
+  "days": 12,
+  "culture": "core:culture/karamsar",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 30
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

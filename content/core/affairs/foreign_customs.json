@@ -1,0 +1,53 @@
+{
+  "id": "core:affair/foreign_customs",
+  "names": {
+    "ko": "이방의 풍속",
+    "en": "Foreign Customs"
+  },
+  "description": {
+    "ko": "새로 얻은 땅의 사람들이 옛 풍속과 신을 지키게 해 달라고 한다.",
+    "en": "The people of the newly taken land ask to keep their old customs and gods."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 10,
+    "foreign": true,
+    "conqueredWithin": 150,
+    "cooldown": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "우리 법을 따르게 한다",
+        "en": "They follow our law"
+      },
+      "effect": {
+        "order": -8,
+        "prestige": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "옛 풍속을 허락한다",
+        "en": "Allow the old ways"
+      },
+      "effect": {
+        "order": 10,
+        "prestige": -3
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "혼인과 교류로 섞는다",
+        "en": "Mingle through marriage and trade"
+      },
+      "effect": {
+        "silver": -80,
+        "order": 6,
+        "development": 1
+      },
+      "ai": 1
+    }
+  ]
+}

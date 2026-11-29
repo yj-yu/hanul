@@ -1,0 +1,26 @@
+{
+  "id": "core:doctrine/mahadipa_awakening",
+  "names": {
+    "ko": "천 기둥의 깨달음",
+    "en": "Awakening of the Thousand Pillars"
+  },
+  "description": {
+    "ko": "바퀴는 돌고 코끼리는 멈추지 않는다. 천 기둥 사원을 세울 수 있다.",
+    "en": "The wheel turns and the elephant does not stop; the Temple of a Thousand Pillars may be raised."
+  },
+  "branch": "learning",
+  "tier": 4,
+  "cost": 360,
+  "culture": "core:culture/mahadipa",
+  "requires": [
+    "core:doctrine/mahadipa_temples",
+    "core:doctrine/natural_philosophy"
+  ],
+  "apex": true,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

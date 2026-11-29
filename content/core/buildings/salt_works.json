@@ -1,0 +1,20 @@
+{
+  "id": "core:building/salt_works",
+  "names": {
+    "ko": "염전",
+    "en": "Salt Works"
+  },
+  "description": {
+    "ko": "바닷물과 소금 호수에서 소금을 거둔다.",
+    "en": "Gathers salt from the sea and the salt lakes."
+  },
+  "cost": 120,
+  "days": 8,
+  "good": "core:good/salt",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 25
+    }
+  ]
+}

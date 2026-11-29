@@ -1,0 +1,29 @@
+{
+  "id": "core:building/irrigation",
+  "names": {
+    "ko": "보와 수로",
+    "en": "Weirs and Canals"
+  },
+  "description": {
+    "ko": "물을 끌어 논을 넓힌다.",
+    "en": "Draws water to widen the fields."
+  },
+  "cost": 160,
+  "days": 12,
+  "doctrine": "core:doctrine/land_reform",
+  "terrain": [
+    "plain",
+    "river",
+    "coast"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 25
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "core:affair/harsh_winter",
+  "names": {
+    "ko": "혹한",
+    "en": "Harsh Winter"
+  },
+  "description": {
+    "ko": "눈이 지붕까지 쌓였다. 땔감이 떨어졌다.",
+    "en": "Snow up to the eaves; the firewood is gone."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 6,
+    "seasons": [
+      "winter"
+    ],
+    "terrain": [
+      "mountain",
+      "steppe",
+      "hills",
+      "forest"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "견딘다",
+        "en": "Endure it"
+      },
+      "effect": {
+        "food": -30,
+        "order": -4
+      }
+    },
+    {
+      "names": {
+        "ko": "땔감과 곡식을 나눈다",
+        "en": "Share out wood and grain"
+      },
+      "effect": {
+        "silver": -50,
+        "order": 3
+      },
+      "ai": 2
+    }
+  ]
+}

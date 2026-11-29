@@ -1,0 +1,29 @@
+{
+  "id": "core:building/great_pasture",
+  "names": {
+    "ko": "큰 목초지",
+    "en": "Great Pasture"
+  },
+  "description": {
+    "ko": "끝없는 풀밭. 말과 양이 하늘만큼 많다.",
+    "en": "Endless grass; horses and sheep as many as the sky."
+  },
+  "cost": 160,
+  "days": 10,
+  "culture": "core:culture/jargai",
+  "terrain": [
+    "steppe",
+    "plain",
+    "hills"
+  ],
+  "effects": [
+    {
+      "stat": "food",
+      "value": 20
+    },
+    {
+      "stat": "recruits",
+      "value": 25
+    }
+  ]
+}

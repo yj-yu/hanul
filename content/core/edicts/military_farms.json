@@ -1,0 +1,22 @@
+{
+  "id": "core:edict/military_farms",
+  "names": {
+    "ko": "둔전령",
+    "en": "Military Farms"
+  },
+  "description": {
+    "ko": "병사가 쉬는 동안 밭을 간다.",
+    "en": "Soldiers till the fields while they rest."
+  },
+  "upkeep": 2,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 20
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ]
+}

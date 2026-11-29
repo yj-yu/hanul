@@ -1,0 +1,20 @@
+{
+  "id": "core:building/spice_market",
+  "names": {
+    "ko": "향료 시장",
+    "en": "Spice Market"
+  },
+  "description": {
+    "ko": "후추와 계피가 금처럼 팔린다.",
+    "en": "Pepper and cinnamon sell like gold."
+  },
+  "cost": 180,
+  "days": 12,
+  "good": "core:good/spice",
+  "effects": [
+    {
+      "stat": "income",
+      "value": 35
+    }
+  ]
+}

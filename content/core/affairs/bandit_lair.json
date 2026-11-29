@@ -1,0 +1,60 @@
+{
+  "id": "core:affair/bandit_lair",
+  "names": {
+    "ko": "산적 소굴",
+    "en": "Bandit Lair"
+  },
+  "description": {
+    "ko": "고갯길에 산적이 자리를 잡았다. 장사꾼이 길을 피한다.",
+    "en": "Bandits have dug in on the pass; merchants avoid the road."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 5,
+    "orderBelow": 50,
+    "terrain": [
+      "hills",
+      "forest",
+      "mountain",
+      "jungle"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "두고 본다",
+        "en": "Leave them be"
+      },
+      "effect": {
+        "order": -5
+      }
+    },
+    {
+      "names": {
+        "ko": "토벌대를 보낸다",
+        "en": "Send a punitive column"
+      },
+      "effect": {
+        "silver": -60,
+        "chance": 75,
+        "order": 10,
+        "otherwise": {
+          "order": -5,
+          "recruits": -10
+        }
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "사면하고 병사로 받는다",
+        "en": "Pardon them and take them into the ranks"
+      },
+      "effect": {
+        "recruits": 15,
+        "order": -2
+      },
+      "ai": 1
+    }
+  ]
+}

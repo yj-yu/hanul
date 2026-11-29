@@ -1,0 +1,42 @@
+{
+  "id": "core:affair/master_builder",
+  "names": {
+    "ko": "이름난 장인",
+    "en": "Master Builder"
+  },
+  "description": {
+    "ko": "다리와 성을 지은 이름난 장인이 일을 청한다.",
+    "en": "A builder famed for bridges and walls asks for work."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 5,
+    "silverAtLeast": 150
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Send them away"
+      },
+      "effect": {}
+    },
+    {
+      "names": {
+        "ko": "고용한다",
+        "en": "Hire them"
+      },
+      "effect": {
+        "silver": -100,
+        "modifiers": [
+          {
+            "stat": "build_cost",
+            "value": 25
+          }
+        ],
+        "days": 48
+      },
+      "ai": 2
+    }
+  ]
+}

@@ -314,7 +314,7 @@ public sealed class CampaignServiceTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FiefGranted && e.CharacterA == general.Id && e.Region == land);
         Assert.Contains(general.Deeds, d => d.Kind == DeedKind.GotFief && d.Subject == land);
 
-        int income = world.RegionData(land).Food / 10 + (world.GovernorOf(land)?.Governance ?? 0) / 10;
+        int income = world.RegionIncome(land);
         int purse = general.Silver;
         army.Node = seat;
         StepDays(simulation, 1);

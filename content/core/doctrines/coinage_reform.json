@@ -1,0 +1,27 @@
+{
+  "id": "core:doctrine/coinage_reform",
+  "names": {
+    "ko": "화폐 개혁",
+    "en": "Coinage Reform"
+  },
+  "description": {
+    "ko": "주화의 무게를 바로잡아 셈을 믿게 한다.",
+    "en": "True weights for the coin, so the reckoning can be trusted."
+  },
+  "branch": "economy",
+  "tier": 3,
+  "cost": 220,
+  "requires": [
+    "core:doctrine/commerce"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 10
+    },
+    {
+      "stat": "silver",
+      "value": 5
+    }
+  ]
+}

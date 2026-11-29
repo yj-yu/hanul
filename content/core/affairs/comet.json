@@ -1,0 +1,42 @@
+{
+  "id": "core:affair/comet",
+  "names": {
+    "ko": "혜성",
+    "en": "Comet"
+  },
+  "description": {
+    "ko": "밤하늘에 꼬리 긴 별이 떴다. 사람들이 수군댄다.",
+    "en": "A long-tailed star hangs in the night sky; people whisper."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 3,
+    "minDay": 60,
+    "cooldown": 300
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "흉조로 여긴다",
+        "en": "Take it as an ill omen"
+      },
+      "effect": {
+        "realmOrder": -4
+      }
+    },
+    {
+      "names": {
+        "ko": "학자에게 풀게 한다",
+        "en": "Let the scholars read it"
+      },
+      "effect": {
+        "chance": 60,
+        "learning": 40,
+        "otherwise": {
+          "realmOrder": -6
+        }
+      },
+      "ai": 2
+    }
+  ]
+}

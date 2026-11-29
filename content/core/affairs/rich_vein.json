@@ -1,0 +1,44 @@
+{
+  "id": "core:affair/rich_vein",
+  "names": {
+    "ko": "노다지 광맥",
+    "en": "Rich Vein"
+  },
+  "description": {
+    "ko": "산에서 굵은 광맥이 드러났다.",
+    "en": "A thick vein has been laid open in the mountain."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 6,
+    "terrain": [
+      "hills",
+      "mountain"
+    ],
+    "cooldown": 200
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "관에서 캔다",
+        "en": "The court mines it"
+      },
+      "effect": {
+        "silver": 150,
+        "order": -6
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "마을에 맡긴다",
+        "en": "Leave it to the village"
+      },
+      "effect": {
+        "order": 6,
+        "development": 1
+      },
+      "ai": 1
+    }
+  ]
+}

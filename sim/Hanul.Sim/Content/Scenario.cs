@@ -39,4 +39,7 @@ public sealed record Scenario
 
     /// <summary>How the scenario opens: "everyone" at war with everyone, "neighbours" at war where borders touch, or "none".</summary>
     public string Wars { get; init; } = "everyone";
+
+    /// <summary>When the campaign is won, or null for the default rules.</summary>
+    public VictoryRules? Victory { get; init; }
 }

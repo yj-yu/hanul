@@ -1,0 +1,59 @@
+{
+  "id": "core:affair/flood",
+  "names": {
+    "ko": "홍수",
+    "en": "Flood"
+  },
+  "description": {
+    "ko": "장마에 강둑이 터졌다. 논이 물에 잠겼다.",
+    "en": "The summer rains burst the riverbank; the fields are under water."
+  },
+  "scope": "region",
+  "trigger": {
+    "chance": 6,
+    "seasons": [
+      "summer"
+    ],
+    "terrain": [
+      "river",
+      "coast",
+      "plain"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "물이 빠지길 기다린다",
+        "en": "Wait for the water to fall"
+      },
+      "effect": {
+        "food": -30,
+        "order": -6,
+        "development": -1
+      }
+    },
+    {
+      "names": {
+        "ko": "둑을 다시 쌓는다",
+        "en": "Rebuild the dykes"
+      },
+      "effect": {
+        "silver": -80,
+        "order": 4
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "백성을 불러 함께 쌓는다",
+        "en": "Raise the dykes with the people"
+      },
+      "effect": {
+        "recruits": -15,
+        "order": 2,
+        "food": -10
+      },
+      "ai": 1
+    }
+  ]
+}

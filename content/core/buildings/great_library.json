@@ -1,0 +1,27 @@
+{
+  "id": "core:building/great_library",
+  "names": {
+    "ko": "장서각",
+    "en": "Great Library"
+  },
+  "description": {
+    "ko": "나라의 책을 모은 곳. 학문이 여기서 자란다.",
+    "en": "The realm's books in one house; learning grows from here."
+  },
+  "cost": 380,
+  "days": 20,
+  "upkeep": 2,
+  "upgrades": "core:building/academy",
+  "doctrine": "core:doctrine/state_schools",
+  "seat": true,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 5
+    },
+    {
+      "stat": "order",
+      "value": 3
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:building/academy",
+  "names": {
+    "ko": "서원",
+    "en": "Academy"
+  },
+  "description": {
+    "ko": "선비가 책을 읽고 아이들을 가르친다.",
+    "en": "Scholars read and teach the children."
+  },
+  "cost": 170,
+  "days": 10,
+  "upkeep": 1,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 2
+    }
+  ]
+}

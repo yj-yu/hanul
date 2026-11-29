@@ -1,0 +1,27 @@
+{
+  "id": "core:doctrine/bureaucracy",
+  "names": {
+    "ko": "관료제",
+    "en": "Bureaucracy"
+  },
+  "description": {
+    "ko": "관리의 품계와 문서. 칙령 하나를 더 펼 수 있고 역참이 열린다.",
+    "en": "Ranks and records for officials: one more edict, and post stations."
+  },
+  "branch": "statecraft",
+  "tier": 2,
+  "cost": 130,
+  "requires": [
+    "core:doctrine/codified_law"
+  ],
+  "effects": [
+    {
+      "stat": "edict_slots",
+      "value": 1
+    },
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

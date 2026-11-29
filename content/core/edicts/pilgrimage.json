@@ -1,0 +1,23 @@
+{
+  "id": "core:edict/pilgrimage",
+  "names": {
+    "ko": "성지 순례령",
+    "en": "Pilgrimage"
+  },
+  "description": {
+    "ko": "사원으로 가는 길을 열고 순례자를 먹인다.",
+    "en": "Opens the temple roads and feeds the pilgrims."
+  },
+  "upkeep": 6,
+  "culture": "core:culture/mahadipa",
+  "effects": [
+    {
+      "stat": "order",
+      "value": 10
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ]
+}
