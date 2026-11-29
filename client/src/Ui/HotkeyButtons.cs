@@ -1,0 +1,90 @@
+using Godot;
+
+namespace Hanul.Client.Ui;
+
+/// <summary>
+/// Small bar buttons that press a hotkey for the player, so every keyboard command also has a mouse target and the
+/// two can never drift apart.
+/// </summary>
+public static class HotkeyButtons
+{
+    /// <summary>
+    /// A compact bar button with the kit's skin and tight margins. A <paramref name="keyCaption"/> ("H", "F5") is
+    /// printed small and dim after the words, so the bar teaches the keyboard as it is clicked.
+    /// </summary>
+    public static Button Make(string label, string? icon = null, string? keyCaption = null)
+    {
+        Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true, icon: icon);
+        button.CustomMinimumSize = new Vector2(0, 17);
+        float captionWidth = 0;
+        if (!string.IsNullOrEmpty(keyCaption))
+        {
+            Label caption = Widgets.Text(ShortCaption(keyCaption), TextStyle.Overlay, Vector2.Zero, color: new Color(UiPalette.Muted, 0.9f));
+            caption.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize - 1);
+            caption.RemoveThemeConstantOverride("outline_size");
+            caption.HorizontalAlignment = HorizontalAlignment.Right;
+            caption.VerticalAlignment = VerticalAlignment.Center;
+            caption.SetAnchorsPreset(Control.LayoutPreset.RightWide);
+            caption.OffsetLeft = -40;
+            caption.OffsetRight = -4;
+            caption.OffsetTop = -1;
+            caption.OffsetBottom = -1;
+            caption.MouseFilter = Control.MouseFilterEnum.Ignore;
+            button.AddChild(caption);
+            captionWidth = PixelFont.Large.GetStringSize(caption.Text, HorizontalAlignment.Left, -1, PixelFont.SmallSize - 1).X + 4;
+            caption.OffsetLeft = -captionWidth - 3;
+        }
+
+        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
+        {
+            if (button.GetThemeStylebox(state) is StyleBox box)
+            {
+                StyleBox copy = (StyleBox)box.Duplicate();
+                copy.ContentMarginLeft = 5;
+                copy.ContentMarginRight = 5 + captionWidth;
+                copy.ContentMarginTop = 1;
+                copy.ContentMarginBottom = 3;
+                button.AddThemeStyleboxOverride(state, copy);
+            }
+        }
+
+        button.Alignment = HorizontalAlignment.Left;
+        return button;
+    }
+
+    /// <summary>A bar button for a command in <see cref="KeyMap.HotkeyTable"/>: its words, its key, and a press of it.</summary>
+    public static Button ForId(string id)
+    {
+        KeyMap.HotkeyDef def = KeyMap.HotkeyTable.Find(id) ?? throw new ArgumentException($"no hotkey '{id}'", nameof(id));
+        return ForKey(KeyMap.Hotkeys.Caption(id), Loc.T(def.Label));
+    }
+
+    /// <summary>Key names as the bar prints them: short and in capitals ("Esc", "Spc", "⇧O").</summary>
+    private static string ShortCaption(string key) => key switch
+    {
+        "Space" => "Spc",
+        "Enter/KpEnter" or "Enter" => "Ent",
+        _ when key.StartsWith("Shift+", StringComparison.Ordinal) => "⇧" + key["Shift+".Length..],
+        _ => key,
+    };
+
+    /// <summary>A bar button that presses <paramref name="key"/> ("H", "Shift+O", "Tab" …) when clicked.</summary>
+    public static Button ForKey(string key, string words, string? icon = null)
+    {
+        Key code = Parse(key, out bool shift);
+        Button button = Make(words, icon, code == Key.None ? null : key);
+        button.TooltipText = $"{words}  [{key}]";
+        button.Pressed += () => Send(code, shift);
+        return button;
+    }
+
+    /// <summary>Feeds one press and release of a key to the game, as if typed.</summary>
+    public static void Send(Key code, bool shift = false)
+    {
+        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
+        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
+    }
+
+    /// <summary>Reads a key name from a hint spec; mouse words and unknown names give <see cref="Key.None"/>.</summary>
+    public static Key Parse(string key, out bool shift) => KeyMap.Hotkeys.Parse(key, out shift);
+}
