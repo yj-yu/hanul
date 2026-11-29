@@ -1,0 +1,20 @@
+{
+  "id": "core:rival/island_pearl_diver",
+  "names": {
+    "ko": "섬마을 진주잡이",
+    "en": "The Pearl Diver"
+  },
+  "description": {
+    "ko": "숨을 오래 참는 만큼 패도 오래 아낀다.",
+    "en": "Holds back cards as long as they hold their breath underwater."
+  },
+  "cultures": [
+    "core:culture/amanagi",
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails"
+  ],
+  "habit": "sly",
+  "skill": 1,
+  "stake": 10,
+  "fame": 1
+}

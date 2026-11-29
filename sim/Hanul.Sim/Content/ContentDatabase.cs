@@ -40,6 +40,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
     private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
+    private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -163,6 +164,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Festivals courts keep through the year, in id order.</summary>
     public IEnumerable<FestivalDef> Festivals => _festivals.Values;
+
+    /// <summary>Tavern card players, in id order.</summary>
+    public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
 
     /// <summary>Companions' pasts that surface once they trust the hero, in id order.</summary>
     public IEnumerable<StoryDef> Stories => _stories.Values;
@@ -468,6 +472,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "card_rivals":
+                {
+                    CardRivalDef rival = Parse<CardRivalDef>(file);
+                    CheckId(file, rival.Id, pack.Namespace, "rival", fileName);
+                    if (rival.Skill is < 0 or > 4 || rival.Stake <= 0 || rival.Fame < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a card player needs skill 0 to 4, a positive stake and no negative fame.");
+                    }
+
+                    if (!db._cardRivals.TryAdd(rival.Id, rival))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate card player id {rival.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "stories":
                 {
                     StoryDef story = Parse<StoryDef>(file);
@@ -696,6 +717,17 @@ public sealed partial class ContentDatabase
             if (monster.Trophy is { } trophy && !_items.ContainsKey(trophy))
             {
                 throw new ContentException(monster.Id.Value, $"leaves an unknown trophy {trophy}.");
+            }
+        }
+
+        foreach (CardRivalDef rival in _cardRivals.Values)
+        {
+            foreach (ContentId culture in rival.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(rival.Id.Value, $"sits at the tables of unknown culture {culture}.");
+                }
             }
         }
 

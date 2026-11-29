@@ -997,6 +997,13 @@ public partial class CampaignScene : Node2D
             case "hero.oath_swear":
                 SwearPickedOath();
                 break;
+            case "hero.cards":
+                PlayOrShowCards();
+                break;
+            case "hero.cards_tactic":
+                _cardTactic = (CardTactic)(((int)_cardTactic + 1) % 3);
+                _run!.Note(Loc.F("패 놀이 작전: {0}", TacticName(_cardTactic)));
+                break;
             case "hero.story":
                 AnswerOrShowStory(help: true);
                 break;
@@ -2935,6 +2942,56 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>X: the hero hunts the beast where they stand, or hears where beasts are at large.</summary>
+    private CardTactic _cardTactic = CardTactic.Steady;
+
+    private static string TacticName(CardTactic tactic) => tactic switch
+    {
+        CardTactic.Bold => Loc.T("과감하게 (센 패부터)"),
+        CardTactic.Sly => Loc.T("꾀 있게 (첫 판을 버리고 끝에 몰아서)"),
+        _ => Loc.T("차분하게 (가운데 패부터, 끝에 가장 센 패)"),
+    };
+
+    private static string HabitName(CardTactic habit) => habit switch
+    {
+        CardTactic.Bold => Loc.T("센 패부터 내는 버릇"),
+        CardTactic.Sly => Loc.T("첫 판을 버리는 버릇"),
+        _ => Loc.T("차분히 두는 버릇"),
+    };
+
+    /// <summary>I plays the day's card player at the tavern with the chosen tactic (Shift+I changes it); elsewhere it says why not.</summary>
+    private void PlayOrShowCards()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        int rival = World.RivalAt(World.LocationOf(hero), World.Day);
+        switch (World.CardObstacle(hero))
+        {
+            case "place":
+                run.Note(Loc.T("여기에는 패를 잡을 주막이 없다"));
+                return;
+            case "played":
+                run.Note(Loc.T("오늘은 이미 패를 잡았다. 내일 다시 오자"));
+                return;
+            case "silver":
+                run.Note(Loc.F("{0}와(과) 놀려면 판돈 은 {1}이(가) 필요하다", World.CardRivalDefs[rival].Names.Local(), World.CardRivalDefs[rival].Stake));
+                return;
+            case null:
+                break;
+            default:
+                return;
+        }
+
+        CardRivalDef def = World.CardRivalDefs[rival];
+        run.Note(Loc.F("{0} ({1}, 솜씨 {2}, 판돈 은 {3})와(과) {4} 패를 놓는다. 내 솜씨 {5}", def.Names.Local(), HabitName(def.Habit), def.Skill, def.Stake, TacticName(_cardTactic), World.CardEdgeOf(hero)));
+        run.PlayCards(_cardTactic);
+        GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
+    }
+
     /// <summary>Z helps with the story a companion told (Shift+Z turns away); with no story waiting, says how the company's trust stands.</summary>
     private void AnswerOrShowStory(bool help)
     {

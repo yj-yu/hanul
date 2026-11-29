@@ -191,6 +191,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} ({1} {2}단): {3}\n효과 {4},{0} ({1} tier {2}): {3}\nEffects {4}
 "{0} ({1}, {2}세)","{0} ({1}, age {2})"
 "{0} ({1}, {2}세, {3}) ","{0} ({1}, age {2}, {3}) "
+"{0} ({1}, 솜씨 {2}, 판돈 은 {3})와(과) {4} 패를 놓는다. 내 솜씨 {5}","Playing {0} ({1}, skill {2}, stake {3} silver), {4}. Your skill {5}"
 {0} ({1}명 이상),{0} ({1}+ men)
 {0} ({1}일): {2} · {3},{0} ({1} days): {2} · {3}
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
@@ -290,6 +291,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 장수가 되었다,{0} {1} became general of {2}
 {0} {1} {2}의 제안을 거절했다,{0} {1} refused {2}'s offer
 {0} {1} {2}의 주막에 {3}밤 방을 잡았다,{0} {1} took a room at the tavern of {2} for {3} night(s)
+{0} {1} {2}의 주막에서 {3}에게 패 놀이로 이겼다 (은 {4}),{0} {1} beat {3} at cards in a tavern of {2} ({4} silver)
+{0} {1} {2}의 주막에서 {3}에게 패 놀이로 졌다 (은 {4}),{0} {1} lost to {3} at cards in a tavern of {2} ({4} silver)
+{0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다,{0} {1} and {3} split the rounds at cards in a tavern of {2}
 {0} {1} {2}의 청혼을 거절했다,{0} {1} refused {2}'s proposal
 {0} {1} · 군주 {2} · 은 {3} · {4}명,{0} {1} · Ruler {2} · Silver {3} · {4} people
 {0} {1} 갖춘다,{0} equips {1}
@@ -601,6 +605,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 이겼다,won at {0}
 {0}에서 졌다,lost at {0}
 {0}에서 조정의 임무를 해냈다,carried out a court errand at {0}
+{0}와(과) 놀려면 판돈 은 {1}이(가) 필요하다,Playing {0} takes a stake of {1} silver
 {0}월,Month {0}
 {0}으로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}을 군영에 돌려주었다,Handed {0} back to the barracks
@@ -792,6 +797,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공적 +1~2 · 녹봉 은 {0} · 주군과 가까워진다,Merit +1-2 · stipend {0} silver · closer to your lord
 공적이 모자란다 (장수보다 높고 {0} 이상),Not enough merit (above the general's and at least {0})
 공포,Terrifying
+과감하게 (센 패부터),boldly (best cards first)
 관계,Stance
 관아,Office
 관아 일거리를 본다,Look at the office's work
@@ -896,6 +902,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길을 나선다,Set out
 길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다,Hired a guide ({0} silver) · for {1} days they point out hidden places and shorten rough roads
 껄끄러운 이,Rival
+꾀 있게 (첫 판을 버리고 끝에 몰아서),"slyly (throw the first round, save the best for last)"
 꾀를 내는 참모감,Made to be a strategist
 꾸미던 일을 이루었다,Carried a plot through
 끔,Off
@@ -945,6 +952,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 넉넉히,plenty
 넓은 영토,wide lands
 노름,Gamble
+노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀이,Game
@@ -1375,6 +1383,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세율,Tax
 세율: {0},Tax: {0}
 세트 {0} {1}/{2},Set {0} {1}/{2}
+센 패부터 내는 버릇,leads with their best
 소 (6 이하),low (6-)
 소규모 전투,Skirmish
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
@@ -1521,6 +1530,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 여기서 할 수 있는 일이 없다.,Nothing to do here.
 여기서는 할 수 없다,Not here
 여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다.,No one here worth talking to. Large towns and capitals have more people.
+여기에는 패를 잡을 주막이 없다,There is no tavern table here
 여섯 시간 · 공적과 녹봉 은 {0},six hours · merit and a stipend of {0} silver
 여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다,"Runs through ford, water and marsh as on land, and hits harder in water"
 여행 일지,Travel journal
@@ -1543,6 +1553,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옛 자취,Relic
 오간 제안,Offers
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
+오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
 오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
@@ -1895,6 +1906,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 징집해 보내기 (M),Muster (M)
 짝,even
 짝이 될 수 없는 사이다,They cannot be matched
+"차분하게 (가운데 패부터, 끝에 가장 센 패)","steadily (middling cards first, the best last)"
+차분히 두는 버릇,plays steadily
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
@@ -1911,6 +1924,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 첩보망,spy network
 첩보망을 펼 궁정의 땅 위에 마우스를 올린다,Hover the land of the court to spread a spy network in
 첫 달이다. 일과를 정하면 날마다 저절로 한다.,Your first month. Set a plan and it is carried out every day.
+첫 판을 버리는 버릇,throws the first round
 첫걸음 {0}/{1},First steps {0}/{1}
 청지기 맡김,Steward runs it
 청혼/길벗,Match/Comp
@@ -1991,6 +2005,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 판돈이 맞지 않는다,stake out of range
 팔지 않는 지도다,That chart is not for sale
 패 {0}장 중 가장 높은 것으로 판의 두 장 중 높은 것을 이긴다{1},beat the higher of the house's two cards with your best of {0}{1}
+패 놀이,Cards
+패 놀이 작전 바꾸기,Change Card Tactic
+패 놀이 작전: {0},Card tactic: {0}
 패물,Trinket
 패배,Defeat
 패주,Routing

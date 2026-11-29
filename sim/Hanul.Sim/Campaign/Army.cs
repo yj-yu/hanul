@@ -744,6 +744,15 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterB turned away from companion CharacterA's story Value; Amount 1 when the companion left.</summary>
     StorySpurned,
+
+    /// <summary>CharacterA beat card player Value (an index into the card player list) at the tavern and took Amount silver.</summary>
+    CardsWon,
+
+    /// <summary>CharacterA lost to card player Value at the tavern and paid Amount silver.</summary>
+    CardsLost,
+
+    /// <summary>CharacterA and card player Value split the rounds at the tavern; the stakes went back.</summary>
+    CardsDrawn,
 }
 
 /// <summary>Why a band's contract ended.</summary>

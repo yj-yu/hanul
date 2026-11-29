@@ -635,6 +635,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero plays the day's card player at the tavern where they stand, with a tactic.</summary>
+    public void PlayCards(CardTactic tactic)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new PlayCardsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Tactic = tactic });
+        }
+    }
+
     /// <summary>The hero answers the story a companion told them: help with it, or turn away.</summary>
     public void AnswerStory(bool help)
     {

@@ -361,6 +361,9 @@ public static class HeadlessCampaign
             CampaignEventKind.MonsterLeft => $"{MonsterName(world, e.Value)} leaves {where}",
             CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
             CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
+            CampaignEventKind.CardsWon => $"{PersonName(world, e.CharacterA)} beats {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsLost => $"{PersonName(world, e.CharacterA)} loses to {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
             CampaignEventKind.StoryTold => $"{PersonName(world, e.CharacterA)} tells {PersonName(world, e.CharacterB)} of their past: {StoryName(world, e.Value)}",
             CampaignEventKind.StoryKept => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} see {StoryName(world, e.Value)} through ({e.Amount} silver)",
             CampaignEventKind.StoryFailed => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} with {StoryName(world, e.Value)} but falls short ({e.Amount} silver)",
@@ -415,6 +418,9 @@ public static class HeadlessCampaign
 
     private static string MonsterName(CampaignWorld world, int index) =>
         index >= 0 && index < world.MonsterDefs.Count ? $"the {world.MonsterDefs[index].Names.En}" : "a beast";
+
+    private static string RivalName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
 
     private static string StoryName(CampaignWorld world, int index) =>
         index >= 0 && index < world.StoryDefs.Count ? $"\"{world.StoryDefs[index].Names.En}\"" : "an old story";
