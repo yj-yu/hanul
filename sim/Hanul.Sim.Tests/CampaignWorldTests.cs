@@ -580,26 +580,36 @@ public sealed class CampaignWorldTests
     public void SoldiersWhoFledTheFieldComeBackToTheArmyAsSurvivors()
     {
         ContentDatabase content = Content.Value;
+
+        // Not every battle ends with men running off the field (a trapped squad fights to the last), so take the
+        // first seed from 7 on whose battle does; the point is how the flown are counted, not which seed runs.
         BattleSetup setup = BattleSetup.Skirmish(content, seed: 7, Hanmoe, Cheonwon);
         BattleWorld field = BattleWorld.Create(setup);
-        var simulation = new Simulation<BattleWorld>(field);
-        var commanders = new[] { new BattleAi(0, 0, 0xA1), new BattleAi(1, 1, 0xB2) };
-        for (int tick = 0; tick < 12000 && !field.IsOver; tick++)
+        int fled = 0;
+        for (ulong seed = 7; seed < 27 && fled == 0; seed++)
         {
-            foreach (BattleAi ai in commanders)
+            setup = BattleSetup.Skirmish(content, seed, Hanmoe, Cheonwon);
+            field = BattleWorld.Create(setup);
+            var simulation = new Simulation<BattleWorld>(field);
+            var commanders = new[] { new BattleAi(0, 0, 0xA1), new BattleAi(1, 1, 0xB2) };
+            for (int tick = 0; tick < 12000 && !field.IsOver; tick++)
             {
-                foreach (SimCommand command in ai.Think(field))
+                foreach (BattleAi ai in commanders)
                 {
-                    simulation.Submit(command);
+                    foreach (SimCommand command in ai.Think(field))
+                    {
+                        simulation.Submit(command);
+                    }
                 }
+
+                simulation.Step();
             }
 
-            simulation.Step();
+            Assert.True(field.IsOver);
+            fled = field.Squads.Sum(s => s.Fled);
         }
 
-        Assert.True(field.IsOver);
-        int fled = field.Squads.Sum(s => s.Fled);
-        Assert.True(fled > 0, "a decided skirmish should see some soldiers run off the field");
+        Assert.True(fled > 0, "twenty decided skirmishes should see some soldiers run off the field");
         BattleOutcome outcome = CampaignBattles.Outcome(field, setup.Armies[0].Squads.Count);
         Assert.Equal(field.Squads.Where(s => s.Side == 0).Select(s => s.Alive + s.Fled), outcome.SurvivorsA);
         Assert.Equal(field.Squads.Where(s => s.Side == 1).Select(s => s.Alive + s.Fled), outcome.SurvivorsB);

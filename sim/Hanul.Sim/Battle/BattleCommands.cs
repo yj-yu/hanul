@@ -30,3 +30,11 @@ public sealed record SquadFaceCommand : SimCommand
 
     public required Fix64 Facing { get; init; }
 }
+
+/// <summary>Has a squad's archers light their arrows (or put them out). Fire arrows cost two arrows each and set woods ablaze.</summary>
+public sealed record SquadFireCommand : SimCommand
+{
+    public required int SquadId { get; init; }
+
+    public required bool Fire { get; init; }
+}

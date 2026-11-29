@@ -11,9 +11,9 @@
     "en": "Fox outriders on light horses."
   },
   "stats": {
-    "hp": 170,
+    "hp": 185,
     "attack": 12,
-    "defense": 4,
+    "defense": 5,
     "speed": "3",
     "range": "1.4",
     "morale": 70,

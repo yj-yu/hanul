@@ -66,6 +66,21 @@ public sealed class Squad
     /// <summary>Ambushes the squad has sprung this battle.</summary>
     public int Ambushes { get; set; }
 
+    /// <summary>How closely the enemy hems the squad in, judged at each morale check.</summary>
+    public Encirclement Encirclement { get; set; }
+
+    /// <summary>Times this squad has been hemmed in (encircled or trapped) this battle; the enemy's stratagem.</summary>
+    public int TimesEncircled { get; set; }
+
+    /// <summary>Ticks left during which the squad is strung out from chasing a fleeing enemy and fights in disorder.</summary>
+    public int DisorderTicks { get; set; }
+
+    /// <summary>True while the squad's archers shoot fire arrows.</summary>
+    public bool FireArrows { get; set; }
+
+    /// <summary>Blows the squad took while strung out in pursuit: the enemy's feigned retreat paying off.</summary>
+    public int DisorderedHits { get; set; }
+
     /// <summary>Everyone who will walk away: still on the field or already fled.</summary>
     public int Survivors => Alive + Fled;
 
