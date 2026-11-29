@@ -51,7 +51,7 @@ public partial class ExplorePanel : Control
         for (int i = 0; i < names.Length; i++)
         {
             int page = i;
-            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 80, 6), new Vector2(72, 18), small: true);
+            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 86, 6), new Vector2(80, 18), small: true);
             tab.Pressed += () => Turn(page);
             _book.AddChild(tab);
             _tabs.Add(tab);
