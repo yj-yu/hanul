@@ -627,6 +627,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteMonsterHash(hasher);
         WriteCompanionStoryHash(hasher);
         WriteCardHash(hasher);
+        WriteWantedHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -730,6 +731,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveMonsters(writer);
         SaveCompanionStories(writer);
         SaveCards(writer);
+        SaveWanted(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -844,6 +846,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadMonsters(reader);
         LoadCompanionStories(reader);
         LoadCards(reader);
+        LoadWanted(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -1563,6 +1566,7 @@ public sealed partial class CampaignWorld : SimWorld
         FestivalsDaily(Day);
         FeastsDaily(Day);
         MonstersDaily(Day);
+        WantedDaily();
         RoadEventsDaily();
         LifeDaily();
         SoulsDaily();

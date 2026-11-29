@@ -41,6 +41,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.CardsWon => Loc.F("{0} {1} {2}의 주막에서 {3}에게 패 놀이로 이겼다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value), e.Amount),
             CampaignEventKind.CardsLost => Loc.F("{0} {1} {2}의 주막에서 {3}에게 패 놀이로 졌다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value), e.Amount),
             CampaignEventKind.CardsDrawn => Loc.F("{0} {1} {2}의 주막에서 {3}와(과) 패 놀이를 비겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value)),
+            CampaignEventKind.WantedPosted => Loc.F("{0} {1} {2}에게 {3} 내걸었다 (현상금 은 {4})", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), PeopleText.Object(WantedName(e.Value)), e.Amount),
+            CampaignEventKind.WantedClaimed => Loc.F("{0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), FactionName(e.Faction), e.Amount),
+            CampaignEventKind.WantedLapsed => e.Amount > 0
+                ? Loc.F("{0} {1} {2}에 대한 수배를 거두었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA))
+                : Loc.F("{0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다", when, FactionName(e.Faction), PersonName(e.CharacterA)),
             CampaignEventKind.StoryTold => Loc.F("{0} {1} {2}에게 사연을 털어놓았다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), StoryName(e.Value)),
             CampaignEventKind.StoryKept => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
             CampaignEventKind.StoryFailed => Loc.F("{0} {1} {2}의 사연 '{3}'을(를) 도왔으나 뜻을 이루지 못했다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), StoryName(e.Value), e.Amount),
@@ -64,6 +69,9 @@ public sealed partial class CampaignRun
 
     private string RivalName(int index) =>
         index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
+
+    private string WantedName(int index) =>
+        index >= 0 && index < World.WantedDefs.Count ? World.WantedDefs[index].Names.Local() : Loc.T("수배 방");
 
     private string StoryName(int index) =>
         index >= 0 && index < World.StoryDefs.Count ? World.StoryDefs[index].Names.Local() : Loc.T("옛 사연");

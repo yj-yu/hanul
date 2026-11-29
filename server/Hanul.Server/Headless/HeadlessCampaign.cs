@@ -380,6 +380,11 @@ public static class HeadlessCampaign
             CampaignEventKind.CardsWon => $"{PersonName(world, e.CharacterA)} beats {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
             CampaignEventKind.CardsLost => $"{PersonName(world, e.CharacterA)} loses to {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
             CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
+            CampaignEventKind.WantedPosted => $"{FactionName(world, e.Faction)} posts {WantedName(world, e.Value)} on {PersonName(world, e.CharacterA)} ({e.Amount} silver)",
+            CampaignEventKind.WantedClaimed => $"{PersonName(world, e.CharacterA)} brings down the wanted {PersonName(world, e.CharacterB)} and claims {FactionName(world, e.Faction)}'s reward ({e.Amount} silver)",
+            CampaignEventKind.WantedLapsed => e.Amount > 0
+                ? $"{FactionName(world, e.Faction)} takes down its notice on {PersonName(world, e.CharacterA)}: the chief is gone"
+                : $"{FactionName(world, e.Faction)}'s notice on {PersonName(world, e.CharacterA)} runs out unclaimed",
             CampaignEventKind.StoryTold => $"{PersonName(world, e.CharacterA)} tells {PersonName(world, e.CharacterB)} of their past: {StoryName(world, e.Value)}",
             CampaignEventKind.StoryKept => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} see {StoryName(world, e.Value)} through ({e.Amount} silver)",
             CampaignEventKind.StoryFailed => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} with {StoryName(world, e.Value)} but falls short ({e.Amount} silver)",
@@ -446,6 +451,9 @@ public static class HeadlessCampaign
 
     private static string RivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string WantedName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.WantedDefs.Count ? $"\"{world.WantedDefs[index].Names.En}\"" : "a wanted notice";
 
     private static string StoryName(CampaignWorld world, int index) =>
         index >= 0 && index < world.StoryDefs.Count ? $"\"{world.StoryDefs[index].Names.En}\"" : "an old story";

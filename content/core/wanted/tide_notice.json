@@ -1,0 +1,18 @@
+{
+  "id": "core:wanted/tide_notice",
+  "names": {
+    "ko": "물때 방",
+    "en": "Tide Notice"
+  },
+  "text": {
+    "ko": "바닷길과 포구를 어지럽힌 {name}를 잡아라. 다음 물때 전에.",
+    "en": "Take {name}, who troubles the harbours, before the next tide turns."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails",
+    "core:culture/dueok_fireisles"
+  ],
+  "rewardPercent": 260,
+  "days": 35
+}
