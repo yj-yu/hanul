@@ -60,6 +60,13 @@ jobs:
           cp -r content build/windows/content
           cp README.md build/windows/
 
+      - name: Export the Windows playtest demo (border war only, ends after 60 days)
+        run: |
+          mkdir -p build/windows-demo
+          "$GODOT" --headless --path client --export-release "Windows Demo" ../build/windows-demo/Heavenspire-Demo.exe
+          cp -r content build/windows-demo/content
+          cp README.md build/windows-demo/
+
       - name: Export macOS
         run: |
           mkdir -p build/macos
@@ -78,7 +85,7 @@ jobs:
       - name: Every export must carry its .NET assemblies
         run: |
           set -e
-          for d in windows macos/Hanul.app/Contents/Resources linux; do
+          for d in windows windows-demo macos/Hanul.app/Contents/Resources linux; do
             ls -d build/$d/data_Hanul.Client_* >/dev/null || { echo "::error::no .NET data folder in build/$d"; ls -R build/$d | head -40; exit 1; }
           done
 
@@ -105,6 +112,7 @@ jobs:
           # next to an old one that gets unpacked by mistake.
           TAG="$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
           (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
+          (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
           (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
           (cd linux && zip -qr ../Hanul-linux-x86_64-$TAG.zip .)
           ls -la
@@ -113,6 +121,10 @@ jobs:
         with:
           name: Hanul-windows-x86_64
           path: build/Hanul-windows-x86_64-*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Heavenspire-Demo-windows-x86_64
+          path: build/Heavenspire-Demo-windows-x86_64-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Hanul-macos-universal
@@ -134,10 +146,10 @@ jobs:
           if gh release view latest >/dev/null 2>&1; then
             # Drop the previous build's files so the release holds only this one.
             for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
-            gh release upload latest build/Hanul-*.zip --clobber
+            gh release upload latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --clobber
             gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
           else
-            gh release create latest build/Hanul-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
+            gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
           fi
 
   # The exports are built on Linux; this boots the Windows one on a real Windows machine so a build that

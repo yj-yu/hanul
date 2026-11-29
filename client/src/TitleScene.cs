@@ -129,6 +129,14 @@ public partial class TitleScene : Node2D
         logo.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(193, 54), MouseFilter = Control.MouseFilterEnum.Ignore });
         logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Heading, new Vector2(2, 66), color: UiPalette.Cream));
         logo.AddChild(Widgets.Text(Loc.T("한 장수의 생애가 천하를 바꾼다"), TextStyle.Muted, new Vector2(2, 82)));
+        if (Demo.Active)
+        {
+            PanelContainer demo = Widgets.Chip("chip_gold");
+            demo.Position = new Vector2(2, 100);
+            demo.AddChild(Widgets.Text(Loc.F("체험판 · 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
+            logo.AddChild(demo);
+        }
+
         UiFx.SlideIn(logo, new Vector2(-16, 0), 0.35, 0.6);
 
         // With a save on disk the first entry carries on the latest war; the load list sits under the new game.

@@ -436,6 +436,15 @@ public partial class CampaignScene : Node2D
             Autosave();
         }
 
+        if (Demo.Active && !_run.Autoplay && World.Day >= Demo.CampaignDays && _menu is { IsOpen: false } demoEnd)
+        {
+            // The demo's war ends here with a thank-you card.
+            demoEnd.Caption = $"{_scenarioName} · {_run.Clock(World.Tick)}";
+            demoEnd.PauseTree = _screenshotPath is null;
+            demoEnd.OpenDemoEnd();
+            return;
+        }
+
         PlayCampaignSounds(_run.TakeFreshEvents());
         PanWithKeys((float)delta);
         PlaceArmies();

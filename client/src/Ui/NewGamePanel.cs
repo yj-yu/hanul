@@ -53,7 +53,7 @@ public sealed partial class NewGamePanel : Control
     public NewGamePanel(ContentDatabase content)
     {
         _content = content ?? throw new ArgumentNullException(nameof(content));
-        _scenarios = content.Scenarios.OrderBy(s => s.Id.ToString() == CampaignSetup.BorderWarScenario.ToString() ? 0 : 1).ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
+        _scenarios = content.Scenarios.Where(s => Demo.AllowsScenario(s.Id.ToString())).OrderBy(s => s.Id.ToString() == CampaignSetup.BorderWarScenario.ToString() ? 0 : 1).ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).ToList();
         _armies = content.Cultures.Where(c => content.UnitsOf(c.Id).Count > 0).OrderBy(c => c.Id.ToString(), StringComparer.Ordinal).ToList();
         _seed = (ulong)(Time.GetUnixTimeFromSystem() * 1000) % 100000UL;
         Size = new Vector2(640, 360);

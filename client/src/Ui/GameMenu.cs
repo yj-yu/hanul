@@ -19,6 +19,7 @@ public sealed partial class GameMenu : CanvasLayer
         Save,
         Load,
         Options,
+        DemoEnd,
     }
 
     private Control? _root;
@@ -164,6 +165,8 @@ public sealed partial class GameMenu : CanvasLayer
 
         switch (key.Keycode)
         {
+            case Key.Escape when _page == Page.DemoEnd:
+                break;
             case Key.Escape:
                 if (_page == Page.Main || LoadOnly)
                 {
@@ -231,6 +234,12 @@ public sealed partial class GameMenu : CanvasLayer
                 AddEntry(Loc.T("설정"), "star", () => Show(Page.Options));
                 AddEntry(Loc.T("타이틀로"), "castle", () => Confirm("title", Loc.T("타이틀로 (저장 안 한 진행은 사라짐)"), ToTitle));
                 AddEntry(Loc.T("게임 종료"), "pause", () => Confirm("quit", Loc.T("정말 끝낼까? 다시 누르면 종료"), () => GetTree().Quit()));
+                break;
+            case Page.DemoEnd:
+                _heading.Text = Loc.T("체험판은 여기까지");
+                _footnote.Text = Loc.T("해 보신 소감을 들려주세요 · 정식판에서 이어집니다");
+                AddEntry(Loc.T("타이틀로"), "castle", ToTitle, primary: true);
+                AddEntry(Loc.T("게임 종료"), "pause", () => GetTree().Quit());
                 break;
             case Page.Options:
                 _heading.Text = Loc.T("설정");
@@ -384,6 +393,13 @@ public sealed partial class GameMenu : CanvasLayer
     private static string Meter(int level) => new string('■', level) + new string('□', 10 - level);
 
     private static int Wrap(int value, int count) => ((value % count) + count) % count;
+
+    /// <summary>The demo's closing card: the war stops here and the only ways on are the title or quitting.</summary>
+    public void OpenDemoEnd()
+    {
+        Open();
+        Show(Page.DemoEnd);
+    }
 
     /// <summary>Opens straight onto the settings page (the title's settings entry).</summary>
     public void OpenOptions()

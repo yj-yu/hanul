@@ -1267,6 +1267,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
 체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6},HP {0} Attack {1} Defence {2} Speed {3:0.0} Range {4:0.0} Morale {5} · Upkeep {6}
+체험판 · 국경 전쟁 {0}일,"Demo · the Border War, {0} days"
+체험판은 여기까지,That is the end of the demo
 초급 관원,Junior official
 초원,Steppe
 총독,Governor
@@ -1347,6 +1349,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 한번 섬기면 떠나지 않는다,Never leaves a lord once sworn
 할 수 있다,can do
 할 일,Work
+해 보신 소감을 들려주세요 · 정식판에서 이어집니다,Tell us how it felt · the full game carries on from here
 해마다 지략이 는다,Grows wiser every year
 해안,Coast
 행군,Marching
