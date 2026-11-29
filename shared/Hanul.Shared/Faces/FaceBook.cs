@@ -24,12 +24,16 @@ public sealed class FaceBook
 
     public int Size { get; private set; } = 32;
 
+    /// <summary>Side of a grown person's bust (bust_ layers), or 0 when the book has none.</summary>
+    public int BustSize { get; private set; }
+
     public static FaceBook Parse(string json)
     {
         var book = new FaceBook();
         using JsonDocument doc = JsonDocument.Parse(json);
         JsonElement root = doc.RootElement;
         book.Size = root.TryGetProperty("size", out JsonElement size) ? size.GetInt32() : 32;
+        book.BustSize = root.TryGetProperty("bustSize", out JsonElement bust) ? bust.GetInt32() : 0;
         foreach (JsonProperty layer in root.GetProperty("parts").EnumerateObject())
         {
             var list = new List<FacePart>();
