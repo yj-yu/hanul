@@ -1,0 +1,83 @@
+{
+  "id": "core:encounter/alley_soothsayer",
+  "names": {
+    "ko": "골목 점쟁이",
+    "en": "The Alley Soothsayer"
+  },
+  "venues": [
+    "alley"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "골목 어귀의 점쟁이가 손짓한다. 은 세 냥이면 앞날을 봐 준다고 한다.",
+        "en": "A fortune teller at the alley mouth beckons: three silver for a glimpse of what is to come."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "점을 본다",
+            "en": "Have your fortune told"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -3
+            },
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "좋은 말만 골라 들었다.",
+            "en": "You hear only good things."
+          }
+        },
+        {
+          "names": {
+            "ko": "속임수를 꿰뚫어 본다",
+            "en": "See through the trick"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "점쟁이가 얼굴을 붉히며 자리를 걷었다.",
+            "en": "The fortune teller flushes and packs up."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -3
+            }
+          ],
+          "failText": {
+            "ko": "어느새 은 세 냥을 내고 있었다.",
+            "en": "Somehow you have paid three silver anyway."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나간다",
+            "en": "Walk on"
+          },
+          "effects": [],
+          "text": {
+            "ko": "점 따위는 믿지 않는다.",
+            "en": "You put no faith in fortunes."
+          }
+        }
+      ]
+    }
+  ]
+}

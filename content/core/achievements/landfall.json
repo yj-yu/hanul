@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/landfall",
+  "names": {
+    "ko": "바다 건너",
+    "en": "Across the Sea"
+  },
+  "description": {
+    "ko": "두 대륙에 첫발을 디뎠다.",
+    "en": "Set foot on two continents for the first time."
+  },
+  "event": "Landfall",
+  "subject": "hero",
+  "count": 2,
+  "silver": 30
+}

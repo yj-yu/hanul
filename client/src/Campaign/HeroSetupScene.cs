@@ -419,6 +419,7 @@ public partial class HeroSetupScene : Node2D
         TraitA = _traitA,
         TraitB = _traitB,
         Origin = _origins.Count > 0 ? _origins[_origin].Id : null,
+        Silver = HeroSetup.StartingSilver + Achievements.Ledger(_content!).SilverBonus,
     };
 
     private void EnsurePreview()
@@ -645,7 +646,7 @@ public partial class HeroSetupScene : Node2D
         }
 
         text.Append('\n');
-        text.Append(Loc.F("은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.", HeroSetup.StartingSilver)).Append('\n').Append('\n');
+        text.Append(Loc.F("은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.", HeroSetup.StartingSilver + Achievements.Ledger(_content!).SilverBonus)).Append('\n').Append('\n');
         text.Append(PeopleText.Trait(_traitA)).Append(": ").Append(TraitText(_traitA)).Append('\n');
         text.Append(PeopleText.Trait(_traitB)).Append(": ").Append(TraitText(_traitB)).Append('\n').Append('\n');
         text.Append(StrengthText());

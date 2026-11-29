@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/fief",
+  "names": {
+    "ko": "땅을 받은 자",
+    "en": "Landed"
+  },
+  "description": {
+    "ko": "궁정에서 봉토를 받았다.",
+    "en": "Receive a fief from a court."
+  },
+  "event": "FiefGranted",
+  "subject": "hero",
+  "count": 1,
+  "silver": 30
+}

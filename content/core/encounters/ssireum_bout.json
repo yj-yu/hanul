@@ -1,0 +1,72 @@
+{
+  "id": "core:encounter/ssireum_bout",
+  "names": {
+    "ko": "장터 씨름",
+    "en": "Market Wrestling"
+  },
+  "venues": [
+    "market"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "장터 한복판 모래판에서 씨름이 한창이다. 이긴 사람이 은 여덟 냥을 가져간다.",
+        "en": "In the middle of the market a wrestling bout is under way; the winner takes eight silver."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "모래판에 오른다",
+            "en": "Step into the ring"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 8
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "상대를 번쩍 들어 모래에 눕혔다.",
+            "en": "You lift your rival and lay them on the sand."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "모래를 한 움큼 먹고 내려왔다.",
+            "en": "You come down with a mouthful of sand."
+          }
+        },
+        {
+          "names": {
+            "ko": "응원만 한다",
+            "en": "Just cheer"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "함성 속에 하루 시름을 잊었다.",
+            "en": "In the roar of the crowd you forget the day's cares."
+          }
+        }
+      ]
+    }
+  ]
+}

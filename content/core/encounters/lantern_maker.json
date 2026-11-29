@@ -1,0 +1,73 @@
+{
+  "id": "core:encounter/lantern_maker",
+  "names": {
+    "ko": "등 만드는 노인",
+    "en": "The Lantern Maker"
+  },
+  "venues": [
+    "temple"
+  ],
+  "weight": 6,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "절 마당에서 노인이 축제에 쓸 등을 만들다 손이 모자라 쩔쩔맨다.",
+        "en": "In the temple yard an old man making festival lanterns is short of hands."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "하루 손을 보탠다",
+            "en": "Lend a hand for the day"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "등 백 개를 함께 붙였다. 노인이 고맙다며 웃었다.",
+            "en": "Together you paste a hundred lanterns, and the old man laughs his thanks."
+          }
+        },
+        {
+          "names": {
+            "ko": "은을 쥐여 준다",
+            "en": "Press some silver on him"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -5
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "노인이 등 하나를 손에 쥐여 주었다.",
+            "en": "He presses a lantern into your hand."
+          }
+        },
+        {
+          "names": {
+            "ko": "갈 길을 간다",
+            "en": "Go on your way"
+          },
+          "effects": [],
+          "text": {
+            "ko": "축제는 남의 일이다.",
+            "en": "The festival is someone else's affair."
+          }
+        }
+      ]
+    }
+  ]
+}

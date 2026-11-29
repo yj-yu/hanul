@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/sworn_kin",
+  "names": {
+    "ko": "의형제",
+    "en": "Sworn Kin"
+  },
+  "description": {
+    "ko": "동료와 의형제를 맺었다.",
+    "en": "Swear kinship with a companion."
+  },
+  "event": "SwornKinship",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

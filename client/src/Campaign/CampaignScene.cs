@@ -579,6 +579,7 @@ public partial class CampaignScene : Node2D
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
         PlayCampaignSounds(fresh);
+        NoteAchievements(fresh);
         if (_marks is not null)
         {
             _marks.Note(fresh);
@@ -2768,6 +2769,23 @@ public partial class CampaignScene : Node2D
             _ => Loc.T("지금은 맹세할 수 없다"),
         };
         run.Note(Loc.F("{0} ({1}일): {2} · {3}", def.Names.Local(), def.Days, def.Description?.Local() ?? string.Empty, state));
+    }
+
+    /// <summary>Counts the player's own fresh events toward their achievements and announces any just unlocked.</summary>
+    private void NoteAchievements(IReadOnlyList<CampaignEvent> fresh)
+    {
+        CampaignRun run = _run!;
+        if (run.Autoplay || _screenshotPath is not null || fresh.Count == 0)
+        {
+            return;
+        }
+
+        foreach (AchievementDef def in Achievements.Observe(World.Content, fresh, run.HeroId, run.ViewFaction))
+        {
+            run.Note(Loc.F("★ 업적 달성: {0}", def.Names.Local()));
+            _menu?.Toast(Loc.F("★ 업적 달성: {0}", def.Names.Local()));
+            GameAudio.Play("bookOpen", -4f, 100);
+        }
     }
 
     /// <summary>Shift+Y: the hero swears the oath Y last showed.</summary>
