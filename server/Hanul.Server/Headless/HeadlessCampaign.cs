@@ -427,6 +427,8 @@ public static class HeadlessCampaign
             CampaignEventKind.SoulsMet => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} talk at {where}{(e.Value >= 0 ? $" ({world.TalkList[e.Value].Tone}): \"{world.TalkList[e.Value].Lines[0].Text.En}\"" : string.Empty)}",
             CampaignEventKind.Duelled => $"{PersonName(world, e.CharacterA)} beats {PersonName(world, e.CharacterB)} in a duel at {where}{(e.Value == 1 ? ", leaving a scar" : string.Empty)}",
             CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
+            CampaignEventKind.OfficerJoined => $"{PersonName(world, e.CharacterA)} {(e.Value == 1 ? "is called to" : "volunteers to")} ride beside {PersonName(world, e.CharacterB)} as an officer at {where}",
+            CampaignEventKind.OfficerLeft => $"{PersonName(world, e.CharacterA)} stops riding with {PersonName(world, e.CharacterB)} ({(OfficerParting)e.Value})",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;

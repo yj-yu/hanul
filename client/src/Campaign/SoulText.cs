@@ -183,9 +183,21 @@ public static class SoulText
             MemoryKind.GaveUp => Loc.T("뜻을 접었다"),
             MemoryKind.MetHero => Loc.F("{0}에게 뜻을 털어놓았다", other),
             MemoryKind.LeftCourt => Loc.F("{0}의 조정을 떠났다", run.FactionName(memory.Value)),
+            MemoryKind.FoughtBeside => memory.Value == 1 ? Loc.F("{0}에서 {1} 나란히 싸워 이겼다", where, PeopleText.With(other)) : Loc.F("{0}에서 {1} 함께 싸웠으나 졌다", where, PeopleText.With(other)),
+            MemoryKind.RodeWith => Loc.F("{0} 함께 전장으로 나섰다", PeopleText.With(other)),
             _ => string.Empty,
         };
     }
+
+    /// <summary>Why an officer stopped riding with an army.</summary>
+    public static string Parting(OfficerParting why) => why switch
+    {
+        OfficerParting.ArmyGone => Loc.T("군이 흩어짐"),
+        OfficerParting.Lost => Loc.T("쓰러지거나 사로잡힘"),
+        OfficerParting.Called => Loc.T("다른 소임"),
+        OfficerParting.Peace => Loc.T("싸움이 끝남"),
+        _ => Loc.T("돌려보냄"),
+    };
 
     public static string Bond(BondKind bond) => bond switch
     {
@@ -194,6 +206,7 @@ public static class SoulText
         BondKind.Kin => Loc.T("혈육"),
         BondKind.Lover => Loc.T("연인"),
         BondKind.Mentor => Loc.T("스승"),
+        BondKind.Comrade => Loc.T("전우"),
         BondKind.Friend => Loc.T("벗"),
         BondKind.Nemesis => Loc.T("숙적"),
         BondKind.Rival => Loc.T("앙숙"),
@@ -216,6 +229,7 @@ public static class SoulText
         OpinionReason.TakenIn => Loc.T("받아 준 은혜"),
         OpinionReason.TurnedAway => Loc.T("문전박대"),
         OpinionReason.Taught => Loc.T("가르침"),
+        OpinionReason.Comrades => Loc.T("함께 싸운 정"),
         _ => Loc.T("주군"),
     };
 }

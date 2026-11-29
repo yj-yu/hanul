@@ -299,3 +299,14 @@ public sealed record PlayCardsCommand : SimCommand
 {
     public Hanul.Sim.Content.CardTactic Tactic { get; init; }
 }
+
+/// <summary>The army's commander (its court, or the played hero who leads it) calls a court member to ride beside the general as an officer, or sends one home.</summary>
+public sealed record CallOfficerCommand : SimCommand
+{
+    public int ArmyId { get; init; }
+
+    public int CharacterId { get; init; }
+
+    /// <summary>True to send the officer away instead.</summary>
+    public bool Dismiss { get; init; }
+}

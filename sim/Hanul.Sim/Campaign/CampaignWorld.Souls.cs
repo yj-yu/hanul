@@ -137,7 +137,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>Whether the person's own will is taking them somewhere, so the idle wandering of the road leaves them be.</summary>
     private bool SoulSteers(Character person) =>
-        person.TravelTo >= 0 || (SoulOf(person.Id) is { Aim: >= 0 } soul && soul.Aim < _aimDefs.Length && IsRoadAim(_aimDefs[soul.Aim].Kind));
+        person.TravelTo >= 0 || IsOfficer(person) || (SoulOf(person.Id) is { Aim: >= 0 } soul && soul.Aim < _aimDefs.Length && IsRoadAim(_aimDefs[soul.Aim].Kind));
 
     private static bool IsRoadAim(AimKind kind) => kind is not (AimKind.Duty or AimKind.Rank);
 
@@ -217,6 +217,7 @@ public sealed partial class CampaignWorld
     /// <summary>Turns what happened since the last look into talk; runs at the end of every tick.</summary>
     private void SoulsStep()
     {
+        OfficersStep();
         if (_eventScan > _events.Count)
         {
             _eventScan = 0;
@@ -440,6 +441,7 @@ public sealed partial class CampaignWorld
     private void SoulsDaily()
     {
         EnsureSouls();
+        OfficersDaily();
         SpreadRumours();
 
         // Those who stand somewhere at day's end sit down together before the morning takes them on.
@@ -510,6 +512,12 @@ public sealed partial class CampaignWorld
     private SoulPlan Think(Character person, Soul soul)
     {
         var plan = new SoulPlan { Act = SoulAct.None, Aim = -1, Target = -1, TargetPerson = -1, TargetFaction = -1, Hop = -1, Mission = -1 };
+        if (soul.Officer >= 0)
+        {
+            // Riding to war beside someone: the campaign is their road until they are let go.
+            return plan;
+        }
+
         if (!HasOwnWill(person))
         {
             if (soul.Aim >= 0 && (!person.IsAlive || IsHero(person.Id) || person.Post is CharacterPost.Prisoner or CharacterPost.Companion or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Ruler))
@@ -1671,7 +1679,7 @@ public sealed partial class CampaignWorld
     /// members at home rather than in the field; played heroes are greeted, never moved.
     /// </summary>
     private bool Mingles(Character person) =>
-        person.IsAlive && !IsHero(person.Id) && person.HeldBy < 0 && person.TravelTo < 0 && person.Army < 0
+        person.IsAlive && !IsHero(person.Id) && person.HeldBy < 0 && person.TravelTo < 0 && person.Army < 0 && !IsOfficer(person)
         && person.Post is CharacterPost.Drifter or CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor
         && person.Follows < 0 && person.IsAdultAt(Day, DaysPerYear) && !IsJailed(person);
 
@@ -2029,6 +2037,7 @@ public sealed partial class CampaignWorld
             int takenIn = 0;
             int turnedAway = 0;
             int taught = 0;
+            int comrades = 0;
             for (int i = 0; i < soul.Memories.Count; i++)
             {
                 Memory memory = soul.Memories[i];
@@ -2060,6 +2069,12 @@ public sealed partial class CampaignWorld
                     case MemoryKind.Studied:
                         taught = 10;
                         break;
+                    case MemoryKind.FoughtBeside:
+                        comrades += memory.Value == 1 ? 8 : 5;
+                        break;
+                    case MemoryKind.RodeWith:
+                        comrades += 3;
+                        break;
                     default:
                         break;
                 }
@@ -2072,6 +2087,7 @@ public sealed partial class CampaignWorld
             Add(OpinionReason.TakenIn, takenIn);
             Add(OpinionReason.TurnedAway, turnedAway);
             Add(OpinionReason.Taught, taught);
+            Add(OpinionReason.Comrades, Math.Min(24, comrades));
         }
 
         if (of.Faction >= 0 && of.Post != CharacterPost.Ruler && RulerOf(of.Faction)?.Id == about.Id)
@@ -2134,6 +2150,11 @@ public sealed partial class CampaignWorld
         if (SoulOf(of.Id) is { } learner && learner.LastWith(about.Id, MemoryKind.Studied) != int.MinValue && opinion >= 0)
         {
             return BondKind.Mentor;
+        }
+
+        if (opinion >= 20 && SoulOf(of.Id) is { } veteran && veteran.LastWith(about.Id, MemoryKind.FoughtBeside) != int.MinValue)
+        {
+            return BondKind.Comrade;
         }
 
         if (opinion >= 50)
@@ -2317,6 +2338,8 @@ public sealed partial class CampaignWorld
             hasher.Add(soul.Fulfilled);
             hasher.Add(soul.Abandoned);
             hasher.Add(soul.Steps);
+            hasher.Add(soul.Officer);
+            hasher.Add(soul.OfficerSince);
             hasher.Add(soul.Memories.Count);
             for (int m = 0; m < soul.Memories.Count; m++)
             {
@@ -2380,6 +2403,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(soul.Fulfilled);
             writer.WriteInt32(soul.Abandoned);
             writer.WriteInt32(soul.Steps);
+            writer.WriteInt32(soul.Officer);
+            writer.WriteInt32(soul.OfficerSince);
             writer.WriteInt32(soul.Memories.Count);
             for (int m = 0; m < soul.Memories.Count; m++)
             {
@@ -2451,6 +2476,8 @@ public sealed partial class CampaignWorld
                 Fulfilled = reader.ReadInt32(),
                 Abandoned = reader.ReadInt32(),
                 Steps = reader.ReadInt32(),
+                Officer = reader.ReadInt32(),
+                OfficerSince = reader.ReadInt32(),
             };
             int memories = reader.ReadInt32();
             for (int m = 0; m < memories; m++)

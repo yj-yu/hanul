@@ -1249,6 +1249,10 @@ public sealed partial class CampaignWorld : SimWorld
                 PlayCardsCommanded(cards);
                 break;
 
+            case CallOfficerCommand officer:
+                CallOfficer(officer);
+                break;
+
             default:
                 break;
         }
