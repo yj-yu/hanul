@@ -1,0 +1,16 @@
+{
+  "id": "core:wanted/horde_arrow",
+  "names": {
+    "ko": "부름 화살",
+    "en": "Arrow of Summons"
+  },
+  "text": {
+    "ko": "칸의 화살이 돌았다. {name}의 무리를 흩는 자는 말과 은을 받으리라.",
+    "en": "The khan's arrow has gone round: horses and silver for whoever breaks {name}'s band."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "rewardPercent": 230,
+  "days": 40
+}

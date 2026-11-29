@@ -1,0 +1,13 @@
+{
+  "id": "core:wanted/hundred_silver",
+  "names": {
+    "ko": "백냥 방",
+    "en": "Hundred-Silver Posting"
+  },
+  "text": {
+    "ko": "장터마다 {name}의 얼굴이 그려진 방이 나붙었다. 누구든 잡으면 은을 받는다.",
+    "en": "Every market wall bears {name}'s face: anyone who brings them down is paid in silver."
+  },
+  "rewardPercent": 150,
+  "days": 100
+}

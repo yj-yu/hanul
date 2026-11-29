@@ -1,0 +1,17 @@
+{
+  "id": "core:wanted/caravan_price",
+  "names": {
+    "ko": "대상단 현상금",
+    "en": "Caravan Guild Price"
+  },
+  "text": {
+    "ko": "길목을 막은 {name}에게 대상단이 값을 매겼다. 머리값은 넉넉히 치른다.",
+    "en": "The caravans have set a price on {name}, who blocks the roads. They pay well."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets"
+  ],
+  "rewardPercent": 280,
+  "days": 50
+}

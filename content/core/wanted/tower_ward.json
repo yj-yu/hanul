@@ -1,0 +1,16 @@
+{
+  "id": "core:wanted/tower_ward",
+  "names": {
+    "ko": "탑의 경계령",
+    "en": "Tower Ward Edict"
+  },
+  "text": {
+    "ko": "탑의 학인들이 {name}를 경계했다. 별이 흐려지기 전에 끝내라.",
+    "en": "The tower's scholars warn of {name}; end it before the stars dim."
+  },
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "rewardPercent": 240,
+  "days": 50
+}
