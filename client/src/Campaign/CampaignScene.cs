@@ -112,6 +112,7 @@ public partial class CampaignScene : Node2D
     private bool _fieldsCard;
     private int _openJournal = -1;
     private bool _openInn;
+    private string? _openDoor;
     private int _openRealm = -1;
     private string? _openManor;
     private string? _screenshotPath;
@@ -308,6 +309,12 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--journal=", StringComparison.Ordinal))
             {
                 _openJournal = int.Parse(arg["--journal=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--door=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: walk into town and open a door's card (office, barracks).
+                _enterTown = true;
+                _openDoor = arg["--door=".Length..];
             }
             else if (arg == "--inn")
             {
@@ -535,6 +542,11 @@ public partial class CampaignScene : Node2D
             {
                 _townView?.HandleKey(new InputEventKey { Keycode = Key.E, Pressed = true });
             }
+
+            if (_openDoor is not null)
+            {
+                OpenDoorCard(_openDoor);
+            }
         }
 
         if (_enterFields && _run.HeroMode && _fieldView is not null)
@@ -614,7 +626,7 @@ public partial class CampaignScene : Node2D
         }
 
         if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null && _encounterCard is not { Visible: true }
-            && _townView is not { Active: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
+            && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
             _monthPending = false;
             OpenHeroScreen(newMonth: World.AgendaOf(_run.HeroId)?.Last is not null);
@@ -1276,6 +1288,11 @@ public partial class CampaignScene : Node2D
         _townView.VenueEntered += venue =>
         {
             if (_town is null || _run is null)
+            {
+                return;
+            }
+
+            if (OpenDoorCard(venue))
             {
                 return;
             }
@@ -2332,6 +2349,7 @@ public partial class CampaignScene : Node2D
                 // The month goes by quickly; a battle, a scene of the town life or the next month stops it again.
                 _run.Speed = CampaignRun.SleepSpeed;
                 _run.Note(Loc.F("{0}의 일과를 시작한다", _run.MonthName(World.Tick)));
+                EnterHubTown();
             };
         }
         _encounterCard = new EncounterDialog();

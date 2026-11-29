@@ -1133,6 +1133,18 @@ public sealed partial class CampaignWorld : SimWorld
                 SetAgenda(agenda);
                 break;
 
+            case ActNowCommand now:
+                ActNow(now);
+                break;
+
+            case TakeFieldCommand field:
+                TakeField(field);
+                break;
+
+            case StandDownCommand stand:
+                StandDown(stand);
+                break;
+
             default:
                 break;
         }

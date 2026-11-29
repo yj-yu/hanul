@@ -840,7 +840,7 @@ public sealed partial class HeroScreen : Panel
         }
     }
 
-    private static string ObstacleText(string code) => code switch
+    public static string ObstacleText(string code) => code switch
     {
         "army" => Loc.T("군사를 이끄는 중"),
         "weary" => Loc.T("너무 지쳤다"),

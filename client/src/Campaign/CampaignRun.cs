@@ -186,7 +186,13 @@ public sealed partial class CampaignRun
     public bool Commands(Army army)
     {
         ArgumentNullException.ThrowIfNull(army);
-        return army.IsAlive && !army.Militia && (HeroMode ? army.General == HeroId : army.Faction == PlayerFaction);
+        if (!army.IsAlive || army.Militia)
+        {
+            return false;
+        }
+
+        // A hero orders the army they lead; once they rule, every army of their court as well (the AI no longer does).
+        return HeroMode ? army.General == HeroId || (RulesCourt && !army.Free && army.Faction == Hero!.Faction) : army.Faction == PlayerFaction;
     }
 
     /// <summary>True when the AI also leads the player's faction (demos and screenshots).</summary>
@@ -645,6 +651,33 @@ public sealed partial class CampaignRun
         {
             PlannedAgenda = slots.ToArray();
             _simulation.Submit(new SetAgendaCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slots = PlannedAgenda });
+        }
+    }
+
+    /// <summary>Does one part of the day at once, from the door it belongs to (출사 at the office, rest at the inn).</summary>
+    public void ActNow(AgendaSlot slot)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ActNowCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slot = slot });
+        }
+    }
+
+    /// <summary>출전: the hero takes command of one of their court's armies standing in town.</summary>
+    public void TakeField(int armyId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeFieldCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, ArmyId = armyId });
+        }
+    }
+
+    /// <summary>The hero hands back the army they lead and stays in town.</summary>
+    public void StandDown()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new StandDownCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
