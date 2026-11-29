@@ -1,0 +1,18 @@
+{
+  "id": "core:festival/first_snow_verses",
+  "names": {
+    "ko": "첫눈 시회",
+    "en": "Verses for the First Snow"
+  },
+  "description": {
+    "ko": "첫눈이 내리면 궁정 사람들이 시를 지어 겨룬다.",
+    "en": "When the first snow falls the court vies in verse."
+  },
+  "season": "winter",
+  "day": 3,
+  "cost": 15,
+  "calm": 6,
+  "contest": "wisdom",
+  "purse": 25,
+  "fame": 3
+}

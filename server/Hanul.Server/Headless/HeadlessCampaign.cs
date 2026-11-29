@@ -353,6 +353,8 @@ public static class HeadlessCampaign
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
             CampaignEventKind.OathSworn => $"{PersonName(world, e.CharacterA)} swears {OathName(world, e.Value)}",
+            CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
+            CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
             CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
             CampaignEventKind.OathBroken => $"{PersonName(world, e.CharacterA)} breaks {OathName(world, e.Value)}; the days ran out",
             CampaignEventKind.OathReleased => $"{PersonName(world, e.CharacterA)} is released from {OathName(world, e.Value)}: {PersonName(world, e.CharacterB)} died first",
@@ -390,6 +392,9 @@ public static class HeadlessCampaign
     };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
+
+    private static string FestivalName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FestivalDefs.Count ? $"the {world.FestivalDefs[index].Names.En}" : "a festival";
 
     private static string OathName(CampaignWorld world, int index) =>
         index >= 0 && world.Content.Oaths.ElementAtOrDefault(index) is { } oath ? $"the {oath.Names.En}" : "an oath";

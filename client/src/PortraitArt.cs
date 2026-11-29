@@ -19,6 +19,17 @@ public static class PortraitArt
     /// <summary>The portrait of one of the peoples (맥겨레) at 128 or 64 pixels a side, or null when none is bundled.</summary>
     public static ImageTexture? People(ContentId people, int size) => Load($"people_{people.Name}_{size}");
 
+    /// <summary>
+    /// A painted hero portrait (the attractive adult heroes and heroines of tools/higgsfield, files
+    /// hero_&lt;culture&gt;_&lt;f|m&gt;_&lt;size&gt;.png) for a culture or people key, or null when that one is not bundled.
+    /// </summary>
+    public static ImageTexture? Hero(string cultureKey, bool woman, int size) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_{size}");
+
+    /// <summary>
+    /// The same hero as a 64x80 half-body bust, the frame of the procedural FaceArt busts, so both can sit side by side.
+    /// </summary>
+    public static ImageTexture? HeroBust(string cultureKey, bool woman) => Load($"hero_{cultureKey}_{(woman ? "f" : "m")}_64x80");
+
     private static ImageTexture? Load(string key)
     {
         if (Cache.TryGetValue(key, out ImageTexture? cached))

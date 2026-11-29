@@ -491,6 +491,7 @@ public sealed class CampaignHeroTests
     private static int StepDaysCounting(Simulation<CampaignWorld> simulation, int days, int faction)
     {
         int net = 0;
+        int seen = simulation.World.Events.Count;
         for (int d = 0; d < days; d++)
         {
             StepDays(simulation, 1);
@@ -498,6 +499,10 @@ public sealed class CampaignHeroTests
             net += realm.LastIncome - realm.LastUpkeep - realm.LastWages + simulation.World.ManorSilverOf(faction);
         }
 
+        // A festival the court kept on one of these days cost it the festival and the contest's purse.
+        net -= simulation.World.Events.Skip(seen)
+            .Where(e => e.Faction == faction && e.Kind is CampaignEventKind.FestivalKept or CampaignEventKind.FestivalContestWon)
+            .Sum(e => e.Amount);
         return net;
     }
 
