@@ -153,6 +153,7 @@ public partial class HeroSetupScene : Node2D
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0 && _notice is not null)
         {
             _notice.Text = string.Empty;
+            _hint!.Visible = true;
         }
 
         if (_screenshotPath is not null && ++_frames > 8)
@@ -579,6 +580,7 @@ public partial class HeroSetupScene : Node2D
         {
             _notice.Text = text;
             _noticeLeft = 4;
+            _hint!.Visible = false;
         }
     }
 
@@ -594,9 +596,12 @@ public partial class HeroSetupScene : Node2D
 
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(16, 8), new Vector2(Width - 32, 18), UiPalette.GoldHi);
         root.AddChild(_title);
-        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 16), new Vector2(Width - 32, 12));
+        // The hint wraps into the strip left of the two buttons; a notice takes its place for a moment.
+        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 31), new Vector2(Width - 300, 26));
+        _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_hint);
-        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 30), new Vector2(Width - 32, 12), UiPalette.Vermilion);
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 31), new Vector2(Width - 300, 26), UiPalette.Vermilion);
+        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_notice);
 
         // The creation sheet: portrait and culture on the left, the rows in the middle, the summary on the right.
