@@ -1013,6 +1013,10 @@ public sealed partial class CampaignWorld : SimWorld
                 Travel(travel);
                 break;
 
+            case SwearKinshipCommand swear:
+                SwearKinship(swear);
+                break;
+
             default:
                 break;
         }

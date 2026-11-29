@@ -439,6 +439,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero sends one of their companions away.</summary>
+    public void SwearKinship(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SwearKinshipCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
     public void DismissCompanion(int characterId)
     {
         if (HeroMode)
@@ -708,6 +716,7 @@ public sealed partial class CampaignRun
         DeedKind.JoinedCompany => $"{PersonName(deed.Subject)}의 길벗이 되었다",
         DeedKind.PartedWays => $"{PersonName(deed.Subject)}의 곁을 떠났다",
         DeedKind.TookCompanion => $"{PeopleText.Object(PersonName(deed.Subject))} 길벗으로 맞았다",
+        DeedKind.SworeKinship => $"{PersonName(deed.Subject)}하고 의형제를 맺었다",
         _ => "가문을 세웠다",
     };
 
@@ -873,6 +882,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.CompanionJoined => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 길벗이 되었다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
             CampaignEventKind.CompanionRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 길벗이 되기를 마다했다",
             CampaignEventKind.CompanionLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 곁을 떠났다 ({PeopleText.Parting((CompanionParting)e.Value)})",
+            CampaignEventKind.SwornKinship => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}하고 의형제를 맺었다",
             CampaignEventKind.BandRaised => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 모아 부대를 일으켰다",
             CampaignEventKind.BandGrew => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 더 모았다",
             CampaignEventKind.ContractSigned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 부대와 {e.Value}일, 하루 은 {e.Amount}의 의뢰를 맺었다",

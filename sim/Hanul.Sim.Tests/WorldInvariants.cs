@@ -128,6 +128,14 @@ internal static class WorldInvariants
                 Assert.True(person.Follows < 0, $"{person.Name} follows someone without being a companion");
             }
 
+            for (int s = 0; s < person.Sworn.Count; s++)
+            {
+                int other = person.Sworn[s];
+                Assert.True(other >= 0 && other < people.Count && other != person.Id, $"{person.Name} is sworn to nobody the world knows");
+                Assert.True(s == 0 || person.Sworn[s - 1] < other, $"{person.Name}'s sworn kin are out of order");
+                Assert.Contains(person.Id, people[other].Sworn);
+            }
+
             if (person.TravelTo >= 0)
             {
                 Assert.True(world.MayTravel(person), $"{person.Name} ({person.Post}) is on the way somewhere although they cannot ride alone");

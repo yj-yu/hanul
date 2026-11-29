@@ -573,6 +573,9 @@ public enum CampaignEventKind
 
     /// <summary>The lone rider CharacterA arrived at the region.</summary>
     Arrived,
+
+    /// <summary>The hero CharacterA and their companion CharacterB swore kinship at the region.</summary>
+    SwornKinship,
 }
 
 /// <summary>Why a band's contract ended.</summary>

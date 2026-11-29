@@ -101,6 +101,7 @@ public partial class CampaignScene : Node2D
         bool heroServe = false;
         bool heroOutlaw = false;
         int heroCompanions = 0;
+        bool heroSworn = false;
         bool heroQuests = false;
         bool heroTravel = false;
         foreach (string arg in OS.GetCmdlineUserArgs())
@@ -151,6 +152,12 @@ public partial class CampaignScene : Node2D
                 // Up to N drifters standing where the hero stands are made willing and asked along, for screenshots of the company.
                 hero = true;
                 heroCompanions = int.Parse(arg["--hero-companions=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--hero-sworn")
+            {
+                // The hero swears kinship with the first companion gathered, for screenshots of the road page.
+                hero = true;
+                heroSworn = true;
             }
             else if (arg == "--hero-quests")
             {
@@ -287,6 +294,11 @@ public partial class CampaignScene : Node2D
         if (heroCompanions > 0 && _run.HeroMode)
         {
             GatherCompany(heroCompanions);
+        }
+
+        if (heroSworn && _run.HeroMode)
+        {
+            SwearWithFirstCompanion();
         }
 
         if (heroQuests && _run.HeroMode)
@@ -1293,7 +1305,7 @@ public partial class CampaignScene : Node2D
             ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말"
             : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
         string help = _run.HeroMode
-            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
             : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
@@ -1757,6 +1769,29 @@ public partial class CampaignScene : Node2D
             person.ChangeRelation(hero.Id, 80);
             run.HireCompanion(person.Id);
             run.StepOnce();
+        }
+    }
+
+    /// <summary>--hero-sworn: regard is deepened both ways and the hero swears kinship with their first companion.</summary>
+    private void SwearWithFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                hero.ChangeRelation(person.Id, CampaignWorld.SwornRelation);
+                person.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
+                run.SwearKinship(person.Id);
+                run.StepOnce();
+                return;
+            }
         }
     }
 
