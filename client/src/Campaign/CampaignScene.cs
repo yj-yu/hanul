@@ -997,19 +997,6 @@ public partial class CampaignScene : Node2D
             case "hero.oath_swear":
                 SwearPickedOath();
                 break;
-            case "hero.cards":
-                PlayOrShowCards();
-                break;
-            case "hero.cards_tactic":
-                _cardTactic = (CardTactic)(((int)_cardTactic + 1) % 3);
-                _run!.Note(Loc.F("패 놀이 작전: {0}", TacticName(_cardTactic)));
-                break;
-            case "hero.story":
-                AnswerOrShowStory(help: true);
-                break;
-            case "hero.story_spurn":
-                AnswerOrShowStory(help: false);
-                break;
             case "hero.hunt":
                 HuntOrShowMonsters();
                 break;
@@ -2369,6 +2356,15 @@ public partial class CampaignScene : Node2D
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(hints, help);
+        if (_run.HeroMode)
+        {
+            // Life verbs without keys of their own: they sit on the bar (and under the 생활 menu once the dock lands).
+            _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
+            _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게 · 차분하게 · 꾀 있게"), CycleCardTactic);
+            _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true));
+            _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false));
+        }
+
         _hudView.FightPressed += () =>
         {
             if (_run.AwaitingBattle is { } waiting)
@@ -2944,6 +2940,12 @@ public partial class CampaignScene : Node2D
     /// <summary>X: the hero hunts the beast where they stand, or hears where beasts are at large.</summary>
     private CardTactic _cardTactic = CardTactic.Steady;
 
+    private void CycleCardTactic()
+    {
+        _cardTactic = (CardTactic)(((int)_cardTactic + 1) % 3);
+        _run!.Note(Loc.F("패 놀이 작전: {0}", TacticName(_cardTactic)));
+    }
+
     private static string TacticName(CardTactic tactic) => tactic switch
     {
         CardTactic.Bold => Loc.T("과감하게 (센 패부터)"),
@@ -2958,7 +2960,7 @@ public partial class CampaignScene : Node2D
         _ => Loc.T("차분히 두는 버릇"),
     };
 
-    /// <summary>I plays the day's card player at the tavern with the chosen tactic (Shift+I changes it); elsewhere it says why not.</summary>
+    /// <summary>The bar's 패 놀이 plays the day's card player at the tavern with the chosen tactic (패 작전 changes it); elsewhere it says why not.</summary>
     private void PlayOrShowCards()
     {
         CampaignRun run = _run!;
@@ -2992,7 +2994,7 @@ public partial class CampaignScene : Node2D
         GameAudio.PlayOneOf("handleCoins", 2, -6f, 100);
     }
 
-    /// <summary>Z helps with the story a companion told (Shift+Z turns away); with no story waiting, says how the company's trust stands.</summary>
+    /// <summary>The bar's 동료의 사연 helps with the story a companion told (사연 외면 turns away); with no story waiting, says how the company's trust stands.</summary>
     private void AnswerOrShowStory(bool help)
     {
         CampaignRun run = _run!;
@@ -3024,7 +3026,7 @@ public partial class CampaignScene : Node2D
 
         if (World.StoryObstacle(hero) == "silver")
         {
-            run.Note(Loc.F("{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. Shift+Z로 외면할 수 있다", who, def.Names.Local(), def.Cost));
+            run.Note(Loc.F("{0}의 사연 '{1}'을(를) 도우려면 은 {2}이(가) 든다. 사연 외면으로 돌아설 수 있다", who, def.Names.Local(), def.Cost));
             return;
         }
 
