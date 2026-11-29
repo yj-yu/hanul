@@ -382,6 +382,11 @@ public static class HeadlessCampaign
             CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
             CampaignEventKind.WantedPosted => $"{FactionName(world, e.Faction)} posts {WantedName(world, e.Value)} on {PersonName(world, e.CharacterA)} ({e.Amount} silver)",
             CampaignEventKind.WantedClaimed => $"{PersonName(world, e.CharacterA)} brings down the wanted {PersonName(world, e.CharacterB)} and claims {FactionName(world, e.Faction)}'s reward ({e.Amount} silver)",
+            CampaignEventKind.HorseBought => $"{PersonName(world, e.CharacterA)} buys a horse of the {BreedName(world, e.Value)} line ({e.Amount} silver)",
+            CampaignEventKind.FoalBorn => $"a foal of the {BreedName(world, e.Value)} line is born in {PersonName(world, e.CharacterA)}'s stable (worth {e.Amount})",
+            CampaignEventKind.HorseRaceRun => e.Value == 1
+                ? $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s horse race at {where} ({e.Amount} silver)"
+                : $"{PersonName(world, e.CharacterA)} comes in {e.Value} in {FactionName(world, e.Faction)}'s horse race at {where} ({e.Amount} silver)",
             CampaignEventKind.WantedLapsed => e.Amount > 0
                 ? $"{FactionName(world, e.Faction)} takes down its notice on {PersonName(world, e.CharacterA)}: the chief is gone"
                 : $"{FactionName(world, e.Faction)}'s notice on {PersonName(world, e.CharacterA)} runs out unclaimed",
@@ -453,6 +458,9 @@ public static class HeadlessCampaign
 
     private static string RivalName(CampaignWorld world, int index) =>
         index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string BreedName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.BreedDefs.Count ? world.BreedDefs[index].Names.En : "unknown";
 
     private static string WantedName(CampaignWorld world, int index) =>
         index >= 0 && index < world.WantedDefs.Count ? $"\"{world.WantedDefs[index].Names.En}\"" : "a wanted notice";

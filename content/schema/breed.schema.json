@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/breed.schema.json",
+  "title": "Horse line",
+  "description": "A line of horses: the speed and stamina of a horse bought from it, its price, and the cultures whose fairs sell it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "speed",
+    "stamina",
+    "price"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:breed/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "speed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "stamina": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

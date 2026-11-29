@@ -1,0 +1,17 @@
+{
+  "id": "core:breed/mahadipa_temple_horse",
+  "names": {
+    "ko": "마하디파 사원말",
+    "en": "Mahadipa Temple Horse"
+  },
+  "description": {
+    "ko": "사원 행렬을 이끄는 차분하고 영리한 흰 말.",
+    "en": "A calm, clever white horse that leads the temple processions."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "speed": 44,
+  "stamina": 56,
+  "price": 110
+}

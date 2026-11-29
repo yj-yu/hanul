@@ -42,6 +42,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
     private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
     private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
+    private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
     private readonly SortedDictionary<ContentId, MonsterDef> _monsters = new();
     private readonly SortedDictionary<ContentId, Continent> _continents = new();
@@ -168,6 +169,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Wordings of courts' wanted notices, in id order.</summary>
     public IEnumerable<WantedDef> Wanted => _wanted.Values;
+
+    /// <summary>The horse lines, in id order.</summary>
+    public IEnumerable<BreedDef> Breeds => _breeds.Values;
 
     /// <summary>Tavern card players, in id order.</summary>
     public IEnumerable<CardRivalDef> CardRivals => _cardRivals.Values;
@@ -493,6 +497,23 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "breeds":
+                {
+                    BreedDef breed = Parse<BreedDef>(file);
+                    CheckId(file, breed.Id, pack.Namespace, "breed", fileName);
+                    if (breed.Speed is < 0 or > 100 || breed.Stamina is < 0 or > 100 || breed.Price <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a horse line needs speed and stamina 0 to 100 and a positive price.");
+                    }
+
+                    if (!db._breeds.TryAdd(breed.Id, breed))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate horse line id {breed.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "card_rivals":
                 {
                     CardRivalDef rival = Parse<CardRivalDef>(file);
@@ -748,6 +769,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(notice.Id.Value, $"is posted by unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (BreedDef breed in _breeds.Values)
+        {
+            foreach (ContentId culture in breed.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(breed.Id.Value, $"is sold at the fairs of unknown culture {culture}.");
                 }
             }
         }

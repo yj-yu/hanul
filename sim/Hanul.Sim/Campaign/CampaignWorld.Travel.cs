@@ -121,7 +121,7 @@ public sealed partial class CampaignWorld
         }
 
         hero.TravelTo = command.Region;
-        hero.ArriveTick = Tick + GuidedTravelTicks(hero, hero.Region, command.Region, TravelTicks(hero.Region, command.Region));
+        hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, TravelTicks(hero.Region, command.Region)));
         PackRations(hero, hero.ArriveTick - Tick);
     }
 

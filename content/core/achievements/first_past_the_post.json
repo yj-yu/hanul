@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/first_past_the_post",
+  "names": {
+    "ko": "결승의 첫 발굽",
+    "en": "First Past the Post"
+  },
+  "description": {
+    "ko": "궁정의 말 경주에서 이겼다.",
+    "en": "Win a court's horse race."
+  },
+  "event": "HorseRaceRun",
+  "subject": "hero",
+  "count": 1,
+  "value": 1,
+  "silver": 25
+}

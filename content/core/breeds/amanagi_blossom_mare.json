@@ -1,0 +1,17 @@
+{
+  "id": "core:breed/amanagi_blossom_mare",
+  "names": {
+    "ko": "아마나기 벚꽃말",
+    "en": "Amanagi Blossom Horse"
+  },
+  "description": {
+    "ko": "갈기가 연분홍으로 빛나는 아마나기의 귀한 말.",
+    "en": "Amanagi's prized horse, its mane glinting pale pink."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "speed": 54,
+  "stamina": 48,
+  "price": 120
+}

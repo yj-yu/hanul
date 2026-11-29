@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/horse_breeder",
+  "names": {
+    "ko": "명마 기르는 이",
+    "en": "Horse Breeder"
+  },
+  "description": {
+    "ko": "제 마구간에서 망아지 다섯을 받았다.",
+    "en": "Have five foals born in your own stable."
+  },
+  "event": "FoalBorn",
+  "subject": "hero",
+  "count": 5,
+  "silver": 50
+}
