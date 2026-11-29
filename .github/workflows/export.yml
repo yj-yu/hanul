@@ -1,0 +1,113 @@
+name: export
+
+# Builds downloadable game clients (Windows, macOS, Linux) from every push to main and
+# publishes them as workflow artifacts and a rolling "latest" pre-release, so the game can
+# be played without installing Godot.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: export-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  export:
+    name: export clients (godot ${{ env.GODOT_VERSION }} .NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Install Godot .NET and its export templates
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          curl -sSL -o "$HOME/godot/editor.zip" "$BASE/Godot_v${GODOT_VERSION}-stable_mono_linux_x86_64.zip"
+          curl -sSL -o "$HOME/godot/templates.tpz" "$BASE/Godot_v${GODOT_VERSION}-stable_mono_export_templates.tpz"
+          unzip -q "$HOME/godot/editor.zip" -d "$HOME/godot"
+          unzip -q "$HOME/godot/templates.tpz" -d "$HOME/godot/tpl"
+          mv "$HOME/godot/tpl/templates"/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono/"
+          GODOT=$(find "$HOME/godot" -maxdepth 2 -name 'Godot_v*_mono_linux.x86_64' | head -1)
+          chmod +x "$GODOT"
+          echo "GODOT=$GODOT" >> "$GITHUB_ENV"
+          "$GODOT" --version
+
+      - name: Restore and build the client assembly
+        run: dotnet build client/Hanul.Client.csproj -c Release
+
+      - name: Import project (first headless open)
+        run: |
+          "$GODOT" --headless --path client --import || true
+
+      - name: Export Windows
+        run: |
+          mkdir -p build/windows
+          "$GODOT" --headless --path client --export-release "Windows Desktop" ../build/windows/Hanul.exe
+          cp -r content build/windows/content
+          cp README.md build/windows/
+
+      - name: Export macOS
+        run: |
+          mkdir -p build/macos
+          "$GODOT" --headless --path client --export-release "macOS" ../build/macos/Hanul.zip
+          (cd build/macos && unzip -q Hanul.zip && rm Hanul.zip)
+          cp -r content build/macos/content
+          cp README.md build/macos/
+
+      - name: Export Linux
+        run: |
+          mkdir -p build/linux
+          "$GODOT" --headless --path client --export-release "Linux" ../build/linux/Hanul.x86_64
+          cp -r content build/linux/content
+          cp README.md build/linux/
+
+      - name: Zip
+        run: |
+          cd build
+          (cd windows && zip -qr ../Hanul-windows-x86_64.zip .)
+          (cd macos && zip -qr ../Hanul-macos-universal.zip .)
+          (cd linux && zip -qr ../Hanul-linux-x86_64.zip .)
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-windows-x86_64
+          path: build/Hanul-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-macos-universal
+          path: build/Hanul-macos-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-linux-x86_64
+          path: build/Hanul-linux-x86_64.zip
+
+      - name: Publish rolling "latest" pre-release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git tag -f latest
+          git push -f origin latest
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip and run Hanul (Windows: Hanul.exe, macOS: Hanul.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Hanul.app'. See README.md for controls and command-line flags."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest build/Hanul-*.zip --clobber
+            gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
+          else
+            gh release create latest build/Hanul-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
+          fi

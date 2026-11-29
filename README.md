@@ -37,6 +37,41 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 클라이언트는 Godot 4 (.NET) 에디터로 `client/project.godot`를 연다.
 
+## 플레이하기
+
+### 1. 그냥 받아서 실행 (설치 없음)
+
+`main`에 푸시될 때마다 [export 워크플로](../../actions/workflows/export.yml)가 Windows/macOS/Linux 빌드를 만든다.
+[Releases의 `latest`](../../releases/tag/latest)에서 OS에 맞는 zip을 받아 풀고 실행하면 된다
+(Windows `Hanul.exe`, macOS `Hanul.app`, Linux `Hanul.x86_64`). .NET 런타임은 빌드에 들어 있다.
+macOS는 서명이 없어 처음에 막히면 우클릭 > 열기, 또는 `xattr -dr com.apple.quarantine Hanul.app`.
+
+### 2. 소스에서 실행 (개발용)
+
+필요한 것: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), [Godot 4.7.2 **.NET** 판](https://godotengine.org/download)(이름에 `mono`가 붙은 쪽).
+
+```bash
+git clone https://github.com/yj-yu/hanul && cd hanul
+dotnet build Hanul.sln -c Release        # 시뮬·서버
+# Godot .NET 에디터로 client/project.godot 을 열고 F5, 또는:
+godot --path client                      # 타이틀 화면
+godot --path client -- --campaign --scenario=border --seed=7          # 궁정(세력) 플레이
+godot --path client -- --campaign --scenario=border --seed=7 --hero   # 입지전: 떠돌이 영웅 한 사람
+godot --path client -- --skirmish                                     # 전투만
+```
+
+`--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
+타이틀 화면 버튼: 유세를 시작한다 / 소규모 전투 / 나가기.
+
+### 조작
+
+| 모드 | 키 |
+|---|---|
+| 지도(세력) | 좌클릭 부대 선택, 우클릭 행군·추격, H 정지, R 약탈, M 합류, Tab 다음 부대, C 궁정, N 내정, Space 멈춤, 1/2/3 속도, F1 도움말 |
+| 지도(영웅) | 우클릭 이동(이웃 지역)·행군, B 사람 모으기, K 의뢰, J 입조, L 퇴조, Shift+O 산적행, C 곁의 사람·임무판(Tab 전환, E 길벗/임무 받기, X 내보내기/포기, S 의형제, W 청혼) |
+| 전투(장군 조작) | WASD 이동, Space 공격, Shift 돌진, Q 독전, E/R 문화 기술, T 결투 |
+| 전투(부대 명령) | 1~9 부대 선택, Tab 다음, G 이동(마우스), F 공격, H 대기, B 후퇴, Z/X/C/V 횡대·종대·산개·방진, Esc 선택 해제 |
+
 ## 원칙
 
 - 시뮬레이션 코드(`sim/`)에는 `float`/`double`, 시스템 시간, 정렬되지 않은 Dictionary 순회가 없다. 모든 수치는 `Fix64`, 모든 난수는 월드의 `DeterministicRandom`에서만 나온다.
