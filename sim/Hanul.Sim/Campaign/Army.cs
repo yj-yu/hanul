@@ -726,6 +726,12 @@ public enum CampaignEventKind
 
     /// <summary>Incident Value (an index into the feast incident list) befell guest CharacterA at the feast of host CharacterB; Amount silver gained or lost.</summary>
     FeastIncident,
+
+    /// <summary>CharacterA's hunger crossed the hungry line (Value 1) or the starving line (Value 2).</summary>
+    Hungry,
+
+    /// <summary>CharacterA's fatigue crossed the weary line (Value 1) or is a step from collapse (Value 2).</summary>
+    Weary,
 }
 
 /// <summary>Why a band's contract ended.</summary>
