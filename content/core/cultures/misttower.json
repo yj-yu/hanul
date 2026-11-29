@@ -109,6 +109,20 @@
         "마",
         "샤"
       ],
+      "partsEn": [
+        "i",
+        "ka",
+        "tsu",
+        "ro",
+        "a",
+        "ki",
+        "pa",
+        "nya",
+        "u",
+        "te",
+        "ma",
+        "sha"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -122,6 +136,15 @@
         "키토",
         "호수"
       ],
+      "partsEn": [
+        "Mist",
+        "Cloud",
+        "Lantern",
+        "Star",
+        "Panya",
+        "Kito",
+        "Lake"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -130,6 +153,13 @@
         "호수",
         "고개",
         "도시"
+      ],
+      "suffixesEn": [
+        "tower",
+        "terrace",
+        "lake",
+        "col",
+        "city"
       ]
     },
     "family": {
@@ -140,6 +170,14 @@
         "호수돌",
         "안개깃",
         "옛탑"
+      ],
+      "partsEn": [
+        "Cloudstair",
+        "Lanterneye",
+        "Starline",
+        "Lakestone",
+        "Mistfeather",
+        "Oldtower"
       ],
       "minParts": 1,
       "maxParts": 1

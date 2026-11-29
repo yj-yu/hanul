@@ -224,11 +224,11 @@ public partial class EncounterDialog : Panel
 
         EncounterDef def = world.EncounterList[active.Def];
         EncounterScene scene = world.SceneOf(active);
-        _title!.Text = def.Names.Ko;
-        string other = world.CharacterById(active.Other) is { } o ? $"{o.Name} · " : string.Empty;
-        _where!.Text = $"{other}{_run.RegionName(active.Region)} · {_run.DayText(active.ExpiresDay)}까지";
+        _title!.Text = def.Names.Local();
+        string other = world.CharacterById(active.Other) is { } o ? $"{o.Shown()} · " : string.Empty;
+        _where!.Text = Loc.F("{0}{1} · {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
         string said = LatestFresh(world, hero);
-        _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Ko, active.Other, active.Region);
+        _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
         for (int i = 0; i < _options.Count; i++)
         {
             Label label = _options[i];
@@ -243,7 +243,7 @@ public partial class EncounterDialog : Panel
             var parts = new List<string>();
             if (option.Cost > 0)
             {
-                parts.Add($"은 {option.Cost}");
+                parts.Add(Loc.F("은 {0}", option.Cost));
             }
 
             if (option.Check is { } check)
@@ -257,11 +257,11 @@ public partial class EncounterDialog : Panel
             }
 
             string tail = parts.Count > 0 ? $"  [{string.Join(" · ", parts)}]" : string.Empty;
-            label.Text = $"{i + 1}. {LifeText.Fill(_run, option.Names.Ko, active.Other, active.Region)}{tail}";
+            label.Text = $"{i + 1}. {LifeText.Fill(_run, option.Names.Local(), active.Other, active.Region)}{tail}";
             label.AddThemeColorOverride("font_color", why is null ? UiPalette.Cream : UiPalette.Muted);
         }
 
-        _footer!.Text = "1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다";
+        _footer!.Text = Loc.T("1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다");
     }
 
     /// <summary>What the hero's last answer brought, when it was given from this card.</summary>
@@ -300,21 +300,21 @@ public partial class EncounterDialog : Panel
 
         EncounterOption option = def.Scenes[note.Detail].Options[note.Option];
         LocalizedText? said = note.Success ? option.Text : option.FailText ?? option.Text;
-        string verdict = option.Check is null ? string.Empty : note.Success ? "[성공] " : "[실패] ";
+        string verdict = option.Check is null ? string.Empty : note.Success ? Loc.T("[성공] ") : Loc.T("[실패] ");
         string numbers = LifeText.Deltas(note);
-        string body = said is null ? string.Empty : LifeText.Fill(_run!, said.Ko, note.Other, note.Region);
+        string body = said is null ? string.Empty : LifeText.Fill(_run!, said.Local(), note.Other, note.Region);
         return $"{verdict}{body}{(numbers.Length > 0 ? $" ({numbers})" : string.Empty)}";
     }
 
     private void ShowOutcome(CampaignWorld world, Character hero)
     {
         string said = LatestFresh(world, hero);
-        _text!.Text = said.Length > 0 ? said : "일이 끝났다.";
+        _text!.Text = said.Length > 0 ? said : Loc.T("일이 끝났다.");
         foreach (Label label in _options)
         {
             label.Text = string.Empty;
         }
 
-        _footer!.Text = "Enter/Esc 닫기";
+        _footer!.Text = Loc.T("Enter/Esc 닫기");
     }
 }

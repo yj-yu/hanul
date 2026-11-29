@@ -15,19 +15,19 @@ public partial class CourtPanel
         Character? person = world.CharacterById(_mark);
         if (person is null)
         {
-            Notice("사람을 골라 Q를 누르면 혼처를 견줄 기준이 된다");
+            Notice(Loc.T("사람을 골라 Q를 누르면 혼처를 견줄 기준이 된다"));
             return;
         }
 
         if (_bloodPin == person.Id)
         {
             _bloodPin = -1;
-            Notice("혼처 견주기를 풀었다");
+            Notice(Loc.T("혼처 견주기를 풀었다"));
         }
         else
         {
             _bloodPin = person.Id;
-            Notice($"{PeopleText.Subject(person.Name)} 기준: 다른 사람을 고르면 둘 사이 자식을 미리 본다");
+            Notice(Loc.F("{0} 기준: 다른 사람을 고르면 둘 사이 자식을 미리 본다", PeopleText.Subject(person.Shown())));
         }
 
         Refresh();
@@ -35,30 +35,30 @@ public partial class CourtPanel
 
     private void AppendBlood(StringBuilder text, CampaignWorld world, Character person)
     {
-        text.Append("\n혈통: 자질 ").Append(BloodText.Aptitudes(world, person));
+        text.Append(Loc.T("\n혈통: 자질 ")).Append(BloodText.Aptitudes(world, person));
         var shown = world.ShownBlood(person);
         if (shown.Count > 0)
         {
-            text.Append(" · 선천 ").Append(BloodText.Traits(world, shown));
+            text.Append(Loc.T(" · 선천 ")).Append(BloodText.Traits(world, shown));
         }
 
         var carried = world.CarriedBlood(person);
         if (carried.Count > 0)
         {
-            text.Append(" · 보인자 ").Append(BloodText.Traits(world, carried));
+            text.Append(Loc.T(" · 보인자 ")).Append(BloodText.Traits(world, carried));
         }
 
         Character? partner = world.CharacterById(_bloodPin);
-        string label = "견준 혼처";
+        string label = Loc.T("견준 혼처");
         if (partner is null || !partner.IsAlive || partner.Id == person.Id || partner.Sex == person.Sex)
         {
             partner = world.CharacterById(person.Spouse);
-            label = "자식 예측";
+            label = Loc.T("자식 예측");
         }
 
         if (partner is not null && partner.Sex != person.Sex && world.AgeOf(person) >= Character.AdultAge)
         {
-            text.Append("\n").Append(label).Append("(").Append(partner.Name).Append("): ").Append(BloodText.Forecast(world, world.Forecast(person, partner)));
+            text.Append("\n").Append(label).Append("(").Append(partner.Shown()).Append("): ").Append(BloodText.Forecast(world, world.Forecast(person, partner)));
         }
     }
 }

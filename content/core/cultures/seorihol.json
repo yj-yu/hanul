@@ -111,6 +111,23 @@
         "카",
         "난"
       ],
+      "partsEn": [
+        "s",
+        "ve",
+        "r",
+        "g",
+        "hil",
+        "de",
+        "a",
+        "ul",
+        "f",
+        "to",
+        "rin",
+        "bo",
+        "e",
+        "ka",
+        "nan"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -127,6 +144,18 @@
         "룬",
         "오로"
       ],
+      "partsEn": [
+        "Ska",
+        "Ber",
+        "Holm",
+        "Frost",
+        "Ice",
+        "Longship",
+        "Grey",
+        "North",
+        "Rune",
+        "Auro"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -137,6 +166,15 @@
         "벼랑",
         "나루",
         "바위"
+      ],
+      "suffixesEn": [
+        "fjord",
+        "hall",
+        "bay",
+        "ness",
+        "cliff",
+        "ferry",
+        "stone"
       ]
     },
     "family": {
@@ -149,6 +187,16 @@
         "북해",
         "룬망치",
         "흰갈기"
+      ],
+      "partsEn": [
+        "Icehand",
+        "Longoar",
+        "Greysail",
+        "Frosteye",
+        "Bearskin",
+        "Northsea",
+        "Runehammer",
+        "Whitemane"
       ],
       "minParts": 1,
       "maxParts": 1

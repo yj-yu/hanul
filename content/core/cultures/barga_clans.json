@@ -107,6 +107,20 @@
         "켄",
         "오"
       ],
+      "partsEn": [
+        "u",
+        "r",
+        "ka",
+        "nu",
+        "ta",
+        "yan",
+        "bo",
+        "shi",
+        "ga",
+        "mu",
+        "ken",
+        "o"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -120,6 +134,15 @@
         "흰",
         "얼음"
       ],
+      "partsEn": [
+        "Snow",
+        "Longnight",
+        "Reindeer",
+        "Giant",
+        "Ur",
+        "White",
+        "Ice"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -128,6 +151,13 @@
         "호수",
         "언덕",
         "불터"
+      ],
+      "suffixesEn": [
+        "field",
+        "barrow",
+        "lake",
+        "hill",
+        "hearth"
       ]
     },
     "family": {
@@ -138,6 +168,14 @@
         "얼음강",
         "긴밤",
         "털손"
+      ],
+      "partsEn": [
+        "Reindeerhorn",
+        "Whitesnow",
+        "Giantfire",
+        "Iceriver",
+        "Longnight",
+        "Furhand"
       ],
       "minParts": 1,
       "maxParts": 1

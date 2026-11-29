@@ -107,6 +107,20 @@
         "디",
         "케"
       ],
+      "partsEn": [
+        "m",
+        "ba",
+        "za",
+        "ko",
+        "re",
+        "tu",
+        "ni",
+        "ga",
+        "so",
+        "wam",
+        "di",
+        "ke"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -120,6 +134,15 @@
         "코레",
         "붉은"
       ],
+      "partsEn": [
+        "Horn",
+        "Wind",
+        "Dust",
+        "Threehorn",
+        "Mba",
+        "Kore",
+        "Red"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -128,6 +151,13 @@
         "바위",
         "목장",
         "길"
+      ],
+      "suffixesEn": [
+        "plain",
+        "waterhole",
+        "rock",
+        "kraal",
+        "trail"
       ]
     },
     "family": {
@@ -138,6 +168,14 @@
         "긴다리",
         "흰소",
         "바람갈기"
+      ],
+      "partsEn": [
+        "Threehorn",
+        "Reddust",
+        "Raindrum",
+        "Longleg",
+        "Whiteox",
+        "Windmane"
       ],
       "minParts": 1,
       "maxParts": 1

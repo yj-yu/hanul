@@ -107,6 +107,20 @@
         "판",
         "울"
       ],
+      "partsEn": [
+        "du",
+        "eok",
+        "soe",
+        "mong",
+        "geo",
+        "bu",
+        "chil",
+        "dol",
+        "man",
+        "beom",
+        "pan",
+        "ul"
+      ],
       "minParts": 2,
       "maxParts": 2
     },
@@ -120,6 +134,15 @@
         "검은",
         "화산"
       ],
+      "partsEn": [
+        "Fire",
+        "Ash",
+        "Red",
+        "Horn",
+        "Molten",
+        "Black",
+        "Volcano"
+      ],
       "minParts": 1,
       "maxParts": 1,
       "suffixes": [
@@ -128,6 +151,13 @@
         "터",
         "굴",
         "만"
+      ],
+      "suffixesEn": [
+        "isle",
+        "peak",
+        "ground",
+        "cave",
+        "bay"
       ]
     },
     "family": {
@@ -138,6 +168,14 @@
         "화산재",
         "큰씨름",
         "쇠뿔"
+      ],
+      "partsEn": [
+        "Redhorn",
+        "Firefist",
+        "Alejar",
+        "Ashfall",
+        "Bigwrestle",
+        "Ironhorn"
       ],
       "minParts": 1,
       "maxParts": 1
