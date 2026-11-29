@@ -187,7 +187,9 @@ public partial class CourtPanel : Panel
             var box = _tabs.GetChild<PanelContainer>(i);
             bool on = i == active;
             box.AddThemeStyleboxOverride("panel", UiKit.Box(on ? "tab_active" : "tab", 1));
-            box.GetChild<Label>(0).AddThemeColorOverride("font_color", on ? UiPalette.OnGold : UiPalette.Muted);
+            Label label = box.GetChild<Label>(0);
+            label.AddThemeColorOverride("font_color", on ? UiPalette.OnGold : UiPalette.CreamLo);
+            label.AddThemeColorOverride("font_shadow_color", on ? Colors.Transparent : new Color(0f, 0f, 0f, 0.4f));
         }
     }
 

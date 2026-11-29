@@ -38,7 +38,7 @@ public static class Widgets
         (FontFile font, int size, Color tint) = style switch
         {
             TextStyle.Title => (PixelFont.Title, PixelFont.TitleSize, UiPalette.Cream),
-            TextStyle.Heading => (PixelFont.Bold, PixelFont.LargeSize, UiPalette.Cream),
+            TextStyle.Heading => (PixelFont.Title, PixelFont.LargeSize + 2, UiPalette.Cream),
             TextStyle.Body => (PixelFont.Large, PixelFont.LargeSize, UiPalette.Cream),
             TextStyle.Small => (PixelFont.Small, PixelFont.SmallSize, UiPalette.Cream),
             TextStyle.Muted => (PixelFont.Small, PixelFont.SmallSize, UiPalette.Muted),
@@ -47,15 +47,16 @@ public static class Widgets
         label.AddThemeFontOverride("font", font);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? tint);
-        label.AddThemeConstantOverride("line_spacing", style == TextStyle.Small || style == TextStyle.Muted || style == TextStyle.Overlay ? 2 : 3);
+        label.AddThemeConstantOverride("line_spacing", style == TextStyle.Small || style == TextStyle.Muted || style == TextStyle.Overlay ? 1 : 2);
         if (style == TextStyle.Overlay || style == TextStyle.Title)
         {
+            // A thin dark rim, not a thick one: the letters must stay open at small sizes.
             label.AddThemeColorOverride("font_outline_color", UiPalette.Shadow);
-            label.AddThemeConstantOverride("outline_size", style == TextStyle.Title ? 4 : 3);
+            label.AddThemeConstantOverride("outline_size", style == TextStyle.Title ? 2 : 1);
         }
         else
         {
-            label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.55f));
+            label.AddThemeColorOverride("font_shadow_color", new Color(0f, 0f, 0f, 0.4f));
             label.AddThemeConstantOverride("shadow_offset_x", 0);
             label.AddThemeConstantOverride("shadow_offset_y", 1);
         }
@@ -125,7 +126,7 @@ public static class Widgets
         button.AddThemeColorOverride("font_hover_pressed_color", ink);
         button.AddThemeColorOverride("font_focus_color", ink);
         button.AddThemeColorOverride("font_disabled_color", UiPalette.Muted);
-        button.AddThemeFontOverride("font", small ? PixelFont.Small : PixelFont.Bold);
+        button.AddThemeFontOverride("font", PixelFont.Bold);
         button.AddThemeFontSizeOverride("font_size", small ? PixelFont.SmallSize : PixelFont.LargeSize);
         if (icon is not null && UiKit.Icon(icon) is { } texture)
         {

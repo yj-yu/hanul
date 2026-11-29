@@ -1204,6 +1204,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 책략,Intrigue
 책사,Counsel
 처형을 싫어한다,Hates executions
+천 년의 가을이 저물 때,As a thousand autumns fade
 천거,Introduce
 천거되어 입조,Entered service by introduction
 천추,HEAVENSPIRE
@@ -1273,12 +1274,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로 {0},Fatigue {0}
 하는 일,Used for
 "하늘 아래 일곱 나라, 여덟 겨레",Seven realms and eight peoples under one sky
+"하늘은 하나, 나라는 일곱","One sky, seven realms"
 하루,Daily
 하루 {0}{1} · 질서 {2}{3} (N),daily {0}{1} · order {2}{3} (N)
 학구,Scholarly
 학문,Learning
 학문{0},learning{0}
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
+한 장수가 일어선다,One general rises
 한 장수의 생애가 천하를 바꾼다,One general's life can change the world
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long
