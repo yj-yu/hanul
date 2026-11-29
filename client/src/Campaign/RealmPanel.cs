@@ -26,7 +26,7 @@ public partial class RealmPanel : Panel
 
     private static (string Title, int X)[][] Columns => new[]
     {
-        new[] { (Loc.T("고을"), 10), (Loc.C("col", "개발"), 104), (Loc.T("성장"), 136), (Loc.T("질서"), 186), (Loc.C("col", "수입"), 240), (Loc.T("건물"), 272), (Loc.T("공사"), 306), (Loc.T("방침"), 404), (Loc.T("산물"), 470) },
+        new[] { (Loc.T("고을"), 10), (Loc.C("col", "개발"), 104), (Loc.T("성장"), 136), (Loc.T("질서"), 186), (Loc.C("col", "수입"), 240), (Loc.C("col", "건물"), 272), (Loc.T("공사"), 306), (Loc.T("방침"), 404), (Loc.T("산물"), 470) },
         new[] { (Loc.T("건물"), 10), (Loc.T("값"), 122), (Loc.T("일"), 156), (Loc.C("col", "유지"), 180), (Loc.T("효과"), 210), (Loc.T("상태"), 470) },
         new[] { (Loc.T("교리"), 10), (Loc.T("갈래"), 132), (Loc.C("col", "단"), 172), (Loc.C("col", "학문"), 194), (Loc.T("효과"), 232), (Loc.T("상태"), 470) },
         new[] { (Loc.T("칙령"), 10), (Loc.C("col", "유지"), 110), (Loc.T("효과"), 144), (Loc.T("상태"), 470) },

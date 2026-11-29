@@ -979,7 +979,7 @@ public partial class CourtPanel : Panel
         var text = new StringBuilder();
         text.Append(folk.Names.Local()).Append(' ').Append(unit.Names.Local()).Append(" · ").Append(PeopleText.UnitTrait(folk.Trait)).Append(": ").Append(PeopleText.UnitTraitRule(folk.Trait)).Append('\n');
         text.Append(Loc.F(
-                Loc.T("체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6}"),
+                "체력 {0} 공격 {1} 방어 {2} 속도 {3:0.0} 사거리 {4:0.0} 사기 {5} · 유지비 {6}",
                 unit.Stats.Hp,
                 unit.Stats.Attack,
                 unit.Stats.Defense,

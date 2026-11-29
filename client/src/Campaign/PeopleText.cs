@@ -211,13 +211,13 @@ public static class PeopleText
         return $"{afterFinal}({afterVowel})";
     }
 
-    public static string Object(string word) => word + Josa(word, "을", "를");
+    public static string Object(string word) => Loc.IsEnglish ? word : word + Josa(word, "을", "를");
 
-    public static string Subject(string word) => word + Josa(word, "이", "가");
+    public static string Subject(string word) => Loc.IsEnglish ? word : word + Josa(word, "이", "가");
 
-    public static string With(string word) => word + Josa(word, "과", "와");
+    public static string With(string word) => Loc.IsEnglish ? word : word + Josa(word, "과", "와");
 
-    public static string Topic(string word) => word + Josa(word, "은", "는");
+    public static string Topic(string word) => Loc.IsEnglish ? word : word + Josa(word, "은", "는");
 
     public static string StanceName(Stance stance) => stance switch
     {

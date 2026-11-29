@@ -114,6 +114,7 @@ Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이�
 T:저잣거리|B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군·이동|H:정지|R:약탈|C:곁의 사람·길벗·임무판|Space:멈춤|F1:도움말,T:Town|B:Recruit|K:Contract|J:Serve|L:Leave|Shift+O:Outlaw|Right-click:March·Travel|H:Halt|R:Raid|C:People·Tasks|Space:Pause|F1:Help
 WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토,WASD:Move|Left-click:Attack|Right-click:Block|Shift:Charge|Q:Rally|E/R:Culture skills|T:Duel
 [col] 개발,Dev
+[col] 건물,Bldg
 [col] 단,T
 [col] 수입,Inc
 [col] 유지,Upk
@@ -161,7 +162,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
-{0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a {3} claim on {2}
+{0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
 {0} {1} {2}에 동맹을 청했다,{0} {1} proposed an alliance to {2}
 {0} {1} {2}에 상륙했다,{0} {1} landed at {2}
 {0} {1} {2}에 은 {3}을 선물로 보냈다,{0} {1} sent {2} a gift of {3} silver
