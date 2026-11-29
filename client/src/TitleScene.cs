@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Godot;
+using Hanul.Client.Ui;
 
 namespace Hanul.Client;
 
@@ -17,7 +19,9 @@ public partial class TitleScene : Node2D
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
     private int _frames;
-    private Label? _hint;
+    private Control? _hint;
+    private readonly List<Button> _buttons = new();
+    private int _selected;
     private ColorRect? _fade;
     private bool _leaving;
     private double _blink;
@@ -36,6 +40,7 @@ public partial class TitleScene : Node2D
             }
         }
 
+        UiFx.Still = _screenshotPath is not null;
         var layer = new CanvasLayer();
         AddChild(layer);
 
@@ -61,37 +66,61 @@ public partial class TitleScene : Node2D
             layer.AddChild(new ColorRect { Color = new Color("#1b1b24"), Size = new Vector2(Width, Height) });
         }
 
-        // A dark band so the title and the menu read over the painting.
-        layer.AddChild(new ColorRect { Color = new Color(0.05f, 0.04f, 0.07f, 0.72f), Position = new Vector2(0, Height - 118), Size = new Vector2(Width, 118) });
+        // Soft gradients instead of a hard band: the bottom and the left darken so the logo and the menu read.
+        layer.AddChild(Shade(new Vector2(0, Height - 190), new Vector2(Width, 190), vertical: true, 0.95f));
+        layer.AddChild(Shade(Vector2.Zero, new Vector2(320, Height), vertical: false, 0.7f));
+        layer.AddChild(Embers());
 
-        var title = new Label { Text = "한울", Position = new Vector2(24, Height - 112), Scale = new Vector2(3, 3) };
-        PixelFont.Apply(title);
-        title.AddThemeColorOverride("font_color", UiSkin.Cream);
-        layer.AddChild(title);
+        var logo = new Control { Position = new Vector2(30, Height - 150), Size = new Vector2(260, 110), MouseFilter = Control.MouseFilterEnum.Ignore };
+        layer.AddChild(logo);
+        // The logo: gold letters with a one-pixel ink outline and a deep drop shadow, scaled 3x on the pixel grid.
+        var drop = Widgets.Text("한울", TextStyle.Title, new Vector2(0, 4), color: new Color(UiPalette.Void, 0.75f));
+        drop.Scale = new Vector2(3, 3);
+        drop.AddThemeConstantOverride("outline_size", 1);
+        drop.AddThemeColorOverride("font_outline_color", new Color(UiPalette.Void, 0.75f));
+        logo.AddChild(drop);
+        var title = Widgets.Text("한울", TextStyle.Title, Vector2.Zero, color: UiPalette.GoldHi);
+        title.Scale = new Vector2(3, 3);
+        title.AddThemeConstantOverride("outline_size", 1);
+        title.AddThemeColorOverride("font_outline_color", UiPalette.GoldLo.Darkened(0.5f));
+        logo.AddChild(title);
+        PanelContainer seal = Widgets.Chip("chip_red");
+        seal.Position = new Vector2(112, 14);
+        seal.AddChild(Widgets.Text("天下", TextStyle.Heading, Vector2.Zero, color: UiPalette.Cream));
+        logo.AddChild(seal);
+        // A gold rule with a knot in the middle, the ornament the panels share.
+        logo.AddChild(new ColorRect { Position = new Vector2(2, 58), Size = new Vector2(190, 1), Color = UiPalette.Gold, MouseFilter = Control.MouseFilterEnum.Ignore });
+        logo.AddChild(new ColorRect { Position = new Vector2(2, 59), Size = new Vector2(190, 1), Color = new Color(UiPalette.GoldLo, 0.8f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        logo.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(193, 54), MouseFilter = Control.MouseFilterEnum.Ignore });
+        logo.AddChild(Widgets.Text("하늘 아래 일곱 나라, 여덟 겨레", TextStyle.Heading, new Vector2(2, 66), color: UiPalette.Cream));
+        logo.AddChild(Widgets.Text("한 장수의 생애가 천하를 바꾼다", TextStyle.Muted, new Vector2(2, 82)));
+        UiFx.SlideIn(logo, new Vector2(-16, 0), 0.35, 0.6);
 
-        var subtitle = new Label { Text = "하늘 아래 일곱 나라, 여덟 겨레 — 한 장수의 생애", Position = new Vector2(26, Height - 70) };
-        PixelFont.Apply(subtitle, small: true);
-        subtitle.AddThemeColorOverride("font_color", new Color("#d8c9a3"));
-        layer.AddChild(subtitle);
-
-        var menu = new Label
+        string[] labels = { "유세를 시작한다", "소규모 전투", "나가기" };
+        string[] icons = { "map", "sword", "pause" };
+        for (int i = 0; i < labels.Length; i++)
         {
-            Text = "Enter  유세를 시작한다 (국경 전쟁)\nB  소규모 전투\nEsc  나가기",
-            Position = new Vector2(Width - 250, Height - 104),
-        };
-        PixelFont.Apply(menu);
-        menu.AddThemeColorOverride("font_color", UiSkin.Cream);
-        layer.AddChild(menu);
+            int index = i;
+            Button button = Widgets.Button(labels[i], new Vector2(Width - 176, Height - 118 + i * 28), new Vector2(150, 22), primary: i == 0, icon: icons[i]);
+            button.Alignment = HorizontalAlignment.Left;
+            button.MouseEntered += () => Select(index);
+            button.Pressed += () => Activate(index);
+            layer.AddChild(button);
+            _buttons.Add(button);
+            UiFx.SlideIn(button, new Vector2(24, 0), 0.5 + i * 0.08, 0.4);
+        }
 
-        _hint = new Label { Text = "C 궁정 · M 병합 · R 약탈 · 전투에서는 직접 장수가 되어 싸운다", Position = new Vector2(26, Height - 30) };
-        PixelFont.Apply(_hint, small: true);
-        _hint.AddThemeColorOverride("font_color", new Color("#9a8c6a"));
-        layer.AddChild(_hint);
+        var tag = Widgets.Text("국경 전쟁 · 가을", TextStyle.Overlay, new Vector2(Width - 176, Height - 132), new Vector2(150, 12), align: HorizontalAlignment.Right);
+        layer.AddChild(tag);
 
-        var credit = new Label { Text = "시안 · 그림과 음악은 생성 초안", Position = new Vector2(Width - 180, 6), Size = new Vector2(170, 12), HorizontalAlignment = HorizontalAlignment.Right };
-        PixelFont.Apply(credit, small: true);
-        credit.AddThemeColorOverride("font_color", new Color(1f, 1f, 1f, 0.55f));
+        HBoxContainer hints = Widgets.KeyHints("↑↓:고르기|Enter:시작|B:전투|Esc:나가기");
+        hints.Position = new Vector2(30, Height - 22);
+        layer.AddChild(hints);
+        _hint = hints;
+
+        var credit = Widgets.Text("시안 · 그림과 음악은 생성 초안", TextStyle.Overlay, new Vector2(Width - 190, 6), new Vector2(182, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
         layer.AddChild(credit);
+        Select(0);
 
         _fade = new ColorRect { Color = Colors.Black, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(_fade);
@@ -137,7 +166,7 @@ public partial class TitleScene : Node2D
         if (_hint is not null)
         {
             _blink += delta;
-            _hint.Modulate = new Color(1f, 1f, 1f, 0.65f + 0.35f * (float)Math.Sin(_blink * 2.0));
+            _hint.Modulate = new Color(1f, 1f, 1f, 0.75f + 0.25f * (float)Math.Sin(_blink * 2.0));
         }
 
         if (_screenshotPath is not null && ++_frames > _screenshotFrame)
@@ -158,24 +187,136 @@ public partial class TitleScene : Node2D
 
         switch (key.Keycode)
         {
+            case Key.Up:
+            case Key.W:
+                Select((_selected + _buttons.Count - 1) % _buttons.Count);
+                GameAudio.Play("tick_001", -12f, 40);
+                break;
+            case Key.Down:
+            case Key.S:
+                Select((_selected + 1) % _buttons.Count);
+                GameAudio.Play("tick_001", -12f, 40);
+                break;
             case Key.Enter:
             case Key.KpEnter:
             case Key.Space:
-                GameAudio.Play("bookOpen", -6f, 100);
-                Leave(Main.CampaignScenePath);
+                Activate(_selected);
                 break;
             case Key.B:
-                GameAudio.Play("drawKnife1", -6f, 100);
-                Leave(Main.BattleScenePath);
+                Activate(1);
                 break;
             case Key.Escape:
-                GetTree().Quit();
+                Activate(2);
                 break;
             default:
                 return;
         }
 
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Marks a menu entry as the one Enter will open: it takes the hover look and a small lift.</summary>
+    private void Select(int index)
+    {
+        _selected = index;
+        for (int i = 0; i < _buttons.Count; i++)
+        {
+            Button button = _buttons[i];
+            string piece = i == 0 ? "button_primary" : "button";
+            button.AddThemeStyleboxOverride("normal", UiKit.Box(i == index ? piece + "_hover" : piece));
+            button.AddThemeColorOverride("font_color", i == 0 ? UiPalette.OnGold : i == index ? UiPalette.GoldHi : UiPalette.Cream);
+        }
+    }
+
+    private void Activate(int index)
+    {
+        if (_leaving)
+        {
+            return;
+        }
+
+        Select(index);
+        if (index < _buttons.Count)
+        {
+            UiFx.Punch(_buttons[index], 0.08f);
+        }
+
+        switch (index)
+        {
+            case 0:
+                GameAudio.Play("bookOpen", -6f, 100);
+                Leave(Main.CampaignScenePath);
+                break;
+            case 1:
+                GameAudio.Play("drawKnife1", -6f, 100);
+                Leave(Main.BattleScenePath);
+                break;
+            default:
+                GetTree().Quit();
+                break;
+        }
+    }
+
+    /// <summary>A gradient from clear to the ink colour, downwards or to the right.</summary>
+    private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength)
+    {
+        var gradient = new Gradient();
+        Color ink = UiPalette.Void;
+        if (vertical)
+        {
+            gradient.SetColor(0, new Color(ink, 0f));
+            gradient.SetColor(1, new Color(ink, strength));
+        }
+        else
+        {
+            gradient.SetColor(0, new Color(ink, strength));
+            gradient.SetColor(1, new Color(ink, 0f));
+        }
+
+        var texture = new GradientTexture2D
+        {
+            Gradient = gradient,
+            Width = 64,
+            Height = 64,
+            FillFrom = Vector2.Zero,
+            FillTo = vertical ? new Vector2(0, 1) : new Vector2(1, 0),
+        };
+        return new TextureRect
+        {
+            Texture = texture,
+            Position = position,
+            Size = size,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+    }
+
+    /// <summary>Lantern embers drifting up across the painting.</summary>
+    private static CpuParticles2D Embers()
+    {
+        var ramp = new Gradient();
+        ramp.SetColor(0, new Color(UiPalette.GoldHi, 0f));
+        ramp.AddPoint(0.2f, new Color(UiPalette.GoldHi, 0.9f));
+        ramp.SetColor(ramp.GetPointCount() - 1, new Color(UiPalette.Vermilion, 0f));
+        return new CpuParticles2D
+        {
+            Position = new Vector2(Width / 2f, Height + 4),
+            Amount = 36,
+            Lifetime = 9.0,
+            Preprocess = 9.0,
+            EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle,
+            EmissionRectExtents = new Vector2(Width / 2f, 4),
+            Direction = new Vector2(0.2f, -1f),
+            Spread = 18f,
+            Gravity = new Vector2(0, -2),
+            InitialVelocityMin = 10f,
+            InitialVelocityMax = 26f,
+            ScaleAmountMin = 1f,
+            ScaleAmountMax = 2f,
+            ColorRamp = ramp,
+        };
     }
 
     private static ImageTexture? LoadPng(string path)

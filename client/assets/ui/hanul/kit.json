@@ -1,0 +1,454 @@
+{
+ "pieces": {
+  "panel": {
+   "margin": [
+    6,
+    6,
+    6,
+    6
+   ],
+   "content": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "shadow": 2
+  },
+  "panel_title": {
+   "margin": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "content": [
+    10,
+    10,
+    10,
+    8
+   ],
+   "shadow": 2
+  },
+  "panel_glass": {
+   "margin": [
+    6,
+    6,
+    6,
+    6
+   ],
+   "content": [
+    6,
+    5,
+    6,
+    5
+   ],
+   "shadow": 0
+  },
+  "card": {
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    3
+   ],
+   "shadow": 0
+  },
+  "card_selected": {
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    3
+   ],
+   "shadow": 0
+  },
+  "well": {
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    3
+   ],
+   "shadow": 0
+  },
+  "button": {
+   "margin": [
+    5,
+    5,
+    5,
+    6
+   ],
+   "content": [
+    8,
+    3,
+    8,
+    5
+   ],
+   "shadow": 0
+  },
+  "button_hover": {
+   "margin": [
+    5,
+    5,
+    5,
+    6
+   ],
+   "content": [
+    8,
+    3,
+    8,
+    5
+   ],
+   "shadow": 0
+  },
+  "button_pressed": {
+   "margin": [
+    5,
+    6,
+    5,
+    5
+   ],
+   "content": [
+    8,
+    5,
+    8,
+    3
+   ],
+   "shadow": 0
+  },
+  "button_disabled": {
+   "margin": [
+    5,
+    5,
+    5,
+    6
+   ],
+   "content": [
+    8,
+    3,
+    8,
+    5
+   ],
+   "shadow": 0
+  },
+  "button_primary": {
+   "margin": [
+    5,
+    5,
+    5,
+    6
+   ],
+   "content": [
+    8,
+    3,
+    8,
+    5
+   ],
+   "shadow": 0
+  },
+  "button_primary_hover": {
+   "margin": [
+    5,
+    5,
+    5,
+    6
+   ],
+   "content": [
+    8,
+    3,
+    8,
+    5
+   ],
+   "shadow": 0
+  },
+  "button_primary_pressed": {
+   "margin": [
+    5,
+    6,
+    5,
+    5
+   ],
+   "content": [
+    8,
+    5,
+    8,
+    3
+   ],
+   "shadow": 0
+  },
+  "chip": {
+   "margin": [
+    6,
+    5,
+    6,
+    5
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  },
+  "chip_gold": {
+   "margin": [
+    6,
+    5,
+    6,
+    5
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  },
+  "chip_red": {
+   "margin": [
+    6,
+    5,
+    6,
+    5
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  },
+  "chip_jade": {
+   "margin": [
+    6,
+    5,
+    6,
+    5
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  },
+  "keycap": {
+   "margin": [
+    3,
+    3,
+    3,
+    4
+   ],
+   "content": [
+    3,
+    0,
+    3,
+    2
+   ],
+   "shadow": 0
+  },
+  "bar": {
+   "margin": [
+    3,
+    2,
+    3,
+    2
+   ],
+   "content": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "shadow": 0
+  },
+  "tab": {
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  },
+  "tab_active": {
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    6,
+    1,
+    6,
+    1
+   ],
+   "shadow": 0
+  }
+ },
+ "palette": {
+  "void": "#0d0b14",
+  "ink": "#1a1726",
+  "panel": "#252036",
+  "panel_hi": "#3a3352",
+  "card": "#2f2944",
+  "card_hi": "#463e63",
+  "line": "#574d78",
+  "well": "#141120",
+  "cream": "#f6ecd6",
+  "cream_lo": "#cdbf9f",
+  "gold": "#f0c45a",
+  "gold_hi": "#ffe59a",
+  "gold_lo": "#a8782c",
+  "jade": "#62c59c",
+  "vermilion": "#e2574c",
+  "sky": "#79b6e8",
+  "plum": "#c27bd6",
+  "leaf": "#8fcf5e",
+  "rice": "#fff7e6",
+  "steel": "#b9c3d6",
+  "steel_lo": "#6f7a92",
+  "wood": "#9a6a3c",
+  "red_lo": "#8f2f2a"
+ },
+ "icons": {
+  "silver": [
+   0,
+   0,
+   9,
+   9
+  ],
+  "food": [
+   10,
+   0,
+   9,
+   9
+  ],
+  "men": [
+   20,
+   0,
+   9,
+   9
+  ],
+  "morale": [
+   30,
+   0,
+   9,
+   9
+  ],
+  "fatigue": [
+   40,
+   0,
+   9,
+   9
+  ],
+  "sword": [
+   50,
+   0,
+   9,
+   9
+  ],
+  "crown": [
+   60,
+   0,
+   9,
+   9
+  ],
+  "clock": [
+   70,
+   0,
+   9,
+   9
+  ],
+  "castle": [
+   0,
+   10,
+   9,
+   9
+  ],
+  "heart": [
+   10,
+   10,
+   9,
+   9
+  ],
+  "bolt": [
+   20,
+   10,
+   9,
+   9
+  ],
+  "scroll": [
+   30,
+   10,
+   9,
+   9
+  ],
+  "star": [
+   40,
+   10,
+   9,
+   9
+  ],
+  "pause": [
+   50,
+   10,
+   9,
+   9
+  ],
+  "play": [
+   60,
+   10,
+   9,
+   9
+  ],
+  "map": [
+   70,
+   10,
+   9,
+   9
+  ],
+  "seal": [
+   0,
+   20,
+   9,
+   9
+  ],
+  "handshake": [
+   10,
+   20,
+   9,
+   9
+  ]
+ }
+}
