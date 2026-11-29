@@ -54,6 +54,9 @@ public sealed class Faction
 
     /// <summary>The treasury: regions pay in daily and recruiting pays out.</summary>
     public int Silver { get; set; }
+
+    /// <summary>Ships waiting at the court's harbours; armies borrow them to cross the sea and bring them back ashore.</summary>
+    public int Ships { get; set; }
 }
 
 /// <summary>
@@ -117,6 +120,12 @@ public sealed class Army
     public Fix64 Morale { get; set; }
 
     public Fix64 Fatigue { get; set; }
+
+    /// <summary>Ships carrying the army while it is at sea; zero on land.</summary>
+    public int Ships { get; set; }
+
+    /// <summary>True while the army is afloat.</summary>
+    public bool AtSea => Ships > 0;
 
     /// <summary>Ticks during which a beaten army cannot be engaged while it falls back.</summary>
     public int GraceTicks { get; set; }
@@ -204,6 +213,36 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
 
 public enum CampaignEventKind
 {
+    /// <summary>ArmyA put to sea from the region toward sea region Value on Amount ships.</summary>
+    FleetSailed,
+
+    /// <summary>ArmyA could not put to sea toward Value: the lane is shut or the court lacks the Amount ships it needs.</summary>
+    FleetHeld,
+
+    /// <summary>ArmyA came ashore at the region and its ships went home.</summary>
+    FleetLanded,
+
+    /// <summary>Fleets met at sea: ArmyA (of Faction) beat ArmyB, losing Value men to the loser's Amount.</summary>
+    NavalBattle,
+
+    /// <summary>A storm caught ArmyA at sea and drowned Amount men.</summary>
+    Storm,
+
+    /// <summary>The season or the age opened the sea region to fleets for the first time.</summary>
+    SeaLaneOpened,
+
+    /// <summary>The faction's navigators charted the waters around the sea region and Amount regions came out of the fog.</summary>
+    SeaExplored,
+
+    /// <summary>The faction set eyes on continent Value for the first time, at the region.</summary>
+    ContinentSighted,
+
+    /// <summary>The faction began trading with faction Value.</summary>
+    TradeOpened,
+
+    /// <summary>War, a lost harbour or a shut lane cut the faction's trade with faction Value.</summary>
+    TradeCut,
+
     BattleOpened,
     BattleResolved,
     RegionCaptured,

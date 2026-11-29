@@ -16,6 +16,16 @@ public enum Terrain
     Jungle,
 }
 
+/// <summary>Whether a region is ground armies stand on or open water ships cross.</summary>
+public enum RegionKind
+{
+    /// <summary>Land with a city: it is held, fed from, recruited in and fought over.</summary>
+    Land,
+
+    /// <summary>Open water: only fleets pass through, nobody holds it, and its lanes may close with the seasons.</summary>
+    Sea,
+}
+
 /// <summary>Integer map coordinates of a region; distances between neighbours come from these.</summary>
 public readonly record struct MapPoint(int X, int Y)
 {
@@ -50,6 +60,26 @@ public sealed record Region
     public required LocalizedText Names { get; init; }
 
     public LocalizedText? Description { get; init; }
+
+    /// <summary>Land or sea; sea regions are crossed by fleets only and never held.</summary>
+    public RegionKind Kind { get; init; } = RegionKind.Land;
+
+    public bool IsSea => Kind == RegionKind.Sea;
+
+    /// <summary>Landmass (or ocean) the region belongs to, or null for content that predates continents.</summary>
+    public ContentId? Continent { get; init; }
+
+    /// <summary>A land region with a harbour: armies embark here onto the sea regions it links to.</summary>
+    public bool Port { get; init; }
+
+    /// <summary>Goods the region produces; holding them pays silver and opens trade with those who lack them.</summary>
+    public IReadOnlyList<ContentId> Goods { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Sea regions only: ids of the calendar seasons in which no fleet may sail in (ice, typhoons).</summary>
+    public IReadOnlyList<string> Closed { get; init; } = Array.Empty<string>();
+
+    /// <summary>Sea regions only: campaign day from which the lane is known to be sailable; before it, no fleet sets out into it.</summary>
+    public int OpensDay { get; init; }
 
     /// <summary>Culture that holds the region when a world starts.</summary>
     public required ContentId Culture { get; init; }

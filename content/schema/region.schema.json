@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Hanul region",
-  "description": "One territory of the campaign map: who holds it at the start, its terrain, its city and the neighbours an army can march to.",
+  "description": "One territory of the campaign map: a land region (who holds it at the start, its terrain, its city and goods) or a sea region fleets cross, and the neighbours one can march or sail to.",
   "type": "object",
   "required": [
     "id",
@@ -24,6 +24,19 @@
     },
     "description": {
       "$ref": "#/$defs/localized"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "land",
+        "sea"
+      ],
+      "description": "Land (default) or open sea; sea regions are crossed by fleets only, never held, and link only to sea regions and harbours."
+    },
+    "continent": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:continent/[a-z][a-z0-9_-]*$",
+      "description": "Landmass or ocean the region belongs to; scenarios can play on a set of continents."
     },
     "culture": {
       "type": "string",
@@ -121,6 +134,32 @@
         "pattern": "^[a-z][a-z0-9_]*:people/[a-z][a-z0-9_-]*$"
       },
       "description": "Peoples with a village in the region; their bands can be hired here."
+    },
+    "port": {
+      "type": "boolean",
+      "description": "A land region with a harbour; only harbours link to sea regions, and armies embark there."
+    },
+    "goods": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:good/[a-z][a-z0-9_-]*$"
+      },
+      "description": "Trade goods the region produces."
+    },
+    "closed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Sea regions only: calendar season ids in which no fleet may set out into the region (ice, typhoons)."
+    },
+    "opensDay": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sea regions only: campaign day from which fleets may set out into the region (the age of discovery)."
     }
   },
   "$defs": {
