@@ -262,6 +262,9 @@ public sealed class Character
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
 
+    /// <summary>Where the person comes from on the road (hunter, deserter, fallen noble), or null; set once and kept.</summary>
+    public ContentId? Background { get; set; }
+
     /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
     public int Follows { get; set; } = -1;
 

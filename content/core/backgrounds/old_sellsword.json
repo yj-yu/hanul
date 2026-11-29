@@ -1,0 +1,15 @@
+{
+  "id": "core:background/old_sellsword",
+  "names": {
+    "ko": "늙은 용병",
+    "en": "Old Sellsword"
+  },
+  "description": {
+    "ko": "여러 깃발 아래 싸워 온 칼잡이. 솜씨는 확실하지만 은에 밝다.",
+    "en": "A blade who has fought under many banners; sure in a fight and sharp about silver."
+  },
+  "growth": "valour",
+  "feePercent": 25,
+  "wage": 1,
+  "loyalty": -5
+}

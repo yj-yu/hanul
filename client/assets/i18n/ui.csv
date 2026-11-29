@@ -1545,6 +1545,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 추대,Elective
 출사 강요,force service
 출신,Origin
+출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
 충성,Loyal.
 충성 강요,force loyalty

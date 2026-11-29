@@ -1,0 +1,16 @@
+{
+  "id": "core:item/oiled_travel_cloak",
+  "names": {
+    "ko": "기름 먹인 망토",
+    "en": "Oiled Cloak"
+  },
+  "description": {
+    "ko": "비와 눈을 막는 기름 먹인 두꺼운 망토.",
+    "en": "A thick oiled cloak that turns rain and snow."
+  },
+  "slot": "armour",
+  "tier": 1,
+  "value": 35,
+  "hpPercent": 4,
+  "speedPercent": -2
+}

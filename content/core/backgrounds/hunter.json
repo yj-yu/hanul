@@ -1,0 +1,13 @@
+{
+  "id": "core:background/hunter",
+  "names": {
+    "ko": "사냥꾼",
+    "en": "Hunter"
+  },
+  "description": {
+    "ko": "산짐승을 쫓으며 자란 사람. 활과 덫에 익숙하고 몸값을 크게 부르지 않는다.",
+    "en": "Raised chasing game in the hills; at home with bow and snare, and asks little to join."
+  },
+  "growth": "valour",
+  "feePercent": -10
+}

@@ -1,0 +1,85 @@
+{
+  "id": "core:event/rival_wager",
+  "names": {
+    "ko": "맞수의 내기",
+    "en": "A rival's wager"
+  },
+  "text": {
+    "ko": "{other}가 {subject}에게 활쏘기 내기를 걸어 왔습니다. 궁정 사람들이 모두 지켜봅니다.",
+    "en": "{other} challenges {subject} to an archery wager while the whole court looks on."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 6,
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "받아들인다",
+        "en": "Accept"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "relation_other",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "은을 걸고 크게 판을 벌인다",
+        "en": "Raise the stakes with silver"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "relation_other",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "greedy": 2,
+        "ambitious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "웃으며 물러선다",
+        "en": "Laugh and step back"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 2
+        },
+        {
+          "kind": "fame",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "kind": 2,
+        "cautious": 2
+      }
+    }
+  ]
+}
