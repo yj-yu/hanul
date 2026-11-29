@@ -30,7 +30,7 @@ public static class PortraitArt
     /// The painted portrait for the played hero and their named companions (the people the story follows), by culture
     /// and sex; null for anyone else or when the culture has none, so callers fall back to the genetic face.
     /// </summary>
-    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size)
+    public static ImageTexture? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (person is null || playedHero < 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
@@ -39,7 +39,34 @@ public static class PortraitArt
         }
 
         bool follows = person.Id == playedHero || (person.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && person.Follows == playedHero);
-        return follows ? Hero(person.Culture.Name, person.Sex == Hanul.Sim.Campaign.People.Sex.Female, size) : null;
+        if (!follows || (person.Id != playedHero && SharesHeroPortrait(world, person, playedHero)))
+        {
+            return null;
+        }
+
+        // The half-body bust matches the frames of the other busts where a panel has room for it; else the square portrait.
+        bool woman = person.Sex == Hanul.Sim.Campaign.People.Sex.Female;
+        return (bust ? HeroBust(person.Culture.Name, woman) : null) ?? Hero(person.Culture.Name, woman, size);
+    }
+
+    // One painted portrait per culture and sex: a companion keeps their genetic face when the hero or an earlier
+    // companion already wears that portrait, so no two people of the party share a face.
+    private static bool SharesHeroPortrait(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character person, int playedHero)
+    {
+        foreach (Hanul.Sim.Campaign.People.Character other in world.People)
+        {
+            if (other.Id == person.Id || !other.IsAlive || other.Culture != person.Culture || other.Sex != person.Sex)
+            {
+                continue;
+            }
+
+            if (other.Id == playedHero || (other.Id < person.Id && other.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && other.Follows == playedHero))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -133,9 +160,14 @@ public static class PortraitArt
     }
 
     /// <summary>A framed portrait control: the picture with a two-pixel border in the given colour.</summary>
+    /// <summary>The height a picture shown <paramref name="size"/> wide takes: taller than wide for a half-body bust.</summary>
+    public static int HeightFor(Texture2D? picture, int size) =>
+        picture is null || picture.GetHeight() <= picture.GetWidth() ? size : size * picture.GetHeight() / picture.GetWidth();
+
     public static Control Framed(Texture2D? portrait, int size, Color border, Vector2 position)
     {
-        var frame = new Panel { Position = position, Size = new Vector2(size + 4, size + 4) };
+        int high = HeightFor(portrait, size);
+        var frame = new Panel { Position = position, Size = new Vector2(size + 4, high + 4) };
         // A rounded frame in the UI kit's ink with the side's colour as trim and a soft drop shadow.
         var style = new StyleBoxFlat
         {
@@ -156,7 +188,7 @@ public static class PortraitArt
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 Texture = portrait,
                 Position = new Vector2(2, 2),
-                Size = new Vector2(size, size),
+                Size = new Vector2(size, high),
                 StretchMode = TextureRect.StretchModeEnum.Scale,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             });
