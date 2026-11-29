@@ -1,0 +1,28 @@
+{
+  "id": "core:workshop/tea_garden",
+  "names": {
+    "ko": "차밭",
+    "en": "Tea garden"
+  },
+  "description": {
+    "ko": "비탈의 차밭.",
+    "en": "Tea bushes on the slopes."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 60,
+  "cost": 60,
+  "days": 20,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/tea",
+      "amount": 6
+    }
+  ],
+  "tier": 1,
+  "seed": true,
+  "goods": [
+    "core:good/tea"
+  ]
+}

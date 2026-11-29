@@ -1,0 +1,26 @@
+{
+  "id": "core:policy/encourage_farming",
+  "names": {
+    "ko": "권농",
+    "en": "Encourage farming"
+  },
+  "description": {
+    "ko": "씨앗과 소를 빌려준다.",
+    "en": "Seed and oxen lent out."
+  },
+  "group": "focus",
+  "upkeep": 200,
+  "effects": [
+    {
+      "stat": "output",
+      "value": 15,
+      "kind": "staple"
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/farmer",
+      "value": 3
+    }
+  ]
+}

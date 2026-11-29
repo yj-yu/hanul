@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/lumber_camp",
+  "names": {
+    "ko": "벌목장",
+    "en": "Lumber camp"
+  },
+  "description": {
+    "ko": "큰 나무를 베어 내는 벌목장.",
+    "en": "A camp felling great trees."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 60,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 20
+    }
+  ],
+  "seed": true,
+  "terrain": [
+    "forest",
+    "hills",
+    "mountain",
+    "jungle"
+  ]
+}

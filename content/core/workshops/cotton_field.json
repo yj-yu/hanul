@@ -1,0 +1,33 @@
+{
+  "id": "core:workshop/cotton_field",
+  "names": {
+    "ko": "목화밭",
+    "en": "Cotton field"
+  },
+  "description": {
+    "ko": "목화를 기르는 밭.",
+    "en": "Fields of cotton."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 60,
+  "cost": 40,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/cotton_raw",
+      "amount": 16
+    }
+  ],
+  "tier": 1,
+  "seed": true,
+  "terrain": [
+    "plain",
+    "river",
+    "coast",
+    "steppe",
+    "desert",
+    "jungle"
+  ]
+}

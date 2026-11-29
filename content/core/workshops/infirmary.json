@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/infirmary",
+  "names": {
+    "ko": "활인서",
+    "en": "Infirmary"
+  },
+  "description": {
+    "ko": "아픈 이를 거두어 돌본다.",
+    "en": "The sick taken in and nursed."
+  },
+  "district": "core:district/temple",
+  "class": "core:class/clergy",
+  "workers": 20,
+  "cost": 90,
+  "days": 20,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/medicine",
+      "amount": 2
+    }
+  ],
+  "tier": 2,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 4
+    },
+    {
+      "stat": "approval",
+      "value": 2,
+      "class": "core:class/labourer"
+    }
+  ]
+}

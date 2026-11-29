@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/stone",
+  "names": {
+    "ko": "석재",
+    "en": "Stone"
+  },
+  "description": {
+    "ko": "채석장에서 뜬 돌.",
+    "en": "Stone cut at the quarries."
+  },
+  "kind": "material",
+  "tier": 1,
+  "price": 5
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/fish",
+  "names": {
+    "ko": "생선",
+    "en": "Fish"
+  },
+  "description": {
+    "ko": "포구와 강에서 잡은 생선. 빨리 상한다.",
+    "en": "Fish from the harbour and the river; it spoils fast."
+  },
+  "kind": "food",
+  "tier": 1,
+  "price": 7,
+  "spoil": 30
+}

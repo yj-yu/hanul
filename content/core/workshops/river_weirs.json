@@ -1,0 +1,27 @@
+{
+  "id": "core:workshop/river_weirs",
+  "names": {
+    "ko": "어살",
+    "en": "River weirs"
+  },
+  "description": {
+    "ko": "강물에 세운 어살.",
+    "en": "Fish weirs across the river."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 40,
+  "cost": 30,
+  "days": 12,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/fish",
+      "amount": 12
+    }
+  ],
+  "seed": true,
+  "terrain": [
+    "river"
+  ]
+}

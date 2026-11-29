@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/incense",
+  "names": {
+    "ko": "향",
+    "en": "Incense"
+  },
+  "description": {
+    "ko": "사당과 절에 피우는 향.",
+    "en": "Incense for shrines and temples."
+  },
+  "kind": "faith",
+  "tier": 2,
+  "price": 18
+}

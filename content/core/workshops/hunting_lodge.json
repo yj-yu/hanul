@@ -1,0 +1,31 @@
+{
+  "id": "core:workshop/hunting_lodge",
+  "names": {
+    "ko": "사냥막",
+    "en": "Hunting lodge"
+  },
+  "description": {
+    "ko": "털짐승을 쫓는 사냥꾼의 막.",
+    "en": "A lodge for trappers of fur."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 30,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/furs",
+      "amount": 4
+    },
+    {
+      "commodity": "core:commodity/meat",
+      "amount": 4
+    }
+  ],
+  "seed": true,
+  "goods": [
+    "core:good/furs"
+  ]
+}

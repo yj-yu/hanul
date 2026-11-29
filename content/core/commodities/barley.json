@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/barley",
+  "names": {
+    "ko": "보리",
+    "en": "Barley"
+  },
+  "description": {
+    "ko": "메마른 밭에서도 자라는 보리.",
+    "en": "Barley that grows even in dry fields."
+  },
+  "kind": "staple",
+  "tier": 1,
+  "price": 4,
+  "spoil": 2
+}

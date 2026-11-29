@@ -1,0 +1,23 @@
+{
+  "id": "core:office/ibang",
+  "names": {
+    "ko": "이방",
+    "en": "Chief clerk"
+  },
+  "description": {
+    "ko": "아전의 우두머리. 세금 장부를 맡는다.",
+    "en": "Head of the clerks; keeps the tax rolls."
+  },
+  "ability": "governance",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "tax",
+      "value": 20
+    },
+    {
+      "stat": "corruption",
+      "value": -10
+    }
+  ]
+}

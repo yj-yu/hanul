@@ -774,6 +774,7 @@ public sealed partial class ContentDatabase
         ValidateExplore();
         ValidateManor();
         ValidateTown();
+        ValidateCity();
         ValidateSouls();
         foreach (QuestDef quest in _quests.Values)
         {

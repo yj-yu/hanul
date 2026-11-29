@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/meat",
+  "names": {
+    "ko": "고기",
+    "en": "Meat"
+  },
+  "description": {
+    "ko": "목장과 사냥막에서 나온 고기.",
+    "en": "Meat from pastures and hunting lodges."
+  },
+  "kind": "food",
+  "tier": 2,
+  "price": 12,
+  "spoil": 25
+}

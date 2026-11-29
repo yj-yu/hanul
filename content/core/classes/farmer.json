@@ -1,0 +1,61 @@
+{
+  "id": "core:class/farmer",
+  "names": {
+    "ko": "농민",
+    "en": "Farmers"
+  },
+  "description": {
+    "ko": "논밭을 가는 백성. 고을의 바탕.",
+    "en": "The folk who till the fields; the ground the town stands on."
+  },
+  "rank": 1,
+  "share": 560,
+  "needs": [
+    {
+      "amount": 100,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 3,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 5,
+      "level": "comfort",
+      "kind": "cloth"
+    },
+    {
+      "amount": 1,
+      "level": "comfort",
+      "commodity": "core:commodity/tools"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/pottery"
+    },
+    {
+      "amount": 10,
+      "level": "comfort",
+      "kind": "food"
+    },
+    {
+      "amount": 4,
+      "level": "luxury",
+      "commodity": "core:commodity/wine"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/incense"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/medicine"
+    }
+  ],
+  "risesTo": "core:class/artisan"
+}

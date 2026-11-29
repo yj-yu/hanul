@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/pottery",
+  "names": {
+    "ko": "옹기",
+    "en": "Earthenware"
+  },
+  "description": {
+    "ko": "장독과 그릇.",
+    "en": "Jars and bowls."
+  },
+  "kind": "tool",
+  "tier": 1,
+  "price": 8
+}

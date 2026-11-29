@@ -1,0 +1,77 @@
+{
+  "id": "core:class/merchant",
+  "names": {
+    "ko": "상인",
+    "en": "Merchants"
+  },
+  "description": {
+    "ko": "장터를 꾸리고 물건을 나르는 사람들. 교역의 손발.",
+    "en": "They keep the market and carry the goods; the hands and feet of trade."
+  },
+  "rank": 3,
+  "share": 70,
+  "needs": [
+    {
+      "amount": 100,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 4,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 8,
+      "level": "basic",
+      "kind": "cloth"
+    },
+    {
+      "amount": 20,
+      "level": "basic",
+      "kind": "food"
+    },
+    {
+      "amount": 8,
+      "level": "comfort",
+      "commodity": "core:commodity/wine"
+    },
+    {
+      "amount": 4,
+      "level": "comfort",
+      "commodity": "core:commodity/pottery"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/paper"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/medicine"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/silk"
+    },
+    {
+      "amount": 4,
+      "level": "luxury",
+      "commodity": "core:commodity/tea"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/spice"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/jewels"
+    }
+  ],
+  "trades": true,
+  "risesTo": "core:class/gentry"
+}

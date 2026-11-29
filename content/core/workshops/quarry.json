@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/quarry",
+  "names": {
+    "ko": "채석장",
+    "en": "Quarry"
+  },
+  "description": {
+    "ko": "바위를 쪼개 돌을 뜬다.",
+    "en": "Rock split into building stone."
+  },
+  "district": "core:district/mines",
+  "class": "core:class/labourer",
+  "workers": 60,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 14
+    }
+  ],
+  "seed": true
+}

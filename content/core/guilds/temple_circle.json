@@ -1,0 +1,35 @@
+{
+  "id": "core:guild/temple_circle",
+  "names": {
+    "ko": "사찰계",
+    "en": "Temple circle"
+  },
+  "description": {
+    "ko": "절을 돕는 신도의 모임.",
+    "en": "Lay believers who keep the temples."
+  },
+  "class": "core:class/clergy",
+  "workshops": [
+    "core:workshop/shrine",
+    "core:workshop/great_temple"
+  ],
+  "people": 60,
+  "levels": 2,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 3
+    }
+  ],
+  "charter": [
+    {
+      "stat": "approval",
+      "value": 3
+    },
+    {
+      "stat": "growth",
+      "value": 2
+    }
+  ],
+  "wants": "core:policy/festivals"
+}

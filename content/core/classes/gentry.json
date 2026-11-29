@@ -1,0 +1,76 @@
+{
+  "id": "core:class/gentry",
+  "names": {
+    "ko": "양반",
+    "en": "Gentry"
+  },
+  "description": {
+    "ko": "땅과 이름을 가진 집안. 일하지 않고 거느린다.",
+    "en": "Houses of land and name; they do not work, they keep others."
+  },
+  "rank": 5,
+  "share": 30,
+  "needs": [
+    {
+      "amount": 110,
+      "level": "basic",
+      "kind": "staple"
+    },
+    {
+      "amount": 30,
+      "level": "basic",
+      "kind": "food"
+    },
+    {
+      "amount": 10,
+      "level": "basic",
+      "kind": "cloth"
+    },
+    {
+      "amount": 5,
+      "level": "basic",
+      "commodity": "core:commodity/salt"
+    },
+    {
+      "amount": 4,
+      "level": "comfort",
+      "commodity": "core:commodity/silk"
+    },
+    {
+      "amount": 6,
+      "level": "comfort",
+      "commodity": "core:commodity/tea"
+    },
+    {
+      "amount": 10,
+      "level": "comfort",
+      "commodity": "core:commodity/wine"
+    },
+    {
+      "amount": 2,
+      "level": "comfort",
+      "commodity": "core:commodity/porcelain"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/jewels"
+    },
+    {
+      "amount": 3,
+      "level": "luxury",
+      "commodity": "core:commodity/spice"
+    },
+    {
+      "amount": 2,
+      "level": "luxury",
+      "commodity": "core:commodity/furs"
+    },
+    {
+      "amount": 1,
+      "level": "luxury",
+      "commodity": "core:commodity/horses"
+    }
+  ],
+  "idle": true
+}

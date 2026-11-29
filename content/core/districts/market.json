@@ -1,0 +1,31 @@
+{
+  "id": "core:district/market",
+  "names": {
+    "ko": "시전",
+    "en": "Market street"
+  },
+  "description": {
+    "ko": "점포가 처마를 맞댄 큰 거리.",
+    "en": "A long street of shops under joined eaves."
+  },
+  "slots": 3,
+  "housing": [
+    {
+      "class": "core:class/merchant",
+      "people": 600
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 200
+    }
+  ],
+  "tier": 2,
+  "cost": 200,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 40
+    }
+  ]
+}

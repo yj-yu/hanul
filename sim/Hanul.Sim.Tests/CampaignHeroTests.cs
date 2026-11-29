@@ -496,7 +496,7 @@ public sealed class CampaignHeroTests
         {
             StepDays(simulation, 1);
             FactionRealm realm = simulation.World.RealmOfFaction(faction);
-            net += realm.LastIncome - realm.LastUpkeep - realm.LastWages + simulation.World.ManorSilverOf(faction);
+            net += realm.LastIncome - realm.LastUpkeep - realm.LastWages + simulation.World.ManorSilverOf(faction) + simulation.World.CitySilverOf(faction);
         }
 
         // A festival or feast the court held on one of these days cost it the festival, the contest's purse or the feast.

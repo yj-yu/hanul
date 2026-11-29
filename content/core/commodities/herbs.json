@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/herbs",
+  "names": {
+    "ko": "약초",
+    "en": "Herbs"
+  },
+  "description": {
+    "ko": "약초밭에서 캔 풀뿌리.",
+    "en": "Roots from the herb gardens."
+  },
+  "kind": "raw",
+  "tier": 1,
+  "price": 6,
+  "spoil": 6
+}
