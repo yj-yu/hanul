@@ -12,11 +12,11 @@
   },
   "stats": {
     "hp": 155,
-    "attack": 13,
+    "attack": 12,
     "defense": 5,
     "speed": "1.6",
     "range": "1.2",
-    "morale": 52,
+    "morale": 49,
     "cost": 65,
     "upkeep": 2
   },
