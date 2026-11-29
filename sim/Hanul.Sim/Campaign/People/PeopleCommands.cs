@@ -278,3 +278,9 @@ public sealed record MarkMapCommand : SimCommand
 
     public string? Note { get; init; }
 }
+
+/// <summary>A hero swears an oath from content aloud (player id the hero's); one oath at a time.</summary>
+public sealed record SwearOathCommand : SimCommand
+{
+    public required ContentId Oath { get; init; }
+}

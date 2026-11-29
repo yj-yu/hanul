@@ -253,7 +253,8 @@ public sealed class BattleSetup
     /// <summary>
     /// An assault on a lord's manor: the besiegers (left) as in a field battle, the holders (right) behind a wall built
     /// from the manor's own ring: thicker of stone, towers where it has them, a gate as strong as its gatehouse. The
-    /// holders' archers stand on the wall, the rest behind it, the manor's garrison after the army's own squads.
+    /// holders' archers stand on the wall, the rest behind it, the manor's garrison after the army's own squads; the
+    /// besiegers bring the engines of <paramref name="kit"/>.
     /// </summary>
     public static BattleSetup ManorSiege(
         ContentDatabase content,
@@ -266,7 +267,8 @@ public sealed class BattleSetup
         Terrain? terrain = null,
         GeneralStats? besiegerGeneral = null,
         GeneralStats? holderGeneral = null,
-        BattleWeather weather = BattleWeather.Clear)
+        BattleWeather weather = BattleWeather.Clear,
+        SiegeKit kit = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(besiegers);
@@ -288,6 +290,7 @@ public sealed class BattleSetup
             weather: weather)
         {
             GateHp = Math.Max(1, BattleWorld.GateMaxHp * Math.Max(10, works.GatePercent) / 100),
+            Kit = kit,
         };
     }
 

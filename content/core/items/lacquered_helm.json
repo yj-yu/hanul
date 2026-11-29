@@ -1,0 +1,19 @@
+{
+  "id": "core:item/lacquered_helm",
+  "names": {
+    "ko": "옻칠 투구",
+    "en": "Lacquered Helm"
+  },
+  "description": {
+    "ko": "검은 옻칠을 여러 번 입힌 단단한 투구.",
+    "en": "A hard helm under many coats of black lacquer."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "abilities": {
+    "command": 1
+  },
+  "value": 110,
+  "defense": 2,
+  "hpPercent": 4
+}

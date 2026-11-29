@@ -1,0 +1,23 @@
+{
+  "id": "core:oath/vengeance",
+  "names": {
+    "ko": "복수의 맹세",
+    "en": "Oath of Vengeance"
+  },
+  "description": {
+    "ko": "숙적을 반드시 꺾겠다는 맹세. 칼끝이 날카로워지지만 어기면 웃음거리가 된다.",
+    "en": "A vow to beat one's nemesis; the blade grows keener, and failing makes one a laughing stock."
+  },
+  "kind": "vengeance",
+  "days": 60,
+  "abilities": {
+    "valour": 3
+  },
+  "reward": {
+    "valour": 2
+  },
+  "rewardFame": 15,
+  "rewardCalm": 25,
+  "breakFame": 12,
+  "breakStress": 25
+}

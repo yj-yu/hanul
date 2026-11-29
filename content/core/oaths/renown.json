@@ -1,0 +1,24 @@
+{
+  "id": "core:oath/renown",
+  "names": {
+    "ko": "이름의 맹세",
+    "en": "Oath of Renown"
+  },
+  "description": {
+    "ko": "세상에 이름을 떨치겠다는 맹세. 사람들 앞에서 말이 힘을 얻는다.",
+    "en": "A vow to make one's name known; words carry weight before others."
+  },
+  "kind": "renown",
+  "days": 90,
+  "goal": 30,
+  "abilities": {
+    "charm": 2
+  },
+  "reward": {
+    "charm": 1
+  },
+  "rewardFame": 5,
+  "rewardCalm": 15,
+  "breakFame": 10,
+  "breakStress": 20
+}

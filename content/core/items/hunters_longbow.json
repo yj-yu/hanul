@@ -1,0 +1,15 @@
+{
+  "id": "core:item/hunters_longbow",
+  "names": {
+    "ko": "사냥꾼의 장궁",
+    "en": "Hunter's Longbow"
+  },
+  "description": {
+    "ko": "산짐승을 쫓는 사냥꾼들이 쓰는 긴 활.",
+    "en": "The long bow of those who hunt the hill beasts."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "value": 60,
+  "attackPercent": 6
+}

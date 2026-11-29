@@ -31,29 +31,9 @@ public static class CampaignBattles
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
         Terrain terrain = world.RegionData(battle.Region).Terrain;
-        if (world.ManorSiegeOf(battle) is ManorSiege siege && siege.Attacker == left.Id && world.ManorById(siege.Manor) is Manor manor)
+        if (AssaultOf(world, battle) is Assault assault && assault.Attacker == left.Id)
         {
-            // The assault on a manor whose ring is closed is fought at its walls, its garrison beside the army.
-            List<(ContentId Unit, int Count)> holders = Blocks(right);
-            holders.AddRange(world.GarrisonBlocks(manor, right.Culture));
-            ManorDefense d = siege.Defense;
-            var works = new SiegeWorks(
-                Thickness: d.StoneRing ? 3 : 2,
-                Towers: d.Towers,
-                GatePercent: d.Gates > 0 ? d.GateStrength : 150,
-                GateHalfWidth: d.GateStrength >= 150 ? 3 : 4);
-            return BattleSetup.ManorSiege(
-                world.Content,
-                seed,
-                left.Culture,
-                Blocks(left),
-                right.Culture,
-                holders,
-                works,
-                terrain,
-                world.GeneralStatsFor(left),
-                world.GeneralStatsFor(right),
-                WeatherRules.Draw(seed, world.CurrentSeason?.Weather));
+            return AssaultSetup(world, battle, seed, left, right, assault, Blocks(left), Blocks(right));
         }
 
         return BattleSetup.FromArmies(
@@ -160,14 +140,110 @@ public static class CampaignBattles
     }
 
     /// <summary>
-    /// Whether a battle fought without a player should put army B on the left: only when B is assaulting a manor whose
-    /// ring is closed, since the besiegers always come from the left. Every other battle keeps A on the left.
+    /// Whether a battle fought without a player should put army B on the left: only when B is assaulting walls (a
+    /// manor whose ring is closed or a walled town), since the besiegers always come from the left. Every other
+    /// battle keeps A on the left.
     /// </summary>
     public static bool AssaultFromB(CampaignWorld world, PendingBattle battle)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
-        return world.ManorSiegeOf(battle) is ManorSiege siege && siege.Attacker == battle.ArmyB;
+        return AssaultOf(world, battle) is Assault assault && assault.Attacker == battle.ArmyB;
+    }
+
+    /// <summary>Town walls of this level or more are stormed as a siege; a lower level is a palisade fought over in the field.</summary>
+    public const int TownSiegeWalls = 2;
+
+    /// <summary>
+    /// The assault this battle is, or null for a field battle: a manor whose ring is closed (its works from the
+    /// manor's defences), else a town with walls of <see cref="TownSiegeWalls"/> or more whose owner's army stands in
+    /// it against an enemy army. Either way the besiegers bring the engines their days camped at the walls built.
+    /// </summary>
+    public static Assault? AssaultOf(CampaignWorld world, PendingBattle battle)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battle);
+        if (world.ManorSiegeOf(battle) is ManorSiege siege)
+        {
+            ManorDefense d = siege.Defense;
+            var works = new SiegeWorks(
+                Thickness: d.StoneRing ? 3 : 2,
+                Towers: d.Towers,
+                GatePercent: d.Gates > 0 ? d.GateStrength : 150,
+                GateHalfWidth: d.GateStrength >= 150 ? 3 : 4);
+            return new Assault(siege.Attacker, siege.Defender, works, KitFor(world, battle.Region, siege.Attacker), siege.Manor);
+        }
+
+        int walls = world.WallsOf(battle.Region);
+        Army? a = world.ArmyById(battle.ArmyA);
+        Army? b = world.ArmyById(battle.ArmyB);
+        if (walls < TownSiegeWalls || a is null || b is null)
+        {
+            return null;
+        }
+
+        int owner = world.Regions[battle.Region].Owner;
+        (Army? holder, Army? attacker) = a.Faction == owner && b.Faction != owner && a.Node == battle.Region ? (a, b)
+            : b.Faction == owner && a.Faction != owner && b.Node == battle.Region ? (b, a)
+            : (null, null);
+        // Outlaws and free bands raid the countryside; they do not sit down before the walls.
+        if (holder is null || attacker is null || attacker.Outlaw || attacker.Free)
+        {
+            return null;
+        }
+
+        return new Assault(attacker.Id, holder.Id, TownWorks(walls), KitFor(world, battle.Region, attacker.Id), Manor: null);
+    }
+
+    /// <summary>A town's wall on the field by its level: thicker from three, towers from two, the gate stronger with every level.</summary>
+    public static SiegeWorks TownWorks(int walls) => new(
+        Thickness: walls >= 3 ? 3 : 2,
+        Towers: Math.Clamp((walls - 1) * 2, 0, 6),
+        GatePercent: 50 + 25 * walls,
+        GateHalfWidth: 4);
+
+    /// <summary>
+    /// The engines an attacker has built: one day's ladders for any assault, and as many more days as its faction has
+    /// been taking the region (camped there with nobody to stop it).
+    /// </summary>
+    public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        Army? attacker = world.ArmyById(attackerArmy);
+        RegionState state = world.Regions[region];
+        int days = attacker is not null && state.CapturingFaction == attacker.Faction ? state.CaptureTicks / CampaignWorld.TicksPerDay : 0;
+        return SiegeKit.ForDays(days + 1);
+    }
+
+    private static BattleSetup AssaultSetup(
+        CampaignWorld world,
+        PendingBattle battle,
+        ulong seed,
+        Army left,
+        Army right,
+        Assault assault,
+        List<(ContentId Unit, int Count)> besiegers,
+        List<(ContentId Unit, int Count)> holders)
+    {
+        if (assault.Manor is int manorId && world.ManorById(manorId) is Manor manor)
+        {
+            // The assault on a manor whose ring is closed is fought at its walls, its garrison beside the army.
+            holders.AddRange(world.GarrisonBlocks(manor, right.Culture));
+        }
+
+        return BattleSetup.ManorSiege(
+            world.Content,
+            seed,
+            left.Culture,
+            besiegers,
+            right.Culture,
+            holders,
+            assault.Works,
+            world.RegionData(battle.Region).Terrain,
+            world.GeneralStatsFor(left),
+            world.GeneralStatsFor(right),
+            WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
+            assault.Kit);
     }
 
     /// <summary>
@@ -187,7 +263,8 @@ public static class CampaignBattles
         }
 
         ulong seed = SeedFor(world.Seed, battle);
-        BattleOutcome small = Fight(ScaledSetup(world, battle, seed, divisor), seed, maxTicks);
+        bool bLeft = AssaultFromB(world, battle);
+        BattleOutcome small = Fight(ScaledSetup(world, battle, seed, divisor, bLeft), seed, maxTicks, bLeft);
         return ResultCommand(world, battle, Unscaled(world, battle, small, divisor), playerId, sequence);
     }
 
@@ -200,6 +277,16 @@ public static class CampaignBattles
 
         Army a = world.ArmyById(battle.ArmyA) ?? throw new ArgumentException($"Army {battle.ArmyA} does not exist.", nameof(battle));
         Army b = world.ArmyById(battle.ArmyB) ?? throw new ArgumentException($"Army {battle.ArmyB} does not exist.", nameof(battle));
+        if (AssaultOf(world, battle) is Assault assault)
+        {
+            // A town stormed at a fraction of its size: both armies scaled, the same wall.
+            (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
+            if (assault.Attacker == left.Id)
+            {
+                return AssaultSetup(world, battle, seed, left, right, assault, Scaled(left, divisor), Scaled(right, divisor));
+            }
+        }
+
         return BattleSetup.FromArmies(
             world.Content,
             seed,
@@ -335,10 +422,10 @@ public sealed class HeadlessBatch
         {
             list[i] = battles[i];
             seeds[i] = CampaignBattles.SeedFor(world.Seed, battles[i]);
-            // an assault on a walled manor is fought at full size, at its walls, with the besiegers on the left
+            // an assault on a walled manor is fought at full size, at its walls; every assault has the besiegers on the left
             bool manor = world.ManorSiegeOf(battles[i]) is not null;
             divisors[i] = manor ? 1 : Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
-            bLeft[i] = manor && CampaignBattles.AssaultFromB(world, battles[i]);
+            bLeft[i] = CampaignBattles.AssaultFromB(world, battles[i]);
             setups[i] = CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
         }
 
@@ -372,3 +459,9 @@ public sealed class HeadlessBatch
         return commands;
     }
 }
+
+/// <summary>
+/// A battle fought at walls: which army attacks and which holds, the works on the field, the engines the attackers
+/// built, and the manor when the walls are a manor's ring.
+/// </summary>
+public sealed record Assault(int Attacker, int Defender, SiegeWorks Works, SiegeKit Kit, int? Manor);
