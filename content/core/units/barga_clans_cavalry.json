@@ -11,12 +11,12 @@
     "en": "Young Barga who fight beside the clans: unmoved by any charge, they trample."
   },
   "stats": {
-    "hp": 265,
+    "hp": 200,
     "attack": 14,
     "defense": 6,
     "speed": "2",
     "range": "1.4",
-    "morale": 75,
+    "morale": 68,
     "cost": 180,
     "upkeep": 8,
     "charge": 6

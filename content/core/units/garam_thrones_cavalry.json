@@ -11,7 +11,7 @@
     "en": "Scaled riders on marsh buffalo: slow, but heavy."
   },
   "stats": {
-    "hp": 210,
+    "hp": 200,
     "attack": 12,
     "defense": 6,
     "speed": "2.2",

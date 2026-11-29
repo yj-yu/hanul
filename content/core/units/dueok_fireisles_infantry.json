@@ -11,8 +11,8 @@
     "en": "Horned folk who break the nerve of anyone they close with."
   },
   "stats": {
-    "hp": 175,
-    "attack": 15,
+    "hp": 155,
+    "attack": 13,
     "defense": 5,
     "speed": "1.6",
     "range": "1.2",
