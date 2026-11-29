@@ -350,6 +350,12 @@ public sealed class CampaignDailyTests
         Assert.Equal(silver - wanted * CampaignWorld.MealPrice, hero.Silver);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Packed && e.CharacterA == hero.Id && e.Amount == wanted && e.Value == next);
 
+        // Hands cannot fill the bag on the road; back in a town they can, up to its size.
+        Assert.Equal("travel", world.PackObstacle(hero));
+        int before = record.Rations;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new PackCommand { Tick = t, PlayerId = p, Sequence = q, Meals = 2 });
+        Assert.Equal(before, record.Rations);
+
         // On the road the bag feeds them and nothing is bought; a night on the road is a camp, not a collapse.
         int meals = record.Meals;
         int rations = record.Rations;
@@ -369,6 +375,19 @@ public sealed class CampaignDailyTests
         Assert.True(record.Hunger < CampaignWorld.MaxNeed, "the hero starved on the road with food in the bag");
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.Collapsed && e.CharacterA == hero.Id);
         Assert.True(hours < CampaignWorld.BedHour || camps >= 1, $"a {hours}-hour ride passed the bed hour without a camp");
+
+        while (world.IsAsleep(hero) || world.IsBusy(hero))
+        {
+            simulation.Step();
+        }
+
+        int bag = record.Rations;
+        int coins = hero.Silver;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new PackCommand { Tick = t, PlayerId = p, Sequence = q, Meals = CampaignWorld.MaxRations + 3 });
+        Assert.Equal(CampaignWorld.MaxRations, record.Rations);
+        Assert.Equal(coins - (CampaignWorld.MaxRations - bag) * CampaignWorld.MealPrice, hero.Silver);
+        Assert.Equal("full", world.PackObstacle(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Packed && e.CharacterA == hero.Id && e.Value == -1 && e.Amount == CampaignWorld.MaxRations - bag);
         WorldInvariants.Check(world, world.Day);
     }
 

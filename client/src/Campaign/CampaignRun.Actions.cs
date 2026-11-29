@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Hanul.Shared.Actions;
 using Hanul.Shared.Sense;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
@@ -88,6 +89,9 @@ public sealed partial class CampaignRun
                         break;
                     case "lodge":
                         Lodge(1);
+                        break;
+                    case "pack":
+                        Pack(CampaignWorld.MaxRations);
                         break;
                     case "sleep":
                         Sleep(8);

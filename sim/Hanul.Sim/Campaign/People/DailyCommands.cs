@@ -16,3 +16,9 @@ public sealed record LodgeCommand : SimCommand
 
 /// <summary>The hero sits down to a proper meal at the tavern: hunger gone, a little of the day's weight with it.</summary>
 public sealed record DineCommand : SimCommand;
+
+/// <summary>The hero buys meals of road food for the saddlebag at the town they stand in, to eat on the way between towns.</summary>
+public sealed record PackCommand : SimCommand
+{
+    public int Meals { get; init; } = 1;
+}

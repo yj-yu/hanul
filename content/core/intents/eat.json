@@ -29,7 +29,8 @@
   },
   "links": {
     "actions": [
-      "core:action/dine"
+      "core:action/dine",
+      "core:action/pack"
     ]
   },
   "needs": [

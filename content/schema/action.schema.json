@@ -54,6 +54,7 @@
       "enum": [
         "dine",
         "lodge",
+        "pack",
         "sleep",
         "gamble",
         "hire_companion",

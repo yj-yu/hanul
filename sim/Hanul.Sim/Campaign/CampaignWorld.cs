@@ -1127,6 +1127,9 @@ public sealed partial class CampaignWorld : SimWorld
             case DineCommand dine:
                 Dine(dine);
                 break;
+            case PackCommand pack:
+                Pack(pack);
+                break;
             case DoActivityCommand activity:
                 DoActivity(activity);
                 break;

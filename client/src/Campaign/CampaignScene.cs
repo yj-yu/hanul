@@ -603,7 +603,7 @@ public partial class CampaignScene : Node2D
             EnterTown();
             if (_openInn)
             {
-                _townView?.HandleKey(new InputEventKey { Keycode = Key.E, Pressed = true });
+                _townView?.ShowInn();
             }
 
             if (_openDoor is not null)

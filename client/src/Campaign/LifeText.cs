@@ -51,6 +51,7 @@ public static class LifeText
         "land" => Loc.T("땅의 주인이 맞지 않는다"),
         "married" => Loc.T("혼인한 사람만"),
         "silver" => Loc.T("은이 모자라다"),
+        "full" => Loc.T("더 들 수 없다"),
         "cache" => Loc.T("보물이 묻힌 곳이 아니다"),
         "crime" => Loc.T("제 땅에서 죄를 지을 수는 없다"),
         "target" => Loc.T("상대가 여기 없다"),

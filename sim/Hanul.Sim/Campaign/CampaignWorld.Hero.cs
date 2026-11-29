@@ -436,6 +436,22 @@ public sealed partial class CampaignWorld
     public string? DineObstacle(Character person) =>
         DailyObstacle(person) ?? (person.Silver >= DinnerPrice ? null : "silver");
 
+    /// <summary>Why the hero cannot buy road food here: the daily obstacles, "full" when the bag holds all it can, "silver" when they cannot pay for one meal.</summary>
+    public string? PackObstacle(Character person)
+    {
+        if (DailyObstacle(person) is { } why)
+        {
+            return why;
+        }
+
+        if ((DailyOf(person.Id)?.Rations ?? 0) >= MaxRations)
+        {
+            return "full";
+        }
+
+        return person.Silver >= MealPrice ? null : "silver";
+    }
+
     private void Sleep(SleepCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
@@ -481,6 +497,21 @@ public sealed partial class CampaignWorld
         record.Meals++;
         LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, Tick + TicksPerHour);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Dined, LocationOf(hero), -1, -1, -1, hero.Id, Amount: DinnerPrice));
+    }
+
+    private void Pack(PackCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || PackObstacle(hero) is not null || command.Meals < 1)
+        {
+            return;
+        }
+
+        DailyRecord record = Daily(hero);
+        int bought = Math.Min(Math.Min(command.Meals, MaxRations - record.Rations), hero.Silver / MealPrice);
+        hero.Silver -= bought * MealPrice;
+        record.Rations += bought;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: -1, Amount: bought));
     }
 
     // ---------------------------------------------------------------- hash and save

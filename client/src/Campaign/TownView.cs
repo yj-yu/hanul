@@ -1297,6 +1297,9 @@ public partial class TownView : Node2D
         AddChild(_inn);
     }
 
+    /// <summary>Opens the inn card wherever the hero stands (screenshot tooling).</summary>
+    public void ShowInn() => OpenInn();
+
     private void OpenInn()
     {
         _inn!.Visible = true;
@@ -1320,8 +1323,8 @@ public partial class TownView : Node2D
         bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
         _innTitle!.Text = Loc.F("{0} 주막 · 은 {1}", _run.RegionName(_region), hero.Silver);
         string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다 · 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
-        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n\n{6}",
-            hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room);
+        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n\n{6}",
+            hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations);
     }
 
     private void HandleInnKey(InputEventKey key)
@@ -1379,6 +1382,19 @@ public partial class TownView : Node2D
                     _run.Sleep(CampaignWorld.NightHours);
                     _inn!.Visible = false;
                     GameAudio.Play("cloth1", -12f, 100);
+                }
+
+                break;
+            case Key.Key4 or Key.Kp4:
+                if (world.PackObstacle(hero) is { } why4)
+                {
+                    Notice(LifeText.Obstacle(why4));
+                }
+                else
+                {
+                    _run.Pack(1);
+                    GameAudio.Play("handleCoins1", -12f, 100);
+                    Notice(Loc.T("말린 밥과 장을 꾸러미에 넣었다"));
                 }
 
                 break;
