@@ -552,6 +552,15 @@ public enum CampaignEventKind
 
     /// <summary>Faction called off its tournament at the region; its treasury or its ruler failed it.</summary>
     TournamentCancelled,
+
+    /// <summary>CharacterA joined the company of the hero CharacterB at the region for Amount silver.</summary>
+    CompanionJoined,
+
+    /// <summary>CharacterA would not ride with the hero CharacterB.</summary>
+    CompanionRefused,
+
+    /// <summary>CharacterA left the company of the hero CharacterB at the region (Value a <see cref="CompanionParting"/>).</summary>
+    CompanionLeft,
 }
 
 /// <summary>Why a band's contract ended.</summary>

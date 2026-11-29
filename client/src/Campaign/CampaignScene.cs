@@ -100,6 +100,7 @@ public partial class CampaignScene : Node2D
         int heroBand = 0;
         bool heroServe = false;
         bool heroOutlaw = false;
+        int heroCompanions = 0;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             // godot --path client -- --campaign [--scenario=border|world|ID] [--culture=ID] --seed=2
@@ -142,6 +143,12 @@ public partial class CampaignScene : Node2D
                 // The hero takes to the hills with whatever band they have and starts raiding, for screenshots of the outlaw life.
                 hero = true;
                 heroOutlaw = true;
+            }
+            else if (arg.StartsWith("--hero-companions=", StringComparison.Ordinal))
+            {
+                // Up to N drifters standing where the hero stands are made willing and asked along, for screenshots of the company.
+                hero = true;
+                heroCompanions = int.Parse(arg["--hero-companions=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
@@ -260,6 +267,11 @@ public partial class CampaignScene : Node2D
             {
                 _run.Raid(chief.Army);
             }
+        }
+
+        if (heroCompanions > 0 && _run.HeroMode)
+        {
+            GatherCompany(heroCompanions);
         }
 
         for (int i = 0; i < fastForward && _run.StepOnce(); i++)
@@ -1178,10 +1190,10 @@ public partial class CampaignScene : Node2D
         _hudView = new CampaignHud();
         layer.AddChild(_hudView);
         string hints = _run!.HeroMode
-            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군|H:정지|R:약탈|C:궁정|Space:멈춤|F1:도움말"
+            ? "B:사람 모으기|K:의뢰|J:입조|L:퇴조|Shift+O:산적행|우클릭:행군|H:정지|R:약탈|C:곁의 사람·길벗|Space:멈춤|F1:도움말"
             : "좌클릭:부대|우클릭:행군·추격|H:정지|R:약탈|M:합류|Tab:다음|C:궁정|Space:멈춤|1/2/3:속도|F1:도움말";
         string help = _run.HeroMode
-            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정/곁의 사람(W 청혼, Shift+W 은 100 선물) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
+            ? "B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답) · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다 · 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다 · 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다 · 적과 마주치면 Enter 직접 지휘, A 자동 전투"
             : "좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · Esc 나가기\n\n"
                 + "휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투";
@@ -1353,6 +1365,17 @@ public partial class CampaignScene : Node2D
             text.Append(" · 자녀 ").Append(hero.Children);
         }
 
+        int company = World.CompanionCount(hero.Id);
+        if (company > 0)
+        {
+            text.Append(" · 길벗 ").Append(company).Append('/').Append(CampaignWorld.CompanionSlots(hero));
+        }
+
+        if (run.HeroPendingEvent() is not null)
+        {
+            text.Append(" · ⚑ 사건 (C)");
+        }
+
         if (hero.Faction >= 0 && hero.Post is not (CharacterPost.Ruler or CharacterPost.Prisoner))
         {
             text.Append(" · ").Append(run.RankTitle(hero)).Append(" · 공적 ").Append(hero.Merit);
@@ -1516,6 +1539,38 @@ public partial class CampaignScene : Node2D
         }
 
         run.EnterService(owner);
+    }
+
+    /// <summary>--hero-companions=N: drifters are brought to the hero, made willing and asked along, one a tick, for screenshots of the company.</summary>
+    private void GatherCompany(int wanted)
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        hero.Fame = Math.Max(hero.Fame, 90);
+        hero.Silver += 100 * wanted;
+        int at = World.LocationOf(hero);
+        var willing = new List<Character>();
+        foreach (Character person in World.People)
+        {
+            if (willing.Count < wanted && person.IsAlive && person.Id != hero.Id && person.Post == CharacterPost.Drifter && person.Spouse < 0 && !World.IsHero(person.Id)
+                && person.IsAdultAt(World.Day, World.DaysPerYear))
+            {
+                willing.Add(person);
+            }
+        }
+
+        foreach (Character person in willing)
+        {
+            person.Region = at;
+            person.ChangeRelation(hero.Id, 80);
+            run.HireCompanion(person.Id);
+            run.StepOnce();
+        }
     }
 
     /// <summary>Shift+O: the hero takes to the hills, gathering outlaws where they stand or turning their band outlaw.</summary>

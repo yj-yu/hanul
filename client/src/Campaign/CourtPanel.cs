@@ -38,7 +38,7 @@ public partial class CourtPanel : Panel
 
     private static readonly (string Title, int X)[] RoadColumns =
     {
-        ("이름", 10), ("나이", 104), ("성별", 128), ("능력", 162), ("성격", 300), ("자리", 360), ("사이", 470), ("청혼 가망", 510),
+        ("이름", 10), ("나이", 104), ("성별", 128), ("능력", 162), ("성격", 300), ("자리", 360), ("사이", 470), ("청혼/길벗", 510),
     };
 
     private static readonly (string Title, int X)[] PrisonerColumns =
@@ -345,7 +345,8 @@ public partial class CourtPanel : Panel
         string page = _page switch { Page.Court => "궁정", Page.Drifters => "유랑객", Page.Prisoners => "포로", Page.House => "가문", Page.Treasury => "보물고", Page.Diplomacy => "외교", Page.Missions => "임무", _ => "용병" };
         Faction? faction = f >= 0 ? world.Factions[f] : null;
         Character? hero = _run.Hero;
-        _title!.Text = faction is null ? RoadTitle(world, hero) : _page switch
+        _title!.Size = new Vector2(faction is null ? PanelWidth - 20 : PanelWidth - 18 - 9 * 38, 14); // no tabs on the road, so the title takes the width
+        _title.Text = faction is null ? RoadTitle(world, hero) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
             Page.Missions => $"{_run.FactionName(f)} 임무 · 열림 {_missions.Count(m => m.State == MissionState.Open)} · 진행 {_missions.Count(m => m.State == MissionState.Taken)} · {ServiceLine(world, f)}",
@@ -370,8 +371,8 @@ public partial class CourtPanel : Panel
             Page.Court => "↑↓ 고르기 · G 선택 부대의 장수로 · T 마우스 아래 지역의 총독으로 · F 마우스 아래 지역을 봉토로 · V 신하로 물리기 · W 군주와 혼인 · N 후계 지명 · I 선물 · 1~5 아이 교육 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Treasury => "E 고른 물건 착용/해제 · 선물은 궁정 쪽에서 사람을 고르고 I · 이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다 · Tab 다음 쪽 · C/Esc 닫기",
             Page.House => "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기",
-            Page.Drifters when f < 0 => "↑↓ 고르기 · W 청혼 (Shift+W: 은 100을 선물로 얹어) · 혼인하면 배우자는 이 땅에 집을 지키고, 궁정 사람이면 궁정을 떠나 따라온다 · C/Esc 닫기",
-            Page.Drifters when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · W 청혼 (Shift+W: 은 100 선물) · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기",
+            Page.Drifters when f < 0 => "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기",
+            Page.Drifters when _run.HeroMode && !_run.RulesCourt => "↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Drifters => "↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기",
             Page.Prisoners => "↑↓ 고르기 · L 풀어주기 · K 회유해 등용 · R 몸값 요구 · X 처형 · Tab 다음 쪽 · C/Esc 닫기",
             Page.Diplomacy => "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽",
@@ -453,9 +454,24 @@ public partial class CourtPanel : Panel
                 return ProposeAsHero(world, person, key.ShiftPressed ? 100 : 0);
             }
 
+            if (_page == Page.Drifters && key.Keycode == Key.E)
+            {
+                return HireAsHero(world, person);
+            }
+
+            if (_page == Page.Drifters && key.Keycode == Key.X)
+            {
+                return DismissAsHero(world, person);
+            }
+
+            if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key4)
+            {
+                return AnswerRoadEvent(world, (int)(key.Keycode - Key.Key1));
+            }
+
             if (key.Keycode is >= Key.A and <= Key.Z or >= Key.Key0 and <= Key.Key9)
             {
-                Notice(f < 0 ? "길 위에서는 W 청혼만 할 수 있다" : "군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다");
+                Notice(f < 0 ? "길 위에서는 E 길벗 삼기 · X 보내기 · W 청혼 · 1~4 사건 답" : "군주만이 궁정을 움직인다 · 임무 쪽(Tab)에서 임무를 맡을 수 있다");
                 return true;
             }
 
@@ -1229,7 +1245,8 @@ public partial class CourtPanel : Panel
         int at = world.LocationOf(hero);
         string where = at >= 0 ? _run!.RegionName(at) : "길 위";
         string spouse = hero.Spouse >= 0 ? $" · 배우자 {_run!.PersonName(hero.Spouse)}" : " · 미혼";
-        return $"{hero.Name} · {PeopleText.Post(hero.Post)} · {where} · 곁에 {_rows.Count}명 · 은 {hero.Silver}{spouse}";
+        string company = $" · 길벗 {world.CompanionCount(hero.Id)}/{CampaignWorld.CompanionSlots(hero)}";
+        return $"{hero.Name} · {PeopleText.Post(hero.Post)} · {where} · 곁에 {_rows.Count}명 · 은 {hero.Silver}{spouse}{company}";
     }
 
     private string[] RoadCells(CampaignWorld world, Character person)
@@ -1249,11 +1266,105 @@ public partial class CourtPanel : Panel
             "place" => "다른 곳",
             _ => "-",
         };
+        string ride = hero is null ? "-" : person.Post == CharacterPost.Companion && person.Follows == hero.Id ? "길벗" : world.CompanionObstacle(hero, person) switch
+        {
+            null => $"{world.CompanionChance(hero, person)}%",
+            "wait" => "거절",
+            "full" => "자리 없음",
+            "silver" => "은 부족",
+            "hero" => "영웅",
+            "place" => "다른 곳",
+            _ => "-",
+        };
         return new[]
         {
             Trim(person.Name, 10), world.AgeOf(person).ToString(System.Globalization.CultureInfo.InvariantCulture), PeopleText.Sex(person.Sex), PeopleText.Abilities(person),
-            PeopleText.Traits(person), Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : PeopleText.Post(person.Post), 14), relation, chance,
+            PeopleText.Traits(person), Trim(person.Faction >= 0 ? $"{_run.FactionName(person.Faction)} {PeopleText.Post(person.Post)}" : PeopleText.Post(person.Post), 14), relation, $"{chance}/{ride}",
         };
+    }
+
+    /// <summary>E on the road: the hero asks the selected drifter to ride along; the gift is paid only on a yes.</summary>
+    private bool HireAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null)
+        {
+            Notice("길벗으로 삼을 사람을 고른다");
+            return true;
+        }
+
+        string? obstacle = world.CompanionObstacle(hero, person);
+        if (obstacle is not null)
+        {
+            Notice(obstacle switch
+            {
+                "self" => "자기 자신은 길벗이 될 수 없다",
+                "state" => "아이나 포로는 길벗을 두지 못한다",
+                "post" => person.Post == CharacterPost.Companion && person.Follows == hero.Id ? "이미 내 길벗이다 (X로 보낸다)" : "길 위의 떠돌이만 길벗으로 삼을 수 있다",
+                "hero" => "다른 영웅은 스스로 길을 간다",
+                "age" => "아직 어리다",
+                "full" => $"길벗 자리가 다 찼다 ({CampaignWorld.CompanionSlots(hero)}명) · 명망이 오르거나 부대를 이끌면 늘어난다",
+                "place" => "같은 땅에 서 있어야 길벗으로 삼을 수 있다",
+                "silver" => $"길벗으로 맞을 은이 모자란다 (필요 {CampaignWorld.CompanionFee(hero, person)})",
+                "wait" => $"거절당한 뒤 열흘은 기다려야 한다 ({CampaignWorld.RefusalDays - (world.Day - person.LastApproach)}일)",
+                _ => "지금은 길벗으로 삼을 수 없다",
+            });
+            return true;
+        }
+
+        _run.HireCompanion(person.Id);
+        Notice($"{PeopleText.Topic(person.Name)} 길벗으로 청했다 · 가망 {world.CompanionChance(hero, person)}% · 은 {CampaignWorld.CompanionFee(hero, person)} · 하루 은 {CampaignWorld.CompanionWage}");
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>X on the road: the hero sends the selected companion away.</summary>
+    private bool DismissAsHero(CampaignWorld world, Character? person)
+    {
+        Character? hero = _run!.Hero;
+        if (hero is null)
+        {
+            return true;
+        }
+
+        if (person is null || person.Post != CharacterPost.Companion || person.Follows != hero.Id)
+        {
+            Notice("내 길벗을 골라야 보낼 수 있다");
+            return true;
+        }
+
+        _run.DismissCompanion(person.Id);
+        Notice($"{PeopleText.Object(person.Name)} 보냈다 · {_run.RegionName(Math.Max(0, world.LocationOf(hero)))}에 남는다");
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
+    }
+
+    /// <summary>1~4 on the road: the hero answers the event of the road waiting on them.</summary>
+    private bool AnswerRoadEvent(CampaignWorld world, int option)
+    {
+        PendingCourtEvent? pending = _run!.HeroPendingEvent();
+        if (pending is null)
+        {
+            Notice("답할 사건이 없다");
+            return true;
+        }
+
+        CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+        if (option < 0 || option >= def.Options.Count)
+        {
+            Notice($"이 사건의 답은 1~{def.Options.Count}");
+            return true;
+        }
+
+        _run.ChooseCourtEvent(pending.Id, option);
+        Notice($"{def.Names.Ko}: {def.Options[option].Names.Ko} 쪽을 택했다");
+        GameAudio.PlayInterface("click", 3, -8f);
+        return true;
     }
 
     /// <summary>W: the hero asks the selected person for their hand, with a gift paid only on a yes.</summary>
@@ -1388,6 +1499,18 @@ public partial class CourtPanel : Panel
 
         _mark = person.Id;
         var text = new StringBuilder();
+        if (RoadView && _run!.HeroPendingEvent() is { } pending)
+        {
+            CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+            text.Append("⚑ ").Append(def.Names.Ko).Append(" — ").Append(_run.CourtEventText(pending)).Append(' ');
+            for (int o = 0; o < def.Options.Count; o++)
+            {
+                text.Append(o + 1).Append(' ').Append(def.Options[o].Names.Ko).Append(o + 1 < def.Options.Count ? " · " : string.Empty);
+            }
+
+            text.Append(" (").Append(Math.Max(0, pending.ExpiresDay - world.Day)).Append("일 남음)\n");
+        }
+
         text.Append(person.Name).Append(" (").Append(PeopleText.Sex(person.Sex)).Append(", ").Append(world.AgeOf(person)).Append("세, ").Append(_run!.CultureName(person.Culture)).Append(") ");
         Character? spouse = world.CharacterById(person.Spouse);
         text.Append(spouse is null ? "미혼" : $"배우자 {spouse.Name}").Append(" · 자녀 ").Append(person.Children).Append("명");

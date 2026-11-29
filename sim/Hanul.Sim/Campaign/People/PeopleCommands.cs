@@ -208,3 +208,18 @@ public sealed record HeroProposeCommand : SimCommand
 
     public int Gift { get; init; }
 }
+
+/// <summary>
+/// A hero asks a drifter standing where they stand to ride with them as a companion: paid a joining gift on a yes and a
+/// daily wage from the hero's purse after, sharing the hero's road and battles. A refusal closes the door for ten days.
+/// </summary>
+public sealed record HireCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}
+
+/// <summary>A hero sends one of their companions away; they stay behind on the road where the company stands.</summary>
+public sealed record DismissCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}

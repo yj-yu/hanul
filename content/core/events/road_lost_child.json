@@ -1,0 +1,84 @@
+{
+  "id": "core:event/road_lost_child",
+  "names": {
+    "ko": "길 잃은 아이",
+    "en": "The lost child"
+  },
+  "text": {
+    "ko": "갈림길에서 아이가 울고 있습니다. 마을은 반나절 거리라 합니다. {subject}, 어찌하겠습니까?",
+    "en": "A child is crying at the crossroads; the village, it says, is half a day away. What does {subject} do?"
+  },
+  "subject": "road",
+  "weight": 9,
+  "options": [
+    {
+      "names": {
+        "ko": "마을까지 데려다 준다",
+        "en": "Take the child home"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        },
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 6,
+        "pious": 3,
+        "loyal": 1
+      },
+      "against": [
+        "cruel"
+      ]
+    },
+    {
+      "names": {
+        "ko": "먹을 것만 쥐어 주고 간다",
+        "en": "Give it bread and go"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "greedy": 1,
+        "wanderer": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "모른 척 지나간다",
+        "en": "Walk past"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        },
+        {
+          "kind": "fame",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "greedy": 2
+      },
+      "against": [
+        "kind",
+        "pious"
+      ]
+    }
+  ]
+}

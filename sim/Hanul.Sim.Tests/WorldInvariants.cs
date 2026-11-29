@@ -32,6 +32,7 @@ internal static class WorldInvariants
             AssertChronicle(person);
             if (!person.IsAlive)
             {
+                Assert.True(person.Follows < 0, $"the late {person.Name} still rides with someone");
                 Assert.True(person.Army < 0 && person.Governs < 0 && person.Spouse < 0, $"the late {person.Name} still holds a post or a spouse");
                 Assert.True(person.Fief < 0, $"the late {person.Name} still holds a fief");
                 Assert.Null(world.MissionOf(person.Id));
@@ -107,9 +108,24 @@ internal static class WorldInvariants
                     Assert.True(gang.IsAlive && gang.Outlaw, $"chief {person.Name} leads something other than outlaws");
                     Assert.Equal(person.Id, gang.General);
                     break;
+                case CharacterPost.Companion:
+                    Assert.True(person.Faction < 0 && person.HeldBy < 0 && person.Governs < 0 && person.Fief < 0 && person.Army < 0, $"companion {person.Name} keeps ties to a court or leads men");
+                    Assert.True(person.IsAdultAt(day, world.DaysPerYear), $"companion {person.Name} is a child");
+                    Assert.True(person.Follows >= 0 && person.Follows < people.Count, $"companion {person.Name} follows nobody");
+                    Character leader = people[person.Follows];
+                    Assert.True(leader.IsAlive && world.IsHero(leader.Id), $"companion {person.Name} follows {leader.Name}, who is dead or no hero");
+                    Assert.True(leader.Post is not (CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Companion), $"companion {person.Name} follows a {leader.Post}");
+                    Assert.Equal(world.LocationOf(leader), world.LocationOf(person));
+                    Assert.True(world.CompanionCount(leader.Id) <= CampaignWorld.MaxCompanions, $"{leader.Name} rides with too many companions");
+                    break;
                 default:
                     Assert.True(person.Army < 0 && person.Governs < 0, $"courtier {person.Name} holds a post");
                     break;
+            }
+
+            if (person.Post != CharacterPost.Companion)
+            {
+                Assert.True(person.Follows < 0, $"{person.Name} follows someone without being a companion");
             }
 
             if (person.Post is CharacterPost.Child)
@@ -117,7 +133,7 @@ internal static class WorldInvariants
                 // Children of the road have no court; the rest belong to one that exists.
                 Assert.True(person.Faction < world.Factions.Count, $"child {person.Name} belongs to a court that does not exist");
             }
-            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief))
+            else if (person.Post is not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief or CharacterPost.Companion))
             {
                 Assert.True(person.Faction >= 0 && person.Faction < world.Factions.Count, $"{person.Name} serves no faction");
             }

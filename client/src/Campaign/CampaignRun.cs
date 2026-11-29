@@ -420,6 +420,43 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero asks a drifter standing with them to ride along as a companion.</summary>
+    public void HireCompanion(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HireCompanionCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero sends one of their companions away.</summary>
+    public void DismissCompanion(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DismissCompanionCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The event of the road waiting on the hero's answer, if any.</summary>
+    public PendingCourtEvent? HeroPendingEvent()
+    {
+        if (!HeroMode)
+        {
+            return null;
+        }
+
+        foreach (PendingCourtEvent pending in World.PendingCourtEvents)
+        {
+            if (pending.Subject == HeroId)
+            {
+                return pending;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The person takes an open errand of the court they act for; the hero for themselves, a court for its own general.</summary>
     public void TakeMission(int characterId, int missionId)
     {
@@ -635,6 +672,9 @@ public sealed partial class CampaignRun
         DeedKind.TookLegacy => $"가문에 {IntrigueText.Legacy((LegacyTrack)deed.Subject)} 유산을 세웠다",
         DeedKind.TurnedOutlaw => $"{RegionName(deed.Subject)}에서 산으로 들어가 도적 두목이 되었다",
         DeedKind.Pardoned => $"{FactionName(deed.Subject)}의 사면을 받고 입조했다",
+        DeedKind.JoinedCompany => $"{PersonName(deed.Subject)}의 길벗이 되었다",
+        DeedKind.PartedWays => $"{PersonName(deed.Subject)}의 곁을 떠났다",
+        DeedKind.TookCompanion => $"{PeopleText.Object(PersonName(deed.Subject))} 길벗으로 맞았다",
         _ => "가문을 세웠다",
     };
 
@@ -781,6 +821,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.OutlawsScattered => $"{when} {PeopleText.Subject(ArmyName(e.ArmyB))} {where}에서 {(e.CharacterB >= 0 ? PersonName(e.CharacterB) + " 패거리를" : "도적떼를")} 흩어버렸다; {PeopleText.Subject(e.CharacterA >= 0 ? PersonName(e.CharacterA) : FactionName(e.Faction))} 은 {e.Amount}을 거두었다",
             CampaignEventKind.TurnedOutlaw => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 이끌고 산으로 들어갔다",
             CampaignEventKind.Pardoned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} 두목 {PeopleText.Object(PersonName(e.CharacterA))} 은 {e.Amount}에 사면하고 {PersonName(e.CharacterB)} 앞에서 받아들였다",
+            CampaignEventKind.CompanionJoined => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 길벗이 되었다{(e.Amount > 0 ? $" (은 {e.Amount})" : string.Empty)}",
+            CampaignEventKind.CompanionRefused => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {PersonName(e.CharacterB)}의 길벗이 되기를 마다했다",
+            CampaignEventKind.CompanionLeft => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {PersonName(e.CharacterB)}의 곁을 떠났다 ({PeopleText.Parting((CompanionParting)e.Value)})",
             CampaignEventKind.BandRaised => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 모아 부대를 일으켰다",
             CampaignEventKind.BandGrew => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {where}에서 {e.Amount}명을 더 모았다",
             CampaignEventKind.ContractSigned => $"{when} {PeopleText.Subject(FactionName(e.Faction))} {PersonName(e.CharacterA)}의 부대와 {e.Value}일, 하루 은 {e.Amount}의 의뢰를 맺었다",
@@ -820,7 +863,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.FactionAnswered => $"{when} {PeopleText.Subject(PersonName(e.CharacterB))} {IntrigueText.Faction((CourtFactionKind)e.Amount)}의 요구를 {(e.Value == 1 ? "받아들였다" : "물리쳤다")}",
             CampaignEventKind.Revolt => $"{when} {FactionName(e.Faction)}에서 {IntrigueText.Faction((CourtFactionKind)e.Amount)}가 들고일어났다: {(e.Value == 1 ? "반란 성공" : "진압됨")}",
             CampaignEventKind.LegacyUnlocked => $"{when} {PersonName(e.CharacterA)}의 가문이 {IntrigueText.Legacy((LegacyTrack)e.Value)} {e.Amount}단계 유산을 세웠다",
-            CampaignEventKind.CourtEventFired => $"{when} 궁정 사건: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Ko : "?")}",
+            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? "길 위의 사건" : "궁정 사건")}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Ko : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? " · C 곁의 사람에서 1~4로 답한다" : string.Empty)}",
             CampaignEventKind.CourtEventChosen => $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} {(e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Ko : "?")} 쪽을 택했다",
             _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
         };
