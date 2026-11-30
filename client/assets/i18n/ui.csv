@@ -95,11 +95,13 @@ ko,en
  · 유산 , · legacy 
  · 은 {0}, · {0} silver
  · 은 {0}을 얹었다, · with {0} silver
+ · 읊음, · recited
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
  · 자녀 , · children 
  · 잠든 사이 밤이 간다, · the night passes while asleep
  · 잠듦, · asleep
+ · 장원, · won
  · 재료가 없어 쉰다," · idle, no inputs"
  · 전쟁 중: , · At war: 
  · 전투 중, · fighting
@@ -264,6 +266,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} '{2}' 지도 조각을 샀다 ({3}장째),{0} {1} bought a piece of the map to '{2}' ({3} held)
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
+"{0} {1} {2} 궁정 시회에서 '{3}' 시로 장원을 했다 ({4} 대 {5}, 은 {6})","{0} {1} took first place at the poetry gathering of {2} with ""{3}"" ({4} to {5}, {6} silver)"
+{0} {1} {2} 궁정 시회에서 '{3}' 시를 읊었으나 궁정 시인들에게 밀렸다 ({4} 대 {5}),"{0} {1} recited ""{3}"" at the poetry gathering of {2} but the court poets did better ({4} to {5})"
 {0} {1} {2} 내세워 {3}에 명분 전쟁을 일으켰다,{0} {1} pressed its claim on {2} and went to war with {3}
 {0} {1} {2} 동맹을 맺었다,{0} {1} and {2} formed an alliance
 {0} {1} {2} 떠나 {3}에서 유랑을 시작했다,{0} {1} left {2} and took to the road at {3}
@@ -710,6 +714,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:일기토,{0}:Move|LMB:Attack|RMB:Block|{1}:Charge|{2}:Duel
 {0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토,{0}:Move|LMB:Attack|RMB:Block|{1}:Charge|{2}:Rally|{3}/{4}:Skills|{5}:Duel
 {0}[{1} 의뢰],{0} [{1} contract]
+{0}{1} · {2} · 어려움 {3}{4},{0}{1} · {2} · difficulty {3}{4}
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
@@ -1190,6 +1195,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 굶김,none
 궁정,Court
 궁정 사건,Court event
+궁정 시회,Poetry gathering
 궁정 쪽에서 내 신하를 골라 첩보 담당으로 세운다,Pick one of your courtiers on the Court page to make spymaster
 궁정·곁의 사람,Court & People
 궁정·임무,Court and missions
@@ -1421,6 +1427,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다음 등급 {0}: {1}명,Next tier {0}: {1} people
 다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
+다음 시회까지 {0}일,{0} days to the next poetry gathering
 다음 장날까지 {0}일,{0} days to the next market day
 다음 재주 {0} ({1}/{2}),next gift {0} ({1}/{2})
 다음 할 일,Next up
@@ -2061,6 +2068,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 승전 소식,News of victory
 승지,Royal secretary
 시,h
+시 읊기,Recite a poem
 시간,Time
 시간), h)
 "시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기","Game speed · click to step pause → slow → normal → fast · Space pauses, 1/2/3 set the speed"
@@ -2078,6 +2086,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 시책을 편다: {0},Policy enacted: {0}
 시행 중,in force
 시험 볼 수 있다,Can sit the test
+"시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)","On gathering day, recite on the chosen theme (wisdom and charm; first place brings renown and silver, and a war poem lifts the morale of the army you lead)"
+시회는 궁정이 있는 도읍에서만 열린다,Poetry gatherings are held only in a court's seat
 식구,Kin
 식구: ,Members: 
 "식구의 충성 +3/단계, 스트레스가 빨리 풀린다","family loyalty +3 per tier, stress eases faster"
@@ -2253,8 +2263,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 옛이야기를 듣는다,Hears an old tale
 오간 제안,Offers
 오감,Traded
+오늘 궁정에서 시회가 열린다,The court holds a poetry gathering today
 오늘 장사 괜찮았지,Good trade today
+오늘은 시회가 없다 (다음 시회까지 {0}일),No poetry gathering today ({0} days to the next)
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
+오늘은 이미 시를 읊었다,You have already recited today
 오늘은 이미 싸웠다,Already fought today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
 오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎),It's market day: the cockpit is open (the champion stands around {0})
@@ -2380,9 +2393,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 군사가 아는 놀이가 없다,This army knows no camp games
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
+이 궁정이 내건 시제가 아니다,This court has not set that theme
 이 근처,just nearby
 이 길의 끝에 이르렀다,has walked this way to its end
 이 달을 보낸다,Spend the month
+이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다,"See this court's next poetry gathering (every {0} days) and the themes it sets, and change the chosen theme"
 이 도읍에는 경주에 나설 말이 없다,No horses run at this seat
 이 도장의 간판은 이미 가져왔다,You already took this hall's signboard
 이 땅에 맞지 않는다,Wrong ground for it
@@ -2396,6 +2411,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 사건의 답은 1~{0},This event takes answers 1-{0}
 이 사범에게서는 더 배울 것이 없다,This master has nothing more to teach you
+이 시제로는 이미 시를 읊었다,You have already used this theme
 이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
@@ -2519,6 +2535,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자비,Compassion
 자식 예측,Child forecast
 "자식, 배우자, 형제, 의형제, 길벗에게만 뒤를 맡길 수 있다","Only a child, spouse, sibling, sworn kin or companion can be named"
+자연,nature
 자유 (손수 한다),Free (act by hand)
 자재: {0} · 일손 품팔이 {1}명,Materials: {0} · labour {1} labourers
 자질 ,aptitude 
@@ -2709,6 +2726,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 수련할 수 없다,Cannot train now
+지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
@@ -2856,6 +2874,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
 출전: {0},Take the field: {0}
+출정,war
 충고,Advice
 충성,Loyal.
 충성 {0},Loyalty {0}

@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
@@ -44,6 +45,12 @@ public sealed class Heraldry
         ["misttower"] = new[] { "tower", "eye", "moon", "cloud" },
         ["hornwind"] = new[] { "stag", "horse", "eagle", "wolf" },
         ["untamed"] = new[] { "wolf", "boar", "bear", "flame" },
+    };
+
+    // Field colours a house without a throne picks from: gules, azure, vert, sable, purpure, tenné, sky and murrey.
+    private static readonly Color[] Tinctures =
+    {
+        new("#a8322e"), new("#2f4f8f"), new("#2f6b45"), new("#2a2630"), new("#5e3a78"), new("#b0642a"), new("#3d7f9a"), new("#7a2f4a"),
     };
 
     private static Heraldry? _shared;
@@ -137,6 +144,136 @@ public sealed class Heraldry
 
         string[] liked = Liked(culture);
         return _index.TryGetValue(liked[rank % liked.Length], out int pick) ? pick : -1;
+    }
+
+    /// <summary>
+    /// A house's arms: a ruling house bears its realm's charge on the realm's colour (<paramref name="realmField"/> of the
+    /// faction index); any other house a charge and tincture of its own, half the time from its culture's favourites.
+    /// </summary>
+    public (int Charge, Color Field) ArmsOf(CampaignWorld world, House house, Func<int, Color> realmField)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(house);
+        ArgumentNullException.ThrowIfNull(realmField);
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            if (world.RulerOf(f) is { IsAlive: true } ruler && ruler.House == house.Id)
+            {
+                return (ChargeOf(world, f, world.Factions[f].Culture), realmField(f));
+            }
+        }
+
+        if (_names.Length == 0)
+        {
+            return (-1, Tinctures[Stable(house.Id) % Tinctures.Length]);
+        }
+
+        int roll = Stable(house.Id * 31 + 7);
+        string[] pool = roll % 2 == 0 ? Liked(house.Culture) : _names;
+        int charge = _index.TryGetValue(pool[(roll / 2) % pool.Length], out int i) ? i : roll % _names.Length;
+        return (charge, Tinctures[Stable(house.Id * 13 + 5) % Tinctures.Length]);
+    }
+
+    /// <summary>
+    /// A heater shield of arms, <paramref name="width"/> x <paramref name="height"/> inside a gilt and ink rim, the field
+    /// lit at the top and the charge as large as fits, cached.
+    /// </summary>
+    public ImageTexture Shield(int charge, Color field, int width, int height)
+    {
+        var id = (charge, -width, height, field.ToRgba32());
+        if (_banners.TryGetValue(id, out ImageTexture? cached))
+        {
+            return cached;
+        }
+
+        int w = width + 4;
+        int h = height + 4;
+        var image = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        var inside = new bool[w, h];
+        int straight = height * 11 / 20;
+        for (int y = 0; y < height; y++)
+        {
+            float t = y < straight ? 0f : (y - straight) / (float)Math.Max(1, height - straight);
+            int inset = (int)MathF.Round(width / 2f * MathF.Pow(t, 1.7f));
+            for (int x = inset; x < width - inset; x++)
+            {
+                inside[x + 2, y + 2] = true;
+            }
+        }
+
+        var rim = new bool[w, h];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                rim[x, y] = !inside[x, y] && Near(inside, x, y, w, h);
+            }
+        }
+
+        Color shade = field.Darkened(0.3f);
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                if (inside[x, y])
+                {
+                    // Light falls from the upper left: a lit top and left, a shaded right edge and point.
+                    float lit = 0.14f * (1f - (y - 2) / (float)height) - (x > w * 0.7f ? 0.08f : 0f);
+                    image.SetPixel(x, y, lit >= 0 ? field.Lightened(lit) : field.Darkened(-lit));
+                }
+                else if (rim[x, y])
+                {
+                    image.SetPixel(x, y, Gilt);
+                }
+                else if (Near(rim, x, y, w, h))
+                {
+                    image.SetPixel(x, y, Ink);
+                }
+            }
+        }
+
+        int size = _sizes.Where(s => s <= width - 4 && s <= straight + 4).DefaultIfEmpty(0).Max();
+        if (charge >= 0 && charge < _names.Length && size > 0 && _masks is not null)
+        {
+            Color tint = field.Luminance > 0.6f ? Ink : Ivory;
+            Color edge = field.Luminance > 0.6f ? field.Lightened(0.35f) : field.Darkened(0.45f);
+            int x0 = 2 + (width - size) / 2;
+            int y0 = 2 + Math.Max(1, (height * 3 / 4 - size) / 2);
+            int row = _rows[size];
+            var mark = new bool[w, h];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    int px = x0 + x;
+                    int py = y0 + y;
+                    if (px < w && py < h && inside[px, py] && _masks.GetPixel(charge * size + x, row + y).A >= 0.5f)
+                    {
+                        mark[px, py] = true;
+                    }
+                }
+            }
+
+            // The charge with a dark (or light) edge all round, so it stands off any field.
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    if (mark[x, y])
+                    {
+                        image.SetPixel(x, y, tint);
+                    }
+                    else if (inside[x, y] && Near(mark, x, y, w, h))
+                    {
+                        image.SetPixel(x, y, edge);
+                    }
+                }
+            }
+        }
+
+        ImageTexture texture = ImageTexture.CreateFromImage(image);
+        _banners[id] = texture;
+        return texture;
     }
 
     /// <summary>A banner woven around a given charge (-1 for a plain one); see <see cref="Banner"/>.</summary>

@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/frontier_moon",
+  "names": {
+    "ko": "변방의 달",
+    "en": "Moon over the Frontier"
+  },
+  "text": {
+    "ko": "성루에 걸린 달은 고향에도 떴으리 / 칼을 베고 누운 밤, 그 빛만 같구나.",
+    "en": "The moon on the rampart must rise at home as well; / sleeping on my sword tonight, only its light is shared."
+  },
+  "mood": "war",
+  "difficulty": 10
+}
