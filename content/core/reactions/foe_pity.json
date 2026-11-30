@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/foe_pity",
+  "memory": "outlived_foe",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": 2,
+  "text": {
+    "ko": "\"이렇게 끝날 줄 알았다면 먼저 손을 내밀 것을.\"",
+    "en": "\"Had I known it would end like this, I'd have offered my hand first.\""
+  }
+}

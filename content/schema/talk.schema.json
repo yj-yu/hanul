@@ -179,7 +179,9 @@
               "met_hero",
               "left_court",
               "fought_beside",
-              "rode_with"
+              "rode_with",
+              "mourned",
+              "outlived_foe"
             ]
           },
           "with": {

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_fear",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "stress": 9,
+  "text": {
+    "ko": "\"{b}도 가는데, 다음은 누구 차례란 말이오.\"",
+    "en": "\"If even {b} could go, whose turn is next?\""
+  }
+}

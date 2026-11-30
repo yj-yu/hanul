@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/foe_respect",
+  "memory": "outlived_foe",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": -1,
+  "text": {
+    "ko": "\"적이었으나 대단한 자였다. {b}, 잘 가라.\"",
+    "en": "\"An enemy, but a great one. Farewell, {b}.\""
+  }
+}

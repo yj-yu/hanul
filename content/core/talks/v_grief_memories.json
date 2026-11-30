@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_grief_memories",
+  "tone": "friendly",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 사람은 늘 내 술잔이 비기 전에 채워 줬소.",
+        "en": "They always filled my cup before it was empty."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "좋은 사람이었구려.",
+        "en": "Sounds like a good soul."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "좋은 사람이었지. 그래서 더 아프오.",
+        "en": "They were. That's why it hurts."
+      }
+    }
+  ]
+}

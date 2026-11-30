@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_stone",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": 3,
+  "text": {
+    "ko": "\"죽은 자는 죽은 자다. 갈 길이나 가자.\"",
+    "en": "\"The dead are dead. Let's be on our way.\""
+  }
+}

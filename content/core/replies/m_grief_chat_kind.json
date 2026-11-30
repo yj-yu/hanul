@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/m_grief_chat_kind",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "들러 줘서 고맙소. 혼자 있으면 {them} 생각만 나서.",
+      "en": "Thank you for coming by. Alone, all I think of is {them}."
+    },
+    {
+      "ko": "{them}도 그대를 좋게 말했었소.",
+      "en": "{them} always spoke well of you."
+    }
+  ]
+}

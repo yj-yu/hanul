@@ -879,6 +879,7 @@ public sealed partial class CampaignWorld
     {
         int where = LocationOf(person);
         int heir = IsHero(person.Id) ? HeirOf(person) : -1;
+        Mourn(person, where);
         person.DeathDay = day;
         Unseat(person);
         person.Follows = -1;
