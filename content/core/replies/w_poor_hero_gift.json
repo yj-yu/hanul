@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/w_poor_hero_gift",
+  "on": [
+    "gift_small"
+  ],
+  "when": [
+    "hero_poor"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "당신도 빠듯할 텐데… 이걸 받아도 되나.",
+      "en": "You can hardly spare it... should I really take this?"
+    }
+  ]
+}

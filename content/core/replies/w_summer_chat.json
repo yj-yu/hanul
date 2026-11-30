@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_summer_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "summer"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "덥다, 더워. 냇가에 발 담그고 싶구먼.",
+      "en": "Hot, so hot. I want my feet in the stream."
+    },
+    {
+      "ko": "장마가 길면 올해 농사 걱정이오.",
+      "en": "If the rains drag on, I fear for the harvest."
+    },
+    {
+      "ko": "모기 때문에 밤에 잠을 못 자겠어.",
+      "en": "The mosquitoes won't let me sleep."
+    }
+  ]
+}

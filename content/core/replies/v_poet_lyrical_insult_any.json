@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_poet_lyrical_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "가시 돋친 말도 꽃의 일부라 하더이다. 오늘은 아프구려.",
+      "en": "They say thorns are part of the flower. Today they sting."
+    }
+  ]
+}

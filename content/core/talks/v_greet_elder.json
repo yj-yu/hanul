@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_elder",
+  "tone": "greeting",
+  "voices": [
+    "elder_hage"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어허, {b} 아닌가. 많이 컸네그려.",
+        "en": "Well now, if it isn't {b}. Haven't you grown."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "어르신, 정정하십니다.",
+        "en": "You look hale as ever, sir."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "정정은 무슨. 무릎이 날씨를 먼저 알아.",
+        "en": "Hale, nothing. My knees know the weather before I do."
+      }
+    }
+  ]
+}

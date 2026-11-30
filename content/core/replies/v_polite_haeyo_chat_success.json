@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_polite_haeyo_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말씀 나누니까 정말 즐거워요.",
+      "en": "I really enjoyed talking with you."
+    },
+    {
+      "ko": "어머, 그런 일이 있었어요? 더 들려주세요.",
+      "en": "Oh, did that really happen? Tell me more."
+    },
+    {
+      "ko": "오늘 만나서 다행이에요.",
+      "en": "I'm glad we met today."
+    }
+  ]
+}

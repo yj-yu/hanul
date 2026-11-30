@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/day_children",
+  "topic": "day",
+  "roles": [
+    "elder",
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "저 녀석들 또 서당 빼먹고 냇가에 갔구먼.",
+      "en": "Those rascals skipped school for the creek again."
+    }
+  ]
+}

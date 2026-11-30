@@ -34,6 +34,7 @@ python3 tools/state/content.py --content content                                
 python3 tools/reign/content.py --content content                                # regenerate the rulers' dilemmas (content/core/events/dilemma_*.json), ambitions and lifestyles
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/townpaint/chatter.py --content content                            # regenerate the street talk of the towns (what townsfolk say, by topic and trade)
+python3 tools/talk/content.py --content content                                 # regenerate the replies (what people say back to the hero, by voice, temperament, feeling and moment) and the voiced overheard talks
 python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
 python3 tools/townpaint/paving.py --out client/assets/town/paving                # cut each culture's painted town floor (street, square, lane, open ground) into seamless tiles (commit the PNGs)
 python3 tools/townpaint/decor.py --out client/assets/town/decor                  # cut each culture's painted trees and street props (lamps, banners, carts, barrels...) into a sheet (commit the PNGs)

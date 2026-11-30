@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_rivalry_sly",
+  "tone": "rivalry",
+  "facets": [
+    {
+      "facet": "honor",
+      "max": -50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "요즘 {region} 관아에 자주 드나들더군. 무슨 꿍꿍이지?",
+        "en": "You've been in and out of the {region} magistrate's a lot. What are you up to?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽이야말로 밤마다 어디 가시오?",
+        "en": "Where is it you go every night, then?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…서로 묻지 맙시다.",
+        "en": "...Let's not ask each other."
+      }
+    }
+  ]
+}

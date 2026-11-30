@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_cold_sneer_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "싸구려 술이군. …마시긴 하지.",
+      "en": "Cheap wine. ...I'll drink it anyway."
+    }
+  ]
+}

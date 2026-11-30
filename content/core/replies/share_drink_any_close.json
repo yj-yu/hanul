@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/share_drink_any_close",
+  "on": [
+    "share_drink"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "너랑 마시는 술이 제일 맛있어.",
+      "en": "Nothing tastes better than wine with you."
+    },
+    {
+      "ko": "취했나 봐. 너 같은 친구가 있어서 다행이란 말이 막 나와.",
+      "en": "I must be drunk. I keep wanting to say how glad I am to have you."
+    },
+    {
+      "ko": "오늘은 내가 업고 갈게. 마셔.",
+      "en": "I'll carry you home tonight. Drink up."
+    }
+  ]
+}

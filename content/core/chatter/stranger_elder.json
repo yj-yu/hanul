@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/stranger_elder",
+  "topic": "stranger",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "나그네는 손님이니 대접하라 배웠네. 굶지는 마시게.",
+      "en": "I was taught a traveller is a guest. Don't go hungry here."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_pious_preacher_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "pious_preacher"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "술은 마음을 흐린다 하였으나… 오늘은 한 잔만.",
+      "en": "They say wine clouds the heart... but just one, today."
+    },
+    {
+      "ko": "저는 차로 대신하겠습니다. 마음만은 함께요.",
+      "en": "I'll take tea instead. My heart is in the cup with yours."
+    }
+  ]
+}

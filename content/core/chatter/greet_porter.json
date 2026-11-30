@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_porter",
+  "topic": "greeting",
+  "roles": [
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "어이쿠, 짐 내려놓을 핑계가 생겼네. 무슨 일이오?",
+      "en": "Ah, an excuse to put my load down. What can I do for you?"
+    }
+  ]
+}

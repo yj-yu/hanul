@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_poet_lyrical_court_romance_success",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대 말 한마디에 겨울이 녹는구려.",
+      "en": "One word from you and winter melts."
+    }
+  ]
+}

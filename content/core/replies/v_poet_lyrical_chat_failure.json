@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_poet_lyrical_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말은 바람과 같아, 오늘은 닿지 않는구려.",
+      "en": "Words are like the wind; today they don't reach."
+    }
+  ]
+}

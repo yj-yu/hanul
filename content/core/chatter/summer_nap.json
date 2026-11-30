@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/summer_nap",
+  "topic": "summer",
+  "roles": [
+    "elder",
+    "porter"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "이런 날은 정자 그늘에서 낮잠이 최고지.",
+      "en": "On a day like this, a nap in the pavilion's shade is best."
+    }
+  ]
+}

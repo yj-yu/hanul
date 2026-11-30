@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_rough_food",
+  "tone": "banter",
+  "voices": [
+    "rough_banmal"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "여기 국밥집 주인 놈, 고기를 쥐똥만큼 넣더라.",
+        "en": "The bloke who runs the soup house puts in meat the size of a mouse dropping."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그래도 또 가잖아.",
+        "en": "And you keep going back."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…국물이 맛있어서 그래. 젠장.",
+        "en": "...The broth is good. Damn it."
+      }
+    }
+  ]
+}

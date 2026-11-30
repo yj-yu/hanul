@@ -1,0 +1,28 @@
+{
+  "id": "core:reply/w_war_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "at_war"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "전쟁 통에 이렇게 웃는 것도 사치지.",
+      "en": "Laughing like this in wartime feels like a luxury."
+    },
+    {
+      "ko": "아들놈이 징집됐소. 무사해야 할 텐데.",
+      "en": "My boy was taken for the levy. I pray he's safe."
+    },
+    {
+      "ko": "{court} 군대가 지나간 마을은 닭 한 마리 안 남았다더군.",
+      "en": "They say not a hen was left in the villages {court}'s army passed through."
+    },
+    {
+      "ko": "싸움이 언제 끝날지, 하늘만 알겠지.",
+      "en": "Only heaven knows when the fighting will end."
+    }
+  ]
+}

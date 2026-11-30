@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/insult_any_hostile",
+  "on": [
+    "insult"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "말 다 했냐? 칼을 뽑기 전에 꺼져라.",
+      "en": "Done talking? Get out before I draw."
+    },
+    {
+      "ko": "그 입, 언젠가 내가 꿰매 주마.",
+      "en": "One day I'll sew that mouth shut."
+    },
+    {
+      "ko": "기다려라. 오늘 일은 갚는다.",
+      "en": "Mark me. I'll repay today."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_rough_banmal_court_romance_success",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…야, 너 그런 말 진심이냐? 나, 나도.",
+      "en": "...You mean that? Me— me too, damn it."
+    }
+  ]
+}

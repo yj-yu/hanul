@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/war_rumour",
+  "topic": "war",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "싸움이 나면 쌀값부터 뛰어요. 지금 사 두세요.",
+      "en": "War sends rice prices up first. Buy now."
+    }
+  ]
+}

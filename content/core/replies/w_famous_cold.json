@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/w_famous_cold",
+  "on": [
+    "chat"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "when": [
+    "hero_famous"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "유명하다고 다 좋은 사람은 아니더군.",
+      "en": "Famous doesn't always mean good, I've found."
+    },
+    {
+      "ko": "소문만큼 대단한지는 두고 보겠소.",
+      "en": "We'll see if you're as great as they say."
+    }
+  ]
+}

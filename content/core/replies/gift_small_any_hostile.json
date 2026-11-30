@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/gift_small_any_hostile",
+  "on": [
+    "gift_small"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "이걸로 뭘 바라는 거지?",
+      "en": "And what do you want for this?"
+    },
+    {
+      "ko": "받긴 받겠다. 잊진 않겠지만.",
+      "en": "I'll take it. I won't forget, mind."
+    }
+  ]
+}

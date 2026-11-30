@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/gift_large_any_hostile",
+  "on": [
+    "gift_large"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "…이만한 걸 받고도 미워하긴 어렵군.",
+      "en": "...Hard to hate someone who gives this much."
+    },
+    {
+      "ko": "무슨 속셈이냐. 그래도 돈은 돈이지.",
+      "en": "What's your game? Still, silver is silver."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/share_drink_any_hostile",
+  "on": [
+    "share_drink"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "공짜 술은 마시지. 그렇다고 친구가 되는 건 아니다.",
+      "en": "I'll drink your free wine. That doesn't make us friends."
+    },
+    {
+      "ko": "독은 안 탔겠지? …농이다. 반쯤은.",
+      "en": "You didn't poison it? ...A joke. Half of one."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_south",
+  "tone": "greeting",
+  "voices": [
+    "southern_dialect"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아이고 {b}! 우째 지냈노?",
+        "en": "Oh, {b}! How've you been keeping?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럭저럭. 니는?",
+        "en": "Getting by. And you?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내사 맨날 똑같지 머. 묵고 일하고 자고.",
+        "en": "Same as ever. Eat, work, sleep."
+      }
+    }
+  ]
+}

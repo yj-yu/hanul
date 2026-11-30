@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_merchant_chatter_ask_rumors_any",
+  "on": [
+    "ask_rumors"
+  ],
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "{region} 쌀값이 오른다니 지금 사 두세요. 제가 말했다고는 하지 말고요.",
+      "en": "Rice is going up in {region}. Buy now. Don't say I told you."
+    },
+    {
+      "ko": "북쪽 길이 막혔다더라고요. 소금 장수들이 죄다 발이 묶였대요.",
+      "en": "The north road's closed, they say. The salt traders are all stuck."
+    }
+  ]
+}

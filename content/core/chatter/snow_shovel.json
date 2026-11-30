@@ -1,0 +1,16 @@
+{
+  "id": "core:chatter/snow_shovel",
+  "topic": "snow",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "눈 치워야 길이 나지, 원.",
+      "en": "Got to shovel or there's no road at all."
+    }
+  ]
+}

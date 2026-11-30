@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_noble_hao_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말이 지나치구려. 가문의 이름을 걸고 묻겠소, 진심이오?",
+      "en": "You go too far. On my house's name I ask: do you mean it?"
+    },
+    {
+      "ko": "천한 말은 입을 더럽힐 뿐이오.",
+      "en": "Base words only soil the mouth that speaks them."
+    }
+  ]
+}

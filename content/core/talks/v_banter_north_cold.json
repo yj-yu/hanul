@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_north_cold",
+  "tone": "banter",
+  "voices": [
+    "northern_dialect"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이게 춥다고? 우리 고장선 이건 봄이오다.",
+        "en": "You call this cold? Where I'm from, this is spring."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 왜 털옷을 세 겹이나 입었소?",
+        "en": "Then why are you wearing three furs?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…멋이오.",
+        "en": "...Style."
+      }
+    }
+  ]
+}

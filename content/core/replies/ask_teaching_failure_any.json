@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/ask_teaching_failure_any",
+  "on": [
+    "ask_teaching"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "아직은 이르다.",
+      "en": "It's too soon."
+    },
+    {
+      "ko": "가르침은 그냥 주는 게 아니야. 먼저 보여 줘.",
+      "en": "Teaching isn't handed out. Show me something first."
+    }
+  ]
+}

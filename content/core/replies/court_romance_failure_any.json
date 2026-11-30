@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/court_romance_failure_any",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "미안해. 그런 마음은 아니야.",
+      "en": "I'm sorry. I don't feel that way."
+    },
+    {
+      "ko": "우린 지금 이대로가 좋지 않을까?",
+      "en": "Aren't we better just as we are?"
+    },
+    {
+      "ko": "…갑자기 그러면 어떡해.",
+      "en": "...You can't just spring that on me."
+    },
+    {
+      "ko": "마음은 고마워. 그런데 내 마음엔 다른 사람이 있어.",
+      "en": "Thank you. But there's someone else in my heart."
+    }
+  ]
+}

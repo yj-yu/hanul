@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_terse_soldier_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "물러서시오. 경고는 한 번이오.",
+      "en": "Step back. I warn you once."
+    }
+  ]
+}

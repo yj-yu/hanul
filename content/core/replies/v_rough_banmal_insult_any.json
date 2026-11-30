@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_rough_banmal_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뭐? 너 지금 뭐라 그랬냐? 다시 말해 봐.",
+      "en": "What? What'd you just say? Say it again."
+    },
+    {
+      "ko": "이 자식이 죽고 싶어 환장했나.",
+      "en": "You itching to die or what?"
+    }
+  ]
+}

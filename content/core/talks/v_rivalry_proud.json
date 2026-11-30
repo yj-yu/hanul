@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_rivalry_proud",
+  "tone": "rivalry",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어제 일은 비겁했다. 정정당당하게 다시 겨루자.",
+        "en": "What you did yesterday was low. Face me again, fairly."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "이긴 건 이긴 거요.",
+        "en": "A win is a win."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그런 승리는 이름을 더럽힐 뿐이다.",
+        "en": "A win like that only stains your name."
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_polite_cooking",
+  "tone": "banter",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어제 처음으로 떡을 쪄 봤어요.",
+        "en": "I tried steaming rice cakes yesterday for the first time."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "어땠어요?",
+        "en": "How did it go?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "돌 같았어요. 그래도 개가 좋아했어요.",
+        "en": "Like stones. The dog loved them, though."
+      }
+    }
+  ]
+}

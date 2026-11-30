@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/ask_advice_any_warm",
+  "on": [
+    "ask_advice"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "길이 둘이면 사람이 더 많이 다닌 쪽을 피해 봐.",
+      "en": "When the road forks, try the one fewer people take."
+    },
+    {
+      "ko": "은은 모으고, 사람은 더 모아.",
+      "en": "Gather silver, but gather people more."
+    },
+    {
+      "ko": "싸움은 피할 수 있으면 피해. 이긴 싸움도 상처는 남아.",
+      "en": "Avoid the fight if you can. Even the ones you win leave scars."
+    },
+    {
+      "ko": "하룻밤 자고 다시 생각해. 대개는 그게 맞아.",
+      "en": "Sleep on it and think again. That's usually right."
+    }
+  ]
+}

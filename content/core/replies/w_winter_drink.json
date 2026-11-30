@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/w_winter_drink",
+  "on": [
+    "share_drink"
+  ],
+  "when": [
+    "winter"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이런 날엔 뜨끈한 술이 최고지.",
+      "en": "Nothing beats warm wine on a day like this."
+    }
+  ]
+}
