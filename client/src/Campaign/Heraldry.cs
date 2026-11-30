@@ -60,7 +60,7 @@ public sealed class Heraldry
     private readonly Dictionary<string, int> _index = new(StringComparer.Ordinal);
     private readonly int[] _sizes = Array.Empty<int>();
     private readonly Dictionary<int, int> _rows = new();
-    private readonly Dictionary<(int Key, int W, int H, uint Field), ImageTexture> _banners = new();
+    private readonly Dictionary<(int Key, int W, int H, uint Field, uint Hoist), ImageTexture> _banners = new();
     private CampaignWorld? _assignedFor;
     private int[] _realmCharges = Array.Empty<int>();
 
@@ -147,6 +147,47 @@ public sealed class Heraldry
     }
 
     /// <summary>
+    /// The banner an army flies: its general's own house arms, with the realm's colour in a band at the hoist, when the
+    /// general's house does not rule a realm; otherwise the realm's banner (which is its ruling house's arms).
+    /// </summary>
+    public ImageTexture ArmyBanner(CampaignWorld world, Army army, Color realmColour, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(army);
+        if (HouseArms(world, army.General) is { } arms)
+        {
+            return Woven(arms.Charge, army.Culture, arms.Field, width, height, army.Faction >= 0 ? realmColour : null);
+        }
+
+        return Banner(world, army.Faction >= 0 ? army.Faction : 100000 + army.Id, army.Culture, realmColour, width, height);
+    }
+
+    /// <summary>The arms of a person's house when that house rules no realm, else null (they fly their realm's banner).</summary>
+    public (int Charge, Color Field)? HouseArms(CampaignWorld world, int person)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (person < 0 || world.CharacterById(person) is not { } who || world.HouseOf(who) is not { } house || RulingRealm(world, house) >= 0)
+        {
+            return null;
+        }
+
+        return ArmsOf(world, house, _ => Ivory);
+    }
+
+    private static int RulingRealm(CampaignWorld world, House house)
+    {
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            if (world.RulerOf(f) is { IsAlive: true } ruler && ruler.House == house.Id)
+            {
+                return f;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     /// A house's arms: a ruling house bears its realm's charge on the realm's colour (<paramref name="realmField"/> of the
     /// faction index); any other house a charge and tincture of its own, half the time from its culture's favourites.
     /// </summary>
@@ -155,12 +196,9 @@ public sealed class Heraldry
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(house);
         ArgumentNullException.ThrowIfNull(realmField);
-        for (int f = 0; f < world.Factions.Count; f++)
+        if (RulingRealm(world, house) is var f and >= 0)
         {
-            if (world.RulerOf(f) is { IsAlive: true } ruler && ruler.House == house.Id)
-            {
-                return (ChargeOf(world, f, world.Factions[f].Culture), realmField(f));
-            }
+            return (ChargeOf(world, f, world.Factions[f].Culture), realmField(f));
         }
 
         if (_names.Length == 0)
@@ -180,7 +218,7 @@ public sealed class Heraldry
     /// </summary>
     public ImageTexture Shield(int charge, Color field, int width, int height)
     {
-        var id = (charge, -width, height, field.ToRgba32());
+        var id = (charge, -width, height, field.ToRgba32(), 0u);
         if (_banners.TryGetValue(id, out ImageTexture? cached))
         {
             return cached;
@@ -302,9 +340,9 @@ public sealed class Heraldry
     }
 
     /// <summary>A banner woven around a given charge (-1 for a plain one); see <see cref="Banner"/>.</summary>
-    public ImageTexture Woven(int charge, ContentId culture, Color field, int width, int height)
+    public ImageTexture Woven(int charge, ContentId culture, Color field, int width, int height, Color? hoist = null)
     {
-        var id = (charge, (int)CutOf(culture) * 1000 + width, height, field.ToRgba32());
+        var id = (charge, (int)CutOf(culture) * 1000 + width, height, field.ToRgba32(), hoist?.ToRgba32() ?? 0u);
         if (_banners.TryGetValue(id, out ImageTexture? cached))
         {
             return cached;
@@ -333,6 +371,12 @@ public sealed class Heraldry
                 {
                     // A gilt top band, a lit hoist and a shaded foot give the cloth body.
                     Color c = y == 1 ? Gilt : y == 2 ? field.Lightened(0.16f) : y >= h - 3 ? shade : field;
+                    if (hoist is { } liege && x <= 2 && y > 1)
+                    {
+                        // The liege's colour runs down the hoist, a gilt thread between it and the house's own field.
+                        c = x == 2 ? Gilt : y >= h - 3 ? liege.Darkened(0.28f) : liege;
+                    }
+
                     image.SetPixel(x, y, c);
                 }
                 else if (Near(inside, x, y, w, h))
@@ -342,13 +386,14 @@ public sealed class Heraldry
             }
         }
 
-        int narrowest = cut == Cut.Pennant ? width * 2 / 3 : width - (cut == Cut.Swallowtail ? 3 : 2);
+        int band = hoist is null ? 0 : 2;
+        int narrowest = (cut == Cut.Pennant ? width * 2 / 3 : width - (cut == Cut.Swallowtail ? 3 : 2)) - band;
         int room = Math.Min(narrowest - 1, height - 4);
         int size = _sizes.Where(s => s <= room).DefaultIfEmpty(0).Max();
         if (charge >= 0 && charge < _names.Length && size > 0 && _masks is not null)
         {
             Color tint = field.Luminance > 0.72f ? Ink : Ivory;
-            int x0 = 1 + Math.Max(1, (narrowest - size) / 2);
+            int x0 = 1 + band + Math.Max(1, (narrowest - size) / 2);
             int y0 = 3 + Math.Max(0, (height - 3 - size) / 2);
             int row = _rows[size];
             for (int y = 0; y < size; y++)
