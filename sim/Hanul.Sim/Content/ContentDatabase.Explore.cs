@@ -9,6 +9,10 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, CustomsDef> _customs = new();
     private readonly SortedDictionary<ContentId, LandscapeDef> _landscapes = new();
     private readonly SortedDictionary<ContentId, WildDef> _wilds = new();
+    private readonly SortedDictionary<ContentId, PasserDef> _passers = new();
+
+    /// <summary>Kinds of travellers on the wild ways (and the bandits), in id order.</summary>
+    public IEnumerable<PasserDef> Passers => _passers.Values;
 
     /// <summary>Kinds of open country between towns, in id order.</summary>
     public IEnumerable<WildDef> Wilds => _wilds.Values;
@@ -81,6 +85,9 @@ public sealed partial class ContentDatabase
                 break;
             case "wilds":
                 Add(_wilds, Parse<WildDef>(file), d => d.Id, "wild");
+                break;
+            case "passers":
+                Add(_passers, Parse<PasserDef>(file), d => d.Id, "passer");
                 break;
             default:
                 break;
@@ -206,8 +213,34 @@ public sealed partial class ContentDatabase
         }
     }
 
+    private void ValidatePassers()
+    {
+        string[] roles = { "peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit" };
+        string[] offers = { "trade", "news", "escort", "alms", "toll" };
+        string[] needs = { "road", "wild", "war" };
+        foreach (PasserDef passer in _passers.Values)
+        {
+            if (Array.IndexOf(roles, passer.Role) < 0 || passer.Speed is < 300 or > 3000 || passer.Weight < 1 || passer.Units < 0
+                || passer.Guards < 0 || passer.Silver < 0 || passer.Lines.Count == 0 || passer.Offers.Count == 0)
+            {
+                throw new ContentException(passer.Id.Value, "a traveller has a known role, a speed of 300 to 3000, a weight, offers and lines.");
+            }
+
+            if (passer.Offers.Any(o => Array.IndexOf(offers, o) < 0) || passer.Needs.Any(n => Array.IndexOf(needs, n) < 0))
+            {
+                throw new ContentException(passer.Id.Value, "names an unknown offer or need.");
+            }
+
+            if (passer.Role == "bandit" && passer.Gangs.Count == 0)
+            {
+                throw new ContentException(passer.Id.Value, "bandits need gang names.");
+            }
+        }
+    }
+
     private void ValidateWilds()
     {
+        ValidatePassers();
         string[] seasons = { "spring", "summer", "autumn", "winter" };
         foreach (WildDef wild in _wilds.Values)
         {
@@ -250,6 +283,10 @@ public sealed partial class ContentDatabase
                 }
 
                 Seasons(gather.Seasons);
+                if (gather.Tide is not (null or "low" or "spring"))
+                {
+                    throw new ContentException(wild.Id.Value, $"gathering {gather.Key} names an unknown tide '{gather.Tide}'.");
+                }
             }
 
             if (wild.Remains is { } remains)
@@ -265,6 +302,10 @@ public sealed partial class ContentDatabase
                 }
 
                 Seasons(hazard.Seasons);
+                if (hazard.Tide is not (null or "flood"))
+                {
+                    throw new ContentException(wild.Id.Value, $"danger {hazard.Key} names an unknown tide '{hazard.Tide}'.");
+                }
             }
 
             void Commodity(ContentId id)

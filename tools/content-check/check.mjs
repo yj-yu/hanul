@@ -82,6 +82,7 @@ const schemas = {
   customs: readJson(path.join(schemaDir, "customs.schema.json")),
   landscape: readJson(path.join(schemaDir, "landscape.schema.json")),
   wild: readJson(path.join(schemaDir, "wild.schema.json")),
+  passer: readJson(path.join(schemaDir, "passer.schema.json")),
   aim: readJson(path.join(schemaDir, "aim.schema.json")),
   rumour: readJson(path.join(schemaDir, "rumour.schema.json")),
   talk: readJson(path.join(schemaDir, "talk.schema.json")),
@@ -171,7 +172,7 @@ const city = { commodity: new Map(), class: new Map(), district: new Map(), work
 const cityFolders = [["commodity", "commodities"], ["class", "classes"], ["district", "districts"], ["workshop", "workshops"], ["office", "offices"], ["policy", "policies"], ["guild", "guilds"], ["tax", "taxes"], ["tier", "tiers"], ["specialty", "specialties"], ["shock", "shocks"]];
 const town = { structure: new Map(), townstyle: new Map(), chatter: new Map() };
 const life = { skill: new Map(), activity: new Map(), encounter: new Map(), interaction: new Map(), venture: new Map(), calling: new Map(), hardship: new Map() };
-const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map(), wild: new Map() };
+const explore = { sitekind: new Map(), landmark: new Map(), feat: new Map(), customs: new Map(), landscape: new Map(), wild: new Map(), passer: new Map() };
 const menu = { intent: new Map(), action: new Map() };
 const story = { lore: new Map(), saga: new Map(), prologue: new Map(), chain: new Map(), era: new Map() };
 let fileCount = 0;
@@ -596,7 +597,7 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
       town[category].set(entry.id, { file, entry });
     }
   }
-  for (const [category, folder] of [["sitekind", "sitekinds"], ["landmark", "landmarks"], ["feat", "feats"], ["customs", "customs"], ["landscape", "landscapes"], ["wild", "wilds"]]) {
+  for (const [category, folder] of [["sitekind", "sitekinds"], ["landmark", "landmarks"], ["feat", "feats"], ["customs", "customs"], ["landscape", "landscapes"], ["wild", "wilds"], ["passer", "passers"]]) {
     for (const file of listJson(path.join(dir, folder))) {
       const entry = validateFile(file, schemas[category]);
       if (!entry) continue;

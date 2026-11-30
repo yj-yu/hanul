@@ -33,6 +33,7 @@ ko,en
  {0}일째 {1}, day {0} {1}
 " · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽"," · ,/. other town · R/Shift+R court share · S leave to clerks · F send silver · Tab next page"
  · F 어울리는 자리 · Enter 놓기, · F best-fitting spot · Enter place
+ · {0} {1}짐," · {0}, {1} loads"
  · {0} 솜씨가 수입을 키운다, · {0} skill raises the income
  · {0}시간 바쁨, · busy {0} h
  · {0}이(가) 올랐다, · {0} went up
@@ -65,6 +66,7 @@ ko,en
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
  · 말투: {0}, · voice: {0}
  · 멀리 떨어짐, · far away
+ · 물때 {0}({1}), · tide {0} ({1})
  · 미혼, · unwed
  · 바라는 시책: {0}, · wants policy: {0}
  · 배우자 , · spouse 
@@ -78,6 +80,7 @@ ko,en
  · 봉토 {0}, · Fief {0}
  · 사건 창에서 답한다, · answer in the event window
  · 사면금 , · pardon fee 
+ · 산적 소굴, · bandit camp
  · 상단 {0}/{1}, · houses {0}/{1}
  · 새로 선 건물 {0}채, · {0} new buildings
  · 선천 , · inborn 
@@ -99,6 +102,7 @@ ko,en
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
  · 영물의 가호 {0}일, · spirit's blessing {0} days
+ · 옛길, · old road
  · 오늘 {0}, · {0} today
  · 오늘 조련할 수 있다 (/ 전쟁), · can drill today (/ War)
  · 오늘의 점수 {0}, · today's score {0}
@@ -128,6 +132,7 @@ ko,en
  · 착용 중, · worn
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
+ · 큰길, · highway
  · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
@@ -202,6 +207,7 @@ E 막다른 골목 끝을 살펴본다,E Search the end of the lane
 "E 맡기 · X 포기 · 심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수 · 홀몸이면 지도 우클릭으로 이웃 고을로 간다 · Tab 곁의 사람 · C/Esc 닫기","E take · X abandon · a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat · alone, right-click the map to travel to a neighbouring town · Tab people · C/Esc close"
 E 물가 계단 밑을 살펴본다,E Search under the water steps
 E 방(榜) 보기 (소문·수배·알림),"E read the notice board (news, wanted, notices)"
+E 산적과 마주한다,E face the bandits
 E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
@@ -543,12 +549,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}단+,{0} tier {1}+
 {0} {1}에 {2} 나타나 곳간을 노린다,{0} {2} appeared in {1} and preys on its granary
 {0} {1}에 {2} 들어섰다,{0} {2} was completed at {1}
+{0} {1}에 {2} 소굴을 틀었다는 소문이 돈다,{0} Word is that {2} have made camp on the {1}
 {0} {1}에 {2}의 장원이 섰다,{0} {2} founded a manor in {1}
 {0} {1}에 {2}이(가) 있다는 소문을 들었다,{0} Heard of {2} in {1}
 {0} {1}에 도적 {2}명이 모여들었다{3},{0} {2} outlaws gathered at {1}{3}
 {0} {1}에 들렀다,{0} Visited {1}
 {0} {1}에 새 상단이 섰다,{0} A new merchant house opened in {1}
+{0} {1}에게 길세 은 {2}을 냈다,{0} Paid {1} a toll of {2} silver
 {0} {1}에게 아무것도 팔지 않는다,The {0} will sell nothing to {1}
+{0} {1}에게 져서 은 {2}과 망태를 빼앗겼다,"{0} Beaten by {1}, who took {2} silver and the satchel"
 {0} {1}에게 청혼했다,{0} proposed to {1}
 {0} {1}에서 {2},{0} On the {1}: {2}
 {0} {1}에서 {2} {3} 낳았다,{0} {2} gave birth to {3} at {1}
@@ -556,6 +565,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 {2} 거스르는 반란이 일어났다 ({3}명),{0} A revolt against {2} broke out at {1} ({3} men)
 {0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4},"{0} in {1}, {2} beat {3} in a duel{4}"
 {0} {1}에서 {2} 공사를 시작했다 (은 {3}),{0} Work on {2} began at {1} ({3} silver)
+{0} {1}에서 {2} 길을 막아섰다,"{0} On the {1}, {2} barred the road"
 {0} {1}에서 {2} 놓쳤다,"{0} On the {1}, lost the {2}"
 {0} {1}에서 {2} 슬기롭게 피했다,"{0} On the {1}, saw the {2} coming and kept clear"
 {0} {1}에서 {2} 잡았다,"{0} On the {1}, brought down a {2}"
@@ -589,6 +599,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
 {0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다,{0} The governor of {1} seized {2} grain a merchant house was hoarding
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
+{0} {1}의 눈을 피해 몰래 지나갔다,{0} Slipped past {1} unseen
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
 {0} {1}의 마구간에서 {2} 혈통의 망아지가 태어났다 (값어치 {3}),{0} A foal of the {2} line is born in {1}'s stable (worth {3})
 {0} {1}의 마음이 무너졌다{2},{0} {1} broke under the strain{2}
@@ -603,8 +614,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3}),{0} {1}'s band left {2}'s contract ({3})
 {0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
 {0} {1}의 비밀이 세상에 드러났다: {2},{0} {1}'s secret came out: {2}
+{0} {1}의 산적이 털 것이 없어 흩어졌다,{0} The bandits of the {1} found nothing to rob and broke up
 {0} {1}의 상단 하나가 문을 닫았다,{0} A merchant house in {1} went under
 {0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다,{0} A merchant house in {1} put {2} hoarded grain back on the market
+{0} {1}의 소굴을 쳐부수고 은 {2}을 거뒀다,{0} Broke the camp of {1} and took {2} silver
 {0} {1}의 숙적 {2} 죽어 원한이 끝났다,{0} {1}'s nemesis {2} is dead; the feud is over
 "{0} {1}의 싸움닭들이 {2} 병아리를 깠다 (한계 힘 {3}, 이긴 닭의 {4}대)","{0} {1}'s fighting cocks hatched a {2} chick (cap {3}, generation {4} of winners)"
 {0} {1}의 싸움터를 뒤져 쓸 만한 병장기를 챙겼다,{0} Picked over the battlefield on the {1} for arms still worth carrying
@@ -686,6 +699,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 기준: 다른 사람을 고르면 둘 사이 자식을 미리 본다,Comparing against {0}: pick someone else to preview their children
 {0} 길벗으로 맞았다,Took {0} as a companion
 {0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3},Asked {0} to be a companion · odds {1}% · {2} silver · {3} silver a day
+{0} 길손에게 소식을 들었다: {1},{0} News from a traveller: {1}
+{0} 길에서 만난 이들에게 먹을 것을 나눴다,{0} Shared food with folk met on the road
+{0} 길에서 만난 장사꾼에게 은 {1}을 주고 물건을 샀다,{0} Bought from a trader on the road for {1} silver
+{0} 길에서 만난 장사꾼에게 잡은 것을 넘기고 은 {1}을 받았다,{0} Sold the catch to a trader on the road for {1} silver
 {0} 나랏일 · 기다리는 일 {1},{0} affairs · waiting {1}
 {0} 나랏일: {1}의 「{2}」 (N 으로 답하기),"{0} Affair at {1}: ""{2}"" (answer with N)"
 {0} 낯선 나그네 {1} {2}에 나타났다,"{0} a stranger, {1}, appeared in {2}"
@@ -711,6 +728,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 물건이 되었다,Became a {0} piece
 {0} 민병,{0} militia
 {0} 반포,{0} enacted
+{0} 발길이 끊겨 {1}의 큰길이 풀숲에 묻혔다,{0} Nobody walks the {1} any more; its highway is lost in the grass
 {0} 방(榜),{0} notice board
 {0} 벗이 되었다,became friends with {0}
 {0} 보냈다 · {1}에 남는다,Dismissed {0} · they stay at {1}
@@ -721,7 +739,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 불만 {1},{0} discontent: {1}
 {0} 불만 {1} → {2},{0} discontent: {1} → {2}
 "{0} 사냥에 나선다 (괴수의 힘 {1}, 내 힘 {2} + 운)","Hunting the {0} (its might {1}, yours {2} + luck)"
+{0} 산다 · 은 {1},Buy {0} · {1} silver
 {0} 산으로 들어간다 · 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터),{0} goes to the hills · every court will remember it (pardon from {1} silver)
+{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다,{0} Saw the caravan safe to {1} and was paid {2} silver
+{0} 상단의 호위를 맡아 함께 길을 간다,{0} Took on guarding a caravan on the road
 {0} 상대로 앞서 있지 않다 · 조건은 이기고 있을 때만 내건다,We are not ahead against {0} · terms can only be pressed when winning
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
 {0} 섬기기 시작했다,began serving {0}
@@ -742,6 +763,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 얻었다,found {0}
 {0} 업적: {1} (이름 +{2}),{0} Feat: {1} (renown +{2})
 {0} 영지 · {1}고을 · {2} · {3},{0} realm · {1} towns · {2} · {3}
+{0} 오가는 발길이 굳어 {1}에 큰길이 났다,{0} So many feet have passed that the {1} has hardened into a highway
 {0} 오랜 평온이 깨졌다: {1}에 산적이 일어났다 ({2}명),{0} The long calm broke: outlaws rose in {1} ({2} strong)
 {0} 옥좌,throne of {0}
 {0} 옮기기 · 은 {1},Move {0} · {1} silver
@@ -810,6 +832,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 풀어주었다,Released {0}
 {0} 한다.,{0}.
 {0} 함께 전장으로 나섰다,rode to war with {0}
+{0} 행군하는 군대에 {1}의 산적이 흩어졌다,{0} A marching army scattered the bandits of the {1}
 {0} 향해: {1},To {0}: {1}
 {0} 헐었다,Pulled down the {0}
 {0} 혼인했다,married {0}
@@ -948,6 +971,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 {1} 무찔렀다,defeated {1} at {0}
 {0}에서 {1} 이야기를 나눴다,talked with {1} in {0}
 {0}에서 {1} 함께 싸웠으나 졌다,fought beside {1} at {0} and lost
+{0}에서 {1}(으)로{2},{0} to {1}{2}
 {0}에서 {1}고을 건너 온 말,"word from {0}, {1} regions away"
 {0}에서 {1}에게 졌다,was beaten by {1} at {0}
 {0}에서 {1}을(를) 찾았다,Found {1} in {0}
@@ -1070,6 +1094,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ·은 {0},·{0} silver
 ·착용,·worn
 ·후계,·heir
+“{0}: 이제 큰길이 나서 다니기 편하오.”,“The {0} is a proper highway now. Easy going.”
+“{0}에 산적이 진을 쳤다오. 조심하시오.”,“Bandits have made camp on the {0}. Watch yourself.”
+“{0}에서 영물을 봤다는 사람이 있소.”,“Someone swears they saw a spirit beast on the {0}.”
+“별다른 일은 없소. 길이나 조심하시오.”,“Nothing much to tell. Mind the road.”
+“짐승들이 {0}(으)로 몰려갔소.”,“The game has all moved over to the {0}.”
 … 그 밖에 {0}가지,… and {0} more
 …그 밖에 {0}곳,…and {0} more
 ←→ 대신 고르기 · C 후보 보기 · Enter 임명 · D 직무 바꾸기 · X 파직 · 1~6 진언 따르기 · Tab 다음 쪽,←→ Pick a seat · C Browse candidates · Enter Appoint · D Change duty · X Dismiss · 1~6 Follow advice · Tab Next page
@@ -1122,6 +1151,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 〔알림〕 오늘은 {0}. 모두 광장으로!,[Notice] Today is {0}. Everyone to the square!
 가까이,Zoom in
 가까이서 오간 이야기가 아직 없다.,No talk nearby yet.
+가는 방향이 다르다,You are heading the other way
 가르침,Teaching
 가망,Odds
 가문,Houses
@@ -1160,10 +1190,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 값,Price
 값 은 {0},worth {0} silver
 "값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다",Prices follow stock against demand; merchants carry goods from cheap towns to dear ones
+값을 치르고 망태에 넣었다 · 은 {0},Paid and stowed it in the satchel · {0} silver
 강가,Riverside
 강한 약점,strong hook
 같은 겨레,Same people
 같은 계통의 믿음끼리는 성전을 부르지 않는다,No holy war between faiths of one family
+같은 길 위에 있지 않다,Not on the same road
 같은 땅에 서 있어야 길벗으로 삼을 수 있다,You must stand in the same land to take a companion
 같은 땅에 서 있어야 청혼할 수 있다,You must stand in the same land to propose
 같은 병종 {0}개 부대,{0} squads of the same kind
@@ -1253,6 +1285,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고리가 닫혔다 ({0}) · 고을 성벽 +{1},The ring is closed ({0}) · region walls +{1}
 고리가 열려 있다 · 목책과 성문으로 대청을 둘러싼다,The ring is open · surround the hall with palisades and a gate
 고마운 분들,Thanks
+고맙다며 몇 번이고 고개를 숙인다,They bow again and again in thanks
 고용 가능,For hire
 고용한 장인,Hired master
 고을,Town
@@ -1457,6 +1490,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그래픽 · {0},Graphics · {0}
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
+그런 일은 하지 않는다,They do not do that
 그린 그대로,As painted
 그림과 음악,Art and music
 근심 {0},Stress {0}
@@ -1509,6 +1543,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 길벗으로 맞을 은이 모자란다 (필요 {0}),Not enough silver to take a companion (needs {0})
 길벗으로 삼을 사람을 고른다,Pick someone to take as a companion
 길벗이 됨,becomes a companion
+길세 은 {0}을 냈다. 산적들이 길을 비킨다,Paid a toll of {0} silver; the bandits step aside
+길세를 낸다 · 은 {0},Pay the toll · {0} silver
 길양식 · 들에서 먹을 수 있는 끼니,Rations · meals you can eat out in the field
 길을 가는 중이다,on the road
 길을 나선다,Set out
@@ -1527,6 +1563,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나: {0},Me: {0}
 나가기,Quit
 나그네,the traveller
+나눌 먹을 것도 은도 없다,No food or silver to share
 나는 기혼,you are married
 나는 이 사람 앞에서 움츠러든다,I shrink before them
 나는 이 사람이 몹시 두렵다,I am terrified of them
@@ -1551,6 +1588,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나이는 열여섯에서 예순 사이,Age must be between sixteen and sixty
 난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
 난세 {0}년,Year {0} of Strife
+날물,Ebbing
 날조 명분,fabricated
 남,M
 남는 물건을 값의 {0}%에 판다,Sell spare wares at {0}% of value
@@ -1807,6 +1845,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 들,Fields
 들·산,Wilds
 들려온 한마디,Words overheard
+들물,Flooding
 들어간다,Enter
 들어간다 (1),Enter (1)
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
@@ -1871,8 +1910,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "망아지, {0}일 뒤 다 자람","foal, grown in {0} days"
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
 망태 {0}/{1},Satchel {0}/{1}
+망태가 가득 찼다,The satchel is full
 망태가 가득 찼다. 장터에 팔아야 한다,The satchel is full; sell at a market
 망태가 묵직해졌다,The satchel grows heavy
+망태가 비었다,The satchel is empty
 맡긴 일 ({0}/{1}),Commissions ({0}/{1})
 맡길 수 없는 사람이다,That person cannot take it
 맡길 수 없다,Cannot commission
@@ -1893,6 +1934,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 머릿수,Head
 머물 곳,Lodging
 먹거리,Food
+먹을 것을 나눈다,Share food
 먼저 궁정이나 포로 쪽에서 표적을 고른다,First pick a target on the Court or Prisoners page
 먼저 지도에서 내 부대를 고른다,First pick one of your armies on the map
 먼저 지도에서 장수가 이끄는 내 부대를 고른다,First pick one of your armies led by a general on the map
@@ -1939,6 +1981,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 목표,Target
 목표 {0},Drifting to {0}
 목표한 땅은 이미 저쪽 손에 없다 · 조공을 요구하라,The land we want is no longer theirs · demand tribute instead
+몰래 빠져나간다 · {0}%,Slip past · {0}%
 몸값,Ransom
 몸값을 치를 궁정이 없다,No court to pay a ransom
 무,Va
@@ -2005,6 +2048,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 믿음의 손에 {0}/{1},{0}/{1} in faithful hands
 믿음의 수장이다 · 신앙심이 더 빨리 쌓인다,You lead the faith · piety comes faster
 밀림,Jungle
+밀물,High water
 밀통,affair
 밑천,Capital
 바다,Sea
@@ -2063,6 +2107,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 번 돈,Earned
 번영,Prosperity
 번영 승리,Prosperity victory
+벌써 길을 떠났다,Already gone on their way
 범품,Plain
 벗,Friend
 벼락!,Thunder!
@@ -2202,6 +2247,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 사람을 부릴 줄 안다: 부대를 일으켜 의뢰를 받는 길이 열려 있다.,Knows how to lead: raising a band and taking contracts comes easily.
 사람이 모자란다 ({0}명 이상).,Not enough men ({0} or more).
 사람이 모자란다 · {0}명 이상 거느려야 한다,Not enough men · you need {0} or more
+사리,spring tide
 사막,Desert
 사면금으로 은 {0}이 필요하다 (지금 {1}),The pardon costs {0} silver (have {1})
 사범이 상대해 주지 않는다 (그 능력 {0} 이상),The master will not face you (that ability {0}+ needed)
@@ -2228,6 +2274,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 산물 ,Goods 
 산물: ,Goods: 
 산악,Mountains
+산적,Bandits
+산적 소굴 · 세력 {0} · 모은 은 {1},Bandit camp · strength {0} · hoard {1} silver
+산적과 마주쳐야 할 수 있다,Only once the bandits stop you
+산적에게 졌다. 은 {0}과 망태를 빼앗겼다,Beaten by the bandits; they took {0} silver and the satchel
+산적이 길을 막고 있다,Bandits are blocking the road
 산적행,Turn outlaw
 산적행 안내,Outlaw tips
 산채 두령,Outlaw chief
@@ -2245,6 +2296,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 상급 관원,Senior official
 상단,Houses
 상단 빚 은 {0},owed to merchant houses: {0} silver
+상단과 발을 맞춰 걷는다. 무사히 닿으면 삯을 받는다,You fall in step with the caravan; get it there safe and you will be paid
 상대,Opponent
 상대 명성 {0},their fame {0}
 상대 시름 {0},their stress {0}
@@ -2357,6 +2409,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세트 {0} {1}/{2},Set {0} {1}/{2}
 센 패부터 내는 버릇,leads with their best
 소 (6 이하),low (6-)
+소굴을 쳐부쉈다! 숨겨 둔 은 {0}을 챙겼다,The camp is broken! You take their hidden {0} silver
+소굴이 없다,There is no camp
 소규모 전투,Skirmish
 소규모 전투 · 한 판 싸움,Skirmish · a single battle
 소문,rumour
@@ -2373,6 +2427,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소문만 들은 곳 · F 로 고을을 뒤져 찾는다,Only a rumour · press F to search the region
 소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.,Only a rumour so far. Search the region with F to find the way in.
 소식,News
+소식을 묻는다,Ask for news
 소요,Unrest
 속{0:+0;-0}%,Spd{0:+0;-0}%
 속도,Speed
@@ -2500,6 +2555,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
+싸운다 · {0}%,Fight · {0}%
 싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번),"See the proclamations a general of a court at war may read, with their morale and volunteers, and change the chosen one (once every {0} days)"
 싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
 싸움닭 사기,Buy a fighting cock
@@ -2516,6 +2572,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 쌓은 곡식,Hoard
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
+썰물,Low water
 쓰러지거나 사로잡힘,fell or was taken
 쓴 계책 없음,No stratagems
 쓸 수 없는 약점이다,That hook cannot be used
@@ -2943,6 +3000,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 지키는 믿음이다,You already keep this faith
 이미 지키는 전통,Already kept
 이미 퍼지고 있는 전설이 있다,A legend of yours is already spreading
+이미 한 일이다,Already done
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
 이번 판에서 펼쳐지는 이야기다.,This tale plays in this game.
@@ -3048,6 +3106,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잡담,Banter
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
 잡으면: {0},Yield: {0}
+잡은 것을 넘겼다 · 은 {0},Sold the catch · {0} silver
+잡은 것을 넘긴다 · 은 {0},Sell the catch · {0} silver
 잡을 확률 {0}% · 놓치면 {1},Odds {0}% · on a miss {1}
 잡을 확률 {0}% · 살려 보낼 확률 {1}%,Odds to slay {0}% · to spare {1}%
 잡힌 지,Held
@@ -3184,6 +3244,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조각 걸고 패 놀이,Cards for a Map Piece
 조건: {0},Needs: {0}
 조공 요구,Tribute demand
+조금,neap tide
 조우!,Clash!
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
@@ -3515,6 +3576,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 판돈이 맞지 않는다,stake out of range
 판매,Sales
 팔 것이 없다,Nothing to sell
+팔 물건이 떨어졌다,Nothing left to sell
 팔지 않는 지도다,That chart is not for sale
 패 {0}장 중 가장 높은 것으로 판의 두 장 중 높은 것을 이긴다{1},beat the higher of the house's two cards with your best of {0}{1}
 패 놀이,Cards
@@ -3558,6 +3620,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 표시,Marks
 표적(궁정 쪽에서 고른 이)에게 M 암살 · U 유혹 · H 회유 · 마우스 아래 땅에 F 명분 날조 · K 첩보망 · Z 표적을 첩보 담당으로 · 1~4 사건 답 · Y/N 파벌 · R 폭로 · L/S/J 약점 · P 명분 전쟁 · Shift+1~5 유산 · Tab,On the target (picked on the Court page): M murder · U seduce · H sway · on the land under the mouse: F fabricate claim · K spy network · Z make target spymaster · 1-4 answer events · Y/N factions · R expose · L/S/J hooks · P claim war · Shift+1-5 legacies · Tab
 표적: ,Target: 
+풀숲에 숨어 소굴을 지나쳤다,You crept through the brush past the camp
 풍년,Good
 풍습: {0},Custom: {0}
 프레임 제한 · {0},Frame cap · {0}
@@ -3640,6 +3703,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 혈통,Blood
 호감 {0},Opinion {0}
 호위,Escort
+호위해 함께 간다 · 은 {0},Guard them on the road · {0} silver
 혼인 소식,News of a wedding
 혼인한 사람만,married only
 혼인할 수 없는 상대다,Cannot marry this person

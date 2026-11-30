@@ -1210,7 +1210,11 @@ public sealed partial class CampaignRun
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
             CampaignEventKind.WildDanger or CampaignEventKind.WildDangerWarded or CampaignEventKind.WildHunted or CampaignEventKind.WildHuntFailed
                 or CampaignEventKind.WildGathered or CampaignEventKind.WildSpiritSpared or CampaignEventKind.WildSpiritFled
-                or CampaignEventKind.CatchSold => !HeroMode || e.CharacterA != HeroId,
+                or CampaignEventKind.CatchSold or CampaignEventKind.PasserMet or CampaignEventKind.PasserNews or CampaignEventKind.EscortPaid
+                or CampaignEventKind.BanditsBarred or CampaignEventKind.BanditsPaid or CampaignEventKind.BanditsBroken
+                or CampaignEventKind.BanditsBeatHero or CampaignEventKind.BanditsSlipped => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.BanditsCamped or CampaignEventKind.BanditsGone or CampaignEventKind.HighwayLaid or CampaignEventKind.HighwayLost =>
+                !HereOrOurs(e.Region) && !(e.Value >= 0 && e.Value < World.Ways.Count && HereOrOurs(World.Ways[e.Value].B)),
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
             CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),

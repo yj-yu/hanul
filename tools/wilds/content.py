@@ -9,6 +9,11 @@ dangers of the crossing; plus content/schema/wild.schema.json.
 import argparse
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import passers  # noqa: E402
 
 
 def L(ko, en):
@@ -38,8 +43,10 @@ def beast(key, ko, en, commodity, units, difficulty, temper="shy", danger=0, hou
     return entry
 
 
-def gather(key, ko, en, commodity, units, hours=2, look="herb", seasons=None, rare=False):
+def gather(key, ko, en, commodity, units, hours=2, look="herb", seasons=None, rare=False, tide=None):
     entry = {"key": key, "names": L(ko, en), "commodity": f"core:commodity/{commodity}", "units": units, "hours": hours, "look": look}
+    if tide:
+        entry["tide"] = tide
     if seasons:
         entry["seasons"] = seasons
     if rare:
@@ -47,9 +54,11 @@ def gather(key, ko, en, commodity, units, hours=2, look="herb", seasons=None, ra
     return entry
 
 
-def hazard(key, ko, en, text_ko, text_en, odds, delay=0, fatigue=0, hunger=0, stress=0, seasons=None, night=False, day=False, resist="wisdom"):
+def hazard(key, ko, en, text_ko, text_en, odds, delay=0, fatigue=0, hunger=0, stress=0, seasons=None, night=False, day=False, resist="wisdom", tide=None):
     entry = {"key": key, "names": L(ko, en), "text": L(text_ko, text_en), "odds": odds, "delay": delay, "fatigue": fatigue,
              "hunger": hunger, "stress": stress, "resist": resist}
+    if tide:
+        entry["tide"] = tide
     if seasons:
         entry["seasons"] = seasons
     if night:
@@ -213,7 +222,7 @@ KINDS = [
         "id": "core:wild/coast_path", "names": L("갯길", "Shore Path"),
         "description": L("물이 빠지면 열리고 차면 잠기는 바닷가 길. 게가 기고 물범이 바위에서 볕을 쬔다.",
                          "A seaside path that opens at the ebb and drowns at the flood; crabs crawl and seals bask on the rocks."),
-        "fits": {"coast": 4, "river": 1}, "ground": "coast", "speed": 1050, "game": 550, "bounty": 750, "sea": True,
+        "fits": {"coast": 4, "river": 1}, "ground": "coast", "speed": 1050, "game": 550, "bounty": 750, "sea": True, "tidal": True,
         "creatures": [
             beast("crab", "꽃게", "Swimming Crab", "fish", 2, 20),
             beast("seal", "물범", "Seal", "furs", 2, 55, extra=("meat", 3), hours=3),
@@ -221,13 +230,13 @@ KINDS = [
             beast("sea_turtle", "용왕의 거북", "The Dragon King's Turtle", "jewels", 2, 90, hours=5, spirit=True),
         ],
         "gathers": [
-            gather("shellfish", "조개 캐기", "Digging Clams", "fish", 3, 2, "shell"),
+            gather("shellfish", "조개 캐기", "Digging Clams", "fish", 3, 2, "shell", tide="low"),
             gather("sea_salt", "갯소금", "Sea Salt", "salt", 3, 3, "salt"),
             gather("driftwood", "떠밀린 나무", "Driftwood", "timber", 1, 1, "log"),
-            gather("pearls", "진주조개", "Pearl Oysters", "jewels", 1, 5, "shell", rare=True),
+            gather("pearls", "진주조개", "Pearl Oysters", "jewels", 1, 5, "shell", rare=True, tide="spring"),
         ],
         "hazards": [
-            hazard("tide", "밀물", "The Flood Tide", "물이 차올라 바위 위에서 썰물을 기다렸다.", "The tide came in and you waited on a rock for the ebb.", 240, delay=3, fatigue=4, resist="wisdom"),
+            hazard("tide", "밀물", "The Flood Tide", "건너는 사이 물이 차올라 바위 위에서 썰물을 기다렸다.", "The flood came in mid-crossing and you waited on a rock for the ebb.", 700, delay=3, fatigue=4, stress=4, resist="wisdom", tide="flood"),
             hazard("sea_fog", "해무", "Sea Fog", "짙은 해무에 갇혀 걸음을 멈췄다.", "A thick sea fog shut you in and you had to stop.", 150, delay=2),
         ],
     },
@@ -308,6 +317,7 @@ def schema():
             "bounty": {"type": "integer", "minimum": 100, "maximum": 1000},
             "wet": {"type": "boolean"},
             "sea": {"type": "boolean"},
+            "tidal": {"type": "boolean"},
             "creatures": {"type": "array", "minItems": 1, "items": {
                 "type": "object", "additionalProperties": False,
                 "required": ["key", "names", "commodity", "units", "difficulty", "danger", "hours", "temper"],
@@ -329,6 +339,7 @@ def schema():
                     "units": {"type": "integer", "minimum": 1, "maximum": 20},
                     "hours": {"type": "integer", "minimum": 1, "maximum": 12},
                     "look": key, "seasons": seasons, "rare": {"type": "boolean"},
+                    "tide": {"type": "string", "enum": ["low", "spring"]},
                 }}},
             "remains": {"type": "object", "additionalProperties": False, "required": ["names", "commodity", "units", "hours"],
                         "properties": {"names": {"$ref": "#/$defs/localized"}, "commodity": commodity,
@@ -346,6 +357,7 @@ def schema():
                     "stress": {"type": "integer", "minimum": 0, "maximum": 20},
                     "resist": {"type": "string", "enum": ["none", "valour", "wisdom"]},
                     "seasons": seasons, "night": {"type": "boolean"}, "day": {"type": "boolean"},
+                    "tide": {"type": "string", "enum": ["flood"]},
                 }}},
         },
     }
@@ -365,7 +377,8 @@ def main():
     with open(os.path.join(args.content, "schema", "wild.schema.json"), "w", encoding="utf-8") as f:
         json.dump(schema(), f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"wrote {len(KINDS)} wild kinds")
+    passers.write(args.content)
+    print(f"wrote {len(KINDS)} wild kinds and {len(passers.PASSERS)} kinds of folk on the road")
 
 
 if __name__ == "__main__":
