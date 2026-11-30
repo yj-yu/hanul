@@ -133,7 +133,7 @@ public sealed class General
     /// <summary>Ticks left of fighting at the front: set whenever the general's own blow lands on an enemy soldier.</summary>
     public int FrontTicks { get; set; }
 
-    /// <summary>Whether the general is fighting in the front line now, steadying their own men and shaking the enemy's.</summary>
+    /// <summary>Whether the general is fighting in the front line now, steadying their own men.</summary>
     public bool AtTheFront => IsAlive && FrontTicks > 0;
 
     /// <summary>Ticks until each culture skill is allowed again, in <see cref="GeneralStats.Skills"/> order.</summary>

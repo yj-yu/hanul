@@ -77,7 +77,7 @@ public sealed partial class BattleWorld : SimWorld
     /// <summary>How long after their last blow a general still counts as fighting at the front.</summary>
     public const int FrontWindowTicks = SimClock.BattleTicksPerSecond * 4;
 
-    /// <summary>Morale per check a general fighting at the front gives the squads of their side near them, and takes from the enemy's.</summary>
+    /// <summary>Morale per check a general fighting at the front gives the squads of their side near them.</summary>
     private static readonly Fix64 FrontMorale = Fix64.One;
     private static readonly Fix64 FrontRadiusSquared = Fix64.FromInt(100);
 
@@ -2071,16 +2071,11 @@ public sealed partial class BattleWorld : SimWorld
                 squad.Morale += Fix64.One;
             }
 
-            // A general cutting their way through the front line lifts the men beside them and unnerves the men facing them.
-            (bool ownAtFront, bool foeAtFront) = FrontPresence(squad);
-            if (ownAtFront)
+            // A general cutting their way through the front line lifts the men beside them. (Unnerving the men facing
+            // them too was tried: it pushed the strongest duelling cultures out of the balance band.)
+            if (OwnGeneralAtFront(squad))
             {
                 squad.Morale += FrontMorale;
-            }
-
-            if (foeAtFront)
-            {
-                squad.Morale -= FrontMorale;
             }
 
             if (squad.Alive * 4 < squad.SoldierCount)
@@ -3090,22 +3085,19 @@ public sealed partial class BattleWorld : SimWorld
         return any;
     }
 
-    /// <summary>Whether a general of the squad's own side, and one of the enemy's, fights at the front within reach of it.</summary>
-    private (bool Own, bool Foe) FrontPresence(Squad squad)
+    /// <summary>Whether a general of the squad's own side fights at the front within reach of it.</summary>
+    private bool OwnGeneralAtFront(Squad squad)
     {
-        bool own = false;
-        bool foe = false;
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
-            if (g.AtTheFront && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= FrontRadiusSquared)
+            if (g.Side == squad.Side && g.AtTheFront && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= FrontRadiusSquared)
             {
-                own |= g.Side == squad.Side;
-                foe |= g.Side != squad.Side;
+                return true;
             }
         }
 
-        return (own, foe);
+        return false;
     }
 
     private bool HasOwnGeneralNear(Squad squad)

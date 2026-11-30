@@ -68,17 +68,23 @@ public sealed class BattleBannerTests
             idle.Submit(Input(tick, aim: -FixVec2.UnitX));
         }
 
+        // Shaken men, so there is room to steady them (morale never climbs past the unit's own).
+        fighting.World.Squads[0].Morale = Fix64.FromInt(30);
+        idle.World.Squads[0].Morale = Fix64.FromInt(30);
         bool seen = false;
+        bool ahead = false;
         for (int tick = 0; tick < 120; tick++)
         {
             fighting.Step();
             idle.Step();
             seen |= fighting.World.Generals[0].AtTheFront;
+            ahead |= fighting.World.Squads[0].Morale > idle.World.Squads[0].Morale;
+            Assert.True(fighting.World.Squads[0].Morale >= idle.World.Squads[0].Morale);
             Assert.False(idle.World.Generals[0].AtTheFront);
         }
 
         Assert.True(seen, "the general's blows never landed");
-        Assert.True(fighting.World.Squads[1].Morale < idle.World.Squads[1].Morale, "the enemy facing a fighting general should be shaken");
+        Assert.True(ahead, "the men beside a fighting general should steady sooner");
     }
 
     [Fact]
