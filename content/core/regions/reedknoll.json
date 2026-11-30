@@ -1,0 +1,47 @@
+{
+  "id": "core:region/reedknoll",
+  "names": {
+    "ko": "갈대언덕",
+    "en": "Reedknoll"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 비단·진주가 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields silk and pearls, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1004,
+    "y": 996
+  },
+  "city": {
+    "names": {
+      "ko": "갈대언덕",
+      "en": "Reedknoll"
+    },
+    "walls": 0
+  },
+  "food": 87,
+  "goods": [
+    "core:good/silk",
+    "core:good/pearls"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/heronisle"
+    },
+    {
+      "region": "core:region/reedstead"
+    },
+    {
+      "region": "core:region/shellpoint"
+    },
+    {
+      "region": "core:region/turtlereef"
+    },
+    {
+      "region": "core:region/turtlestead"
+    }
+  ]
+}

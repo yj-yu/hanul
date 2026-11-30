@@ -1,0 +1,45 @@
+{
+  "id": "core:region/turtlestead",
+  "names": {
+    "ko": "거북터",
+    "en": "Turtlestead"
+  },
+  "description": {
+    "ko": "소금기 밴 풀밭 아래 옛 논두렁이 비치는 땅. 비단·보석이 나고, 아직 어느 깃발도 꽂히지 않았다.",
+    "en": "Land where the old paddy banks show beneath salt grass; it yields silk and gems, and no banner flies over it yet."
+  },
+  "continent": "core:continent/jamgin",
+  "culture": "core:culture/untamed",
+  "terrain": "plain",
+  "position": {
+    "x": 1044,
+    "y": 977
+  },
+  "city": {
+    "names": {
+      "ko": "거북터",
+      "en": "Turtlestead"
+    },
+    "walls": 0
+  },
+  "food": 81,
+  "port": true,
+  "goods": [
+    "core:good/silk",
+    "core:good/gems"
+  ],
+  "neighbours": [
+    {
+      "region": "core:region/heronisle"
+    },
+    {
+      "region": "core:region/reedknoll"
+    },
+    {
+      "region": "core:region/sea_eastern_veiled_sea"
+    }
+  ],
+  "peoples": [
+    "core:people/yeoubi"
+  ]
+}

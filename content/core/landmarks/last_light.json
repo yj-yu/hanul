@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/last_light",
+  "names": {
+    "ko": "산호섬 마지막 등대",
+    "en": "The Last Light"
+  },
+  "text": {
+    "ko": "옛탑들이 빛으로 말을 나누던 시절, 바다 쪽 끝에 서 있던 등대. 거울 한 조각이 아직 빛을 모은다.",
+    "en": "When the old towers spoke in light, this lighthouse stood at the seaward end of their chain; one shard of its mirror still gathers light."
+  },
+  "region": "core:region/coralisle",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "안개탑 학자들은 이 등대가 새벽땅의 안개탑과 짝을 이뤘다고 믿는다. 거울을 다시 맞추면 두 탑이 다시 말을 나눌지도 모른다.",
+    "en": "The Misttower scholars believe this lighthouse was paired with the Mist Tower of the Dawnlands; set the mirror right and the two might speak again."
+  },
+  "rooms": 4,
+  "danger": 46,
+  "hidden": 20,
+  "fame": 14
+}
