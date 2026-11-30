@@ -743,6 +743,7 @@ public sealed partial class CampaignWorld
         FactionsDaily();
         CourtEventsDaily();
         ReignDaily();
+        AmbitionsDaily();
         if (yearTurn)
         {
             LegaciesYearly();

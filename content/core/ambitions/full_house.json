@@ -1,0 +1,33 @@
+{
+  "id": "core:ambition/full_house",
+  "names": {
+    "ko": "가문을 잇게 하리라",
+    "en": "A house that carries on"
+  },
+  "vow": {
+    "ko": "{ruler:이} 가문의 대를 튼튼히 잇겠다고 조상 앞에 고했다.",
+    "en": "{ruler} has told the ancestors that the house will carry on strong."
+  },
+  "kind": "dynasty",
+  "amount": 1,
+  "days": 960,
+  "weight": 3,
+  "leans": [
+    {
+      "facet": "sociability",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    }
+  ],
+  "prestige": 30,
+  "fame": 0,
+  "authority": 10,
+  "stress": 20
+}

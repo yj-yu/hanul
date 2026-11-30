@@ -918,6 +918,15 @@ public enum CampaignEventKind
 
     /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
     SuccessorNamed,
+
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -387,6 +387,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 두목 {2} 은 {3}에 사면하고 {4} 앞에서 받아들였다,{0} {1} pardoned the chief {2} for {3} silver and took them in before {4}
 {0} {1} 떠나 길 위로 나선다,{0} leaves {1} and takes to the road
 {0} {1} 뜻을 세웠다: {2},{0} {1} set out with an aim: {2}
+{0} {1} 뜻을 이루었다: {2},{0} {1} has kept their vow: {2}
+{0} {1} 뜻을 이루지 못했다: {2},{0} {1} failed in their vow: {2}
 {0} {1} 뜻을 접었다: {2},{0} {1} gave up an aim: {2}
 {0} {1} 맡는다: {2},{0} takes {1}: {2}
 {0} {1} 명분대로 {2} 되찾고 {3}과의 전쟁을 끝냈다,{0} {1} won its claim on {2} and ended the war with {3}
@@ -1465,6 +1467,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뜰,Gardens
 뜻,Aim
 뜻: {0},Aim: {0}
+뜻: {0} ({1}/{2} · {3}일 남음),"Vow: {0} ({1}/{2}, {3} days left)"
 뜻을 밝힘,Telling an aim
 뜻을 이루었다: {0},fulfilled an aim: {0}
 뜻을 접었다,gave up an aim

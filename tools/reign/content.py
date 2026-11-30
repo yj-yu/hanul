@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the rulers' dilemmas (content/<pack>/events/dilemma_*.json).
+"""Writes the rulers' dilemmas (content/<pack>/events/dilemma_*.json) and ambitions (content/<pack>/ambitions).
 
 A dilemma is a court event that only a ruler meets, on its own schedule, when their season of life, their nature and
 the state of their realm fit (CK3-style decisions). Each answer leans on facets (the AI picks by them), may go against
@@ -315,6 +315,92 @@ DILEMMAS = [
 ]
 
 
+# ---------------------------------------------------------------- rulers' ambitions
+# (name, kind, amount, days, weight, min regions, leans {facet: weight per 50}, prestige, fame, authority, stress,
+#  ko name, en name, ko vow, en vow). {ruler} and {target} stand for the ruler and the rival court.
+AMBITIONS = [
+    ("border_march", "conquest", 1, 720, 4, 0, {"ambition": 3, "courage": 2}, 30, 10, 20, 15,
+     "국경을 넓히리라", "Push back the border",
+     "{ruler:이} 선조의 땅을 한 뼘이라도 넓히겠다고 맹세했다.", "{ruler} has sworn to push the border out, if only by a hand's width."),
+    ("great_realm", "conquest", 3, 1440, 2, 4, {"ambition": 5, "courage": 2, "compassion": -1}, 80, 25, 40, 25,
+     "천하를 아우르리라", "Gather the lands under one banner",
+     "{ruler:이} 이웃 나라들을 하나의 깃발 아래 모으겠다고 선포했다.", "{ruler} has proclaimed that the neighbouring lands will stand under one banner."),
+    ("blood_debt", "vengeance", 1, 1080, 3, 0, {"courage": 2, "honor": 1, "compassion": -2, "temperance": -2}, 50, 20, 20, 25,
+     "원한을 갚으리라", "Pay back the old grudge",
+     "{ruler:이} {target}에 진 빚을 피로 갚겠다고 맹세했다.", "{ruler} has sworn to repay {target} in blood."),
+    ("full_coffers", "wealth", 600, 720, 4, 0, {"temperance": 3, "ambition": 1, "sociability": 1}, 20, 0, 10, 15,
+     "곳간을 채우리라", "Fill the coffers",
+     "{ruler:이} 비어 가는 곳간을 다시 채우겠다고 신하들에게 일렀다.", "{ruler} has told the council the treasury will be full again."),
+    ("golden_hoard", "wealth", 1500, 1440, 2, 3, {"ambition": 3, "temperance": 2, "compassion": -1}, 40, 5, 20, 20,
+     "황금의 나라", "A realm of gold",
+     "{ruler:이} 온 천하가 부러워할 금고를 쌓겠다고 했다.", "{ruler} means to build a treasury the whole world will envy."),
+    ("quiet_roads", "order", 65, 720, 4, 0, {"compassion": 2, "temperance": 2, "honor": 1}, 25, 5, 20, 15,
+     "길에 도적이 없게 하리라", "Roads without bandits",
+     "{ruler:이} 어느 고을 길에도 도적이 없게 하겠다고 약속했다.", "{ruler} has promised that no road in the realm will know a bandit."),
+    ("heavens_peace", "order", 80, 1440, 2, 3, {"compassion": 3, "piety": 2, "temperance": 2}, 60, 10, 30, 25,
+     "태평성대", "An age of great peace",
+     "{ruler:이} 백성이 대문을 열어 두고 자는 태평성대를 열겠다고 했다.", "{ruler} vows an age of peace in which folk sleep with their doors open."),
+    ("name_in_stone", "glory", 60, 960, 4, 0, {"ambition": 3, "sociability": 1, "piety": 1}, 0, 20, 20, 20,
+     "이름을 돌에 새기리라", "A name carved in stone",
+     "{ruler:이} 천 년 뒤에도 사람들이 기억할 이름을 남기겠다고 했다.", "{ruler} means to leave a name that will be remembered a thousand years on."),
+    ("hall_of_sages", "learning", 1, 960, 3, 0, {"curiosity": 5, "temperance": 1}, 30, 5, 20, 15,
+     "현인의 전당", "A hall of sages",
+     "{ruler:이} 천하의 학자들을 불러 모아 새 학문을 세우겠다고 했다.", "{ruler} will gather the scholars of the world and found new learning."),
+    ("new_learning", "learning", 2, 1440, 2, 0, {"curiosity": 4, "ambition": 2, "piety": -1}, 50, 10, 30, 20,
+     "옛 법을 넘어서", "Beyond the old ways",
+     "{ruler:이} 옛 법도에 머물지 않고 새로운 앎으로 나라를 바꾸겠다고 했다.", "{ruler} will not stop at the old ways: new knowledge will remake the realm."),
+    ("full_house", "dynasty", 1, 960, 3, 0, {"sociability": 2, "compassion": 2, "honor": 1}, 30, 0, 10, 20,
+     "가문을 잇게 하리라", "A house that carries on",
+     "{ruler:이} 가문의 대를 튼튼히 잇겠다고 조상 앞에 고했다.", "{ruler} has told the ancestors that the house will carry on strong."),
+    ("all_estates", "harmony", 55, 960, 3, 0, {"sociability": 3, "honor": 2, "compassion": 1, "ambition": -1}, 40, 5, 30, 20,
+     "모두가 따르는 군주", "A ruler all the estates follow",
+     "{ruler:이} 귀족도 선비도 상인도 백성도 모두 따르는 군주가 되겠다고 했다.", "{ruler} means to be a ruler nobles, scholars, merchants and commoners all follow."),
+]
+
+
+def write_ambitions(content, pack):
+    folder = os.path.join(content, pack, "ambitions")
+    os.makedirs(folder, exist_ok=True)
+    for old in glob.glob(os.path.join(folder, "*.json")):
+        os.remove(old)
+    for (name, kind, amount, days, weight, min_regions, leans, prestige, fame, authority, stress, ko, en, vow_ko, vow_en) in AMBITIONS:
+        data = {
+            "id": f"{pack}:ambition/{name}", "names": t(ko, en), "vow": t(vow_ko, vow_en), "kind": kind,
+            "amount": amount, "days": days, "weight": weight, "leans": [{"facet": k, "weight": v} for k, v in leans.items()],
+            "prestige": prestige, "fame": fame, "authority": authority, "stress": stress,
+        }
+        if min_regions:
+            data["minRegions"] = min_regions
+        with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+
+    facet = {"enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"]}
+    localized = {"type": "object", "required": ["ko", "en"], "additionalProperties": False,
+                 "properties": {"ko": {"type": "string", "minLength": 1}, "en": {"type": "string", "minLength": 1}}}
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Hanul ruler's ambition",
+        "description": "A long goal a ruler vows by their nature; the court's AI leans toward it and it is rewarded when kept. Generated by tools/reign/content.py.",
+        "type": "object", "required": ["id", "names", "vow", "kind"], "additionalProperties": False,
+        "properties": {
+            "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:ambition/[a-z][a-z0-9_-]*$"},
+            "names": localized, "vow": localized,
+            "kind": {"enum": ["conquest", "vengeance", "wealth", "order", "glory", "learning", "dynasty", "harmony"]},
+            "amount": {"type": "integer", "minimum": 0}, "days": {"type": "integer", "minimum": 30},
+            "weight": {"type": "integer", "minimum": 0}, "minRegions": {"type": "integer", "minimum": 0},
+            "leans": {"type": "array", "items": {"type": "object", "required": ["facet", "weight"], "additionalProperties": False,
+                                                  "properties": {"facet": facet, "weight": {"type": "integer", "minimum": -10, "maximum": 10}}}},
+            "prestige": {"type": "integer"}, "fame": {"type": "integer"}, "authority": {"type": "integer"}, "stress": {"type": "integer", "minimum": 0},
+        },
+    }
+    schema_path = os.path.join(content, "schema", "ambition.schema.json")
+    with open(schema_path, "w", encoding="utf-8") as fh:
+        json.dump(schema, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    return len(AMBITIONS)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--content", default="content")
@@ -351,7 +437,8 @@ def main():
             json.dump(data, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
 
-    print(f"reign: wrote {len(DILEMMAS)} dilemmas")
+    count = write_ambitions(args.content, args.pack)
+    print(f"reign: wrote {len(DILEMMAS)} dilemmas and {count} ambitions")
 
 
 if __name__ == "__main__":

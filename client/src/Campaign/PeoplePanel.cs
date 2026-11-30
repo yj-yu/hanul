@@ -492,6 +492,10 @@ public partial class PeoplePanel : Control
             string reign = person.Post == CharacterPost.Ruler && person.Faction >= 0
                 ? " · " + Loc.F("재위 {0}년", world.ReignYearsOf(person.Faction)) : string.Empty;
             Add("    " + stage + reign, UiPalette.CreamLo, wrap: true);
+            if (person.Post == CharacterPost.Ruler && person.Faction >= 0 && _run!.AmbitionLine(person.Faction) is { Length: > 0 } vow)
+            {
+                Add("    " + vow, UiPalette.GoldHi, wrap: true);
+            }
         }
 
         int dread = world.DreadOf(person);

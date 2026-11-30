@@ -112,6 +112,43 @@ public sealed class CampaignReignTests
         Assert.All(world.DilemmaDefs, d => Assert.Equal(CourtEventSubject.Ruler, d.Subject));
     }
 
+    [Fact]
+    public void RulersVowAmbitionsAndAKeptVowIsRewarded()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(46));
+        CampaignWorld world = simulation.World;
+        Assert.NotEmpty(world.AmbitionDefs);
+        for (int i = 0; i < 70 * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AmbitionVowed);
+        Assert.Contains(Enumerable.Range(0, world.Factions.Count), f => world.AmbitionOf(f) is not null);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(46);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        // A ruler sworn to fill the coffers who fills them keeps the vow and is lifted by it.
+        int wealth = world.AmbitionDefs.ToList().FindIndex(a => a.Kind == AmbitionKind.Wealth);
+        Character ruler = world.RulerOf(0)!;
+        world.VowNow(0, wealth);
+        Assert.Equal(AmbitionKind.Wealth, world.AmbitionKindOf(0));
+        world.Factions[0].Silver += world.AmbitionDefs[wealth].Amount + 10;
+        ruler.Stress = 50;
+        for (int i = 0; i < 9 * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.AmbitionKept && e.Faction == 0);
+        Assert.Null(world.AmbitionOf(0));
+        Assert.True(ruler.Stress < 50, $"stress {ruler.Stress}");
+    }
+
     private static ulong Hash(CampaignWorld world)
     {
         var hasher = new StateHasher();
