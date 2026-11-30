@@ -421,20 +421,21 @@ public sealed class CampaignWorldTests
         CampaignWorld world = simulation.World;
         int baramjae = world.RegionIndexOf(Baramjae);
         int taegyeong = world.RegionIndexOf(Taegyeong);
-        Assert.Equal(3, world.RecruitsPerDay(baramjae));
+        // A court's traditions may raise its levy above the plain three a day; the rules below hold for any rate.
+        int rate = world.RecruitsPerDay(baramjae);
+        Assert.InRange(rate, 3, 6);
         Assert.Equal(45, world.RecruitCap(baramjae));
 
         simulation.Run(CampaignWorld.TicksPerDay);
         Assert.Equal(0, world.Regions[baramjae].Recruits);
-        Assert.Equal(33, world.Armies[0].Squads[0].Count);
+        Assert.Equal(30 + rate, world.Armies[0].Squads[0].Count);
         Assert.Equal(60, world.Armies[0].Squads[0].Full);
         Assert.Equal(0, world.Regions[taegyeong].Recruits);
 
-        // The army takes the recruits first; only what it has no room for (a hill people's levy runs a little ahead of
-        // the plain rate) gathers in the town.
+        // The army takes the recruits first; only what it has no room for gathers in the town.
         simulation.Run(CampaignWorld.TicksPerDay * 9);
         Assert.Equal(60, world.Armies[0].Squads[0].Count);
-        Assert.InRange(world.Regions[baramjae].Recruits, 0, 3 * world.RecruitsPerDay(baramjae));
+        Assert.InRange(world.Regions[baramjae].Recruits, 0, 10 * rate - 30);
         simulation.Run(CampaignWorld.TicksPerDay * 20);
         Assert.Equal(45, world.Regions[baramjae].Recruits);
     }
