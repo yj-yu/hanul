@@ -779,7 +779,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A court (or, when <paramref name="court"/> is -1, a hero) learns a lore entry.</summary>
-    private void TeachLore(int court, int hero, int lore, int region)
+    internal void TeachLore(int court, int hero, int lore, int region)
     {
         if (court >= 0)
         {

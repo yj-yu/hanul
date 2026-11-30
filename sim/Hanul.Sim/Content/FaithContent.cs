@@ -48,6 +48,9 @@ public sealed record FaithFamilyDef
 
     /// <summary>The family's own telling of the creation myth, a lore entry.</summary>
     public ContentId? Myth { get; init; }
+
+    /// <summary>The family's own record of the night Heavenspire broke, a lore entry, if it keeps one.</summary>
+    public ContentId? Breaking { get; init; }
 }
 
 /// <summary>A tenet (교의): realm modifiers for every court whose ruler keeps it, and how it bends holy wars, pilgrimages and fervour.</summary>
