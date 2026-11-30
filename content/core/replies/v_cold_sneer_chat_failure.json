@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_cold_sneer_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그래서? 그 이야기를 내가 왜 들어야 하지?",
+      "en": "And? Why should I care?"
+    },
+    {
+      "ko": "하품이 나는군.",
+      "en": "I'm yawning."
+    }
+  ]
+}

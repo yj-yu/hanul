@@ -18,5 +18,43 @@
     "core:workshop/smithy",
     "core:workshop/smelter",
     "core:workshop/arsenal"
+  ],
+  "harmony": [
+    {
+      "with": "craft",
+      "points": 2
+    },
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "noble",
+      "points": -2
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "core:structure/well",
+      "points": 2
+    },
+    {
+      "with": "core:structure/stable",
+      "points": 1
+    },
+    {
+      "with": "residential",
+      "points": -1
+    }
   ]
 }

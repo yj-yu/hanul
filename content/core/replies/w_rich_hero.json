@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/w_rich_hero",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "when": [
+    "hero_rich"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "주머니가 두둑해 보이시오. 조심하시오, 눈들이 많소.",
+      "en": "Your purse looks heavy. Careful, there are eyes about."
+    },
+    {
+      "ko": "돈 냄새가 나는구려. 한 수 가르쳐 주시오.",
+      "en": "I smell silver on you. Teach me your trick."
+    }
+  ]
+}

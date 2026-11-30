@@ -1,0 +1,11 @@
+{
+  "batch": "props-2026-11-30",
+  "kind": "sheet",
+  "params": {"model": "gpt_image_2_6", "quality": "medium", "resolution": "1k", "aspect_ratio": "5:4", "background": "transparent"},
+  "items": [
+    {
+      "name": "manor_props",
+      "prompt": "Sprite sheet of 20 separate small village and farm props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. All props belong to a cosy East Asian-flavoured fantasy farming estate that resembles no single real-world nation. Row 1 left to right: a round golden haystack; a straw scarecrow with a wide hat and patched coat; a wooden hand cart loaded with sacks; a neat stack of split firewood; three wooden barrels. Row 2 left to right: two straw beehives on a little bench; a raised flower bed with pink and yellow flowers; a stone garden lantern; a cluster of five dark glazed earthenware storage jars of different sizes on a low stone platform; a laundry line between two posts with white and blue cloths. Row 3 left to right: a small wooden chicken coop with a hen in front; a plain wooden bench; a small persimmon tree with orange fruit; a clump of green bamboo; a young pine tree. Row 4 left to right: a wooden rack with drying red peppers and corn; a round stone millstone; a wooden signpost with two arrows; a tall wooden post with a hanging paper lantern; a tiny round pond with lily pads and stones around it. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the scarecrow), same light from the upper left. Warm earthy palette of straw gold, wood browns, leaf greens, with accents of persimmon orange and soft pink. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+    }
+  ]
+}

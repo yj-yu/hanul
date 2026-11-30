@@ -25,5 +25,23 @@
   "herbs": true,
   "happiness": 1,
   "steward": 11,
-  "art": "herbalist"
+  "art": "herbalist",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 3
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 5
+    },
+    {
+      "with": "industry",
+      "points": -2
+    }
+  ]
 }

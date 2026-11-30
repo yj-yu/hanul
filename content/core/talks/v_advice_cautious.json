@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_advice_cautious",
+  "tone": "advice",
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "강은 얕아 보여도 건너기 전에 장대로 재 봐.",
+        "en": "Even if the river looks shallow, test it with a pole before you cross."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그러다 해 지겠소.",
+        "en": "The sun will set while I'm at it."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "해 지는 게 빠져 죽는 것보단 낫지.",
+        "en": "Better the sun sets than you drown."
+      }
+    }
+  ]
+}

@@ -17,5 +17,20 @@
     "giant",
     "fern",
     "oak"
-  ]
+  ],
+  "ambience": {
+    "grade": "#d0ffb0",
+    "strength": 12,
+    "drift": "spores",
+    "props": [
+      "st_mushrooms",
+      "st_hollow_log",
+      "st_rune_stone"
+    ],
+    "fields": [
+      "ok_herbs",
+      "ok_apples",
+      "ok_veg"
+    ]
+  }
 }

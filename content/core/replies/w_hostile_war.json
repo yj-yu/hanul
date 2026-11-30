@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/w_hostile_war",
+  "on": [
+    "chat",
+    "insult"
+  ],
+  "maxRelation": -30,
+  "when": [
+    "at_war"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "전장에서 만나면 사정 두지 않겠다.",
+      "en": "If we meet on the field, expect no mercy."
+    }
+  ]
+}

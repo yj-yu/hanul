@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_pious_fortune",
+  "tone": "banter",
+  "voices": [
+    "pious_preacher"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "점쟁이 말은 믿지 마시오. 운명은 마음이 짓는 것이오.",
+        "en": "Don't trust fortune-tellers. The heart makes its own fate."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽도 지난달에 점 봤잖소.",
+        "en": "You had your fortune told last month."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…그건 공부 삼아서였소.",
+        "en": "...That was research."
+      }
+    }
+  ]
+}

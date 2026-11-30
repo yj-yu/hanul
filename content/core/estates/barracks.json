@@ -28,5 +28,31 @@
   "garrison": 20,
   "drill": true,
   "steward": 9,
-  "art": "barracks"
+  "art": "barracks",
+  "harmony": [
+    {
+      "with": "defense",
+      "points": 2
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "civic",
+      "points": -1
+    },
+    {
+      "with": "housing",
+      "points": -1
+    },
+    {
+      "with": "core:estate/armoury",
+      "points": 2
+    },
+    {
+      "with": "core:estate/tower",
+      "points": 1
+    }
+  ]
 }

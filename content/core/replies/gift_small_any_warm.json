@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/gift_small_any_warm",
+  "on": [
+    "gift_small"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "아이, 뭘 이런 걸 다.",
+      "en": "Oh, you didn't have to."
+    },
+    {
+      "ko": "마침 필요했는데! 어떻게 알았어?",
+      "en": "I needed exactly this! How did you know?"
+    },
+    {
+      "ko": "다음엔 내가 한턱낼게.",
+      "en": "Next round's on me."
+    }
+  ]
+}

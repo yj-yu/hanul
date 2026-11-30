@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/chat_failure_warm",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "미안, 오늘은 머리가 딴 데 가 있어.",
+      "en": "Sorry, my head's somewhere else today."
+    },
+    {
+      "ko": "우리 오늘 영 박자가 안 맞네.",
+      "en": "We're just not in step today, are we."
+    },
+    {
+      "ko": "다음에 술 한잔하면서 다시 이야기하자.",
+      "en": "Let's try again over a drink sometime."
+    }
+  ]
+}

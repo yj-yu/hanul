@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/summer_melon",
+  "topic": "summer",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "참외 사려! 꿀 참외!",
+      "en": "Melons! Sweet as honey!"
+    }
+  ]
+}

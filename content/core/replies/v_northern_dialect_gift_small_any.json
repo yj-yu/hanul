@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_northern_dialect_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이걸 내게? 일 없는데… 고맙슴다.",
+      "en": "For me? There was no need... thank you kindly."
+    }
+  ]
+}

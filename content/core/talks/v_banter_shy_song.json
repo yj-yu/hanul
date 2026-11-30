@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_shy_song",
+  "tone": "banter",
+  "voices": [
+    "shy_stammer"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "저, 저기… 어제 장터에서 노래하던 사람, 보셨어요?",
+        "en": "D-did you see the singer at the market yesterday?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "봤지. 너 거기서 끝까지 서 있더라.",
+        "en": "I did. You stood there till the very end."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…모, 모른 척해 주세요.",
+        "en": "...P-please pretend you didn't notice."
+      }
+    }
+  ]
+}

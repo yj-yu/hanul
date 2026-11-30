@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/gift_small_any_close",
+  "on": [
+    "gift_small"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "너는 늘 이렇게 챙겨 주더라.",
+      "en": "You always look after me like this."
+    },
+    {
+      "ko": "돈보다 네 마음이 더 고마워.",
+      "en": "It's the thought I'm grateful for, more than the silver."
+    }
+  ]
+}

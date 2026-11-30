@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_maid",
+  "topic": "greeting",
+  "roles": [
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "마님 심부름 가는 길이라 오래는 못 서 있어요.",
+      "en": "I'm on an errand for the mistress, so I can't stop long."
+    }
+  ]
+}

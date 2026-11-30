@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_polite_haeyo_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "어머, 이걸 저한테요? 정말 감사해요.",
+      "en": "Oh, this is for me? Thank you so much."
+    },
+    {
+      "ko": "마음 써 주셔서 고마워요. 잘 쓸게요.",
+      "en": "Thank you for thinking of me. I'll put it to good use."
+    }
+  ]
+}

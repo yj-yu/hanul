@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/snow_tracks",
+  "topic": "snow",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "눈 위 발자국은 도둑을 잡는 데 그만이오.",
+      "en": "Footprints in the snow are the best thief-catchers there are."
+    }
+  ]
+}

@@ -325,7 +325,7 @@ public sealed class BandsAi
     }
 
     private static bool HiringCourt(CampaignWorld world, int faction, Army band) =>
-        faction >= 0 && world.AtWarWithAnyone(faction) && world.Factions[faction].Silver >= CampaignWorld.ContractPay(band) * 10;
+        faction >= 0 && world.AtWarWithAnyone(faction) && world.Factions[faction].Silver >= world.ContractPayFor(band, faction) * 10;
 
     private static int HostileStrength(CampaignWorld world, Army band, int region)
     {

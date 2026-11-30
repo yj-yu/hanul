@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_poet",
+  "tone": "greeting",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b}, 바람이 그대를 데려왔구려.",
+        "en": "{b}, the wind has carried you here."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "말을 타고 왔는데.",
+        "en": "I came on a horse."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "말도 바람의 일부지요.",
+        "en": "The horse is part of the wind."
+      }
+    }
+  ]
+}

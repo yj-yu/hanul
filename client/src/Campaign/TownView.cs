@@ -132,6 +132,7 @@ public partial class TownView : Node2D
         _rng = new Random(unchecked((int)(run.World.Seed * 31 + (ulong)region * 7919)));
         ContentId culture = run.World.RegionData(region).Culture;
         _sheets = TownSheets.For(culture.Name) ?? TownSheets.For("cheonwon");
+        LoadAmbience();
         _plan = null;
         _inside = null;
         _npcs.Clear();
@@ -263,6 +264,13 @@ public partial class TownView : Node2D
             bool live = _hoverNpc is not null
                 || (!Inside && _placed.Any(p => p.Venue is not null && p.Door is not null && new Rect2(p.Position, p.Sprite.Source.Size).HasPoint(over)));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+            return;
+        }
+
+        // The wheel draws back to see the whole town and its fields, or leans in close.
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && !Inside && !Building)
+        {
+            ZoomTo(_zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
             return;
         }
 
@@ -559,7 +567,7 @@ public partial class TownView : Node2D
         }
 
         float hour = Hour;
-        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : Daylight.MapTint(hour).Lerp(Daylight.Tint(hour), 0.6f);
+        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : Daylight.MapTint(hour).Lerp(Daylight.Tint(hour), 0.6f) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
         _world.Position = at;
         _world.Scale = new Vector2(_zoom, _zoom);
@@ -807,6 +815,8 @@ public partial class TownView : Node2D
             }
         }
 
+        Dress(plan, seed);
+        FurnishCulture(plan, seed);
         foreach (Placed placed in _placed.ToList())
         {
             if (placed.Venue is "market" or "harbour" && placed.Door is { } door && _sheets.Piece(placed.Venue == "market" ? "prop_cart" : "prop_crate") is { } extra)
@@ -891,6 +901,14 @@ public partial class TownView : Node2D
         }
 
         return best;
+    }
+
+    /// <summary>Sets the street zoom (0.5 to 2) keeping the hero in the middle.</summary>
+    public void ZoomTo(float zoom)
+    {
+        _zoom = Mathf.Clamp(zoom, 0.5f, 2f);
+        _camera = _hero - new Vector2(Width, Height) / (2f * _zoom);
+        ClampCamera();
     }
 
     private void ClampCamera()
@@ -1034,6 +1052,8 @@ public partial class TownView : Node2D
                     folk.Home = homes[_rng.Next(homes.Count)];
                 }
 
+                AssignWork(folk);
+
                 _npcs.Add(folk);
             }
         }
@@ -1136,6 +1156,12 @@ public partial class TownView : Node2D
         bool dark = Daylight.IsNight(Hour);
         foreach (Npc npc in _npcs)
         {
+            npc.SaidFor -= delta;
+            if (KeepAtWork(npc, delta))
+            {
+                continue;
+            }
+
             bool night = OffDuty(npc, dark);
 
             // The watch comes out at dusk somewhere in the streets and goes off at dawn.
@@ -1195,6 +1221,11 @@ public partial class TownView : Node2D
                 if (npc.Homeward)
                 {
                     npc.Indoors = true;
+                    continue;
+                }
+
+                if (StartStint(npc))
+                {
                     continue;
                 }
 
@@ -1516,6 +1547,7 @@ public partial class TownView : Node2D
         if (Inside)
         {
             PaintInterior(canvas);
+            PaintFixtures(canvas, (float)GetProcessDeltaTime());
             return;
         }
 
@@ -1608,6 +1640,7 @@ public partial class TownView : Node2D
         PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
         PaintSigns(canvas, view);
+        PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
             float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
@@ -1940,6 +1973,18 @@ public partial class TownView : Node2D
 
         /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
         public bool Indoors { get; set; }
+
+        public Vector2I? Work { get; set; }
+
+        public string? Trade { get; set; }
+
+        public bool AtWork { get; set; }
+
+        public float Stint { get; set; }
+
+        public string? Said { get; set; }
+
+        public float SaidFor { get; set; }
     }
 }
 

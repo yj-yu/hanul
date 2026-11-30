@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_friendly_kind",
+  "tone": "friendly",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "얼굴이 안돼 보여. 요즘 끼니는 챙기고 있어?",
+        "en": "You look peaky. Are you eating properly?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럭저럭.",
+        "en": "More or less."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럭저럭이 아니라. 내일 우리 집에 와. 밥 해 줄게.",
+        "en": "Not more or less. Come round tomorrow. I'll cook."
+      }
+    }
+  ]
+}

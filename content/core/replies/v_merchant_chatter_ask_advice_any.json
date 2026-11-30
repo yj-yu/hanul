@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_merchant_chatter_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "싸게 사서 비싸게 파세요. 그게 다예요, 손님.",
+      "en": "Buy cheap, sell dear. That's the whole secret, friend."
+    },
+    {
+      "ko": "사람이 재산이에요. 아는 얼굴 하나가 은 백 냥이에요.",
+      "en": "People are wealth. One friendly face is worth a hundred silver."
+    }
+  ]
+}

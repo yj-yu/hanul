@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_cold_sneer_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "흥. 생각보다 머리가 비진 않았군.",
+      "en": "Hm. Not as empty-headed as I'd assumed."
+    },
+    {
+      "ko": "나쁘지 않은 시간 낭비였다.",
+      "en": "As wastes of time go, not the worst."
+    }
+  ]
+}

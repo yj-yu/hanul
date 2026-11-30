@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/f_patient_insult",
+  "on": [
+    "insult"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "화낼 가치도 없는 말이군.",
+      "en": "Not worth getting angry over."
+    }
+  ]
+}

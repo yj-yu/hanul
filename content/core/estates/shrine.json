@@ -27,5 +27,27 @@
   "days": 2,
   "happiness": 4,
   "steward": 4,
-  "art": "shrine"
+  "art": "shrine",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 2
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 4
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "core:estate/orchard",
+      "points": 1
+    }
+  ]
 }

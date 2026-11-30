@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/duel_failure_any",
+  "on": [
+    "duel"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "일어나라. 오늘은 목숨까지는 안 받는다.",
+      "en": "Get up. I won't take your life today."
+    },
+    {
+      "ko": "다음엔 이름값을 하고 와라.",
+      "en": "Next time, come living up to your name."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/f_ambitious_chat",
+  "on": [
+    "chat",
+    "ask_advice"
+  ],
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 고을은 내게 작소. 언젠간 {court}의 궁에 설 거요.",
+      "en": "This town's too small for me. One day I'll stand in {court}'s palace."
+    },
+    {
+      "ko": "기회는 한 번 오오. 그걸 잡느냐 마느냐지.",
+      "en": "Opportunity comes once. You grab it or you don't."
+    }
+  ]
+}

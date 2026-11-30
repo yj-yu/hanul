@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_cold_sneer_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…농담이지? 웃기지도 않는군.",
+      "en": "...You're joking? Not even funny."
+    }
+  ]
+}

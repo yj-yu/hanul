@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_boastful_loud_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "영웅을 알아보는군! 받아 두지!",
+      "en": "You know a hero when you see one! I'll take it!"
+    }
+  ]
+}

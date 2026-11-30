@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_rough_banmal_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "미쳤냐? 술 깨고 다시 와.",
+      "en": "You out of your mind? Sober up and try again."
+    }
+  ]
+}

@@ -23,5 +23,35 @@
   "days": 2,
   "housing": 6,
   "steward": 1,
-  "art": "house"
+  "art": "house",
+  "harmony": [
+    {
+      "with": "civic",
+      "points": 2
+    },
+    {
+      "with": "core:estate/well",
+      "points": 2
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 2
+    },
+    {
+      "with": "food",
+      "points": 1
+    },
+    {
+      "with": "storage",
+      "points": 1
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "military",
+      "points": -1
+    }
+  ]
 }

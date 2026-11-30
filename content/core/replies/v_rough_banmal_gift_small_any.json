@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_rough_banmal_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오, 뭐야 이거? 웬일이냐?",
+      "en": "Oh? What's this? What's got into you?"
+    },
+    {
+      "ko": "고맙다. …뭐, 쳐다보지 마. 고맙다고.",
+      "en": "Thanks. ...Don't stare. I said thanks."
+    }
+  ]
+}

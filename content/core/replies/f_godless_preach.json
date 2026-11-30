@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/f_godless_preach",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "failure",
+  "facets": [
+    {
+      "facet": "piety",
+      "max": -40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "하늘? 하늘은 비나 내리지.",
+      "en": "Heaven? Heaven makes rain, that's all."
+    }
+  ]
+}

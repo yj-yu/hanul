@@ -15,5 +15,39 @@
   ],
   "workshops": [
     "core:workshop/teahouse"
+  ],
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "residential",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "core:structure/garden",
+      "points": 2
+    },
+    {
+      "with": "core:structure/pond",
+      "points": 2
+    },
+    {
+      "with": "water",
+      "points": 1
+    }
   ]
 }

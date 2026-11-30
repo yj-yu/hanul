@@ -20,5 +20,19 @@
     "core:workshop/wharf",
     "core:workshop/fishery",
     "core:workshop/shipyard"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 4
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": 1
+    }
   ]
 }

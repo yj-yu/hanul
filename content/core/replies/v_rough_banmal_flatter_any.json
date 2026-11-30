@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_rough_banmal_flatter_any",
+  "on": [
+    "flatter"
+  ],
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뭘 원하는데. 돌려 말하지 말고.",
+      "en": "What d'you want? Spit it out."
+    },
+    {
+      "ko": "하, 그래 내가 좀 잘났지.",
+      "en": "Ha, well, I am pretty great."
+    }
+  ]
+}

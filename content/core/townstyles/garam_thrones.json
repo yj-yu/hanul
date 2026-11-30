@@ -18,5 +18,19 @@
     "mangrove",
     "palm"
   ],
-  "canals": true
+  "canals": true,
+  "ambience": {
+    "grade": "#c0ffd8",
+    "strength": 10,
+    "drift": "mist",
+    "props": [
+      "st_lotus_tub",
+      "st_nets",
+      "st_garland_post"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_herbs"
+    ]
+  }
 }

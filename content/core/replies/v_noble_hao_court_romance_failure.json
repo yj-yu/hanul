@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_noble_hao_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대의 뜻은 고마우나, 받을 수 없소.",
+      "en": "I am grateful for the sentiment, but I cannot accept it."
+    }
+  ]
+}

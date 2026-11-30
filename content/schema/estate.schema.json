@@ -194,6 +194,19 @@
     "art": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "harmony": {
+      "description": "What the building is glad (points above zero) or sorry to have within two tiles: a category or another estate building by id. Each rule counts up to twice.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["with", "points"],
+        "additionalProperties": false,
+        "properties": {
+          "with": { "type": "string", "pattern": "^(hall|housing|storage|food|industry|military|civic|defense|[a-z][a-z0-9_]*:estate/[a-z][a-z0-9_-]*)$" },
+          "points": { "type": "integer", "minimum": -6, "maximum": 6, "not": { "const": 0 } }
+        }
+      }
     }
   },
   "$defs": {

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/spring_wedding",
+  "topic": "spring",
+  "roles": [
+    "maid",
+    "lady"
+  ],
+  "lines": [
+    {
+      "ko": "봄엔 혼례가 많아요. 저 집도 다음 장날에 잔치래요.",
+      "en": "So many weddings in spring. That house has a feast next market day."
+    }
+  ]
+}

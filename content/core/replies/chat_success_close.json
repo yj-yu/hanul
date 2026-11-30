@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/chat_success_close",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "너 아니면 누구한테 이런 말을 하겠어.",
+      "en": "Who else could I say this to, if not you?"
+    },
+    {
+      "ko": "우리 처음 만났을 때 기억나? 그때 넌 참…",
+      "en": "Remember when we first met? You were such a..."
+    },
+    {
+      "ko": "오늘 같은 날이 오래 갔으면 좋겠다.",
+      "en": "I wish days like this would last."
+    },
+    {
+      "ko": "네 얼굴 보니 살 것 같다.",
+      "en": "Seeing your face, I can breathe again."
+    }
+  ]
+}

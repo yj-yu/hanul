@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/reconcile_failure_any",
+  "on": [
+    "reconcile"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "말로 덮을 수 있는 일이 아니다.",
+      "en": "Words can't cover what you did."
+    },
+    {
+      "ko": "사과는 받겠다. 용서는 아직이다.",
+      "en": "I accept the apology. Forgiveness is another matter."
+    },
+    {
+      "ko": "시간이 더 필요하다.",
+      "en": "I need more time."
+    }
+  ]
+}

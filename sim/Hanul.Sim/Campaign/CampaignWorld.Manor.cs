@@ -90,6 +90,7 @@ public sealed partial class CampaignWorld
             _wareIndex[_wareDefs[i].Id] = i;
         }
 
+        InitManorHarmony();
         _manorRandom = new DeterministicRandom(Seed ^ ManorStream);
         _manorAt = new int[_regions.Length];
         Array.Fill(_manorAt, -1);
@@ -508,6 +509,7 @@ public sealed partial class CampaignWorld
             Crowding = -Math.Min(20, homeless * 2),
             Order = (order - 50) / 5,
             Harm = Day - manor.HarmDay < 20 ? -15 : 0,
+            Harmony = ManorHarmonyMood(manor),
         };
     }
 
@@ -2338,5 +2340,8 @@ public readonly record struct ManorMood
 
     public int Harm { get; init; }
 
-    public int Total => Base + Food + Variety + Levy + Works + Drink + Crowding + Order + Harm;
+    /// <summary>How well the manor is laid out (어울림), -5..+6.</summary>
+    public int Harmony { get; init; }
+
+    public int Total => Base + Food + Variety + Levy + Works + Drink + Crowding + Order + Harm + Harmony;
 }

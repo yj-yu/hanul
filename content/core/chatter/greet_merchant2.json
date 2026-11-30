@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_merchant2",
+  "topic": "greeting",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "아이고, 귀한 걸음 하셨네! 차 한 잔 하고 가세요, 물건은 안 사셔도 돼요. …진짜로.",
+      "en": "Oh, an honoured guest! Have some tea, no need to buy anything. ...Really."
+    }
+  ]
+}

@@ -14,5 +14,35 @@
   "storeys": 2,
   "workshops": [
     "core:workshop/tiled_house"
+  ],
+  "harmony": [
+    {
+      "with": "green",
+      "points": 2
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "water",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -2
+    },
+    {
+      "with": "military",
+      "points": -2
+    },
+    {
+      "with": "harbour",
+      "points": -1
+    }
   ]
 }

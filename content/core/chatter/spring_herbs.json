@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/spring_herbs",
+  "topic": "spring",
+  "roles": [
+    "farmwife",
+    "elder"
+  ],
+  "lines": [
+    {
+      "ko": "들에 냉이가 올라왔소. 된장국 끓이면 봄이 입에 들어오지.",
+      "en": "The shepherd's purse is up in the fields. In a soup, it tastes of spring."
+    }
+  ]
+}

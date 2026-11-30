@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_elder_hage_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "허허, 자네 말을 들으니 젊을 적 생각이 나네.",
+      "en": "Heh heh, listening to you takes me back to my young days."
+    },
+    {
+      "ko": "내가 자네 나이 때는 말일세…",
+      "en": "When I was your age, you know..."
+    },
+    {
+      "ko": "요즘 젊은이 같지 않구먼. 마음에 드네.",
+      "en": "You're not like the young ones these days. I like you."
+    }
+  ]
+}

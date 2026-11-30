@@ -1,0 +1,36 @@
+{
+  "id": "core:talk/v_friendly_warm_trade",
+  "tone": "friendly",
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이번 장에 같이 물건 떼러 갈래?",
+        "en": "Want to go buying stock together at this market?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "네가 흥정하면 내가 들게.",
+        "en": "You haggle, I'll carry."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 이익은 칠 대 삼.",
+        "en": "Then profits are seventy-thirty."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "오 대 오.",
+        "en": "Fifty-fifty."
+      }
+    }
+  ]
+}

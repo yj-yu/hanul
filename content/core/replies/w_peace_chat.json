@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/w_peace_chat",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "when": [
+    "at_peace"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "요즘처럼만 조용하면 살 만하지.",
+      "en": "If it stays quiet like this, life's good."
+    },
+    {
+      "ko": "전쟁 없는 해가 몇 해째더라. 고마운 일이야.",
+      "en": "How many years without war now? Something to be grateful for."
+    }
+  ]
+}
