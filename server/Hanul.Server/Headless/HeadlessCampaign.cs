@@ -398,6 +398,7 @@ public static class HeadlessCampaign
             CampaignEventKind.CockfightWon => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} beats the champion of the cockpit in {where} (+{e.Amount} silver)",
             CampaignEventKind.CockfightLost => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} loses at the cockpit in {where} (-{e.Amount} silver)",
             CampaignEventKind.RoosterDied => $"{PersonName(world, e.CharacterA)}'s {FowlName(world, e.Value)} dies of its wounds after {e.Amount} wins",
+            CampaignEventKind.CampGameHeld => $"{PersonName(world, e.CharacterA)} holds {CampGameName(world, e.Value)} in camp (+{e.Amount} morale, -{e.ArmyB} fatigue)",
             CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
             CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
             CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",
@@ -484,6 +485,9 @@ public static class HeadlessCampaign
 
     private static string DojoName(CampaignWorld world, int index) =>
         index >= 0 && index < world.DojoDefs.Count ? world.DojoDefs[index].Names.En : "a training hall";
+
+    private static string CampGameName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.CampGameDefs.Count ? $"a {world.CampGameDefs[index].Names.En.ToLowerInvariant()}" : "a camp game";
 
     private static string FowlName(CampaignWorld world, int index) =>
         index >= 0 && index < world.FowlDefs.Count ? world.FowlDefs[index].Names.En : "market";

@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/elephant_parade",
+  "names": {
+    "ko": "마하디파 코끼리 행진",
+    "en": "Mahadipa Elephant Parade"
+  },
+  "description": {
+    "ko": "꽃을 단 코끼리가 진영을 돈다. 병사들은 코끼리 코에 행운을 빈다.",
+    "en": "Flower-decked elephants circle the camp, and soldiers rub their trunks for luck."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "ability": "governance",
+  "morale": 12,
+  "fatigue": 12,
+  "cost": 28
+}

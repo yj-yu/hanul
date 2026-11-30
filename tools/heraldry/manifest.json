@@ -1,0 +1,12 @@
+{
+ "model": "gpt_image_2_6",
+ "settings": {"quality": "medium", "resolution": "1k", "aspect_ratio": "1:1", "background": "transparent"},
+ "jobs": {
+  "charges_a": "0edba944-8267-4ddd-99f1-b7c7fa572abc",
+  "charges_b": "213eb177-7e50-4130-9d03-cf76262cf626"
+ },
+ "prompts": {
+  "charges_a": "16 heraldic charges, 4x4 grid, bold flat pure-white silhouettes with thin cut-out lines, readable at 12 px, East-Asian fantasy heraldry: tiger head, crane, dragon, phoenix / sun, moon and star, three mountains, waves / lotus, wolf head, serpent, flame / nine-tailed fox, turtle, pine, crossed spears.",
+  "charges_b": "16 heraldic charges, same style: rearing horse, spread eagle, standing bear, stag head / boar, castle tower, eight-pointed star, open eye / anchor, scorpion, elephant, camel / spiral cloud, hammer and anvil, crossed sword and key, wheat sheaf."
+ }
+}

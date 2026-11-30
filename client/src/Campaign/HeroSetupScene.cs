@@ -91,7 +91,7 @@ public partial class HeroSetupScene : Node2D
     public override void _Ready()
     {
         GameAudio.Attach(this);
-        _seed = (ulong)Time.GetTicksMsec();
+        _seed = (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
             if (arg.StartsWith("--scenario=", StringComparison.Ordinal))
@@ -713,7 +713,7 @@ public partial class HeroSetupScene : Node2D
         }
 
         string scenarioName = _content.GetScenario(CampaignSetup.ScenarioId(_scenario)).Names.Local();
-        _title!.Text = _tab == 0 ? Loc.F("입지전 · 새 인물을 세운다 · {0} · 씨앗 {1}", scenarioName, _seed) : Loc.F("입지전 · 세상의 인물이 된다 · {0} · 씨앗 {1}", scenarioName, _seed);
+        _title!.Text = _tab == 0 ? Loc.F("입지전 · 새 인물을 세운다 · {0}", scenarioName) : Loc.F("입지전 · 세상의 인물이 된다 · {0}", scenarioName);
         _hint!.Text = _tab == 0
             ? Loc.T("↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc")
             : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다");

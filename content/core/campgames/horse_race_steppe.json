@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/horse_race_steppe",
+  "names": {
+    "ko": "초원 말달리기",
+    "en": "Steppe Horse Race"
+  },
+  "description": {
+    "ko": "진영을 크게 한 바퀴 도는 경주. 자르가이 기병은 이 하루를 위해 산다고 말한다.",
+    "en": "A race around the whole camp. Jargai riders say they live for this one day."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "ability": "valour",
+  "morale": 18,
+  "fatigue": 0,
+  "cost": 26
+}

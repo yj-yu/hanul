@@ -5,24 +5,13 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// Campaign-map army tokens: a small company of the army's own soldiers (as many figures as its strength earns, drawn
-/// from its squads' sheets) behind a standard in the faction's colour, led by the commanding general's own chibi (CommanderArt), dressed
-/// like their portrait, so each general reads as themself even at map size.
+/// Campaign-map army tokens, kept small so a crowded front still reads: the commanding general's own chibi
+/// (CommanderArt, dressed like their portrait) before the realm's heraldic banner (Heraldry) flying from a pole, on a
+/// soft shadow. A levy shows only its banner. The strength plaque is drawn by the scene under the feet.
 /// </summary>
 public sealed class ArmyTokens
 {
-    // Figure places behind a right-facing leader, nearest rank first (feet offsets in pixels).
-    private static readonly Vector2[] Ranks =
-    {
-        new(-13, -5), new(-15, 4),
-        new(-25, -8), new(-27, 1), new(-25, 9),
-        new(-37, -4), new(-39, 5), new(-49, 0),
-    };
-
-    private static readonly Color Ink = new("#241c1a");
-    private static readonly Color Pole = new("#5a3c24");
-    private static readonly Color Finial = new("#e0b63c");
-    private static readonly Color Ground = new(0f, 0f, 0f, 0.22f);
+    private static readonly Color Ground = new(0f, 0f, 0f, 0.24f);
 
     private readonly UnitSprites _sprites;
 
@@ -32,52 +21,36 @@ public sealed class ArmyTokens
     }
 
     /// <summary>
-    /// Draws one army standing with its feet on <paramref name="at"/>: the company and standard behind, the general in
-    /// front (a levy has only the company and standard). Walking frames play while it marches.
+    /// Draws one army standing with its feet on <paramref name="at"/>: the banner behind, flying away from the way it
+    /// faces, and the general in front. Walking frames play while it marches.
     /// </summary>
     public void Draw(CanvasItem canvas, CampaignWorld world, Army army, Vector2 at, Color banner, bool marching, bool facingLeft, bool afloat)
     {
         int size = _sprites.FrameSize;
         ulong now = Time.GetTicksMsec();
         float dir = facingLeft ? -1f : 1f;
-        int figures = afloat ? 0 : Math.Clamp(1 + army.Strength / 40, 2, Ranks.Length);
-        var company = new List<(Vector2 Feet, ImageTexture Sheet, int Frame, int Look)>();
-        if (figures > 0)
+        float seconds = now / 1000f + army.Id * 0.41f;
+        if (!afloat)
         {
-            ContentId[] units = Companies(army, figures);
-            for (int i = 0; i < units.Length; i++)
-            {
-                if (_sprites.ForUnit(units[i]) is not { } sheet)
-                {
-                    continue;
-                }
-
-                int frame = marching ? 1 + (int)((now / 150 + (ulong)(army.Id * 3 + i * 2)) % 4) : 0;
-                var place = new Vector2(Ranks[i].X * dir, Ranks[i].Y);
-                company.Add((at + place, sheet, frame, i));
-            }
-
-            canvas.DrawRect(new Rect2(at.X + (facingLeft ? -2 : -54), at.Y + 1, 56, 4), Ground);
+            canvas.DrawRect(new Rect2(at.X - 7, at.Y + 2, 14, 2), Ground);
+            canvas.DrawRect(new Rect2(at.X - 5, at.Y + 1, 10, 1), Ground);
         }
 
-        // The standard rises from the middle rank: a pole, a gilt finial, and a two-tone flag that ripples by colour.
-        Vector2 foot = at + new Vector2(-31 * dir, afloat ? -2 : -1);
-        canvas.DrawRect(new Rect2(foot.X, foot.Y - 30, 1, 30), Pole);
-        canvas.DrawRect(new Rect2(foot.X - 1, foot.Y - 32, 3, 2), Finial);
-        bool ripple = (now / 260 + (ulong)army.Id) % 2 == 0;
-        var flag = new Rect2(foot.X + (facingLeft ? -9 : 1), foot.Y - 30, 9, 7);
-        canvas.DrawRect(flag.Grow(1), Ink);
-        canvas.DrawRect(flag, banner);
-        canvas.DrawRect(new Rect2(flag.Position.X, flag.Position.Y + 5, 9, 2), banner.Darkened(0.25f));
-        canvas.DrawRect(new Rect2(flag.Position.X + (ripple ? 3 : 5), flag.Position.Y, 2, 7), banner.Lightened(0.18f));
-
-        company.Sort((a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
-        foreach ((Vector2 feet, ImageTexture sheet, int frame, int k) in company)
-        {
-            Blit(canvas, sheet, _sprites.FrameRect(frame, sheet, army.Id * 7 + k), feet, size, facingLeft, new Color(0.92f, 0.92f, 0.92f));
-        }
-
-        if (army.Militia)
+        // The banner: a realm's charge on its colour, a free band or outlaw keyed past the realms.
+        int key = army.Faction >= 0 ? army.Faction : 100000 + army.Id;
+        bool levy = army.Militia;
+        int clothW = levy ? 8 : 13;
+        int clothH = levy ? 10 : 15;
+        int poleHeight = levy ? 19 : 27;
+        Vector2 foot = levy ? at + new Vector2(0, afloat ? -2 : 1) : at + new Vector2(-6 * dir, afloat ? -3 : 0);
+        Heraldry heraldry = Heraldry.Shared;
+        ImageTexture cloth = heraldry.Banner(world, key, army.Culture, banner, clothW, clothH);
+        Heraldry.DrawPole(canvas, foot, poleHeight);
+        // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
+        bool toLeft = !facingLeft;
+        var hoist = new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - poleHeight + 1);
+        Heraldry.DrawFlying(canvas, cloth, hoist, seconds, marching ? 1.6f : 1f, toLeft);
+        if (levy)
         {
             return;
         }
@@ -91,35 +64,6 @@ public sealed class ArmyTokens
         {
             Blit(canvas, general, _sprites.FrameRect(lead), at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
         }
-    }
-
-    /// <summary>The army's figures by unit, the larger squads getting more of them, in a steady order.</summary>
-    private static ContentId[] Companies(Army army, int figures)
-    {
-        var squads = army.Squads.Where(s => s.Count > 0).OrderByDescending(s => s.Count).ThenBy(s => s.Unit.Value, StringComparer.Ordinal).ToList();
-        if (squads.Count == 0)
-        {
-            return Array.Empty<ContentId>();
-        }
-
-        int total = squads.Sum(s => s.Count);
-        var picked = new List<ContentId>(figures);
-        foreach (ArmySquad squad in squads)
-        {
-            int share = Math.Max(1, (int)Math.Round(figures * (double)squad.Count / total));
-            for (int k = 0; k < share && picked.Count < figures; k++)
-            {
-                picked.Add(squad.Unit);
-            }
-        }
-
-        while (picked.Count < figures)
-        {
-            picked.Add(squads[0].Unit);
-        }
-
-        // Interleave so the front rank shows the biggest squads and the kinds mix along the ranks.
-        return picked.Select((unit, i) => (unit, i)).OrderBy(p => p.i % 2).ThenBy(p => p.i).Select(p => p.unit).ToArray();
     }
 
     /// <summary>The general's own chibi, matching their portrait (CommanderArt), or null for a levy.</summary>
