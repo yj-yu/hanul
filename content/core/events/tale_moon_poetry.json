@@ -1,0 +1,94 @@
+{
+  "id": "core:event/tale_moon_poetry",
+  "names": {
+    "ko": "달맞이 시회",
+    "en": "Verses for the Moon"
+  },
+  "text": {
+    "ko": "보름달 아래 정자에서 시회가 열렸습니다. {other:이} 먼저 한 수를 읊고는 {subject}에게 잔을 넘깁니다. 모두의 눈이 쏠립니다.",
+    "en": "Under the full moon a poetry gathering is held in the pavilion. {other} recites a verse first and passes the cup to {subject}. Every eye turns."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 3,
+  "art": "garden",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "즉석에서 시를 짓는다",
+        "en": "Compose a verse on the spot"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "relation_other",
+          "amount": 10
+        },
+        {
+          "kind": "prestige",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "charming": 3
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 50,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "마지막 구절에 정자가 조용해졌다가, 이내 박수가 쏟아졌습니다.",
+        "en": "At your last line the pavilion fell silent, then broke into applause."
+      },
+      "failureText": {
+        "ko": "운이 맞지 않았습니다. 웃음을 참는 소리가 들렸습니다.",
+        "en": "The rhyme would not come. You heard people holding back laughter."
+      }
+    },
+    {
+      "names": {
+        "ko": "옛 시를 빌려 읊는다",
+        "en": "Recite a classic instead"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "술 한 잔으로 대신한다",
+        "en": "Drink the cup in place of a verse"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "wanderer": 2
+      }
+    }
+  ]
+}

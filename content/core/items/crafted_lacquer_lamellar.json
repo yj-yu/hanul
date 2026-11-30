@@ -1,0 +1,18 @@
+{
+  "id": "core:item/crafted_lacquer_lamellar",
+  "names": {
+    "ko": "옻칠 찰갑",
+    "en": "Lacquered Lamellar"
+  },
+  "description": {
+    "ko": "옻칠한 비늘 조각 수백 장을 비단 끈으로 엮은 갑옷.",
+    "en": "Hundreds of lacquered scales laced together with silk cord."
+  },
+  "slot": "armour",
+  "tier": 2,
+  "hpPercent": 8,
+  "defense": 2,
+  "value": 220,
+  "prestige": 2,
+  "crafted": true
+}

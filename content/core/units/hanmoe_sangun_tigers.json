@@ -1,0 +1,38 @@
+{
+  "id": "core:unit/hanmoe_sangun_tigers",
+  "culture": "core:culture/hanmoe",
+  "role": "unique",
+  "names": {
+    "ko": "산군 범",
+    "en": "Sangun Tigers"
+  },
+  "description": {
+    "ko": "산신이 부리는 범이 산을 내려왔다. 날래게 옆구리를 돌아 들어오고, 그 울음에 말이 주저앉는다.",
+    "en": "The tigers the mountain spirits keep have come down: they slip round a flank in a heartbeat, and horses sink at their roar."
+  },
+  "stats": {
+    "hp": 1100,
+    "attack": 27,
+    "defense": 6,
+    "speed": "2.8",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2,
+    "charge": 10
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "sangun_tiger",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "monster",
+    "terrifying"
+  ]
+}

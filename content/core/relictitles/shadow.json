@@ -1,0 +1,14 @@
+{
+  "id": "core:relictitle/shadow",
+  "names": {
+    "ko": "{holder}의 그림자",
+    "en": "{holder}'s Shadow"
+  },
+  "when": "renown",
+  "slots": [
+    "weapon",
+    "armour",
+    "mount",
+    "trinket"
+  ]
+}

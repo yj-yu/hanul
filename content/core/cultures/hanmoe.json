@@ -249,7 +249,9 @@
     "core:unit/hanmoe_infantry",
     "core:unit/hanmoe_spear",
     "core:unit/hanmoe_archer",
-    "core:unit/hanmoe_cavalry"
+    "core:unit/hanmoe_cavalry",
+    "core:unit/hanmoe_shaman_circle",
+    "core:unit/hanmoe_sangun_tigers"
   ],
   "music": {
     "instruments": [

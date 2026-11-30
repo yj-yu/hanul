@@ -1,0 +1,100 @@
+{
+  "id": "core:event/artifact_appraiser",
+  "names": {
+    "ko": "떠돌이 감정사",
+    "en": "The Wandering Appraiser"
+  },
+  "text": {
+    "ko": "천하의 보물을 보고 다닌다는 늙은 감정사가 {artifact:을} 보게 해 달라고 청합니다. 그의 말 한마디에 값이 오르기도 내리기도 한다고 합니다.",
+    "en": "An old appraiser who claims to have seen every treasure under heaven asks to examine {artifact}. They say a single word from him can make or break a piece's name."
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 1,
+  "artifact": true,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "후히 대접하고 보여 준다",
+        "en": "Host him well and let him look"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 15
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "scholarly": 3
+      },
+      "against": [
+        "greedy"
+      ],
+      "successText": {
+        "ko": "감정사는 물건을 한참 들여다보더니, 이런 것은 백 년에 하나라고 말했습니다.",
+        "en": "He studied it a long while, then declared that such a piece comes once in a hundred years."
+      }
+    },
+    {
+      "names": {
+        "ko": "그의 안목을 시험한다",
+        "en": "Test his eye first"
+      },
+      "effects": [
+        {
+          "kind": "artifact_renown",
+          "amount": 20
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "scholarly": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "artifact_renown",
+          "amount": -8
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "successText": {
+        "ko": "감정사는 시험을 알아채고 껄껄 웃더니, 물건과 주인을 함께 칭송했습니다.",
+        "en": "He saw through the test, laughed, and praised both the piece and its owner."
+      },
+      "failureText": {
+        "ko": "감정사는 기분이 상해 떠나며, 별것 아닌 물건이라고 소문을 냈습니다.",
+        "en": "Offended, he left and told everyone the thing was nothing special."
+      }
+    },
+    {
+      "names": {
+        "ko": "들이지 않는다",
+        "en": "Turn him away"
+      },
+      "traits": {
+        "cautious": 3,
+        "greedy": 1
+      }
+    }
+  ]
+}

@@ -81,7 +81,7 @@ public sealed partial class CampaignWorld
             Item item = _items[i];
             if (item.Owner == person.Id && item.Equipped && _content.GetItem(item.Def).Abilities.TryGetValue(key, out int shift))
             {
-                bonus += shift;
+                bonus += shift + StageAbility(item, shift);
             }
         }
 
@@ -126,7 +126,7 @@ public sealed partial class CampaignWorld
         var candidates = new List<ItemDef>();
         foreach (ItemDef def in _content.Items)
         {
-            if (def.Tier < minTier || def.Tier > maxTier || def.Chart is not null || KeptByLandmark(def.Id) || IsTrophy(def.Id))
+            if (def.Tier < minTier || def.Tier > maxTier || def.Chart is not null || def.Crafted || KeptByLandmark(def.Id) || IsTrophy(def.Id))
             {
                 continue;
             }
@@ -227,6 +227,7 @@ public sealed partial class CampaignWorld
             if (_items[i].Owner == winner.Id && _items[i].Equipped)
             {
                 _items[i].Legend++;
+                GainRenown(_items[i], VictoryRenown, ItemMarkKind.Victory, region);
             }
         }
 
@@ -344,7 +345,7 @@ public sealed partial class CampaignWorld
             Character? holder = CharacterById(item.Owner);
             if (holder is not null && holder.IsAlive && holder.House == house.Id)
             {
-                total += _content.GetItem(item.Def).Prestige;
+                total += _content.GetItem(item.Def).Prestige + StagePrestige(item);
             }
         }
 
@@ -371,6 +372,10 @@ public sealed partial class CampaignWorld
             attack += archetype.Attack * def.AttackPercent / 100;
             defense += def.Defense;
             speed += def.SpeedPercent;
+            (int stageHp, int stageAttack, int stageSpeed) = StageGear(item, def, archetype);
+            hp += stageHp;
+            attack += stageAttack;
+            speed += stageSpeed;
         }
 
         foreach (ItemSetBonus set in SetBonuses(person))

@@ -1,0 +1,80 @@
+{
+  "id": "core:event/tale_beggar_bowl",
+  "names": {
+    "ko": "거지의 빈 그릇",
+    "en": "The Beggar's Empty Bowl"
+  },
+  "text": {
+    "ko": "사흘째 같은 거지가 {subject}의 뒤를 따라오며 그릇을 내밉니다. 이상하게도 그의 발걸음에는 소리가 없습니다.",
+    "en": "For three days the same beggar has followed {subject}, holding out his bowl. Strangely, his feet make no sound at all."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "마지막 남은 밥을 나눈다",
+        "en": "Share the last of your rice"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "pious": 2
+      },
+      "against": [
+        "greedy"
+      ],
+      "next": {
+        "event": "core:event/tale_beggar_reveals",
+        "days": 5,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "동전 몇 닢을 던져 준다",
+        "en": "Toss him a few coins"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "호통쳐서 쫓아낸다",
+        "en": "Shout him away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cruel": 3,
+        "stubborn": 2
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

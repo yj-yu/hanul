@@ -1,0 +1,106 @@
+{
+  "id": "core:event/tale_martial_assembly",
+  "names": {
+    "ko": "영웅대회",
+    "en": "The Gathering of Heroes"
+  },
+  "text": {
+    "ko": "산 아래 큰 마을에서 열 해 만의 영웅대회가 열립니다. 각지의 고수들이 모였고, 우승자의 이름은 비석에 새겨진다고 합니다.",
+    "en": "For the first time in ten years, the Gathering of Heroes is held in the great village below the mountain. Masters have come from every quarter, and the victor's name will be cut in stone."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "duel",
+  "options": [
+    {
+      "names": {
+        "ko": "비무대에 오른다",
+        "en": "Step onto the platform"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 15
+        },
+        {
+          "kind": "silver",
+          "amount": 60
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 4
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 70,
+        "traits": {
+          "brave": 5,
+          "ambitious": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "마지막 상대가 무릎을 꿇었을 때, 산이 울릴 만큼 함성이 터졌습니다. 그대의 이름이 비석에 새겨집니다.",
+        "en": "When the last challenger knelt, the cheering shook the mountain. Your name will be carved in the stone."
+      },
+      "failureText": {
+        "ko": "사강에서 떨어졌지만, 그대의 초식을 눈여겨본 이들이 있었습니다.",
+        "en": "You fell in the last four, but some keen eyes marked your forms."
+      }
+    },
+    {
+      "names": {
+        "ko": "구경하며 남의 초식을 훔친다",
+        "en": "Watch, and steal the others' forms"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "valour"
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "구경꾼에게 술을 판다",
+        "en": "Sell wine to the crowd"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 50
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "charming": 2
+      }
+    }
+  ]
+}

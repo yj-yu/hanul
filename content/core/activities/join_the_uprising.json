@@ -1,0 +1,63 @@
+{
+  "id": "core:activity/join_the_uprising",
+  "names": {
+    "ko": "민란에 가담",
+    "en": "Join the uprising"
+  },
+  "text": {
+    "ko": "굶주린 백성들 편에 서서 관아의 곳간을 연다.",
+    "en": "Side with the starving and break open the magistrate's granary."
+  },
+  "venue": "office",
+  "hours": 3,
+  "crime": true,
+  "requires": {
+    "hardship": "core:hardship/unrest"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 15
+    },
+    {
+      "kind": "repute",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "heat",
+      "amount": 5
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": -6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 8
+    },
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "곳간 문이 열리고 쌀가마가 사람들 어깨에 올랐다.",
+    "en": "The granary doors open and the sacks go up on folks' shoulders."
+  },
+  "failureText": {
+    "ko": "관군이 들이닥쳤다. 겨우 도망쳤다.",
+    "en": "The magistrate's men burst in. You barely get away."
+  }
+}

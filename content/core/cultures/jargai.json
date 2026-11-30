@@ -242,7 +242,9 @@
     "core:unit/jargai_infantry",
     "core:unit/jargai_spear",
     "core:unit/jargai_archer",
-    "core:unit/jargai_cavalry"
+    "core:unit/jargai_cavalry",
+    "core:unit/jargai_howling_shamans",
+    "core:unit/jargai_steppe_mammoths"
   ],
   "music": {
     "instruments": [

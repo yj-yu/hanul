@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/ward_pouch",
+  "names": {
+    "ko": "부적 주머니를 짓는다",
+    "en": "Stitch a warding pouch"
+  },
+  "description": {
+    "ko": "이름난 무당이 주문을 수놓은 비단 주머니. 안에 무엇이 들었는지는 아무도 모른다.",
+    "en": "A silk pouch stitched with charms by a famous shaman; no one knows what lies inside."
+  },
+  "item": "core:item/crafted_ward_pouch",
+  "silver": 70,
+  "days": 12,
+  "ability": "wisdom"
+}

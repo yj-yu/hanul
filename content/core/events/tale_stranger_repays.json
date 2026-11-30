@@ -1,0 +1,85 @@
+{
+  "id": "core:event/tale_stranger_repays",
+  "names": {
+    "ko": "은혜 갚는 노인",
+    "en": "The Old Man Repays"
+  },
+  "text": {
+    "ko": "숨겨 주었던 노인이 기운을 되찾았습니다. 알고 보니 그는 강호에 이름을 떨치던 옛 고수였습니다. '목숨 값을 치르지 않고는 못 가겠네.'",
+    "en": "The old man you hid has his strength back, and it turns out he was once a master the whole martial world feared. 'I cannot leave without paying for my life.'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 4,
+  "art": "road",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "한 수 가르침을 청한다",
+        "en": "Ask him for a lesson"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 4,
+          "ability": "valour"
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "command"
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "brave": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "세상 이야기를 청한다",
+        "en": "Ask him about the world"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "아무것도 받지 않는다",
+        "en": "Refuse any payment"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "pious": 2
+      },
+      "successText": {
+        "ko": "노인은 크게 웃더니, 가는 곳마다 그대의 이름을 말하겠다고 했습니다.",
+        "en": "He roared with laughter and swore to speak your name wherever he went."
+      }
+    }
+  ]
+}

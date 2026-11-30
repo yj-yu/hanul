@@ -1,0 +1,17 @@
+{
+  "id": "core:skillpath/prayerful",
+  "names": {
+    "ko": "신령의 손",
+    "en": "Spirit-Touched"
+  },
+  "description": {
+    "ko": "하늘과 조상의 힘을 빌린다. 조금 더 세고 조금 더 넓다. 다 익히면 둘레 아군에게 잠깐 결계가 내린다.",
+    "en": "Heaven and the ancestors lend a hand: a little stronger, a little wider. Mastered, a brief ward falls on the squads around."
+  },
+  "facet": "piety",
+  "perRank": {
+    "power": 4,
+    "radius": 4
+  },
+  "flourish": "ward"
+}

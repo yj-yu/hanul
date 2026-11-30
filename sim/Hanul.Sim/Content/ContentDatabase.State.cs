@@ -37,7 +37,7 @@ public sealed partial class ContentDatabase
                 Add(_blocs, Parse<BlocDef>(file), b => b.Id, "bloc");
                 return true;
             default:
-                return false;
+                return LoadArtifacts(file, folder, ns, fileName);
         }
 
         void Add<T>(SortedDictionary<ContentId, T> into, T value, Func<T, ContentId> id, string category)
@@ -52,6 +52,7 @@ public sealed partial class ContentDatabase
 
     private void ValidateState()
     {
+        ValidateArtifacts();
         foreach (SeatDef seat in _seats.Values)
         {
             if (seat.Duties.Count == 0 || seat.Duties.Select(d => d.Key).Distinct().Count() != seat.Duties.Count)

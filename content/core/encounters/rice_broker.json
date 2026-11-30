@@ -1,0 +1,147 @@
+{
+  "id": "core:encounter/rice_broker",
+  "names": {
+    "ko": "쌀 거간꾼",
+    "en": "The rice broker"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/famine"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "번들번들한 거간꾼이 다가와 속삭인다. \"쌀 백 가마가 있소. 같이 풀면 앉아서 열 곱이오.\"",
+        "en": "A sleek broker sidles up and whispers. \"I've a hundred sacks of rice. Sell them with me and it's ten times your money.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한몫 끼다",
+            "en": "Take a share"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 40
+            },
+            {
+              "kind": "repute",
+              "amount": -6
+            },
+            {
+              "kind": "heat",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "돈은 들어왔다. 쌀값이 또 뛰었다는 소리가 들린다.",
+            "en": "The silver comes in. You hear the price of rice has jumped again."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 고발한다",
+            "en": "Report him to the magistrate"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 2
+            },
+            {
+              "kind": "relief",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "창고가 열려 쌀이 풀렸다.",
+            "en": "His store is opened and the rice goes out."
+          }
+        },
+        {
+          "names": {
+            "ko": "멱살을 잡고 쌀을 풀게 한다",
+            "en": "Grab his collar and make him sell fair"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "valour"
+          },
+          "effects": [],
+          "next": "forced",
+          "failNext": "thrown"
+        }
+      ]
+    },
+    {
+      "id": "forced",
+      "text": {
+        "ko": "거간꾼이 사색이 되어 고개를 끄덕인다.",
+        "en": "The broker goes pale and nods."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제값에 풀게 한다",
+            "en": "Make him sell at the fair price"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "relief",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "장터에 쌀가마가 쌓였다.",
+            "en": "Sacks of rice pile up in the market."
+          }
+        }
+      ]
+    },
+    {
+      "id": "thrown",
+      "text": {
+        "ko": "거간꾼의 왈패들이 너를 둘러쌌다.",
+        "en": "The broker's toughs surround you."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "물러난다",
+            "en": "Back off"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "text": {
+            "ko": "비웃음 소리가 따라온다.",
+            "en": "Their laughter follows you."
+          }
+        }
+      ]
+    }
+  ]
+}

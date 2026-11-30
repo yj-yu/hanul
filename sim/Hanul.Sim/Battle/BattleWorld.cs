@@ -95,6 +95,12 @@ public sealed partial class BattleWorld : SimWorld
 
     private const long CasualtyMoraleScale = 260;
 
+    private const int FlourishWardTicks = SimClock.BattleTicksPerSecond * 4;
+    private static readonly Fix64 FlourishRallyMorale = Fix64.FromInt(6);
+    private static readonly Fix64 FlourishSecondWind = Fix64.FromInt(15);
+    private static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
+    private const int FlourishStingDamage = 10;
+
     public const int SwingCooldownTicks = 12;
     public const int DashDurationTicks = 6;
     public const int DashCooldownTicks = 40;
@@ -137,6 +143,7 @@ public sealed partial class BattleWorld : SimWorld
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
     private readonly List<int> _queryBuffer = new(256);
+    private readonly List<int> _cleaveBuffer = new(64);
     private readonly List<PendingHit> _pendingHits = new(1024);
     private FixVec2[] _tickStartPositions = Array.Empty<FixVec2>();
     private FixVec2[] _tickStartAnchors = Array.Empty<FixVec2>();
@@ -486,6 +493,8 @@ public sealed partial class BattleWorld : SimWorld
                 hasher.Add(skill.Radius);
                 hasher.Add(skill.Power);
                 hasher.Add(skill.Duration);
+                hasher.Add(skill.Rank);
+                hasher.Add((byte)skill.Flourish);
             }
 
             hasher.Add(g.Position);
@@ -550,6 +559,7 @@ public sealed partial class BattleWorld : SimWorld
 
         _fire.Hash(hasher);
         HashEngines(hasher);
+        HashSpells(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -570,6 +580,15 @@ public sealed partial class BattleWorld : SimWorld
             writer.WriteFix64(skill.Radius);
             writer.WriteInt32(skill.Power);
             writer.WriteInt32(skill.Duration);
+            writer.WriteInt32(skill.Rank);
+            writer.WriteBool(skill.Path is not null);
+            if (skill.Path is not null)
+            {
+                writer.WriteString(skill.Path.Ko);
+                writer.WriteString(skill.Path.En);
+            }
+
+            writer.WriteByte((byte)skill.Flourish);
         }
     }
 
@@ -595,6 +614,12 @@ public sealed partial class BattleWorld : SimWorld
                 Power = reader.ReadInt32(),
                 Duration = reader.ReadInt32(),
             };
+            skills[i] = skills[i] with
+            {
+                Rank = reader.ReadInt32(),
+                Path = reader.ReadBool() ? new LocalizedText { Ko = reader.ReadString(), En = reader.ReadString() } : null,
+            };
+            skills[i] = skills[i] with { Flourish = (SkillFlourish)reader.ReadByte() };
         }
 
         return skills;
@@ -743,6 +768,7 @@ public sealed partial class BattleWorld : SimWorld
         writer.WriteInt32(_winner);
         writer.WriteInt32(_lastHurtTick);
         writer.WriteInt32(_endTick);
+        WriteSpells(writer);
     }
 
     public override void Load(SimReader reader)
@@ -944,6 +970,7 @@ public sealed partial class BattleWorld : SimWorld
         _winner = reader.ReadInt32();
         _lastHurtTick = reader.ReadInt32();
         _endTick = reader.ReadInt32();
+        ReadSpells(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -984,6 +1011,18 @@ public sealed partial class BattleWorld : SimWorld
             {
                 Squad squad = RequireSquad(face.SquadId);
                 squad.Facing = face.Facing;
+                break;
+            }
+
+            case SquadCastCommand cast:
+            {
+                Squad squad = RequireSquad(cast.SquadId);
+                if (_unitTypes[squad.UnitIndex].Spell is not null)
+                {
+                    squad.CastOrdered = true;
+                    squad.CastTarget = ClampToField(cast.Target);
+                }
+
                 break;
             }
 
@@ -1037,6 +1076,7 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         UpdateEngines();
+        UpdateSpells();
         ApplyPendingHits();
         UpdateDuels();
 
@@ -1698,8 +1738,37 @@ public sealed partial class BattleWorld : SimWorld
             SourceGeneralId: -1,
             Terror: (unit.Traits & UnitTraits.Terrifying) != 0,
             Rear: aspect == StrikeAspect.Rear));
+        if (unit.Stats.Cleave > 0)
+        {
+            Cleave(attacker, target, unit, damage);
+        }
+
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
+    }
+
+    /// <summary>A monster's blow sweeps on: up to its cleave more enemies beside the target take two thirds of it.</summary>
+    private void Cleave(in Soldier attacker, in Soldier target, UnitType unit, int damage)
+    {
+        Fix64 reach = MeleeReach + Fix64.One;
+        Fix64 reachSquared = reach * reach;
+        _cleaveBuffer.Clear();
+        _grid.Query(target.Position, reach, _cleaveBuffer);
+        int left = unit.Stats.Cleave;
+        int share = System.Math.Max(1, damage * 2 / 3);
+        bool terror = (unit.Traits & UnitTraits.Terrifying) != 0;
+        for (int k = 0; k < _cleaveBuffer.Count && left > 0; k++)
+        {
+            ref readonly Soldier other = ref _soldiers[_cleaveBuffer[k]];
+            if (other.Id == target.Id || other.Side == attacker.Side || !other.IsAlive
+                || FixVec2.DistanceSquared(_tickStartPositions[other.Id], target.Position) > reachSquared)
+            {
+                continue;
+            }
+
+            _pendingHits.Add(new PendingHit(other.Id, share, TargetIsGeneral: false, SourceGeneralId: -1, Terror: terror));
+            left--;
+        }
     }
 
     /// <summary>
@@ -1921,7 +1990,8 @@ public sealed partial class BattleWorld : SimWorld
                 // penalties below are what make a shrinking squad break sooner. Weighing losses against the
                 // survivors instead made whichever front rank fell first dissolve the whole squad at once.
                 // Soldiers killed by terrifying enemies or struck down from behind count twice.
-                squad.Morale -= Fix64.FromFraction(CasualtyMoraleScale * shock, squad.SoldierCount);
+                long scale = (unit.Traits & UnitTraits.Monster) != 0 ? CasualtyMoraleScale / 2 : CasualtyMoraleScale;
+                squad.Morale -= Fix64.FromFraction(scale * shock, squad.SoldierCount);
             }
 
             // Steady recovery; faster when nobody fell and when the general is close.
@@ -2262,6 +2332,59 @@ public sealed partial class BattleWorld : SimWorld
             default:
                 break;
         }
+
+        Flourish(g, skill, radiusSquared);
+    }
+
+    /// <summary>The extra touch of a mastered skill path, after the skill itself.</summary>
+    private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared)
+    {
+        switch (skill.Flourish)
+        {
+            case SkillFlourish.Rally:
+            case SkillFlourish.Ward:
+                for (int i = 0; i < _squads.Length; i++)
+                {
+                    Squad squad = _squads[i];
+                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    {
+                        continue;
+                    }
+
+                    if (skill.Flourish == SkillFlourish.Ward)
+                    {
+                        squad.WardTicks = System.Math.Max(squad.WardTicks, FlourishWardTicks);
+                    }
+                    else
+                    {
+                        Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                        squad.Morale = Fix64.Min(maxMorale, squad.Morale + FlourishRallyMorale);
+                    }
+                }
+
+                break;
+
+            case SkillFlourish.SecondWind:
+                g.Stamina = Fix64.Min(Fix64.FromInt(g.Stats.MaxStamina), g.Stamina + FlourishSecondWind);
+                break;
+
+            case SkillFlourish.Sting:
+                _queryBuffer.Clear();
+                _grid.Query(g.Position, FlourishStingRadius, _queryBuffer);
+                for (int k = 0; k < _queryBuffer.Count; k++)
+                {
+                    ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
+                    if (target.Side != g.Side && target.IsAlive && FixVec2.DistanceSquared(target.Position, g.Position) <= FlourishStingRadius * FlourishStingRadius)
+                    {
+                        _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+                    }
+                }
+
+                break;
+
+            default:
+                break;
+        }
     }
 
     /// <summary>Strikes every enemy around the general, soldiers and generals alike, with no cone and no target cap.</summary>
@@ -2360,6 +2483,7 @@ public sealed partial class BattleWorld : SimWorld
         {
             Squad friend = _squads[i];
             if (friend.Side == squad.Side && friend.Id != squad.Id && friend.IsFighting
+                && (_unitTypes[friend.UnitIndex].Traits & UnitTraits.Monster) == 0
                 && FixVec2.DistanceSquared(friend.Anchor, squad.Anchor) <= PanicRadiusSquared)
             {
                 friend.Morale = Fix64.Max(Fix64.Zero, friend.Morale - PanicPenalty);
@@ -2776,7 +2900,7 @@ public sealed partial class BattleWorld : SimWorld
                     continue;
                 }
 
-                s.Hp -= hit.Damage;
+                s.Hp -= Warded(hit.TargetId, hit.Damage);
                 if (hit.Poison)
                 {
                     Squad poisoned = _squads[s.SquadId];

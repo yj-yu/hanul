@@ -1,0 +1,36 @@
+{
+  "id": "core:hardship/famine",
+  "names": {
+    "ko": "기근",
+    "en": "Famine"
+  },
+  "text": {
+    "ko": "곳간이 비었다. 사람들이 풀뿌리와 나무껍질을 캐 먹고, 길가에 쓰러진 이가 늘어난다.",
+    "en": "The granaries are empty. Folk eat roots and bark, and more fall by the roadside every day."
+  },
+  "war": 2,
+  "spread": 4,
+  "minDays": 20,
+  "maxDays": 40,
+  "food": 40,
+  "recruits": 50,
+  "order": -12,
+  "outlaws": 30,
+  "flight": 60,
+  "morale": 2,
+  "prices": 200,
+  "follows": [
+    {
+      "hardship": "core:hardship/drought",
+      "chance": 500
+    },
+    {
+      "hardship": "core:hardship/locusts",
+      "chance": 400
+    },
+    {
+      "hardship": "core:hardship/flood",
+      "chance": 250
+    }
+  ]
+}

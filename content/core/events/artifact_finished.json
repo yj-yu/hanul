@@ -1,0 +1,115 @@
+{
+  "id": "core:event/artifact_finished",
+  "names": {
+    "ko": "완성된 작품",
+    "en": "The Finished Work"
+  },
+  "text": {
+    "ko": "공방에서 기별이 왔습니다. 맡긴 작품 {artifact:이} 마침내 완성되어 {subject} 앞에 놓였습니다. 만든 이가 숨을 죽이고 반응을 기다립니다.",
+    "en": "Word comes from the workshop: {artifact} is finished at last and laid before {subject}. Its maker holds their breath, waiting."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "forge",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "대전에 내걸고 모두에게 보인다",
+        "en": "Display it in the great hall"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 5
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "charming": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "만든 이에게 상을 내린다",
+        "en": "Reward the maker richly"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "relation_other",
+          "amount": 15
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "loyal": 2
+      },
+      "against": [
+        "greedy"
+      ]
+    },
+    {
+      "names": {
+        "ko": "흠을 찾아 다시 손보게 한다",
+        "en": "Find the flaw and send it back"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -8
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 12
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "cruel": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 45,
+        "traits": {
+          "scholarly": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "과연 숨은 흠이 있었고, 고쳐진 작품은 전보다 빛났습니다.",
+        "en": "There was a hidden flaw after all, and the mended work shines brighter than before."
+      },
+      "failureText": {
+        "ko": "흠은 없었습니다. 장인은 모욕을 받았다며 이를 갈았습니다.",
+        "en": "There was no flaw. The artisan takes it as an insult and does not forget."
+      }
+    }
+  ]
+}

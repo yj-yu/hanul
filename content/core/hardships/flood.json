@@ -1,0 +1,24 @@
+{
+  "id": "core:hardship/flood",
+  "names": {
+    "ko": "홍수",
+    "en": "Flood"
+  },
+  "text": {
+    "ko": "장마에 강둑이 터졌다. 논밭이 잠기고 집들이 떠내려간다.",
+    "en": "The monsoon breaks the river banks. Fields drown and houses float away."
+  },
+  "seasons": [
+    "spring",
+    "summer"
+  ],
+  "chance": 1,
+  "minDays": 8,
+  "maxDays": 16,
+  "food": 60,
+  "recruits": 85,
+  "order": -4,
+  "flight": 30,
+  "morale": 1,
+  "prices": 120
+}

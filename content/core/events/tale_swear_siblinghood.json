@@ -1,0 +1,74 @@
+{
+  "id": "core:event/tale_swear_siblinghood",
+  "names": {
+    "ko": "복숭아 꽃 아래의 맹세",
+    "en": "An Oath Beneath the Blossom"
+  },
+  "text": {
+    "ko": "술이 세 순배 돌자 {other:이} 잔을 내려놓습니다. '태어난 날은 달라도 죽는 날은 같기를. 오늘 의형제를 맺읍시다.'",
+    "en": "Three rounds into the wine, {other} sets down their cup. 'We were not born on the same day, but let us die on the same one. Swear siblinghood with me tonight.'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 4,
+  "art": "feast",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "피를 섞어 맹세한다",
+        "en": "Mix blood and swear"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 40
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "loyal": 5,
+        "kind": 2,
+        "brave": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "잔으로만 화답한다",
+        "en": "Answer with a toast, not an oath"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "웃어넘긴다",
+        "en": "Laugh it away"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -15
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "greedy": 2
+      },
+      "against": [
+        "loyal"
+      ]
+    }
+  ]
+}

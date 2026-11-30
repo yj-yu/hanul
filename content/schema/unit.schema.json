@@ -105,6 +105,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Damage a routing soldier deals to anyone it runs through, friend or foe (war beasts)."
+        },
+        "cleave": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Extra enemies a blow also catches around its target (monsters)."
         }
       }
     },
@@ -138,6 +143,12 @@
         "head": {
           "type": "string",
           "description": "Replaces the human head part (jackal, scaled or horned heads)."
+        },
+        "scale": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "description": "How many times larger the client draws the sprite: 2 or 3 for monsters."
         }
       },
       "description": "Layer part names resolved against the sprite parts; palette comes from the culture or people."
@@ -148,7 +159,66 @@
         "type": "string",
         "pattern": "^[a-z0-9_]+$"
       },
-      "description": "Free-form, but the battle rules act on these: anti_cavalry (extra damage to mounted soldiers, and charges into the unit lose half their bonus), mounted (takes that damage), armor_piercing (shots ignore the target's defence), and the peoples' traits stone_footed (no charge shock, +1 melee on hills), forest_born (full speed and double cover in woods), terrifying (its kills shake the enemy twice as hard), amphibious (full speed in water, ford and marsh, +2 melee in water), swift (+1/5 speed on open ground and roads), elusive (shots hit it 2/3 as often), giant (no charge shock, no cover), marsh_born (full speed in marsh and ford, +2 melee in marsh, poisoned shots sap morale). melee, ranged, elite, levy and elephant are descriptive for now."
+      "description": "Free-form, but the battle rules act on these: anti_cavalry (extra damage to mounted soldiers, and charges into the unit lose half their bonus), mounted (takes that damage), armor_piercing (shots ignore the target's defence), and the peoples' traits stone_footed (no charge shock, +1 melee on hills), forest_born (full speed and double cover in woods), terrifying (its kills shake the enemy twice as hard), amphibious (full speed in water, ford and marsh, +2 melee in water), swift (+1/5 speed on open ground and roads), elusive (shots hit it 2/3 as often), giant (no charge shock, no cover), marsh_born (full speed in marsh and ford, +2 melee in marsh, poisoned shots sap morale). melee, ranged, elite, levy and elephant are descriptive for now. monster (casualties shake it half as hard, a friend's rout and dread spells not at all)."
+    },
+    "spell": {
+      "type": "object",
+      "required": [
+        "kind",
+        "names",
+        "range",
+        "radius",
+        "power",
+        "cooldown"
+      ],
+      "additionalProperties": false,
+      "description": "Battle sorcery the squad casts on its own, or where its commander points; each cast is marked on the ground for its wind-up first.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fire",
+            "thunder",
+            "ward",
+            "mend",
+            "dread"
+          ]
+        },
+        "names": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "range": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles from the squad to the spot."
+        },
+        "radius": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles around the spot the spell reaches."
+        },
+        "power": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Damage, healing or morale moved."
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds between casts."
+        },
+        "windup": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Battle ticks the spot stays marked before the spell lands (20 a second)."
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds a ward or a bolt's disorder lasts."
+        }
+      }
     }
   },
   "$defs": {

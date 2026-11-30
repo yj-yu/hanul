@@ -85,9 +85,10 @@ public sealed class BattleSetup
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one
     /// general, facing each other across the middle of a 200-tile field. <paramref name="scale"/> multiplies squad sizes.
     /// With a <paramref name="terrain"/> the field gets that terrain's woods, hills and water; without one it is flat.
-    /// <paramref name="weather"/> sets the sky; the benchmark is clear.
+    /// <paramref name="weather"/> sets the sky; the benchmark is clear. With <paramref name="wonders"/> each side also
+    /// fields its sorcerer circle behind the archers and its monsters on the open wing, where the culture has them.
     /// </summary>
-    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
+    public static BattleSetup Skirmish(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int scale = 1, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool wonders = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (scale <= 0)
@@ -104,12 +105,18 @@ public sealed class BattleSetup
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale)),
-            new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale)),
+            new ArmySetup(0, leftCulture, StandardArmy(content, leftCulture, side: 0, scale, wonders)),
+            new ArmySetup(1, rightCulture, StandardArmy(content, rightCulture, side: 1, scale, wonders)),
             generals,
             field: FieldFor(seed, terrain),
             weather: weather);
     }
+
+    /// <summary>Soldiers in a sorcerer circle of the standard army.</summary>
+    public const int CircleSize = 20;
+
+    /// <summary>Beasts in a monster squad of the standard army.</summary>
+    public const int BeastCount = 6;
 
     /// <summary>
     /// An assault on a walled town: the besiegers (left, side 0) form up as in a skirmish; the town's wall runs the
@@ -218,7 +225,7 @@ public sealed class BattleSetup
     /// Four corps in two lines give some three thousand men a side in sixty-four squads: big enough for the large war,
     /// small enough for a modest machine to simulate at full speed.
     /// </summary>
-    public static BattleSetup Grand(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int corps = 4, int lines = 2, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear)
+    public static BattleSetup Grand(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int corps = 4, int lines = 2, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool wonders = false)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (corps is < 1 or > 4 || lines is < 1 or > 3)
@@ -236,15 +243,15 @@ public sealed class BattleSetup
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines)),
-            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines)),
+            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines, wonders)),
+            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines, wonders)),
             generals,
             fieldSize: GrandFieldSize,
             field: terrain is null ? null : Battlefield.Generate(seed, terrain.Value, GrandFieldSize),
             weather: weather);
     }
 
-    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines)
+    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines, bool wonders)
     {
         IReadOnlyList<UnitType> units = content.UnitsOf(culture);
         if (units.Count == 0)
@@ -280,6 +287,12 @@ public sealed class BattleSetup
                 Add(UnitRole.Spear, 60, 0, -21);
                 Add(UnitRole.Archer, 40, 9, 0);
                 Add(UnitRole.Cavalry, 30, 14, outward * 34);
+                if (wonders && line == 0)
+                {
+                    // The front line's corps each bring a circle behind the archers and beasts on the inner wing.
+                    Add(UnitRole.Support, CircleSize / Size, 16, 0);
+                    Add(UnitRole.Unique, BeastCount / Size, 2, -outward * 34);
+                }
             }
         }
 
@@ -298,7 +311,7 @@ public sealed class BattleSetup
         return archetype is null ? GeneralStats.Default : GeneralStats.From(archetype);
     }
 
-    private static List<SquadSetup> StandardArmy(ContentDatabase content, ContentId culture, int side, int scale)
+    private static List<SquadSetup> StandardArmy(ContentDatabase content, ContentId culture, int side, int scale, bool wonders = false)
     {
         IReadOnlyList<UnitType> units = content.UnitsOf(culture);
         if (units.Count == 0)
@@ -324,6 +337,12 @@ public sealed class BattleSetup
         Add(UnitRole.Spear, 60, 0, 78);
         Add(UnitRole.Archer, 40, 8, 100);
         Add(UnitRole.Cavalry, 30, 4, 126);
+        if (wonders)
+        {
+            Add(UnitRole.Support, CircleSize, 14, 100);
+            Add(UnitRole.Unique, BeastCount, 2, 58);
+        }
+
         return squads;
     }
 
@@ -427,6 +446,8 @@ public sealed class BattleSetup
                 UnitRole.Spear => (0, 78),
                 UnitRole.Archer => (8, 100),
                 UnitRole.Cavalry => (4, 126),
+                UnitRole.Support => (14, 100),
+                UnitRole.Unique => (2, 58),
                 _ => (0, 100),
             };
             int shift = seen[(int)unit.Role]++;

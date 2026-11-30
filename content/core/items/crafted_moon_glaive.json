@@ -1,0 +1,18 @@
+{
+  "id": "core:item/crafted_moon_glaive",
+  "names": {
+    "ko": "월도",
+    "en": "Moon Glaive"
+  },
+  "description": {
+    "ko": "초승달처럼 휜 날을 긴 자루에 단 언월도. 휘두르면 달빛이 남는다.",
+    "en": "A crescent blade on a long haft; where it swings, a trail of moonlight lingers."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "attackPercent": 7,
+  "hpPercent": 2,
+  "value": 200,
+  "prestige": 2,
+  "crafted": true
+}

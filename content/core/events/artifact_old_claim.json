@@ -1,0 +1,113 @@
+{
+  "id": "core:event/artifact_old_claim",
+  "names": {
+    "ko": "옛 주인의 요구",
+    "en": "The Old Owner's Demand"
+  },
+  "text": {
+    "ko": "{other:이} 사람을 보내왔습니다. {artifact:은} 본래 자기 가문의 것이니 돌려달라는 전갈입니다. 거절하면 원한이 남을 것입니다.",
+    "en": "{other} has sent an envoy. {artifact}, they say, belonged to their house long before it came to {subject}, and they want it back. A refusal will not be forgotten."
+  },
+  "subject": "anyone",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "hall",
+  "other": "rival",
+  "options": [
+    {
+      "names": {
+        "ko": "돌려준다",
+        "en": "Return it"
+      },
+      "effects": [
+        {
+          "kind": "artifact_give"
+        },
+        {
+          "kind": "relation_other",
+          "amount": 30
+        },
+        {
+          "kind": "prestige",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "loyal": 2,
+        "pious": 1
+      },
+      "against": [
+        "greedy",
+        "ambitious"
+      ]
+    },
+    {
+      "names": {
+        "ko": "값을 치르고 지킨다",
+        "en": "Pay them for their claim"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -80
+        },
+        {
+          "kind": "relation_other",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "charming": 1
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50,
+        "traits": {
+          "charming": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -80
+        },
+        {
+          "kind": "relation_other",
+          "amount": -10
+        }
+      ],
+      "successText": {
+        "ko": "상대는 은을 받고 물러갔습니다. 한동안은 조용할 것입니다.",
+        "en": "They took the silver and withdrew. It will be quiet for a while."
+      },
+      "failureText": {
+        "ko": "은은 받아 갔지만, 그 집안 사람들은 여전히 뒤에서 수군댑니다.",
+        "en": "They took the silver, and still they mutter behind your back."
+      }
+    },
+    {
+      "names": {
+        "ko": "단호히 거절한다",
+        "en": "Refuse outright"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -25
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 4,
+        "ambitious": 2,
+        "brave": 1
+      }
+    }
+  ]
+}

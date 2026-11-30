@@ -1118,7 +1118,7 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < _itemDefList.Length; i++)
         {
             ItemDef def = _itemDefList[i];
-            if (def.Tier != tier || def.Unique || def.Chart is not null || explorer.HaulItems.Contains(i) || def.Slot == ItemSlot.Treasure && tier >= 3)
+            if (def.Tier != tier || def.Unique || def.Crafted || def.Chart is not null || explorer.HaulItems.Contains(i) || def.Slot == ItemSlot.Treasure && tier >= 3)
             {
                 continue;
             }

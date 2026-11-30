@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/vow",
+  "names": {
+    "ko": "{maker}의 맹세",
+    "en": "The Vow of {maker}"
+  },
+  "when": "crafted"
+}

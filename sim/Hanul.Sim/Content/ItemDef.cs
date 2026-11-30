@@ -58,6 +58,9 @@ public sealed record ItemDef
     /// <summary>Only one may ever exist in a world: the named legends.</summary>
     public bool Unique { get; init; }
 
+    /// <summary>Made only to order by an artisan (see <see cref="CraftDef"/>), never drawn as loot or found in a vault.</summary>
+    public bool Crafted { get; init; }
+
     /// <summary>For a chart or guidebook: the lands and sites it shows whoever holds it; such items are bought, found in delves and never drawn as loot.</summary>
     public ItemChart? Chart { get; init; }
 

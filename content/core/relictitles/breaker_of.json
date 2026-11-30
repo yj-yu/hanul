@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/breaker_of",
+  "names": {
+    "ko": "{region}의 파쇄자",
+    "en": "Breaker of {region}"
+  },
+  "when": "victory",
+  "slots": [
+    "weapon"
+  ]
+}

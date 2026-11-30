@@ -234,7 +234,9 @@
     "core:unit/mahadipa_infantry",
     "core:unit/mahadipa_spear",
     "core:unit/mahadipa_archer",
-    "core:unit/mahadipa_cavalry"
+    "core:unit/mahadipa_cavalry",
+    "core:unit/mahadipa_temple_healers",
+    "core:unit/mahadipa_great_serpents"
   ],
   "music": {
     "instruments": [

@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/star_chart_scroll",
+  "names": {
+    "ko": "천문도를 그리게 한다",
+    "en": "Commission a star chart"
+  },
+  "description": {
+    "ko": "하늘의 별 천사백을 옮겨 그린 두루마리.",
+    "en": "A scroll that maps fourteen hundred stars of the night sky."
+  },
+  "item": "core:item/crafted_star_chart_scroll",
+  "silver": 150,
+  "days": 26,
+  "ability": "wisdom"
+}

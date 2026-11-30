@@ -459,7 +459,10 @@ public partial class BattleTopHud : Control
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
-            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total, Loc.Of(skill.Names));
+            // A skill grown along a path shows its rank as stars and the path in the tooltip.
+            string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
+            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0} · {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
+            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)) + stars, general.SkillCooldowns[k], total, tip);
         }
 
         for (int i = shown; i < _slots.Count; i++)

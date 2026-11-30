@@ -1,0 +1,84 @@
+{
+  "id": "core:event/tale_death_prophecy",
+  "names": {
+    "ko": "한 해 안의 죽음",
+    "en": "Dead Within the Year"
+  },
+  "text": {
+    "ko": "떠돌이 점술가가 어전에서 엎드려 아뢰었습니다. '전하의 명줄에 그늘이 졌습니다. 한 해를 넘기기 어렵습니다.' 대신들이 술렁입니다.",
+    "en": "A wandering seer prostrates themselves before the throne. 'A shadow lies across Your Majesty's thread of life. You will not see out the year.' The ministers stir."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 2,
+  "art": "court",
+  "options": [
+    {
+      "names": {
+        "ko": "껄껄 웃고 상을 내린다",
+        "en": "Laugh and reward them"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        },
+        {
+          "kind": "treasury",
+          "amount": -20
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "charming": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "액막이 제사를 크게 올린다",
+        "en": "Hold a great rite to turn the fate"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -80
+        },
+        {
+          "kind": "stress",
+          "amount": -8
+        }
+      ],
+      "traits": {
+        "pious": 5,
+        "cautious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "요망한 자를 옥에 가둔다",
+        "en": "Throw the charlatan in prison"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "stubborn": 2
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}
