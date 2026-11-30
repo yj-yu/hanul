@@ -39,7 +39,8 @@ BOOL = {"type": "boolean"}
 S = {
     "commodity": schema("Hanul town commodity", "A good bought and sold at town markets; price in pun (1/100 silver) a unit.", "commodity",
                         ["kind", "price"], {"kind": {"enum": KINDS}, "tier": {"type": "integer", "minimum": 1}, "price": {"type": "integer", "minimum": 1},
-                                            "spoil": {"type": "integer", "minimum": 0, "maximum": 1000}, "good": ref("good")}),
+                                            "spoil": {"type": "integer", "minimum": 0, "maximum": 1000}, "good": ref("good"),
+                                            "army": NAT, "wares": {"type": "array", "items": ref("ware")}}),
     "class": schema("Hanul town class", "A stratum of townsfolk: its needs per thousand people a day, its share of a new town, who it rises into.", "class",
                     ["needs"], {"rank": NAT, "share": NAT, "idle": BOOL, "trades": BOOL, "risesTo": ref("class"),
                                 "needs": {"type": "array", "items": {"type": "object", "required": ["amount"], "additionalProperties": False,

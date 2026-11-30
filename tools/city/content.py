@@ -49,6 +49,15 @@ COMMODITIES = [
     ("arms", "병장기", "Arms", "arms", 3, 50, 0, None, "병기창에서 만든 창과 칼.", "Spears and blades from the arsenal."),
 ]
 
+# What a thousand soldiers quartered in a town buy at its market a day, on top of the grain the region's larder
+# feeds them: salt, wine, cloth to mend, arms worn out, medicine, remounts. The army's court pays for it.
+ARMY = {"salt": 2, "wine": 2, "hemp": 2, "arms": 1, "medicine": 1, "horses": 1}
+
+# Which manor wares are the same thing as a town commodity: what a manor sells comes onto the town's market,
+# what it buys comes off it, and the town's price sets what it fetches.
+WARES = {"rice": ["grain"], "fish": ["fish"], "meat": ["meat"], "wine": ["wine"], "timber": ["wood"], "stone": ["stone"],
+         "ore": ["ore"], "iron": ["iron"], "arms": ["spears", "blades", "bows", "armour"]}
+
 # id, ko, en, rank, start share (per mille), idle, rises to, needs [(commodity or kind:<k>, per 1000 a day, level)], desc
 CLASSES = [
     ("labourer", "품팔이", "Labourers", 0, 150, False, "farmer",
@@ -344,6 +353,10 @@ def main():
             d["spoil"] = spoil
         if good:
             d["good"] = f"{NS}:good/{good}"
+        if id in ARMY:
+            d["army"] = ARMY[id]
+        if id in WARES:
+            d["wares"] = [f"{NS}:ware/{w}" for w in WARES[id]]
         write("commodities", id, d, root)
 
     for (id, ko, en, rank, share, idle, rises, needs, dko, den) in CLASSES:

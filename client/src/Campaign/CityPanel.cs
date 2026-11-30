@@ -875,6 +875,11 @@ public partial class CityPanel : Panel
             harvest += " · " + Loc.F("명품: {0}", famed);
         }
 
+        if (city.Garrison > 0)
+        {
+            harvest += " · " + Loc.F("주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2}", city.Garrison.ToString("N0"), city.Provisioned / 10, city.LastArmyPaid);
+        }
+
         return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
     }
 
@@ -888,6 +893,7 @@ public partial class CityPanel : Panel
                 string spoil = def.Spoil > 0 ? Loc.F(" · 날마다 {0}‰ 상한다", def.Spoil) : string.Empty;
                 return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("{0} · 등급 {1}부터 · 평소 값 {2}푼{3}", CityText.KindName(def.Kind), def.Tier, def.Price, spoil)
                     + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays)
+                    + (def.Army > 0 ? "\n" + Loc.F("군사 1천 명이 하루 {0}씩 산다.", def.Army) : string.Empty)
                     + (city.Premium[row] > 0 ? "\n" + Loc.F("★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.", city.Premium[row]) : string.Empty);
             }
 

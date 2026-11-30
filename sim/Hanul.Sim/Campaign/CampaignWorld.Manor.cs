@@ -1063,7 +1063,7 @@ public sealed partial class CampaignWorld
             return manor.Stores[ware] < -amount ? ManorObstacle.Wares : null;
         }
 
-        if (PurseOf(manor) < BuyPrice(ware) * amount)
+        if (PurseOf(manor) < BuyPrice(manor, ware) * amount)
         {
             return ManorObstacle.Silver;
         }
@@ -1075,6 +1075,45 @@ public sealed partial class CampaignWorld
     public int BuyPrice(int ware) => _wareDefs[ware].Value * 2;
 
     public int SellPrice(int ware) => _wareDefs[ware].Value;
+
+    /// <summary>Silver a unit costs the manor at its market: twice its worth, dearer or cheaper with the town's price.</summary>
+    public int BuyPrice(Manor manor, int ware) => Math.Max(1, BuyPrice(ware) * MarketIndex(manor, ware) / 100);
+
+    /// <summary>Silver a unit fetches the manor at its market, with the town's price for the same thing.</summary>
+    public int SellPrice(Manor manor, int ware) => Math.Max(1, SellPrice(ware) * MarketIndex(manor, ware) / 100);
+
+    /// <summary>The town commodity a manor ware is the same thing as, or -1.</summary>
+    public int TownCommodityOf(int ware)
+    {
+        if (_wareCommodity is null)
+        {
+            var map = new int[_wareDefs.Length];
+            Array.Fill(map, -1);
+            for (int c = 0; c < _commodityDefs.Length; c++)
+            {
+                foreach (ContentId id in _commodityDefs[c].Wares)
+                {
+                    int w = WareIndexOf(id);
+                    if (w >= 0)
+                    {
+                        map[w] = c;
+                    }
+                }
+            }
+
+            _wareCommodity = map;
+        }
+
+        return ware >= 0 && ware < _wareCommodity.Length ? _wareCommodity[ware] : -1;
+    }
+
+    /// <summary>The region town's price index for the ware (50 to 200), or 100 when there is no town or no such good.</summary>
+    public int MarketIndex(Manor manor, int ware)
+    {
+        ArgumentNullException.ThrowIfNull(manor);
+        int c = TownCommodityOf(ware);
+        return c >= 0 && CityAt(manor.Region) is City city ? Math.Clamp(city.Price[c], 50, 200) : 100;
+    }
 
     public bool HasMarket(Manor manor)
     {
@@ -1091,6 +1130,8 @@ public sealed partial class CampaignWorld
         return false;
     }
 
+    private int[]? _wareCommodity;
+
     private void TradeWare(TradeWareCommand command)
     {
         Manor? manor = Managed(command.PlayerId, command.Manor);
@@ -1103,10 +1144,19 @@ public sealed partial class CampaignWorld
         Trade(manor, ware, command.Amount);
     }
 
-    private void Trade(Manor manor, int ware, int amount)
+    internal void Trade(Manor manor, int ware, int amount)
     {
+        int price = amount > 0 ? BuyPrice(manor, ware) : SellPrice(manor, ware);
         manor.Stores[ware] += amount;
-        Pay(manor, amount > 0 ? -BuyPrice(ware) * amount : SellPrice(ware) * -amount);
+        Pay(manor, -price * amount);
+
+        // What a manor sells comes onto the town's market; what it buys comes off it.
+        if (TownCommodityOf(ware) is int c && c >= 0 && CityAt(manor.Region) is City city)
+        {
+            city.Stock[c] = Math.Max(0, city.Stock[c] - amount * 1000L);
+            city.Carried[c] -= amount * 1000L;
+            _cityDirty = true;
+        }
     }
 
     /// <summary>Where the manor's soldiers would go if mustered now: the lord's army id, or -1 for the region's levy.</summary>

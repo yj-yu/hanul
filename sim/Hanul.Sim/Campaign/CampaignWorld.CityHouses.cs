@@ -22,6 +22,9 @@ public sealed partial class CampaignWorld
     /// <summary>What a cart costs to keep a day, in 푼.</summary>
     public const int CartUpkeep = 4;
 
+    /// <summary>Percent of the worth of the goods a house's carts haul that it takes as a carter's fee.</summary>
+    public const int FreightPercent = 4;
+
     /// <summary>Merchants a town needs for each house it can hold.</summary>
     public const int MerchantsPerHouse = 500;
 
@@ -118,7 +121,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (house.Capital >= (long)CartPrice * (house.Carts + 4))
+            if (house.Capital >= (long)CartPrice * (house.Carts + 2))
             {
                 house.Carts++;
                 house.Capital -= CartPrice;
@@ -313,6 +316,9 @@ public sealed partial class CampaignWorld
             {
                 hasher.Add(c.Harvest);
                 hasher.Add(c.HarvestYear);
+                hasher.Add(c.Provisioned);
+                hasher.Add(c.ArmyBought);
+                hasher.Add(c.LastArmyPaid);
                 AddAll(hasher, c.Premium);
                 for (int s = 0; s < c.Famed.Length; s++)
                 {
@@ -349,6 +355,9 @@ public sealed partial class CampaignWorld
             {
                 writer.WriteInt32(c.Harvest);
                 writer.WriteInt32(c.HarvestYear);
+                writer.WriteInt32(c.Provisioned);
+                writer.WriteInt64(c.ArmyBought);
+                writer.WriteInt32(c.LastArmyPaid);
                 WriteAll(writer, c.Premium);
                 for (int s = 0; s < c.Famed.Length; s++)
                 {
@@ -385,6 +394,9 @@ public sealed partial class CampaignWorld
             {
                 c.Harvest = reader.ReadInt32();
                 c.HarvestYear = reader.ReadInt32();
+                c.Provisioned = reader.ReadInt32();
+                c.ArmyBought = reader.ReadInt64();
+                c.LastArmyPaid = reader.ReadInt32();
                 ReadAll(reader, c.Premium);
                 for (int s = 0; s < c.Famed.Length; s++)
                 {
