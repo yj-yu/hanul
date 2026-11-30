@@ -24,6 +24,9 @@ public partial class BattleScene
     private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
     private readonly List<FixVec2> _enginePreview = new();
+    private readonly List<EngineRouteThreats.Span> _engineFireSpans = new();
+    private readonly EngineRouteThreats _engineRouteThreats = new();
+    private bool _engineDockUnderFire;
     private readonly HashSet<int> _sortiePreviewRows = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
@@ -282,8 +285,17 @@ public partial class BattleScene
         else
         {
             UpdateDestinations(engine);
+            RefreshEngineRoutePreview(engine);
             _engineLead.Text = Loc.T("장비 전진");
             _engineLead.TooltipText = Loc.T("장비를 고른 접안 지점으로 보낸다.");
+            if (_engineDockUnderFire)
+            {
+                _engineLead.TooltipText += "\n" + Loc.T("접안 지점이 확인된 망루 궁병의 사정거리에 있다.");
+            }
+            else if (_engineFireSpans.Count > 0)
+            {
+                _engineLead.TooltipText += "\n" + Loc.T("붉은 경로는 확인된 망루 궁병의 사정거리다.");
+            }
             _engineLead.Disabled = !canOrder || _engineRows.Length == 0;
             _engineSecond.Text = Loc.T("장비 정지");
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
@@ -502,6 +514,29 @@ public partial class BattleScene
         _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineDisplayName(engine), eligible.Length);
     }
 
+    private void RefreshEngineRoutePreview(SiegeEngine engine)
+    {
+        int row = _engineDestinations.Selected >= 0 ? _engineDestinations.GetSelectedId() : -1;
+        var key = (World, engine.Id, row, World.Tick / 5);
+        if (key == _enginePreviewKey)
+        {
+            return;
+        }
+
+        _enginePreviewKey = key;
+        _engineFireSpans.Clear();
+        _engineDockUnderFire = false;
+        if (!World.PreviewEngineRoute(engine, row, _enginePreview) || _enginePreview.Count == 0)
+        {
+            _enginePreview.Clear();
+            return;
+        }
+
+        _engineRouteThreats.Observe(World);
+        _engineRouteThreats.CollectExposedSpans(engine.Position, _enginePreview, _engineFireSpans);
+        _engineDockUnderFire = _engineRouteThreats.Covers(_enginePreview[^1]);
+    }
+
     private void DrawSelectedEngine()
     {
         if (_enginePanel is not { Visible: true } || SelectedEngine is not { Stands: true } engine)
@@ -528,14 +563,7 @@ public partial class BattleScene
             return;
         }
 
-        int row = _engineDestinations.GetSelectedId();
-        var key = (World, engine.Id, row, World.Tick / 5);
-        if (key != _enginePreviewKey)
-        {
-            _enginePreviewKey = key;
-            World.PreviewEngineRoute(engine, row, _enginePreview);
-        }
-
+        RefreshEngineRoutePreview(engine);
         foreach (FixVec2 point in _enginePreview)
         {
             Vector2 next = ToPixels(point);
@@ -543,9 +571,14 @@ public partial class BattleScene
             from = next;
         }
 
+        foreach (EngineRouteThreats.Span danger in _engineFireSpans)
+        {
+            DrawLine(ToPixels(danger.From), ToPixels(danger.To), UiPalette.Vermilion, 1.5f / _zoom);
+        }
+
         if (_enginePreview.Count > 0)
         {
-            DrawArc(from, 8f, 0, Mathf.Tau, 18, tint, 1.5f / _zoom);
+            DrawArc(from, 8f, 0, Mathf.Tau, 18, _engineDockUnderFire ? UiPalette.Vermilion : tint, 1.5f / _zoom);
         }
     }
 }

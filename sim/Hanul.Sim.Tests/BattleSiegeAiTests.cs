@@ -73,6 +73,32 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void EngineRiskPreviewMarksOnlyThePartOfTheRouteCoveredByVisibleArchers()
+    {
+        BattleWorld world = BastionApproach();
+        SiegeEngine tower = world.Engines[0];
+        var route = new List<FixVec2>();
+        Assert.True(world.PreviewEngineRoute(tower, tower.Dock.Y.FloorToInt(), route));
+
+        var threats = new EngineRouteThreats();
+        threats.Observe(world);
+        var spans = new List<EngineRouteThreats.Span>();
+        threats.CollectExposedSpans(tower.Position, route, spans);
+        Assert.False(threats.Covers(tower.Position));
+        Assert.True(threats.Covers(tower.Dock));
+        Assert.NotEmpty(spans);
+        Assert.All(spans, span => Assert.True(span.From.X > tower.Position.X && span.From.X < span.To.X));
+        Assert.True(threats.ExposureScore(tower.Position, route) > Fix64.Zero);
+
+        world.Squads[1].Hidden = true;
+        threats.Observe(world);
+        threats.CollectExposedSpans(tower.Position, route, spans);
+        Assert.Empty(spans);
+        Assert.False(threats.Covers(tower.Dock));
+        Assert.Equal(Fix64.Zero, threats.ExposureScore(tower.Position, route));
+    }
+
+    [Fact]
     public void AStillDistantTowerDivertsOnceWhenArchersTakeUpTheBastion()
     {
         BattleWorld world = BastionApproach(archerCount: 40);
