@@ -1,0 +1,159 @@
+{
+  "id": "core:encounter/rebel_envoy",
+  "names": {
+    "ko": "민군의 사자",
+    "en": "Envoy of the rebels"
+  },
+  "venues": [
+    "tavern",
+    "alley"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/unrest"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "주막 구석에서 수건을 동여맨 사내가 말을 건다. \"장군 같은 분이 우리 편이면 관아는 하루면 떨어지오.\"",
+        "en": "In a corner of the inn a man with a cloth tied round his head speaks up. \"With someone like you on our side, the magistrate's hall falls in a day.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "우두머리가 되어 준다",
+            "en": "Lead them"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 4
+            },
+            {
+              "kind": "heat",
+              "amount": 6
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": -8
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/arms"
+            }
+          ],
+          "text": {
+            "ko": "죽창 든 사람들이 네 이름을 외친다.",
+            "en": "Folk with bamboo spears chant your name."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아와 담판을 주선한다",
+            "en": "Broker talks with the magistrate"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm"
+          },
+          "effects": [],
+          "next": "talks",
+          "failNext": "spurned"
+        },
+        {
+          "names": {
+            "ko": "관아에 밀고한다",
+            "en": "Inform the magistrate"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 25
+            },
+            {
+              "kind": "repute",
+              "amount": -8
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 4
+            }
+          ],
+          "text": {
+            "ko": "그날 밤 주막에 포졸이 들이닥쳤다.",
+            "en": "That night the constables raid the inn."
+          }
+        }
+      ]
+    },
+    {
+      "id": "talks",
+      "text": {
+        "ko": "양쪽이 마주 앉았다. 관아가 세금을 덜고 곳간을 열기로 했다.",
+        "en": "Both sides sit down. The magistrate agrees to cut the levy and open the granary."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "자리를 지킨다",
+            "en": "Stay to see it kept"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 6
+            },
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "relief",
+              "amount": 5
+            },
+            {
+              "kind": "order",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "사람들이 하나둘 집으로 돌아간다.",
+            "en": "One by one, folk go home."
+          }
+        }
+      ]
+    },
+    {
+      "id": "spurned",
+      "text": {
+        "ko": "사자가 침을 뱉는다. \"관아 개였군.\"",
+        "en": "The envoy spits. \"So you're the magistrate's dog.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "돌아선다",
+            "en": "Turn away"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

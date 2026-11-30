@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/raise_the_dikes",
+  "names": {
+    "ko": "둑 쌓기",
+    "en": "Raise the dikes"
+  },
+  "text": {
+    "ko": "물이 더 차오르기 전에 가마니에 흙을 담아 무너진 둑을 다시 쌓는다.",
+    "en": "Fill sacks with earth and rebuild the broken dikes before the water rises further."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "requires": {
+    "hardship": "core:hardship/flood"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "command"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 3
+    },
+    {
+      "kind": "repute",
+      "amount": 4
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "둑이 버텼다. 물이 조금씩 빠진다.",
+    "en": "The dike holds. The water begins to recede."
+  },
+  "failureText": {
+    "ko": "둑이 또 터졌다. 물살에 휩쓸릴 뻔했다.",
+    "en": "The dike bursts again and you are nearly swept away."
+  }
+}
