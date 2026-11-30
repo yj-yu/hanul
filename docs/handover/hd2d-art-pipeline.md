@@ -21,3 +21,9 @@ Blender Python/headless conversion should be reproducible: input hash, tool vers
 
 ## Pilot and release gate
 One town and adjoining field in optional Godot 3D presentation; orthographic camera, Sprite3D, depth and contact shadows, simple modular terrain. Existing deterministic 2D simulation coordinates, collision and save contracts remain authoritative. Existing renderer remains fallback. Compare 1x and enlarged screenshots, moving sprites, occlusion, day/night, picking and transitions. Benchmark frame time, memory and draw calls on low/standard modes before scaling. No claim of imported assets, tested visuals or playable HD-2D until actual verification.
+
+## Broadleaf canopy atlas
+
+ImageGen produced the four original oak, hornbeam and birch sprays in `client/assets/travel-vistas/broadleaf-sprays-2x2.png`. Each quadrant was cropped to its opaque content, scaled into a 256×256 cell and padded for mipmaps. The project uses the resulting 512×512 PNG directly. No third-party images are in the atlas.
+
+Godot places the sprays along modeled branches using a shared curved mesh. Packing the tiles into one MultiMesh material keeps a group of trees in a single draw call for the sprays. The existing crown meshes remain the source of canopy volume and shadows. For checks, use both a forest field and a tree by a town path. Orbit the camera and confirm that the cutouts stay attached to the branches and leave openings between leaf groups.

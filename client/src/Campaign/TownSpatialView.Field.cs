@@ -595,7 +595,9 @@ internal sealed partial class TownSpatialView
                 }
                 else
                 {
-                    trees.Add((at, height, TownGround.Hash((int)at.X, (int)at.Y, 671)));
+                    // Tree sprites were shorter than a traveller. Give the canopy space above the path.
+                    float scale = terrain is Terrain.Forest or Terrain.Jungle ? 1.52f : 1.18f;
+                    trees.Add((at, height * scale, TownGround.Hash((int)at.X, (int)at.Y, 671)));
                 }
             }
         }
