@@ -87,6 +87,9 @@ public sealed class SiegeEngine
     /// <summary>True while the engine still does its work or can be pushed on.</summary>
     public bool Stands => State != SiegeEngineState.Destroyed;
 
+    /// <summary>Heavy damage leaves a usable but slower crossing when the tower docks.</summary>
+    public bool BridgeDamaged => Kind == SiegeEngineKind.Tower && Stands && Hp <= SiegeRules.TowerBridgeDamageThreshold;
+
     /// <summary>Gate damage the ram has dealt, counted for the report.</summary>
     public int GateDamage { get; internal set; }
 }
@@ -136,8 +139,13 @@ public static class SiegeRules
     /// <summary>Climbing speed on the wall by a ladder, times the bare wall's.</summary>
     public const int LadderClimb = 3;
 
-    /// <summary>Climbing speed on the wall over a tower's bridge, times the bare wall's.</summary>
+    /// <summary>Climbing speed on the wall over an intact tower's bridge, times the bare wall's.</summary>
     public const int TowerClimb = 6;
+
+    /// <summary>Climbing speed on the wall when the tower's bridge is damaged.</summary>
+    public const int DamagedTowerClimb = 3;
+
+    public static readonly int TowerBridgeDamageThreshold = MaxHp(SiegeEngineKind.Tower) * 2 / 3;
 
     /// <summary>How far before the wall the engines start.</summary>
     public const int StartDistance = 70;

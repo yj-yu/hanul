@@ -617,8 +617,7 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>
-    /// How much faster than the bare wall a besieger climbs at a point: by a standing ladder twice, over a docked tower's
-    /// bridge four times; one everywhere else and for the defenders.
+    /// The best climbing speed a ladder or tower gives an attacker at this wall tile, relative to the bare wall.
     /// </summary>
     private Fix64 ClimbFactor(int side, FixVec2 at, Ground footing)
     {
@@ -644,7 +643,8 @@ public sealed partial class BattleWorld
             int distance = System.Math.Abs(engine.Dock.Y.FloorToInt() - row);
             if (engine.Kind == SiegeEngineKind.Tower && distance <= SiegeRules.TowerReach)
             {
-                best = System.Math.Max(best, SiegeRules.TowerClimb);
+                int climb = engine.BridgeDamaged ? SiegeRules.DamagedTowerClimb : SiegeRules.TowerClimb;
+                best = System.Math.Max(best, climb);
             }
             else if (engine.Kind == SiegeEngineKind.Ladder && distance <= SiegeRules.LadderReach)
             {
@@ -674,7 +674,7 @@ public sealed partial class BattleWorld
 
     /// <summary>
     /// The footing malus of a blow struck up onto the battlements, cancelled for giants, who stand as tall as the
-    /// wall, and for besiegers crossing a docked tower's bridge.
+    /// wall, and for besiegers crossing an intact, docked tower's bridge.
     /// </summary>
     private int WallReachRelief(UnitType unit, int side, FixVec2 at, Ground footing, Ground target)
     {

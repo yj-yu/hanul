@@ -132,6 +132,7 @@ public partial class BattleScene
                 {
                     { Kind: SiegeEngineKind.Ram, State: SiegeEngineState.Docked } => Loc.T("충차 타격 중"),
                     { Kind: SiegeEngineKind.Ram, State: SiegeEngineState.Moving } => Loc.T("충차 접근 중"),
+                    { State: SiegeEngineState.Docked, BridgeDamaged: true } => Loc.T("공성탑 다리 손상"),
                     { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked } => Loc.T("공성탑 다리 연결"),
                     { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Moving } => Loc.T("공성탑 접근 중"),
                     _ => null,
@@ -189,9 +190,15 @@ public partial class BattleScene
     private string WallRouteStatus(SiegeSector sector)
     {
         IEnumerable<SiegeEngine> engines = SiegeOrders.WallEngines(World, sector);
-        if (engines.Any(e => e.Kind == SiegeEngineKind.Tower && e.State == SiegeEngineState.Docked))
+        IEnumerable<SiegeEngine> towers = engines.Where(e => e.Kind == SiegeEngineKind.Tower && e.State == SiegeEngineState.Docked);
+        if (towers.Any(t => !t.BridgeDamaged))
         {
             return Loc.T("공성탑 연결");
+        }
+
+        if (towers.Any())
+        {
+            return Loc.T("공성탑 다리 손상");
         }
 
         if (engines.Any(e => e.Kind == SiegeEngineKind.Ladder))

@@ -95,6 +95,21 @@ public class SiegeEngineTests
         Assert.True(ladder < bare, $"Up the ladder {ladder}s, the bare wall {bare}s.");
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ARecoveredDamagedBridgeSlowsCrossingWithoutClosingTheRoute(int wallThickness)
+    {
+        var kit = new SiegeKit(0, 1, 0);
+        int row = 100 + SiegeRules.TowerOffsets[0];
+        int intact = ClimbSeconds(kit, row, wallThickness);
+        int damaged = ClimbSeconds(kit, row, wallThickness, SiegeRules.TowerBridgeDamageThreshold);
+        int bare = ClimbSeconds(SiegeKit.None, row, wallThickness);
+
+        Assert.True(intact < damaged && damaged < bare,
+            $"Crossing after loading took {intact}s intact, {damaged}s damaged, and {bare}s without a bridge.");
+    }
+
     [Fact]
     public void AssaultsWithEnginesReplayExactlyFromASave()
     {
@@ -217,14 +232,25 @@ public class SiegeEngineTests
     /// Seconds a squad takes to get from the foot of the wall over it into the town on a row, after the engines have
     /// had time to dock; the most a battle lasts with nobody hurt when it never gets in.
     /// </summary>
-    private static int ClimbSeconds(SiegeKit kit, int row)
+    private static int ClimbSeconds(SiegeKit kit, int row, int thickness = 2, int? damagedTowerHp = null)
     {
-        Battlefield walled = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        Battlefield walled = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
         var left = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(HanmoeInfantry, 9, FixVec2.FromInts(BattleSetup.SiegeWallX - 6, row), Fix64.Zero, FormationKind.Square) });
         var right = new ArmySetup(1, Karamsar, new[] { new SquadSetup(KaramsarInfantry, 10, FixVec2.FromInts(190, 10), Fix64.Pi) });
-        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 6, left, right, field: walled) { Kit = kit });
+        var setup = new BattleSetup(Content.Value, 6, left, right, field: walled) { Kit = kit };
+        BattleWorld world = BattleWorld.Create(setup);
         Run(world, seconds: kit.Towers > 0 ? 50 : 0);
         Assert.All(world.Engines, e => Assert.Equal(SiegeEngineState.Docked, e.State));
+        if (damagedTowerHp is { } hp)
+        {
+            Assert.Single(world.Engines).Hp = hp;
+            var save = new SimWriter();
+            world.Save(save);
+            world = BattleWorld.Create(setup);
+            world.Load(new SimReader(save.WrittenMemory));
+            Assert.True(Assert.Single(world.Engines).BridgeDamaged);
+        }
+
         world.Advance(new SimCommand[]
         {
             new SquadOrderCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, SquadId = 0, Order = SquadOrderKind.MoveTo, TargetPosition = FixVec2.FromInts(BattleSetup.SiegeWallX + 12, row) },

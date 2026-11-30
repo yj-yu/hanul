@@ -114,6 +114,8 @@ public sealed class SiegeEngineCommandTests
         ram.Position = FixVec2.FromInts(133, 100);
         tower.Position = FixVec2.FromInts(133, 101);
         ram.State = tower.State = SiegeEngineState.Holding;
+        int startingTowerHp = SiegeRules.TowerBridgeDamageThreshold + 1;
+        tower.Hp = startingTowerHp;
         int ammo = world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo);
         Advance(world, Target(world, tower, SquadOrderKind.BurnEngine));
         for (int i = 0; i < 25 && world.ProjectileCount == 0; i++)
@@ -124,7 +126,8 @@ public sealed class SiegeEngineCommandTests
         Assert.NotEmpty(world.Projectiles.ToArray());
         Assert.All(world.Projectiles.ToArray(), p => Assert.Equal(tower.Id, p.TargetEngineId));
         Assert.Equal(SiegeRules.MaxHp(ram.Kind), ram.Hp);
-        Assert.Equal(SiegeRules.MaxHp(tower.Kind), tower.Hp);
+        Assert.Equal(startingTowerHp, tower.Hp);
+        Assert.False(tower.BridgeDamaged);
         Assert.True(world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo) < ammo);
         var save = new SimWriter();
         world.Save(save);
@@ -140,7 +143,8 @@ public sealed class SiegeEngineCommandTests
         }
 
         Assert.Equal(world.Engines[1].Hp, resumed.Engines[1].Hp);
-        Assert.True(tower.Hp < SiegeRules.MaxHp(tower.Kind));
+        Assert.True(tower.BridgeDamaged);
+        Assert.True(resumed.Engines[1].BridgeDamaged);
         Assert.Equal(SiegeRules.MaxHp(ram.Kind), resumed.Engines[0].Hp);
     }
 

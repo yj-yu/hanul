@@ -137,6 +137,7 @@ public partial class BattleScene
             : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
         {
             SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Ram && World.GateStands => Loc.T("충차 타격 중"),
+            SiegeEngineState.Docked when engine.BridgeDamaged => Loc.T("공성탑 다리 손상"),
             SiegeEngineState.Docked when engine.Kind == SiegeEngineKind.Tower => Loc.T("공성탑 다리 연결"),
             SiegeEngineState.Docked => Loc.T("접안"),
             SiegeEngineState.Holding => Loc.T("대기"),
@@ -145,6 +146,10 @@ public partial class BattleScene
         _engineReadout.Text = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
         _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
             SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
+        if (engine.BridgeDamaged)
+        {
+            _engineReadout.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
+        }
         _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
         _engineRecall.Visible = defending && EngineSortiesToRecall(engine).Any();
         _engineRecall.Disabled = !canOrder;

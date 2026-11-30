@@ -128,7 +128,9 @@ public sealed partial class BattleAi
             }
 
             int entryCost = lane.Gate ? (world.GateStands ? 8 + gateEffort - (ram ? 12 : 0) - (breaker ? 14 : 0) : -15)
-                : lane.Engine!.Kind == SiegeEngineKind.Tower ? (lane.Engine.State == SiegeEngineState.Docked ? 4 : 11) : 11;
+                : lane.Engine is { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Docked } tower
+                    ? tower.BridgeDamaged ? 9 : 4
+                    : 11;
             int defenders = SectorStrength(world, side: 1, lane.Row, within: 12);
             int congestion = _assaultRows.Count(entry => entry.Key != squad.Id && entry.Value == lane.Row && world.Squads[entry.Key].IsFighting);
             FixVec2 toward = lane.Approach - squad.Anchor;
