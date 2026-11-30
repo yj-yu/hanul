@@ -95,7 +95,7 @@ public sealed partial class CampaignWorld
     public int HomePrice(int region) => region >= 0 && region < _regions.Length ? 60 + 40 * Math.Max(0, _regionRealm[region].Development - 1) : 60;
 
     /// <summary>Price of a night at an inn where the person stands: one silver, plus one for each step of the town's development past a hamlet.</summary>
-    public int InnPrice(int region) => region >= 0 && region < _regions.Length ? 1 + Math.Max(0, _regionRealm[region].Development - 1) : 1;
+    public int InnPrice(int region) => region >= 0 && region < _regions.Length ? (1 + Math.Max(0, _regionRealm[region].Development - 1)) * HardshipPrices(region) / 100 : 1;
 
     /// <summary>Whether there is a town to buy a meal or a room in: a land region with an owner or a hamlet at least.</summary>
     public bool HasTown(int region) => region >= 0 && region < _regions.Length && !_sea[region];

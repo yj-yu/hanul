@@ -563,6 +563,7 @@ public sealed partial class CampaignWorld
             Manor = ManorOrder(region),
             City = CityOrder(region),
             State = StateOrder(region),
+            Hardship = HardshipOrder(region),
         };
     }
 
@@ -2160,5 +2161,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The court's faith and watch toward other customs, less the strain of a reform.</summary>
     public int State { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State;
+    /// <summary>What the region's hard times (famine, plague, unrest) take from its order.</summary>
+    public int Hardship { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Hardship;
 }

@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/shelter_refugees",
+  "names": {
+    "ko": "피란민 거두기",
+    "en": "Take in refugees"
+  },
+  "text": {
+    "ko": "길가에 쓰러진 피란민들을 데려와 헛간에 재우고 먹인다.",
+    "en": "Bring in refugees fallen by the road; feed them and let them sleep in a barn."
+  },
+  "venue": "tavern",
+  "hours": 3,
+  "cost": 12,
+  "requires": {
+    "hardship": "core:hardship/war_refugees"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 2
+    },
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "stress",
+      "amount": -3
+    }
+  ],
+  "successText": {
+    "ko": "아이 하나가 네 옷자락을 놓지 않는다.",
+    "en": "A child will not let go of your sleeve."
+  }
+}

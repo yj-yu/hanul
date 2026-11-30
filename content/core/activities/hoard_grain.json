@@ -1,0 +1,60 @@
+{
+  "id": "core:activity/hoard_grain",
+  "names": {
+    "ko": "매점매석",
+    "en": "Corner the grain"
+  },
+  "text": {
+    "ko": "기근을 틈타 남은 쌀을 사들였다가 몇 곱절에 되판다.",
+    "en": "Buy up the last of the rice in the famine and sell it back at many times the price."
+  },
+  "venue": "market",
+  "hours": 3,
+  "crime": true,
+  "requires": {
+    "hardship": "core:hardship/famine"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "wisdom",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 50
+    },
+    {
+      "kind": "repute",
+      "amount": -8
+    },
+    {
+      "kind": "heat",
+      "amount": 2
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": -15,
+      "max": -5
+    },
+    {
+      "kind": "repute",
+      "amount": -4
+    },
+    {
+      "kind": "heat",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "주머니가 두둑해졌다. 등 뒤로 욕설이 들린다.",
+    "en": "Your purse is fat. Curses follow you down the street."
+  },
+  "failureText": {
+    "ko": "창고가 털렸다. 성난 사람들이 쌀을 나눠 가졌다.",
+    "en": "Your store is broken open and the angry crowd shares out the rice."
+  }
+}

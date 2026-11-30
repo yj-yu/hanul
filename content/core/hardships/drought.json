@@ -1,0 +1,22 @@
+{
+  "id": "core:hardship/drought",
+  "names": {
+    "ko": "가뭄",
+    "en": "Drought"
+  },
+  "text": {
+    "ko": "비가 오지 않는다. 논바닥이 거북 등처럼 갈라지고 우물이 마른다.",
+    "en": "No rain falls. The paddies crack like a turtle's back and the wells run dry."
+  },
+  "seasons": [
+    "summer"
+  ],
+  "chance": 1,
+  "spread": 6,
+  "minDays": 15,
+  "maxDays": 30,
+  "food": 50,
+  "recruits": 90,
+  "order": -3,
+  "prices": 130
+}

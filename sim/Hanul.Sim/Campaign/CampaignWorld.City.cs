@@ -145,7 +145,7 @@ public sealed partial class CampaignWorld
     public int PriceOf(City city, int commodity)
     {
         ArgumentNullException.ThrowIfNull(city);
-        return Math.Max(1, _commodityDefs[commodity].Price * city.Price[commodity] / 100);
+        return Math.Max(1, _commodityDefs[commodity].Price * city.Price[commodity] / 100 * HardshipPrices(city.Region) / 100);
     }
 
     /// <summary>People a town needs to reach tier <paramref name="rank"/>; tiers past the listed ones go on by <see cref="TierStepTenths"/>.</summary>

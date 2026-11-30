@@ -533,6 +533,7 @@ public sealed class CampaignLifeTests
         world.TakeUpCalling(hero, Content.Value.Callings.First());
         world.AddRepute(hero, world.LocationOf(hero), 33);
         world.AddRepute(hero, (world.LocationOf(hero) + 1) % world.RegionCount, -12);
+        world.BreakOut(world.LocationOf(hero), 0);
         StepDays(simulation, 2);
 
         var writer = new SimWriter();
@@ -544,6 +545,8 @@ public sealed class CampaignLifeTests
         Assert.Equal(world.HeatOf(hero.Id), restored.HeatOf(hero.Id));
         Assert.Equal(world.CallingOf(hero.Id), restored.CallingOf(hero.Id));
         Assert.Equal(world.LifeOf(hero.Id)!.Repute, restored.LifeOf(hero.Id)!.Repute);
+        Assert.NotEmpty(world.Hardships);
+        Assert.Equal(world.Hardships, restored.Hardships);
 
         // A change to the town life changes the hash.
         restored.LifeOrNew(restored.CharacterById(hero.Id)!).Heat++;
@@ -795,6 +798,103 @@ public sealed class CampaignLifeTests
 
         Assert.Single(world.VenturesOf(folk.Id));
         Assert.Equal(smith.Skill, world.VentureList[world.VenturesOf(folk.Id)[0].Def].Skill);
+    }
+
+    [Fact]
+    public void AFamineStarvesTheLandThinsItsLeviesUnsettlesItAndRaisesItsPrices()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(71, held: true);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        int inn = world.InnPrice(where);
+        int order = world.OrderBreakdownOf(where).Total;
+        world.BreakOut(where, famine);
+        Assert.True(world.SuffersHardship(where, world.HardshipList[famine].Id));
+        Assert.Equal(world.HardshipList[famine].Food, world.HardshipFood(where));
+        Assert.Equal(world.HardshipList[famine].Recruits, world.HardshipRecruits(where));
+        Assert.Equal(world.HardshipList[famine].Order, world.OrderBreakdownOf(where).Hardship);
+        Assert.Equal(order + world.HardshipList[famine].Order, world.OrderBreakdownOf(where).Total);
+        Assert.True(world.InnPrice(where) > inn);
+        Assert.Contains(world.TownNewsOf(where), n => n.Kind == LifeNoteKind.Hardship && n.Success && n.Def == famine);
+
+        // The land regrows less food under it than a twin world spared it.
+        var spared = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 71, Hanmoe, Cheonwon)));
+        world.Regions[where].Food = 0;
+        spared.World.Regions[where].Food = 0;
+        StepDays(simulation, 1);
+        StepDays(spared, 1);
+        Assert.True(world.Regions[where].Food < spared.World.Regions[where].Food);
+    }
+
+    [Fact]
+    public void HardTimesEndAndOftenBringOnWhatFollowsThem()
+    {
+        (Simulation<CampaignWorld> simulation, _, _) = Hero(72);
+        CampaignWorld world = simulation.World;
+        int drought = HardshipIndex(world, "core:hardship/drought");
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        var struck = new List<int>();
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            world.BreakOut(r, drought);
+            if (world.Suffers(r, drought))
+            {
+                struck.Add(r);
+                world.Relieve(r, 1000);
+            }
+        }
+
+        Assert.NotEmpty(struck);
+        StepDays(simulation, 1);
+        Assert.All(struck, r => Assert.False(world.Suffers(r, drought)));
+        Assert.All(struck, r => Assert.Contains(world.TownNewsOf(r), n => n.Kind == LifeNoteKind.Hardship && !n.Success && n.Def == drought));
+        Assert.Contains(struck, r => world.Suffers(r, famine));
+        Assert.Contains(struck, r => !world.Suffers(r, famine));
+    }
+
+    [Fact]
+    public void ReliefWorkIsOpenOnlyInStrickenTownsAndShortensTheHardTime()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(73);
+        CampaignWorld world = simulation.World;
+        int where = world.LocationOf(hero);
+        world.RealmOf(where).Development = 5;
+        ActivityDef relief = Content.Value.Activities.First(a => a.Id.Value == "core:activity/give_relief_grain");
+        Assert.Equal("hardship", world.RequireObstacle(hero, relief.Requires));
+        int famine = HardshipIndex(world, "core:hardship/famine");
+        world.BreakOut(where, famine);
+        Assert.Null(world.RequireObstacle(hero, relief.Requires));
+        int until = world.HardshipsIn(where).First().Until;
+        Do(simulation, hero, relief.Id, ref sequence);
+        Wait(simulation, hero);
+        Assert.True(world.HardshipsIn(where).FirstOrDefault().Until <= until - 3 || !world.Suffers(where, famine));
+    }
+
+    [Fact]
+    public void APlagueInTheCampDisheartensTheArmiesStandingThere()
+    {
+        var sick = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 74, Hanmoe, Cheonwon)));
+        var well = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 74, Hanmoe, Cheonwon)));
+        Army army = sick.World.Armies.First(a => a.IsAlive && a.EdgeTo < 0);
+        int plague = HardshipIndex(sick.World, "core:hardship/plague");
+        sick.World.BreakOut(army.Node, plague);
+        StepDays(sick, 2);
+        StepDays(well, 2);
+        Assert.True(army.Morale < well.World.Armies.First(a => a.Id == army.Id).Morale);
+    }
+
+    private static int HardshipIndex(CampaignWorld world, string id)
+    {
+        for (int i = 0; i < world.HardshipList.Count; i++)
+        {
+            if (world.HardshipList[i].Id.Value == id)
+            {
+                return i;
+            }
+        }
+
+        throw new KeyNotFoundException(id);
     }
 
     [Fact]
