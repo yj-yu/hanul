@@ -8,6 +8,7 @@
     "ko": "예전에 지키던 국경 초소가 산적 손에 넘어갔다고 한다. 동료들의 무덤이 그곳에 있다. 함께 되찾아 줄 수 있겠는가?",
     "en": "The border post they once kept has fallen to bandits, and their comrades lie buried there. Will you help win it back?"
   },
+  "scene": "gate_rain",
   "backgrounds": [
     "core:background/border_guard"
   ],

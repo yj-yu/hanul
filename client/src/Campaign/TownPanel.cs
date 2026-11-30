@@ -22,7 +22,7 @@ public partial class TownPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 14;
 
-    private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨") };
+    private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
     private static (string Title, int X)[][] Columns => new[]
     {
@@ -32,6 +32,7 @@ public partial class TownPanel : Panel
         new[] { (Loc.T("사업"), 10), (Loc.T("고을"), 110), (Loc.T("단"), 196), (Loc.T("식구"), 220), (Loc.T("하루"), 256), (Loc.T("번 돈"), 292), (Loc.T("다음"), 340), (Loc.T("상태"), 470) },
         new[] { (Loc.T("직업"), 10), (Loc.T("칭호"), 76), (Loc.T("단"), 166), (Loc.T("녹봉"), 190), (Loc.T("다음 단"), 226), (Loc.T("상태"), 470) },
         new[] { (Loc.T("솜씨"), 10), (Loc.T("단"), 92), (Loc.T("숙련"), 118), (Loc.T("능력"), 180), (Loc.T("하는 일"), 210) },
+        new[] { (Loc.T("때"), 10), (Loc.T("누가"), 80), (Loc.T("무슨 일"), 170) },
         new[] { (Loc.T("대할 일"), 10), (Loc.C("col", "은"), 140), (Loc.T("가망"), 172), (Loc.T("얻는 것"), 208), (Loc.T("상태"), 500) },
     };
 
@@ -43,6 +44,7 @@ public partial class TownPanel : Panel
         Ventures,
         Callings,
         Skills,
+        News,
         Dealings,
     }
 
@@ -573,6 +575,18 @@ public partial class TownPanel : Panel
         }
     }
 
+    /// <summary>What the townsfolk of the town did lately, newest first.</summary>
+    private void CollectNews(CampaignWorld world, int where)
+    {
+        IReadOnlyList<LifeNote> news = world.TownNewsOf(where);
+        for (int i = news.Count - 1; i >= 0; i--)
+        {
+            LifeNote note = news[i];
+            string who = world.CharacterById(note.Person)?.Shown() ?? Loc.T("누군가");
+            Row(i, UiPalette.Cream, _run!.DayText(note.Tick / CampaignWorld.TicksPerDay), who, LifeText.Note(_run, note));
+        }
+    }
+
     private static string CallingDetail(CampaignWorld world, Character hero, CallingDef def)
     {
         var ranks = new List<string>();
@@ -644,6 +658,9 @@ public partial class TownPanel : Panel
             case Page.Callings:
                 CollectCallings(world, hero);
                 break;
+            case Page.News:
+                CollectNews(world, where);
+                break;
             default:
                 CollectSkills(world, hero);
                 break;
@@ -675,6 +692,7 @@ public partial class TownPanel : Panel
             Page.Dealings => Loc.T("↑↓ 고르기 · Enter 하기 · Esc 사람 목록으로 · 사이와 성품이 가망을 바꾼다"),
             Page.Games => Loc.T("↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽"),
             Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽"),
+            Page.News => Loc.T("이 고을 사람들의 근래 소식 · 가장 새 소식이 위에 · Tab 다음 쪽 · T/Esc 닫기"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽"),
             _ => Loc.T("솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기"),
         };
@@ -952,6 +970,8 @@ public partial class TownPanel : Panel
 
             case Page.Callings when row >= 0 && row < world.CallingList.Count:
                 return CallingDetail(world, hero, world.CallingList[row]);
+            case Page.News:
+                return Loc.T("고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.");
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:

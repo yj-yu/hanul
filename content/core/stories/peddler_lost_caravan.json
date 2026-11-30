@@ -1,0 +1,22 @@
+{
+  "id": "core:story/peddler_lost_caravan",
+  "names": {
+    "ko": "돌아오지 않은 행렬",
+    "en": "The Caravan That Never Came"
+  },
+  "text": {
+    "ko": "형과 함께 꾸린 상단이 사막을 건너다 사라졌다. 형만 돌아오지 않았다. 그 행렬의 마지막 짐 꾸러미가 어느 장터에 나왔다고 한다.",
+    "en": "The caravan they ran with their brother vanished crossing the sands, and only the brother never returned. The caravan's last bundle has turned up at some market."
+  },
+  "backgrounds": [
+    "core:background/peddler"
+  ],
+  "scene": "lantern_market",
+  "ability": "wisdom",
+  "difficulty": 70,
+  "cost": 30,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

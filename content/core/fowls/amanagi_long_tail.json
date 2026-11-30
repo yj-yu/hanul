@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/amanagi_long_tail",
+  "names": {
+    "ko": "아마나기 장미계",
+    "en": "Amanagi Long-Tail"
+  },
+  "description": {
+    "ko": "꼬리가 한 길이 넘도록 자라는 새. 싸울 때도 기품을 잃지 않는다.",
+    "en": "A bird whose tail grows longer than a man is tall. It keeps its poise even in a fight."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "power": 28,
+  "growth": 28,
+  "price": 44
+}

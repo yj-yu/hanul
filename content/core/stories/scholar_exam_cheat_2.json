@@ -1,0 +1,23 @@
+{
+  "id": "core:story/scholar_exam_cheat_2",
+  "names": {
+    "ko": "두 번째 시험",
+    "en": "The Second Examination"
+  },
+  "text": {
+    "ko": "그를 끌어내릴 길은 하나다. 다시 시험을 치르게 하는 것. 상소문을 함께 써서 조정에 올려 주었으면 한다. 자신의 죄도 함께 적어서.",
+    "en": "There is one way to bring him down: make him sit the examination again. They want help writing the memorial to court, with their own crime set down beside his."
+  },
+  "follows": "core:story/scholar_exam_cheat",
+  "backgrounds": [
+    "core:background/wandering_scholar"
+  ],
+  "scene": "inn_lamp",
+  "ability": "governance",
+  "difficulty": 86,
+  "cost": 30,
+  "loyalty": 28,
+  "growth": 4,
+  "fame": 8,
+  "refusal": 30
+}

@@ -54,13 +54,15 @@ public sealed class CampaignLifestyleTests
         var simulation = new Simulation<CampaignWorld>(Border(52));
         CampaignWorld world = simulation.World;
         Character ruler = world.RulerOf(0)!;
-        for (int i = 0; i < 140 * CampaignWorld.TicksPerDay; i++)
+        for (int i = 0; i < 8 * CampaignWorld.TicksPerDay; i++)
         {
             simulation.Step();
         }
 
         int first = world.LifestyleOf(ruler.Id);
+        world.WinPerkNow(ruler, first);
         int won = world.PerksWon(ruler.Id, first);
+        Assert.Equal(1, won);
         int other = (first + 1) % world.LifestyleDefs.Count;
 
         // Another court cannot choose for this ruler.
@@ -71,7 +73,7 @@ public sealed class CampaignLifestyleTests
         simulation.Submit(new ChooseLifestyleCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, CharacterId = ruler.Id, Lifestyle = other });
         simulation.Step();
         Assert.Equal(other, world.LifestyleOf(ruler.Id));
-        Assert.Equal(0, world.LifestyleXpOf(ruler.Id));
+        Assert.InRange(world.LifestyleXpOf(ruler.Id), 0, 8); // starts over; one day of walking may already count
         Assert.Equal(won, world.PerksWon(ruler.Id, first));
     }
 

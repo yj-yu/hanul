@@ -1,0 +1,23 @@
+{
+  "id": "core:story/scholar_burned_library_2",
+  "names": {
+    "ko": "불을 놓은 자",
+    "en": "Who Lit the Fire"
+  },
+  "text": {
+    "ko": "다시 엮은 책장 사이에서 불이 난 날의 일기가 나왔다. 서고에 불을 놓은 것은 사고가 아니었다. 책 한 권을 없애려던 자가 있었다.",
+    "en": "Among the rebound pages was a diary of the day of the fire. It was no accident: someone wanted one book gone."
+  },
+  "follows": "core:story/scholar_burned_library",
+  "backgrounds": [
+    "core:background/wandering_scholar"
+  ],
+  "scene": "inn_lamp",
+  "ability": "wisdom",
+  "difficulty": 80,
+  "cost": 20,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

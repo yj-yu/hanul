@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/eldmark_iron_comb",
+  "names": {
+    "ko": "엘드마르크 쇠볏",
+    "en": "Eldmark Iron-Comb"
+  },
+  "description": {
+    "ko": "대장간 골목에서 자라 불똥에도 눈 하나 깜짝 않는다.",
+    "en": "Raised in smithy lanes; sparks do not make it blink."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "power": 36,
+  "growth": 18,
+  "price": 46
+}

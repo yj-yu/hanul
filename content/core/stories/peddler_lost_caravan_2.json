@@ -1,0 +1,24 @@
+{
+  "id": "core:story/peddler_lost_caravan_2",
+  "names": {
+    "ko": "모래 아래의 우물",
+    "en": "The Well Under the Sand"
+  },
+  "text": {
+    "ko": "짐 꾸러미를 판 자는 모래 아래 묻힌 옛 우물 곁에서 그것을 주웠다고 했다. 형이 거기서 기다렸을지도 모른다. 사막으로 다시 가야 한다.",
+    "en": "The seller found the bundle beside an old well buried under the sand. Perhaps the brother waited there. They must go back into the desert."
+  },
+  "follows": "core:story/peddler_lost_caravan",
+  "backgrounds": [
+    "core:background/peddler"
+  ],
+  "scene": "lantern_market",
+  "ability": "valour",
+  "difficulty": 82,
+  "cost": 40,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 6,
+  "refusal": 30,
+  "failStress": 12
+}

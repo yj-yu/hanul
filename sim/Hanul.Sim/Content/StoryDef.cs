@@ -15,6 +15,15 @@ public sealed record StoryDef
     /// <summary>What the companion tells the hero.</summary>
     public required LocalizedText Text { get; init; }
 
+    /// <summary>Painted scene (a picture of client/assets/story) shown on the story's card; null for the inn lamp.</summary>
+    public string? Scene { get; init; }
+
+    /// <summary>
+    /// The chapter before this one, or null for a first chapter: a later chapter is told only by a companion who saw
+    /// the one it follows through with the same hero, some days after it.
+    /// </summary>
+    public ContentId? Follows { get; init; }
+
     /// <summary>Backgrounds whose people may carry this past; empty for anyone.</summary>
     public IReadOnlyList<ContentId> Backgrounds { get; init; } = Array.Empty<ContentId>();
 

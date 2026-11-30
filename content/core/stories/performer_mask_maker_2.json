@@ -1,0 +1,23 @@
+{
+  "id": "core:story/performer_mask_maker_2",
+  "names": {
+    "ko": "열두 번째 탈",
+    "en": "The Twelfth Mask"
+  },
+  "text": {
+    "ko": "노인은 탈놀이에 쓰던 열두 탈 가운데 하나를 끝내 깎지 못했다고 했다. 그 탈의 나무는 신목 숲에만 난다. 노인이 떠나기 전에.",
+    "en": "The old man said one of the play's twelve masks was never carved; its wood grows only in a sacred grove. Before he passes."
+  },
+  "follows": "core:story/performer_mask_maker",
+  "backgrounds": [
+    "core:background/street_performer"
+  ],
+  "scene": "lantern_market",
+  "ability": "valour",
+  "difficulty": 74,
+  "cost": 10,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 5,
+  "refusal": 30
+}

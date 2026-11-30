@@ -8,6 +8,7 @@
     "ko": "관아에서 쫓겨난 것은 남이 꾸민 거짓 장부 때문이었다. 진짜 장부를 찾아 누명을 벗고 싶다.",
     "en": "They were thrown out of the office over a ledger someone else forged. They want the true ledger found and their name cleared."
   },
+  "scene": "throne_hall",
   "backgrounds": [
     "core:background/ruined_clerk"
   ],
