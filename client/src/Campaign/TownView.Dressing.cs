@@ -66,6 +66,7 @@ public sealed partial class TownView
         {
             _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x - sprite.Width / 2f), feet - sprite.Feet), feet)
             {
+                SpatialProp = name,
                 SpatialTree = name is "sq_shade_tree" or "sq_topiary",
             });
         }

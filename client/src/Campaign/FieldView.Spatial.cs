@@ -16,15 +16,14 @@ public partial class FieldView
 
     private void PrepareSpatial()
     {
-        string[] args = OS.GetCmdlineUserArgs();
-        if (DisplayServer.GetName() != "headless" && (args.Contains("--hd2d-town") || args.Contains("--hd2d-field")))
+        if (TownSpatialView.ExplorationEnabled)
         {
             _spatial = new TownSpatialView { Visible = false, ShowBehindParent = true };
             AddChild(_spatial);
         }
     }
 
-    private void UpdateSpatial(CampaignWorld world)
+    private void UpdateSpatial(CampaignWorld world, float delta)
     {
         if (_spatial is null)
         {
@@ -46,7 +45,7 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        _spatial.BeginFrame(-_camera, 1f, tint, hour);
+        _spatial.BeginFrame(-_camera, 1f, tint, hour, delta);
         StageFieldActors(_spatial, world, tint);
         StageFieldBeasts(_spatial, world, tint);
         StageFieldWayNodes(_spatial);
@@ -84,7 +83,10 @@ public partial class FieldView
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
         FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance);
-        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome);
+        Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
+            ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
+            : Vector2.Zero;
+        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);
@@ -116,7 +118,7 @@ public partial class FieldView
                 float y = (i - 30) * 10f;
                 river[i] = new Vector2(RiverX(y), y);
             }
-            spatial.AddFieldRiver(river, RiverHalf, _waterTile, WaterColor);
+            spatial.AddFieldRiver(river, RiverHalf, WaterColor, point => !NearRoad(point, 35f));
             spatial.AddRiverReeds(river, RiverHalf, point => !NearRoad(point, 31f));
             AddUpstreamCascade(spatial);
             foreach (Vector2 bridge in _bridges)
@@ -166,10 +168,7 @@ public partial class FieldView
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
             point => TerrainClearance(point) >= 0.96f && !IsWater(point));
         spatial.AddFieldNature(_decor, biome);
-        if (_ground is not null)
-        {
-            spatial.AddDepthDecorations(_ground, _decor);
-        }
+        spatial.AddFieldUnderstory(_decor);
         spatial.AddTerrainDetails(biome, _decor);
     }
 
@@ -404,7 +403,8 @@ public partial class FieldView
             {
                 return;
             }
-            view.AddSprite(sheet, FieldPersonFrame(walked, _moving), feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, faceLeft);
+            view.AddSprite(sheet, FieldPersonFrame(walked, _moving), feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, faceLeft,
+                markOcclusion: person.Id == hero.Id);
         }
     }
 

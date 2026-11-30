@@ -12,7 +12,7 @@ public partial class TownView
 
     private static Vector2 BillboardFeet(Placed placed) => new(placed.Position.X + placed.Sprite.Width / 2f, placed.FeetY);
 
-    private bool IsSpatialMesh(Placed placed) => placed.Fortification || placed.SpatialTree
+    private bool IsSpatialMesh(Placed placed) => placed.Fortification || placed.SpatialTree || placed.SpatialProp is not null
         || (placed.Lot is { } lot && _spatialBuildings.ContainsKey(lot.Id));
 
     // Both overlay canvases retain the original translation and scale; project positions before drawing.
@@ -93,6 +93,20 @@ public partial class TownView
         return best;
     }
 
+    private IEnumerable<TownSpatialView.Prop> SpatialProps() => _placed
+        .Where(placed => placed.SpatialProp is not null && !placed.SpatialTree)
+        .Select(placed =>
+        {
+            if (placed.Lot is not { } lot)
+            {
+                return new TownSpatialView.Prop(placed.SpatialProp!, BillboardFeet(placed));
+            }
+            StructureDef def = _defs[lot.Structure];
+            (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+            var bounds = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+            return new TownSpatialView.Prop(placed.SpatialProp!, new Vector2(bounds.GetCenter().X, bounds.End.Y - 2f), bounds);
+        });
+
     private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle)
     {
         _spatialBuildings.Clear();
@@ -106,7 +120,7 @@ public partial class TownView
                     Hanul.Sim.Campaign.Facing.South, roofStyle));
                 continue;
             }
-            if (placed.Lot is not { } lot)
+            if (placed.Lot is not { } lot || placed.SpatialProp is not null)
             {
                 continue;
             }
@@ -124,7 +138,7 @@ public partial class TownView
         return buildings;
     }
 
-    private void UpdateSpatialTown(Vector2 offset, float hour)
+    private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
         if (_spatial is not { } view)
         {
@@ -141,7 +155,7 @@ public partial class TownView
         }
 
         Color tint = TownTint(hour) * _grade;
-        view.BeginFrame(offset, _zoom, tint, hour);
+        view.BeginFrame(offset, _zoom, tint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
         foreach (Placed placed in _placed)
         {
@@ -167,7 +181,7 @@ public partial class TownView
         }
         if (_run!.Hero is { } hero)
         {
-            AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero);
+            AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero, markOcclusion: true);
         }
         view.EndFrame();
         _spatialDetails.Position = offset;
@@ -201,7 +215,7 @@ public partial class TownView
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,
-        bool moving, Color tint, int look, Character? person)
+        bool moving, Color tint, int look, Character? person, bool markOcclusion = false)
     {
         UnitSprites sprites = _sprites!;
         ImageTexture? folk = look >= 0 ? sprites.ForFolk(culture) : null;
@@ -213,6 +227,6 @@ public partial class TownView
         int frame = moving ? 1 + (int)(walked / 6f) % 4 : 0;
         Rect2 source = folk is not null ? sprites.FolkRect(look, frame) : sprites.FrameRect(frame);
         view.AddContact(feet);
-        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left);
+        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left, markOcclusion);
     }
 }

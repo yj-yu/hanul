@@ -6,16 +6,20 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float Deck = -0.25f;
-    private const float Canal = -4.75f;
+    private const float Canal = -7.6f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts)
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial)
     {
         var surface = new SurfaceTool();
         var banks = new SurfaceTool();
+        var waterSurface = new SurfaceTool();
+        waterSurface.Begin(Mesh.PrimitiveType.Triangles);
+        waterSurface.SetMaterial(waterMaterial);
         surface.Begin(Mesh.PrimitiveType.Triangles);
         banks.Begin(Mesh.PrimitiveType.Triangles);
         banks.SetMaterial(stone);
         bool hasBanks = false;
+        bool hasWater = false;
         for (int y = 0; y < plan.Height; y++)
         {
             for (int x = 0; x < plan.Width; x++)
@@ -37,6 +41,7 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
 
+                hasWater = true;
                 if (x > 0 && plan[x - 1, y] != TownTile.Water)
                 {
                     Bank(origin, down, Vector3.Right);
@@ -56,9 +61,10 @@ internal sealed partial class TownSpatialView
 
                 void GroundVertex(Vector2 at)
                 {
-                    surface.SetNormal(Vector3.Up);
-                    surface.SetUV(new Vector2(at.X / plan.Width, at.Y / plan.Height));
-                    surface.AddVertex(Spatial(at * tile, height));
+                    SurfaceTool patch = water ? waterSurface : surface;
+                    patch.SetNormal(Vector3.Up);
+                    patch.SetUV(new Vector2(at.X / plan.Width, at.Y / plan.Height));
+                    patch.AddVertex(Spatial(at * tile, height));
                 }
             }
         }
@@ -68,6 +74,10 @@ internal sealed partial class TownSpatialView
         if (hasBanks)
         {
             banks.Commit(mesh);
+        }
+        if (hasWater)
+        {
+            waterSurface.Commit(mesh);
         }
         AddOutskirts(mesh, plan.Width * tile, plan.Height * tile, outskirts);
         return mesh;

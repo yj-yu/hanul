@@ -90,7 +90,7 @@ public sealed partial class TownView
 
                 taken.Add((x, y));
                 float feet = y * Tile + 13;
-                _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x * Tile + Tile / 2f - sprite.Width / 2f), feet - sprite.Feet), feet));
+                _placed.Add(new Placed(sprite, new Vector2(Mathf.Round(x * Tile + Tile / 2f - sprite.Width / 2f), feet - sprite.Feet), feet) { SpatialProp = name });
             }
         }
     }

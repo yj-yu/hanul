@@ -105,7 +105,7 @@ public partial class TownView : Node2D
         ClipChildren = ClipChildrenMode.AndDraw;
         _world = new TownLayer(PaintWorld);
         AddChild(_world);
-        if (DisplayServer.GetName() != "headless" && OS.GetCmdlineUserArgs().Contains("--hd2d-town"))
+        if (TownSpatialView.ExplorationEnabled)
         {
             _spatial = new TownSpatialView { Visible = false };
             AddChild(_spatial);
@@ -277,15 +277,21 @@ public partial class TownView : Node2D
             HandleBuilderMouse(mouse);
         }
 
-        if (_spatial is not { OrbitDragging: true } camera)
-        {
-            return;
-        }
         if (!CanAdjustCamera)
         {
-            camera.EndCameraDrag();
+            _spatial?.EndCameraDrag();
+            return;
         }
-        else if (camera.HandleCameraPointer(@event, inView: false, fieldZoom: false))
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } button)
+        {
+            Vector2 point = GetGlobalTransformWithCanvas().AffineInverse() * button.Position;
+            bool overMap = new Rect2(0, 13, Width, Height - 27).HasPoint(point);
+            if (_spatial!.HandleCameraPointer(button, overMap, fieldZoom: false))
+            {
+                GetViewport().SetInputAsHandled();
+            }
+        }
+        else if (_spatial!.OrbitDragging && _spatial.HandleCameraPointer(@event, inView: false, fieldZoom: false))
         {
             GetViewport().SetInputAsHandled();
         }
@@ -301,11 +307,6 @@ public partial class TownView : Node2D
 
         Vector2 pointer = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
         bool inView = new Rect2(0, 13, Width, Height - 27).HasPoint(pointer);
-        if (CanAdjustCamera && _spatial!.HandleCameraPointer(@event, inView, fieldZoom: false))
-        {
-            GetViewport().SetInputAsHandled();
-            return;
-        }
 
         if (@event is InputEventMouseMotion)
         {
@@ -586,7 +587,7 @@ public partial class TownView : Node2D
             }
 
             Vector2 want = _hero - new Vector2(Width, Height) / (2f * _zoom);
-            _camera = _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
+            _camera = SpatialActive ? want : _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
         }
 
         if (!Inside)
@@ -620,7 +621,7 @@ public partial class TownView : Node2D
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
-        UpdateSpatialTown(at, hour);
+        UpdateSpatialTown(at, hour, (float)delta);
         if (!Inside)
         {
             UpdatePrompts();
@@ -707,7 +708,7 @@ public partial class TownView : Node2D
             if (_ground is not null)
             {
                 TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
-                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"),
+                _spatial?.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
                     _groundArt?.Tile(terrain), style, _light);
             }
         }
@@ -777,6 +778,15 @@ public partial class TownView : Node2D
                 Lot = lot,
                 Venue = def.Venue,
                 Flat = flat,
+                SpatialProp = def.Shape switch
+                {
+                    StructureShape.Field => _ambience?.Fields.FirstOrDefault() ?? "ok_wheat",
+                    StructureShape.Pond => "sq_pond",
+                    StructureShape.Well => "sq_roofed_well",
+                    StructureShape.Statue => "sq_statue_rider",
+                    StructureShape.Yard => "sq_yard",
+                    _ => null,
+                },
                 Door = def.Decor ? null : TownPlan.DoorTile(lot.X, lot.Y, w, h, lot.Facing),
                 Name = def.Venue is { } venue ? LifeText.Venue(venue) : null,
             });
@@ -936,15 +946,15 @@ public partial class TownView : Node2D
                 uint roll = TownGround.Hash(x, y, seed) % 100;
                 if (lamp is not null && edge && roll < (tile == TownTile.Plaza ? 18u : 9u))
                 {
-                    _placed.Add(new Placed(lamp, new Vector2(x * Tile + 4, y * Tile + 4 - lamp.Feet), y * Tile + 4) { Lamp = true });
+                    _placed.Add(new Placed(lamp, new Vector2(x * Tile + 4, y * Tile + 4 - lamp.Feet), y * Tile + 4) { Lamp = true, SpatialProp = "prop_lamp" });
                 }
                 else if (edge && roll < 15 && _sheets.Piece(goods[roll % goods.Length]) is { } thing)
                 {
-                    _placed.Add(new Placed(thing, new Vector2(x * Tile + 3, y * Tile + 5 - thing.Feet), y * Tile + 5));
+                    _placed.Add(new Placed(thing, new Vector2(x * Tile + 3, y * Tile + 5 - thing.Feet), y * Tile + 5) { SpatialProp = goods[roll % goods.Length] });
                 }
                 else if (tile == TownTile.Plaza && roll is >= 15 and < 19 && _sheets.Piece(roll % 2 == 0 ? "prop_bench" : "prop_cart") is { } seat)
                 {
-                    _placed.Add(new Placed(seat, new Vector2(x * Tile + 1, y * Tile + 10 - seat.Feet), y * Tile + 10));
+                    _placed.Add(new Placed(seat, new Vector2(x * Tile + 1, y * Tile + 10 - seat.Feet), y * Tile + 10) { SpatialProp = roll % 2 == 0 ? "prop_bench" : "prop_cart" });
                 }
             }
         }
@@ -955,7 +965,7 @@ public partial class TownView : Node2D
         {
             if (placed.Venue is "market" or "harbour" && placed.Door is { } door && _sheets.Piece(placed.Venue == "market" ? "prop_cart" : "prop_crate") is { } extra)
             {
-                _placed.Add(new Placed(extra, new Vector2(door.X * Tile + 9, door.Y * Tile + 8 - extra.Feet), door.Y * Tile + 8));
+                _placed.Add(new Placed(extra, new Vector2(door.X * Tile + 9, door.Y * Tile + 8 - extra.Feet), door.Y * Tile + 8) { SpatialProp = placed.Venue == "market" ? "prop_cart" : "prop_crate" });
             }
         }
     }
@@ -2081,6 +2091,7 @@ public partial class TownView : Node2D
 
         public bool Flat { get; init; }
         public bool Fortification { get; init; }
+        public string? SpatialProp { get; init; }
         public bool SpatialTree { get; init; }
 
         public bool Lamp { get; init; }

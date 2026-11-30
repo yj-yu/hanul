@@ -51,7 +51,7 @@ internal sealed partial class TownSpatialView
     }
 
     internal float FieldDirectionX(Vector2 direction) =>
-        _camera.UnprojectPosition(Spatial(direction)).X - _camera.UnprojectPosition(Vector3.Zero).X;
+        _camera.UnprojectPosition(_followFocus + Spatial(direction)).X - _camera.UnprojectPosition(_followFocus).X;
 
     internal static float CliffValleySide(Vector2 bearing)
     {

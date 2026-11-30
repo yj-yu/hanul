@@ -147,3 +147,13 @@ Use case: stylized-concept. Asset type: a single original production diffuse/alb
 ## 3D 탐험 카메라
 
 `--hd2d-town`으로 실행한 마을과 들판, 여행로에서 휠 버튼을 누른 채 끌면 시점이 회전하고 높아지거나 낮아진다. 휠 또는 Page Up/Down으로 확대 배율을 바꾸고 Home으로 기본 구도와 배율을 복원한다. `[`와 `]`는 회전, Shift를 함께 누르면 높낮이를 조절한다. 마을의 우클릭 상호작용은 그대로다. 3D 산길은 전망대로 만든 기본 각도를 중심으로 회전 범위를 제한한다. 저사양·실내·마을 편집에서는 해당 화면의 기존 입력을 사용한다.
+
+## 원근 카메라와 물가 아트
+
+마을 산책·들판·여행로는 3D가 기본이다. 저사양 모드, 헤드리스 실행 또는 `--flat-exploration`에서는 2D 탐험 뷰를 쓴다. 건물 안과 건축 모드의 2D 뷰도 유지한다. 마을, 산길, 해안의 기본 각도는 각각 거리와 지붕, 골짜기, 해안선이 보이도록 다르다. 원근 카메라는 달리거나 걸을 때 부드럽게 따라간다. 가림이 발생한 주인공 픽셀에만 실루엣을 그린다. 휠 버튼을 누르고 끌거나 `[`·`]`를 눌러 회전한다. Shift를 함께 누르면 높낮이를 바꾸며 Home으로 복원한다.
+
+논에는 둑과 수면, 밭에는 이랑과 작물 메시를 배치한다. 포구는 기존 수로·거리 경계에 석재 디딤단과 작은 목선 모형을 둔다. 여울의 얕은 수면, 바위와 갈대, 키가 다른 활엽수로 앞쪽에서 뒤쪽까지 높이를 나눈다. 나무와 작물, 주요 소품은 메시와 재질을 공유해 묶어서 그린다. 좌표, 통행 및 시뮬레이션 규칙은 기존 계획을 사용한다.
+
+하늘은 CC0 사진을 축소해 색을 낮춘 구면 파노라마를 사용한다. 산길에는 기본 ImageGen으로 제작한 원경 `client/assets/travel-vistas/haze-ridges.jpg` (1280×427)를 추가한다. 카메라 회전과 이동에 맞춰 원경의 위치를 조정하며, 가까운 절벽과 나무의 깊이 아래에 그린다. 참고 스크린샷의 석축·수관·안개에서 구도와 재질 방향을 잡았다.
+
+ImageGen 프롬프트. A wide original distant mountain panorama for Hanul. Only a pale steel-blue sky with thin ivory clouds and irregular East Asian green granite ridges in four overlapping bands of blue-grey mist. Distant jade slopes, dusty violet shadows, soft pixel clusters and restrained hand-painted details. Lower quarter fades to hazy blue grey. Full-bleed 3:1 composition, without foreground, buildings, characters or UI.
