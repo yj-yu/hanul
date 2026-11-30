@@ -1187,17 +1187,9 @@ public partial class FieldView
         float wear = way.Worn / 1000f;
         float width = 4f + wear * 9f;
         float alpha = 0.45f + wear * 0.55f;
-        DrawPolyline(shifted, new Color(RoadEdge, alpha), width + 3f);
-        DrawPolyline(shifted, new Color(wear > 0.5f ? RoadColor : PathColor, alpha), width);
+        DrawRoadRibbon(shifted, width, wear > 0.5f ? RoadColor : PathColor, alpha, CampaignWorld.IsTrodden(way));
         DrawPaving(shifted, way, width);
-        if (CampaignWorld.IsTrodden(way))
-        {
-            for (int i = 1; i < shifted.Length; i += 2)
-            {
-                DrawRect(new Rect2(shifted[i] - new Vector2(1, 1), new Vector2(2, 2)), RoadEdge);
-            }
-        }
-        else if (CampaignWorld.IsWild(way))
+        if (CampaignWorld.IsWild(way))
         {
             for (int i = 1; i < shifted.Length; i++)
             {

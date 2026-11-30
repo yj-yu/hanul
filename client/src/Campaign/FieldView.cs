@@ -1379,15 +1379,7 @@ public partial class FieldView : Control
             }
 
             bool highway = _roadIsHighway[r];
-            DrawPolyline(shifted, RoadEdge, highway ? 13f : 8f);
-            DrawPolyline(shifted, highway ? RoadColor : PathColor, highway ? 10f : 6f);
-            if (highway)
-            {
-                for (int i = 1; i < shifted.Length; i += 2)
-                {
-                    DrawRect(new Rect2(shifted[i] - new Vector2(1, 1), new Vector2(2, 2)), RoadEdge);
-                }
-            }
+            DrawRoadRibbon(shifted, highway ? 10f : 6f, highway ? RoadColor : PathColor, 1f, highway);
         }
     }
 

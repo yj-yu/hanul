@@ -60,6 +60,13 @@ internal sealed partial class TownSpatialView : Node2D
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
         Roughness = 1f,
     };
+    private readonly StandardMaterial3D _streetMaterial = new()
+    {
+        VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true,
+        DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
+        Roughness = 1f,
+    };
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
@@ -151,9 +158,11 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        _ground.Mesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
+        AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
+        _ground.Mesh = terrainMesh;
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         AddBuildings(buildings, shader, stone, gateTimber, coping, style);
@@ -260,6 +269,7 @@ internal sealed partial class TownSpatialView : Node2D
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
         _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
+        _streetMaterial.AlbedoColor = _groundMaterial.AlbedoColor;
         _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
         _sun.LightEnergy = night ? 0.30f : 0.53f;
         _sun.ShadowEnabled = !night;

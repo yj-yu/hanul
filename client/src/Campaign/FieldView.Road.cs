@@ -540,6 +540,73 @@ public partial class FieldView
     }
 
     /// <summary>A highway's laid stones, or the broken ones of an old road the grass has taken back.</summary>
+    private void DrawRoadRibbon(Vector2[] points, float width, Color dirt, float opacity, bool wheelTracks)
+    {
+        if (points.Length < 2)
+        {
+            return;
+        }
+
+        bool detailed = !GameOptions.LowGraphics;
+        if (detailed)
+        {
+            DrawPolyline(points, new Color(RoadEdge.Darkened(0.15f), opacity * 0.37f), width + 6f);
+        }
+        DrawPolyline(points, new Color(RoadEdge, opacity * 0.86f), width + 3f);
+        DrawPolyline(points, new Color(dirt, opacity), width);
+        if (!detailed)
+        {
+            return;
+        }
+
+        // Short, staggered marks keep the wear aligned to the route on curves.
+        var strokes = new List<Vector2>();
+        var visible = new Rect2(0f, 0f, Width, Height).Grow(width);
+        float travelled = 0f;
+        float nextMark = 5f;
+        bool left = false;
+        for (int segment = 1; segment < points.Length && strokes.Count < 120; segment++)
+        {
+            Vector2 from = points[segment - 1];
+            Vector2 delta = points[segment] - from;
+            float length = delta.Length();
+            if (length <= 0.001f)
+            {
+                continue;
+            }
+            Vector2 heading = delta / length;
+            var cross = new Vector2(-heading.Y, heading.X);
+            float end = travelled + length;
+            while (nextMark < end && strokes.Count < 120)
+            {
+                Vector2 middle = from + heading * (nextMark - travelled);
+                Vector2 side = cross * (width * 0.23f);
+                Mark(middle + (left ? side : -side), heading);
+                if (wheelTracks)
+                {
+                    Mark(middle + (left ? -side : side) + heading, heading);
+                }
+                left = !left;
+                nextMark += 11f;
+            }
+            travelled = end;
+        }
+        if (strokes.Count > 0)
+        {
+            DrawMultiline(strokes.ToArray(), new Color(dirt.Darkened(0.29f), opacity * 0.48f), 1f);
+        }
+
+        void Mark(Vector2 at, Vector2 heading)
+        {
+            if (!visible.HasPoint(at))
+            {
+                return;
+            }
+            strokes.Add(at.Round());
+            strokes.Add((at + heading * (wheelTracks ? 3f : 2f)).Round());
+        }
+    }
+
     private void DrawPaving(Vector2[] shifted, Way way, float width)
     {
         if (!way.Paved && !way.OldRoad)
