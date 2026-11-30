@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_5",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "intrigue"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "사람 구경이오. 다들 비밀이 하나씩은 있거든.",
+      "en": "Watching people. Everyone has a secret."
+    }
+  ]
+}

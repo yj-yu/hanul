@@ -1,0 +1,45 @@
+{
+  "id": "core:topic/name",
+  "names": {
+    "ko": "이름",
+    "en": "Name"
+  },
+  "examples": {
+    "ko": [
+      "이름이 뭐요?",
+      "누구시오?",
+      "성함이 어떻게 되시오?",
+      "당신 누구야",
+      "어디 사는 누구요?",
+      "뭐라고 부르면 되오?",
+      "이름이 뭐야",
+      "넌 누구야",
+      "이름 좀 알려 줘요",
+      "누구세요?"
+    ],
+    "en": [
+      "what's your name",
+      "who are you",
+      "may I ask your name",
+      "what do they call you",
+      "and you are",
+      "introduce yourself",
+      "what should I call you",
+      "your name",
+      "who might you be"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "이름",
+      "성함",
+      "누구",
+      "부르"
+    ],
+    "en": [
+      "name",
+      "who are you",
+      "call you"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_family_5",
+  "on": [
+    "family"
+  ],
+  "when": [
+    "kin"
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "우린 한 핏줄이잖소. 새삼스럽게.",
+      "en": "We're the same blood. Why ask now?"
+    }
+  ]
+}

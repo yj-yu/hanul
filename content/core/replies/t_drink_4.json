@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_drink_4",
+  "on": [
+    "drink"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "너하고? 독이라도 탈 생각이냐.",
+      "en": "With you? Planning to poison me?"
+    }
+  ]
+}

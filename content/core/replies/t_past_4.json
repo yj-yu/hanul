@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_4",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "befriended",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "{where}에서 처음 마음이 통했지. 그날 술 참 달았소.",
+      "en": "We first hit it off at {where}. The wine was sweet that day."
+    }
+  ]
+}

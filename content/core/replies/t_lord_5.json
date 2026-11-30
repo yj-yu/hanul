@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_lord_5",
+  "on": [
+    "lord"
+  ],
+  "when": [
+    "masterless"
+  ],
+  "lines": [
+    {
+      "ko": "섬기는 사람 없소. 언젠가는 찾겠지.",
+      "en": "I serve no one. Maybe one day."
+    },
+    {
+      "ko": "주군? 내 주군은 내 배고픔이오.",
+      "en": "My lord? My hunger."
+    }
+  ]
+}

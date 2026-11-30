@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_war_4",
+  "on": [
+    "war"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "전쟁? 생각만 해도 다리가 떨리오.",
+      "en": "War? My knees shake at the thought."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_teach_1",
+  "on": [
+    "teach"
+  ],
+  "lines": [
+    {
+      "ko": "배우겠다는 사람을 마다할 수야.",
+      "en": "I can't turn away someone who wants to learn."
+    },
+    {
+      "ko": "쉽지 않을 거요. 각오는 되었소?",
+      "en": "It won't be easy. Ready?"
+    }
+  ]
+}

@@ -538,6 +538,45 @@ public sealed class CampaignDailyTests
         Assert.Equal(world.Day, restored.DailyOf(hero.Id)!.DrilledDay);
     }
 
+    [Fact]
+    public void AFamousCaptainsRestingBandDrawsVolunteersAndANamelessOneDoesNot()
+    {
+        Simulation<CampaignWorld> simulation = Border(64, Setup(silver: 900));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        UnitType unit = world.RecruitsOf(hero.Region).Where(u => u.Role is UnitRole.Infantry or UnitRole.Spear).OrderBy(u => u.Stats.Cost).ThenBy(u => u.Id.Value).First();
+        int home = hero.Region;
+        world.Regions[home].Recruits = Math.Max(world.Regions[home].Recruits, 40);
+        Submit(simulation, hero, ref sequence, (t, p, q) => new RaiseBandCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Unit = unit.Id, Count = 10 });
+        Army band = world.ArmyById(hero.Army)!;
+
+        // Nobody has heard of the captain: forty days bring nobody.
+        hero.Fame = 0;
+        simulation.Run(CampaignWorld.TicksPerDay * 40);
+        hero.Silver = 900;
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.VolunteersJoined);
+        Assert.Equal(10, band.Strength);
+
+        // A renowned one draws men from the town's recruits, a few at a time, with the band's own unit.
+        hero.Fame = 100;
+        int recruits = world.Regions[home].Recruits;
+        int joined = 0;
+        for (int day = 0; day < 60 && joined == 0; day++)
+        {
+            hero.Silver = 900;
+            simulation.Run(CampaignWorld.TicksPerDay);
+            joined = world.Events.Where(e => e.Kind == CampaignEventKind.VolunteersJoined && e.ArmyA == band.Id && e.CharacterA == hero.Id).Sum(e => e.Amount);
+        }
+
+        Assert.True(joined is >= 1 and <= CampaignWorld.MaxVolunteers, $"volunteers {joined}");
+        Assert.Equal(10 + joined, band.Strength);
+        Assert.Equal(recruits - joined, world.Regions[home].Recruits);
+        Assert.Single(band.Squads);
+        Assert.Equal(0, band.Squads[0].Veterans);
+    }
+
     private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
     {
         Submit(simulation, hero, ref sequence, (t, p, q) => new ClaimHeroCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Needs = true });

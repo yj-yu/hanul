@@ -1,0 +1,46 @@
+{
+  "id": "core:topic/hero",
+  "names": {
+    "ko": "나에 대해",
+    "en": "About me"
+  },
+  "examples": {
+    "ko": [
+      "나를 어떻게 생각하오?",
+      "내가 어떻소?",
+      "나 어때요?",
+      "나에 대해 들은 게 있소?",
+      "날 믿소?",
+      "나 어때?",
+      "날 어떻게 봐요?",
+      "나 알아?",
+      "날 믿어?"
+    ],
+    "en": [
+      "what do you think of me",
+      "how do I seem to you",
+      "have you heard of me",
+      "do you trust me",
+      "what's my reputation",
+      "do you know who I am",
+      "what do people say about me",
+      "do you like me"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "나 어때",
+      "날 어떻게",
+      "나를 어떻게",
+      "날 믿",
+      "나를 믿",
+      "나 알아"
+    ],
+    "en": [
+      "think of me",
+      "about me",
+      "trust me",
+      "know who i am"
+    ]
+  }
+}

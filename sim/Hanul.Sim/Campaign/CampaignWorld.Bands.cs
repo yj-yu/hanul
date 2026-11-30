@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
@@ -48,6 +49,20 @@ public sealed partial class CampaignWorld
 
     /// <summary>Silver a drifter earns a day by their sword or their letters.</summary>
     public const int DrifterWage = 1;
+
+    /// <summary>The most likely a day is to bring volunteers to a hero captain's band resting in a town, in percent.</summary>
+    public const int MaxVolunteerOdds = 25;
+
+    /// <summary>Renown per percent of daily volunteer odds.</summary>
+    public const int FamePerVolunteerOdds = 4;
+
+    /// <summary>Renown per extra volunteer beyond the first.</summary>
+    public const int FamePerVolunteer = 40;
+
+    /// <summary>The most volunteers one day brings.</summary>
+    public const int MaxVolunteers = 5;
+
+    private const ulong BandStream = 0x42414E445F564F4CUL;
 
     /// <summary>Silver a court asks of an outlaw chief for a pardon, before their name is added.</summary>
     public const int PardonFeeBase = 50;
@@ -704,7 +719,55 @@ public sealed partial class CampaignWorld
                     band.Food += Fix64.FromInt(bought);
                 }
             }
+
+            Volunteers(band, captain);
         }
+    }
+
+    /// <summary>
+    /// A famous hero's band resting in a town draws men who want to march under that name: each day a roll of
+    /// <see cref="FamePerVolunteerOdds"/> renown per percent (at most <see cref="MaxVolunteerOdds"/>) brings
+    /// 1 + renown/<see cref="FamePerVolunteer"/> recruits of the band's own first block, taken from the town's
+    /// recruits. The dice are the band's own per-day stream, so the main sequence does not move.
+    /// </summary>
+    private void Volunteers(Army band, Character captain)
+    {
+        if (!IsHero(captain.Id) || !HasTown(band.Node) || _regions[band.Node].Recruits <= 0)
+        {
+            return;
+        }
+
+        int odds = Math.Min(MaxVolunteerOdds, captain.Fame / FamePerVolunteerOdds);
+        if (odds <= 0)
+        {
+            return;
+        }
+
+        int block = -1;
+        for (int s = 0; s < band.Squads.Count; s++)
+        {
+            if (!band.Squads[s].Mercenary)
+            {
+                block = s;
+                break;
+            }
+        }
+
+        if (block < 0)
+        {
+            return;
+        }
+
+        var dice = new DeterministicRandom(Seed ^ BandStream ^ ((ulong)(Day + 1) * 0x9E3779B97F4A7C15UL) ^ ((ulong)(band.Id + 1) << 40));
+        if (dice.NextInt(100) >= odds)
+        {
+            return;
+        }
+
+        int joined = Math.Min(Math.Min(MaxVolunteers, 1 + captain.Fame / FamePerVolunteer), _regions[band.Node].Recruits);
+        _regions[band.Node].Recruits -= joined;
+        AddMen(band, band.Squads[block].Unit, joined);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.VolunteersJoined, band.Node, band.Id, -1, SideOf(band), captain.Id, Amount: joined));
     }
 
     private void OutlawDaily(Army band)

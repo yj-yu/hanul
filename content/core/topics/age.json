@@ -1,0 +1,41 @@
+{
+  "id": "core:topic/age",
+  "names": {
+    "ko": "나이",
+    "en": "Age"
+  },
+  "examples": {
+    "ko": [
+      "나이가 어떻게 되시오?",
+      "몇 살이오?",
+      "연세가 어떻게 되세요?",
+      "젊어 보이시오",
+      "몇 살이야?",
+      "나이가 몇이에요?",
+      "어려 보여요"
+    ],
+    "en": [
+      "how old are you",
+      "what's your age",
+      "you look young",
+      "how many years have you seen",
+      "you look old",
+      "how young are you"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "나이",
+      "몇 살",
+      "연세",
+      "젊어",
+      "늙"
+    ],
+    "en": [
+      "age",
+      "how old",
+      "years old",
+      "young"
+    ]
+  }
+}

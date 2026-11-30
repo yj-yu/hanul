@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_name_3",
+  "on": [
+    "name"
+  ],
+  "when": [
+    "ruler"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "나는 {court}의 주인, {me}. 내 얼굴도 모르는가?",
+      "en": "{me}, master of {court}. You don't know my face?"
+    }
+  ]
+}

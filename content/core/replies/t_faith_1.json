@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_faith_1",
+  "on": [
+    "faith"
+  ],
+  "lines": [
+    {
+      "ko": "{faith}의 가르침을 따르오.",
+      "en": "I follow the teachings of {faith}."
+    },
+    {
+      "ko": "{faith:을} 믿소. 부모님께 물려받았지.",
+      "en": "I keep {faith}. My parents' faith before me."
+    }
+  ]
+}

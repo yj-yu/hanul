@@ -1,0 +1,47 @@
+{
+  "id": "core:topic/sorry",
+  "names": {
+    "ko": "사과",
+    "en": "Apology"
+  },
+  "examples": {
+    "ko": [
+      "미안하오",
+      "내가 잘못했소",
+      "용서해 주시오",
+      "그때는 미안했소",
+      "화 풀어요",
+      "미안해",
+      "미안해요",
+      "내 잘못이야",
+      "화 풀어"
+    ],
+    "en": [
+      "I'm sorry",
+      "forgive me",
+      "I was wrong",
+      "I apologise",
+      "let's make up",
+      "my bad",
+      "sorry about that",
+      "please forgive me"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "미안",
+      "잘못했",
+      "용서",
+      "사과",
+      "화 풀"
+    ],
+    "en": [
+      "sorry",
+      "forgive",
+      "apologise",
+      "apologize",
+      "my bad"
+    ]
+  },
+  "interaction": "reconcile"
+}

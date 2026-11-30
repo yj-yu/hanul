@@ -1,0 +1,59 @@
+{
+  "id": "core:topic/curse",
+  "names": {
+    "ko": "모욕",
+    "en": "Insult"
+  },
+  "examples": {
+    "ko": [
+      "바보 같은 놈",
+      "꺼져라",
+      "멍청이",
+      "한심하군",
+      "얼굴 보기도 싫다",
+      "겁쟁이 같으니",
+      "바보야",
+      "멍청한 놈",
+      "꺼져",
+      "짜증 나",
+      "한심해",
+      "못생겼네"
+    ],
+    "en": [
+      "you idiot",
+      "get lost",
+      "you're pathetic",
+      "coward",
+      "you disgust me",
+      "fool",
+      "idiot",
+      "shut up",
+      "you're useless",
+      "you stink"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "바보",
+      "멍청",
+      "꺼져",
+      "한심",
+      "겁쟁이",
+      "못생",
+      "닥쳐",
+      "돼지",
+      "병신"
+    ],
+    "en": [
+      "idiot",
+      "fool",
+      "pathetic",
+      "coward",
+      "stupid",
+      "pig",
+      "shut up",
+      "useless"
+    ]
+  },
+  "interaction": "insult"
+}

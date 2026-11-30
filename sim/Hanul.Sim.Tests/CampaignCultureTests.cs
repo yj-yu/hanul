@@ -203,6 +203,42 @@ public sealed class CampaignCultureTests
             "a native courtier is preferred unless another is far abler");
     }
 
+    [Fact]
+    public void ANativeGovernorOfAForeignCourtBowsToTheConqueror()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int region = Enumerable.Range(0, world.Regions.Count).First(r => !world.IsSea(r) && world.Regions[r].Owner == 0 && world.RegionData(r).Culture == Hanmoe && world.CapitalOf(0) != r);
+        world.Regions[region].Owner = 1;
+        foreach (Character person in world.People.Where(p => p.Governs == region))
+        {
+            person.Governs = -1;
+            person.Post = CharacterPost.Courtier;
+        }
+
+        Character native = world.People.First(p => p.IsAlive && p.Culture == Hanmoe && p.Post == CharacterPost.Courtier && p.Faction == 0 && !world.IsHero(p.Id)
+            && world.RulerOf(0) is { } lord && p.Spouse != lord.Id && world.HouseOf(p) != world.HouseOf(lord));
+        native.Faction = 1;
+        native.Post = CharacterPost.Governor;
+        native.Governs = region;
+        native.Loyalty = 90;
+        Assert.False(world.SubmitsToConqueror(native, region, 0), "a loyal governor holds to their lord");
+        native.Loyalty = 30;
+        Assert.True(world.SubmitsToConqueror(native, region, 0));
+
+        world.ForceCapture(region, 0);
+        if (native.Post == CharacterPost.Prisoner)
+        {
+            return; // taken in the fall, three times in ten
+        }
+
+        Assert.Equal(0, native.Faction);
+        Assert.Equal(region, native.Governs);
+        Assert.Equal(CharacterPost.Governor, native.Post);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.GovernorSubmitted && e.CharacterA == native.Id && e.Value == 1);
+        WorldInvariants.Check(world, world.Day);
+    }
+
     [Theory]
     [InlineData(5UL)]
     [InlineData(42UL)]

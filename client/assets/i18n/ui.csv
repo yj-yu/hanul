@@ -16,6 +16,7 @@ ko,en
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
  (나), (you)
+ (낱말로만 알아들음), (matched by letters only)
  (낱말로만 찾음), (by keywords only)
  (노련병 {0}), ({0} veterans)
  (보기만), (view only)
@@ -107,7 +108,7 @@ ko,en
  · 읊음, · recited
  · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
  · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
- · 이 땅 출신이라 융화가 빨라진다, · born to this land, they will speed its acceptance
+ · 이 땅 출신이라 융화가 빨라진다, · born to this land
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -500,7 +501,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
-{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),"{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)"
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -524,6 +525,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 지쳐 간다,{0} {1} is wearing out
 "{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})","{0} {1} held games in camp: {2} (morale +{3}, fatigue -{4})"
 {0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다,{0} {1} spent the evening at home with {2} of the family — the day weighs less
+{0} {1} 태수 {2} 새 주인 {3}에게 고개를 숙이고 고을을 계속 다스린다,"{0} {2}, governor of {1}, bowed to the new lord, {3}, and keeps the seat"
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
@@ -596,6 +598,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "{0} {1}의 싸움닭들이 {2} 병아리를 깠다 (한계 힘 {3}, 이긴 닭의 {4}대)","{0} {1}'s fighting cocks hatched a {2} chick (cap {3}, generation {4} of winners)"
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
+{0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다,{0} {3} young men of {2} came of their own will to march under {1}'s name
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
 {0} {1}의 전설 '{2}'이(가) {3}고을에 다 퍼졌다,{0} {1}'s legend '{2}' has spread through {3} towns
 {0} {1}의 점쟁이가 {2}에게 '{3}' 점괘를 읽어 주었다 ({4}일),{0} A teller at {1} reads {2} the fortune '{3}' ({4} days)
@@ -905,7 +908,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 군을 맡김,{0} takes the army in hand
 {0}에게 뜻을 털어놓았다,told {0} what they were after
 {0}에게 마음을 전했다,confessed their feelings to {0}
-{0}에게 무엇을 할까?,What to do with {0}?
+{0}에게 말을 걸어 보세요 (예: {1}) · Enter,Say something to {0} (e.g. {1}) · Enter
+{0}에게 무엇을 할까? 아래 칸에 하고 싶은 말을 적어도 된다.,What to do with {0}? Or type what you want to say below.
 {0}에게 문전박대를 당했다,was turned away at the gate by {0}
 {0}에게 사람을 보냈다,Sent an envoy to {0}
 {0}에게 소품을 맡긴다,Commission a small piece from {0}
@@ -1419,6 +1423,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 창세 이야기는 아직 듣지 못했다,You have not heard that creation story yet
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
+그곳,there
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 그래픽 · {0},Graphics · {0}
@@ -1482,6 +1487,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 꾀 있게 (첫 판을 버리고 끝에 몰아서),"slyly (throw the first round, save the best for last)"
 꾀를 내는 참모감,Made to be a strategist
 꾸미던 일을 이루었다,Carried a plot through
+꿈이 뭐요?,What's your dream?
 끌어서 옮기기 · 두 번 눌러 가운데로,Drag to move · double-click to recentre
 끔,Off
 끔 (전투 전에만),Off (before battles only)
@@ -1594,6 +1600,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눈앞의 일부터,deal with the matter at hand first
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
+눌러서 그곳을 지도에서 본다,Click to see it on the map
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
@@ -2272,7 +2279,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
-성지라 {0}이 잘 팔린다,"A holy site: {0} sell well"
+성지라 {0}이 잘 팔린다,A holy site: {0} sell well
 성지에 가서 P로 순례의 예를 올린다,Go to a holy site and press P to keep vigil there
 성품,Nature
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
@@ -2358,7 +2365,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수직 동기화 · {0},VSync · {0}
 숙련,Practice
 숙적,Nemesis
-숙적 {0} 먼저 세상을 떴다,Outlived {0}, an old foe
+숙적 {0} 먼저 세상을 떴다,Outlived {0}
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
@@ -2366,9 +2373,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순례 금기,Pilgrimage Shunned
 순례 의무,Pilgrimage a Duty
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
-순례객이 몰려 {0}이 잘 팔린다,"Pilgrims crowd in: {0} sell well"
+순례객이 몰려 {0}이 잘 팔린다,Pilgrims crowd in: {0} sell well
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
+술 한잔 하시겠소?,Fancy a drink?
 술법,Sorcery
 술법 겨냥 → {0}개 술사단,Spell aimed → {0} circles
 술사,sorcerers
@@ -2672,6 +2680,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 요구를 받아들였다,Demand accepted
 "요구를 받아들이면 국고의 절반을 나눠 주고 가문의 명망이 깎인다. 물리치면 들고일어나며, 지면 우두머리는 쫓겨나고 나머지의 약점을 쥔다.","Accepting hands out half the treasury and costs the house prestige. Rejecting makes them rise; if they lose, their leader is banished and you hold hooks on the rest."
 "요구를 받아들이면 군주가 물러나고 옹립된 이가 오른다. 물리치면 들고일어나며, 세력이 클수록 이길 공산이 크다.","Accepting means the ruler steps down and the claimant takes the throne. Rejecting makes them rise, and the stronger they are the likelier they win."
+요즘 어떻게 지내시오?,How have you been?
 요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자.,It is quiet here lately. Listen at the inn.
 요즘: {1},{0} {1}
 용맹,Brave
@@ -3111,6 +3120,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정해지지 않음,not chosen
 정했다,Done
 제 땅에서 죄를 지을 수는 없다,you cannot commit crimes in your own land
+제 일,my work
 제{0}막,Act {0}
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
 조각 걸고 패 놀이,Cards for a Map Piece
@@ -3500,6 +3510,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 하녀,Maid
 하는 방식,Mode
 하는 일,Used for
+하늘,heaven
 "하늘 아래 일곱 나라, 여덟 겨레",Seven realms and eight peoples under one sky
 "하늘을 꿰는 축, 천추",The spire that pins the sky
 "하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다.","The sky let nine stars fall, and the Maek began to flow beneath the land."
@@ -3606,7 +3617,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전 중인 나라다,We are at truce with them
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
-흉한 때라 {0}을 찾는다,"Hard times: folk seek {0}"
+흉한 때라 {0}을 찾는다,Hard times: folk seek {0}
 흡족,Content
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}

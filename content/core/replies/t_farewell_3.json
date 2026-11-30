@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_farewell_3",
+  "on": [
+    "farewell"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "다시는 오지 마라.",
+      "en": "Don't come back."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/t_lord_3",
+  "on": [
+    "lord"
+  ],
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "when": [
+    "serving"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{liege}… 언제까지 그 밑에 있을지는 모르겠소.",
+      "en": "{liege}... who knows how long I'll stay under them."
+    }
+  ]
+}

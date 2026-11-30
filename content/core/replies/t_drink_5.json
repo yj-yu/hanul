@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_drink_5",
+  "on": [
+    "drink"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "술은 잘 안 하오만, 차라면 같이 하지.",
+      "en": "I don't drink much, but I'll join you for tea."
+    }
+  ]
+}

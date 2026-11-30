@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_greet_5",
+  "on": [
+    "greet"
+  ],
+  "when": [
+    "elder"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "허허, 젊은이가 인사성이 밝구먼.",
+      "en": "Heh, a young one with manners. Rare these days."
+    }
+  ]
+}
