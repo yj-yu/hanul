@@ -451,7 +451,7 @@ public sealed partial class HeroScreen : Panel
         _banner!.Text = NewMonth ? Loc.F("{0} · 새 달이 밝았다", _run!.MonthName(world.Tick)) : Loc.T("내 장수");
         _date!.Text = $"{_run!.Clock(world.Tick)} · {_run.RegionName(world.LocationOf(hero))}";
         _name!.Text = hero.Shown();
-        _title!.Text = StandingTitle(world, hero);
+        _title!.Text = StandingTitle(world, hero) + LineageLine(world, hero);
         int age = hero.AgeAt(world.Day, world.DaysPerYear);
         string house = hero.House >= 0 && hero.House < world.Houses.Count ? Loc.F("{0} 가문", world.Houses[hero.House].Name) : string.Empty;
         _about!.Text = $"{Loc.F("{0}세", age)} · {PeopleText.Sex(hero.Sex)} · {_run.Content.GetCulture(hero.Culture).Names.Local()}\n{PeopleText.Traits(hero)}  {house}";
@@ -478,6 +478,13 @@ public sealed partial class HeroScreen : Panel
         }
 
         _state!.Text = StateLine(world, hero);
+    }
+
+    /// <summary>Which generation of the played line the hero is, and who founded it, from the second generation on.</summary>
+    private string LineageLine(CampaignWorld world, Character hero)
+    {
+        List<LineageEntry> line = world.LineOf(hero.Id);
+        return line.Count < 2 ? string.Empty : " · " + Loc.F("{0}대 · 시조 {1}", line[^1].Generation, _run!.PersonName(line[0].Hero));
     }
 
     /// <summary>The band the hero captains: its men, how many are veterans, and whether a day of drill is open.</summary>

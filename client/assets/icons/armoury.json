@@ -1,0 +1,395 @@
+{
+ "version": 1,
+ "source": "tools/artsheets/cut.py",
+ "pieces": {
+  "sword_iron": {
+   "x": 1,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_azure": {
+   "x": 35,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_blossom": {
+   "x": 69,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_jade": {
+   "x": 103,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_gilt": {
+   "x": 137,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_moon": {
+   "x": 171,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sword_amber": {
+   "x": 205,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "sabre_iron": {
+   "x": 239,
+   "y": 1,
+   "w": 32,
+   "h": 32
+  },
+  "dao_gilt": {
+   "x": 1,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_jade": {
+   "x": 35,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_blossom": {
+   "x": 69,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_flame": {
+   "x": 103,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_shadow": {
+   "x": 137,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_wave": {
+   "x": 171,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "dao_long": {
+   "x": 205,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "spear_iron": {
+   "x": 239,
+   "y": 35,
+   "w": 32,
+   "h": 32
+  },
+  "spear_azure": {
+   "x": 1,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "spear_gilt": {
+   "x": 35,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "glaive_crescent": {
+   "x": 69,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "halberd_iron": {
+   "x": 103,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "axe_taiji": {
+   "x": 137,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "trident_sea": {
+   "x": 171,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "trident_iron": {
+   "x": 205,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "bow_horn": {
+   "x": 239,
+   "y": 69,
+   "w": 32,
+   "h": 32
+  },
+  "bow_blossom": {
+   "x": 1,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "bow_willow": {
+   "x": 35,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "bow_dragon": {
+   "x": 69,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "crossbow_light": {
+   "x": 103,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "crossbow_repeating": {
+   "x": 137,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "bow_tusk": {
+   "x": 171,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "quiver_gilt": {
+   "x": 205,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "axe_iron": {
+   "x": 239,
+   "y": 103,
+   "w": 32,
+   "h": 32
+  },
+  "axe_gilt": {
+   "x": 1,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "axe_jade": {
+   "x": 35,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "hammer_war": {
+   "x": 69,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "mace_spiked": {
+   "x": 103,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "flail_iron": {
+   "x": 137,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "mace_lotus": {
+   "x": 171,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "club_studded": {
+   "x": 205,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "dagger_iron": {
+   "x": 239,
+   "y": 137,
+   "w": 32,
+   "h": 32
+  },
+  "sickle_hook": {
+   "x": 1,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "claws_iron": {
+   "x": 35,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "darts_bundle": {
+   "x": 69,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "kunai_three": {
+   "x": 103,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "chakram_steel": {
+   "x": 137,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "whip_leather": {
+   "x": 171,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "sickle_chain": {
+   "x": 205,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "staff_moonstone": {
+   "x": 239,
+   "y": 171,
+   "w": 32,
+   "h": 32
+  },
+  "staff_spirit": {
+   "x": 1,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "staff_gilt": {
+   "x": 35,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "fan_war": {
+   "x": 69,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "ruyi_jade": {
+   "x": 103,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "talisman_sword": {
+   "x": 137,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "bell_temple": {
+   "x": 171,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "staff_willow": {
+   "x": 205,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "blade_ember": {
+   "x": 239,
+   "y": 205,
+   "w": 32,
+   "h": 32
+  },
+  "spear_glacier": {
+   "x": 1,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "hammer_thunder": {
+   "x": 35,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "glaive_dragon": {
+   "x": 69,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "axe_moon": {
+   "x": 103,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "blade_void": {
+   "x": 137,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "staff_sun": {
+   "x": 171,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  },
+  "whip_serpent": {
+   "x": 205,
+   "y": 239,
+   "w": 32,
+   "h": 32
+  }
+ },
+ "items": {
+  "goblin_club": "club_studded",
+  "harvest_sickle_blade": "glaive_crescent",
+  "hunters_longbow": "bow_willow",
+  "ninth_star_blade": "blade_void",
+  "serpent_queen_fang": "whip_serpent",
+  "worm_tooth_dagger": "dagger_iron",
+  "crafted_horn_bow": "bow_horn",
+  "crafted_moon_glaive": "axe_moon",
+  "crafted_ring_sword": "sabre_iron"
+ }
+}

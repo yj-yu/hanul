@@ -43,7 +43,94 @@ public sealed class Way
     /// <summary>The game will not come back until this day: a spirit beast was slain here.</summary>
     public int CursedUntil { get; set; } = -1;
 
+    /// <summary>Strength of the bandit camp on the way (산적 소굴), 0 when there is none.</summary>
+    public int Camp { get; set; }
+
+    /// <summary>Which of the bandits' gang names the camp goes by.</summary>
+    public int Gang { get; set; }
+
+    /// <summary>Silver the camp has taken from the road and not yet spent.</summary>
+    public int Loot { get; set; }
+
+    /// <summary>The day the camp last robbed someone (it starves and breaks up when the road gives it nothing).</summary>
+    public int LastRobbed { get; set; } = -1;
+
+    /// <summary>Folk who crossed lately, in tenths, fading by a tenth a day: bandits camp where the road is worth robbing.</summary>
+    public int Passed { get; set; }
+
+    /// <summary>The traffic has stamped the way into a highway (큰길): quicker, safer, busier, and no camp can hold it.</summary>
+    public bool Paved { get; set; }
+
+    /// <summary>Days the way has been worn enough to harden into a highway, or (once paved) left to grow over.</summary>
+    public int PaveDays { get; set; }
+
+    /// <summary>A highway once ran here and the wilds took it back (옛길): its stones still show.</summary>
+    public bool OldRoad { get; set; }
+
     public int Other(int region) => region == A ? B : A;
+}
+
+/// <summary>Someone walking a wild way between two towns (길손): a peddler, a caravan, pilgrims, a hunter, a courier, refugees, carrying goods from one market to the other.</summary>
+public sealed class Passer
+{
+    public Passer(int id, int kind, int way, int from, int to)
+    {
+        Id = id;
+        Kind = kind;
+        Way = way;
+        From = from;
+        To = to;
+    }
+
+    public int Id { get; }
+
+    /// <summary>Index of the kind in <see cref="CampaignWorld.PasserList"/>.</summary>
+    public int Kind { get; }
+
+    public int Way { get; }
+
+    public int From { get; }
+
+    public int To { get; }
+
+    /// <summary>The tick they set out (they may not be on the way yet).</summary>
+    public int Start { get; set; }
+
+    public int Arrive { get; set; }
+
+    /// <summary>Commodity index of the goods they carry, or -1.</summary>
+    public int Goods { get; set; } = -1;
+
+    public int Units { get; set; }
+
+    public int Silver { get; set; }
+
+    /// <summary>The hero walking with them as an escort, or -1.</summary>
+    public int Escort { get; set; } = -1;
+
+    /// <summary>What the hero has already had of them, as a mask of <see cref="People.PasserAct"/> bits: news and alms are given once.</summary>
+    public int Done { get; set; }
+
+    /// <summary>Line of their kind's talk they greet with.</summary>
+    public int Line { get; set; }
+}
+
+/// <summary>What a hero does with someone met on the road.</summary>
+public enum PasserAct
+{
+    Buy,
+    Sell,
+    News,
+    Escort,
+    Alms,
+}
+
+/// <summary>How a hero answers bandits who bar the road.</summary>
+public enum BanditAnswer
+{
+    Pay,
+    Fight,
+    Sneak,
 }
 
 /// <summary>What a hero carries off the wild ways and how they fare there: the catch in the satchel, whether they have stopped on the road, the spirits' blessing, and the count of their days in the wilds.</summary>
@@ -65,6 +152,15 @@ public sealed class Wayfarer
 
     /// <summary>Stopped on the road: the journey waits while the hero hunts, gathers or looks about.</summary>
     public bool Halted { get; set; }
+
+    /// <summary>Bandits bar the road: the journey waits until the hero pays, fights or slips by.</summary>
+    public bool Held { get; set; }
+
+    /// <summary>The tick the hero reaches the bandits' camp on this crossing, or -1.</summary>
+    public int CampAt { get; set; } = -1;
+
+    /// <summary>Camps the hero has broken.</summary>
+    public int Camps { get; set; }
 
     /// <summary>A spared spirit walks with the hero until this day: no danger of the wilds touches them.</summary>
     public int BlessedUntil { get; set; } = -1;

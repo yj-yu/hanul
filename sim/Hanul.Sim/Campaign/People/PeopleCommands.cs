@@ -341,6 +341,23 @@ public sealed record ComposePoemCommand : SimCommand
     public int Poem { get; init; }
 }
 
+/// <summary>The played hero does good turn Kindness (an index into the good turns) for the town they stand in.</summary>
+public sealed record DoKindnessCommand : SimCommand
+{
+    public int Kindness { get; init; }
+}
+
+/// <summary>The played hero, leading an army in a grateful town while their court is at war, calls its people to arms.</summary>
+public sealed record CallVolunteersCommand : SimCommand
+{
+}
+
+/// <summary>The played hero shares the spoils of the army they lead by custom Revel (an index into the customs).</summary>
+public sealed record ShareSpoilsCommand : SimCommand
+{
+    public int Revel { get; init; }
+}
+
 /// <summary>The played hero, leading an army while their court is at war, reads war proclamation Proclamation (an index into the proclamations).</summary>
 public sealed record ProclaimCommand : SimCommand
 {

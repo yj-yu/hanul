@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/build_bridge",
+  "names": {
+    "ko": "징검다리 놓기",
+    "en": "Laying Stepping Stones"
+  },
+  "text": {
+    "ko": "장마마다 끊기던 개울에 돌다리를 놓는다.",
+    "en": "You lay a stone crossing over a stream the rains always cut."
+  },
+  "cost": 60,
+  "gratitude": 12
+}

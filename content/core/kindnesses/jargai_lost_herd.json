@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/jargai_lost_herd",
+  "names": {
+    "ko": "자르가이 잃은 가축 찾기",
+    "en": "Finding a Jargai Herd"
+  },
+  "text": {
+    "ko": "눈보라에 흩어진 가축을 사흘 동안 찾아 돌려준다.",
+    "en": "You spend three days gathering a herd the blizzard scattered."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "cost": 15,
+  "gratitude": 6
+}

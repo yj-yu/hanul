@@ -414,7 +414,9 @@ public partial class FieldView : Control
         }
 
         Vector2 view = new(Width, Height);
-        _camera = (_hero - view / 2).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view);
+        // With a road card open on the right, the hero and whoever they talk to stand in the left of the view.
+        Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
+        _camera = (_hero - (view / 2) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view);
         _camera = _camera.Round();
         QueueRedraw();
     }

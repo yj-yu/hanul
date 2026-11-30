@@ -542,6 +542,7 @@ public sealed partial class CampaignWorld : SimWorld
         if (winner is not null && loser is not null)
         {
             LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+            SpoilsAfterBattle(winner, loser, battle.Region);
         }
 
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
@@ -668,9 +669,12 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCockfightHash(hasher);
         WriteWrestlingHash(hasher);
         WriteProclamationHash(hasher);
+        WriteSpoilsHash(hasher);
+        WriteGratitudeHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
+        WriteLineageHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
@@ -795,9 +799,12 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCockfights(writer);
         SaveWrestling(writer);
         SaveProclamations(writer);
+        SaveSpoils(writer);
+        SaveGratitude(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
+        SaveLineage(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
@@ -933,9 +940,12 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCockfights(reader);
         LoadWrestling(reader);
         LoadProclamations(reader);
+        LoadSpoils(reader);
+        LoadGratitude(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
+        LoadLineage(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);
@@ -1258,6 +1268,12 @@ public sealed partial class CampaignWorld : SimWorld
             case SellCatchCommand sell:
                 SellCatch(sell);
                 break;
+            case MeetPasserCommand meet:
+                MeetPasser(meet);
+                break;
+            case FaceBanditsCommand face:
+                FaceBandits(face);
+                break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);
                 break;
@@ -1293,6 +1309,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case BuyHomeCommand buyHome:
                 BuyHome(buyHome);
+                break;
+            case RetireCommand retire:
+                Retire(retire);
                 break;
             case DrillCommand drill:
                 Drill(drill);
@@ -1495,6 +1514,15 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case DoKindnessCommand kindness:
+                DoKindnessCommanded(kindness);
+                break;
+            case CallVolunteersCommand volunteers:
+                CallVolunteersCommanded(volunteers);
+                break;
+            case ShareSpoilsCommand share:
+                ShareSpoilsCommanded(share);
+                break;
             case ProclaimCommand proclaim:
                 ProclaimCommanded(proclaim);
                 break;
