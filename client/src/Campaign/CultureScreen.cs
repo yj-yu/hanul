@@ -597,7 +597,7 @@ public partial class CultureScreen : Panel
             {
                 null => Loc.F("명성 {0} · Enter", world.TraditionCostOf(f, t)),
                 TraditionBlock.Kept => Loc.T("지키는 중"),
-                TraditionBlock.Slots => Loc.F("명성 {0}", world.TraditionCostOf(f, t)),
+                TraditionBlock.Slots => Loc.F("명성 {0} 듦", world.TraditionCostOf(f, t)),
                 _ => Why(world, f, t, why.Value),
             };
             Text(state, TextStyle.Muted, new Vector2(180, 1), new Vector2(row.Size.X - 186, 10), why is null ? UiPalette.GoldHi : why == TraditionBlock.Kept ? UiPalette.Jade : UiPalette.Muted, HorizontalAlignment.Right, row);

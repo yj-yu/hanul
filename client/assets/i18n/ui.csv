@@ -1643,6 +1643,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명성 {0},fame {0}
 명성 {0} · Enter,Renown {0} · Enter
 명성 {0} · {1},Renown {0} · {1}
+명성 {0} 듦,Costs {0} renown
 명성 {0} 필요,Needs {0} renown
 명성 {0}+,fame {0}+
 명소,Landmarks
