@@ -49,6 +49,8 @@ public partial class CodexPanel : Panel
     private Label? _source;
     private VBoxContainer? _accounts;
     private Label? _hint;
+    private TextureRect? _picture;
+    private Control? _pictureFrame;
 
     /// <summary>Raised when the codex closes.</summary>
     public event Action? Closed;
@@ -117,6 +119,15 @@ public partial class CodexPanel : Panel
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(readWidth - 28, 0) };
         column.AddThemeConstantOverride("separation", 6);
         _readScroll.AddChild(column);
+        // The entry's painted vignette, in a gilt frame over the text.
+        var centre = new CenterContainer { CustomMinimumSize = new Vector2(readWidth - 28, 104) };
+        _pictureFrame = new Control { CustomMinimumSize = new Vector2(132, 100), MouseFilter = MouseFilterEnum.Ignore };
+        _pictureFrame.AddChild(new ColorRect { Size = new Vector2(132, 100), Color = UiPalette.Gold, MouseFilter = MouseFilterEnum.Ignore });
+        _pictureFrame.AddChild(new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(130, 98), Color = new Color("#1a1420"), MouseFilter = MouseFilterEnum.Ignore });
+        _picture = new TextureRect { Position = new Vector2(2, 2), Size = new Vector2(128, 96), TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore };
+        _pictureFrame.AddChild(_picture);
+        centre.AddChild(_pictureFrame);
+        column.AddChild(centre);
         _body = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
         _body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _body.CustomMinimumSize = new Vector2(readWidth - 28, 0);
@@ -443,6 +454,7 @@ public partial class CodexPanel : Panel
             child.QueueFree();
         }
 
+        ShowPicture(key);
         if (key < 0)
         {
             _title!.Text = _shelf == ChronicleShelf ? Loc.T("연대기") : string.Empty;
@@ -491,6 +503,22 @@ public partial class CodexPanel : Panel
             _body!.Text = Loc.T("아직 알려지지 않은 이야기다.");
             _hint.Text = _run is { } r ? SagaText.Hint(r, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
         }
+    }
+
+    /// <summary>The vignette over an entry: its category's picture, dark as a shadow until the story is known.</summary>
+    private void ShowPicture(int key)
+    {
+        Texture2D? picture = _shelf switch
+        {
+            ChronicleShelf => CodexArt.Shared.Of("chronicle", key),
+            TalesShelf => CodexArt.Shared.Of("tales", key),
+            _ when key >= 0 && key < _defs.Length => CodexArt.Shared.Of(_defs[key].Category, key),
+            _ => null,
+        };
+        _picture!.Texture = picture;
+        _pictureFrame!.GetParent<Control>().Visible = picture is not null;
+        bool hidden = _shelf >= 0 && key >= 0 && key < _defs.Length && !_knows(key);
+        _picture.Modulate = hidden ? new Color(0.18f, 0.16f, 0.22f) : Colors.White;
     }
 
     /// <summary>Lines up the other tellings of the same event under an entry, so the player can weigh them.</summary>

@@ -142,6 +142,7 @@ public partial class CampaignScene : Node2D
     private bool _fieldsPeek;
     private bool _fieldsCard;
     private string? _fieldsWay;
+    private int _fieldsRoad;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -179,6 +180,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroRetire = false;
         bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
@@ -239,6 +241,12 @@ public partial class CampaignScene : Node2D
                 // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
                 hero = true;
                 heroDrill = true;
+            }
+            else if (arg == "--hero-retire")
+            {
+                // The hero names the first companion gathered their successor and steps back, for screenshots of the second generation.
+                hero = true;
+                heroRetire = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -409,6 +417,14 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into the town where the hero stands after the fast-forward.
                 _enterTown = true;
+            }
+            else if (arg.StartsWith("--fields-road", StringComparison.Ordinal) || arg.StartsWith("--fields-bandits", StringComparison.Ordinal) || arg.StartsWith("--fields-camp", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: set out along a wild way and stop beside a traveller (-road), before a bandit camp
+                // with its card open (-bandits), or just in sight of the camp (-camp).
+                _enterFields = true;
+                _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
+                _fieldsRoad = arg.StartsWith("--fields-road", StringComparison.Ordinal) ? 1 : arg.StartsWith("--fields-bandits", StringComparison.Ordinal) ? 2 : 3;
             }
             else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
             {
@@ -718,6 +734,11 @@ public partial class CampaignScene : Node2D
             SwearWithFirstCompanion();
         }
 
+        if (heroRetire && _run.HeroMode)
+        {
+            RetireToFirstCompanion();
+        }
+
         if (heroQuests && _run.HeroMode)
         {
             PostQuestsHere();
@@ -799,7 +820,7 @@ public partial class CampaignScene : Node2D
             EnterFields();
             if (_fieldsWay is not null)
             {
-                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard);
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
             }
             else if (_fieldsCard)
             {
@@ -3565,6 +3586,29 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    /// <summary>--hero-retire: the first companion is named successor and the hero steps back, so the heir carries the story on.</summary>
+    private void RetireToFirstCompanion()
+    {
+        CampaignRun run = _run!;
+        Character? hero = run.Hero;
+        if (hero is null)
+        {
+            return;
+        }
+
+        foreach (Character person in World.People)
+        {
+            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id)
+            {
+                run.NameSuccessor(person.Id);
+                run.StepOnce();
+                run.Retire();
+                run.StepOnce();
+                return;
+            }
+        }
+    }
+
     /// <summary>Y: the hero's standing oath and its days, or (with none) the next oath to consider and whether it can be sworn.</summary>
     private void ShowOath(bool next)
     {
@@ -4992,7 +5036,7 @@ public partial class CampaignScene : Node2D
     };
 
     /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
-    private static string SpiritLine(WarSpirit spirit)
+    internal static string SpiritLine(WarSpirit spirit)
     {
         var parts = new List<string>();
         void Part(int value, string name)
@@ -5008,6 +5052,8 @@ public partial class CampaignScene : Node2D
         Part(spirit.Faith, Loc.T("성전"));
         Part(spirit.Relic, Loc.T("유물"));
         Part(spirit.Home, Loc.T("본토"));
+        Part(spirit.Nerve, Loc.T("담력"));
+        Part(spirit.Grudge, Loc.T("숙적"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

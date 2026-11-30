@@ -33,12 +33,22 @@ public static class CampaignBattles
         return Math.Clamp((army.Morale.FloorToInt() - 70) / 4, CampaignWorld.MinSpirit, 6);
     }
 
+    /// <summary>The spirit of one army of a waiting battle as it faces the other.</summary>
+    public static WarSpirit SpiritIn(CampaignWorld world, PendingBattle battle, Army army)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(battle);
+        ArgumentNullException.ThrowIfNull(army);
+        Army? foe = world.ArmyById(army.Id == battle.ArmyA ? battle.ArmyB : battle.ArmyA);
+        return world.SpiritOf(army, foe?.Faction ?? -1, battle.Region, foe);
+    }
+
     private static BattleSetup WithSpirit(CampaignWorld world, PendingBattle battle, BattleSetup setup, bool armyBOnLeft)
     {
         Army a = world.ArmyById(battle.ArmyA)!;
         Army b = world.ArmyById(battle.ArmyB)!;
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
-        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region).Total, world.SpiritOf(right, left.Faction, battle.Region).Total);
+        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region, right).Total, world.SpiritOf(right, left.Faction, battle.Region, left).Total);
     }
 
     private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft)

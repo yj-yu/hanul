@@ -1,0 +1,36 @@
+{
+  "id": "core:passer/caravan",
+  "names": {
+    "ko": "상단",
+    "en": "Caravan"
+  },
+  "role": "caravan",
+  "look": "merchant",
+  "speed": 1500,
+  "weight": 12,
+  "units": 8,
+  "guards": 3,
+  "silver": 60,
+  "offers": [
+    "trade",
+    "escort",
+    "news"
+  ],
+  "lines": [
+    {
+      "ko": "수레 바퀴가 진창에 빠져 한나절을 버렸소. 호위가 더 있으면 좋겠는데.",
+      "en": "A wheel sank in the mud and we lost half a day. We could use another sword."
+    },
+    {
+      "ko": "다음 고을까지 함께 가 주면 섭섭지 않게 쳐 드리리다.",
+      "en": "Walk with us to the next town and you won't find us ungrateful."
+    },
+    {
+      "ko": "산적 소문이 돌아서 다들 몸을 사리오.",
+      "en": "There's talk of bandits, so everyone is keeping their head down."
+    }
+  ],
+  "needs": [
+    "road"
+  ]
+}
