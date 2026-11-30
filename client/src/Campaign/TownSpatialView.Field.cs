@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D base_tile : source_color, filter_nearest, repeat_enable;
         uniform sampler2D from_tile : source_color, filter_nearest, repeat_enable;
         uniform sampler2D to_tile : source_color, filter_nearest, repeat_enable;
+        uniform sampler2D detail_tile : source_color, filter_nearest_mipmap, repeat_disable;
         uniform vec2 base_size;
         uniform vec2 from_size;
         uniform vec2 to_size;
@@ -21,6 +22,7 @@ internal sealed partial class TownSpatialView
         uniform vec4 to_grade : source_color = vec4(1.0);
         uniform float span;
         uniform bool approach;
+        uniform bool ground_detail;
         uniform bool relief;
         uniform bool mountain_pass;
         varying float rock_slope;
@@ -46,12 +48,22 @@ internal sealed partial class TownSpatialView
                 at.x += floor(TIME * 3.0);
             }
             vec3 color = texture(base_tile, at / base_size).rgb * terrain_grade.rgb;
+            float from_mix = 0.0;
+            float to_mix = 0.0;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
-                float from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
-                float to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
+                from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
+                to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
                 color = mix(color, texture(from_tile, at / from_size).rgb * from_grade.rgb, from_mix);
                 color = mix(color, texture(to_tile, at / to_size).rgb * to_grade.rgb, to_mix);
+            }
+            if (ground_detail) {
+                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 346.0) * 2.0 - 1.0);
+                float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
+                    * sin(at.y * 0.029 - cos(at.x * 0.032));
+                float cover = mix(0.24, 0.77, smoothstep(-0.65, 0.60, patches));
+                vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
+                color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
             }
             if (relief) {
                 float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
@@ -96,6 +108,11 @@ internal sealed partial class TownSpatialView
         {
             _materialAtlasLoaded = true;
             _materialAtlas = TerrainMaterialAtlas.Load();
+        }
+        if (material == TerrainMaterial.CoolGravel && _fieldRelief?.MountainPass == true
+            && _materialAtlas?.Of(TerrainMaterial.MountainTrack) is { } track)
+        {
+            return track;
         }
         return _materialAtlas?.Of(material);
     }
@@ -147,6 +164,12 @@ internal sealed partial class TownSpatialView
             sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);
+        if (!sea && material is ShaderMaterial ground
+            && TerrainMaterialAtlas.GroundDetail(biome) is { } detail && MaterialTile(detail) is { } groundDetail)
+        {
+            ground.SetShaderParameter("detail_tile", groundDetail);
+            ground.SetShaderParameter("ground_detail", true);
+        }
         if (relief is not null)
         {
             if (material is ShaderMaterial shader)
