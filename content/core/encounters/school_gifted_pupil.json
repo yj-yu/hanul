@@ -1,0 +1,62 @@
+{
+  "id": "core:encounter/school_gifted_pupil",
+  "names": {
+    "ko": "신동",
+    "en": "A gifted pupil"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/village_school"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "서당에 글을 한 번 보면 외는 아이가 들어왔다. 집이 가난해 곧 그만둘 판이다.",
+        "en": "A child who remembers any text at a glance joined your school, but the family is too poor to keep him there."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "학비를 대 준다",
+            "en": "Pay his fees"
+          },
+          "cost": 20,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            },
+            {
+              "kind": "venture_members",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "아이 소문에 학동이 늘었다.",
+            "en": "Word of him brings more pupils."
+          }
+        },
+        {
+          "names": {
+            "ko": "어쩔 수 없다",
+            "en": "Nothing to be done"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

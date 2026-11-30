@@ -1,0 +1,67 @@
+{
+  "id": "core:encounter/trading_house_partner",
+  "names": {
+    "ko": "외지 상인",
+    "en": "A foreign merchant"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 4,
+  "requires": {
+    "venture": "core:venture/trading_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "바다 건너 상인이 동업을 청한다. 말이 잘 통하지 않는다.",
+        "en": "A merchant from across the sea proposes a partnership; you barely share a language."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "손짓 발짓으로 계약한다",
+            "en": "Strike a deal with gestures"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "charm",
+            "skill": "core:skill/trade"
+          },
+          "effects": [
+            {
+              "kind": "venture_level",
+              "amount": 1
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "새 물건이 들어오기 시작했다.",
+            "en": "New wares start arriving."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30
+            }
+          ],
+          "failText": {
+            "ko": "계약서에 함정이 있었다.",
+            "en": "The contract hid a trap."
+          }
+        },
+        {
+          "names": {
+            "ko": "사양한다",
+            "en": "Decline"
+          },
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

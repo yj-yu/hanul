@@ -1,0 +1,61 @@
+{
+  "id": "core:encounter/biz_patron_offer",
+  "names": {
+    "ko": "큰손의 제안",
+    "en": "A patron's offer"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 3,
+  "requires": {
+    "minFame": 10
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고을 큰손이 찾아와 지분을 사겠다고 한다. \"키워 드리리다. 대신 이문의 절반은 내 것이오.\"",
+        "en": "A wealthy patron offers to buy in. \"I'll make it grow. Half the profit is mine.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "받아들인다",
+            "en": "Accept"
+          },
+          "effects": [
+            {
+              "kind": "venture_level",
+              "amount": 1
+            },
+            {
+              "kind": "silver",
+              "amount": -30
+            }
+          ],
+          "text": {
+            "ko": "가게가 커졌다. 다만 이문이 예전 같지 않다.",
+            "en": "The business grows, though the margins thin."
+          }
+        },
+        {
+          "names": {
+            "ko": "정중히 사양한다",
+            "en": "Politely decline"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "큰손이 아쉬운 듯 돌아갔다.",
+            "en": "The patron leaves, disappointed."
+          }
+        }
+      ]
+    }
+  ]
+}

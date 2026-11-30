@@ -1,0 +1,77 @@
+{
+  "id": "core:encounter/gambling_raid",
+  "names": {
+    "ko": "단속",
+    "en": "A raid"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 6,
+  "requires": {
+    "venture": "core:venture/gambling_house"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "포졸들이 도박장을 덮친다는 귀띔이다.",
+        "en": "A tip: the watch is about to raid your gambling house."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "판을 걷고 숨긴다",
+            "en": "Clear the tables and hide everything"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "포졸들이 허탕을 쳤다.",
+            "en": "The watch finds nothing."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 10
+            },
+            {
+              "kind": "silver",
+              "amount": -40
+            }
+          ],
+          "failText": {
+            "ko": "현장을 들켰다. 벌금이 크다.",
+            "en": "Caught in the act; a heavy fine."
+          }
+        },
+        {
+          "names": {
+            "ko": "포교에게 찔러 준다",
+            "en": "Grease the sergeant"
+          },
+          "cost": 30,
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": -1
+            }
+          ],
+          "text": {
+            "ko": "단속이 다른 데로 갔다.",
+            "en": "The raid goes elsewhere."
+          }
+        }
+      ]
+    }
+  ]
+}

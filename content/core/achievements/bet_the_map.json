@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/bet_the_map",
+  "names": {
+    "ko": "지도를 걸었다가",
+    "en": "Bet the Map"
+  },
+  "description": {
+    "ko": "패 놀이에서 지도 조각을 세 번 잃었다.",
+    "en": "Lose three map pieces at cards."
+  },
+  "event": "MapPieceLostAtCards",
+  "subject": "hero",
+  "count": 3,
+  "silver": 5,
+  "hidden": true
+}

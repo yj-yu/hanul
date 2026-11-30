@@ -102,6 +102,9 @@ public sealed record LifeRequire
 
     /// <summary>The person's good name in the town where they stand must be at most this, when set.</summary>
     public int? MaxRepute { get; init; }
+
+    /// <summary>The person must keep a venture of this kind (anywhere).</summary>
+    public ContentId? Venture { get; init; }
 }
 
 /// <summary>A roll against an ability and a skill: the chance is 50% when they meet the difficulty, ±3% for each point either way, and never surer than 95% or hopeless below 5%.</summary>
@@ -196,6 +199,15 @@ public enum LifeEffectKind : byte
 
     /// <summary>Hears a tale of the codex (<see cref="LifeEffect.Lore"/>), which the hero then knows.</summary>
     Lore,
+
+    /// <summary>Hands for the venture in question (the business the scene is about, else the person's own in the town where they stand); never past its cap or below none.</summary>
+    VentureMembers,
+
+    /// <summary>Raises or lowers the level of the venture in question, within 1 and its kind's top level.</summary>
+    VentureLevel,
+
+    /// <summary>Renown of the venture in question: the amount times its level is added to the owner's fame.</summary>
+    VentureFame,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>

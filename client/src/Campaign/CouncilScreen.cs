@@ -633,6 +633,7 @@ public partial class CouncilScreen : Panel
             picture.Size = new Vector2(size, size);
             frame.ClipContents = true;
             frame.AddChild(picture);
+            PortraitLife.Attach(picture, face);
         }
         else
         {

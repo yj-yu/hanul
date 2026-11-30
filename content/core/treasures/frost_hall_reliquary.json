@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/frost_hall_reliquary",
+  "names": {
+    "ko": "서리홀의 성물함",
+    "en": "The Frosthall Reliquary"
+  },
+  "text": {
+    "ko": "서리홀 맹약의 사제들이 눈사태를 피해 얼음굴에 옮긴 성물함.",
+    "en": "The reliquary Frosthall's priests carried into an ice cave to save it from an avalanche."
+  },
+  "cultures": [
+    "core:culture/seorihol",
+    "core:culture/barga_clans",
+    "core:culture/eldmark"
+  ],
+  "pieces": 3,
+  "silver": 300,
+  "item": "core:item/chain_mail"
+}

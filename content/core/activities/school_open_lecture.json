@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/school_open_lecture",
+  "names": {
+    "ko": "서당 공개 강론",
+    "en": "An open lecture at your school"
+  },
+  "text": {
+    "ko": "서당 마당에서 누구나 들을 수 있는 강론을 연다.",
+    "en": "Hold an open lecture in your school's yard for anyone who comes."
+  },
+  "venue": "school",
+  "hours": 3,
+  "requires": {
+    "venture": "core:venture/village_school"
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "venture_members",
+      "amount": 2
+    },
+    {
+      "kind": "repute",
+      "amount": 2
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/letters"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "학동이 늘었다.",
+    "en": "More pupils enrol."
+  },
+  "failureText": {
+    "ko": "모두 졸았다.",
+    "en": "Everyone dozes off."
+  }
+}

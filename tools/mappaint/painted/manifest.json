@@ -1,0 +1,52 @@
+{
+  "generated": "2026-11-30",
+  "service": "Higgsfield",
+  "model": "gpt_image_2_6",
+  "quality": "medium",
+  "resolution": "1k",
+  "aspect": "1:1",
+  "credits": 10,
+  "promptFrame": "Seamless tileable top-down ground texture for a 2D pixel-art strategy game, seen straight from above, no perspective, no horizon, no objects, even soft daylight. {d} Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette of about 14 colours, clustered shading, beautiful modern indie look. Texture fills the whole frame edge to edge, uniform density so it tiles.",
+  "textures": {
+    "plain": {
+      "job": "43471f9a-3fb5-4676-adbc-6144a0864283",
+      "subject": "Lush temperate meadow: short green grass in soft clumps of three greens, tiny clover, a few small white and yellow wildflowers, faint earth showing in a couple of spots."
+    },
+    "steppe": {
+      "job": "bc0bfa0f-3a8f-4042-99b2-b28d3f75f779",
+      "subject": "Dry steppe grassland: golden-olive tufts of wind-bent grass, patches of pale dusty soil, a few small pebbles and dry sprigs."
+    },
+    "hills": {
+      "job": "3b8c59e4-d42e-43eb-821b-6492fe4b970a",
+      "subject": "Rolling hill pasture: muted green grass with soft terrace-like bands of light and shade, scattered grey rocks half sunk in turf, small patches of heather."
+    },
+    "desert": {
+      "job": "f4932bd5-60c0-4dc8-91e9-5971b0064da3",
+      "subject": "Warm desert sand: gentle wind ripples in curved rows, apricot and pale gold sand with lilac-tinted shade in the ripple troughs, a few tiny stones."
+    },
+    "forest": {
+      "job": "044ae982-db11-49cc-b0e2-6b4b5f9954e4",
+      "subject": "Forest floor under a canopy: deep green moss and ferns, fallen leaves in ochre and rust, dark rich soil between, small mushrooms."
+    },
+    "jungle": {
+      "job": "4b443653-de49-49e3-a91d-4a7f8e623c20",
+      "subject": "Jungle floor: broad tropical leaves overlapping, vivid emerald and teal greens, dark humid soil, small red and orange flowers."
+    },
+    "mountain": {
+      "job": "b30261fd-5917-4d6d-b513-cde39c778627",
+      "subject": "Rocky mountain ground: grey-blue slate and granite slabs with cracks, gravel, thin patches of alpine grass and lichen in the gaps."
+    },
+    "road": {
+      "job": "09a54e35-fa89-4d15-8fa9-36ae6bc1543b",
+      "subject": "Packed dirt road surface: warm brown earth with wheel ruts, hoof prints, embedded small cobbles and pebbles, a few stray grass blades."
+    },
+    "coast": {
+      "job": "34335d14-599b-4106-b817-1921977a03c6",
+      "subject": "Coastal ground: short salt-tolerant sea grass in sage greens mixed with patches of pale sand and small shells."
+    },
+    "marsh": {
+      "job": "4590a8ad-b369-4110-beb9-4ccb24471208",
+      "subject": "Marshland: dark peaty mud with small pools of murky teal water, reed tufts and sedge clumps in olive and yellow-green, lily pads."
+    }
+  }
+}

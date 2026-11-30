@@ -1,0 +1,35 @@
+{
+  "id": "core:activity/shrine_night_vigil",
+  "names": {
+    "ko": "사당 철야 기도",
+    "en": "An all-night vigil at your shrine"
+  },
+  "text": {
+    "ko": "사당에서 신도들과 함께 밤새 기도한다.",
+    "en": "Pray through the night with the faithful at your shrine."
+  },
+  "venue": "temple",
+  "hours": 8,
+  "requires": {
+    "venture": "core:venture/shrine"
+  },
+  "success": [
+    {
+      "kind": "venture_members",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -8
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "successText": {
+    "ko": "새벽에 신도들이 서로 끌어안았다.",
+    "en": "At dawn the faithful embrace."
+  }
+}

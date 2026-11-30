@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/lantern_guild_vault",
+  "names": {
+    "ko": "등불 조합의 금고",
+    "en": "The Lantern Guild's Vault"
+  },
+  "text": {
+    "ko": "여우비 등불 조합이 망하기 전 장터 밑 땅굴에 숨긴 금고.",
+    "en": "The vault the Yeoubi lantern guild hid in a tunnel beneath the market before it failed."
+  },
+  "cultures": [
+    "core:culture/yeoubi_markets",
+    "core:culture/karamsar",
+    "core:culture/misttower"
+  ],
+  "pieces": 3,
+  "silver": 340,
+  "item": "core:item/house_seal_ring"
+}

@@ -1,0 +1,90 @@
+{
+  "id": "core:encounter/shrine_miracle",
+  "names": {
+    "ko": "기적 소문",
+    "en": "Talk of a miracle"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "requires": {
+    "venture": "core:venture/shrine"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "사당에 빌고 병이 나았다는 소문이 돈다. 사람들이 몰려온다.",
+        "en": "Word spreads that someone was healed by praying at your shrine; people flock in."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "겸손히 받아들인다",
+            "en": "Accept it humbly"
+          },
+          "effects": [
+            {
+              "kind": "venture_members",
+              "amount": 4
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "신도가 크게 늘었다.",
+            "en": "The faithful swell."
+          }
+        },
+        {
+          "names": {
+            "ko": "부풀려 시주를 걷는다",
+            "en": "Play it up and pass the bowl"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 50
+            },
+            {
+              "kind": "venture_members",
+              "amount": 2
+            },
+            {
+              "kind": "repute",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "궤짝은 찼지만 뒷말이 돈다.",
+            "en": "The coffers fill, and so does gossip."
+          }
+        },
+        {
+          "names": {
+            "ko": "헛소문이라 바로잡는다",
+            "en": "Set the record straight"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "venture_members",
+              "amount": -1
+            }
+          ],
+          "text": {
+            "ko": "정직하다는 말을 들었다.",
+            "en": "Folk call you honest."
+          }
+        }
+      ]
+    }
+  ]
+}

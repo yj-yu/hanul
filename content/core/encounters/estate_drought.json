@@ -1,0 +1,100 @@
+{
+  "id": "core:encounter/estate_drought",
+  "names": {
+    "ko": "가뭄",
+    "en": "Drought"
+  },
+  "venues": [
+    "venture"
+  ],
+  "weight": 5,
+  "requires": {
+    "venture": "core:venture/estate"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "논바닥이 갈라졌다. 소작인들이 소작료를 줄여 달라고 한다.",
+        "en": "The paddies are cracking; your tenants ask for lower rents."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "줄여 준다",
+            "en": "Lower them"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "silver",
+              "amount": -20
+            }
+          ],
+          "text": {
+            "ko": "소작인들이 이 은혜는 잊지 않겠다고 한다.",
+            "en": "The tenants say they won't forget it."
+          }
+        },
+        {
+          "names": {
+            "ko": "그대로 받는다",
+            "en": "Keep them"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15
+            },
+            {
+              "kind": "repute",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "궤짝은 찼지만 소작인들 눈빛이 달라졌다.",
+            "en": "Full coffers, changed looks."
+          }
+        },
+        {
+          "names": {
+            "ko": "우물을 판다",
+            "en": "Dig wells"
+          },
+          "cost": 30,
+          "check": {
+            "difficulty": 50,
+            "ability": "governance"
+          },
+          "effects": [
+            {
+              "kind": "venture_level",
+              "amount": 1
+            },
+            {
+              "kind": "venture_fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "물이 솟았다! 내년이 기대된다.",
+            "en": "Water springs up; next year looks bright."
+          },
+          "failEffects": [
+            {
+              "kind": "silver",
+              "amount": -30
+            }
+          ],
+          "failText": {
+            "ko": "마른 구멍만 팠다.",
+            "en": "Only dry holes."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// What the "다음 할 일" button lists (docs/ui-principles.md, principles 2 and 3): court events and realm affairs
+/// waiting on an answer, armies short of food or standing idle, empty council seats. Each line names the thing and
+/// goes to it: the army is picked and the map turns to it, or the screen that answers it opens.
+/// </summary>
+public partial class CampaignScene
+{
+    /// <summary>Days left under which a waiting answer is shown as urgent.</summary>
+    private const int UrgentDays = 2;
+
+    /// <summary>Days of food under which an army is short.</summary>
+    private const int ShortFoodDays = 3;
+
+    private readonly List<NextUpItem> _nextUp = new();
+
+    /// <summary>Screenshot tooling (--next-up): open the list once the map is up.</summary>
+    private bool _openNextUp;
+
+    private void UpdateNextUp()
+    {
+        if (_hudView?.NextUp is not { } button || _run is null)
+        {
+            return;
+        }
+
+        CollectNextUp(_run);
+        button.Set(_nextUp);
+        if (_openNextUp)
+        {
+            _openNextUp = false;
+            button.Open();
+        }
+    }
+
+    private void CollectNextUp(CampaignRun run)
+    {
+        _nextUp.Clear();
+        int f = run.ViewFaction;
+        int day = World.Day;
+        Hero(run, day);
+        CourtEvents(run, f, day);
+        if (run.RulesCourt && f >= 0)
+        {
+            Affairs(run, f, day);
+        }
+
+        Armies(run);
+        if (run.RulesCourt && f >= 0)
+        {
+            Seats(f);
+        }
+    }
+
+    private void Hero(CampaignRun run, int day)
+    {
+        if (!run.HeroMode || run.Hero is not { IsAlive: true } hero)
+        {
+            return;
+        }
+
+        string group = Loc.T("나의 일");
+        if (World.MissionOf(hero.Id) is { } mission)
+        {
+            int left = System.Math.Max(0, mission.DueDay - day);
+            string text = Loc.F("{0} · {1} · {2}일 남음", PeopleText.MissionName(mission.Kind), run.RegionName(mission.Region), left);
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
+        }
+
+        if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero) && !World.IsAsleep(hero))
+        {
+            if (daily.Hunger >= CampaignWorld.HungryHunger)
+            {
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("배가 고프다 (허기 {0}) · 먹을 것을 찾는다", daily.Hunger), () => OpenActionMenu(ask: Loc.T("밥 먹고 싶어")), true));
+            }
+
+            if (daily.Fatigue >= CampaignWorld.WearyFatigue)
+            {
+                _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}) · 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
+            }
+        }
+    }
+
+    private void CourtEvents(CampaignRun run, int f, int day)
+    {
+        int me = run.Schemer?.Id ?? -1;
+        string group = Loc.T("궁정 사건");
+        foreach (PendingCourtEvent pending in World.PendingCourtEvents)
+        {
+            if (pending.Subject != me && !(run.RulesCourt && pending.Court == f && !World.IsHero(pending.Subject)))
+            {
+                continue;
+            }
+
+            if (!World.Content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def))
+            {
+                continue;
+            }
+
+            int left = System.Math.Max(0, pending.ExpiresDay - day);
+            string text = Loc.F("{0} · {1} · {2}일 남음", def!.Names.Local(), run.PersonName(pending.Subject), left);
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("intrigue"), left <= UrgentDays));
+        }
+    }
+
+    private void Affairs(CampaignRun run, int f, int day)
+    {
+        string group = Loc.T("나랏일");
+        foreach (PendingAffair affair in World.PendingAffairs)
+        {
+            if (affair.Faction != f || affair.Affair < 0 || affair.Affair >= World.AffairList.Count)
+            {
+                continue;
+            }
+
+            int left = System.Math.Max(0, affair.DueDay - day);
+            string where = affair.Region >= 0 ? run.RegionName(affair.Region) + " · " : string.Empty;
+            string text = Loc.F("{0}{1} · {2}일 남음", where, World.AffairList[affair.Affair].Names.Local(), left);
+            _nextUp.Add(new NextUpItem(group, "crown", text, () => OpenRealmOrNote(), left <= UrgentDays));
+        }
+    }
+
+    private void Armies(CampaignRun run)
+    {
+        string group = Loc.T("군대");
+        var idle = new List<NextUpItem>();
+        foreach (Army army in World.Armies)
+        {
+            if (!run.Commands(army) || army.State == ArmyState.InBattle)
+            {
+                continue;
+            }
+
+            int id = army.Id;
+            int food = army.Food.FloorToInt();
+            if (food < ShortFoodDays)
+            {
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0} · 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true));
+            }
+            else if (run.RulesCourt && army.State == ArmyState.Idle && army.Node >= 0 && !army.Raiding)
+            {
+                idle.Add(new NextUpItem(group, "sword", Loc.F("{0} · {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id)));
+            }
+        }
+
+        _nextUp.AddRange(idle);
+    }
+
+    private void Seats(int f)
+    {
+        string group = Loc.T("조정");
+        IReadOnlyList<SeatDef> seats = World.SeatList;
+        for (int s = 0; s < seats.Count; s++)
+        {
+            if (World.MinisterOf(f, s) is null)
+            {
+                _nextUp.Add(new NextUpItem(group, "crown", Loc.F("빈 자리: {0}", seats[s].Names.Local()), OpenCouncil));
+            }
+        }
+    }
+
+    /// <summary>Picks one of the player's armies and turns the map to it.</summary>
+    private void LookAtArmy(int id)
+    {
+        if (World.ArmyById(id) is not { IsAlive: true } army)
+        {
+            return;
+        }
+
+        _selectedArmy = id;
+        if (_armyPixels.TryGetValue(id, out Vector2 at))
+        {
+            _camera = FitFromScreen(at);
+        }
+        else if (army.Node >= 0 && army.Node < _regionPixels.Length)
+        {
+            _camera = _regionPixels[army.Node];
+        }
+
+        ClampCamera();
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 120, 0.08f);
+    }
+
+    private void OpenCourtOn(string page)
+    {
+        if (_court is null || _run is null || (_run.ViewFaction < 0 && !_run.HeroMode))
+        {
+            return;
+        }
+
+        Color accent = _factionColor.TryGetValue(_run.ViewFaction, out Color c) ? c : Colors.White;
+        _manorView?.Close();
+        _realm?.Close();
+        _council?.Close();
+        _court.Open(_run, accent);
+        _court.Show(page);
+        GameAudio.Play("bookOpen", -8f, 100);
+    }
+}
