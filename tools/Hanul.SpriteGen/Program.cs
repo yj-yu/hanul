@@ -67,7 +67,12 @@ void WriteSoldiers(string key, string fileName, SpriteKit kit, Func<int, SpriteP
     var rows = new List<Rgba[,]>();
     for (int v = 0; v < SpritePalette.Variants; v++)
     {
+        // Row 2 wears the file leader's helmet and rows 1 and 3 carry the other pattern of weapon, where those parts exist.
         SpriteKit look = v == 2 && parts.Has(kit.Helmet + "_v2") ? kit with { Helmet = kit.Helmet + "_v2" } : kit;
+        if (v % 2 == 1 && parts.Has(kit.Weapon + "_v2"))
+        {
+            look = look with { Weapon = kit.Weapon + "_v2" };
+        }
         rows.Add(SpriteComposer.Sheet(look, parts, palette(v)));
     }
 
