@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/karamsar_sand_lion",
+  "names": {
+    "ko": "카람사르 모래사자",
+    "en": "Sand-Lion of Karamsar"
+  },
+  "text": {
+    "ko": "기름 바른 몸은 잡히지 않는다. 잡히면 네가 이긴 거다.",
+    "en": "An oiled body cannot be held. If you hold me, you win."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "strength": 42,
+  "prize": 40
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:wrestler/dolme_stone_shoulder",
+  "names": {
+    "ko": "돌메 돌어깨",
+    "en": "Stone-Shoulder of Dolme"
+  },
+  "text": {
+    "ko": "작다고 얕보지 마라. 바위도 나를 못 밀었다.",
+    "en": "Do not scorn me for being short. Even boulders cannot push me."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "strength": 50,
+  "prize": 36
+}

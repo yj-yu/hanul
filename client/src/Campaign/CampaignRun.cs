@@ -852,6 +852,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    public void Wrestle()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new WrestleCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     public void FightRooster(int rooster, int stake)
     {
         if (HeroMode)
@@ -913,6 +921,25 @@ public sealed partial class CampaignRun
             _simulation.Submit(new AnswerStoryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Help = help });
         }
     }
+
+    /// <summary>The hero (or the court, for its ruler) pays to have a legend of this kind told about them.</summary>
+    public void TellLegend(ContentId legend)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TellLegendCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Legend = legend });
+        }
+        else if (PlayerFaction >= 0)
+        {
+            _simulation.Submit(new TellLegendCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Legend = legend });
+        }
+    }
+
+    /// <summary>Who the viewer's legends are about: the hero, or the played court's ruler; null for none.</summary>
+    public Character? LegendPatron => HeroMode ? Hero : PlayerFaction >= 0 ? World.CharacterById(World.Factions[PlayerFaction].Ruler) : null;
+
+    /// <summary>The silver that would pay for the viewer's legend: the hero's purse or the court's treasury.</summary>
+    public int LegendPurse => HeroMode ? Hero?.Silver ?? 0 : PlayerFaction >= 0 ? World.Factions[PlayerFaction].Silver : 0;
 
     /// <summary>The hero hunts the beast in the region where they stand.</summary>
     public void HuntMonster()
@@ -1164,10 +1191,16 @@ public sealed partial class CampaignRun
             CampaignEventKind.AimFulfilled or CampaignEventKind.SoughtService or CampaignEventKind.Duelled =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region) && (ViewFaction < 0 || e.Faction != ViewFaction),
             CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
+            // Legends: our own and those that take our towns are news; a far court's tale reaching a far town is not.
+            CampaignEventKind.LegendTold or CampaignEventKind.LegendComplete => !Mine(e.CharacterA) && !HereOrOurs(e.Region) && e.Faction != ViewFaction,
+            CampaignEventKind.LegendDisplaced => !Mine(e.CharacterA) && !Mine(e.CharacterB),
             CampaignEventKind.EncounterOpened => true,
             _ => false,
         };
     }
+
+    /// <summary>The viewer's legends' subject: the hero, or the played court's ruler.</summary>
+    private bool Mine(int characterId) => characterId >= 0 && characterId == LegendPatron?.Id;
 
     /// <summary>The hero, or someone riding in the hero's company.</summary>
     private bool Near(int characterId) =>

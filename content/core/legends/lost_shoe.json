@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/lost_shoe",
+  "names": {
+    "ko": "잃어버린 신 한 짝",
+    "en": "The Lost Shoe"
+  },
+  "text": {
+    "ko": "{place} 장터에서 {subject}이(가) 흘린 신 한 짝을 신은 사람마다 운이 트였다. 지금은 그 신을 찾는 사람이 더 많다.",
+    "en": "Everyone who wore the shoe {subject} dropped in the market at {place} found good luck. Now more people look for the shoe than for {subject}."
+  },
+  "theme": "folk",
+  "cost": 60,
+  "minFame": 0,
+  "strength": 16,
+  "ability": "charm",
+  "spreadDays": 5,
+  "regions": 8,
+  "fameEvery": 4,
+  "completeFame": 8
+}

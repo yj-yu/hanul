@@ -10,8 +10,8 @@
     {
       "scene": "nine_stars",
       "text": {
-        "ko": "태초에 하늘이 아홉 별을 떨어뜨렸다. 별이 떨어진 자리마다 땅 밑으로 맥이 흐르기 시작했다.",
-        "en": "In the beginning the sky let nine stars fall. Wherever one struck, the Maek began to flow beneath the land."
+        "ko": "태초에 하늘과 땅은 한 몸이었다. 둘이 어떻게 갈라졌는지는 사당마다 다르게 말한다. 다만 갈라진 틈으로 흐르기 시작한 것이 맥이라는 데는 모두 동의한다.",
+        "en": "In the beginning sky and ground were one body. Every temple tells a different tale of how they parted; all agree that what began to flow through the rift was the Maek."
       },
       "caption": {
         "ko": "창세",
@@ -43,8 +43,8 @@
     {
       "scene": "black_moon",
       "text": {
-        "ko": "그리고 검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다. 일곱 줄기 빛이 일곱 땅으로 날아갔다.",
-        "en": "Then, on the night of the black moon, Heavenspire broke into seven shards. Seven streams of light flew to seven lands."
+        "ko": "그리고 검은 달이 뜬 밤, 천추가 깨졌다. 조각들이 빛줄기가 되어 사방의 대혈로 날아갔다.",
+        "en": "Then, on the night of the black moon, Heavenspire broke. Its shards flew off as streams of light to the great wells of many lands."
       },
       "caption": {
         "ko": "난세 원년",
@@ -54,12 +54,12 @@
     {
       "scene": "seven_lands",
       "text": {
-        "ko": "일곱 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
-        "en": "Each of the seven lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again."
+        "ko": "여러 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
+        "en": "Each of the many lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again."
       },
       "caption": {
-        "ko": "일곱 주장자",
-        "en": "Seven claimants"
+        "ko": "주장자들",
+        "en": "The claimants"
       }
     },
     {

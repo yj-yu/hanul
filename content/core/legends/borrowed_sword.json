@@ -1,0 +1,21 @@
+{
+  "id": "core:legend/borrowed_sword",
+  "names": {
+    "ko": "하늘에서 빌린 칼",
+    "en": "The Sword Borrowed from Heaven"
+  },
+  "text": {
+    "ko": "{house} 가문의 시조는 하늘에서 칼 한 자루를 빌려 나라를 세웠다. 언젠가 그 칼을 돌려주는 날이 온다고 한다.",
+    "en": "The founder of House {house} borrowed a sword from heaven to found a realm. One day, they say, it must be returned."
+  },
+  "theme": "lineage",
+  "cost": 300,
+  "minFame": 30,
+  "strength": 38,
+  "ability": "command",
+  "spreadDays": 11,
+  "regions": 16,
+  "prestigeEvery": 2,
+  "completeFame": 10,
+  "completePrestige": 70
+}

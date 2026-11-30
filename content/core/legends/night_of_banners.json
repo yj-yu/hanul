@@ -1,0 +1,21 @@
+{
+  "id": "core:legend/night_of_banners",
+  "names": {
+    "ko": "깃발이 백 개였던 밤",
+    "en": "The Night of a Hundred Banners"
+  },
+  "text": {
+    "ko": "적은 {subject}의 진에 깃발이 백 개라 여기고 물러갔다. 실은 열 명이 밤새 깃발을 옮겨 꽂았을 뿐이었다.",
+    "en": "The enemy saw a hundred banners over {subject}'s camp and withdrew. In truth ten soldiers moved the same flags all night."
+  },
+  "theme": "valour",
+  "cost": 180,
+  "minFame": 25,
+  "strength": 30,
+  "ability": "command",
+  "spreadDays": 8,
+  "regions": 10,
+  "fameEvery": 3,
+  "completeFame": 16,
+  "completePrestige": 6
+}

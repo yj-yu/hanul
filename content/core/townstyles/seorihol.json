@@ -17,6 +17,7 @@
     "fir",
     "birch"
   ],
+  "wallShape": "square",
   "ambience": {
     "grade": "#c0ffe0",
     "strength": 10,

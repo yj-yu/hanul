@@ -1,0 +1,83 @@
+{
+  "id": "core:event/tale_wandering_monk",
+  "names": {
+    "ko": "떠돌이 스님의 물음",
+    "en": "The Wandering Monk's Question"
+  },
+  "text": {
+    "ko": "나무 그늘에서 쉬던 스님이 {subject}에게 묻습니다. '칼을 든 자여, 그대는 무엇을 지키려고 칼을 드는가?'",
+    "en": "A monk resting in the shade asks {subject}: 'You who carry a sword, what is it you carry it to protect?'"
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 3,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "약한 이들을 지키려 한다",
+        "en": "Those who cannot protect themselves"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "pious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "내 이름을 지키려 한다",
+        "en": "My own name"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "ambitious": 5,
+        "stubborn": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "아직 모른다고 답한다",
+        "en": "Admit you do not yet know"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "wanderer": 3
+      },
+      "successText": {
+        "ko": "스님은 빙그레 웃었습니다. '모른다는 자가 가장 멀리 가는 법이오.'",
+        "en": "The monk smiled. 'Those who say they do not know go the farthest.'"
+      }
+    }
+  ]
+}

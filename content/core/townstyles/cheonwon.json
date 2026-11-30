@@ -19,6 +19,7 @@
     "pine"
   ],
   "canals": true,
+  "wallShape": "square",
   "ambience": {
     "grade": "#ffe0b0",
     "strength": 8,

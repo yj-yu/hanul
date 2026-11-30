@@ -713,7 +713,7 @@ public sealed partial class CampaignWorld
             }
             else
             {
-                army.Squads[s] = squad with { Count = left };
+                army.Squads[s] = squad.Shrunk(left);
             }
         }
 

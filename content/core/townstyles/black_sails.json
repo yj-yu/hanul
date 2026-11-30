@@ -16,6 +16,7 @@
   "trees": [
     "palm"
   ],
+  "wallShape": "irregular",
   "ambience": {
     "grade": "#ffd0a0",
     "strength": 8,

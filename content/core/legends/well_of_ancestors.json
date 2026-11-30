@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/well_of_ancestors",
+  "names": {
+    "ko": "조상의 우물",
+    "en": "The Well of the Ancestors"
+  },
+  "text": {
+    "ko": "{house} 가문 옛 집터의 우물은 가뭄에도 마르지 않았다. 마을 사람들은 그 우물을 지금도 {house}의 우물이라 부른다.",
+    "en": "The well at the old seat of House {house} never ran dry, even in drought. The village still calls it {house}'s well."
+  },
+  "theme": "lineage",
+  "cost": 140,
+  "minFame": 0,
+  "strength": 22,
+  "ability": "governance",
+  "spreadDays": 9,
+  "regions": 9,
+  "prestigeEvery": 2,
+  "completePrestige": 25
+}

@@ -1,0 +1,160 @@
+{
+  "id": "core:event/tale_sibling_in_trouble",
+  "names": {
+    "ko": "옥에 갇힌 의형제",
+    "en": "A Sworn Sibling in Chains"
+  },
+  "text": {
+    "ko": "{other:이} 관아 옥에 갇혔다는 기별이 왔습니다. 고을 원님의 아들과 시비가 붙었다가 칼을 뽑았다고 합니다. 사흘 뒤면 목이 달아납니다.",
+    "en": "Word comes that {other} has been thrown in the magistrate's jail. They quarrelled with the magistrate's son and drew steel. In three days they will lose their head."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "road",
+  "other": "friend",
+  "options": [
+    {
+      "names": {
+        "ko": "밤에 옥을 깬다",
+        "en": "Break the jail at night"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 50
+        },
+        {
+          "kind": "fame",
+          "amount": 6
+        },
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "loyal": 5
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "loyal": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": 20
+        },
+        {
+          "kind": "stress",
+          "amount": 18
+        },
+        {
+          "kind": "silver",
+          "amount": -40
+        }
+      ],
+      "successText": {
+        "ko": "새벽, 둘은 성벽 밖 버드나무 아래서 숨을 몰아쉬며 웃었습니다.",
+        "en": "At dawn the two of you lay panting and laughing beneath a willow outside the walls."
+      },
+      "failureText": {
+        "ko": "{other:은} 구했지만 관군에게 쫓겨 짐을 모두 버렸습니다.",
+        "en": "You got {other} out, but lost everything you carried fleeing the guards."
+      }
+    },
+    {
+      "names": {
+        "ko": "원님에게 속전을 바친다",
+        "en": "Pay the magistrate a ransom"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -120
+        },
+        {
+          "kind": "relation_other",
+          "amount": 30
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 3,
+        "loyal": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "원님을 말로 구슬린다",
+        "en": "Talk the magistrate round"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 30
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 5
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 60,
+        "traits": {
+          "charming": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "relation_other",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "원님은 아들의 잘못도 있다며 {other:을} 풀어 주었습니다.",
+        "en": "Conceding his son was partly to blame, the magistrate let {other} go."
+      },
+      "failureText": {
+        "ko": "원님은 화를 내며 형 집행을 하루 앞당겼습니다. 겨우 돈으로 막았습니다.",
+        "en": "Enraged, the magistrate brought the execution forward a day. Only silver stopped it."
+      }
+    },
+    {
+      "names": {
+        "ko": "모른 척한다",
+        "en": "Look the other way"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -100
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "greedy": 2
+      },
+      "against": [
+        "loyal",
+        "kind"
+      ]
+    }
+  ]
+}

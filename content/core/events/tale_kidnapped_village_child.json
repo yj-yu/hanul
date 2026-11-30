@@ -1,0 +1,120 @@
+{
+  "id": "core:event/tale_kidnapped_village_child",
+  "names": {
+    "ko": "사라진 아이들",
+    "en": "The Missing Children"
+  },
+  "text": {
+    "ko": "마을에서 아이가 셋째 사라졌습니다. 촌장은 산적 짓이라 하고, 무당은 산신의 노여움이라 합니다. 모두 {subject}만 쳐다봅니다.",
+    "en": "A third child has vanished from the village. The headman blames bandits; the shaman says the mountain spirit is angry. Everyone is looking at {subject}."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "산적 소굴로 쳐들어간다",
+        "en": "Storm the bandits' den"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 12
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "kind": 3
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "brave": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "아이들은 소굴 창고에 갇혀 있었습니다. 마을은 그대를 위해 사당을 짓겠다고 합니다.",
+        "en": "The children were locked in the den's storehouse. The village wants to raise a shrine in your name."
+      },
+      "failureText": {
+        "ko": "소굴은 텅 비어 있었고, 그대는 매복에 걸렸습니다.",
+        "en": "The den was empty, and you walked into an ambush."
+      }
+    },
+    {
+      "names": {
+        "ko": "발자국을 쫓아 진짜 범인을 찾는다",
+        "en": "Follow the tracks to the real culprit"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "cautious": 3
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "범인은 아이들을 팔아넘기려던 마을의 방물장수였습니다.",
+        "en": "The culprit was the village's own peddler, who meant to sell them."
+      },
+      "failureText": {
+        "ko": "발자국은 개울에서 끊겼습니다.",
+        "en": "The tracks vanished at the stream."
+      }
+    },
+    {
+      "names": {
+        "ko": "무당의 굿에 돈을 보탠다",
+        "en": "Pay toward the shaman's rite"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "pious": 3
+      }
+    }
+  ]
+}
