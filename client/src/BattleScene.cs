@@ -696,7 +696,7 @@ public partial class BattleScene : Node2D
             {
                 // A war flag on its pole, flapping on the squad's own beat: the cloth in the culture's colour, the flame
                 // trim blue for our side and red for theirs, like the rings the soldiers stand on.
-                float beat = (float)Time.GetTicksMsec() / 1000f + squad.Id * 0.37f;
+                float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
                 int frame = banner.FrameAt("banner_cloth", beat, loop: true);
                 Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
                 Color shown = squad.State == SquadState.Routing ? new Color(1, 1, 1, 0.55f) : Colors.White;
@@ -1146,6 +1146,9 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
+    private float _wet;
+    private float _snowCover;
+    private bool _settleStarted;
     private BattleLights? _lights;
 
     /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
@@ -1514,7 +1517,6 @@ public partial class BattleScene : Node2D
         }
     }
 
-    /// <summary>Sword hits for the soldiers who fell since the last frame, a rustle when a squad breaks.</summary>
     /// <summary>Keeps the drawn sky on the battle's weather, greys the light to match, and lets a storm flash now and then.</summary>
     private void UpdateSky(double delta)
     {
@@ -1525,6 +1527,21 @@ public partial class BattleScene : Node2D
 
         _sky.Show(World.Weather);
         _sky.Step(delta, _camPos);
+
+        // The weather was falling before the armies met, so the field starts part soaked or white and fills up from there.
+        float dt = (float)Math.Min(delta, 0.1);
+        float wetGoal = World.Weather == BattleWeather.Rain ? 1f : 0f;
+        float snowGoal = World.Weather == BattleWeather.Snow ? 0.7f : 0f;
+        if (!_settleStarted)
+        {
+            _settleStarted = true;
+            _wet = 0.6f * wetGoal;
+            _snowCover = 0.45f * snowGoal;
+        }
+
+        _wet = Mathf.MoveToward(_wet, wetGoal, dt / 60f);
+        _snowCover = Mathf.MoveToward(_snowCover, snowGoal, dt / 150f);
+        GroundArt.Settle(_groundLayer?.Material as ShaderMaterial, _wet, _snowCover);
         if (_light is not null)
         {
             _light.Color = BattleWeatherFx.Tint(World.Weather, Daylight.FieldTint(_hour));
