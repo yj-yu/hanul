@@ -1,0 +1,52 @@
+{
+  "id": "core:affair/bloc_merchant_loan",
+  "names": {
+    "ko": "상단의 대출",
+    "en": "A merchant loan"
+  },
+  "description": {
+    "ko": "부유한 상단이 나라에 은을 빌려주겠다고 한다.",
+    "en": "A rich merchant house offers the realm a loan of silver."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 6,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/merchants",
+    "blocAbove": 70
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "빌린다",
+        "en": "Borrow"
+      },
+      "effect": {
+        "silver": 300,
+        "modifiers": [
+          {
+            "stat": "silver",
+            "value": -6
+          }
+        ],
+        "days": 60
+      },
+      "ai": 1
+    },
+    {
+      "names": {
+        "ko": "사양한다",
+        "en": "Decline"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/merchants",
+            "value": -2
+          }
+        ]
+      }
+    }
+  ]
+}

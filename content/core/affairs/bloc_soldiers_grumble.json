@@ -1,0 +1,72 @@
+{
+  "id": "core:affair/bloc_soldiers_grumble",
+  "names": {
+    "ko": "군문의 불만",
+    "en": "The military houses grumble"
+  },
+  "description": {
+    "ko": "장수들이 녹봉과 공훈이 없다며 술자리에서 칼을 두드린다.",
+    "en": "Generals bang their swords over drink, saying they go unpaid and unrewarded."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 8,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/soldiers",
+    "blocBelow": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "엄히 꾸짖는다",
+        "en": "Rebuke them"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/soldiers",
+            "value": -8
+          }
+        ],
+        "authority": 8
+      }
+    },
+    {
+      "names": {
+        "ko": "상을 내린다",
+        "en": "Hand out rewards"
+      },
+      "effect": {
+        "silver": -140,
+        "blocs": [
+          {
+            "bloc": "core:bloc/soldiers",
+            "value": 14
+          }
+        ]
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "무과를 연다",
+        "en": "Hold military examinations"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/soldiers",
+            "value": 10
+          },
+          {
+            "bloc": "core:bloc/literati",
+            "value": -4
+          }
+        ],
+        "recruits": 40
+      },
+      "ai": 1
+    }
+  ]
+}

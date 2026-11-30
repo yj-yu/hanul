@@ -1,0 +1,78 @@
+{
+  "id": "core:affair/bloc_commoners_outcry",
+  "names": {
+    "ko": "백성의 원성",
+    "en": "The commoners cry out"
+  },
+  "description": {
+    "ko": "고을마다 백성이 모여 관아를 에워싸고 굶주림을 호소한다.",
+    "en": "In every town the commoners surround the magistrates' halls and cry hunger."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 9,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/commoners",
+    "blocBelow": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "군사로 흩는다",
+        "en": "Disperse them by force"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/commoners",
+            "value": -10
+          },
+          {
+            "bloc": "core:bloc/soldiers",
+            "value": 4
+          }
+        ],
+        "realmOrder": -4
+      }
+    },
+    {
+      "names": {
+        "ko": "곳간을 연다",
+        "en": "Open the granaries"
+      },
+      "effect": {
+        "silver": -100,
+        "food": -20,
+        "blocs": [
+          {
+            "bloc": "core:bloc/commoners",
+            "value": 16
+          }
+        ],
+        "realmOrder": 4
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "탐관을 벌한다",
+        "en": "Punish greedy officials"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/commoners",
+            "value": 10
+          },
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -8
+          }
+        ],
+        "authority": 5
+      },
+      "ai": 1
+    }
+  ]
+}

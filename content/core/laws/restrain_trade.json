@@ -1,0 +1,46 @@
+{
+  "id": "core:law/restrain_trade",
+  "names": {
+    "ko": "억상",
+    "en": "Restrain trade"
+  },
+  "description": {
+    "ko": "상인을 낮추고 농사를 높인다.",
+    "en": "Merchants are held low and farming high."
+  },
+  "group": "core:lawgroup/trade",
+  "level": 0,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "income",
+      "value": -8
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/merchants",
+      "value": -16
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 4
+    },
+    {
+      "bloc": "core:bloc/nobles",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "pious",
+    "stubborn"
+  ],
+  "opposed": [
+    "greedy"
+  ]
+}
