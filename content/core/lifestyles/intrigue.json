@@ -1,0 +1,134 @@
+{
+  "id": "core:lifestyle/intrigue",
+  "names": {
+    "ko": "모략의 길",
+    "en": "The Way of Shadows"
+  },
+  "description": {
+    "ko": "비밀을 모으고 사람을 꿰뚫는다.",
+    "en": "Gathering secrets, seeing through people."
+  },
+  "order": 3,
+  "ability": "wisdom",
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "honor",
+      "weight": -2
+    },
+    {
+      "facet": "curiosity",
+      "weight": 1
+    }
+  ],
+  "perks": [
+    {
+      "key": "listening",
+      "names": {
+        "ko": "엿듣는 귀",
+        "en": "Listening ears"
+      },
+      "description": {
+        "ko": "벽에도 귀가 있다.",
+        "en": "The walls have ears, and they are theirs."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "cold_eyes",
+      "names": {
+        "ko": "차가운 눈",
+        "en": "Cold eyes"
+      },
+      "description": {
+        "ko": "그 눈빛 앞에서 거짓말이 어렵다.",
+        "en": "It is hard to lie under that gaze."
+      },
+      "effects": [
+        {
+          "kind": "dread",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "key": "web",
+      "names": {
+        "ko": "거미줄",
+        "en": "The web"
+      },
+      "description": {
+        "ko": "궁궐 곳곳에 사람을 심는다.",
+        "en": "People planted in every corner of the palace."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "order",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "poise",
+      "names": {
+        "ko": "흔들리지 않는 얼굴",
+        "en": "An unreadable face"
+      },
+      "description": {
+        "ko": "속내를 내보이지 않는다.",
+        "en": "Never shows a thing."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": "schemer",
+      "names": {
+        "ko": "모사꾼",
+        "en": "The schemer"
+      },
+      "description": {
+        "ko": "한 수 앞을 본다.",
+        "en": "Always a move ahead."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "feared",
+      "names": {
+        "ko": "두려움의 그림자",
+        "en": "A shadow of fear"
+      },
+      "description": {
+        "ko": "이름만 들어도 몸을 사린다.",
+        "en": "Folk flinch at the name."
+      },
+      "effects": [
+        {
+          "kind": "dread",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

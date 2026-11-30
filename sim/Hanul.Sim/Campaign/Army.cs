@@ -972,6 +972,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA's bird ArmyA (line Value) died of its wounds after a fight; Amount its wins.</summary>
     RoosterDied,
+
+    /// <summary>CharacterA of Faction won perk Amount of lifestyle Value.</summary>
+    PerkWon,
 }
 
 /// <summary>Why a band's contract ended.</summary>

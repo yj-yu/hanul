@@ -961,6 +961,10 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             }
 
+            case ChooseLifestyleCommand lifestyle:
+                ChooseLifestyle(lifestyle);
+                break;
+
             case DelegateArmyCommand handover:
             {
                 Army? army = CommandedArmy(handover.ArmyId, handover.PlayerId);

@@ -55,6 +55,9 @@ public sealed partial class CampaignWorld
     /// <summary>Stress an evening at home with one's own people takes off, on top of <see cref="HomeComfort"/>.</summary>
     public const int FamilyComfort = 2;
 
+    /// <summary>Hp and attack (in a hundred) a hungry or weary hero loses on the field; doubled when starving or near collapse.</summary>
+    public const int ConditionPenalty = 10;
+
     public const int MaxNeed = 100;
 
     /// <summary>Stress a night in one's own home takes off.</summary>
@@ -351,6 +354,42 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: fellows));
+    }
+
+    /// <summary>
+    /// How much of their fighting strength a played hero brings to the field, in a hundred: the full hundred when fed and
+    /// rested, <see cref="ConditionPenalty"/> less for hunger past <see cref="HungryHunger"/> and again for fatigue past
+    /// <see cref="WearyFatigue"/>, each doubled at the limit. The needs freeze while the hero rides with an army, so what
+    /// counts is the state they rode out in: eat and sleep before a battle.
+    /// </summary>
+    public int ConditionPercent(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        if (!IsHero(person.Id) || DailyOf(person.Id) is not { } record)
+        {
+            return 100;
+        }
+
+        int penalty = 0;
+        if (record.Hunger >= MaxNeed)
+        {
+            penalty += ConditionPenalty * 2;
+        }
+        else if (record.Hunger >= HungryHunger)
+        {
+            penalty += ConditionPenalty;
+        }
+
+        if (record.Fatigue >= CollapseFatigue)
+        {
+            penalty += ConditionPenalty * 2;
+        }
+        else if (record.Fatigue >= WearyFatigue)
+        {
+            penalty += ConditionPenalty;
+        }
+
+        return 100 - penalty;
     }
 
     /// <summary>
