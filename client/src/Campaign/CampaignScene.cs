@@ -546,7 +546,7 @@ public partial class CampaignScene : Node2D
         BuildMapLayer();
         BuildTownView();
         BuildFieldView();
-        PostFx.Attach(this, vignette: 0.30f);
+        PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
         BuildHud();
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
