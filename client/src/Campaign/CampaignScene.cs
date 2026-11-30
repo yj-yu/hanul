@@ -2941,6 +2941,10 @@ public partial class CampaignScene : Node2D
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
             text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
+            if (World.ConditionPercent(hero) < 100)
+            {
+                text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
+            }
         }
 
         if (hero.Spouse >= 0)
