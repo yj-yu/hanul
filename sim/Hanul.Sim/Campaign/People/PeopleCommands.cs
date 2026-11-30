@@ -329,6 +329,12 @@ public sealed record BetOnRaceCommand : SimCommand
     public int Stake { get; init; }
 }
 
+/// <summary>The played hero recites a poem on theme Poem (an index into the themes) at the poetry gathering of the court where they stand.</summary>
+public sealed record ComposePoemCommand : SimCommand
+{
+    public int Poem { get; init; }
+}
+
 /// <summary>The played hero, leading an army at rest, holds camp game Game (an index into the games) for their soldiers.</summary>
 public sealed record HoldCampGameCommand : SimCommand
 {
