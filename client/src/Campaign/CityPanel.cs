@@ -887,6 +887,13 @@ public partial class CityPanel : Panel
         string tier = Loc.F("다음 등급 {0}: {1}명", CityText.TierName(world, city.Tier + 1), next.ToString("N0"));
         string money = Loc.F("하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%)", CityText.Silver(city.LastTaxes), CityText.Silver(city.LastUpkeep), CityText.Silver(city.LastSkimmed), city.LastRemitted, city.Remit);
         string trade = Loc.F("교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4}", CityText.Silver(city.TradeValue), city.TradeCapacity, city.OrderBonus >= 0 ? "+" : string.Empty, city.OrderBonus, city.AverageApproval);
+        int beaten = world.TradeRoutes.Count(r => !r.BySea && (r.A == city.Region || r.B == city.Region) && world.WayTradePercent(r) > 100);
+        int wild = world.TradeRoutes.Count(r => !r.BySea && (r.A == city.Region || r.B == city.Region) && world.WayTradePercent(r) < 100);
+        if (beaten + wild > 0)
+        {
+            trade += " · " + Loc.F("다져진 장삿길 {0} · 거친 장삿길 {1}", beaten, wild);
+        }
+
         string steward = city.Steward ? Loc.T("아전이 고을 일을 맡아 비면 사람을 들이고 모자란 것을 짓는다.") : Loc.T("고을 일을 직접 챙긴다.");
         string owing = city.Owing > 0 ? Loc.F(" 밀린 녹봉 은 {0}.", CityText.Silver(city.Owing)) : string.Empty;
         string harvest = Loc.F("올해 거둠 {0} ({1}%) · 매점 {2}%", CityText.HarvestName(city.Harvest), city.Harvest, world.SpeculationOf(city));
