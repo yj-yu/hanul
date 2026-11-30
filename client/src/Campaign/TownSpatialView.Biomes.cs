@@ -5,49 +5,45 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal void AddDepthDecorations(GroundArt ground, IReadOnlyList<GroundArt.Decoration> decorations)
+    internal void AddFieldUnderstory(IReadOnlyList<GroundArt.Decoration> decorations)
     {
-        var batches = new Dictionary<(Texture2D Texture, Rect2 Source, Vector2 Centre), List<Transform3D>>();
+        var wood = new List<Transform3D>();
+        var green = new List<Transform3D>();
+        var caps = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in decorations)
         {
             if (HasFieldMesh(piece))
             {
                 continue;
             }
-            Vector2 centre = piece.Destination.GetCenter() - piece.Feet;
-            var key = (ground.SheetOf(piece), piece.Source, centre);
-            if (!batches.TryGetValue(key, out List<Transform3D>? instances))
-            {
-                instances = new List<Transform3D>();
-                batches.Add(key, instances);
-            }
-            instances.Add(new Transform3D(Basis.Identity, GroundSpatial(piece.Feet, 0.7f)));
-        }
 
-        foreach (var (key, transforms) in batches)
-        {
-            Vector2 sheetSize = key.Texture.GetSize();
-            Vector2 uvScale = key.Source.Size / sheetSize;
-            Vector2 uvOffset = key.Source.Position / sheetSize;
-            var card = new QuadMesh
+            Vector2 at = piece.Feet;
+            uint roll = TownGround.Hash((int)at.X, (int)at.Y, 423);
+            float turn = roll % 41 * 0.15f;
+            if (piece.Name.Contains("stump") || piece.Name.Contains("log") || piece.Name.Contains("wood"))
             {
-                Size = key.Source.Size,
-                CenterOffset = new Vector3(key.Centre.X, -key.Centre.Y, 0f),
-                Material = new StandardMaterial3D
+                wood.Add(FieldTransform(at, 1.6f, new Vector3(5.3f, 3.8f, 4.5f), turn));
+            }
+            else
+            {
+                bool bloom = piece.Name.Contains("mushroom") || piece.Name.Contains("flower");
+                for (int i = 0; i < 4; i++)
                 {
-                    AlbedoTexture = key.Texture,
-                    Uv1Scale = new Vector3(uvScale.X, uvScale.Y, 1f),
-                    Uv1Offset = new Vector3(uvOffset.X, uvOffset.Y, 0f),
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-                    BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
-                    Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-                    AlphaScissorThreshold = 0.48f,
-                    CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-                },
-            };
-            AddFieldInstances(card, transforms, castShadows: false);
+                    Vector2 position = at + Vector2.FromAngle(turn + i * 2.4f) * (1f + i);
+                    float height = 1.7f + (roll + (uint)i) % 4 * 0.42f;
+                    green.Add(FieldTransform(position, height * 0.49f, new Vector3(1.4f, height, 1.3f), turn));
+                    if (bloom && i != 3)
+                    {
+                        caps.Add(FieldTransform(position, height + 0.15f, new Vector3(2.1f, 1.2f, 2.1f), turn));
+                    }
+                }
+            }
         }
+        AddFieldInstances(new CylinderMesh { TopRadius = 0.4f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 7,
+            Material = FieldMaterial(new Color("#765641")) }, wood);
+        AddFieldInstances(new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 4,
+            Material = FieldMaterial(new Color("#798b51")) }, green, castShadows: false);
+        AddFieldInstances(Canopy("#c49854"), caps, castShadows: false);
     }
 
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing, Func<Vector2, bool> canPlace)
@@ -149,10 +145,8 @@ internal sealed partial class TownSpatialView
     private void AddFieldGrove(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)
     {
         bool jungle = terrain == Terrain.Jungle;
-        var trunks = new List<Transform3D>();
+        var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var roots = new List<Transform3D>();
-        var main = new List<Transform3D>();
-        var secondary = new List<Transform3D>();
         for (int index = 0; index < anchors.Count; index++)
         {
             Vector2 centre = anchors[index];
@@ -165,7 +159,7 @@ internal sealed partial class TownSpatialView
                 }
                 float height = (jungle ? 48f : 36f) + 12f * Mathf.Sin((index + 1) * (tree + 1) * 1.23f);
                 float turn = index * 0.73f + tree;
-                trunks.Add(FieldTransform(at, height * 0.37f, new Vector3(5.5f, height * 0.76f, 5.5f), turn));
+                trees.Add((at, height, TownGround.Hash((int)at.X, (int)at.Y, 721)));
                 if (jungle && tree % 2 == 0)
                 {
                     for (int root = 0; root < 3; root++)
@@ -175,22 +169,13 @@ internal sealed partial class TownSpatialView
                         roots.Add(FieldTransform(foot, 1.2f, new Vector3(15f, 5f, 4f), -facing));
                     }
                 }
-                for (int branch = 0; branch < 4; branch++)
-                {
-                    Vector2 outward = Vector2.FromAngle(turn + branch * 1.65f) * height * 0.16f;
-                    var level = branch == 3 ? secondary : main;
-                    float spread = height * (branch == 3 ? 0.66f : 0.82f);
-                    level.Add(FieldTransform(at + outward, height * (0.68f + branch * 0.095f),
-                        new Vector3(spread, spread * 0.48f, spread * 0.86f), turn + branch));
-                }
+
             }
         }
 
         var wood = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color(jungle ? "#514841" : "#665545")) };
-        AddFieldInstances(wood, trunks);
         AddFieldInstances(wood, roots);
-        AddFieldInstances(Canopy(jungle ? "#3b6453" : "#48684d"), main);
-        AddFieldInstances(Canopy(jungle ? "#648871" : "#79865b"), secondary);
+        AddBroadleafTrees(trees, wood.Material, onField: true);
     }
 
     private void AddMeadowTrees(List<Vector2> anchors, Func<Vector2, bool> canPlace)

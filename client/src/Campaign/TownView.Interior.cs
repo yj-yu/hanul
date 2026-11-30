@@ -19,6 +19,7 @@ public partial class TownView
     private const int RoomWall = 40;
     private Placed? _inside;
     private Vector2 _streetHero;
+    private float _streetZoom;
     private readonly List<Furnishing> _furniture = new();
     private readonly List<Vector2> _patrons = new();
     private Vector2 _keeper;
@@ -34,11 +35,15 @@ public partial class TownView
     {
         _inside = venue;
         _streetHero = _hero;
+        _streetZoom = _zoom;
+        ClearWalk();
+        _moving = false;
         _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
         _faceLeft = false;
+        _faceRear = false;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
-        _camera = new Vector2(RoomWidth, RoomHeight + 2) / 2f - new Vector2(Width, Height) / 2f;
+        ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
         _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
     }
@@ -55,8 +60,9 @@ public partial class TownView
         }
 
         _inside = null;
-        _camera = _hero - new Vector2(Width, Height) / 2f;
-        ClampCamera();
+        ClearWalk();
+        _moving = false;
+        ZoomTo(_streetZoom);
         _footer!.Text = WalkHint();
         GameAudio.Play("creak1", -14f, 120);
     }
@@ -386,7 +392,10 @@ public partial class TownView
         ContentId culture = _run.World.RegionData(_region).Culture;
         int folk = _sprites?.FolkLooks.Count ?? 0;
         int keeperLook = folk > 0 ? (int)(TownGround.Hash(_region, _inside!.Lot?.Id ?? 0, 7) % (uint)folk) : -1;
-        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X, 0, moving: false, look: keeperLook)));
+        string? trade = _inside!.Venue;
+        int workPose = trade == "smithy" ? (int)(_time * 7f) % 8 : -1;
+        order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: _hero.X < _keeper.X,
+            0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
         for (int i = 0; i < _patrons.Count; i++)
         {
             Vector2 seat = _patrons[i] + new Vector2(0, Mathf.Round(Mathf.Sin(_time * 1.5f + i) * 0.6f));

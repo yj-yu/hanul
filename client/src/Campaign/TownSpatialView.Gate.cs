@@ -57,17 +57,15 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
-        Material ceramic, TownStyleDef? style)
+        Material ceramic, Color roofColor, TownStyleDef? style)
     {
         TownColors? colors = style?.Colors;
-        Color roofColor = MaterialColor(colors?.Roof ?? "#68637b");
         Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
         Material plaster = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#ad8b6b"), new Vector2(17f, 14f), stagger: false);
-        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.58f), style?.Roof);
+        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, 0.47f).Darkened(0.11f), style?.Roof);
         Material houseRoof = RoofMaterial(shader, roofColor.Darkened(0.16f), style?.Roof);
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
-        var crown = TreeCrown(new Color("#476746"));
-        var tips = TreeCrown(new Color("#728648"));
+        var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
         foreach (Building building in buildings)
         {
@@ -78,45 +76,16 @@ internal sealed partial class TownSpatialView
                     Vector2 size = building.Bounds.Size;
                     GatePiece(building.Bounds.GetCenter(), 1f, new Vector3(size.X - 2f, 2f, (size.Y - 2f) * DepthScale), stone);
                 }
-                AddTree(building.Bounds, bark, crown, tips);
+                Vector2 centre = building.Bounds.GetCenter();
+                uint seed = TownGround.Hash((int)centre.X, (int)centre.Y, 873);
+                trees.Add((centre, 24f + seed % 11, seed));
                 continue;
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
             AddBuilding(building, stone, timber, plaster, roof, door);
         }
-    }
-
-    private static SphereMesh TreeCrown(Color color) => new()
-    {
-        Radius = 9f,
-        Height = 14f,
-        RadialSegments = 8,
-        Rings = 4,
-        Material = new StandardMaterial3D
-        {
-            AlbedoColor = color,
-            DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
-            Roughness = 1f,
-        },
-    };
-
-    private void AddTree(Rect2 lot, Material bark, Mesh crown, Mesh tips)
-    {
-        Vector2 centre = lot.GetCenter();
-        GatePiece(centre, 6f, new Vector3(4f, 12f, 4f), bark);
-        // Three unequal clusters leave a readable trunk, silhouette and sunlit crown.
-        Leaf(crown, new Vector3(-5f, 15f, 2f), 0.88f);
-        Leaf(crown, new Vector3(5f, 16f, -2f), 0.96f);
-        Leaf(tips, new Vector3(-1f, 21f, -2f), 0.82f);
-
-        void Leaf(Mesh mesh, Vector3 offset, float scale) =>
-            _fortifications.AddChild(new MeshInstance3D
-            {
-                Mesh = mesh,
-                Position = Spatial(centre) + offset,
-                Scale = Vector3.One * scale,
-            });
+        AddBroadleafTrees(trees, bark, onField: false);
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door)
