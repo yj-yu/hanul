@@ -1,0 +1,20 @@
+{
+  "id": "core:saga/w13_four_shards",
+  "names": {
+    "ko": "하늘이 기울다",
+    "en": "The sky leans"
+  },
+  "text": {
+    "ko": "네 조각이 {court}의 손에 모였다. 조각의 노래가 하늘까지 높아져, 맑은 날에도 태경 하늘에 희미한 줄무늬가 보였다. 별의 학당은 자이라의 계산서를 다시 꺼냈다. 지우라던 셋째 줄을 모두가 읽었다.",
+    "en": "Four shards are gathered in the hands of {court}. The song of the shards climbs into the sky, and faint stripes show over Taegyeong even on clear days. The Star Academy brought out Zaira's reckoning again, and this time everyone read the third line they had been told to strike."
+  },
+  "scope": "world",
+  "act": 4,
+  "when": {
+    "shards": 4
+  },
+  "lore": [
+    "core:lore/zaira_reckoning",
+    "core:lore/amane_dream"
+  ]
+}

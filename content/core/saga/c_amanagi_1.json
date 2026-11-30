@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_amanagi_1",
+  "names": {
+    "ko": "천 개의 문",
+    "en": "A thousand gates"
+  },
+  "text": {
+    "ko": "카스미노 만에 안개가 걷히자 붉은 문 천 개가 드러났다. 하늘무녀 아마네가 가장 안쪽 사당에서 나와 섬주들에게 말했다. \"올해는 칼이 덜 울기를.\" 섬주들은 고개를 숙였지만 칼자루에서 손을 떼지 않았다.",
+    "en": "When the mist lifted from Kasumino bay, a thousand red gates appeared. The Sky Maiden Amane came out of the innermost shrine and told the island lords, \"May the blades weep less this year.\" The lords bowed, but kept their hands on their hilts."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/amane",
+    "core:lore/thousand_shrines"
+  ]
+}

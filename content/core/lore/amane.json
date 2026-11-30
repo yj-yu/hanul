@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/amane",
+  "names": {
+    "ko": "하늘무녀 아마네",
+    "en": "Amane, the Sky Maiden"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "열여섯 살의 하늘무녀. 카스미노 조각의 지킴이.",
+    "en": "The sixteen-year-old Sky Maiden who keeps the Kasumino shard."
+  },
+  "text": {
+    "ko": "아마네는 열여섯 살에 하늘무녀가 되었다. 천 개 사당의 가장 안쪽에서 별조각을 지키고, 섬주들에게 \"검의 주인\"의 칭호를 내린다. 조용하고 단호하다.\n\n그녀는 섬주들의 전쟁을 끝내고 싶어 한다. 그러나 칭호를 내리는 손은 늘 칼을 든 손에게 떠밀린다. 사당 사람들은 아마네가 밤마다 같은 꿈을 꾼다고 말한다.",
+    "en": "Amane became Sky Maiden at sixteen. In the innermost of the Thousand Shrines she keeps the star shard, and she grants the title of Master of the Blade to the island lords. She is quiet and resolute.\n\nShe wants to end the wars of the island lords, but the hand that grants the title is always pushed by the hands that hold the swords. The shrine folk say Amane dreams the same dream every night."
+  },
+  "order": 44,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kasumino"
+  ]
+}

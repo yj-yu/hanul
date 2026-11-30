@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_mahadipa_2",
+  "names": {
+    "ko": "칼라티르타 순례",
+    "en": "The pilgrimage to Kalatirtha"
+  },
+  "text": {
+    "ko": "우기가 끝나 순례의 계절이 왔다. 수천 명의 순례자가 칼라티르타로 향하는데, 정글 길에 맥짐승이 나온다. 아난타가 순례자들과 함께 걷겠다고 했지만, 창을 든 호위가 필요하다.",
+    "en": "The rains are over and the pilgrim season has come. Thousands are bound for Kalatirtha, but vein-beasts prowl the jungle road. Ananta has offered to walk with the pilgrims, but spears are needed too."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "when": {
+    "minDay": 50
+  },
+  "lore": [
+    "core:lore/wheel_saying"
+  ],
+  "quest": "core:quest/story_mahadipa_pilgrims",
+  "questRegion": "core:region/kalatirtha"
+}

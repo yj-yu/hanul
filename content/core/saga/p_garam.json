@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_garam",
+  "names": {
+    "ko": "강은 서두르지 않는다",
+    "en": "The river never hurries"
+  },
+  "text": {
+    "ko": "가람의 강 지킴이가 {court}에 와서 석 달 뒤 큰물이 진다고 일러 주었다. 그리고 덧붙였다. 강은 서두르지 않지만 늘 바다에 닿는다.",
+    "en": "A Garam river-warden came to {court} to warn of a great flood three months hence, and added: the river never hurries, yet it always reaches the sea."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/garam",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_garam"
+  ]
+}

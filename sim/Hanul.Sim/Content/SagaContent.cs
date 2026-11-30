@@ -1,0 +1,205 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>The shelf of the codex an entry of lore sits on.</summary>
+public enum LoreCategory : byte
+{
+    /// <summary>The great ideas of the world: the one sky, the veins, the Mandate, Heavenspire.</summary>
+    World,
+
+    /// <summary>What happened, from the nine stars to the present age.</summary>
+    History,
+
+    /// <summary>The seven realms and the lands beyond the sea.</summary>
+    Realm,
+
+    /// <summary>The eight non-human peoples.</summary>
+    People,
+
+    /// <summary>Living legends: rulers, generals, sages and shadows.</summary>
+    Figure,
+
+    /// <summary>Great veins, holy places, old towers and battlefields.</summary>
+    Place,
+
+    /// <summary>Questions nobody has answered yet.</summary>
+    Mystery,
+
+    /// <summary>What seers have said will come.</summary>
+    Prophecy,
+}
+
+/// <summary>
+/// An entry of the codex: a piece of the world's lore with a short summary and the full text. Some entries are known
+/// from the start (to everyone, or to those of the cultures named); the rest are found by holding or standing in the
+/// regions named, by meeting a people, or when a beat of the saga reveals them.
+/// </summary>
+public sealed record LoreDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LoreCategory Category { get; init; } = LoreCategory.World;
+
+    /// <summary>One line shown in the list and on a discovery notice.</summary>
+    public required LocalizedText Summary { get; init; }
+
+    /// <summary>The full entry; paragraphs are split by a blank line.</summary>
+    public required LocalizedText Text { get; init; }
+
+    /// <summary>Place within its shelf; lower first, then by id.</summary>
+    public int Order { get; init; } = 100;
+
+    /// <summary>Known to everyone from the first day.</summary>
+    public bool Known { get; init; }
+
+    /// <summary>Known from the first day to courts and heroes of these cultures.</summary>
+    public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Found by a court that holds any of these regions, or a hero who stands in one.</summary>
+    public IReadOnlyList<ContentId> Regions { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Found by a court that holds, or a hero who stands in, a region where this people has a village.</summary>
+    public ContentId? People { get; init; }
+}
+
+/// <summary>Whose story a beat of the saga is.</summary>
+public enum SagaScope : byte
+{
+    /// <summary>Happens once in the world, seen by every court; the first court that meets the conditions sets it off.</summary>
+    World,
+
+    /// <summary>Happens once to each court that meets the conditions (of the cultures named, when any).</summary>
+    Court,
+
+    /// <summary>Happens once to each played hero that meets the conditions (of the cultures named, when any).</summary>
+    Hero,
+}
+
+/// <summary>What must hold on a day for a beat of the saga to happen. Every condition given must hold; none is random.</summary>
+public sealed record SagaCondition
+{
+    /// <summary>The campaign day the beat waits for.</summary>
+    public int MinDay { get; init; }
+
+    /// <summary>After this day the beat can no longer happen; -1 for never.</summary>
+    public int MaxDay { get; init; } = -1;
+
+    /// <summary>Beats that must have happened (to the same court or hero, or in the world) first.</summary>
+    public IReadOnlyList<ContentId> After { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Star shards (regions that keep one) the court holds at least; for a hero, the court served.</summary>
+    public int Shards { get; init; }
+
+    /// <summary>Regions the court must hold, all of them.</summary>
+    public IReadOnlyList<ContentId> Holds { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
+    public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
+    public bool LostSeat { get; init; }
+
+    /// <summary>At least this many courts of the world have fallen (hold no land).</summary>
+    public int Fallen { get; init; }
+
+    /// <summary>The court has begun its great work.</summary>
+    public bool Wonder { get; init; }
+
+    /// <summary>Someone has won the age.</summary>
+    public bool Victory { get; init; }
+
+    /// <summary>The court is at war with another living court.</summary>
+    public bool AtWar { get; init; }
+
+    /// <summary>For a hero: renown at least this.</summary>
+    public int Fame { get; init; }
+
+    /// <summary>For a hero: one of these posts (drifter, courtier, general, governor, ruler, captain, chief, companion).</summary>
+    public IReadOnlyList<string> Posts { get; init; } = Array.Empty<string>();
+
+    /// <summary>A people the court (or the hero's court) must stand well with.</summary>
+    public ContentId? People { get; init; }
+
+    /// <summary>The standing with <see cref="People"/> that is needed.</summary>
+    public int Standing { get; init; } = 40;
+}
+
+/// <summary>
+/// A beat of the saga, the story of the age: a headline and a passage for the chronicle, the lore it reveals and,
+/// optionally, a story quest the court posts. World beats make the main storyline; court beats the arcs of each realm;
+/// hero beats the personal story of a played hero.
+/// </summary>
+public sealed record SagaBeatDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>The passage; {court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife.</summary>
+    public required LocalizedText Text { get; init; }
+
+    public SagaScope Scope { get; init; } = SagaScope.World;
+
+    /// <summary>Chapter of the age, 1 (발단) to 5 (결말); orders the chronicle and the codex's saga page.</summary>
+    public int Act { get; init; } = 1;
+
+    /// <summary>For court and hero beats: only those of these cultures; any when empty.</summary>
+    public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
+    public SagaCondition When { get; init; } = new();
+
+    /// <summary>Lore the beat reveals (to every court for a world beat, else to its court or hero).</summary>
+    public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>A story quest the court posts when the beat happens (offered to the hero for a hero beat).</summary>
+    public ContentId? Quest { get; init; }
+
+    /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
+    public ContentId? QuestRegion { get; init; }
+
+    /// <summary>For a hero beat: renown the hero gains.</summary>
+    public int Fame { get; init; }
+}
+
+/// <summary>Whose opening a prologue is.</summary>
+public enum PrologueScope : byte
+{
+    /// <summary>Plays first for every new game.</summary>
+    World,
+
+    /// <summary>Plays after the world's for a new game of the cultures named.</summary>
+    Culture,
+
+    /// <summary>Plays last for a new hero game (of the cultures named, when any).</summary>
+    Hero,
+}
+
+/// <summary>One painted panel of a prologue: the picture (a scene painted by tools/storypaint) and its words.</summary>
+public sealed record ProloguePanel
+{
+    /// <summary>Name of the painted scene under client/assets/story.</summary>
+    public required string Scene { get; init; }
+
+    public required LocalizedText Text { get; init; }
+
+    /// <summary>A small caption over the picture (a place and year); optional.</summary>
+    public LocalizedText? Caption { get; init; }
+}
+
+/// <summary>The opening of a new game, told in painted panels: the world's, then the chosen culture's, then the hero's.</summary>
+public sealed record PrologueDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public PrologueScope Scope { get; init; } = PrologueScope.World;
+
+    public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Order among prologues of the same scope; lower first.</summary>
+    public int Order { get; init; } = 100;
+
+    public required IReadOnlyList<ProloguePanel> Panels { get; init; }
+}

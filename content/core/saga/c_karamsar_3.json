@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/c_karamsar_3",
+  "names": {
+    "ko": "셋째 줄",
+    "en": "The third line"
+  },
+  "text": {
+    "ko": "{court}의 조각이 셋이 되자 자이라가 학당 앞에서 계산서를 읽었다. 셋째 줄까지. 학당의 보수파가 그녀를 끌어내리려 했지만, 학생들이 막아섰다.",
+    "en": "When the shards of {court} numbered three, Zaira read her reckoning in front of the Academy, all the way to the third line. The old guard tried to drag her down; the students stood in their way."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "shards": 3
+  },
+  "lore": [
+    "core:lore/zaira_reckoning"
+  ]
+}

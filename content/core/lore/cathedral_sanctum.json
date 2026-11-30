@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/cathedral_sanctum",
+  "names": {
+    "ko": "대성당 지하 성소",
+    "en": "The sanctum under Loengard Cathedral"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "왕도 보지 못한 조각이 잠든 엘드마르크의 성소.",
+    "en": "Eldmark's sanctum, where a shard sleeps that even the king has not seen."
+  },
+  "text": {
+    "ko": "로엔가르드 대성당의 색유리 아래로 내려가면, 첫빛의 성인들이 묻힌 성소가 있다. 별조각은 성인들의 유골함 사이에 놓여 있고, 대사제 오트빈만 열쇠를 가졌다.\n\n성소의 벽에는 첫 불을 든 성인이 동쪽을 가리키는 그림이 있다. 교단은 그것을 동방 원정의 계시라 읽는다. 숲의 노파들은 다르게 읽는다. 성인이 가리키는 것은 불이 꺼질 곳이라고.",
+    "en": "Below the stained glass of Loengard Cathedral lies the sanctum where the saints of First Light are buried. The star shard rests among their reliquaries, and only the high priest Otvin holds the key.\n\nOn the sanctum wall a saint holding the First Fire points east. The Order reads it as a sign for the eastern crusade. The forest crones read it otherwise: the saint points to where the fire will go out."
+  },
+  "order": 64,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard"
+  ]
+}

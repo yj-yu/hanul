@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/otvin",
+  "names": {
+    "ko": "대사제 오트빈",
+    "en": "Otvin, the High Priest"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "왕에게도 별조각을 보이지 않는 일광 교단의 대사제.",
+    "en": "High priest of First Light, who shows the shard not even to the king."
+  },
+  "text": {
+    "ko": "오트빈은 예순여섯 살의 일광 교단 대사제다. 확신에 차 있고 인내심이 깊다. 로엔가르드 대성당 지하 성소의 별조각을 쥐고, 왕에게도 보여 주지 않는다.\n\n그는 해마다 동방 원정을 설교한다. 일곱 별조각을 모두 교단 아래 두는 날 첫빛이 세상을 덮으리라고. 기사들은 그의 설교에 칼을 두드리고, 상인들은 장부를 덮는다.",
+    "en": "Otvin, sixty-six, is high priest of the Order of First Light: certain, and deeply patient. He holds the star shard in the sanctum under Loengard Cathedral and will not show it even to the king.\n\nEvery year he preaches the eastern crusade: on the day all seven shards rest under the Order, First Light will cover the world. Knights beat their swords at his sermons; merchants close their ledgers."
+  },
+  "order": 47,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard"
+  ]
+}

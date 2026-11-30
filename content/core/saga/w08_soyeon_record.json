@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/w08_soyeon_record",
+  "names": {
+    "ko": "백리 소연의 기록",
+    "en": "Baekri Soyeon's record"
+  },
+  "text": {
+    "ko": "떠도는 군사 백리 소연이 {court}에 나타나 편지 꾸러미를 남기고 사라졌다. 태경 기록관에서 빼돌린 문서의 사본이었다. 거기에는 천추각의 열쇠를 가진 사람이 그 밤 한 명뿐이었다는 기록이 있었다. 소연은 그 편지를 태경 기록관에 돌려 달라고 부탁했다.",
+    "en": "Baekri Soyeon, the wandering strategist, appeared at {court}, left a bundle of letters and was gone. They were copies of papers smuggled out of the Taegyeong archive, recording that on that night only one person held the key to the Heavenspire Hall. Soyeon asked that the letters be returned to the archive in Taegyeong."
+  },
+  "scope": "world",
+  "act": 2,
+  "when": {
+    "minDay": 200,
+    "after": [
+      "core:saga/w04_black_moon"
+    ]
+  },
+  "lore": [
+    "core:lore/baekri_soyeon",
+    "core:lore/somyeong"
+  ],
+  "quest": "core:quest/story_soyeon_letters",
+  "questRegion": "core:region/taegyeong"
+}

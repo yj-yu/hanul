@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/long_road",
+  "names": {
+    "ko": "긴 길",
+    "en": "The Long Road"
+  },
+  "category": "world",
+  "summary": {
+    "ko": "서쪽 로엔가르드에서 동쪽 카스미노까지 이어진 교역의 그물.",
+    "en": "The web of trade from Loengard in the west to Kasumino in the east."
+  },
+  "text": {
+    "ko": "긴 길은 하나의 길이 아니라 그물이다. 서쪽 끝 로엔가르드에서 출발해 미르자반에서 북쪽 길과 남쪽 길로 갈라지고, 태경에서 다시 만나 바람재를 넘어 바다 건너 카스미노에 닿는다.\n\n길마다 역참과 통행세 관문과 상단 숙소가 있다. 동쪽의 칼은 서쪽에서 열 배 값이 나가고, 서쪽의 유리는 동쪽에서 그렇다. 길을 쥔 자가 돈을 쥐고, 길을 끊는 자가 적의 숨통을 끊는다.",
+    "en": "The Long Road is not one road but a web. It sets out from Loengard in the far west, splits at Mirzavan into a northern and a southern road, meets again at Taegyeong, climbs over Baramjae and crosses the sea to Kasumino.\n\nEvery stretch has its post stations, toll gates and caravan inns. An eastern blade fetches ten times its price in the west, and western glass does the same in the east. Whoever holds the road holds the money; whoever cuts it cuts the enemy's breath."
+  },
+  "order": 7,
+  "known": true
+}

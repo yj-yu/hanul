@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_haein",
+  "names": {
+    "ko": "해인, 물겨레",
+    "en": "The Haein, folk of the tide"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "물에서 숨 쉬고, 파도의 노래로 역사를 외운다.",
+    "en": "They breathe water and remember history in the songs of the waves."
+  },
+  "text": {
+    "ko": "해인은 회청색 피부에 지느러미 귀를 가졌고 물에서 숨 쉰다. 조용하고 기억이 길어서, 파도의 노래로 역사를 외운다. 그들의 노래에는 천추가 서기 전의 바다가 들어 있다.\n\n아마나기 섬주들과는 어업권으로 다투고, 마하디파 상단에게는 뱃길을 일러 준다. 물과 여울과 늪에서 해인과 싸우는 것은 바보나 하는 짓이다.",
+    "en": "The Haein have grey-blue skin and finned ears, and breathe under water. Quiet and long of memory, they keep their history in the songs of the waves; those songs hold the sea as it was before Heavenspire rose.\n\nThey quarrel with the island lords of Amanagi over fishing grounds and guide the sea lanes for the merchants of Mahadipa. Only a fool fights the Haein in water, ford or marsh."
+  },
+  "order": 33,
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "people": "core:people/haein"
+}

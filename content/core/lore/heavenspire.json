@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/heavenspire",
+  "names": {
+    "ko": "천추",
+    "en": "Heavenspire"
+  },
+  "category": "world",
+  "summary": {
+    "ko": "하늘을 땅에 꿰어 묶은 별쇠의 축. 이 게임의 이름.",
+    "en": "The star-iron spire that pinned the sky to the land."
+  },
+  "text": {
+    "ko": "천추(天樞)는 '하늘의 지도리'라는 뜻이다. 문짝이 지도리 하나로 돌듯 하늘은 천추 하나로 돈다고 옛 천문관들은 믿었고, 북녘 국자별의 첫 별에 같은 이름을 붙였다. 서쪽 사람들은 이것을 '하늘을 꿰는 첨탑'이라 옮겨 HEAVENSPIRE라 부른다.\n\n난세 전 312년, 천원의 태조 기 현은 하늘에서 떨어진 별의 쇠로 거대한 축을 벼려 태경 지하의 대혈 위에 세웠다. 천추는 대륙 전체의 맥을 한 줄로 묶어 지진을 잠재우고 흉년을 막았다. 삼백 년 동안 그 자리에서 낮게 울었다.\n\n그리고 난세 원년, 검은 달이 뜬 밤에 일곱 조각으로 깨졌다.",
+    "en": "Its Korean name, Cheonchu, means \"the hinge of heaven\". The old astronomers believed the sky turns on Heavenspire as a door turns on its hinge, and gave the same name to the first star of the northern Ladle. Western folk render it as the spire that pins the sky: Heavenspire.\n\nIn the 312th year before Strife, Gi Hyeon, founder of Cheonwon, forged a great axle from the iron of a fallen star and raised it over the great well beneath Taegyeong. It bound all the continent's Maek in one line, stilled the earthquakes and kept famine away. For three hundred years it hummed there, low and steady.\n\nThen, in the first year of Strife, on the night of the black moon, it broke into seven shards."
+  },
+  "order": 4,
+  "known": true
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:lore/ice_river",
+  "names": {
+    "ko": "얼음강 전투",
+    "en": "The Battle of Ice River"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "첫 대칸의 남하가 얼어붙은 강 위에서 멈췄다.",
+    "en": "The first great khan's ride south was stopped on a frozen river."
+  },
+  "text": {
+    "ko": "난세 전 60년, 자르가이의 첫 대칸이 북방 초원을 휩쓸고 남쪽으로 내려왔다. 겨울이었고, 강은 얼어 길이 되어 있었다. 천원의 장창 방진과 한뫼의 각궁수가 얼음강 남쪽 둑에 함께 섰다.\n\n사흘을 싸웠다. 셋째 날 밤 한뫼의 무당들이 굿을 올리자 얼음이 갈라졌다는 이야기가 있다. 대칸은 물러갔고, 다시 돌아오지 않았다. 북방 장성과 한뫼의 산성망이 그 뒤에 섰고, 자르가이의 복수심도 그때 태어났다.",
+    "en": "In the 60th year before Strife, the first great khan of Jargai swept across the northern steppe and rode south. It was winter, and the river had frozen into a road. Cheonwon's pike squares and Hanmoe's horn-bow archers stood together on the southern bank of Ice River.\n\nThey fought for three days. On the third night, it is told, the Hanmoe shamans held a rite and the ice cracked open. The khan withdrew and never came back. The northern wall and Hanmoe's mountain forts rose after that, and so did Jargai's thirst for revenge."
+  },
+  "order": 15,
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe",
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/ice_river",
+    "core:region/nunsuri"
+  ]
+}

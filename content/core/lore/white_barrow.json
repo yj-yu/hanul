@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/white_barrow",
+  "names": {
+    "ko": "흰 무덤",
+    "en": "The White Barrow"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "옛 칸들의 흰 돌무덤 언덕.",
+    "en": "The hill of white stone cairns where the old khans lie."
+  },
+  "text": {
+    "ko": "흰 무덤은 옛 칸들이 묻힌 흰 돌무덤 언덕이다. 가장 높은 무덤이 첫 대칸의 것이다. 북쪽 길의 상단은 이 언덕을 지날 때 소금과 비단을 조금씩 두고 간다.\n\n바람이 센 밤이면 무덤 사이로 말발굽 소리가 들린다고 한다. 자르가이 사람들은 그 소리를 듣고 칸이 아직 초원을 지킨다고 믿는다.",
+    "en": "The White Barrow is a hill of white stone cairns where the old khans are buried; the tallest is the first great khan's. Caravans on the northern road leave a little salt and silk as they pass.\n\nOn windy nights hoofbeats are heard between the cairns. The people of Jargai take it to mean the khans still guard the steppe."
+  },
+  "order": 69,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/white_barrow"
+  ]
+}

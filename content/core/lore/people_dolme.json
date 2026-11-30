@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_dolme",
+  "names": {
+    "ko": "돌메, 바위겨레",
+    "en": "The Dolme, folk of stone"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "약속을 돌에 새기는 산 밑의 겨레.",
+    "en": "The folk under the mountain, who carve their promises in stone."
+  },
+  "text": {
+    "ko": "돌메는 맥이 바위를 지나는 산 밑에서 태어났다. 키 작고 어깨 넓으며 피부는 점판암빛이고, 수염에는 늘 돌가루가 앉아 있다. 느리고 끈질기며, 약속을 돌에 새긴다. 돌에 새긴 약속은 돌이 닳을 때까지 간다.\n\n한뫼 성주들의 비늘 갑옷도, 엘드마르크 성벽의 아치도 돌메의 손을 거쳤다. 돌메 방패벽은 어떤 돌격에도 밀리지 않는다. 그들이 깊은홀에서 부르는 노래는 망치 소리로 박자를 맞춘다.",
+    "en": "The Dolme were born under mountains where the Maek runs through rock. They are short and broad-shouldered, skin the colour of slate, stone dust forever in their beards. Slow and tireless, they carve their promises in stone, and a promise in stone lasts until the stone wears away.\n\nThe scale of Hanmoe's castellans and the arches of Eldmark's walls both passed through Dolme hands. A Dolme shield wall gives to no charge. The songs they sing in the deep halls keep time with hammers."
+  },
+  "order": 30,
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "people": "core:people/dolme"
+}

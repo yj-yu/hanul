@@ -1,0 +1,19 @@
+{
+  "id": "core:saga/w14_great_work",
+  "names": {
+    "ko": "큰 역사가 시작되다",
+    "en": "The great work begins"
+  },
+  "text": {
+    "ko": "{court}가 큰 역사를 일으켰다. 수만 명이 돌을 나르고, 서관과 무당과 사제가 한자리에 모였다. 사람들은 그것이 새 천추가 될지, 천추를 대신할 무엇이 될지 알지 못한다.",
+    "en": "{court} has begun its great work. Tens of thousands haul stone, and scribes, shamans and priests gather in one place. Nobody knows whether it will be a new Heavenspire or something to take its place."
+  },
+  "scope": "world",
+  "act": 4,
+  "when": {
+    "wonder": true
+  },
+  "lore": [
+    "core:lore/amane_dream"
+  ]
+}

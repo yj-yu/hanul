@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/c_eldmark_2",
+  "names": {
+    "ko": "숲 노파의 편지",
+    "en": "A letter from the forest crone"
+  },
+  "text": {
+    "ko": "하르트마르크 숲의 노파가 편지를 보냈다. 교단 모르게 전해 달라는 부탁과 함께. 편지에는 성소 벽화의 다른 읽기가 적혀 있었다. 성인이 가리키는 것은 원정의 길이 아니라, 불이 꺼질 곳이라고.",
+    "en": "A crone of the Hartmark forest has sent a letter, asking that it be carried without the Order knowing. It gives another reading of the sanctum mural: the saint does not point the road of the crusade, but to where the fire will go out."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "minDay": 50
+  },
+  "lore": [
+    "core:lore/light_fire_war"
+  ],
+  "quest": "core:quest/story_eldmark_crone",
+  "questRegion": "core:region/hartmark"
+}

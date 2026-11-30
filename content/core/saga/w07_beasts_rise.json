@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/w07_beasts_rise",
+  "names": {
+    "ko": "맥짐승의 해",
+    "en": "The year of the vein-beasts"
+  },
+  "text": {
+    "ko": "거친 혈들이 더 거칠어졌다. 돌비늘 범이 산마을로 내려오고, 뿔 셋 소가 북쪽 길의 상단을 덮쳤다. 사람들은 천추가 없는 땅이 얼마나 오래 버틸 수 있는지 묻기 시작했다.",
+    "en": "The wild wells have grown wilder. Stone-scaled tigers come down into mountain villages and three-horned oxen trample caravans on the northern road. People have begun to ask how long a land without Heavenspire can last."
+  },
+  "scope": "world",
+  "act": 2,
+  "when": {
+    "minDay": 150,
+    "after": [
+      "core:saga/w03_towers_hum"
+    ]
+  },
+  "lore": [
+    "core:lore/wild_wells"
+  ]
+}

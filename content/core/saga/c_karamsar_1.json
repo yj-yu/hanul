@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_karamsar_1",
+  "names": {
+    "ko": "바람탑의 노래",
+    "en": "The song of the wind towers"
+  },
+  "text": {
+    "ko": "미르자반의 바람탑들이 아침 바람을 받아 노래했다. 긴 길의 통행세 장부가 샤의 탁자에 올랐다. 숫자는 좋았다. 그러나 별우물 바닥의 조각은 또 조금 동쪽으로 기울었다.",
+    "en": "The wind towers of Mirzavan sang in the morning breeze, and the Long Road's toll ledgers were laid on the Shah's table. The numbers were good. But the shard at the bottom of the Star Well had leaned a little further east again."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/star_well",
+    "core:lore/zaira"
+  ]
+}

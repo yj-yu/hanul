@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/olgai_prophecy",
+  "names": {
+    "ko": "올가이의 예언",
+    "en": "Olgai's prophecy"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"하늘이 쪼개진다. 쪼개진 하늘도 하늘이다.\"",
+    "en": "\"The sky will split. A split sky is still a sky.\""
+  },
+  "text": {
+    "ko": "꼬리 둘 혜성이 다시 보인 밤, 올가이는 모임불 앞에서 노래했다.\n\n\"하늘이 쪼개진다, 일곱으로. 쪼개진 하늘도 하늘이다. 일곱을 다시 꿰려는 자는 바늘에 손을 찔리리라. 다섯을 꿴 자는 하늘의 목소리를 들으리라. 그 목소리가 무엇을 묻는지, 늙은 나는 모른다.\"\n\n부족 사람들은 웃었다. 올가이도 웃었다. 그러나 그날 밤 칸은 잠들지 못했다고 한다.",
+    "en": "On the night the two-tailed comet was seen again, Olgai sang before the gathering fire:\n\n\"The sky splits, in seven. A split sky is still a sky. Whoever tries to thread the seven again will prick their hand on the needle. Whoever threads five will hear the voice of the sky. What that voice will ask, this old one does not know.\"\n\nThe tribesfolk laughed, and so did Olgai. But the khan did not sleep that night, it is said."
+  },
+  "order": 90,
+  "cultures": [
+    "core:culture/jargai"
+  ]
+}

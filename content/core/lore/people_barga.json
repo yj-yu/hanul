@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_barga",
+  "names": {
+    "ko": "바르가, 거인겨레",
+    "en": "The Barga, folk of the giants"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "키 3~4미터의 털북숭이. 한번 맺은 의리는 평생 간다.",
+    "en": "Shaggy giants three or four metres tall, loyal for life."
+  },
+  "text": {
+    "ko": "바르가는 키가 3~4미터에 이르는 털북숭이 거인이다. 느리고 우직하며, 한번 맺은 의리는 평생 간다. 툰드라의 눈보라 속에서도 그들의 노래는 멀리까지 들린다.\n\n자르가이 칸들은 오래전부터 바르가를 용병으로 썼다. 다른 문화는 그들을 두려워한다. 바르가 열둘이 줄지어 걸어오면 기병의 말이 먼저 뒤로 물러선다.",
+    "en": "The Barga are shaggy giants, three or four metres tall. Slow and steadfast, they keep a bond of loyalty for life. Their songs carry far even through tundra blizzards.\n\nThe khans of Jargai have hired Barga as mercenaries since long ago; other cultures fear them. When twelve Barga come walking in a line, the cavalry's horses are the first to back away."
+  },
+  "order": 36,
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "people": "core:people/barga"
+}

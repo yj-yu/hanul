@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/somyeong",
+  "names": {
+    "ko": "소명제",
+    "en": "Emperor Somyeong"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "혜성이 뜬 해에 죽은 늙은 황제. 마지막으로 천추를 만진 사람.",
+    "en": "The old emperor who died in the comet year, the last to touch Heavenspire."
+  },
+  "text": {
+    "ko": "소명제는 마흔 해를 다스린 늙은 황제였다. 말년에 그는 천문관들을 물리고 홀로 천추각에 내려가는 날이 잦았다. 궁인들은 황제가 천추와 이야기를 나눈다고 수군거렸다.\n\n그는 혜성이 뜬 해 겨울에 죽었다. 유언은 한 줄이었다. \"지도리가 문을 붙잡으면 문은 썩는다.\" 아무도 그 뜻을 몰랐다.",
+    "en": "Somyeong was an old emperor who reigned forty years. In his last years he often dismissed his astronomers and went down alone into the Heavenspire Hall; the court whispered that he was talking with the spire.\n\nHe died in the winter of the comet year. His last words were a single line: \"When the hinge grips the door, the door rots.\" No one understood them."
+  },
+  "order": 41,
+  "known": true
+}
