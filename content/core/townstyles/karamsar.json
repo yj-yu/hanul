@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/karamsar",
+  "culture": "core:culture/karamsar",
+  "layout": "ring",
+  "wall": "mud",
+  "roof": "dome",
+  "dwelling": "house",
+  "street": "sand",
+  "landmark": "star_well",
+  "colors": {
+    "wall": "#e8d8b0",
+    "roof": "#f2eee4",
+    "trim": "#2a8a9a",
+    "accent": "#2a4a8a"
+  },
+  "trees": [
+    "palm",
+    "cactus"
+  ]
+}

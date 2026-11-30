@@ -1,0 +1,20 @@
+{
+  "id": "core:landmark/last_old_tower",
+  "names": {
+    "ko": "옛봉 마지막 옛탑",
+    "en": "The Last Old Tower"
+  },
+  "text": {
+    "ko": "세상 끝 봉우리에 선 옛탑. 이 탑만은 무너지지 않았다.",
+    "en": "An old tower on the peak at the world's end; this one alone never fell."
+  },
+  "region": "core:region/oldpeak",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "옛사람이 사라질 때 마지막으로 불을 끈 탑이라고 한다. 탑 꼭대기 등잔에 아직 기름이 남았다.",
+    "en": "It is said to be the last tower whose light the old folk put out when they vanished; the lamp at its top still holds oil."
+  },
+  "rooms": 6,
+  "danger": 62,
+  "fame": 20
+}

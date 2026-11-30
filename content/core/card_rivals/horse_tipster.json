@@ -1,0 +1,15 @@
+{
+  "id": "core:rival/horse_tipster",
+  "names": {
+    "ko": "경마 귀신",
+    "en": "The Race Tipster"
+  },
+  "description": {
+    "ko": "경주마다 판을 읽는다는 늙은 마부. 꾀를 부리다 제 꾀에 넘어가기도 한다.",
+    "en": "An old groom who claims to read every race; sometimes too clever by half."
+  },
+  "habit": "sly",
+  "skill": 2,
+  "stake": 20,
+  "fame": 2
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_service_2",
+  "tone": "aim",
+  "aim": "service",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "떠돌이 생활도 지쳤소. 섬길 주군을 찾고 있소.",
+        "en": "I'm tired of drifting. I'm looking for a lord to serve."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "좋은 주군을 만나길 바라오.",
+        "en": "I hope you find a good one."
+      }
+    }
+  ]
+}

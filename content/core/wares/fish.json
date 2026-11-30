@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/fish",
+  "names": {
+    "ko": "물고기",
+    "en": "Fish"
+  },
+  "description": {
+    "ko": "어살에 걸린 물고기.",
+    "en": "Caught in the fish weirs."
+  },
+  "kind": "food",
+  "value": 4
+}

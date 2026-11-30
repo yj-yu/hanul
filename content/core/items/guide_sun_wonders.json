@@ -1,0 +1,18 @@
+{
+  "id": "core:item/guide_sun_wonders",
+  "names": {
+    "ko": "볕땅 경관록",
+    "en": "Wonders of the Sunlands"
+  },
+  "description": {
+    "ko": "볕땅의 큰 강과 궁전과 짐승 떼를 그린 화첩.",
+    "en": "An album of the great rivers, palaces and herds of the Sunlands."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 110,
+  "chart": {
+    "continent": "core:continent/byeot",
+    "landmarks": true
+  }
+}

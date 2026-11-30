@@ -1,0 +1,15 @@
+{
+  "id": "core:action/leave_service",
+  "category": "war",
+  "names": {
+    "ko": "퇴조하기",
+    "en": "Leave service"
+  },
+  "text": {
+    "ko": "섬기던 주인을 떠난다.",
+    "en": "Leave the lord you serve."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.leave"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:story/performer_rival_troupe",
+  "names": {
+    "ko": "빼앗긴 무대",
+    "en": "The Stolen Stage"
+  },
+  "text": {
+    "ko": "옛 극단을 가로챈 자가 자기 이름으로 공연을 다닌다. 다음 장날 무대에서 겨루어 되찾고 싶다.",
+    "en": "The one who stole their old troupe tours under its name. They want to win it back on stage at the next market day."
+  },
+  "backgrounds": [
+    "core:background/street_performer"
+  ],
+  "ability": "charm",
+  "difficulty": 68,
+  "cost": 10,
+  "loyalty": 22,
+  "growth": 3,
+  "fame": 4,
+  "refusal": 30
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:omen/shaman_drum",
+  "names": {
+    "ko": "무당의 북",
+    "en": "The Shaman's Drum"
+  },
+  "text": {
+    "ko": "북소리가 초원을 건넌다. 바람을 타는 자에게 길하다.",
+    "en": "The drum carries across the steppe: lucky for one who rides the wind."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/barga_clans"
+  ],
+  "days": 12,
+  "race": 14,
+  "story": -2,
+  "stress": -3
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/heaven_mandate",
+  "names": {
+    "ko": "천명의 괘",
+    "en": "Hexagram of the Mandate"
+  },
+  "text": {
+    "ko": "하늘이 뜻을 보였다. 큰일을 앞둔 이에게 길하다.",
+    "en": "Heaven has shown its will: auspicious for one on the eve of great deeds."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/byeotnuri"
+  ],
+  "days": 14,
+  "cardEdge": 1,
+  "race": 4,
+  "story": 10,
+  "stress": -8
+}

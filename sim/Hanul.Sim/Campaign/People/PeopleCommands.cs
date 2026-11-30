@@ -121,6 +121,9 @@ public sealed record DismissBandCommand : SimCommand
 /// </summary>
 public sealed record ClaimHeroCommand : SimCommand
 {
+    /// <summary>Whether the hero lives the daily life: hunger, weariness, meals and beds (a played hero; AI captains feel none of it).</summary>
+    public bool Needs { get; init; }
+
     public required int CharacterId { get; init; }
 }
 
@@ -241,4 +244,92 @@ public sealed record TravelCommand : SimCommand
 public sealed record SwearKinshipCommand : SimCommand
 {
     public required int CharacterId { get; init; }
+}
+
+/// <summary>
+/// The hero takes the next step at a site they have found where they stand: visits a shrine or spring, enters a delve,
+/// presses on to the next room, or (with <see cref="Press"/> false) walks out of the delve with the haul.
+/// </summary>
+public sealed record ExploreSiteCommand : SimCommand
+{
+    public required int Site { get; init; }
+
+    public bool Press { get; init; } = true;
+}
+
+/// <summary>The hero spends some hours combing the region they stand in for hidden places, and may hear of others nearby.</summary>
+public sealed record SearchRegionCommand : SimCommand;
+
+/// <summary>The hero hires a local guide for some days: open country goes quicker, hidden places show, and the guide knows the land around.</summary>
+public sealed record HireGuideCommand : SimCommand;
+
+/// <summary>The hero buys a chart or guidebook from the map-seller of the town they stand in.</summary>
+public sealed record BuyChartCommand : SimCommand
+{
+    public required ContentId Chart { get; init; }
+}
+
+/// <summary>The hero sets a mark with a short note on a region of their map, or clears it with <see cref="MapMark.None"/>.</summary>
+public sealed record MarkMapCommand : SimCommand
+{
+    public required int Region { get; init; }
+
+    public required MapMark Mark { get; init; }
+
+    public string? Note { get; init; }
+}
+
+/// <summary>A hero swears an oath from content aloud (player id the hero's); one oath at a time.</summary>
+public sealed record SwearOathCommand : SimCommand
+{
+    public required ContentId Oath { get; init; }
+}
+
+/// <summary>The played hero hunts the monster in the region where they stand, with their companions.</summary>
+public sealed record HuntMonsterCommand : SimCommand;
+
+/// <summary>The played hero answers the story a companion told them: help (paying its cost and taking its test) or turn away.</summary>
+public sealed record AnswerStoryCommand : SimCommand
+{
+    public bool Help { get; init; }
+}
+
+/// <summary>The played hero sits down at the card table where they stand and plays the day's player with a tactic.</summary>
+public sealed record PlayCardsCommand : SimCommand
+{
+    public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+}
+
+/// <summary>The played hero buys a grown horse at the fair where they stand: of the line Breed (an index into the lines), or with -1 the best they can afford.</summary>
+public sealed record BuyHorseCommand : SimCommand
+{
+    public int Breed { get; init; } = -1;
+
+    /// <summary>True for a mare, false for a stallion.</summary>
+    public bool Mare { get; init; }
+}
+
+/// <summary>The played hero stakes silver on local runner Runner (an index into the field) of the next race at the court seat where they stand.</summary>
+public sealed record BetOnRaceCommand : SimCommand
+{
+    public int Runner { get; init; }
+
+    public int Stake { get; init; }
+}
+
+/// <summary>The played hero pays the teller where they stand to hear a fortune.</summary>
+public sealed record AskFortuneCommand : SimCommand;
+
+/// <summary>The played hero pairs their best grown stallion and mare for a foal.</summary>
+public sealed record BreedHorsesCommand : SimCommand;
+
+/// <summary>The army's commander (its court, or the played hero who leads it) calls a court member to ride beside the general as an officer, or sends one home.</summary>
+public sealed record CallOfficerCommand : SimCommand
+{
+    public int ArmyId { get; init; }
+
+    public int CharacterId { get; init; }
+
+    /// <summary>True to send the officer away instead.</summary>
+    public bool Dismiss { get; init; }
 }

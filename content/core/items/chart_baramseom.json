@@ -1,0 +1,21 @@
+{
+  "id": "core:item/chart_baramseom",
+  "names": {
+    "ko": "바람섬 뱃길 지도",
+    "en": "Sea Roads of the Windward Isles"
+  },
+  "description": {
+    "ko": "섬마다 숨은 만과 해적 소굴이 적힌 지도.",
+    "en": "A map of every hidden cove and pirate nest in the isles."
+  },
+  "slot": "treasure",
+  "tier": 1,
+  "value": 60,
+  "chart": {
+    "continent": "core:continent/baramseom",
+    "sites": [
+      "cave",
+      "lair"
+    ]
+  }
+}

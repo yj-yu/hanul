@@ -1,0 +1,44 @@
+{
+  "id": "core:landscape/coast",
+  "terrain": "coast",
+  "lines": [
+    {
+      "ko": "짠 바람이 얼굴을 친다. 갈매기 울음이 끊이지 않는다.",
+      "en": "Salt wind slaps your face; the gulls never stop crying."
+    },
+    {
+      "ko": "바위 해안에 파도가 부서진다. 멀리 돛이 보인다.",
+      "en": "Waves break on a rocky shore; sails show far out."
+    },
+    {
+      "ko": "포구에 그물 말리는 냄새가 가득하다.",
+      "en": "The harbour smells of drying nets."
+    }
+  ],
+  "seasons": {
+    "spring": [
+      {
+        "ko": "미역 따는 해녀들의 숨비소리가 들린다.",
+        "en": "You hear the whistling breath of divers gathering seaweed."
+      }
+    ],
+    "summer": [
+      {
+        "ko": "태풍이 지나간 뒤라 바다가 아직 거칠다.",
+        "en": "A storm has passed; the sea is still rough."
+      }
+    ],
+    "autumn": [
+      {
+        "ko": "고기잡이배가 만선 깃발을 달고 들어온다.",
+        "en": "Fishing boats come in flying full-catch flags."
+      }
+    ],
+    "winter": [
+      {
+        "ko": "바닷바람이 칼날처럼 차다.",
+        "en": "The sea wind cuts like a blade."
+      }
+    ]
+  }
+}

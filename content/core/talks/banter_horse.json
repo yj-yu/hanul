@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/banter_horse",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 말, 다리가 참 곧구려. 얼마 줬소?",
+        "en": "That horse has fine straight legs. What did you pay?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "노름판에서 땄소. 그래서 정이 안 가오.",
+        "en": "Won it at dice. That's why I can't love it."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하하, 그럼 나한테 파시오.",
+        "en": "Ha, then sell it to me."
+      }
+    }
+  ]
+}

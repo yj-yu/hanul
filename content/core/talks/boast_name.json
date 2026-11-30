@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/boast_name",
+  "tone": "boast",
+  "traits": [
+    "ambitious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "십 년 뒤면 천하가 내 이름을 노래할 걸세.",
+        "en": "In ten years the whole world will sing my name."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "노래가 좋으면 좋겠구려.",
+        "en": "Hope it's a good tune."
+      }
+    }
+  ]
+}

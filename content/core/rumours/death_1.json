@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/death_1",
+  "kind": "death",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 세상을 떠났다네. 명복을 비세.",
+    "en": "{a} has passed away. May they rest."
+  }
+}

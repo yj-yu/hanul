@@ -1,0 +1,32 @@
+{
+  "id": "core:aim/blood_for_blood",
+  "names": {
+    "ko": "피는 피로",
+    "en": "Blood for Blood"
+  },
+  "description": {
+    "ko": "원수가 있다는 곳을 쫓아가 결판을 낸다.",
+    "en": "Hunt the foe down wherever they are heard of and settle it."
+  },
+  "kind": "vengeance",
+  "weight": 6,
+  "traits": [
+    {
+      "trait": "cruel",
+      "weight": 3
+    },
+    {
+      "trait": "stubborn",
+      "weight": 2
+    },
+    {
+      "trait": "brave",
+      "weight": 1
+    }
+  ],
+  "days": 90,
+  "fame": 10,
+  "stress": -30,
+  "ability": "valour",
+  "gain": 1
+}

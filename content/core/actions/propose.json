@@ -1,0 +1,15 @@
+{
+  "id": "core:action/propose",
+  "category": "talk",
+  "names": {
+    "ko": "청혼하기",
+    "en": "Propose marriage"
+  },
+  "text": {
+    "ko": "{other}에게 혼인을 청한다.",
+    "en": "Ask {other} to marry you."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "propose"
+}

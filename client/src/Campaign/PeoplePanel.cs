@@ -1,0 +1,559 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The book of people and talk: the rumours going round where one stands, the conversations people have had lately,
+/// the people in this place with what they are after and what they remember, and the relations of one person drawn as
+/// a web (spouse, sworn kin, lovers, friends, rivals, nemeses) with the reasons behind every feeling. Clicking a name
+/// turns the web to that person. 1–4 turn the pages, W/S scroll, Esc or I closes.
+/// </summary>
+public partial class PeoplePanel : Control
+{
+    private const int PanelWidth = 580;
+    private const int PanelHeight = 312;
+    private const int GraphSize = 190;
+
+    private readonly List<Button> _tabs = new();
+    private CampaignRun? _run;
+    private Panel? _book;
+    private Label? _summary;
+    private ScrollContainer? _scroll;
+    private VBoxContainer? _rows;
+    private RelationWeb? _web;
+    private int _page;
+    private int _focus = -1;
+    private int _builtTick = -1;
+
+    public override void _Ready()
+    {
+        Size = new Vector2(640, 360);
+        MouseFilter = MouseFilterEnum.Ignore;
+        _book = Widgets.Panel("panel_title", new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 8), new Vector2(PanelWidth, PanelHeight));
+        _book.MouseFilter = MouseFilterEnum.Stop;
+        AddChild(_book);
+        _book.AddChild(Widgets.Text(Loc.T("인연과 소문"), TextStyle.Heading, new Vector2(12, 7), new Vector2(200, 16), UiPalette.GoldHi));
+        _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
+        _summary.ClipText = true;
+        _book.AddChild(_summary);
+        string[] names = { Loc.T("소문"), Loc.T("대화"), Loc.T("이곳 사람들"), Loc.T("관계도") };
+        for (int i = 0; i < names.Length; i++)
+        {
+            int page = i;
+            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 92, 6), new Vector2(86, 18), small: true);
+            tab.Pressed += () => Turn(page);
+            _book.AddChild(tab);
+            _tabs.Add(tab);
+        }
+
+        _scroll = new ScrollContainer { Position = new Vector2(10, 54), Size = new Vector2(PanelWidth - 20, PanelHeight - 90), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _book.AddChild(_scroll);
+        _rows = new VBoxContainer { CustomMinimumSize = new Vector2(PanelWidth - 32, 0) };
+        _rows.AddThemeConstantOverride("separation", 2);
+        _scroll.AddChild(_rows);
+        _web = new RelationWeb { Position = new Vector2(10, 54), Size = new Vector2(GraphSize, GraphSize), MouseFilter = MouseFilterEnum.Ignore };
+        _web.Visible = false;
+        _book.AddChild(_web);
+        Button close = Widgets.Button(Loc.T("닫기 (Esc)"), new Vector2(PanelWidth - 94, PanelHeight - 32), new Vector2(82, 22), small: true);
+        close.Pressed += Close;
+        _book.AddChild(close);
+        _book.Visible = false;
+    }
+
+    public bool BookOpen => _book is { Visible: true };
+
+    public void Open(CampaignRun run)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
+        {
+            _focus = Self(run)?.Id ?? -1;
+        }
+
+        _book!.Visible = true;
+        UiFx.PopIn(_book);
+        GameAudio.Play("bookFlip2", -12f, 150);
+        Rebuild();
+    }
+
+    public void Close()
+    {
+        _book!.Visible = false;
+    }
+
+    /// <summary>Keys while the book is open; returns true when the key was the book's.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!BookOpen)
+        {
+            return false;
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.Escape or Key.I:
+                Close();
+                return true;
+            case >= Key.Key1 and <= Key.Key4:
+                Turn((int)(key.Keycode - Key.Key1));
+                return true;
+            case Key.W or Key.Up:
+                _scroll!.ScrollVertical -= 24;
+                return true;
+            case Key.S or Key.Down:
+                _scroll!.ScrollVertical += 24;
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (BookOpen && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        {
+            Rebuild();
+        }
+    }
+
+    /// <summary>Whose eyes the book looks through: the hero, or the ruler of the court one plays.</summary>
+    private static Character? Self(CampaignRun run) =>
+        run.Hero ?? (run.ViewFaction >= 0 ? run.World.RulerOf(run.ViewFaction) : null);
+
+    /// <summary>Where one stands: the hero's place, or the court's seat.</summary>
+    private static int Here(CampaignRun run)
+    {
+        if (run.Hero is { } hero)
+        {
+            return run.World.LocationOf(hero);
+        }
+
+        return run.ViewFaction >= 0 ? run.World.CapitalOf(run.ViewFaction) : -1;
+    }
+
+    private void Turn(int page)
+    {
+        _page = Math.Clamp(page, 0, 3);
+        _scroll!.ScrollVertical = 0;
+        Rebuild();
+    }
+
+    private void FocusOn(int person)
+    {
+        _focus = person;
+        Turn(3);
+    }
+
+    private void Rebuild()
+    {
+        if (_run is null || _rows is null)
+        {
+            return;
+        }
+
+        _builtTick = _run.World.Tick;
+        foreach (Node child in _rows.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            _tabs[i].Modulate = i == _page ? UiPalette.GoldHi : Colors.White;
+        }
+
+        CampaignWorld world = _run.World;
+        int here = Here(_run);
+        bool web = _page == 3;
+        _web!.Visible = web;
+        _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
+        _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 90);
+        _rows.CustomMinimumSize = new Vector2(_scroll.Size.X - 12, 0);
+        int roads = 0;
+        int aims = 0;
+        foreach (Character person in world.People)
+        {
+            if (person.IsAlive && world.AimOf(person) is { } aim)
+            {
+                aims++;
+                if (aim.Kind is not (AimKind.Duty or AimKind.Rank))
+                {
+                    roads++;
+                }
+            }
+        }
+
+        _summary!.Text = Loc.F("{0} · 뜻을 품은 이 {1} · 길 위에 {2} · 떠도는 소문 {3} · 오간 대화 {4}",
+            _run.RegionName(here), aims, roads, world.Rumours.Count, world.Talks.Count);
+        switch (_page)
+        {
+            case 0:
+                BuildRumours(world, here);
+                break;
+            case 1:
+                BuildTalks(world, here);
+                break;
+            case 2:
+                BuildPeople(world, here);
+                break;
+            default:
+                BuildWeb(world);
+                break;
+        }
+    }
+
+    private void BuildRumours(CampaignWorld world, int here)
+    {
+        if (here < 0)
+        {
+            Add(Loc.T("들판 한가운데서는 소문이 들리지 않는다."), UiPalette.Muted);
+            return;
+        }
+
+        List<Rumour> heard = world.RumoursHeardAt(here, 40);
+        if (heard.Count == 0)
+        {
+            Add(Loc.T("요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자."), UiPalette.Muted);
+            return;
+        }
+
+        foreach (Rumour rumour in heard)
+        {
+            int hops = world.Hops(rumour.Region, here);
+            string from = hops <= 0 ? Loc.T("이 고을 일") : Loc.F("{0}에서 {1}고을 건너 온 말", _run!.RegionName(rumour.Region), hops);
+            Color color = rumour.Kind switch
+            {
+                RumourKind.Victory or RumourKind.Conquest or RumourKind.Glory or RumourKind.Legend => UiPalette.GoldHi,
+                RumourKind.Fell or RumourKind.Death or RumourKind.Feud or RumourKind.Duel => UiPalette.Vermilion,
+                RumourKind.Wed or RumourKind.Sworn => UiPalette.Plum,
+                RumourKind.Stranger or RumourKind.Landfall or RumourKind.Wandered => UiPalette.Sky,
+                _ => UiPalette.Cream,
+            };
+            Add($"「{SoulText.Rumour(_run!, rumour)}」", color, wrap: true);
+            Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)} · {from}", UiPalette.Muted);
+        }
+    }
+
+    private void BuildTalks(CampaignWorld world, int here)
+    {
+        var shown = new List<Conversation>();
+        if (_focus >= 0)
+        {
+            shown.AddRange(world.TalksOf(_focus, 6));
+        }
+
+        for (int i = world.Talks.Count - 1; i >= 0 && shown.Count < 24; i--)
+        {
+            Conversation talk = world.Talks[i];
+            if (here >= 0 && world.Hops(talk.Region, here) is >= 0 and <= 2 && !shown.Contains(talk))
+            {
+                shown.Add(talk);
+            }
+        }
+
+        if (shown.Count == 0)
+        {
+            Add(Loc.T("가까이서 오간 이야기가 아직 없다."), UiPalette.Muted);
+            return;
+        }
+
+        foreach (Conversation talk in shown)
+        {
+            TalkDef def = world.TalkList[talk.Talk];
+            var head = new HBoxContainer();
+            head.AddThemeConstantOverride("separation", 6);
+            head.AddChild(Widgets.Text($"{_run!.Clock(talk.Day * CampaignWorld.TicksPerDay)} · {_run.RegionName(talk.Region)} · {SoulText.Tone(def.Tone)}", TextStyle.Small, Vector2.Zero, new Vector2(230, 12), ToneColor(def.Tone)));
+            head.AddChild(NameButton(talk.A));
+            head.AddChild(NameButton(talk.B));
+            _rows!.AddChild(head);
+            foreach (string line in SoulText.Talk(_run, talk))
+            {
+                Add("    " + line, UiPalette.Cream, wrap: true);
+            }
+        }
+    }
+
+    private void BuildPeople(CampaignWorld world, int here)
+    {
+        if (here < 0)
+        {
+            Add(Loc.T("곁에 아무도 없다."), UiPalette.Muted);
+            return;
+        }
+
+        Character? self = Self(_run!);
+        int count = 0;
+        foreach (Character person in world.People)
+        {
+            if (!person.IsAlive || world.LocationOf(person) != here || !person.IsAdultAt(world.Day, world.DaysPerYear) || count >= 40)
+            {
+                continue;
+            }
+
+            count++;
+            var head = new HBoxContainer();
+            head.AddThemeConstantOverride("separation", 6);
+            head.AddChild(NameButton(person.Id));
+            string standing = $"{PeopleText.Post(person.Post)} · {PeopleText.Traits(person)}";
+            if (self is not null && self.Id != person.Id)
+            {
+                BondKind bond = world.BondOf(self, person);
+                int opinion = world.OpinionOf(self, person);
+                standing += Loc.F(" · 나의 호감 {0}", Signed(opinion));
+                if (bond != BondKind.None)
+                {
+                    standing += $" · {SoulText.Bond(bond)}";
+                }
+            }
+
+            Army? mine = _run!.MyArmyAt(here);
+            Army? riding = world.OfficerArmyOf(person);
+            bool callable = mine is not null && world.OfficerObstacle(mine, person) is null;
+            bool mineOfficer = mine is not null && riding?.Id == mine.Id;
+            head.AddChild(Widgets.Text(standing, TextStyle.Small, Vector2.Zero, new Vector2(_rows!.CustomMinimumSize.X - (callable || mineOfficer ? 200 : 120), 12), UiPalette.CreamLo));
+            if (callable || mineOfficer)
+            {
+                int armyId = mine!.Id;
+                int personId = person.Id;
+                Button call = Widgets.Button(mineOfficer ? Loc.T("돌려보내기") : Loc.T("부관으로 부르기"), Vector2.Zero, new Vector2(80, 16), primary: callable, small: true);
+                call.Pressed += () =>
+                {
+                    _run.CallOfficer(armyId, personId, dismiss: mineOfficer);
+                    GameAudio.Play(mineOfficer ? "bookFlip2" : "drawKnife1", -10f, 100);
+                    _builtTick = -1;
+                };
+                head.AddChild(call);
+            }
+
+            _rows.AddChild(head);
+            if (riding is not null)
+            {
+                Add("    " + Loc.F("부관: {0} 휘하에서 출전 중", _run.PersonName(riding.General)), UiPalette.Gold);
+            }
+
+            string aim = SoulText.Aim(_run!, person);
+            if (aim.Length > 0)
+            {
+                Add("    " + aim, UiPalette.Jade);
+            }
+
+            if (world.SoulOf(person.Id) is { } soul && soul.Memories.Count > 0)
+            {
+                Memory last = soul.Memories[^1];
+                Add("    " + Loc.F("기억: {0}", SoulText.Memory(_run!, last)), UiPalette.Muted);
+            }
+        }
+
+        if (count == 0)
+        {
+            Add(Loc.T("이곳에는 이름난 이가 없다."), UiPalette.Muted);
+        }
+    }
+
+    private void BuildWeb(CampaignWorld world)
+    {
+        if (world.CharacterById(_focus) is not { } focus)
+        {
+            _web!.SetWeb(null, Array.Empty<(Character, BondKind, int)>(), _run!);
+            Add(Loc.T("볼 사람을 고르자. 다른 쪽에서 이름을 누르면 그 사람의 관계도가 열린다."), UiPalette.Muted, wrap: true);
+            return;
+        }
+
+        List<(Character Other, BondKind Bond, int Opinion)> bonds = world.BondsOf(focus, 12);
+        _web!.SetWeb(focus, bonds, _run!);
+        Character? self = Self(_run!);
+        var head = new HBoxContainer();
+        head.AddThemeConstantOverride("separation", 6);
+        head.AddChild(Widgets.Text(Loc.F("{0} · {1}", focus.Shown(), PeopleText.Traits(focus)), TextStyle.Body, Vector2.Zero, new Vector2(240, 14), UiPalette.GoldHi));
+        if (self is not null && self.Id != focus.Id)
+        {
+            Button back = Widgets.Button(Loc.T("나에게로"), Vector2.Zero, new Vector2(70, 16), small: true);
+            back.Pressed += () => FocusOn(self.Id);
+            head.AddChild(back);
+        }
+
+        _rows!.AddChild(head);
+        string aim = SoulText.Aim(_run!, focus);
+        if (aim.Length > 0)
+        {
+            Add(aim, UiPalette.Jade);
+        }
+
+        if (self is not null && self.Id != focus.Id)
+        {
+            Add(Loc.F("나를 보는 마음 {0}, 내가 보는 마음 {1}", Signed(world.OpinionOf(focus, self)), Signed(world.OpinionOf(self, focus))), UiPalette.Cream);
+            Reasons(world, focus, self, "    ");
+        }
+
+        if (bonds.Count == 0)
+        {
+            Add(Loc.T("아직 깊은 인연이 없다."), UiPalette.Muted);
+        }
+
+        foreach ((Character other, BondKind bond, int opinion) in bonds)
+        {
+            var line = new HBoxContainer();
+            line.AddThemeConstantOverride("separation", 6);
+            line.AddChild(Widgets.Text(SoulText.Bond(bond), TextStyle.Small, Vector2.Zero, new Vector2(48, 12), BondColor(bond)));
+            line.AddChild(NameButton(other.Id));
+            line.AddChild(Widgets.Text(Loc.F("호감 {0}", Signed(opinion)), TextStyle.Small, Vector2.Zero, new Vector2(70, 12), opinion >= 0 ? UiPalette.Jade : UiPalette.Vermilion));
+            _rows.AddChild(line);
+            Reasons(world, focus, other, "    ");
+        }
+
+        if (world.SoulOf(focus.Id) is { } soul && soul.Memories.Count > 0)
+        {
+            Add(Loc.T("기억하는 일"), UiPalette.GoldHi);
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                Add($"    {_run!.Clock(memory.Day * CampaignWorld.TicksPerDay)}  {SoulText.Memory(_run, memory)}", UiPalette.CreamLo, wrap: true);
+            }
+        }
+    }
+
+    private void Reasons(CampaignWorld world, Character of, Character about, string indent)
+    {
+        List<OpinionPart> parts = world.OpinionParts(of, about);
+        if (parts.Count == 0)
+        {
+            return;
+        }
+
+        var words = new List<string>();
+        foreach (OpinionPart part in parts)
+        {
+            words.Add($"{SoulText.Reason(part.Reason)} {Signed(part.Value)}");
+        }
+
+        Add(indent + string.Join(" · ", words), UiPalette.Muted, wrap: true);
+    }
+
+    private Button NameButton(int person)
+    {
+        Button button = Widgets.Button(_run!.PersonName(person), Vector2.Zero, new Vector2(96, 16), small: true);
+        button.ClipText = true;
+        button.Pressed += () => FocusOn(person);
+        return button;
+    }
+
+    private void Add(string text, Color color, bool wrap = false)
+    {
+        float width = _rows!.CustomMinimumSize.X - 4;
+        Label label = Widgets.Text(text, TextStyle.Small, Vector2.Zero, new Vector2(width, 12), color);
+        label.CustomMinimumSize = new Vector2(width, 12);
+        if (wrap)
+        {
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        else
+        {
+            label.ClipText = true;
+        }
+
+        _rows.AddChild(label);
+    }
+
+    private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static Color ToneColor(TalkTone tone) => tone switch
+    {
+        TalkTone.Friendly or TalkTone.Oath => UiPalette.Jade,
+        TalkTone.Romance => UiPalette.Plum,
+        TalkTone.Rivalry or TalkTone.Grudge or TalkTone.Challenge => UiPalette.Vermilion,
+        TalkTone.Boast or TalkTone.Aim => UiPalette.Gold,
+        _ => UiPalette.Sky,
+    };
+
+    /// <summary>The colour a bond is drawn in, on the web and in the lists.</summary>
+    public static Color BondColor(BondKind bond) => bond switch
+    {
+        BondKind.Spouse or BondKind.Lover => UiPalette.Plum,
+        BondKind.Sworn or BondKind.Kin => UiPalette.GoldHi,
+        BondKind.Mentor => UiPalette.Sky,
+        BondKind.Comrade => UiPalette.Gold,
+        BondKind.Friend => UiPalette.Jade,
+        BondKind.Nemesis or BondKind.Rival => UiPalette.Vermilion,
+        _ => UiPalette.Muted,
+    };
+
+    /// <summary>One person in the middle and their bonds around them, the line's colour the bond, its width the strength of feeling.</summary>
+    private sealed partial class RelationWeb : Control
+    {
+        private readonly List<(string Name, BondKind Bond, int Opinion)> _others = new();
+        private string _centre = string.Empty;
+        private float _age;
+
+        public void SetWeb(Character? focus, IReadOnlyList<(Character Other, BondKind Bond, int Opinion)> bonds, CampaignRun run)
+        {
+            bool changed = focus?.Shown() != _centre || bonds.Count != _others.Count;
+            _centre = focus?.Shown() ?? string.Empty;
+            _others.Clear();
+            foreach ((Character other, BondKind bond, int opinion) in bonds)
+            {
+                _others.Add((run.PersonName(other.Id), bond, opinion));
+            }
+
+            if (changed)
+            {
+                _age = 0;
+            }
+
+            QueueRedraw();
+        }
+
+        public override void _Process(double delta)
+        {
+            if (_age < 1f)
+            {
+                _age = Math.Min(1f, _age + (float)delta * 3f);
+                QueueRedraw();
+            }
+        }
+
+        public override void _Draw()
+        {
+            var centre = Size / 2f;
+            DrawCircle(centre, Size.X / 2f - 2, UiPalette.Well);
+            DrawArc(centre, Size.X / 2f - 2, 0, Mathf.Tau, 48, UiPalette.Line, 1f);
+            if (_centre.Length == 0)
+            {
+                return;
+            }
+
+            float ease = 1f - (1f - _age) * (1f - _age);
+            float radius = (Size.X / 2f - 30) * ease;
+            int n = _others.Count;
+            for (int i = 0; i < n; i++)
+            {
+                (string name, BondKind bond, int opinion) = _others[i];
+                float angle = -Mathf.Pi / 2 + Mathf.Tau * i / Math.Max(1, n);
+                var at = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                Color color = BondColor(bond);
+                float width = 1f + Math.Min(3f, Math.Abs(opinion) / 30f);
+                if (bond is BondKind.Nemesis or BondKind.Rival)
+                {
+                    DrawDashedLine(centre, at, color, width, 4f);
+                }
+                else
+                {
+                    DrawLine(centre, at, color, width, true);
+                }
+
+                DrawCircle(at, 4, color);
+                Vector2 label = at + new Vector2(-34, at.Y < centre.Y ? -14 : 6);
+                DrawString(PixelFont.Small, label + new Vector2(1, 1), name, HorizontalAlignment.Center, 68, PixelFont.SmallSize, UiPalette.Shadow);
+                DrawString(PixelFont.Small, label, name, HorizontalAlignment.Center, 68, PixelFont.SmallSize, UiPalette.Cream);
+            }
+
+            DrawCircle(centre, 7, UiPalette.Gold);
+            DrawCircle(centre, 4, UiPalette.GoldHi);
+            DrawString(PixelFont.Bold, centre + new Vector2(-45, 20), _centre, HorizontalAlignment.Center, 90, PixelFont.SmallSize + 1, UiPalette.GoldHi);
+        }
+    }
+}

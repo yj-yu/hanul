@@ -20,10 +20,12 @@ public sealed partial class CampaignRun
 
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
-    private readonly BandsAi _bands;
+    private BandsAi _bands;
     private readonly List<string> _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
+    private Task? _fighting;
+    private HeadlessBatch? _fightingBatch;
     private double _accumulator;
     private int _sequence;
     private int _hostSequence;
@@ -33,14 +35,14 @@ public sealed partial class CampaignRun
     /// promising drifter of <paramref name="heroCulture"/> (or of any culture) is theirs, every court is run by the AI,
     /// and the hero commands whatever army they come to lead.
     /// </summary>
-    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null)
+    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null, int heroId = -1)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
-        HeroId = hero ? PickHero(World, heroCulture) : -1;
+        HeroId = heroId >= 0 && World.CharacterById(heroId) is { IsAlive: true } ? heroId : World.CreatedHero >= 0 ? World.CreatedHero : hero ? PickHero(World, heroCulture) : -1;
         PlayerFaction = HeroId >= 0 ? -1 : playerFaction;
         for (int f = 0; f < World.Factions.Count; f++)
         {
@@ -53,7 +55,7 @@ public sealed partial class CampaignRun
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         if (HeroId >= 0)
         {
-            _simulation.Submit(new ClaimHeroCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId });
+            _simulation.Submit(new ClaimHeroCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = HeroId, Needs = true });
         }
     }
 
@@ -103,7 +105,8 @@ public sealed partial class CampaignRun
         var answered = new List<int>();
         foreach (PendingBattle battle in World.PendingBattles)
         {
-            if (_answeredBattles.Contains(battle.Id))
+            // A battle still being fought elsewhere is left unanswered: the loaded war fights it again, to the same end.
+            if (_answeredBattles.Contains(battle.Id) && !(_fightingBatch?.Battles.Any(b => b.Id == battle.Id) ?? false))
             {
                 answered.Add(battle.Id);
             }
@@ -152,7 +155,10 @@ public sealed partial class CampaignRun
     public int PlayerFaction { get; }
 
     /// <summary>The character the player lives, or -1 when they lead a court instead.</summary>
-    public int HeroId { get; }
+    public int HeroId { get; private set; }
+
+    /// <summary>True once the played hero died with nobody to take up their story: the world goes on, the player only watches.</summary>
+    public bool LineEnded { get; private set; }
 
     public bool HeroMode => HeroId >= 0;
 
@@ -183,7 +189,13 @@ public sealed partial class CampaignRun
     public bool Commands(Army army)
     {
         ArgumentNullException.ThrowIfNull(army);
-        return army.IsAlive && !army.Militia && (HeroMode ? army.General == HeroId : army.Faction == PlayerFaction);
+        if (!army.IsAlive || army.Militia)
+        {
+            return false;
+        }
+
+        // A hero orders the army they lead; once they rule, every army of their court as well (the AI no longer does).
+        return HeroMode ? army.General == HeroId || (RulesCourt && !army.Free && army.Faction == Hero!.Faction) : army.Faction == PlayerFaction;
     }
 
     /// <summary>True when the AI also leads the player's faction (demos and screenshots).</summary>
@@ -194,6 +206,12 @@ public sealed partial class CampaignRun
 
     /// <summary>Game ticks per real tick: 0 pauses, 1 is real time (a day every 30 minutes), 8 and 32 hurry the war along.</summary>
     public int Speed { get; set; } = 8;
+
+    /// <summary>Ticks per time step while the played hero sleeps, so a night is over in a few seconds.</summary>
+    public const int SleepSpeed = 32;
+
+    /// <summary>Whether the played hero is asleep (the map then hurries through the night).</summary>
+    public bool Sleeping => HeroMode && Hero is { } hero && World.IsAsleep(hero);
 
     public ulong LastHash => _simulation.LastHash;
 
@@ -247,13 +265,15 @@ public sealed partial class CampaignRun
             return;
         }
 
+        // A sleeping hero's night passes quickly: the map runs at least at full speed until they wake.
+        int speed = Sleeping ? System.Math.Max(Speed, SleepSpeed) : Speed;
         _accumulator += System.Math.Min(delta, 0.25);
         while (_accumulator >= TickSeconds)
         {
             _accumulator -= TickSeconds;
-            for (int i = 0; i < Speed; i++)
+            for (int i = 0; i < speed; i++)
             {
-                if (!StepOnce())
+                if (!StepOnce(wait: false))
                 {
                     _accumulator = 0;
                     return;
@@ -262,8 +282,12 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Runs one map tick, fighting AI battles headless first; false when a battle waits for the player.</summary>
-    public bool StepOnce()
+    /// <summary>
+    /// Runs one map tick, fighting AI battles headless first; false when a battle waits for the player, or (with
+    /// <paramref name="wait"/> false) while AI battles are still being fought off the main thread, so the frame keeps
+    /// drawing and the map simply holds still until their results are in.
+    /// </summary>
+    public bool StepOnce(bool wait = true)
     {
         CampaignWorld world = World;
         if (AwaitingBattle is not null)
@@ -271,21 +295,54 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        IReadOnlyList<PendingBattle> pending = world.PendingBattles;
-        for (int i = 0; i < pending.Count; i++)
+        if (_fighting is not null)
         {
-            if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+            if (!wait && !_fighting.IsCompleted)
             {
-                AwaitingBattle = pending[i];
                 return false;
             }
-        }
 
-        for (int i = 0; i < pending.Count; i++)
+            _fighting.GetAwaiter().GetResult();
+            SubmitResults(_fightingBatch!);
+            _fighting = null;
+            _fightingBatch = null;
+        }
+        else
         {
-            if (_answeredBattles.Add(pending[i].Id))
+            IReadOnlyList<PendingBattle> pending = world.PendingBattles;
+            for (int i = 0; i < pending.Count; i++)
             {
-                _simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, _hostSequence++));
+                if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+                {
+                    AwaitingBattle = pending[i];
+                    return false;
+                }
+            }
+
+            var toFight = new List<PendingBattle>();
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (_answeredBattles.Add(pending[i].Id))
+                {
+                    toFight.Add(pending[i]);
+                }
+            }
+
+            if (toFight.Count > 0)
+            {
+                // Battles the player is not in are fought side by side, one per core; results keep the pending order.
+                HeadlessBatch batch = HeadlessBatch.Prepare(world, toFight, BattleTickLimit, DivisorOf);
+                if (wait)
+                {
+                    batch.Fight();
+                    SubmitResults(batch);
+                }
+                else
+                {
+                    _fightingBatch = batch;
+                    _fighting = Task.Run(batch.Fight);
+                    return false;
+                }
             }
         }
 
@@ -309,15 +366,16 @@ public sealed partial class CampaignRun
             _simulation.Submit(command);
         }
 
-        _simulation.Step();
+        _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e) && !QuietRealmEvent(e))
+            if (!Hidden(e) && !QuietRealmEvent(e) && !QuietManorEvent(e))
             {
                 _chronicle.Add(Describe(e));
             }
 
             _fresh.Add(e);
+            FollowTheLine(e);
         }
 
         if (_chronicle.Count > ChronicleLength)
@@ -332,6 +390,18 @@ public sealed partial class CampaignRun
         }
 
         return true;
+    }
+
+    /// <summary>True while AI battles are being fought off the main thread and the map waits for them.</summary>
+    public bool FightingElsewhere => _fighting is not null;
+
+    private void SubmitResults(HeadlessBatch batch)
+    {
+        foreach (BattleResultCommand result in batch.Commands(World, HostPlayerId, _hostSequence))
+        {
+            _simulation.Submit(result);
+            _hostSequence++;
+        }
     }
 
     /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
@@ -399,6 +469,18 @@ public sealed partial class CampaignRun
     {
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
     }
+
+    /// <summary>
+    /// Battles between courts the player has no part in are fought as quarter-size fields (same rules, losses scaled
+    /// back; about 94% the same winner and 6% loss error against the full fight, see ScaledBattleTests); the
+    /// player's own and their court's battles are always fought in full.
+    /// </summary>
+    public bool QuickDistantBattles { get; set; } = true;
+
+    private const int DistantBattleDivisor = 4;
+
+    private int DivisorOf(PendingBattle battle) =>
+        !QuickDistantBattles || InvolvesPlayer(battle) || (ViewFaction >= 0 && Involves(battle, ViewFaction)) ? 1 : DistantBattleDivisor;
 
     public bool Involves(PendingBattle battle, int faction)
     {
@@ -500,12 +582,259 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero takes the next step at a site: visits, enters, presses on a room, or with <paramref name="press"/> false walks out of the delve.</summary>
+    public void ExploreSite(int site, bool press = true)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ExploreSiteCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Site = site, Press = press });
+        }
+    }
+
+    /// <summary>The hero combs the region they stand in for hidden places.</summary>
+    public void SearchRegion()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SearchRegionCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero hires a local guide.</summary>
+    public void HireGuide()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HireGuideCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero buys a chart from the town's map-seller.</summary>
+    public void BuyChart(ContentId chart)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyChartCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Chart = chart });
+        }
+    }
+
+    /// <summary>The hero sets (or with <see cref="MapMark.None"/> clears) a mark on a region of their map.</summary>
+    public void MarkMap(int region, MapMark mark, string? note = null)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new MarkMapCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Region = region, Mark = mark, Note = note });
+        }
+    }
+
+    /// <summary>The hero's map of the world, or null outside the hero's road.</summary>
+    public Explorer? Explorer => HeroMode ? World.ExplorerOf(HeroId) : null;
+
+    /// <summary>The hero swears an oath aloud.</summary>
+    public void SwearOath(ContentId oath)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SwearOathCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Oath = oath });
+        }
+    }
+
+    /// <summary>The hero plays the day's card player at the tavern where they stand, with a tactic.</summary>
+    public void PlayCards(CardTactic tactic)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new PlayCardsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Tactic = tactic });
+        }
+    }
+
+    /// <summary>The hero buys the best horse they can afford at the fair where they stand.</summary>
+    public void BuyHorse(bool mare)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyHorseCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Mare = mare });
+        }
+    }
+
+    /// <summary>The hero stakes silver on a runner of the next race at the seat where they stand.</summary>
+    public void BetOnRace(int runner, int stake)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BetOnRaceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Runner = runner, Stake = stake });
+        }
+    }
+
+    /// <summary>The hero pays the teller where they stand for a fortune.</summary>
+    public void AskFortune()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AskFortuneCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero pairs their best stallion and mare.</summary>
+    public void BreedHorses()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BreedHorsesCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero answers the story a companion told them: help with it, or turn away.</summary>
+    public void AnswerStory(bool help)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new AnswerStoryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Help = help });
+        }
+    }
+
+    /// <summary>The hero hunts the beast in the region where they stand.</summary>
+    public void HuntMonster()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HuntMonsterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
     /// <summary>The hero sends one of their companions away.</summary>
     public void SwearKinship(int characterId)
     {
         if (HeroMode)
         {
             _simulation.Submit(new SwearKinshipCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero sets the plan of their days: morning, afternoon and evening, carried out until changed.</summary>
+    public void SetAgenda(IReadOnlyList<AgendaSlot> slots)
+    {
+        if (HeroMode)
+        {
+            PlannedAgenda = slots.ToArray();
+            _simulation.Submit(new SetAgendaCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slots = PlannedAgenda });
+        }
+    }
+
+    /// <summary>Does one part of the day at once, from the door it belongs to (출사 at the office, rest at the inn).</summary>
+    public void ActNow(AgendaSlot slot)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ActNowCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Slot = slot });
+        }
+    }
+
+    /// <summary>출전: the hero takes command of one of their court's armies standing in town.</summary>
+    public void TakeField(int armyId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeFieldCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, ArmyId = armyId });
+        }
+    }
+
+    /// <summary>The hero hands back the army they lead and stays in town.</summary>
+    public void StandDown()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new StandDownCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>Whether the map stops at the start of every month for the hero's screen (장수제); on by default in hero mode.</summary>
+    public bool MonthTurns { get; set; } = true;
+
+    /// <summary>"1년 초봄" for the month that holds the tick: the calendar's year and the early, middle or late part of the season.</summary>
+    public string MonthName(int tick)
+    {
+        int day = tick / CampaignWorld.TicksPerDay;
+        int year = World.YearOf(day);
+        (Season? season, int inSeason) = World.SeasonOf(day);
+        if (season is null)
+        {
+            return Loc.F("{0}년 {1}", year, Loc.F("{0}월", World.MonthOfYear(day) + 1));
+        }
+
+        string part = (inSeason * 3 / Math.Max(1, season.Days)) switch
+        {
+            0 => Loc.C("month", "초"),
+            1 => Loc.C("month", "한"),
+            _ => Loc.C("month", "늦"),
+        };
+        return Loc.F("{0}년 {1}{2}", year, part, season.Names.Local());
+    }
+
+    /// <summary>The slots last sent with <see cref="SetAgenda"/>, which the world takes on its next tick; null before any.</summary>
+    public AgendaSlot[]? PlannedAgenda { get; private set; }
+
+    /// <summary>The hero lies down for some hours where they stand: in their room, at home, or rough.</summary>
+    public void Sleep(int hours)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SleepCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Hours = hours });
+        }
+    }
+
+    /// <summary>The hero pays the inn where they stand for some nights.</summary>
+    public void Lodge(int nights)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new LodgeCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Nights = nights });
+        }
+    }
+
+    /// <summary>When the played hero dies, the player's story passes to the heir the world named, or ends with them.</summary>
+    private void FollowTheLine(CampaignEvent e)
+    {
+        if (!HeroMode)
+        {
+            return;
+        }
+
+        if (e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterB == HeroId)
+        {
+            HeroId = e.CharacterA;
+            _bands = new BandsAi(HeroId);
+        }
+        else if (e.Kind == CampaignEventKind.HeroLineEnded && e.CharacterA == HeroId)
+        {
+            LineEnded = true;
+        }
+    }
+
+    /// <summary>The hero buys a house in the town they stand in.</summary>
+    public void BuyHome()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyHomeCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero buys meals of road food for the saddlebag.</summary>
+    public void Pack(int meals)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new PackCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Meals = meals });
+        }
+    }
+
+    /// <summary>The hero sits down to a proper meal.</summary>
+    public void Dine()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DineCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
@@ -594,8 +923,39 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
+            CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
+                or CampaignEventKind.SiteCleared or CampaignEventKind.Landfall or CampaignEventKind.FeatEarned or CampaignEventKind.ChartStudied
+                or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
+            // People's own lives: what they set out to do is for the book (I), what touches us or where we stand is news.
+            CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
+            CampaignEventKind.Arrived => !Near(e.CharacterA),
+            CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
+            CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),
+            CampaignEventKind.AimFulfilled or CampaignEventKind.SoughtService or CampaignEventKind.Duelled =>
+                !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region) && (ViewFaction < 0 || e.Faction != ViewFaction),
+            CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
             _ => false,
         };
+    }
+
+    /// <summary>The hero, or someone riding in the hero's company.</summary>
+    private bool Near(int characterId) =>
+        characterId >= 0 && HeroMode && HeroId >= 0 && (characterId == HeroId || World.CharacterById(characterId)?.Follows == HeroId);
+
+    /// <summary>The region the hero stands in, or one of the played court's own.</summary>
+    private bool HereOrOurs(int region)
+    {
+        if (region < 0)
+        {
+            return false;
+        }
+
+        if (HeroMode)
+        {
+            return Hero is { } hero && World.LocationOf(hero) == region;
+        }
+
+        return ViewFaction >= 0 && World.Regions[region].Owner == ViewFaction;
     }
 
     private string SchemeLine(CampaignEvent e) => (SchemeKind)e.Value switch
@@ -606,6 +966,31 @@ public sealed partial class CampaignRun
     };
 
     /// <summary>The court grants one of its regions in fief.</summary>
+    /// <summary>The army one commands standing in the region (the hero's own, or any of the played court's), or null.</summary>
+    public Army? MyArmyAt(int region)
+    {
+        foreach (Army army in World.Armies)
+        {
+            if (!army.IsAlive || army.Militia || army.Free || World.RegionOf(army) != region)
+            {
+                continue;
+            }
+
+            if (HeroMode ? army.General == HeroId && HeroId >= 0 : army.Faction == PlayerFaction)
+            {
+                return army;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Calls a court member to ride beside the army's general as an officer, or sends one home.</summary>
+    public void CallOfficer(int armyId, int characterId, bool dismiss)
+    {
+        _simulation.Submit(new CallOfficerCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, CharacterId = characterId, Dismiss = dismiss });
+    }
+
     public void GrantFief(int characterId, int region)
     {
         _simulation.Submit(new GrantFiefCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId, Region = region });
@@ -740,6 +1125,9 @@ public sealed partial class CampaignRun
         return season is null ? Loc.F("{0}년 {1}일", year, day % perYear + 1) : Loc.F("{0}년 {1} {2}일", year, season.Names.Local(), inSeason + 1);
     }
 
+    /// <summary>The name of an aim by its index in the campaign's list.</summary>
+    public string AimName(int index) => index >= 0 && index < World.AimList.Count ? World.AimList[index].Names.Local() : Loc.T("뜻");
+
     /// <summary>One line of a chronicle in Korean.</summary>
     public string DescribeDeed(Deed deed) => deed.Kind switch
     {
@@ -779,6 +1167,10 @@ public sealed partial class CampaignRun
         DeedKind.PartedWays => Loc.F("{0}의 곁을 떠났다", PersonName(deed.Subject)),
         DeedKind.TookCompanion => Loc.F("{0} 길벗으로 맞았다", PeopleText.Object(PersonName(deed.Subject))),
         DeedKind.SworeKinship => Loc.F("{0}하고 의형제를 맺었다", PersonName(deed.Subject)),
+        DeedKind.RoseFromCommons => Loc.F("{0} 장원의 백성에서 관직에 올랐다", RegionName(deed.Subject)),
+        DeedKind.FulfilledAim => Loc.F("뜻을 이루었다: {0}", AimName(deed.Subject)),
+        DeedKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(PersonName(deed.Subject))),
+        DeedKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", PersonName(deed.Subject)),
         _ => Loc.T("가문을 세웠다"),
     };
 
@@ -869,6 +1261,26 @@ public sealed partial class CampaignRun
         _ => Loc.T("입조했다"),
     };
 
+    private string SiteName(int site) => site >= 0 && site < World.Sites.Count ? ExploreText.SiteName(World, World.Sites[site]) : "?";
+
+    private static string DelveLine(DelveOutcome outcome) => outcome switch
+    {
+        DelveOutcome.Entered => Loc.T("어둠 속으로 들어섰다"),
+        DelveOutcome.Treasure => Loc.T("은을 찾았다"),
+        DelveOutcome.Item => Loc.T("물건을 찾았다"),
+        DelveOutcome.TrapAvoided => Loc.T("덫을 비켜 갔다"),
+        DelveOutcome.Trap => Loc.T("덫에 걸렸다"),
+        DelveOutcome.GuardianBeaten => Loc.T("지키던 것을 물리쳤다"),
+        DelveOutcome.Guardian => Loc.T("지키던 것에게 당했다"),
+        DelveOutcome.Lore => Loc.T("옛 글귀를 읽었다"),
+        DelveOutcome.Empty => Loc.T("빈 방이었다"),
+        DelveOutcome.Heart => Loc.T("가장 깊은 곳에 닿았다"),
+        DelveOutcome.HeartGuarded => Loc.T("가장 깊은 곳의 주인에게 밀려났다"),
+        DelveOutcome.CarriedOut => Loc.T("정신을 잃고 실려 나왔다"),
+        DelveOutcome.Left => Loc.T("짐을 챙겨 나왔다"),
+        _ => Loc.T("둘러보았다"),
+    };
+
     private string Describe(CampaignEvent e)
     {
         string when = Clock(e.Tick);
@@ -946,7 +1358,33 @@ public sealed partial class CampaignRun
             CampaignEventKind.CompanionJoined => Loc.F("{0} {1} {2}에서 {3}의 길벗이 되었다{4}", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), (e.Amount > 0 ? Loc.F(" (은 {0})", e.Amount) : string.Empty)),
             CampaignEventKind.CompanionRefused => Loc.F("{0} {1} {2}의 길벗이 되기를 마다했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.CompanionLeft => Loc.F("{0} {1} {2}에서 {3}의 곁을 떠났다 ({4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB), PeopleText.Parting((CompanionParting)e.Value)),
+            CampaignEventKind.AimTaken => Loc.F("{0} {1} 뜻을 세웠다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AimName(e.Value)),
+            CampaignEventKind.AimAbandoned => Loc.F("{0} {1} 뜻을 접었다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AimName(e.Value)),
+            CampaignEventKind.AimFulfilled => Loc.F("{0} {1} {2}에서 뜻을 이루었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), where, AimName(e.Value)),
+            CampaignEventKind.SoughtService => e.Value == 1
+                ? Loc.F("{0} {1} {2}에 찾아가 {3}의 사람이 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, FactionName(e.Faction))
+                : Loc.F("{0} {1} {2}에 출사를 청했으나 {3}에게 거절당했다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PersonName(e.CharacterB)),
+            CampaignEventKind.SoulsMet => Loc.F("{0} {1}에서 {2} {3} 이야기를 나눴다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB))),
+            CampaignEventKind.Duelled => Loc.F("{0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4}", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(PersonName(e.CharacterB)), e.Value == 1 ? Loc.T(" (흉터가 남았다)") : string.Empty),
+            CampaignEventKind.OfficerJoined => e.Value == 1
+                ? Loc.F("{0} {1} 부름을 받고 {2}의 부관으로 출전했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB))
+                : Loc.F("{0} {1} 인연을 따라 {2}의 부관으로 자원해 출전했다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.OfficerLeft => Loc.F("{0} {1} {2}의 곁을 떠났다 ({3})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), SoulText.Parting((OfficerParting)e.Value)),
+            CampaignEventKind.WandererAppeared => Loc.F("{0} 낯선 나그네 {1} {2}에 나타났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
+            CampaignEventKind.Slept => e.Value == 1 ? Loc.F("{0} {1} {2}의 객방에서 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where) : Loc.F("{0} {1} {2}에서 한데 잠을 잤다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
+            CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.HeirSucceeded => Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.Camped => e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.Weary => e.Value >= 2 ? Loc.F("{0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 지쳐 간다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.BandRaised => Loc.F("{0} {1} {2}에서 {3}명을 모아 부대를 일으켰다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.BandGrew => Loc.F("{0} {1} {2}에서 {3}명을 더 모았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.ContractSigned => Loc.F("{0} {1} {2}의 부대와 {3}일, 하루 은 {4}의 의뢰를 맺었다", when, PeopleText.Subject(FactionName(e.Faction)), PersonName(e.CharacterA), e.Value, e.Amount),
@@ -988,7 +1426,18 @@ public sealed partial class CampaignRun
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
             CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
-            _ => DescribeRealm(e, when) ?? $"{when} {e.Kind}",
+            CampaignEventKind.SiteFound => e.Amount > 0 ? Loc.F("{0} {1}에서 {2}을(를) 찾았다 (이름 +{3})", when, where, SiteName(e.Value), e.Amount) : Loc.F("{0} {1}에서 {2}을(를) 찾았다", when, where, SiteName(e.Value)),
+            CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
+            CampaignEventKind.SiteVisited => Loc.F("{0} {1}에 들렀다", when, SiteName(e.Value)),
+            CampaignEventKind.DelveStep => Loc.F("{0} {1}: {2}", when, SiteName(e.Value), DelveLine((DelveOutcome)e.Amount)),
+            CampaignEventKind.SiteCleared => Loc.F("{0} {1}의 가장 깊은 곳에 닿았다! 은 {2}", when, SiteName(e.Value), e.Amount),
+            CampaignEventKind.Landfall => Loc.F("{0} 새 땅 {1}에 처음 발을 디뎠다 ({2})", when, ExploreText.ContinentName(World, e.Value), where),
+            CampaignEventKind.FeatEarned => Loc.F("{0} 업적: {1} (이름 +{2})", when, e.Value >= 0 && e.Value < World.FeatList.Count ? World.FeatList[e.Value].Names.Local() : "?", e.Amount),
+            CampaignEventKind.ChartStudied => Loc.F("{0} 지도를 펼쳐 보고 새 소문을 적었다", when),
+            CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
+            CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
+            CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
+            _ => DescribeRealm(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

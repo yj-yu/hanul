@@ -1,0 +1,17 @@
+{
+  "id": "core:breed/throne_gold",
+  "names": {
+    "ko": "가람 금빛말",
+    "en": "Garam Gold"
+  },
+  "description": {
+    "ko": "가람 왕좌의 행렬을 이끄는 금빛 털의 말.",
+    "en": "A golden-coated horse that leads the processions of the Garam thrones."
+  },
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "speed": 60,
+  "stamina": 50,
+  "price": 160
+}

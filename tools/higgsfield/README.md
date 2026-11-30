@@ -45,6 +45,49 @@ expressions, clean dark outlines and chunky readable clusters, lit with a warm k
 and a cosy tinted background. Portraits keep 48 colours, key art 96. Never a retro SNES pastiche and never grim
 realism. `style.json` keeps the history of style versions; any new kind should reuse these words.
 
+## Sprite sheets, story panels and store art (2026-11-29)
+
+**Sheets** (`sheet.py`, `sheets.json`): one generation can hold a whole grid of separate objects on a transparent
+background (`background: transparent`, "strict grid of N columns and M rows, one object per cell"). That costs one
+credit for up to 20 pieces. `sheet.py --atlas <manor|sites|items>` cuts every cell, drops specks and hazy backdrops
+(`alpha_min` per sheet), shrinks into the box from `sheets.json` with premultiplied box sampling, snaps alpha, reduces
+the palette, adds a 1-px ink outline, sets the piece on its feet line and packs the atlas plus JSON:
+
+| atlas | client files | schema | read by |
+| --- | --- | --- | --- |
+| `manor` | `client/assets/manor/hf/manor.png` + `.json` | `{tile:16, pieces:{name:{x,y,w,h,rise}}}` | manor scene, preferred over the procedural sheet by name |
+| `sites` | `client/assets/explore/hf/sites.png` + `.json` | `{pieces:{name:{x,y,w,h,feet,door}}}` | exploration field map |
+| `items` | `client/assets/icons/items.png` + `.json` | `{size:32, pieces:{item_id:{x,y,w,h}}}` | inventory / item cards (ids are the item file names) |
+
+Sources stay in `library/sheets/src/` (full size, needed to re-cut); job ids in `library/sheets/manifest.json`, the
+full prompts in `library/sheets/prompts.json`.
+
+**Story panels** (kind `story`): `client/assets/story/prologue_{1,2,3}_{640,960,1280}.png`, the three title-prologue
+beats.
+
+**Store art** (`capsules.py`): two 2k key-art pictures in `library/store/src/` plus the 천추 / HEAVENSPIRE logo set
+in Song Myung give every Steam size in `marketing/steam/` (header, small, main, vertical, library capsule, library
+hero, page background, library logo). Rerun after changing the logo or the crops.
+
+**Town atlases** (`sheet.py --atlas town_<culture>`): one 5x4 sheet per culture (`requests/towns-2026-11-29.json`,
+sources as WebP in `library/sheets/src/town_<culture>.webp`) cut into `client/assets/town/hf/<culture>.png` + `.json` on
+the town-plan contract: a piece is `<structure>:s` (door facing the viewer), its width is the structure's footprint
+width x 16 px, its height follows the art, `feet` is the bottom row and `door` the door x. The cell order and widths
+live in `sheets.json` under `town_pieces`; TownView prefers these pieces over the painted
+`client/assets/town/<culture>.png` one by one. Twenty pieces per culture: landmark, temple, office, tavern, market,
+smithy, school, yard, harbour, palace, alley, cottage, house, house_large, stall, tree, well, statue, shop, barracks
+(the two test sheets, hanmoe and karamsar, lack palace, shop and barracks).
+
+**Hero portraits** (kind `hero`): `client/assets/portraits/hero_<culture>_<f|m>_{128,64}.png`, attractive adult
+heroes and heroines (style `hero`, more mature proportions than the chibi generals, always fully clothed and
+store-safe). The client loads them with `PortraitArt.Hero(cultureKey, woman, size)`; 18 so far (two per original
+culture, plus fox, sea-folk, forest-folk and frost-hall heroes).
+
+**City concepts** (kind `concept`): `library/cities/city_<culture>.webp`, one street scene per culture at the town
+view's high three-quarter angle, and `library/cities/README.md`, the per-culture city style guide (walls, roofs,
+landmark, market, governor's office, barracks, people, what to mix in). Reference only: `fetch.py` keeps a
+1024-wide WebP and never copies concept art into `client/assets`.
+
 ## What else Higgsfield can do for the game (and when to use it)
 
 Prices are the quotes seen on 2026-11-29 (Plus plan). Prefer the in-repo generators (`tools/Hanul.SpriteGen`,
@@ -72,3 +115,5 @@ Outputs are generated on Youngjae's paid Higgsfield plan (Plus). Higgsfield answ
 reachable from the build container, so the wording has **not been checked yet**. Before release, read both pages,
 note the answer in `THIRD_PARTY.md`, and keep every asset traceable through `library/*/manifest.json` so it can be
 replaced if needed.
+
+**Culture busts** (`bust_pieces` in sheets.json): one transparent 4x2 sheet per culture (request `requests/busts-2026-11-29.json`, ~1 credit each) cut by `python3 tools/higgsfield/sheet.py --atlas busts_<culture>` into `client/assets/portraits/hf/busts_<culture>.png/.json`, pieces `f0..f3`, `m0..m3`, 64x80, mirrored so heads turn to the viewer's right like FaceArt, top 88% kept so the head fills the frame. Client: `PortraitArt.CultureBust(cultureKey, woman, seed)`.

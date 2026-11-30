@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/racecourse_regular",
+  "names": {
+    "ko": "경주장 단골",
+    "en": "Racecourse Regular"
+  },
+  "description": {
+    "ko": "말 경주 내기에서 다섯 번 땄다.",
+    "en": "Win five bets on horse races."
+  },
+  "event": "RaceBetWon",
+  "subject": "hero",
+  "count": 5,
+  "silver": 50
+}

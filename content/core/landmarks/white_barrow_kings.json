@@ -1,0 +1,21 @@
+{
+  "id": "core:landmark/white_barrow_kings",
+  "names": {
+    "ko": "흰 무덤의 왕들",
+    "en": "Kings of the White Barrow"
+  },
+  "text": {
+    "ko": "언덕 전체가 하나의 무덤이다. 흰 돌로 쌓은 문이 반쯤 열려 있다.",
+    "en": "The whole hill is a single tomb; a gate of white stone stands half open."
+  },
+  "region": "core:region/white_barrow",
+  "kind": "core:sitekind/great_ruin",
+  "lore": {
+    "ko": "긴 침묵 이전의 왕들이 탑지기들과 함께 이곳에 누웠다고 한다.",
+    "en": "Kings from before the Long Silence are said to lie here with their tower keepers."
+  },
+  "rooms": 5,
+  "danger": 48,
+  "fame": 14,
+  "item": "core:item/tower_keeper_lamp"
+}

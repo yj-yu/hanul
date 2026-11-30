@@ -1,0 +1,32 @@
+{
+  "id": "core:intent/threaten",
+  "category": "talk",
+  "names": {
+    "ko": "겁주고 뜯어내기",
+    "en": "Threaten and squeeze"
+  },
+  "examples": {
+    "ko": [
+      "협박하자",
+      "겁을 주고 싶어",
+      "을러대자",
+      "돈을 뜯어내자",
+      "모욕하고 싶다",
+      "망신을 주자",
+      "기를 꺾어 놓자"
+    ],
+    "en": [
+      "threaten them",
+      "intimidate",
+      "insult him",
+      "shake them down"
+    ]
+  },
+  "links": {
+    "interactions": [
+      "core:interaction/intimidate",
+      "core:interaction/insult",
+      "core:interaction/pick_pocket"
+    ]
+  }
+}

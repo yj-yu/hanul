@@ -1,0 +1,21 @@
+{
+  "id": "core:quarry/silver_stag",
+  "names": {
+    "ko": "은빛 수사슴",
+    "en": "Silver Stag"
+  },
+  "description": {
+    "ko": "백 년에 한 번 나타난다는 은빛 수사슴. 잡은 이는 전설이 된다.",
+    "en": "A silver stag said to appear once a century; whoever takes it becomes a legend."
+  },
+  "cultures": [
+    "core:culture/misttower",
+    "core:culture/solbaram_greatwood",
+    "core:culture/garam_thrones",
+    "core:culture/dolme_deephold"
+  ],
+  "difficulty": 90,
+  "fame": 10,
+  "silver": 80,
+  "danger": 4
+}

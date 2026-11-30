@@ -28,6 +28,9 @@ public sealed class ServerOptions
     /// <summary>When positive, run the border war on the campaign map for this many game days, print the chronicle and hash, and exit.</summary>
     public int HeadlessDays { get; private set; }
 
+    /// <summary>Fight a campaign tick's battles one after another instead of on all cores (to compare timings).</summary>
+    public bool SerialBattles { get; private set; }
+
     /// <summary>Squad size multiplier for headless runs (1 = about 380 soldiers).</summary>
     public int Scale { get; private set; } = 1;
 
@@ -50,6 +53,12 @@ public sealed class ServerOptions
 
     /// <summary>Fight an assault on a walled town (--siege): the left side besieges, the right side holds the wall.</summary>
     public bool Siege { get; private set; }
+
+    /// <summary>Days the besiegers had to build engines before the assault (--siege-days N, implies --siege): ladders, then a ram, then towers.</summary>
+    public int SiegeDays { get; private set; }
+
+    /// <summary>Exact engines for a headless assault (--siege-kit rams,towers,ladders); overrides --siege-days there.</summary>
+    public SiegeKit? SiegeKit { get; private set; }
 
     /// <summary>Ticks between a client's command arriving and it executing (lockstep input delay).</summary>
     public int InputDelayTicks { get; private set; } = 2;
@@ -89,6 +98,9 @@ public sealed class ServerOptions
                 case "--headless-ticks":
                     options.HeadlessTicks = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
+                case "--serial-battles":
+                    options.SerialBattles = true;
+                    break;
                 case "--headless-days":
                     options.HeadlessDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
@@ -112,6 +124,15 @@ public sealed class ServerOptions
                     break;
                 case "--siege":
                     options.Siege = true;
+                    break;
+                case "--siege-kit":
+                    options.Siege = true;
+                    int[] kit = Array.ConvertAll(Next(args, ref i, arg).Split(','), part => int.Parse(part, CultureInfo.InvariantCulture));
+                    options.SiegeKit = new SiegeKit(kit[0], kit[1], kit[2]);
+                    break;
+                case "--siege-days":
+                    options.Siege = true;
+                    options.SiegeDays = int.Parse(Next(args, ref i, arg), CultureInfo.InvariantCulture);
                     break;
                 case "--weather":
                     options.Weather = Enum.Parse<BattleWeather>(Next(args, ref i, arg), ignoreCase: true);
@@ -146,6 +167,7 @@ public sealed class ServerOptions
           --port            UDP port for player connections (default: 27015).
           --content         Content root (default: the content/ folder found above the working directory).
           --headless-ticks  Run a battle without network for N ticks, print 'hash=<xxhash64>' and exit.
+          --serial-battles  With --headless-days: fight each tick's battles on one core (the default uses all).
           --headless-days   Run a campaign for N game days, print its chronicle and hash, and exit.
           --scenario        Campaign for --headless-days: border (two cultures, ten regions, default), world (all seven, sixty regions) or a scenario id.
           --seed            World seed for a headless run (default: 1).

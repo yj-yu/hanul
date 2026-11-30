@@ -49,6 +49,12 @@ public sealed class Faction
 
     public LocalizedText Names { get; }
 
+    /// <summary>A minor lord's seat region index, or -1 for a culture's main court (which rules from the culture's capital).</summary>
+    public int Seat { get; internal set; } = -1;
+
+    /// <summary>True for a lesser lord or free city rather than a culture's main court.</summary>
+    public bool Minor => Seat >= 0;
+
     /// <summary>Id of the person on the seat, or -1 while the court has nobody grown to take it.</summary>
     public int Ruler { get; set; } = -1;
 
@@ -603,6 +609,273 @@ public enum CampaignEventKind
 
     /// <summary>An encounter (Value an index into the encounter list) opened for CharacterA at the region, CharacterB playing the other part.</summary>
     EncounterOpened,
+
+    /// <summary>CharacterA lay down for Amount hours in the region; Value 1 under a roof, 0 rough.</summary>
+    Slept,
+
+    /// <summary>CharacterA dropped from exhaustion and sleeps Amount hours where they fell.</summary>
+    Collapsed,
+
+    /// <summary>CharacterA woke; Value is the fatigue left.</summary>
+    WokeUp,
+
+    /// <summary>CharacterA paid an inn for Amount nights.</summary>
+    Lodged,
+
+    /// <summary>CharacterA ate well for Amount silver.</summary>
+    Dined,
+
+    /// <summary>Someone went through sleeping CharacterA's things and took Amount silver.</summary>
+    Robbed,
+
+    /// <summary>CharacterA found site Value in the region (Amount renown).</summary>
+    SiteFound,
+
+    /// <summary>CharacterA heard of site Value in the region.</summary>
+    SiteRumoured,
+
+    /// <summary>CharacterA visited site Value and took its blessing.</summary>
+    SiteVisited,
+
+    /// <summary>A step of CharacterA's delve of site Value came to Amount (a <see cref="People.DelveOutcome"/>).</summary>
+    DelveStep,
+
+    /// <summary>CharacterA took the delve of site Value to its heart, bringing out Amount silver.</summary>
+    SiteCleared,
+
+    /// <summary>CharacterA set foot on continent Value for the first time, in the region.</summary>
+    Landfall,
+
+    /// <summary>CharacterA earned feat Value (Amount renown).</summary>
+    FeatEarned,
+
+    /// <summary>CharacterA studied chart item Value.</summary>
+    ChartStudied,
+
+    /// <summary>CharacterA hired a guide in the region for Amount silver.</summary>
+    GuideHired,
+
+    /// <summary>CharacterA searched the region and found Amount sites.</summary>
+    Searched,
+
+    /// <summary>CharacterA finished a legendary quest for the court (Faction) and was given the item Value; Amount silver instead when the prize was already in the world (Value -1).</summary>
+    LegendWon,
+
+    /// <summary>A manor (Value) was laid out in the region; CharacterA is its lord.</summary>
+    ManorFounded,
+
+    /// <summary>A building of estate index Value finished in manor Amount.</summary>
+    EstateBuilt,
+
+    /// <summary>Commoner Amount came to live in manor Value.</summary>
+    CommonerArrived,
+
+    /// <summary>Commoner Amount gave up and left manor Value.</summary>
+    CommonerLeft,
+
+    /// <summary>Commoner Amount of manor Value died of old age.</summary>
+    CommonerDied,
+
+    /// <summary>A commoner of manor Value was raised into the court as CharacterA by their lord CharacterB.</summary>
+    CommonerPromoted,
+
+    /// <summary>Manor Value sent Amount men to war, into army ArmyA (or the region's levy when -1).</summary>
+    ManorMustered,
+
+    /// <summary>Manor Value was sacked when the region fell to Faction.</summary>
+    ManorSacked,
+
+    /// <summary>CharacterA inherited the holding (manor Value) of CharacterB.</summary>
+    ManorInherited,
+
+    /// <summary>CharacterA took up aim Value (an index into the aim list), bound for region Amount (-1: none), after CharacterB (-1: nobody).</summary>
+    AimTaken,
+
+    /// <summary>CharacterA saw aim Value through, in the region.</summary>
+    AimFulfilled,
+
+    /// <summary>CharacterA gave aim Value up as out of reach.</summary>
+    AimAbandoned,
+
+    /// <summary>CharacterA offered themselves at the seat of the court (Faction, ruled by CharacterB); Value 1 taken in, 0 turned away.</summary>
+    SoughtService,
+
+    /// <summary>CharacterA and CharacterB sat down together in the region and had talk Value (an index into the talk list, -1: none); feelings moved by Amount.</summary>
+    SoulsMet,
+
+    /// <summary>CharacterA beat CharacterB in a duel in the region; Value 1 when the loser carries a scar; Amount is the talk had.</summary>
+    Duelled,
+
+    /// <summary>A newcomer, CharacterA, came down onto the roads in the region.</summary>
+    WandererAppeared,
+
+    /// <summary>CharacterA swore the oath Value (an index into the oath list); CharacterB the nemesis named, Amount the target (person or region).</summary>
+    OathSworn,
+
+    /// <summary>CharacterA kept the oath Value.</summary>
+    OathKept,
+
+    /// <summary>CharacterA broke the oath Value when its days ran out.</summary>
+    OathBroken,
+
+    /// <summary>CharacterA was released from the vengeance Value: the nemesis CharacterB died first.</summary>
+    OathReleased,
+
+    /// <summary>Faction kept festival Value (an index into the festival list) at its seat, the region, spending Amount silver.</summary>
+    FestivalKept,
+
+    /// <summary>CharacterA won the contest of festival Value at Faction's seat, the region, over CharacterB, for Amount silver.</summary>
+    FestivalContestWon,
+
+    /// <summary>Month Value began for the played hero CharacterA, whose plan was carried out Amount times in the month before.</summary>
+    MonthBegan,
+
+    /// <summary>Monster Amount (of kind Value, an index into the monster list) settled in the region.</summary>
+    MonsterAppeared,
+
+    /// <summary>Monster Amount (kind Value) was killed in the region by CharacterA (or ArmyA of Faction); CharacterA took ArmyB silver in bounty.</summary>
+    MonsterSlain,
+
+    /// <summary>CharacterA hunted monster Amount (kind Value) in the region and was driven off; the beast is wounded.</summary>
+    MonsterHuntFailed,
+
+    /// <summary>Monster Amount (kind Value) left the region of its own accord.</summary>
+    MonsterLeft,
+
+    /// <summary>Faction's ruler CharacterA threw feast Value (an index into the feast list) for Amount silver; CharacterB took the seat of honour (or -1).</summary>
+    FeastHeld,
+
+    /// <summary>CharacterA was passed over for the seat of honour at feast Value in favour of CharacterB and lost Amount loyalty.</summary>
+    FeastSnubbed,
+
+    /// <summary>The host CharacterA raised the toast of feast Value; Amount 1 when it moved the hall, 0 when it fell flat.</summary>
+    FeastToast,
+
+    /// <summary>Incident Value (an index into the feast incident list) befell guest CharacterA at the feast of host CharacterB; Amount silver gained or lost.</summary>
+    FeastIncident,
+
+    /// <summary>CharacterA's hunger crossed the hungry line (Value 1) or the starving line (Value 2).</summary>
+    Hungry,
+
+    /// <summary>CharacterA's fatigue crossed the weary line (Value 1) or is a step from collapse (Value 2).</summary>
+    Weary,
+
+    /// <summary>Companion CharacterA told hero CharacterB of their past, story Value (an index into the story list).</summary>
+    StoryTold,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and saw it through, spending Amount silver.</summary>
+    StoryKept,
+
+    /// <summary>Hero CharacterB helped companion CharacterA with story Value and fell short, spending Amount silver.</summary>
+    StoryFailed,
+
+    /// <summary>Hero CharacterB turned away from companion CharacterA's story Value; Amount 1 when the companion left.</summary>
+    StorySpurned,
+
+    /// <summary>CharacterA beat card player Value (an index into the card player list) at the tavern and took Amount silver.</summary>
+    CardsWon,
+
+    /// <summary>CharacterA lost to card player Value at the tavern and paid Amount silver.</summary>
+    CardsLost,
+
+    /// <summary>CharacterA and card player Value split the rounds at the tavern; the stakes went back.</summary>
+    CardsDrawn,
+
+    /// <summary>The town of the region grew to tier rank Value.</summary>
+    CityTierRose,
+
+    /// <summary>The town of the region shrank to tier rank Value.</summary>
+    CityTierFell,
+
+    /// <summary>The town of the region went hungry: its people had Value per mille of the grain they need.</summary>
+    CityFamine,
+
+    /// <summary>The guild Value (an index into the guild list) formed in the town of the region.</summary>
+    CityGuildFormed,
+
+    /// <summary>The guild Value of the region's town broke up.</summary>
+    CityGuildDissolved,
+
+    /// <summary>A work in the region's town was finished: Value is the workshop or district index, Amount 0 a district, 1 a new workshop, 2 a level.</summary>
+    CityWorkDone,
+
+    /// <summary>Hero CharacterA packed Amount meals of road food in region Region: before setting out for region Value, or by hand when Value is -1.</summary>
+    Packed,
+
+    /// <summary>Hero CharacterA made camp on the road for Amount hours (Value 1 when a fire and food made it a fair night, 0 when they lay down hungry).</summary>
+    Camped,
+
+    /// <summary>Faction posted wanted notice Value (an index into the notice list) on outlaw chief CharacterA of band ArmyA, offering Amount silver.</summary>
+    WantedPosted,
+
+    /// <summary>CharacterA scattered wanted chief CharacterB's band and took Amount silver from Faction's notice Value.</summary>
+    WantedClaimed,
+
+    /// <summary>Faction's notice Value on CharacterA came down: Amount 0 when its days ran out, 1 when the chief died, was taken or lost the band.</summary>
+    WantedLapsed,
+
+    /// <summary>CharacterA rode out as an officer of army ArmyA beside its general CharacterB; Value 1 when called, 0 when they volunteered.</summary>
+    OfficerJoined,
+
+    /// <summary>CharacterA stopped riding with army ArmyA (general CharacterB); Value is the <see cref="OfficerParting"/>.</summary>
+    OfficerLeft,
+
+    /// <summary>The year's harvest in the region's town came in at Value percent of a fair one (told when lean or rich).</summary>
+    CityHarvest,
+
+    /// <summary>The region's town became famed for specialty Value (an index into the specialty list).</summary>
+    CitySpecialtyFamed,
+
+    /// <summary>Merchant house Value was founded in the region's town.</summary>
+    MerchantHouseFounded,
+
+    /// <summary>Merchant house Value of the region's town went under.</summary>
+    MerchantHouseFailed,
+
+    /// <summary>Merchant house Value of the region's town let Amount units of grain it held back onto the market.</summary>
+    HoardReleased,
+
+    /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
+    HoardSeized,
+
+    /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
+    HorseBought,
+
+    /// <summary>A foal ArmyA of line Value was born in CharacterA's stable; Amount is its worth (speed and half the stamina).</summary>
+    FoalBorn,
+
+    /// <summary>CharacterA rode horse ArmyA in Faction's race at its seat and came in place Value, taking Amount silver.</summary>
+    HorseRaceRun,
+
+    /// <summary>CharacterA heard fortune Value (an index into the fortunes) from the teller of the region; it holds Amount days.</summary>
+    FortuneTold,
+
+    /// <summary>Hero CharacterA bought a house in region Region for Amount silver; it is their home from now on.</summary>
+    HomeBought,
+
+    /// <summary>CharacterA took up the story of the dead hero CharacterB: they are the played hero now.</summary>
+    HeirSucceeded,
+
+    /// <summary>The played hero CharacterA died with nobody to take up their story; the line ends.</summary>
+    HeroLineEnded,
+
+    /// <summary>CharacterA staked Amount silver on runner Value of Faction's next race.</summary>
+    RaceBetPlaced,
+
+    /// <summary>CharacterA's runner Value won Faction's race and the bet paid Amount silver.</summary>
+    RaceBetWon,
+
+    /// <summary>CharacterA's runner Value lost Faction's race and the Amount silver staked with it.</summary>
+    RaceBetLost,
+
+    /// <summary>Faction's ruler CharacterA rode out after quarry Value (an index into the quarries) with Amount riders.</summary>
+    RoyalHuntHeld,
+
+    /// <summary>CharacterA brought down quarry Value at host CharacterB's hunt and was given Amount silver.</summary>
+    HuntQuarryTaken,
+
+    /// <summary>CharacterA came off worst at host CharacterB's hunt of quarry Value and took Amount stress.</summary>
+    HuntAccident,
 }
 
 /// <summary>Why a band's contract ended.</summary>

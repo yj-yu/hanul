@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/dance_admired",
+  "names": {
+    "ko": "칭송받은 춤",
+    "en": "An Admired Dance"
+  },
+  "description": {
+    "ko": "흥이 올라 춘 칼춤에 모두가 박수를 쳤다.",
+    "en": "Danced a sword dance on a whim, and the whole hall applauded."
+  },
+  "fame": 2,
+  "stress": -5
+}

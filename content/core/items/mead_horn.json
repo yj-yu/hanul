@@ -1,0 +1,17 @@
+{
+  "id": "core:item/mead_horn",
+  "names": {
+    "ko": "꿀술 뿔잔",
+    "en": "Mead Horn"
+  },
+  "description": {
+    "ko": "무용담 대결에서 이긴 자에게 돌아가는 은테 두른 뿔잔.",
+    "en": "A silver-rimmed drinking horn given to whoever wins the night's boasting."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "valour": 1
+  },
+  "value": 30
+}

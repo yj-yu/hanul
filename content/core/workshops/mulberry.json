@@ -1,0 +1,28 @@
+{
+  "id": "core:workshop/mulberry",
+  "names": {
+    "ko": "뽕밭",
+    "en": "Mulberry grove"
+  },
+  "description": {
+    "ko": "누에를 치는 뽕밭.",
+    "en": "Mulberry trees for silkworms."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 60,
+  "cost": 60,
+  "days": 20,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/cocoons",
+      "amount": 5
+    }
+  ],
+  "tier": 1,
+  "seed": true,
+  "goods": [
+    "core:good/silk"
+  ]
+}

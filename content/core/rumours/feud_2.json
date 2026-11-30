@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/feud_2",
+  "kind": "feud",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {b:을} 원수로 여긴대. {region}에서 크게 다퉜다지.",
+    "en": "{a} counts {b} a foe; they fought bitterly at {region}."
+  }
+}

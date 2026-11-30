@@ -77,6 +77,20 @@ public sealed record LifeRequire
     /// <summary>The person must have at least this much silver.</summary>
     public int MinSilver { get; init; }
 
+    /// <summary>The season (by the calendar's season id) must be one of these, when any are listed.</summary>
+    public IReadOnlyList<string> Seasons { get; init; } = Array.Empty<string>();
+
+    /// <summary>The region must lie on one of these continents, when any are listed.</summary>
+    public IReadOnlyList<ContentId> Continents { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>"road": the person came in by a road; "wild": by the open country (or the sea); null: either. Only arrivals know the way they came.</summary>
+    public string? Ground { get; init; }
+
+    /// <summary>The hour of the day must lie in this range (0..23, wrapping past midnight when From is above To); null for any hour.</summary>
+    public int? HourFrom { get; init; }
+
+    public int? HourTo { get; init; }
+
     /// <summary>A calling the person must follow, at <see cref="CallingRank"/> or above.</summary>
     public ContentId? Calling { get; init; }
 
@@ -163,6 +177,11 @@ public enum LifeEffectKind : byte
     /// <summary>Heals every affliction.</summary>
     Cure,
 
+    /// <summary>Hears where a site no one has told the person of lies, within a few days' ride (as many as the amount, at least one).</summary>
+    Reveal,
+
+    /// <summary>Learns the lie of the land: the regions within the amount of links (at least one) become known on the person's map.</summary>
+    Chart,
     /// <summary>Sells the person's spare plain and fine wares (not worn, not heirlooms) at Amount percent of their value, two more per level of the trade skill.</summary>
     SellWares,
 }

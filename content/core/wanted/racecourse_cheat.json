@@ -1,0 +1,13 @@
+{
+  "id": "core:wanted/racecourse_cheat",
+  "names": {
+    "ko": "경주장 사기꾼 방",
+    "en": "Racecourse Cheat Notice"
+  },
+  "text": {
+    "ko": "경주장에서 말에 독을 먹인 {name}를 잡아라. 궁정의 경주를 더럽힌 죄가 크다.",
+    "en": "Seize {name}, who poisoned horses at the racecourse and fouled the court's races."
+  },
+  "rewardPercent": 230,
+  "days": 45
+}

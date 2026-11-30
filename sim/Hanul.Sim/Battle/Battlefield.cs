@@ -44,6 +44,7 @@ public sealed class Battlefield
     private static readonly Fix64 TwoThirds = Fix64.FromFraction(2, 3);
     private static readonly Fix64 FiveSixths = Fix64.FromFraction(5, 6);
     private static readonly Fix64 OneQuarter = Fix64.FromFraction(1, 4);
+    private static readonly Fix64 OneEighth = Fix64.FromFraction(1, 8);
     private static readonly Fix64 OneTwentieth = Fix64.FromFraction(1, 20);
 
     private readonly byte[] _cells;
@@ -112,11 +113,53 @@ public sealed class Battlefield
     /// The same field with a town wall two tiles thick running its whole height at <paramref name="wallX"/>, pierced by a
     /// gate <paramref name="gateHalfWidth"/> tiles either side of the middle row, with a road through the gate.
     /// </summary>
-    public static Battlefield WithWall(Battlefield field, int wallX, int gateHalfWidth = 4)
+    public static Battlefield WithWall(Battlefield field, int wallX, int gateHalfWidth = 4) => WithWorks(field, wallX, gateHalfWidth, 2, 0);
+
+    /// <summary>
+    /// A wall of <paramref name="thickness"/> tiles (stone walls are thicker) with <paramref name="towers"/> towers: square
+    /// bastions three tiles wide jutting two tiles out of the wall's outer face, spaced evenly up and down the field
+    /// clear of the gate, from which archers shoot along the foot of the wall.
+    /// </summary>
+    public static Battlefield WithWorks(Battlefield field, int wallX, int gateHalfWidth, int thickness, int towers)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        Battlefield walled = Walled(field, wallX, gateHalfWidth, Math.Clamp(thickness, 1, 4));
+        if (towers <= 0)
+        {
+            return walled;
+        }
+
+        int size = walled.Size;
+        byte[] cells = walled._cells.ToArray();
+        int middle = size / 2;
+        int perSide = (Math.Min(towers, 8) + 1) / 2;
+        for (int t = 0; t < perSide; t++)
+        {
+            // Towers on both sides of the gate, from the gate outward, the first a few tiles clear of it.
+            int offset = gateHalfWidth + 6 + t * Math.Max(8, (middle - gateHalfWidth - 12) / Math.Max(1, perSide));
+            foreach (int centre in new[] { middle - offset, middle + offset - 1 })
+            {
+                for (int y = centre - 1; y <= centre + 1; y++)
+                {
+                    for (int x = wallX - 2; x < wallX; x++)
+                    {
+                        if (x >= 0 && y >= 0 && y < size)
+                        {
+                            cells[y * size + x] = (byte)Ground.Wall;
+                        }
+                    }
+                }
+            }
+        }
+
+        return new Battlefield(size, walled.Terrain, cells);
+    }
+
+    private static Battlefield Walled(Battlefield field, int wallX, int gateHalfWidth, int thickness)
     {
         ArgumentNullException.ThrowIfNull(field);
         int size = field.Size;
-        if (wallX < 1 || wallX + 2 >= size || gateHalfWidth < 1 || gateHalfWidth * 2 >= size)
+        if (wallX < 1 || wallX + thickness >= size || gateHalfWidth < 1 || gateHalfWidth * 2 >= size)
         {
             throw new ArgumentOutOfRangeException(nameof(wallX), "The wall and its gate must fit inside the field.");
         }
@@ -126,17 +169,17 @@ public sealed class Battlefield
         for (int y = 0; y < size; y++)
         {
             bool gate = y >= middle - gateHalfWidth && y < middle + gateHalfWidth;
-            for (int x = wallX; x < wallX + 2; x++)
+            for (int x = wallX; x < wallX + thickness; x++)
             {
                 cells[y * size + x] = (byte)(gate ? Ground.Gate : Ground.Wall);
             }
 
-            for (int x = wallX - 6; x < wallX + 8; x++)
+            for (int x = wallX - 6; x < wallX + 6 + thickness; x++)
             {
                 // Dry, open ground before and behind the wall: no moat, no woods against it.
-                if (x >= 0 && x < size && (x < wallX || x >= wallX + 2))
+                if (x >= 0 && x < size && (x < wallX || x >= wallX + thickness))
                 {
-                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + 2) ? Ground.Road : Ground.Open);
+                    cells[y * size + x] = (byte)(gate && (x < wallX - 3 || x >= wallX + thickness) ? Ground.Road : Ground.Open);
                 }
             }
         }
@@ -249,7 +292,7 @@ public sealed class Battlefield
         Ground.Ford => ThreeQuarters,
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
-        Ground.Wall => mounted ? OneTwentieth : OneQuarter,
+        Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,
     };
@@ -259,7 +302,8 @@ public sealed class Battlefield
 
     /// <summary>
     /// Speed multiplier for a soldier with these traits: forest-born keep full pace in woods, amphibious in water,
-    /// ford and marsh, marsh-born in marsh and ford, and the swift gain a fifth on open ground and roads.
+    /// ford and marsh, marsh-born in marsh and ford, giants climb walls at half pace, and the swift gain a fifth on
+    /// open ground and roads.
     /// </summary>
     public static Fix64 SpeedFactor(Ground ground, UnitTraits traits, bool mounted)
     {
@@ -276,6 +320,12 @@ public sealed class Battlefield
         if ((traits & UnitTraits.MarshBorn) != 0 && ground is Ground.Marsh or Ground.Ford)
         {
             return Fix64.One;
+        }
+
+        if ((traits & UnitTraits.Giant) != 0 && ground == Ground.Wall)
+        {
+            // A giant steps up onto the battlements as a man climbs a stair.
+            return Fix64.Half;
         }
 
         Fix64 factor = SpeedFactor(ground, mounted);
@@ -355,6 +405,9 @@ public sealed class Battlefield
         return factor;
     }
 
+    /// <summary>Damage a blow struck from below up onto the battlements loses.</summary>
+    public const int WallReachMalus = 2;
+
     /// <summary>Melee damage from the footing: a blow struck downhill +1, uphill -1, from a river -2, from a marsh -1, down from a wall +2, up onto one -2.</summary>
     public static int MeleeBonus(Ground attacker, Ground target)
     {
@@ -386,7 +439,7 @@ public sealed class Battlefield
         else if (atWall && !fromWall)
         {
             // Up a ladder at a man on the battlements.
-            bonus -= 2;
+            bonus -= WallReachMalus;
         }
 
         return bonus;

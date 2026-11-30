@@ -1,0 +1,20 @@
+{
+  "id": "core:specialty/mountain_herbs",
+  "names": {
+    "ko": "산삼 탕약",
+    "en": "Mountain ginseng remedy"
+  },
+  "description": {
+    "ko": "깊은 산 약초로 달인 탕약.",
+    "en": "Remedies brewed from deep-mountain roots."
+  },
+  "commodity": "core:commodity/medicine",
+  "workshop": "core:workshop/apothecary",
+  "levels": 2,
+  "output": 20,
+  "premium": 60,
+  "terrain": [
+    "mountain",
+    "forest"
+  ]
+}

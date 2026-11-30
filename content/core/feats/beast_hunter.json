@@ -1,0 +1,15 @@
+{
+  "id": "core:feat/beast_hunter",
+  "names": {
+    "ko": "맥짐승 사냥꾼",
+    "en": "Vein-Hunter"
+  },
+  "text": {
+    "ko": "짐승의 굴 여섯 곳을 찾았다.",
+    "en": "Found six lairs."
+  },
+  "kind": "category",
+  "count": 6,
+  "fame": 8,
+  "category": "lair"
+}

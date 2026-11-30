@@ -1,0 +1,67 @@
+{
+  "id": "core:sitekind/echo_cave",
+  "names": {
+    "ko": "울림 동굴",
+    "en": "Echo Cave"
+  },
+  "text": {
+    "ko": "입구에서 소리치면 열 번은 되돌아온다. 깊이를 아는 사람이 없다.",
+    "en": "Shout at the mouth and it answers ten times over. No one knows how deep it goes."
+  },
+  "category": "cave",
+  "terrains": [
+    "mountain",
+    "hills",
+    "forest"
+  ],
+  "weight": 8,
+  "hidden": 20,
+  "rooms": 3,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 18,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "prefixes": [
+    {
+      "ko": "울부짖는",
+      "en": "Howling"
+    },
+    {
+      "ko": "박쥐",
+      "en": "Bat"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "깊은",
+      "en": "Deep"
+    },
+    {
+      "ko": "물 흐르는",
+      "en": "Streaming"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "물방울 소리가 끝없이 울린다. 횃불이 흔들린다.",
+      "en": "Dripping echoes without end. The torch gutters."
+    },
+    {
+      "ko": "좁은 틈을 몸을 비틀어 빠져나간다. 저편이 넓다.",
+      "en": "You squeeze through a narrow gap; it opens out beyond."
+    },
+    {
+      "ko": "종유석이 이빨처럼 늘어선 굴. 무언가 지나간 자국이 있다.",
+      "en": "Stalactites hang like teeth. Something has passed this way."
+    },
+    {
+      "ko": "푸른 이끼가 희미하게 빛난다. 맥이 가까이 흐른다.",
+      "en": "Blue moss glows faintly. A vein runs close."
+    }
+  ]
+}

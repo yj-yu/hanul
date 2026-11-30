@@ -1,0 +1,21 @@
+{
+  "id": "core:story/scholar_burned_library",
+  "names": {
+    "ko": "불탄 서고",
+    "en": "The Burned Library"
+  },
+  "text": {
+    "ko": "스승의 서고가 불탈 때 건진 책장 몇 장으로 사라진 책을 다시 엮고 싶다. 옛 사본이 어딘가 있을 것이다.",
+    "en": "From the few pages saved when their master's library burned, they want to bind the lost book again. An old copy must exist somewhere."
+  },
+  "backgrounds": [
+    "core:background/wandering_scholar"
+  ],
+  "ability": "wisdom",
+  "difficulty": 72,
+  "cost": 20,
+  "loyalty": 20,
+  "growth": 4,
+  "fame": 3,
+  "refusal": 25
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:background/fallen_noble",
+  "names": {
+    "ko": "몰락 귀족",
+    "en": "Fallen Noble"
+  },
+  "description": {
+    "ko": "가문이 무너진 귀족의 자손. 말과 예법은 남았고 자존심도 남았다.",
+    "en": "A child of a fallen house; the manners and the speech are left, and so is the pride."
+  },
+  "growth": "charm",
+  "feePercent": 30,
+  "wage": 1,
+  "loyalty": -5
+}

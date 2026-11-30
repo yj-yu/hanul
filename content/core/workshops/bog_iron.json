@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/bog_iron",
+  "names": {
+    "ko": "토철 캐기",
+    "en": "Bog iron"
+  },
+  "description": {
+    "ko": "개울 바닥의 토철을 거른다.",
+    "en": "Ore sifted from stream beds."
+  },
+  "district": "core:district/mines",
+  "class": "core:class/labourer",
+  "workers": 60,
+  "cost": 50,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/ore",
+      "amount": 5
+    }
+  ],
+  "seed": true
+}

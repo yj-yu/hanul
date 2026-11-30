@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/pilgrimage_3",
+  "kind": "pilgrimage",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}의 기이한 땅을 보고 사람이 달라졌대.",
+    "en": "{a} saw the wonder in {region} and came back changed."
+  }
+}

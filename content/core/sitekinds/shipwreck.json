@@ -1,0 +1,61 @@
+{
+  "id": "core:sitekind/shipwreck",
+  "names": {
+    "ko": "난파선",
+    "en": "Shipwreck"
+  },
+  "text": {
+    "ko": "바위에 걸린 큰 배의 뼈대. 선창 깊은 곳은 아직 물에 잠겨 있다.",
+    "en": "The ribs of a great ship caught on the rocks; its deepest hold is still under water."
+  },
+  "category": "relic",
+  "terrains": [
+    "coast"
+  ],
+  "weight": 7,
+  "hidden": 15,
+  "rooms": 2,
+  "danger": 30,
+  "silverMin": 10,
+  "silverMax": 34,
+  "itemTierMin": 1,
+  "itemTierMax": 3,
+  "fame": 4,
+  "refillDays": 120,
+  "prefixes": [
+    {
+      "ko": "유령",
+      "en": "Ghost"
+    },
+    {
+      "ko": "보물",
+      "en": "Treasure"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "뒤집힌",
+      "en": "Capsized"
+    },
+    {
+      "ko": "검은 돛",
+      "en": "Black-sailed"
+    }
+  ],
+  "roomTexts": [
+    {
+      "ko": "녹슨 창날이 땅에 꽂힌 채 늘어서 있다.",
+      "en": "Rusted spearheads stand in rows where they were driven into the ground."
+    },
+    {
+      "ko": "바람에 찢긴 깃발 조각. 무늬를 알아볼 수 없다.",
+      "en": "A wind-torn scrap of banner; its device is past reading."
+    },
+    {
+      "ko": "버려진 짐 꾸러미. 주인은 돌아오지 않았다.",
+      "en": "An abandoned pack. Its owner never came back."
+    }
+  ]
+}

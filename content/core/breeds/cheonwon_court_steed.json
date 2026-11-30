@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/cheonwon_court_steed",
+  "names": {
+    "ko": "천원 궁마",
+    "en": "Cheonwon Court Steed"
+  },
+  "description": {
+    "ko": "천원 궁정 마구간에서 대를 이어 기른 날렵한 말.",
+    "en": "A swift line kept for generations in Cheonwon's court stables."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/byeotnuri"
+  ],
+  "speed": 58,
+  "stamina": 44,
+  "price": 130
+}

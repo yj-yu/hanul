@@ -1,0 +1,34 @@
+{
+  "id": "core:guild/bobusang",
+  "names": {
+    "ko": "보부상",
+    "en": "Pedlars"
+  },
+  "description": {
+    "ko": "장터를 도는 등짐장수와 봇짐장수.",
+    "en": "Pedlars who walk from market to market."
+  },
+  "class": "core:class/merchant",
+  "workshops": [
+    "core:workshop/market_day"
+  ],
+  "people": 120,
+  "levels": 2,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 25
+    }
+  ],
+  "charter": [
+    {
+      "stat": "trade",
+      "value": 40
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ],
+  "wants": "core:policy/free_market"
+}

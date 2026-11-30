@@ -1,0 +1,17 @@
+{
+  "id": "core:item/chronicler_brush",
+  "names": {
+    "ko": "사관의 붓",
+    "en": "Chronicler's Brush"
+  },
+  "description": {
+    "ko": "행적을 적어 온 낡은 붓. 쥐면 생각이 맑아진다.",
+    "en": "An old brush that has written many deeds; holding it clears the mind."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2
+  },
+  "value": 60
+}

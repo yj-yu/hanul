@@ -55,6 +55,12 @@ public sealed record QuestDef
 
     /// <summary>Posted only as a follow-up to another quest, never on its own.</summary>
     public bool SequelOnly { get; init; }
+
+    /// <summary>Only courts of this culture post it; any court when omitted.</summary>
+    public ContentId? Culture { get; init; }
+
+    /// <summary>An item forged for whoever carries the quest out: the prize at the end of a legendary chain. A unique one already in the world is paid out in silver instead.</summary>
+    public ContentId? RewardItem { get; init; }
 }
 
 /// <summary>A quest that may follow another, with the odds in a hundred that the court posts it.</summary>

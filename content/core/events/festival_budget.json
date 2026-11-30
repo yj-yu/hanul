@@ -1,0 +1,75 @@
+{
+  "id": "core:event/festival_budget",
+  "names": {
+    "ko": "잔치 비용",
+    "en": "The Feast Bill"
+  },
+  "text": {
+    "ko": "축제를 앞두고 {subject}에게 잔치 비용 문서가 올라왔습니다. 생각보다 훨씬 많습니다.",
+    "en": "Before the festival the bill for the feast reaches {subject}; it is far more than expected."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "넉넉히 치른다",
+        "en": "Pay it in full"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -25
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "반으로 줄인다",
+        "en": "Cut it by half"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "scholarly": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "장사치들에게 떠넘긴다",
+        "en": "Pass it to the merchants"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 5
+        },
+        {
+          "kind": "fame",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "ambitious": 2
+      }
+    }
+  ]
+}

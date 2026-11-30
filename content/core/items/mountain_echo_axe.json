@@ -15,5 +15,6 @@
     "valour": 2
   },
   "attackPercent": 12,
-  "value": 150
+  "value": 150,
+  "set": "core:itemset/bear_clan_gear"
 }

@@ -51,6 +51,7 @@ if (options.HeadlessDays > 0)
     CampaignSetup setup = scenario == CampaignSetup.BorderWarScenario
         ? CampaignSetup.BorderWar(content, options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture))
         : CampaignSetup.FromScenario(content, scenario, options.Seed);
+    HeadlessCampaign.ParallelBattles = !options.SerialBattles;
     HeadlessCampaignResult result = HeadlessCampaign.Run(setup, options.HeadlessDays);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
@@ -74,18 +75,20 @@ if (options.HeadlessTicks > 0)
         traceSoldiers: options.TraceSoldiers,
         terrain: options.Terrain,
         weather: options.Weather,
-        siege: options.Siege);
+        siege: options.Siege,
+        siegeDays: options.SiegeDays,
+        kit: options.SiegeKit);
     stopwatch.Stop();
     Console.WriteLine(string.Create(
         CultureInfo.InvariantCulture,
-        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} flank={result.FlankHits} rear={result.RearHits} duels={result.Duels} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
+        $"ticks={result.Ticks} seed={options.Seed} soldiers={result.Soldiers} winner={result.Winner} ended={result.EndTick} alive={result.AliveLeft}/{result.AliveRight} rallies={result.Rallies} fled={result.Fled} flank={result.FlankHits} rear={result.RearHits} duels={result.Duels} encircled={result.Encircled} disordered={result.DisorderedHits} burned={result.Burned}{(options.Siege ? $" gate={result.GateHp} engines_lost={result.EnginesLost}/{result.Engines}" : string.Empty)} elapsed_ms={stopwatch.ElapsedMilliseconds}"));
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"hash={result.Hash:x16}"));
     return 0;
 }
 
 if (options.Role is ServerRole.Battle or ServerRole.All)
 {
-    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale, options.Terrain, options.Weather, options.Siege);
+    var descriptor = new BattleDescriptor(options.Seed, ContentId.Parse(options.LeftCulture), ContentId.Parse(options.RightCulture), options.Scale, options.Terrain, options.Weather, options.Siege, options.SiegeDays);
     using var server = new BattleServer(content, descriptor, new BattleServerOptions(options.Port, options.InputDelayTicks, options.MaxPlayers));
     server.Log += line => Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{DateTime.UtcNow:HH:mm:ss}] {line}"));
     using var cancellation = new CancellationTokenSource();

@@ -1,0 +1,43 @@
+{
+  "id": "core:workshop/academy",
+  "names": {
+    "ko": "서원",
+    "en": "Academy"
+  },
+  "description": {
+    "ko": "이름난 선생을 모신 서원.",
+    "en": "An academy around a famous master."
+  },
+  "district": "core:district/academy",
+  "class": "core:class/scholar",
+  "workers": 40,
+  "cost": 220,
+  "days": 40,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/books",
+      "amount": 1
+    },
+    {
+      "commodity": "core:commodity/paper",
+      "amount": 2
+    }
+  ],
+  "tier": 4,
+  "effects": [
+    {
+      "stat": "promotion",
+      "value": 40
+    },
+    {
+      "stat": "approval",
+      "value": 6,
+      "class": "core:class/scholar"
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ]
+}

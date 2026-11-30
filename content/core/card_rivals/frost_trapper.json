@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/frost_trapper",
+  "names": {
+    "ko": "서리 덫꾼",
+    "en": "The Frost Trapper"
+  },
+  "description": {
+    "ko": "눈 덮인 산에서 덫을 놓는 사냥꾼. 패도 덫처럼 천천히 깐다.",
+    "en": "A trapper of the snowy peaks who lays cards like snares, slowly."
+  },
+  "cultures": [
+    "core:culture/seorihol",
+    "core:culture/hornwind"
+  ],
+  "habit": "steady",
+  "skill": 1,
+  "stake": 12,
+  "fame": 1
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:item/tavern_tally_sticks",
+  "names": {
+    "ko": "주막 외상 장부",
+    "en": "Tavern Tally Sticks"
+  },
+  "description": {
+    "ko": "주막에서 외상을 적던 대나무 산가지. 셈이 밝아진다.",
+    "en": "Bamboo tally sticks a tavern kept its debts on; they sharpen reckoning."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "governance": 1
+  },
+  "value": 25
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:estate/garden",
+  "names": {
+    "ko": "정원",
+    "en": "Garden"
+  },
+  "description": {
+    "ko": "꽃과 연못이 있는 뜰.",
+    "en": "Flowers and a pond."
+  },
+  "category": "civic",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 10,
+  "wares": [
+    {
+      "ware": "core:ware/stone",
+      "amount": 3
+    }
+  ],
+  "days": 2,
+  "happiness": 2,
+  "steward": 14,
+  "art": "garden"
+}

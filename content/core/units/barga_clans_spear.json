@@ -11,7 +11,7 @@
     "en": "Reindeer harpoons that stop a horse dead."
   },
   "stats": {
-    "hp": 160,
+    "hp": 150,
     "attack": 10,
     "defense": 6,
     "speed": "1.5",

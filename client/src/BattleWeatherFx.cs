@@ -28,6 +28,21 @@ public partial class BattleWeatherFx : Node2D
     private Vector2 _lastCamera;
     private bool _cameraKnown;
 
+    private float _bolt;
+    private float _boltX;
+    private int _boltKind;
+
+    /// <summary>The painted weather particles; plain shapes are drawn without them.</summary>
+    public FxArt? Art { get; set; }
+
+    /// <summary>Throws a forked bolt down the sky for a moment (the scene flashes the light and shakes the camera).</summary>
+    public void Strike()
+    {
+        _bolt = 0.24f;
+        _boltX = 60f + (float)_random.NextDouble() * (Width - 120f);
+        _boltKind = _random.Next(2);
+    }
+
     /// <summary>The weather being drawn.</summary>
     public BattleWeather Weather => _weather;
 
@@ -84,6 +99,7 @@ public partial class BattleWeatherFx : Node2D
     {
         float dt = (float)Math.Min(delta, 0.1);
         _time += dt;
+        _bolt = Math.Max(0f, _bolt - dt);
         Vector2 pan = _cameraKnown ? camera - _lastCamera : Vector2.Zero;
         if (pan.LengthSquared() > 40f * 40f)
         {
@@ -149,6 +165,12 @@ public partial class BattleWeatherFx : Node2D
 
     public override void _Draw()
     {
+        if (Art is { } art && art.FrameCount("drop") > 0)
+        {
+            DrawPainted(art);
+            return;
+        }
+
         switch (_weather)
         {
             case BattleWeather.Rain:
@@ -196,6 +218,60 @@ public partial class BattleWeatherFx : Node2D
                         float breathe = 0.07f + 0.02f * MathF.Sin(_time * 0.4f + _phases[i]);
                         DrawRect(new Rect2(MathF.Round(c.X - bw / 2f), MathF.Round(c.Y - bh / 2f), bw, bh), new Color(FogColor, breathe));
                     }
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The sky from the painted sheet: streaks with bright heads and crown splashes in rain, snowflakes of four sizes that
+    /// twinkle as they turn, dithered fog banks drifting at two depths, and a forked bolt when lightning strikes.
+    /// </summary>
+    private void DrawPainted(FxArt art)
+    {
+        switch (_weather)
+        {
+            case BattleWeather.Rain:
+                DrawRect(new Rect2(0, 0, Width, Height), new Color(0.18f, 0.22f, 0.32f, 0.16f));
+                if (_bolt > 0f)
+                {
+                    float glow = _bolt / 0.24f;
+                    art.DrawStanding(this, "bolt", _boltKind, new Vector2(_boltX, 280f), new Color(1f, 1f, 1f, glow), 2f);
+                }
+
+                for (int i = 0; i < _drops.Length; i++)
+                {
+                    int kind = _speeds[i] > 0.87f ? 2 : _speeds[i] > 0.73f ? 1 : 0;
+                    art.DrawStanding(this, "drop", kind, _drops[i].Round(), new Color(1f, 1f, 1f, 0.45f + 0.55f * _speeds[i]));
+                }
+
+                foreach ((Vector2 at, float life) in _splashes)
+                {
+                    int frame = Math.Clamp((int)((1f - life / 0.18f) * 4f), 0, 3);
+                    art.DrawStanding(this, "splash", frame, at.Round() + new Vector2(0, 1), Colors.White);
+                }
+
+                break;
+            case BattleWeather.Snow:
+                DrawRect(new Rect2(0, 0, Width, Height), new Color(0.92f, 0.95f, 1f, 0.16f));
+                for (int i = 0; i < _drops.Length; i++)
+                {
+                    // Nearer flakes are bigger and faster; a turning flake catches the light now and then.
+                    int kind = _speeds[i] > 0.93f ? 3 : _speeds[i] > 0.8f ? 2 : _speeds[i] > 0.68f ? 1 : 0;
+                    float twinkle = 0.75f + 0.25f * MathF.Sin(_time * 3f + _phases[i] * 2f);
+                    art.DrawStanding(this, "flake", kind, _drops[i].Round(), new Color(1f, 1f, 1f, (0.55f + 0.45f * _speeds[i]) * twinkle));
+                }
+
+                break;
+            case BattleWeather.Fog:
+                DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.22f));
+                for (int i = 0; i < _drops.Length; i++)
+                {
+                    // Far banks small and faint, near ones doubled; each breathes slowly.
+                    bool near = _speeds[i] > 0.8f;
+                    float breathe = (near ? 0.55f : 0.4f) + 0.1f * MathF.Sin(_time * 0.4f + _phases[i]);
+                    art.DrawStanding(this, "fog", i % 3, _drops[i].Round(), new Color(1f, 1f, 1f, breathe), near ? 3f : 2f);
                 }
 
                 break;

@@ -1,0 +1,13 @@
+{
+  "id": "core:omen/hoofbeat_dream",
+  "names": {
+    "ko": "말발굽 꿈",
+    "en": "Hoofbeat Dream"
+  },
+  "text": {
+    "ko": "밤새 말발굽 소리를 들었다지. 경주에 나서면 길하다.",
+    "en": "You heard hoofbeats all night: a good sign for the race course."
+  },
+  "days": 8,
+  "race": 10
+}

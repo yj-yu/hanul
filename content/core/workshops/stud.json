@@ -1,0 +1,34 @@
+{
+  "id": "core:workshop/stud",
+  "names": {
+    "ko": "마장",
+    "en": "Stud"
+  },
+  "description": {
+    "ko": "좋은 말을 기르는 마장.",
+    "en": "A stud for fine horses."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 40,
+  "cost": 90,
+  "days": 25,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/barley",
+      "amount": 6
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/horses",
+      "amount": 1
+    }
+  ],
+  "tier": 2,
+  "seed": true,
+  "goods": [
+    "core:good/horses"
+  ]
+}

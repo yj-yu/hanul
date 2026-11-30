@@ -1,0 +1,71 @@
+{
+  "id": "core:event/chronicler_visit",
+  "names": {
+    "ko": "사관의 방문",
+    "en": "The Chronicler Calls"
+  },
+  "text": {
+    "ko": "먼 곳의 사관이 {subject}의 행적을 적으러 왔다고 합니다. 무엇을 남길지 묻습니다.",
+    "en": "A chronicler from afar has come to write down the deeds of {subject} and asks what should be kept."
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "있는 그대로 적게 한다",
+        "en": "Have it written plainly"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "공을 부풀려 적게 한다",
+        "en": "Have the deeds embellished"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -12
+        },
+        {
+          "kind": "fame",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "ambitious": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "사관을 돌려보낸다",
+        "en": "Send the chronicler away"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    }
+  ]
+}

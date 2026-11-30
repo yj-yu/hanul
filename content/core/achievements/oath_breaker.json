@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/oath_breaker",
+  "names": {
+    "ko": "깨진 맹세",
+    "en": "Broken Vow"
+  },
+  "description": {
+    "ko": "맹세를 지키지 못했다. 사람들은 오래 기억한다.",
+    "en": "Fail an oath. People remember for a long time."
+  },
+  "event": "OathBroken",
+  "subject": "hero",
+  "count": 1,
+  "hidden": true
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:specialty/jungle_spice",
+  "names": {
+    "ko": "밀림 향신료",
+    "en": "Jungle spice"
+  },
+  "description": {
+    "ko": "밀림 깊은 곳에서 거둔 향신료.",
+    "en": "Spices gathered deep in the jungle."
+  },
+  "commodity": "core:commodity/spice",
+  "workshop": "core:workshop/spice_garden",
+  "levels": 2,
+  "output": 20,
+  "premium": 60,
+  "terrain": [
+    "jungle"
+  ],
+  "goods": [
+    "core:good/spice"
+  ]
+}

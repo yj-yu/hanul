@@ -23,7 +23,7 @@
   },
   "sprite": {
     "body": "cloth",
-    "helmet": "hanmoe_hood",
+    "helmet": "hanmoe_archer_helm",
     "weapon": "horn_bow"
   },
   "tags": [

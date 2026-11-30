@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/eldmark_warhorse",
+  "names": {
+    "ko": "엘드마르크 군마",
+    "en": "Eldmark Warhorse"
+  },
+  "description": {
+    "ko": "갑옷 입은 기사를 태우고도 밀고 나가는 큰 말.",
+    "en": "A great horse that charges on with an armoured knight on its back."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/hornwind"
+  ],
+  "speed": 46,
+  "stamina": 60,
+  "price": 140
+}

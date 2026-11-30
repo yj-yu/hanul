@@ -1,0 +1,27 @@
+using Hanul.Sim.Core;
+
+namespace Hanul.Sim.Campaign.People;
+
+/// <summary>The hero lies down where they are for some hours: in the room they paid for, at home, or rough.</summary>
+public sealed record SleepCommand : SimCommand
+{
+    public int Hours { get; init; } = CampaignWorld.NightHours;
+}
+
+/// <summary>The hero pays an inn of the town they stand in for some nights; the room is kept until they sleep elsewhere.</summary>
+public sealed record LodgeCommand : SimCommand
+{
+    public int Nights { get; init; } = 1;
+}
+
+/// <summary>The hero sits down to a proper meal at the tavern: hunger gone, a little of the day's weight with it.</summary>
+public sealed record DineCommand : SimCommand;
+
+/// <summary>The hero buys meals of road food for the saddlebag at the town they stand in, to eat on the way between towns.</summary>
+public sealed record PackCommand : SimCommand
+{
+    public int Meals { get; init; } = 1;
+}
+
+/// <summary>The hero buys a house in the town they stand in: a free bed there from now on, in place of any home they had.</summary>
+public sealed record BuyHomeCommand : SimCommand;

@@ -42,4 +42,26 @@ public sealed record Scenario
 
     /// <summary>When the campaign is won, or null for the default rules.</summary>
     public VictoryRules? Victory { get; init; }
+
+    /// <summary>Lesser lords and free cities carved out of each culture's land as courts of their own, or null for none.</summary>
+    public MinorLordRules? MinorLords { get; init; }
+}
+
+/// <summary>
+/// How a scenario seats minor lords: each big enough culture gives up to <see cref="PerCulture"/> walled towns far
+/// from its capital, each with a few neighbouring regions, to lords of their own who open the war at peace.
+/// </summary>
+public sealed record MinorLordRules
+{
+    /// <summary>Most minor lords one culture yields.</summary>
+    public int PerCulture { get; init; } = 2;
+
+    /// <summary>Land regions a culture needs per minor lord it yields (a culture of 12 regions at 5 yields two).</summary>
+    public int RegionsPerLord { get; init; } = 5;
+
+    /// <summary>Regions each minor lord holds, the seat included.</summary>
+    public int Holds { get; init; } = 2;
+
+    /// <summary>The court's name; <c>{0}</c> is the seat's name in the same language.</summary>
+    public required LocalizedText Names { get; init; }
 }

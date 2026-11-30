@@ -33,8 +33,59 @@
           960
         ]
       }
+    },
+    "story": {
+      "version": 1,
+      "model": "gpt_image_2_6",
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "16:9"
+      },
+      "suffix": "Wide cinematic pixel art illustration for a story prologue, cute modern indie style with small round chibi-leaning figures, rich hue-shifted palette, dramatic lighting, crisp pixel clusters, no text, no logo, no watermark, no border.",
+      "process": {
+        "native_width": 640,
+        "colours": 96,
+        "extra_widths": [
+          960
+        ]
+      }
+    },
+    "concept": {
+      "version": 1,
+      "model": "gpt_image_2_6",
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "16:9"
+      },
+      "suffix": "Design concept sheet in cute modern indie pixel art style, round chibi-leaning proportions, clean readable building silhouettes, warm key light and cool rim light, rich hue-shifted palette, crisp pixel clusters, no text, no labels, no logo, no watermark, no border.",
+      "process": {
+        "preview_width": 1024,
+        "quality": 88
+      }
+    },
+    "hero": {
+      "version": 2,
+      "model": "gpt_image_2_6",
+      "params": {
+        "quality": "medium",
+        "resolution": "1k",
+        "aspect_ratio": "1:1"
+      },
+      "suffix": "Modern indie-game pixel art character portrait, close-up of head and shoulders, the face large in the frame so it still reads at 64 pixels, of a clearly adult hero in their mid-twenties: strikingly attractive, stylish anime-inspired features with expressive bright eyes and long lashes, glossy detailed hair, a confident charismatic half-smile, elegant fully clothed fantasy outfit, tasteful and store-safe, no nudity. Clean dark outlines, chunky readable pixel clusters, rich hue-shifted palette of about 48 colours, warm key light and a cool rim light, soft glow from magic, simple soft atmospheric background tinted to the character's colours with a few drifting motes, no blur, square composition, no text, no watermark, no border.",
+      "process": {
+        "tool": "tools/portraits/process.py",
+        "native": 128,
+        "colours": 48,
+        "sizes": "128,64",
+        "bust": [
+          64,
+          80
+        ]
+      }
     }
   },
   "world_rule": "Every culture and people is Hanul's own fantasy fusion of several aesthetics plus invented elements (vein-magic, creatures, materials). Never prompt a single real-world nation, and say so in the prompt: 'resembles no single real-world nation'.",
-  "history": "v2 portrait / v1 keyart (2026-11-29 morning): 16-bit SNES look, 32/48 colours. v3 portrait / v2 keyart (2026-11-29): Youngjae asked for a look like current games, so modern premium pixel art with lighting, 64/96 colours, 640-px key art. v4 portrait / v3 keyart (2026-11-29): Youngjae: keep the current-indie quality but make the pixels cute, so chibi-leaning proportions, round silhouettes, big bright eyes, 48 colours."
+  "history": "v2 portrait / v1 keyart (2026-11-29 morning): 16-bit SNES look, 32/48 colours. v3 portrait / v2 keyart (2026-11-29): Youngjae asked for a look like current games, so modern premium pixel art with lighting, 64/96 colours, 640-px key art. v4 portrait / v3 keyart (2026-11-29): Youngjae: keep the current-indie quality but make the pixels cute, so chibi-leaning proportions, round silhouettes, big bright eyes, 48 colours. hero v1 (2026-11-29): Youngjae asked for prettier, more alluring characters, so a hero kind with clearly adult, attractive, stylish proportions beside the cute chibi generals; tasteful and store-safe. hero v2: closer crop with the face large and a simpler background, because v1 faces turned to noise at 64 px."
 }

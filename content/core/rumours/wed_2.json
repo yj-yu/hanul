@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wed_2",
+  "kind": "wed",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a:와} {b}의 혼인 소식이 들려왔어.",
+    "en": "News of the wedding of {a} and {b} came from {region}."
+  }
+}

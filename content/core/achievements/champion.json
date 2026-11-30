@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/champion",
+  "names": {
+    "ko": "대회의 주인",
+    "en": "Lord of the Lists"
+  },
+  "description": {
+    "ko": "무예 대회에서 우승했다.",
+    "en": "Win a tournament."
+  },
+  "event": "TournamentHeld",
+  "subject": "hero",
+  "count": 1,
+  "silver": 40
+}

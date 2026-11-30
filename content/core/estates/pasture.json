@@ -1,0 +1,41 @@
+{
+  "id": "core:estate/pasture",
+  "names": {
+    "ko": "목장",
+    "en": "Pasture"
+  },
+  "description": {
+    "ko": "돼지와 소를 기른다. 철을 타지 않는다.",
+    "en": "Pigs and cattle; the seasons hardly touch it."
+  },
+  "category": "food",
+  "size": [
+    4,
+    3
+  ],
+  "silver": 15,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "terrainBonus": [
+    "steppe",
+    "plain"
+  ],
+  "steward": 2,
+  "recipe": {
+    "days": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/meat",
+        "amount": 4
+      }
+    ]
+  },
+  "art": "pasture"
+}

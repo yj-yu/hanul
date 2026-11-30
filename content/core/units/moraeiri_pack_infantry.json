@@ -11,7 +11,7 @@
     "en": "Jackal warriors with curved blades, faster still on open ground."
   },
   "stats": {
-    "hp": 165,
+    "hp": 155,
     "attack": 12,
     "defense": 4,
     "speed": "2.2",

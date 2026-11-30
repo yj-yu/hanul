@@ -1,0 +1,50 @@
+{
+  "id": "core:estate/smelter",
+  "names": {
+    "ko": "제련소",
+    "en": "Furnace"
+  },
+  "description": {
+    "ko": "철광석과 나무로 쇠를 녹인다.",
+    "en": "Smelts ore into iron over a wood fire."
+  },
+  "category": "industry",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 30,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 10
+    }
+  ],
+  "days": 4,
+  "workers": 1,
+  "steward": 9,
+  "recipe": {
+    "days": 1,
+    "inputs": [
+      {
+        "ware": "core:ware/ore",
+        "amount": 2
+      },
+      {
+        "ware": "core:ware/wood",
+        "amount": 1
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/iron",
+        "amount": 2
+      }
+    ]
+  },
+  "art": "smelter"
+}

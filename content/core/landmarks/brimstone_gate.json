@@ -1,0 +1,16 @@
+{
+  "id": "core:landmark/brimstone_gate",
+  "names": {
+    "ko": "유황벌 불의 문",
+    "en": "Fire Gate of the Brimstone Waste"
+  },
+  "text": {
+    "ko": "땅이 갈라진 틈에서 불길이 솟는다. 틈 아래 무언가 산다.",
+    "en": "Flame leaps from a rift in the ground; something lives beneath it."
+  },
+  "region": "core:region/brimstonewaste",
+  "kind": "core:sitekind/vein_beast_den",
+  "rooms": 5,
+  "danger": 64,
+  "fame": 16
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/duel_call",
+  "tone": "challenge",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "칼을 뽑아라. 오늘 끝을 보자.",
+        "en": "Draw. We finish this today."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "원한다면.",
+        "en": "If you want it."
+      }
+    }
+  ]
+}

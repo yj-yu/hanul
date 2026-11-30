@@ -77,6 +77,38 @@
       ],
       "description": "How the campaign opens: at war with everyone, with the factions whose borders touch, or at peace."
     },
+    "minorLords": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names"
+      ],
+      "description": "Lesser lords and free cities seated in walled towns far from each culture's capital, each a court of its own that opens at peace.",
+      "properties": {
+        "perCulture": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "Most minor lords one culture yields (default 2)."
+        },
+        "regionsPerLord": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 20,
+          "description": "Land regions a culture needs for each minor lord it yields (default 5)."
+        },
+        "holds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Regions each minor lord holds, the seat included (default 2)."
+        },
+        "names": {
+          "$ref": "#/$defs/localized",
+          "description": "The court's name; {0} is the seat region's name in the same language."
+        }
+      }
+    },
     "victory": {
       "type": "object",
       "additionalProperties": false,

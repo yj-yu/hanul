@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_jargai_clear",
+  "names": {
+    "ko": "전설 원정: 초원의 우물을 막은 말도둑 무리 토벌",
+    "en": "Legend: clearing the horse thieves who block the steppe wells"
+  },
+  "text": {
+    "ko": "정찰한 길목을 초원의 우물을 막은 말도둑 무리가 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The horse thieves who block the steppe wells bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/jargai",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_jargai_stand",
+      "odds": 100
+    }
+  ]
+}

@@ -37,6 +37,13 @@ public sealed class BattleAi
     private static readonly Fix64 SquareAllClearSquared = Fix64.FromInt(18 * 18);
     private static readonly Fix64 SquareBusySquared = Fix64.FromInt(5 * 5);
     private const int SweepWorthwhileTargets = 3;
+    private static readonly Fix64 CraneDeploySquared = Fix64.FromInt(10 * 10);
+
+    /// <summary>How long riders fall back in a feigned retreat before they wheel about.</summary>
+    public const int FeignTicks = SimClock.BattleTicksPerSecond * 3;
+
+    /// <summary>How long after wheeling about a squad waits before it feigns again.</summary>
+    public const int FeignCooldownTicks = SimClock.BattleTicksPerSecond * 25;
 
     /// <summary>Longest wait before a squad's first attack order, so the flanks do not all clash in the same second.</summary>
     public const int StaggerTicks = SimClock.BattleTicksPerSecond * 6;
@@ -45,6 +52,7 @@ public sealed class BattleAi
     private readonly int _playerId;
     private readonly DeterministicRandom _random;
     private readonly Dictionary<int, int> _firstOrderTick = new();
+    private readonly Dictionary<int, int> _feignUntil = new();
     private int _sequence;
 
     public BattleAi(int side, int playerId, ulong seed)
@@ -87,8 +95,25 @@ public sealed class BattleAi
                     commands.Add(formation);
                 }
 
+                if (FireOrder(world, squad, tick) is { } fire)
+                {
+                    commands.Add(fire);
+                }
+
                 if (tick < firstOrderTick)
                 {
+                    continue;
+                }
+
+                if (FeignOrder(world, squad, tick) is { } feign)
+                {
+                    commands.Add(feign);
+                    continue;
+                }
+
+                if (_feignUntil.TryGetValue(squad.Id, out int feigning) && tick < feigning)
+                {
+                    // Still falling back on purpose: no other order until the wheel-about.
                     continue;
                 }
 
@@ -98,9 +123,24 @@ public sealed class BattleAi
                     continue;
                 }
 
-                if (RamOrder(world, squad, tick) is { } ram)
+                if (EscortTarget(world, squad) is { } escortTarget)
                 {
-                    commands.Add(ram);
+                    // Already marching there: keep at it rather than falling through to a general attack.
+                    if (MoveOrder(squad, escortTarget, tick) is { } escort)
+                    {
+                        commands.Add(escort);
+                    }
+
+                    continue;
+                }
+
+                if (RamTarget(world, squad) is { } ramTarget)
+                {
+                    if (MoveOrder(squad, ramTarget, tick) is { } ram)
+                    {
+                        commands.Add(ram);
+                    }
+
                     continue;
                 }
 
@@ -142,15 +182,20 @@ public sealed class BattleAi
     /// beasts or giants if they have any, otherwise their strongest foot. It marches on a point just inside the gate,
     /// so its front stops at the shut leaves and hacks at them. Returns null for every other squad, or once the gate is down.
     /// </summary>
-    private SimCommand? RamOrder(BattleWorld world, Squad squad, int tick)
+    private FixVec2? RamTarget(BattleWorld world, Squad squad)
     {
         if (!world.IsSiege || _side != 0 || !world.GateStands || RamSquad(world) != squad.Id)
         {
             return null;
         }
 
-        FixVec2 inside = world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
-        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == inside)
+        return world.GateCentre + new FixVec2(Fix64.FromInt(6), Fix64.Zero);
+    }
+
+    /// <summary>A march order to the point, or null when the squad is already marching there.</summary>
+    private SimCommand? MoveOrder(Squad squad, FixVec2 target, int tick)
+    {
+        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == target)
         {
             return null;
         }
@@ -162,11 +207,88 @@ public sealed class BattleAi
             Sequence = _sequence++,
             SquadId = squad.Id,
             Order = SquadOrderKind.MoveTo,
-            TargetPosition = inside,
+            TargetPosition = target,
         };
     }
 
-    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad with the most men (lowest id on ties).</summary>
+    /// <summary>
+    /// Once a siege tower's bridge is down, the besiegers' foot squads by id, one to each tower and leaving out the gate
+    /// squad, cross it into the town. Returns where the squad should march, or null for every other squad and once
+    /// the squad is over the wall.
+    /// </summary>
+    private FixVec2? EscortTarget(BattleWorld world, Squad squad)
+    {
+        if (!world.IsSiege || _side != 0 || world.Engines.Count == 0 || world.InsideWalls(squad.Anchor) || !IsFootMelee(world, squad))
+        {
+            return null;
+        }
+
+        int ramSquad = RamSquad(world);
+        if (squad.Id == ramSquad)
+        {
+            return null;
+        }
+
+        int index = 0;
+        foreach (Squad other in world.Squads)
+        {
+            if (other.Id == squad.Id)
+            {
+                break;
+            }
+
+            if (other.Id != ramSquad && other.Side == _side && other.IsFighting && IsFootMelee(world, other))
+            {
+                index++;
+            }
+        }
+
+        int tower = 0;
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Tower || !engine.Stands)
+            {
+                continue;
+            }
+
+            if (tower++ == index)
+            {
+                int row = engine.Dock.Y.FloorToInt();
+                return engine.State == SiegeEngineState.Docked ? FixVec2.FromInts(world.WallFaceX(row) + 10, row) : null;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsFootMelee(BattleWorld world, Squad squad)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        return !unit.Stats.IsRanged && (unit.Traits & UnitTraits.Mounted) == 0;
+    }
+
+    /// <summary>True for a garrison's archers with a standing enemy ram or tower within bowshot and a little more.</summary>
+    private bool EngineInReach(BattleWorld world, Squad squad)
+    {
+        if (!world.IsSiege || _side != 1)
+        {
+            return false;
+        }
+
+        Fix64 reach = world.UnitTypeOf(squad).Stats.Range + Fix64.FromInt(10);
+        Fix64 reachSquared = reach * reach;
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            if (engine.Kind != SiegeEngineKind.Ladder && engine.Stands && FixVec2.DistanceSquared(engine.Position, squad.Anchor) <= reachSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The squad this side sends at the gate, or -1: rams first, then the foot melee squad that came with the most men (lowest id on ties).</summary>
     private int RamSquad(BattleWorld world)
     {
         int best = -1;
@@ -190,7 +312,8 @@ public sealed class BattleAi
                 continue;
             }
 
-            int score = squad.Alive + (ram ? 100000 : 0);
+            // Full strength, not the living, so the choice holds steady as the squads bleed.
+            int score = squad.SoldierCount + (ram ? 100000 : 0);
             if (score > bestScore)
             {
                 best = squad.Id;
@@ -280,19 +403,43 @@ public sealed class BattleAi
     private SimCommand? FormationOrder(BattleWorld world, Squad squad, int tick)
     {
         UnitType unit = world.UnitTypeOf(squad);
-        if ((unit.Traits & UnitTraits.Mounted) != 0 || unit.Stats.IsRanged)
+        if (unit.Stats.IsRanged)
         {
             return null;
         }
 
         FormationKind wanted = squad.Formation;
-        if (squad.Formation != FormationKind.Square && ChargingHorse(world, squad, SquareAlarmSquared) && !EnemyFootWithin(world, squad.Anchor, SquareBusySquared))
+        if ((unit.Traits & UnitTraits.Mounted) != 0)
+        {
+            // Riders charge in a wedge; beasts and giants keep their own order.
+            if ((unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0)
+            {
+                return null;
+            }
+
+            wanted = FormationKind.Wedge;
+        }
+        else if (squad.Formation != FormationKind.Square && ChargingHorse(world, squad, SquareAlarmSquared) && !EnemyFootWithin(world, squad.Anchor, SquareBusySquared))
         {
             wanted = FormationKind.Square;
         }
         else if (squad.Formation == FormationKind.Square && !ChargingHorse(world, squad, SquareAllClearSquared))
         {
             wanted = FormationKind.Line;
+        }
+        else if (squad.Formation is FormationKind.Line or FormationKind.Crane && (unit.Traits & UnitTraits.AntiCavalry) == 0)
+        {
+            // The stronger side throws its wings round the enemy before the lines meet; the weaker keeps a solid line.
+            bool stronger = Outnumbers(world);
+            bool clear = !EnemyFootWithin(world, squad.Anchor, CraneDeploySquared);
+            if (squad.Formation == FormationKind.Line && stronger && clear)
+            {
+                wanted = FormationKind.Crane;
+            }
+            else if (squad.Formation == FormationKind.Crane && !stronger)
+            {
+                wanted = FormationKind.Line;
+            }
         }
 
         if (wanted == squad.Formation)
@@ -308,6 +455,123 @@ public sealed class BattleAi
             SquadId = squad.Id,
             Formation = wanted,
         };
+    }
+
+    /// <summary>
+    /// Fire attack: archers light their arrows when the enemy they would shoot at stands in woods that can burn, and
+    /// put them out again otherwise, since a fire arrow costs two from the quiver.
+    /// </summary>
+    private SimCommand? FireOrder(BattleWorld world, Squad squad, int tick)
+    {
+        if (!world.UnitTypeOf(squad).Stats.IsRanged)
+        {
+            return null;
+        }
+
+        Squad? target = NearestEnemyAnchor(world, squad);
+        bool wanted = target is not null && FireRules.Burns(world.Weather)
+            && (world.GroundAt(target.Anchor) == Ground.Forest || EngineInReach(world, squad));
+        if (wanted == squad.FireArrows)
+        {
+            return null;
+        }
+
+        return new SquadFireCommand { Tick = tick, PlayerId = _playerId, Sequence = _sequence++, SquadId = squad.Id, Fire = wanted };
+    }
+
+    /// <summary>True when this side's fighting men outnumber the enemy's by a quarter or more.</summary>
+    private bool Outnumbers(BattleWorld world)
+    {
+        int own = 0;
+        int enemy = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (!squad.IsFighting)
+            {
+                continue;
+            }
+
+            if (squad.Side == _side)
+            {
+                own += squad.Alive;
+            }
+            else
+            {
+                enemy += squad.Alive;
+            }
+        }
+
+        return own * 4 >= enemy * 5;
+    }
+
+    /// <summary>
+    /// Feigned retreat: riders locked frontally with enemy foot turn and fall back for a few seconds, then wheel and
+    /// charge the pursuers, who are strung out from the chase and still moving. Each squad tries it at most every
+    /// <see cref="FeignCooldownTicks"/>; returns the retreat order, the wheel-about, or null.
+    /// </summary>
+    private SimCommand? FeignOrder(BattleWorld world, Squad squad, int tick)
+    {
+        UnitType unit = world.UnitTypeOf(squad);
+        if ((unit.Traits & UnitTraits.Mounted) == 0 || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0 || unit.Stats.IsRanged)
+        {
+            return null;
+        }
+
+        if (_feignUntil.TryGetValue(squad.Id, out int until))
+        {
+            if (tick < until)
+            {
+                return null;
+            }
+
+            if (tick < until + FeignCooldownTicks)
+            {
+                if (squad.Order == SquadOrderKind.Retreat)
+                {
+                    return new SquadOrderCommand { Tick = tick, PlayerId = _playerId, Sequence = _sequence++, SquadId = squad.Id, Order = SquadOrderKind.Attack };
+                }
+
+                return null;
+            }
+        }
+
+        if (squad.Order != SquadOrderKind.Attack || squad.Alive * 2 < squad.SoldierCount || squad.State != SquadState.Steady)
+        {
+            return null;
+        }
+
+        Squad? foe = squad.TargetSquadId >= 0 ? world.Squads[squad.TargetSquadId] : NearestEnemyAnchor(world, squad);
+        if (foe is null || !foe.IsFighting || world.UnitTypeOf(foe).Stats.IsRanged || (world.UnitTypeOf(foe).Traits & UnitTraits.Mounted) != 0
+            || FixVec2.DistanceSquared(squad.Anchor, foe.Anchor) > MeleeLockRadiusSquared * 4)
+        {
+            return null;
+        }
+
+        _feignUntil[squad.Id] = tick + FeignTicks;
+        return new SquadOrderCommand { Tick = tick, PlayerId = _playerId, Sequence = _sequence++, SquadId = squad.Id, Order = SquadOrderKind.Retreat };
+    }
+
+    /// <summary>The fighting, visible enemy squad whose anchor is nearest this squad's, lowest id on ties.</summary>
+    private Squad? NearestEnemyAnchor(BattleWorld world, Squad squad)
+    {
+        Squad? best = null;
+        Fix64 bestDistance = Fix64.MaxValue;
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side == _side || !enemy.IsFighting || enemy.Hidden)
+            {
+                continue;
+            }
+
+            Fix64 d = FixVec2.DistanceSquared(enemy.Anchor, squad.Anchor);
+            if (d < bestDistance)
+            {
+                best = enemy;
+                bestDistance = d;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>An enemy mounted melee squad within the radius that is heading this way.</summary>
@@ -352,7 +616,8 @@ public sealed class BattleAi
 
     /// <summary>
     /// Whether a squad of the town's garrison leaves its post: archers hold the wall and shoot from it while the gate
-    /// stands; foot and horse go for enemies who are inside the town near them, or for any close enemy once the gate is down.
+    /// stands; foot and horse go for enemies who are on the wall or inside the town near them, or for any close enemy
+    /// once the gate is down.
     /// </summary>
     private static bool GarrisonEngages(BattleWorld world, Squad squad)
     {
@@ -369,7 +634,8 @@ public sealed class BattleAi
             }
 
             Fix64 d = FixVec2.DistanceSquared(soldier.Position, squad.Anchor);
-            if ((world.InsideWalls(soldier.Position) && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
+            bool overTheWall = world.InsideWalls(soldier.Position) || world.GroundAt(soldier.Position) == Ground.Wall;
+            if ((overTheWall && d <= GarrisonInsideSquared) || (!world.GateStands && d <= GarrisonSallySquared))
             {
                 return true;
             }

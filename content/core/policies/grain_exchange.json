@@ -1,0 +1,37 @@
+{
+  "id": "core:policy/grain_exchange",
+  "names": {
+    "ko": "미곡 객주 허가",
+    "en": "Licensed grain brokers"
+  },
+  "description": {
+    "ko": "곡식 거간을 허가하고 세를 받는다.",
+    "en": "Grain brokers licensed and taxed."
+  },
+  "group": "grain",
+  "tier": 2,
+  "effects": [
+    {
+      "stat": "speculation",
+      "value": 50
+    },
+    {
+      "stat": "trade",
+      "value": 30
+    },
+    {
+      "stat": "tax",
+      "value": 5
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": 6
+    },
+    {
+      "class": "core:class/labourer",
+      "value": -4
+    }
+  ]
+}

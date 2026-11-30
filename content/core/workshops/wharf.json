@@ -1,0 +1,23 @@
+{
+  "id": "core:workshop/wharf",
+  "names": {
+    "ko": "부두",
+    "en": "Wharf"
+  },
+  "description": {
+    "ko": "큰 배가 대는 부두.",
+    "en": "Quays for great ships."
+  },
+  "district": "core:district/harbour",
+  "class": "core:class/labourer",
+  "workers": 80,
+  "cost": 90,
+  "days": 20,
+  "upkeep": 10,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 80
+    }
+  ]
+}

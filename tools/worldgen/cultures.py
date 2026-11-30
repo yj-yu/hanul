@@ -353,7 +353,7 @@ CULTURES = [
                              d=("맞붙은 적의 사기를 빨리 꺾는 뿔겨레.", "Horned folk who break the nerve of anyone they close with."), adj=dict(hp=40, attack=3, morale=-10, cost=10)),
             "spear": dict(ko="뿔창", en="Horn Spears", head="dueok_head", body="hide_wrap", helmet="bone_crown", weapon="spear", tags=["terrifying"],
                           d=("뿔 달린 창을 든 두억.", "Dueok with horn-tipped spears."), adj=dict(hp=30, morale=-8)),
-            "archer": dict(ko="화산돌 팔매", en="Lava Slingers", head="dueok_head", body="hide_wrap", helmet="bone_crown", weapon="sling", tags=["terrifying"],
+            "archer": dict(ko="화산돌 팔매", en="Lava Slingers", head="dueok_head", body="hide_wrap", helmet="bone_crown", weapon="sling",
                            d=("화산돌을 던지는 투석수.", "Slingers who hurl volcanic stones."), adj=dict(range="4.5", hp=40, morale=-8, cost=-10)),
             "cavalry": dict(ko="불멧돼지 기수", en="Fire Boar Riders", head="dueok_head", body="hide_wrap", helmet="bone_crown", weapon="great_club", mount="small_horse", tags=["terrifying"],
                             d=("화산 멧돼지를 탄 두억. 들이받고 짓찧는다.", "Dueok on volcano boars who ram and crush."), adj=dict(hp=40, speed="2.4", morale=-8)),
@@ -389,3 +389,29 @@ UNTAMED = dict(
     music=(["bone whistle", "wind"], "free", ("바람 소리뿐", "Only the wind")),
     architecture=(("말뚝 울타리", "Stake fences"), ("나무껍질 지붕", "Bark roofs"), ("거친 혈", "A wild wellspring"), ("흩어진 개척촌", "Scattered frontier steadings")),
 )
+
+# Balance pass on top of each culture's flavour adjustments, measured by the battle sweep (2026-11-29).
+BALANCE = {
+    "dueok_fireisles_infantry": dict(hp=-50, attack=-3, morale=-3),
+    "dueok_fireisles_spear": dict(hp=-50, morale=-3),
+    "dueok_fireisles_archer": dict(hp=-45),
+    "dueok_fireisles_cavalry": dict(hp=-65, morale=-3),
+    "barga_clans_infantry": dict(hp=-30),
+    "barga_clans_spear": dict(hp=-10),
+    "barga_clans_archer": dict(hp=-10),
+    "barga_clans_cavalry": dict(hp=-155, attack=-2, morale=-7),
+    "dolme_deephold_infantry": dict(defense=-1, morale=-4),
+    "dolme_deephold_spear": dict(defense=-1),
+    "dolme_deephold_cavalry": dict(defense=-1),
+    "garam_thrones_cavalry": dict(hp=-25),
+    "moraeiri_pack_infantry": dict(hp=-10),
+    "seorihol_infantry": dict(morale=-4),
+    "seorihol_cavalry": dict(hp=-10),
+    "yeoubi_markets_infantry": dict(hp=15),
+    "yeoubi_markets_spear": dict(hp=10),
+    "yeoubi_markets_cavalry": dict(hp=15, defense=1),
+    "haein_tidecourt_infantry": dict(hp=10, morale=4),
+    "haein_tidecourt_spear": dict(hp=10, morale=4),
+    "black_sails_cavalry": dict(hp=10),
+    "garam_thrones_infantry": dict(hp=-5),
+}

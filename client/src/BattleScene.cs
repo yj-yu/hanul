@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Client.Campaign;
 using Hanul.Client.Session;
@@ -25,6 +26,9 @@ public partial class BattleScene : Node2D
     private static readonly Color Outline = new("#1e1e1e");
     private static readonly Color SelectionColor = new("#f2f0e6");
     private static readonly Color ArrowColor = new("#efe6d0");
+    private static readonly Color FireArrowColor = new("#ffb347");
+    private static readonly Color[] FlameColors = { new("#ffd166"), new("#ff8a3d"), new("#e84a2f"), new("#ffe8a0") };
+    private static readonly Color Ash = new(0.13f, 0.11f, 0.1f, 0.55f);
     private static readonly Color StaminaColor = new("#d9a441");
     private static readonly Color HpColor = new("#b6442c");
 
@@ -36,11 +40,13 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
     private UnitSprites? _sprites;
     private GroundArt? _ground;
+    private FxArt? _fxArt;
     private BattleGround? _groundLayer;
     private List<GroundArt.Decoration>? _decor;
     private string _terrain = "plain";
     private BattleWeather _weather = BattleWeather.Clear;
     private bool _siege;
+    private int _siegeDays;
     private readonly BattleWalls _walls = new();
     private BattleWeatherFx? _sky;
     private double _nextLightning = 9;
@@ -67,6 +73,19 @@ public partial class BattleScene : Node2D
     private string _leftCulture = "core:culture/hanmoe";
     private string _rightCulture = "core:culture/cheonwon";
     private Control? _help;
+    private PanelContainer? _orderPlate;
+    private HBoxContainer? _orderBar;
+    private Label? _orderCaption;
+
+    /// <summary>Set by the move button: the next left click on the field sends the selected squads there.</summary>
+    private bool _pendingMove;
+
+    /// <summary>A left click that landed on the HUD keeps the general from swinging until the button is let go.</summary>
+    private bool _swallowLeft;
+
+    /// <summary>General buttons pressed from a skill slot, held for a moment so the sim sees them.</summary>
+    private GeneralButtons _tapButtons;
+    private double _tapLeft;
     private string _lastOrder = string.Empty;
     private readonly BattleFx _fx = new();
     private BattleHud? _squadHud;
@@ -158,6 +177,12 @@ public partial class BattleScene : Node2D
                 // A local skirmish at a town wall: the left side storms it, the right side holds it.
                 _siege = true;
             }
+            else if (arg.StartsWith("--siege-days=", StringComparison.Ordinal))
+            {
+                // A local assault after this many days of siege works: ladders, then a ram, then towers.
+                _siege = true;
+                _siegeDays = int.Parse(arg["--siege-days=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--select=", StringComparison.Ordinal))
             {
                 // Pre-selects squads by id for screenshots, e.g. --select=0,1 shows their routes.
@@ -197,6 +222,12 @@ public partial class BattleScene : Node2D
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
+        _fxArt = FxArt.Load();
+        _fx.Art = _fxArt;
+        _fx.Skills = FxArt.Load("skills");
+        _fx.SideTint = side => _sideAccent.TryGetValue(side, out Color accent) ? accent : Colors.White;
+        _walls.Engines = FxArt.Load("siege");
+        _walls.Fx = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
         _groundLayer = new BattleGround { ShowBehindParent = true };
         AddChild(_groundLayer);
@@ -243,7 +274,7 @@ public partial class BattleScene : Node2D
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
         AddChild(skyLayer);
-        _sky = new BattleWeatherFx();
+        _sky = new BattleWeatherFx { Art = FxArt.Load("weather") };
         skyLayer.AddChild(_sky);
 
         var hudLayer = new CanvasLayer();
@@ -254,10 +285,17 @@ public partial class BattleScene : Node2D
         _topHud = new BattleTopHud();
         hudLayer.AddChild(_topHud);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 4), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
-        _help = new VBoxContainer { Position = new Vector2(6, 336), MouseFilter = Control.MouseFilterEnum.Ignore };
-        _help.AddThemeConstantOverride("separation", 1);
-        _help.AddChild(Widgets.KeyHints(Loc.T("WASD:이동|좌클릭:공격|우클릭:막기|Shift:돌진|Q:집결|E/R:문화 기술|T:일기토"), 5));
-        _help.AddChild(Widgets.KeyHints(Loc.T("1-4:부대|Tab:전체|G:이동|F:공격|H:정지|B:후퇴|Z/X/C/V:진형"), 5));
+        _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
+        HBoxContainer hints = Widgets.KeyHints(ShortGeneralHints(), 5);
+        hints.Position = new Vector2(6, 347);
+        _help.AddChild(hints);
+        _help.AddChild(BuildOrderBar());
+        _squadHud.CardClicked += index =>
+        {
+            SelectOwnSquad(index);
+            _swallowLeft = true;
+        };
+        _topHud.SlotClicked += TapSkill;
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
 
@@ -269,6 +307,18 @@ public partial class BattleScene : Node2D
 
     public override void _Process(double delta)
     {
+        _tapLeft -= delta;
+        if (_tapLeft <= 0)
+        {
+            _tapButtons = GeneralButtons.None;
+        }
+
+        if (!Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            _swallowLeft = false;
+        }
+
+        UpdateOrderBar();
         if (_session is null)
         {
             return;
@@ -396,25 +446,39 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        if (_pendingMove && @event is InputEventMouseButton { Pressed: true } click && _session is { Ready: true, AcceptsInput: true })
+        {
+            // The move button armed a target: a left click on the field sends the squads, a right click cancels.
+            _pendingMove = false;
+            _swallowLeft = true;
+            if (click.ButtonIndex == MouseButton.Left)
+            {
+                OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
+            }
+            else
+            {
+                _lastOrder = Loc.T("이동 취소");
+            }
+
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }
 
-        switch (key.Keycode)
+        string? order = Hotkeys.Match(key, HotkeyScope.Battle);
+        if (order is not null && order.StartsWith("battle.squad", StringComparison.Ordinal))
         {
-            case Key.Key1:
-            case Key.Key2:
-            case Key.Key3:
-            case Key.Key4:
-            case Key.Key5:
-            case Key.Key6:
-            case Key.Key7:
-            case Key.Key8:
-            case Key.Key9:
-                SelectOwnSquad((int)(key.Keycode - Key.Key1));
-                break;
-            case Key.Tab:
+            SelectOwnSquad(order["battle.squad".Length] - '1');
+            return;
+        }
+
+        switch (order)
+        {
+            case "battle.all":
                 _selectedSquads.Clear();
                 foreach (Squad squad in World.Squads)
                 {
@@ -425,29 +489,38 @@ public partial class BattleScene : Node2D
                 }
 
                 break;
-            case Key.G:
+            case "battle.move":
                 OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
                 break;
-            case Key.F:
+            case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);
                 break;
-            case Key.H:
+            case "battle.hold":
                 OrderSelected(SquadOrderKind.Hold, FixVec2.Zero);
                 break;
-            case Key.B:
+            case "battle.retreat":
                 OrderSelected(SquadOrderKind.Retreat, FixVec2.Zero);
                 break;
-            case Key.Z:
+            case "battle.line":
                 FormationSelected(FormationKind.Line);
                 break;
-            case Key.X:
+            case "battle.column":
                 FormationSelected(FormationKind.Column);
                 break;
-            case Key.C:
+            case "battle.loose":
                 FormationSelected(FormationKind.Loose);
                 break;
-            case Key.V:
+            case "battle.square":
                 FormationSelected(FormationKind.Square);
+                break;
+            case "battle.crane":
+                FormationSelected(FormationKind.Crane);
+                break;
+            case "battle.wedge":
+                FormationSelected(FormationKind.Wedge);
+                break;
+            case "battle.fire":
+                FireArrowsSelected();
                 break;
             default:
                 break;
@@ -475,6 +548,7 @@ public partial class BattleScene : Node2D
         }
 
         _walls.Draw(this, World, _camera!);
+        DrawFires();
         foreach (Squad squad in World.Squads)
         {
             if (squad.Alive == 0 || Unseen(squad))
@@ -500,6 +574,70 @@ public partial class BattleScene : Node2D
         }
 
         DrawUnits(_session.TickFraction);
+    }
+
+    /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
+    private void DrawFires()
+    {
+        BattleFire fires = World.Fires;
+        int size = fires.Size;
+        foreach (int cell in fires.Burnt)
+        {
+            DrawRect(new Rect2(cell % size * PixelsPerTile, cell / size * PixelsPerTile, PixelsPerTile, PixelsPerTile), Ash);
+        }
+
+        ulong now = Time.GetTicksMsec();
+        if (_fxArt is { } art)
+        {
+            // Painted fire: two tongues of flame per cell on their own beat, a drift of smoke and the odd ember.
+            float seconds = now / 1000f;
+            foreach (int cell in fires.Burning)
+            {
+                float x = cell % size * PixelsPerTile;
+                float y = cell / size * PixelsPerTile;
+                DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+                for (int k = 0; k < 2; k++)
+                {
+                    float offset = (cell * 7 + k * 5) % 11 / 11f;
+                    int frame = art.FrameAt("flame", seconds + offset, loop: true);
+                    art.DrawStanding(this, "flame", frame, new Vector2(x + 5 + k * 6, y + PixelsPerTile), Colors.White, k == 0 ? 0.75f : 0.6f);
+                }
+
+                float cycle = art.Duration("smoke");
+                float age = (seconds + cell % 13 * 0.37f) % (cycle * 1.6f);
+                if (age < cycle)
+                {
+                    art.DrawStanding(this, "smoke", art.FrameAt("smoke", age, loop: false), new Vector2(x + 8 + age * 4f, y - 6 - age * 10f), new Color(1f, 1f, 1f, 0.7f));
+                }
+
+                int emberBeat = (int)((now / 120 + (ulong)cell * 5) % 10);
+                if (emberBeat < 3)
+                {
+                    art.DrawStanding(this, "ember", emberBeat, new Vector2(x + 3 + cell % 9, y - 4 - emberBeat * 4), Colors.White);
+                }
+            }
+
+            return;
+        }
+
+        foreach (int cell in fires.Burning)
+        {
+            float x = cell % size * PixelsPerTile;
+            float y = cell / size * PixelsPerTile;
+            DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+            for (int k = 0; k < 4; k++)
+            {
+                // Each tongue of flame flickers on its own beat, taller and shorter, always pixel-aligned.
+                int beat = (int)((now / 90 + (ulong)(cell * 7 + k * 13)) % 4);
+                float fx = x + 2 + k * 3;
+                float h = 4 + beat * 2;
+                DrawRect(new Rect2(fx, y + PixelsPerTile - h, 3, h), FlameColors[(k + beat) % FlameColors.Length]);
+                DrawRect(new Rect2(fx + 1, y + PixelsPerTile - h - 2, 1, 2), FlameColors[3]);
+            }
+
+            int puff = (int)((now / 140 + (ulong)cell) % 12);
+            DrawRect(new Rect2(x + 6 + puff % 3, y - puff * 2, 4, 3), new Color(0.3f, 0.3f, 0.3f, 0.35f * (1f - puff / 12f)));
+        }
     }
 
     /// <summary>True for an enemy squad lying hidden in the woods: the player sees nothing of it until it is spotted.</summary>
@@ -543,6 +681,7 @@ public partial class BattleScene : Node2D
         view.Position = _camera.GetScreenCenterPosition() - view.Size / 2 - new Vector2(32, 32);
         view.Size += new Vector2(64, 64);
 
+        _fx.DrawSkills(this, ground: true);
         _drawOrder.Clear();
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         for (int i = 0; i < soldiers.Length; i++)
@@ -605,7 +744,7 @@ public partial class BattleScene : Node2D
                 ImageTexture? sheet = _sprites.ForUnit(unit.Id);
                 Vector2 p = _fx.SoldierAt(index, alpha).Round();
                 bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : squad.FacingCos.Sign >= 0;
-                int frame = SoldierFrame(in soldier, unit);
+                int frame = SoldierFrame(in soldier, unit, index);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1, 1, 1, 0.8f) : Colors.White;
                 if (squad.Hidden && soldier.IsAlive)
                 {
@@ -616,9 +755,14 @@ public partial class BattleScene : Node2D
                 if (flash > 0)
                 {
                     tint = tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash);
+                    if (soldier.IsAlive)
+                    {
+                        // Knocked back a pixel from the blow for the first half of the flash.
+                        p.X += flash > 0.5f ? (faceRight ? -1 : 1) : 0;
+                    }
                 }
 
-                DrawSprite(sheet, p, frame, faceRight, size, tint);
+                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id);
             }
             else
             {
@@ -626,7 +770,7 @@ public partial class BattleScene : Node2D
                 ImageTexture? sheet = _sprites.ForGeneral(_sideCulture[general.Side]);
                 Vector2 p = _fx.GeneralAt(index, alpha).Round();
                 bool faceRight = Fix64.Cos(general.Facing).Sign >= 0;
-                int frame = GeneralFrame(general, p);
+                int frame = GeneralFrame(general, p, index);
                 Color generalTint = general.Blocking ? new Color(1.3f, 1.3f, 1.3f) : Colors.White;
                 float generalFlash = _fx.GeneralFlash(index);
                 if (generalFlash > 0)
@@ -703,14 +847,32 @@ public partial class BattleScene : Node2D
             Vector2 from = origin.Lerp(landing, t);
             float lift = 4f * t * (1f - t) * System.Math.Min(24f, (ToPixels(projectile.Target) - ToPixels(projectile.Origin)).Length() / 8f);
             Vector2 lifted = (from - new Vector2(0, lift)).Round();
-            DrawLine(lifted, lifted + direction * 5, ArrowColor);
+            if (_fxArt is { } art)
+            {
+                // The painted arrow follows the arc: nose up on the way out, down as it falls.
+                float span = (landing - origin).Length();
+                float rise = 4f * (1f - 2f * t) * System.Math.Min(24f, span / 8f);
+                Vector2 heading = (landing - origin) - new Vector2(0, rise);
+                string name = projectile.Flaming ? "fire_arrow" : "arrow";
+                int frame = art.FrameAt(name, Time.GetTicksMsec() / 1000f, loop: true);
+                art.DrawTurned(this, name, frame, lifted + direction * 2, heading.Angle(), Colors.White);
+            }
+            else
+            {
+                DrawLine(lifted, lifted + direction * 5, projectile.Flaming ? FireArrowColor : ArrowColor);
+                if (projectile.Flaming)
+                {
+                    DrawRect(new Rect2(lifted + direction * 5 - new Vector2(1, 1), new Vector2(2, 2)), FlameColors[(int)(Time.GetTicksMsec() / 60) % FlameColors.Length]);
+                }
+            }
+
             DrawRect(new Rect2(from.Round() + new Vector2(-1, -1), new Vector2(2, 1)), new Color(0f, 0f, 0f, 0.25f));
         }
 
         _fx.Draw(this, PixelFont.Small);
     }
 
-    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate)
+    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)
     {
         if (sheet is null)
         {
@@ -718,29 +880,61 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        Rect2 src = _sprites!.FrameRect(frame);
+        Rect2 src = look >= 0 ? _sprites!.FrameRect(frame, sheet, look) : _sprites!.FrameRect(frame);
         var dst = faceRight
             ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
             : new Rect2(feet.X + size / 2f, feet.Y - size + 1, -size, size);
         DrawTextureRectRegion(sheet, dst, src, modulate);
     }
 
-    private int SoldierFrame(in Soldier soldier, UnitType unit)
+    // Frames of the generated sheets: see tools/Hanul.SpriteGen/SpriteComposer.FrameNames.
+    private const int FrameWindup = 5;
+    private const int FrameStrike = 6;
+    private const int FrameDead = 7;
+    private const int FrameFollow = 8;
+    private const int FrameHit = 9;
+    private const int FrameFall = 10;
+
+    private int SoldierFrame(in Soldier soldier, UnitType unit, int index)
     {
         if (soldier.State == SoldierState.Dead)
         {
-            return 7;
+            // A quarter second toppling, then on the ground.
+            return HasFrame(FrameFall) && _fx.SinceDeath(index) < 0.25f ? FrameFall : FrameDead;
         }
 
-        int cooldown = unit.Stats.IsRanged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
-        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 6)
+        bool ranged = unit.Stats.IsRanged;
+        int cooldown = ranged ? BattleWorld.RangedCooldownTicks : BattleWorld.MeleeCooldownTicks;
+        bool flinch = HasFrame(FrameHit) && _fx.Flash(index) > 0f;
+        if (soldier.TargetId >= 0)
         {
-            return 6;
+            // Timing after the animators' rule that the anticipation outlasts the action: the blow itself is a snap of
+            // two ticks, the follow-through eases back for five, and the wind-up is held for six before the next blow
+            // (a bow is drawn for ten). A flinch interrupts anything but the blow.
+            if (soldier.Cooldown > cooldown - 2)
+            {
+                return FrameStrike;
+            }
+
+            if (flinch)
+            {
+                return FrameHit;
+            }
+
+            if (soldier.Cooldown > cooldown - 7)
+            {
+                return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
+            }
+
+            if (soldier.Cooldown > 0 && soldier.Cooldown <= (ranged ? 10 : 6))
+            {
+                return FrameWindup;
+            }
         }
 
-        if (soldier.TargetId >= 0 && soldier.Cooldown > cooldown - 12)
+        if (flinch)
         {
-            return 5;
+            return FrameHit;
         }
 
         if (soldier.MovingTicks > 0 || soldier.State == SoldierState.Routing)
@@ -751,85 +945,113 @@ public partial class BattleScene : Node2D
         return 0;
     }
 
-    private int GeneralFrame(General general, Vector2 p)
+    /// <summary>True when the loaded sheets carry the frame (older sheets stop at the dead frame).</summary>
+    private bool HasFrame(int frame) => _sprites is not null && frame < _sprites.Frames.Count;
+
+    private int GeneralFrame(General general, Vector2 p, int index)
     {
         if (!general.IsAlive)
         {
-            return 7;
+            return FrameDead;
         }
 
         bool moved = _generalLastDrawn.TryGetValue(general.Id, out Vector2 last) && last != p;
         _generalLastDrawn[general.Id] = p;
-        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 5)
+        if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 3)
         {
-            return 6;
+            return FrameStrike;
         }
 
         if (general.AttackCooldown > BattleWorld.SwingCooldownTicks - 9)
         {
-            return 5;
+            return HasFrame(FrameFollow) ? FrameFollow : FrameWindup;
+        }
+
+        if (HasFrame(FrameHit) && _fx.GeneralFlash(index) > 0f)
+        {
+            return FrameHit;
         }
 
         return moved ? 1 + (World.Tick / 3) % 4 : 0;
     }
 
+    /// <summary>The general's key hints, from the player's bindings.</summary>
+    private static string GeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:집결|{3}/{4}:문화 기술|{5}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill1)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Skill2)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
+    /// <summary>The general's controls that have no button on screen (the skill slots and order bar carry the rest).</summary>
+    private static string ShortGeneralHints() => Loc.F(
+        "{0}:이동|좌클릭:공격|우클릭:막기|{1}:돌진|{2}:일기토",
+        KeyBinds.MoveLabel(),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Dash)),
+        KeyBinds.Label(KeyBinds.Of(GeneralKey.Duel)));
+
     private GeneralInputCommand SampleGeneralInput()
     {
         General general = World.Generals[LocalGeneralId];
         var move = FixVec2.Zero;
-        if (Input.IsKeyPressed(Key.W))
+        if (KeyBinds.Held(GeneralKey.Up))
         {
             move -= FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.S))
+        if (KeyBinds.Held(GeneralKey.Down))
         {
             move += FixVec2.UnitY;
         }
 
-        if (Input.IsKeyPressed(Key.A))
+        if (KeyBinds.Held(GeneralKey.Left))
         {
             move -= FixVec2.UnitX;
         }
 
-        if (Input.IsKeyPressed(Key.D))
+        if (KeyBinds.Held(GeneralKey.Right))
         {
             move += FixVec2.UnitX;
         }
 
         FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
-        var buttons = GeneralButtons.None;
-        if (Input.IsMouseButtonPressed(MouseButton.Left) || Input.IsKeyPressed(Key.Space))
+        var buttons = _tapButtons;
+
+        // Clicks on the HUD (squad cards, order buttons, skill slots) are not sword swings.
+        bool mouseFree = !_swallowLeft && !_pendingMove && GetViewport().GuiGetHoveredControl() is null;
+        if ((mouseFree && Input.IsMouseButtonPressed(MouseButton.Left)) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
         }
 
-        if (Input.IsMouseButtonPressed(MouseButton.Right))
+        if (mouseFree && Input.IsMouseButtonPressed(MouseButton.Right))
         {
             buttons |= GeneralButtons.Block;
         }
 
-        if (Input.IsKeyPressed(Key.Shift))
+        if (KeyBinds.Held(GeneralKey.Dash))
         {
             buttons |= GeneralButtons.Dash;
         }
 
-        if (Input.IsKeyPressed(Key.Q))
+        if (KeyBinds.Held(GeneralKey.Rally))
         {
             buttons |= GeneralButtons.Rally;
         }
 
-        if (Input.IsKeyPressed(Key.E))
+        if (KeyBinds.Held(GeneralKey.Skill1))
         {
             buttons |= GeneralButtons.Skill1;
         }
 
-        if (Input.IsKeyPressed(Key.R))
+        if (KeyBinds.Held(GeneralKey.Skill2))
         {
             buttons |= GeneralButtons.Skill2;
         }
 
-        if (Input.IsKeyPressed(Key.T))
+        if (KeyBinds.Held(GeneralKey.Duel))
         {
             buttons |= GeneralButtons.Duel;
         }
@@ -844,6 +1066,92 @@ public partial class BattleScene : Node2D
             Aim = aim,
             Buttons = buttons,
         };
+    }
+
+    /// <summary>
+    /// The squad order bar at the bottom right: every order the number and letter keys give, as buttons. Move arms a
+    /// target so the next click on the field is where the squads go.
+    /// </summary>
+    private Control BuildOrderBar()
+    {
+        _orderPlate = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _orderPlate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 3));
+        var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        rows.AddThemeConstantOverride("separation", 2);
+        _orderPlate.AddChild(rows);
+        _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        _orderBar.AddThemeConstantOverride("separation", 2);
+        rows.AddChild(_orderBar);
+        _orderCaption = Widgets.Text(Loc.T("부대 명령"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.GoldHi);
+        _orderCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        _orderBar.AddChild(_orderCaption);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
+        Button move = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
+        move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다 · 우클릭 취소  [G: 마우스 쪽으로]");
+        move.Pressed += () =>
+        {
+            _pendingMove = true;
+            _lastOrder = Loc.T("갈 곳을 클릭하라");
+        };
+        _orderBar.AddChild(move);
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.hold"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
+        _orderBar.AddChild(HotkeyButtons.ForId("battle.fire"));
+
+        var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        formations.AddThemeConstantOverride("separation", 2);
+        rows.AddChild(formations);
+        Label caption = Widgets.Text(Loc.T("진형"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
+        caption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        formations.AddChild(caption);
+        foreach ((string id, FormationKind kind) in new[]
+        {
+            ("battle.line", FormationKind.Line),
+            ("battle.column", FormationKind.Column),
+            ("battle.loose", FormationKind.Loose),
+            ("battle.square", FormationKind.Square),
+            ("battle.crane", FormationKind.Crane),
+            ("battle.wedge", FormationKind.Wedge),
+        })
+        {
+            Button button = HotkeyButtons.ForId(id);
+            button.TooltipText = $"{FormationName(kind)}  [{Hotkeys.Caption(id)}]";
+            formations.AddChild(button);
+        }
+
+        return _orderPlate;
+    }
+
+    /// <summary>Keeps the order bar in the bottom-right corner and dims it while no squad is chosen.</summary>
+    private void UpdateOrderBar()
+    {
+        if (_orderBar is null || _orderPlate is null)
+        {
+            return;
+        }
+
+        bool any = _selectedSquads.Count > 0;
+        _orderCaption!.Text = _pendingMove ? Loc.T("갈 곳을 클릭") : any ? Loc.F("{0}개 부대", _selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        _orderPlate.ResetSize();
+        Vector2 size = _orderPlate.GetCombinedMinimumSize();
+        _orderPlate.Size = size;
+        _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
+        _orderPlate.Modulate = new Color(1f, 1f, 1f, any || _pendingMove ? 1f : 0.7f);
+    }
+
+    /// <summary>A click on a skill slot (0 rally, 1 and 2 the culture skills) presses it for a few frames.</summary>
+    private void TapSkill(int slot)
+    {
+        _swallowLeft = true;
+        _tapButtons |= slot switch
+        {
+            0 => GeneralButtons.Rally,
+            1 => GeneralButtons.Skill1,
+            2 => GeneralButtons.Skill2,
+            _ => GeneralButtons.None,
+        };
+        _tapLeft = 0.15;
     }
 
     private void SelectOwnSquad(int index)
@@ -894,6 +1202,7 @@ public partial class BattleScene : Node2D
             {
                 _nextLightning = 14 + 18 * GD.Randf();
                 PostFx.Flash(_postFx, new Color(0.95f, 0.97f, 1f, 0.35f), 0.25f);
+                _sky.Strike();
                 _fx.Kick(1.5f);
                 GameAudio.Play("chop", -14f, 0, 0.3f);
             }
@@ -954,6 +1263,29 @@ public partial class BattleScene : Node2D
         _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
     }
 
+    /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
+    private void FireArrowsSelected()
+    {
+        bool light = _selectedSquads.Any(id => id < World.Squads.Count && !World.Squads[id].FireArrows);
+        int archers = 0;
+        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        {
+            if (squadId >= World.Squads.Count || !World.UnitTypeOf(World.Squads[squadId]).Stats.IsRanged)
+            {
+                continue;
+            }
+
+            archers++;
+            Submit(new SquadFireCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Fire = light });
+        }
+
+        _lastOrder = archers == 0
+            ? Loc.T("불화살을 쏠 궁병이 없음")
+            : light
+                ? FireRules.Burns(World.Weather) ? Loc.F("불화살 (화공: 숲을 태움, 화살 2배 소모) → {0}개 부대", archers) : Loc.T("비·눈 속에서는 불이 붙지 않음")
+                : Loc.F("불화살 거둠 → {0}개 부대", archers);
+    }
+
     private void FormationSelected(FormationKind formation)
     {
         foreach (int squadId in _selectedSquads.OrderBy(id => id))
@@ -984,7 +1316,9 @@ public partial class BattleScene : Node2D
     {
         FormationKind.Column => Loc.T("종대 (빠른 행군, 측면 취약)"),
         FormationKind.Loose => Loc.T("산개 (화살에 강함, 백병전 약함)"),
-        FormationKind.Square => Loc.T("방진 (측후방 없음, 돌격 반감, 느림)"),
+        FormationKind.Square => Loc.T("방원진 (측후방 없음, 돌격 반감, 느림)"),
+        FormationKind.Crane => Loc.T("학익진 (날개로 감싸 포위, 중앙이 얇음)"),
+        FormationKind.Wedge => Loc.T("어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)"),
         _ => Loc.T("횡대"),
     };
 
@@ -994,7 +1328,7 @@ public partial class BattleScene : Node2D
     {
         Terrain? terrain = Enum.TryParse(_terrain, ignoreCase: true, out Terrain named) ? named : null;
         BattleSetup setup = _siege
-            ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather)
+            ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))
             : BattleSetup.Skirmish(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather);
         return new LocalBattleSession(_content!, setup, _autoplay);
     }
@@ -1020,10 +1354,10 @@ public partial class BattleScene : Node2D
         _resultShown = true;
         GameAudio.Play(World.Winner == 2 ? "jingles_NES05" : LocalSide < 0 || World.Winner == LocalSide ? "jingles_NES00" : "jingles_NES13", -2f);
         string footer = CampaignHandoff.Active
-            ? Loc.T("Enter 결과를 들고 작전 지도로 돌아가기")
+            ? Loc.T("Enter:작전 지도로 돌아가기")
             : _session is LocalBattleSession
-                ? Loc.T("Enter 같은 상대와 다시 싸우기(새 시드) · Esc 메뉴")
-                : Loc.T("서버가 잠시 뒤 전투를 닫습니다 · Esc 메뉴");
+                ? Loc.T("Enter:다시 싸우기|Esc:메뉴")
+                : Loc.T("서버가 잠시 뒤 전투를 닫는다|Esc:메뉴");
         _result!.Present(World, _content!, _sideCulture, LocalSide, footer);
         _help!.Visible = false;
     }
@@ -1038,7 +1372,7 @@ public partial class BattleScene : Node2D
 
         _portraitShown = true;
         Color accent = _sideAccent.TryGetValue(LocalSide, out Color c) ? c : Colors.White;
-        _hudLayer!.AddChild(PortraitArt.Framed(PortraitArt.General(culture, 64), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
+        _hudLayer!.AddChild(PortraitArt.Framed(FaceArt.Fit(FaceArt.BattleSide(LocalSide, culture), BattleTopHud.PortraitSize), BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
     private void UpdateHud()

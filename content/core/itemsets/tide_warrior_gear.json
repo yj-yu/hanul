@@ -1,0 +1,25 @@
+{
+  "id": "core:itemset/tide_warrior_gear",
+  "names": {
+    "ko": "물결 무사의 차림",
+    "en": "Tide Warrior Gear"
+  },
+  "description": {
+    "ko": "조개 비늘 갑옷과 물결 칼. 섬 무사들이 짝으로 물려준다.",
+    "en": "Shell-scale armour and wave-edge sword, handed down as a pair by the island warriors."
+  },
+  "bonuses": [
+    {
+      "count": 2,
+      "attackPercent": 5,
+      "defense": 1
+    },
+    {
+      "count": 3,
+      "speedPercent": 10,
+      "abilities": {
+        "charm": 1
+      }
+    }
+  ]
+}

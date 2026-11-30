@@ -1,0 +1,18 @@
+{
+  "id": "core:structure/granary",
+  "names": {
+    "ko": "곳간",
+    "en": "Granary"
+  },
+  "shape": "granary",
+  "district": "farm",
+  "width": 3,
+  "depth": 3,
+  "cost": 90,
+  "buildings": [
+    "core:building/granary"
+  ],
+  "workshops": [
+    "core:workshop/granary"
+  ]
+}

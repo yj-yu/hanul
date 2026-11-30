@@ -1,0 +1,71 @@
+{
+  "id": "core:event/old_debt_returns",
+  "names": {
+    "ko": "돌아온 옛 빚",
+    "en": "An Old Debt Returns"
+  },
+  "text": {
+    "ko": "{subject}에게 몇 해 전 빌려준 은을 갚겠다는 사람이 찾아왔습니다.",
+    "en": "Someone comes to {subject} to repay silver lent years ago."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 3,
+  "options": [
+    {
+      "names": {
+        "ko": "고맙게 받는다",
+        "en": "Take it gladly"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 20
+        }
+      ],
+      "traits": {
+        "greedy": 2,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "절반만 받는다",
+        "en": "Take only half"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 10
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "charming": 1,
+        "pious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "그냥 두라고 한다",
+        "en": "Tell them to keep it"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "charming": 2
+      }
+    }
+  ]
+}

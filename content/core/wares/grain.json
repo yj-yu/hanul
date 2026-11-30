@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/grain",
+  "names": {
+    "ko": "곡식",
+    "en": "Grain"
+  },
+  "description": {
+    "ko": "밭에서 거둔 낟알. 방아를 찧어야 먹을 수 있다.",
+    "en": "Kernels from the fields; they must be milled before anyone eats them."
+  },
+  "kind": "raw",
+  "value": 2
+}

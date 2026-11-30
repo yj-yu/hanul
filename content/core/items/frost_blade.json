@@ -15,5 +15,6 @@
     "valour": 2
   },
   "attackPercent": 12,
-  "value": 160
+  "value": 160,
+  "set": "core:itemset/winter_knight_gear"
 }

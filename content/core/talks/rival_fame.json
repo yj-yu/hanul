@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/rival_fame",
+  "tone": "rivalry",
+  "traits": [
+    "ambitious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "요즘 자네 이름이 좀 들리더군. 운이 좋았지.",
+        "en": "Your name's been going round. Lucky, weren't you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "운도 실력이라네.",
+        "en": "Luck is a skill too."
+      }
+    }
+  ]
+}

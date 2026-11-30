@@ -1,0 +1,16 @@
+{
+  "id": "core:commodity/horses",
+  "names": {
+    "ko": "말",
+    "en": "Horses"
+  },
+  "description": {
+    "ko": "마장에서 기른 말.",
+    "en": "Horses raised at the stud."
+  },
+  "kind": "arms",
+  "tier": 3,
+  "price": 120,
+  "spoil": 1,
+  "good": "core:good/horses"
+}

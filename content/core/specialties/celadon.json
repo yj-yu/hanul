@@ -1,0 +1,21 @@
+{
+  "id": "core:specialty/celadon",
+  "names": {
+    "ko": "비색 자기",
+    "en": "Kingfisher porcelain"
+  },
+  "description": {
+    "ko": "물총새 빛이 도는 자기.",
+    "en": "Porcelain with a kingfisher sheen."
+  },
+  "commodity": "core:commodity/porcelain",
+  "workshop": "core:workshop/porcelain_kiln",
+  "levels": 2,
+  "output": 20,
+  "premium": 90,
+  "terrain": [
+    "hills",
+    "river",
+    "mountain"
+  ]
+}

@@ -11,7 +11,7 @@
     "en": "The khan's warriors on foot: light and quick, but a long stand is not their kind of fight."
   },
   "stats": {
-    "hp": 150,
+    "hp": 160,
     "attack": 11,
     "defense": 4,
     "speed": "1.7",
@@ -22,7 +22,7 @@
   },
   "sprite": {
     "body": "jargai_deel",
-    "helmet": "fur_hat",
+    "helmet": "jargai_helm",
     "weapon": "scimitar",
     "shield": "round_shield"
   },

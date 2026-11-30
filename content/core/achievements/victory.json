@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/victory",
+  "names": {
+    "ko": "천하의 주인",
+    "en": "Master of All Under Heaven"
+  },
+  "description": {
+    "ko": "한 판을 승리로 끝냈다.",
+    "en": "Win a campaign."
+  },
+  "event": "VictoryWon",
+  "subject": "court",
+  "count": 1,
+  "silver": 60
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:ware/blades",
+  "names": {
+    "ko": "칼",
+    "en": "Blades"
+  },
+  "description": {
+    "ko": "대장간에서 두드린 칼. 보병이 든다.",
+    "en": "Forged at the smithy; footmen carry them."
+  },
+  "kind": "arms",
+  "value": 16,
+  "arms": "infantry"
+}

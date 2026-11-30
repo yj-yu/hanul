@@ -25,7 +25,7 @@ from collections import OrderedDict
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from cultures import CULTURES, ROLE_BASE, ROLE_TAGS, SKILL_NUMBERS, SKILL_TEXT, UNTAMED  # noqa: E402
+from cultures import BALANCE, CULTURES, ROLE_BASE, ROLE_TAGS, SKILL_NUMBERS, SKILL_TEXT, UNTAMED  # noqa: E402
 from paths import COST, PATHS, TIER1, TIER2, TIER3  # noqa: E402
 
 SEED = 20261129
@@ -67,6 +67,17 @@ SEATS = {
     "kkeut": [("untamed", 1000, 1400)],
 }
 SEA_COUNT = 45
+# After the continents are laid out on their old sketch, each drifts this far (map units) towards Hanul, so the oceans
+# between them narrow into seas and straits. Region ids, links and lanes come from the sketch and stay the same; the
+# sea regions follow the shores around them (see drift()).
+DRIFT = {"hanul": (0, 0), "seori": (30, 30), "byeot": (85, -5), "saebyeok": (-95, 20), "baramseom": (-12, 15), "kkeut": (10, -105)}
+# A continent may also lean: each region moves a further -k * (y - y0) in x below y0. The Windward Isles' southern
+# chain swings west into the open middle of the Spice Sea, the northern isles stay off Hanul's coast.
+SHEAR = {"baramseom": (0.4, 640)}
+# The closest a sea region may lie to a land region after the drift, in map units.
+SEA_CLEARANCE = 46
+# How far beyond the outermost land region a sea region may lie.
+SEA_RIM = 85
 
 TERRAIN_FOOD = {"plain": 90, "river": 100, "coast": 70, "forest": 60, "hills": 60, "mountain": 40, "steppe": 60, "desert": 35, "jungle": 60}
 
@@ -117,6 +128,20 @@ def josa(word: str, with_final: str, without: str) -> str:
 
 def load(path: pathlib.Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=OrderedDict)
+
+
+def keep_hand_fields(old, new):
+    """Carries keys written by hand after generation (English name parts and the like) into a regenerated object,
+    in the order the file already has, so a re-run leaves an unchanged file unchanged."""
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return new
+    out = OrderedDict()
+    for k, v in old.items():
+        out[k] = keep_hand_fields(v, new[k]) if k in new else v
+    for k, v in new.items():
+        if k not in out:
+            out[k] = v
+    return out
 
 
 def dump(path: pathlib.Path, data) -> None:
@@ -572,7 +597,46 @@ class World:
                 closed = ["summer"]
             s["closed"] = closed
 
+        self.drift(land, seas)
         self.write(land, seas, port_links)
+
+    def drift(self, land, seas) -> None:
+        """Moves each generated continent by its DRIFT and lets every sea region follow the continents around it.
+
+        A sea region moves by the drifts of the continents weighted by the inverse square of their distance (from the
+        sketch), then is pushed out of any land region's clearance. Hanul does not move, so its files are untouched.
+        """
+        hanul = [(r["position"]["x"], r["position"]["y"]) for _, r in self.hanul]
+        sketch = {"hanul": np.array(hanul, dtype=float)}
+        for key in SHAPES:
+            sketch[key] = np.array([(r["x"], r["y"]) for r in land if r["continent"] == key], dtype=float)
+        for r in land:
+            dx, dy = DRIFT[r["continent"]]
+            k, y0 = SHEAR.get(r["continent"], (0.0, 0.0))
+            r["x"] += dx - int(round(k * max(0, r["y"] - y0)))
+            r["y"] += dy
+        moved = np.array(hanul + [(r["x"], r["y"]) for r in land], dtype=float)
+        lo, hi = moved.min(axis=0) - SEA_RIM, moved.max(axis=0) + SEA_RIM
+        for s in seas:
+            wsum, ox, oy = 0.0, 0.0, 0.0
+            for key, pts in sketch.items():
+                d = float(np.min(np.hypot(pts[:, 0] - s["x"], pts[:, 1] - s["y"])))
+                w = 1.0 / max(20.0, d) ** 2
+                wsum += w
+                ox += w * DRIFT[key][0]
+                oy += w * DRIFT[key][1]
+            x, y = s["x"] + ox / wsum, s["y"] + oy / wsum
+            # the outer ring of open ocean is drawn in towards the land, so the map is not mostly empty sea
+            x, y = min(max(x, lo[0]), hi[0]), min(max(y, lo[1]), hi[1])
+            for _ in range(60):
+                d = np.hypot(moved[:, 0] - x, moved[:, 1] - y)
+                i = int(np.argmin(d))
+                if d[i] >= SEA_CLEARANCE:
+                    break
+                ux, uy = (x - moved[i, 0]) / max(d[i], 1e-6), (y - moved[i, 1]) / max(d[i], 1e-6)
+                x += ux * 3
+                y += uy * 3
+            s["x"], s["y"] = int(round(x)), int(round(y))
 
     def write(self, land, seas, port_links) -> None:
         for f in self.generated_files:
@@ -702,9 +766,10 @@ class World:
             id="core:scenario/five_continents",
             names=dict(ko="큰 바다의 시대: 다섯 대륙", en="The Age of the Great Sea: Five Continents"),
             description=dict(
-                ko="한울 대륙의 일곱 세력과 바다 너머 열세 세력. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
-                en="The seven realms of Hanul and thirteen beyond the sea. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."),
-            frontierArmies=1, levy=50, calendar="core:calendar/hanul", season="spring", wars="neighbours"))
+                ko="한울 대륙의 일곱 세력과 바다 너머 열세 세력, 그리고 그 땅 곳곳의 영주령들. 처음에는 저마다 제 대륙만 알고, 항로가 열리는 대로 탐험과 교역과 정복이 바다를 건넌다. 끝땅과 새벽땅의 야생은 깃발을 먼저 꽂는 자의 것이다.",
+                en="The seven realms of Hanul, thirteen beyond the sea, and the lesser lordships scattered through their lands. Each knows only its own continent at first; as the lanes open, exploration, trade and conquest cross the water. The wilds of the Last Land and the Dawnlands go to whoever plants a banner first."),
+            frontierArmies=1, levy=50, calendar="core:calendar/hanul", season="spring", wars="neighbours",
+            minorLords=OrderedDict(perCulture=2, regionsPerLord=5, holds=2, names=dict(ko="{0} 영주령", en="Lordship of {0}"))))
 
     def write_paths(self) -> None:
         """Each new culture's doctrine path and wonder, once the realm layer's doctrines are in the content."""
@@ -762,6 +827,8 @@ class World:
                         stats[stat] = f"{value:.1f}".rstrip("0").rstrip(".")
                     else:
                         stats[stat] = max(0, stats.get(stat, 0) + delta)
+                for stat, delta in BALANCE.get(f"{key}_{role}", {}).items():
+                    stats[stat] = max(0, stats.get(stat, 0) + delta)
                 stats["morale"] = min(100, stats["morale"])
                 sprite = OrderedDict()
                 for part in ("head", "body", "helmet", "weapon", "shield", "mount", "cape"):
@@ -799,7 +866,10 @@ class World:
                 architecture=OrderedDict(walls=dict(ko=walls[0], en=walls[1]), roofs=dict(ko=roofs[0], en=roofs[1]),
                                          landmark=dict(ko=landmark[0], en=landmark[1]), layout=dict(ko=layout[0], en=layout[1])),
             )
-            dump(self.core / "cultures" / f"{key}.json", data)
+            path = self.core / "cultures" / f"{key}.json"
+            if path.exists():
+                data = keep_hand_fields(load(path), data)
+            dump(path, data)
 
 
 def main() -> None:

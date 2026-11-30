@@ -1,0 +1,35 @@
+{
+  "id": "core:intent/drink",
+  "category": "life",
+  "names": {
+    "ko": "술과 주막",
+    "en": "Drink"
+  },
+  "examples": {
+    "ko": [
+      "술 마시고 싶다",
+      "술 한잔",
+      "한잔하자",
+      "주막에 가자",
+      "막걸리",
+      "탁주 한 사발",
+      "취하고 싶어",
+      "술자리"
+    ],
+    "en": [
+      "have a drink",
+      "go to the tavern",
+      "get drunk",
+      "drink with friends"
+    ]
+  },
+  "links": {
+    "venues": [
+      "tavern"
+    ],
+    "interactions": [
+      "core:interaction/share_drink",
+      "core:interaction/treat"
+    ]
+  }
+}

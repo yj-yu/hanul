@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/escort_tax_silver",
+  "names": {
+    "ko": "세곡 은 호송",
+    "en": "Escorting the tax silver"
+  },
+  "text": {
+    "ko": "{court}의 세금 은을 {region}까지 무사히 옮길 사람을 찾습니다. 도적이 노린다는 소문이 돕니다.",
+    "en": "{court} seeks someone to carry the tax silver safely to {region}; rumour says bandits are watching."
+  },
+  "kind": "escort",
+  "weight": 6,
+  "days": 14,
+  "rewardSilver": 45,
+  "rewardFame": 4,
+  "merit": 6,
+  "needsMen": 10
+}

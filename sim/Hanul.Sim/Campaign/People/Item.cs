@@ -168,6 +168,27 @@ public enum DeedKind : byte
 
     /// <summary>Beat their nemesis (the person) at last.</summary>
     AvengedNemesis,
+
+    /// <summary>Was the first to find a landmark (the site).</summary>
+    FoundLandmark,
+
+    /// <summary>Took a delve to its heart (the site).</summary>
+    ClearedSite,
+
+    /// <summary>Earned a feat of the wide world (its index).</summary>
+    EarnedFeat,
+
+    /// <summary>Was raised from the commoners of a manor at the region into the court.</summary>
+    RoseFromCommons,
+
+    /// <summary>Saw an aim through (subject: the aim's index).</summary>
+    FulfilledAim,
+
+    /// <summary>Won a duel (subject: the other).</summary>
+    WonDuel,
+
+    /// <summary>Lost a duel (subject: the other).</summary>
+    LostDuel,
 }
 
 /// <summary>One line of a person's chronicle: the day, what happened and whom or what it concerned (a person, region, faction, army, item or house id by kind).</summary>

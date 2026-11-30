@@ -59,6 +59,29 @@ public sealed class BattleFx
         public Color C;
     }
 
+    /// <summary>A one-shot animation from the effects sheet: a hit spark, a dust cloud, a puff of smoke.</summary>
+    private struct Effect
+    {
+        public string Name;
+        public Vector2 P;
+        public float Age;
+        public bool Flip;
+    }
+
+    /// <summary>A general's skill going off: the kind's animation following the general, its glow in the culture's colour.</summary>
+    private struct SkillBurst
+    {
+        public string Name;
+        public int General;
+        public float Age;
+        public Color Tint;
+        public bool Ground;
+    }
+
+    private readonly List<SkillBurst> _skillBursts = new();
+
+    private const int MaxEffects = 160;
+    private readonly List<Effect> _effects = new(MaxEffects);
     private readonly List<Particle> _particles = new(MaxParticles);
     private readonly List<Callout> _callouts = new();
     private readonly List<Slash> _slashes = new();
@@ -70,6 +93,7 @@ public sealed class BattleFx
     private int[] _prevHp = Array.Empty<int>();
     private SoldierState[] _prevState = Array.Empty<SoldierState>();
     private float[] _flash = Array.Empty<float>();
+    private float[] _sinceDeath = Array.Empty<float>();
     private Vector2[] _gPrev = Array.Empty<Vector2>();
     private Vector2[] _gCurr = Array.Empty<Vector2>();
     private int[] _gHp = Array.Empty<int>();
@@ -81,9 +105,14 @@ public sealed class BattleFx
     private int[] _sqRear = Array.Empty<int>();
     private int[] _sqShoutTick = Array.Empty<int>();
     private int[] _sqAmbushes = Array.Empty<int>();
+    private int[] _sqEncircled = Array.Empty<int>();
+    private Encirclement[] _sqRing = Array.Empty<Encirclement>();
+    private int[] _sqDisordered = Array.Empty<int>();
     private int[] _gDuelWith = Array.Empty<int>();
     private int[] _gDuelsWon = Array.Empty<int>();
     private int _gateHp;
+    private SiegeEngineState[] _engineStates = Array.Empty<SiegeEngineState>();
+    private int _fires;
     private float _shake;
 
     /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
@@ -125,7 +154,19 @@ public sealed class BattleFx
     /// <summary>0 when calm, up to 1 right after a hit.</summary>
     public float Flash(int soldier) => _flash[soldier] / FlashSeconds;
 
+    /// <summary>Seconds since a soldier fell in this battle; very large for one alive or long dead.</summary>
+    public float SinceDeath(int soldier) => soldier < _sinceDeath.Length ? _sinceDeath[soldier] : float.MaxValue;
+
     public float GeneralFlash(int general) => _gFlash[general] / FlashSeconds;
+
+    /// <summary>The painted effects sheet; without it only the plain particles are drawn.</summary>
+    public FxArt? Art { get; set; }
+
+    /// <summary>The painted skill effects sheet (fxpaint skills.py); without it a skill shows only its ring.</summary>
+    public FxArt? Skills { get; set; }
+
+    /// <summary>The colour a side's skill glows in (its culture's accent), white when unknown.</summary>
+    public Func<int, Color>? SideTint { get; set; }
 
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
     public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
@@ -162,6 +203,33 @@ public sealed class BattleFx
             _particles[i] = p;
         }
 
+        for (int i = _skillBursts.Count - 1; i >= 0; i--)
+        {
+            SkillBurst b = _skillBursts[i];
+            b.Age += dt;
+            if (Skills is null || b.Age >= Skills.Duration(b.Name))
+            {
+                _skillBursts.RemoveAt(i);
+                continue;
+            }
+
+            _skillBursts[i] = b;
+        }
+
+        for (int i = _effects.Count - 1; i >= 0; i--)
+        {
+            Effect e = _effects[i];
+            e.Age += dt;
+            if (Art is null || e.Age >= Art.Duration(e.Name))
+            {
+                _effects[i] = _effects[^1];
+                _effects.RemoveAt(_effects.Count - 1);
+                continue;
+            }
+
+            _effects[i] = e;
+        }
+
         for (int i = _callouts.Count - 1; i >= 0; i--)
         {
             Callout c = _callouts[i];
@@ -194,6 +262,10 @@ public sealed class BattleFx
         for (int i = 0; i < _flash.Length; i++)
         {
             _flash[i] = Math.Max(0, _flash[i] - dt);
+            if (_sinceDeath[i] < 10f)
+            {
+                _sinceDeath[i] += dt;
+            }
         }
 
         for (int i = 0; i < _gFlash.Length; i++)
@@ -226,6 +298,24 @@ public sealed class BattleFx
             canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
         }
 
+        DrawSkills(canvas, ground: false);
+        if (Art is not null)
+        {
+            for (int i = 0; i < _effects.Count; i++)
+            {
+                Effect e = _effects[i];
+                int frame = Art.FrameAt(e.Name, e.Age, loop: false);
+                if (e.Name == "spark")
+                {
+                    Art.DrawTurned(canvas, e.Name, frame, e.P, e.Flip ? MathF.PI / 2f : 0f, Colors.White);
+                }
+                else
+                {
+                    Art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.9f));
+                }
+            }
+        }
+
         for (int i = 0; i < _slashes.Count; i++)
         {
             Slash s = _slashes[i];
@@ -256,6 +346,8 @@ public sealed class BattleFx
         _prevHp = new int[soldiers.Length];
         _prevState = new SoldierState[soldiers.Length];
         _flash = new float[soldiers.Length];
+        _sinceDeath = new float[soldiers.Length];
+        Array.Fill(_sinceDeath, float.MaxValue);
         for (int i = 0; i < soldiers.Length; i++)
         {
             _currPos[i] = _prevPos[i] = Pixels(soldiers[i].Position);
@@ -282,6 +374,9 @@ public sealed class BattleFx
         _sqRear = new int[world.Squads.Count];
         _sqShoutTick = new int[world.Squads.Count];
         _sqAmbushes = new int[world.Squads.Count];
+        _sqEncircled = new int[world.Squads.Count];
+        _sqRing = new Encirclement[world.Squads.Count];
+        _sqDisordered = new int[world.Squads.Count];
         _gDuelWith = new int[world.Generals.Count];
         _gDuelsWon = new int[world.Generals.Count];
         for (int i = 0; i < world.Generals.Count; i++)
@@ -291,6 +386,7 @@ public sealed class BattleFx
         }
 
         _gateHp = world.GateHp;
+        _fires = world.Fires.Burning.Count;
         for (int i = 0; i < world.Squads.Count; i++)
         {
             _sqState[i] = world.Squads[i].State;
@@ -299,6 +395,9 @@ public sealed class BattleFx
             _sqRear[i] = world.Squads[i].RearHits;
             _sqShoutTick[i] = int.MinValue / 2;
             _sqAmbushes[i] = world.Squads[i].Ambushes;
+            _sqEncircled[i] = world.Squads[i].TimesEncircled;
+            _sqRing[i] = world.Squads[i].Encirclement;
+            _sqDisordered[i] = world.Squads[i].DisorderedHits;
         }
 
         _particles.Clear();
@@ -320,13 +419,19 @@ public sealed class BattleFx
             if (wasAlive && s.State == SoldierState.Dead)
             {
                 fallen++;
+                _sinceDeath[i] = 0f;
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
                 Burst(_currPos[i], 3, blood: false);
+                Play("dust", _currPos[i] + new Vector2(0, 2));
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
                 _flash[i] = FlashSeconds;
                 Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
+                if (((uint)(world.Tick + s.Id) % 3) == 0)
+                {
+                    Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                }
             }
             else if (s.IsAlive && s.MovingTicks > 0)
             {
@@ -376,6 +481,7 @@ public sealed class BattleFx
                 {
                     Kick(g.Stats.Skills[k].Kind == GeneralSkillKind.Sweep ? 4f : 2f);
                     Burst(_gCurr[i], 10, blood: false);
+                    StartSkill(g.Stats.Skills[k].Kind, i, g.Side);
                 }
             }
 
@@ -385,6 +491,17 @@ public sealed class BattleFx
         }
 
         ShoutGate(world);
+        ShoutEngines(world);
+        int fires = world.Fires.Burning.Count;
+        if (fires > 0 && _fires == 0)
+        {
+            int cell = world.Fires.Burning[0];
+            Vector2 at = new Vector2(cell % world.Fires.Size + 0.5f, cell / world.Fires.Size) * BattleScene.PixelsPerTile;
+            _callouts.Add(new Callout { P = at + new Vector2(0, -24), Text = Loc.T("화공!"), Life = CalloutSeconds * 2f, C = RearColor });
+            Kick(2f);
+        }
+
+        _fires = fires;
 
         for (int i = 0; i < world.Squads.Count; i++)
         {
@@ -411,9 +528,12 @@ public sealed class BattleFx
                 _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = Loc.T("기습!"), Life = CalloutSeconds * 1.5f, C = AmbushColor });
                 Kick(3.5f);
                 Burst(anchor + new Vector2(0, 26), 14, blood: false);
+                Play("dust", anchor + new Vector2(-8, 30));
+                Play("dust", anchor + new Vector2(8, 28));
                 _sqAmbushes[i] = squad.Ambushes;
             }
 
+            ShoutStratagems(squad, anchor);
             _sqState[i] = squad.State;
             _sqRallies[i] = squad.Rallies;
         }
@@ -463,9 +583,42 @@ public sealed class BattleFx
         });
         Kick(fromBehind ? 2.5f : 1.2f);
         Burst(anchor + new Vector2(0, 26), fromBehind ? 10 : 6, blood: false);
+        Play("dust", anchor + new Vector2(0, 30));
         _sqShoutTick[i] = world.Tick;
         _sqRear[i] = squad.RearHits;
         _sqFlank[i] = squad.FlankHits;
+    }
+
+    /// <summary>
+    /// 「포위!」 when a squad is hemmed in, 「사지!」 when its last way out closes and it turns to fight to the end, and
+    /// 「유인 역습!」 once the blows start landing on pursuers strung out by a feigned retreat.
+    /// </summary>
+    private void ShoutStratagems(Squad squad, Vector2 anchor)
+    {
+        int i = squad.Id;
+        if (squad.Encirclement == Encirclement.Trapped && _sqRing[i] != Encirclement.Trapped && squad.IsFighting)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -10), Text = Loc.T("사지! 결사항전"), Life = CalloutSeconds * 1.6f, C = AmbushColor });
+            Kick(1.5f);
+        }
+        else if (squad.TimesEncircled > _sqEncircled[i] && squad.Encirclement == Encirclement.Encircled)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -10), Text = Loc.T("포위!"), Life = CalloutSeconds * 1.3f, C = FlankColor });
+        }
+
+        if (squad.DisorderedHits >= _sqDisordered[i] + 6)
+        {
+            _callouts.Add(new Callout { P = anchor + new Vector2(0, -18), Text = Loc.T("유인 역습!"), Life = CalloutSeconds * 1.5f, C = RearColor });
+            Kick(2f);
+            _sqDisordered[i] = squad.DisorderedHits;
+        }
+        else if (squad.DisorderTicks == 0)
+        {
+            _sqDisordered[i] = squad.DisorderedHits;
+        }
+
+        _sqEncircled[i] = squad.TimesEncircled;
+        _sqRing[i] = squad.Encirclement;
     }
 
     /// <summary>「일기토!」 when two generals cross blades, and the winner's name in gold when one yields.</summary>
@@ -502,6 +655,7 @@ public sealed class BattleFx
         if (world.GateHp < _gateHp && world.GateHp > 0 && (world.Tick % 4) == 0)
         {
             Burst(gate + new Vector2(Jitter() * 12f, -8 + Jitter() * 20f), 2, blood: false);
+            Play("spark", gate + new Vector2(-12 + Jitter() * 4f, Jitter() * 20f));
             Kick(0.4f);
         }
 
@@ -510,9 +664,117 @@ public sealed class BattleFx
             _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = Loc.T("성문 함락!"), Life = CalloutSeconds * 2.5f, C = RearColor });
             Kick(6f);
             Burst(gate, 30, blood: false);
+            for (int k = 0; k < 6; k++)
+            {
+                Play("smoke", gate + new Vector2(Jitter() * 14f, 10 + Jitter() * 26f));
+                Play("dust", gate + new Vector2(Jitter() * 18f, 14 + Jitter() * 26f));
+            }
         }
 
         _gateHp = world.GateHp;
+    }
+
+    /// <summary>A ram or tower reaching the wall, and any engine going down, get their shout; struck engines smoke.</summary>
+    private void ShoutEngines(BattleWorld world)
+    {
+        IReadOnlyList<SiegeEngine> engines = world.Engines;
+        if (_engineStates.Length != engines.Count)
+        {
+            _engineStates = new SiegeEngineState[engines.Count];
+            for (int i = 0; i < engines.Count; i++)
+            {
+                _engineStates[i] = engines[i].State;
+            }
+        }
+
+        for (int i = 0; i < engines.Count; i++)
+        {
+            SiegeEngine engine = engines[i];
+            Vector2 at = Pixels(engine.Position);
+            SiegeEngineState was = _engineStates[i];
+            if (engine.State == SiegeEngineState.Docked && was == SiegeEngineState.Moving)
+            {
+                string text = engine.Kind == SiegeEngineKind.Ram ? Loc.T("충차 도착!") : Loc.T("공성탑 접안!");
+                _callouts.Add(new Callout { P = at + new Vector2(0, -70), Text = text, Life = CalloutSeconds * 2f, C = DuelColor });
+                Kick(2f);
+                Burst(at, 10, blood: false);
+            }
+            else if (engine.State == SiegeEngineState.Destroyed && was != SiegeEngineState.Destroyed)
+            {
+                string text = engine.Kind switch
+                {
+                    SiegeEngineKind.Ram => Loc.T("충차 파괴!"),
+                    SiegeEngineKind.Tower => Loc.T("공성탑 파괴!"),
+                    _ => Loc.T("사다리 넘어뜨림!"),
+                };
+                _callouts.Add(new Callout { P = at + new Vector2(0, -50), Text = text, Life = CalloutSeconds * 1.6f, C = RearColor });
+                Kick(engine.Kind == SiegeEngineKind.Ladder ? 0.8f : 3f);
+                Burst(at, engine.Kind == SiegeEngineKind.Ladder ? 6 : 22, blood: false);
+            }
+            else if (engine.Stands && engine.Hp * 2 < SiegeRules.MaxHp(engine.Kind) && engine.Kind != SiegeEngineKind.Ladder && world.Tick % 6 == i % 6)
+            {
+                Puff(at + new Vector2(Jitter() * 10f, -20f), 1);
+            }
+
+            _engineStates[i] = engine.State;
+        }
+    }
+
+    private void StartSkill(GeneralSkillKind kind, int general, int side)
+    {
+        string name = "skill_" + kind.ToString().ToLowerInvariant();
+        if (Skills is null || Skills.FrameCount(name) == 0)
+        {
+            return;
+        }
+
+        _skillBursts.Add(new SkillBurst
+        {
+            Name = name,
+            General = general,
+            Tint = SideTint?.Invoke(side) ?? Colors.White,
+            Ground = kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
+        });
+    }
+
+    /// <summary>
+    /// Draws the skill effects: the ground ones (seal, dread wave, mist) before the soldiers so the soldiers stand on
+    /// them, the war fire and the whirlwind over everything (the fire see-through, so the general shows inside it).
+    /// The glow layer is tinted with the side's culture colour, brightened so even a dark accent glows.
+    /// </summary>
+    public void DrawSkills(CanvasItem canvas, bool ground)
+    {
+        if (Skills is null)
+        {
+            return;
+        }
+
+        foreach (SkillBurst b in _skillBursts)
+        {
+            if (b.Ground != ground || b.General >= _gCurr.Length)
+            {
+                continue;
+            }
+
+            Vector2 feet = _gCurr[b.General].Round();
+            Vector2 size = Skills.FrameSize(b.Name);
+            Vector2 at = b.Name == "skill_fervour" ? feet + new Vector2(0, 6) : feet + new Vector2(0, MathF.Round(size.Y / 2f));
+            int frame = Skills.FrameAt(b.Name, b.Age, loop: false);
+            Skills.DrawStanding(canvas, b.Name, frame, at, b.Name == "skill_fervour" ? new Color(1f, 1f, 1f, 0.7f) : Colors.White);
+            Color glow = b.Tint.Lightened(0.35f);
+            Skills.DrawStanding(canvas, b.Name + "_glow", frame, at, new Color(glow.R * 1.15f, glow.G * 1.15f, glow.B * 1.15f));
+        }
+    }
+
+    /// <summary>Starts a one-shot effect from the sheet, if there is room and the sheet has it.</summary>
+    private void Play(string name, Vector2 at)
+    {
+        if (Art is null || _effects.Count >= MaxEffects || Art.FrameCount(name) == 0)
+        {
+            return;
+        }
+
+        _effects.Add(new Effect { Name = name, P = at.Round(), Flip = _random.Next(2) == 0 });
     }
 
     private void Burst(Vector2 at, int count, bool blood)

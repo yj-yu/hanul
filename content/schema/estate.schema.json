@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul estate building",
+  "description": "A building of a lord's manor, placed on its grid: homes, stores, fields, workshops, comforts, barracks and the pieces of its ring of walls.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "category",
+    "size",
+    "days"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:estate/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "category": {
+      "enum": [
+        "hall",
+        "housing",
+        "storage",
+        "food",
+        "industry",
+        "military",
+        "civic",
+        "defense"
+      ]
+    },
+    "size": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6
+      }
+    },
+    "silver": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "wares": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/amount"
+      }
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "workers": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/amount"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/amount"
+          }
+        }
+      }
+    },
+    "seasonal": {
+      "type": "boolean"
+    },
+    "terrainBonus": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "port": {
+      "type": "boolean"
+    },
+    "unique": {
+      "type": "boolean"
+    },
+    "minDevelopment": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "housing": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "storeFood": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "storeGoods": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "storeArms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "happiness": {
+      "type": "integer"
+    },
+    "mood": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "serves": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "garrison": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "drill": {
+      "type": "boolean"
+    },
+    "market": {
+      "type": "boolean"
+    },
+    "school": {
+      "type": "boolean"
+    },
+    "herbs": {
+      "type": "boolean"
+    },
+    "defense": {
+      "enum": [
+        "none",
+        "wall",
+        "gate",
+        "tower"
+      ]
+    },
+    "strength": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stone": {
+      "type": "boolean"
+    },
+    "steward": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "art": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "ware",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ware": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:ware/[a-z][a-z0-9_-]*$"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

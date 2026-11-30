@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/achievement.schema.json",
+  "title": "Achievement",
+  "description": "A deed remembered across campaigns: a count of chronicle events of one kind that the player's hero or court took part in. Once reached it stays unlocked and may add silver to a new hero's purse.",
+  "type": "object",
+  "required": ["id", "names", "event"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:achievement/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "event": { "type": "string", "pattern": "^[A-Z][A-Za-z]+$", "description": "A CampaignEventKind name." },
+    "subject": { "type": "string", "enum": ["hero", "hero_second", "court"] },
+    "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "value": { "type": "integer" },
+    "silver": { "type": "integer", "minimum": 0, "maximum": 300 },
+    "hidden": { "type": "boolean" }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

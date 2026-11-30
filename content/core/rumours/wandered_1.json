@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wandered_1",
+  "kind": "wandered",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}까지 발길이 닿았다지. 참 멀리도 다녀.",
+    "en": "{a}'s feet have carried them to {region}. They do get about."
+  }
+}

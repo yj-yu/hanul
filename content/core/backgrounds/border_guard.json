@@ -1,0 +1,13 @@
+{
+  "id": "core:background/border_guard",
+  "names": {
+    "ko": "변방 수비병",
+    "en": "Border Guard"
+  },
+  "description": {
+    "ko": "변방 성채를 지키다 성이 무너지며 떠돌게 된 수비병. 명령에 익숙하다.",
+    "en": "A guard of a frontier fort left wandering when it fell; used to orders and to giving them."
+  },
+  "growth": "command",
+  "loyalty": 10
+}

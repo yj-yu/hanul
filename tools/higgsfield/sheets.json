@@ -1,0 +1,749 @@
+{
+ "about": "Atlases cut from generated sprite sheets by sheet.py. Each sheet is a transparent grid picture kept in library/sheets/src; cells are read left to right, top to bottom.",
+ "atlases": {
+  "manor": {
+   "format": "manor",
+   "png": "client/assets/manor/hf/manor.png",
+   "json": "client/assets/manor/hf/manor.json",
+   "colours": 32,
+   "width": 512,
+   "sheets": [
+    {
+     "source": "manor_1",
+     "grid": [
+      4,
+      3
+     ],
+     "cells": [
+      "hall",
+      "house",
+      "tile_house",
+      "granary",
+      "mill",
+      "bakery",
+      "brewery",
+      "tavern",
+      "barracks",
+      "armoury",
+      "smithy",
+      "shrine"
+     ]
+    },
+    {
+     "source": "manor_2",
+     "grid": [
+      4,
+      3
+     ],
+     "cells": [
+      "grain_farm",
+      "orchard",
+      "pasture",
+      "woodcutter",
+      "market",
+      "temple",
+      "well",
+      "stockpile",
+      "fishery",
+      "quarry",
+      "mine",
+      "garden"
+     ]
+    },
+    {
+     "source": "manor_3",
+     "grid": [
+      3,
+      2
+     ],
+     "cells": [
+      "smelter",
+      "spear_shop",
+      "bowyer",
+      "armourer",
+      "school",
+      "herbalist"
+     ]
+    },
+    {
+     "source": "manor_fort",
+     "grid": [
+      6,
+      1
+     ],
+     "cells": [
+      "palisade",
+      "stone_wall",
+      "gate",
+      "stone_gate",
+      "tower",
+      "stone_tower"
+     ]
+    }
+   ],
+   "pieces": {
+    "hall": {
+     "w": 64,
+     "h": 62,
+     "rise": 14
+    },
+    "house": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "tile_house": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "granary": {
+     "w": 48,
+     "h": 38,
+     "rise": 6
+    },
+    "grain_farm": {
+     "w": 64,
+     "h": 48,
+     "rise": 0
+    },
+    "orchard": {
+     "w": 48,
+     "h": 52,
+     "rise": 4
+    },
+    "pasture": {
+     "w": 64,
+     "h": 48,
+     "rise": 0
+    },
+    "woodcutter": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "mill": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "bakery": {
+     "w": 32,
+     "h": 40,
+     "rise": 8
+    },
+    "brewery": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "tavern": {
+     "w": 48,
+     "h": 38,
+     "rise": 6
+    },
+    "market": {
+     "w": 48,
+     "h": 48,
+     "rise": 0
+    },
+    "barracks": {
+     "w": 48,
+     "h": 38,
+     "rise": 6
+    },
+    "armoury": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "smithy": {
+     "w": 32,
+     "h": 40,
+     "rise": 8
+    },
+    "shrine": {
+     "w": 32,
+     "h": 44,
+     "rise": 12
+    },
+    "temple": {
+     "w": 48,
+     "h": 52,
+     "rise": 4
+    },
+    "well": {
+     "w": 16,
+     "h": 20,
+     "rise": 4
+    },
+    "palisade": {
+     "w": 16,
+     "h": 22,
+     "rise": 6,
+     "stretch": true
+    },
+    "stone_wall": {
+     "w": 16,
+     "h": 22,
+     "rise": 6,
+     "stretch": true
+    },
+    "gate": {
+     "w": 16,
+     "h": 24,
+     "rise": 8
+    },
+    "stone_gate": {
+     "w": 16,
+     "h": 26,
+     "rise": 10
+    },
+    "tower": {
+     "w": 16,
+     "h": 34,
+     "rise": 18
+    },
+    "stone_tower": {
+     "w": 16,
+     "h": 34,
+     "rise": 18
+    },
+    "stockpile": {
+     "w": 48,
+     "h": 32,
+     "rise": 0
+    },
+    "fishery": {
+     "w": 32,
+     "h": 32,
+     "rise": 0
+    },
+    "quarry": {
+     "w": 48,
+     "h": 32,
+     "rise": 0
+    },
+    "mine": {
+     "w": 48,
+     "h": 32,
+     "rise": 0
+    },
+    "smelter": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "spear_shop": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "bowyer": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "armourer": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "school": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "herbalist": {
+     "w": 32,
+     "h": 38,
+     "rise": 6
+    },
+    "garden": {
+     "w": 32,
+     "h": 32,
+     "rise": 0
+    }
+   }
+  },
+  "sites": {
+   "format": "sites",
+   "png": "client/assets/explore/hf/sites.png",
+   "json": "client/assets/explore/hf/sites.json",
+   "colours": 32,
+   "width": 512,
+   "sheets": [
+    {
+     "source": "explore_1",
+     "grid": [
+      4,
+      3
+     ],
+     "cells": [
+      "ruin",
+      "great_ruin",
+      "shrine",
+      "cave",
+      "lair",
+      "village",
+      "wonder",
+      "shard",
+      "tomb",
+      "spring",
+      "relic",
+      "milestone"
+     ]
+    },
+    {
+     "source": "explore_2",
+     "grid": [
+      3,
+      2
+     ],
+     "cells": [
+      "campfire",
+      "bridge",
+      "boat",
+      "cairn",
+      "town_wall",
+      "signpost"
+     ],
+     "alpha_min": 230
+    }
+   ],
+   "pieces": {
+    "ruin": {
+     "w": 40,
+     "h": 34
+    },
+    "great_ruin": {
+     "w": 64,
+     "h": 50
+    },
+    "shrine": {
+     "w": 34,
+     "h": 34
+    },
+    "cave": {
+     "w": 46,
+     "h": 26
+    },
+    "lair": {
+     "w": 48,
+     "h": 26
+    },
+    "village": {
+     "w": 44,
+     "h": 26
+    },
+    "wonder": {
+     "w": 30,
+     "h": 56
+    },
+    "shard": {
+     "w": 24,
+     "h": 42
+    },
+    "tomb": {
+     "w": 40,
+     "h": 26
+    },
+    "spring": {
+     "w": 38,
+     "h": 20
+    },
+    "relic": {
+     "w": 18,
+     "h": 30
+    },
+    "milestone": {
+     "w": 10,
+     "h": 16
+    },
+    "campfire": {
+     "w": 14,
+     "h": 14
+    },
+    "bridge": {
+     "w": 30,
+     "h": 22
+    },
+    "boat": {
+     "w": 28,
+     "h": 22
+    },
+    "cairn": {
+     "w": 16,
+     "h": 20
+    },
+    "town_wall": {
+     "w": 48,
+     "h": 16
+    },
+    "signpost": {
+     "w": 14,
+     "h": 20
+    }
+   }
+  },
+  "items": {
+   "format": "icons",
+   "size": 32,
+   "anchor": "centre",
+   "png": "client/assets/icons/items.png",
+   "json": "client/assets/icons/items.json",
+   "colours": 24,
+   "width": 256,
+   "sheets": [
+    {
+     "source": "items_1",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "astronomer_sphere",
+      "bear_hide_coat",
+      "black_iron_plate",
+      "bronze_lamellar",
+      "chain_mail",
+      "cloud_dao",
+      "crescent_glaive",
+      "desert_wind_camel",
+      "forest_shadow_warhorse",
+      "frost_blade",
+      "hawk_feather_bow",
+      "iron_sword",
+      "ivory_blade",
+      "jade_token",
+      "leather_coat",
+      "lotus_crown",
+      "mandate_seal",
+      "mountain_echo_axe",
+      "oak_crown",
+      "oasis_tear"
+     ]
+    },
+    {
+     "source": "items_2",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "pony",
+      "rainbow_silk_robe",
+      "sea_dragon_fang",
+      "sea_mirror",
+      "shell_scale",
+      "sky_wolf_saddle",
+      "spirit_horn",
+      "star_road_compass",
+      "steel_spear",
+      "thousand_li_steed",
+      "thousand_rivers_jewel",
+      "war_elephant",
+      "war_manual",
+      "wave_edge_sword",
+      "white_peak_sword",
+      "winter_king_greatsword",
+      "wolf_head_standard",
+      "gold_coins",
+      "silver_ingot",
+      "grain_sack"
+     ]
+    }
+   ],
+   "pieces": {
+    "astronomer_sphere": {
+     "w": 32,
+     "h": 32
+    },
+    "bear_hide_coat": {
+     "w": 32,
+     "h": 32
+    },
+    "black_iron_plate": {
+     "w": 32,
+     "h": 32
+    },
+    "bronze_lamellar": {
+     "w": 32,
+     "h": 32
+    },
+    "chain_mail": {
+     "w": 32,
+     "h": 32
+    },
+    "cloud_dao": {
+     "w": 32,
+     "h": 32
+    },
+    "crescent_glaive": {
+     "w": 32,
+     "h": 32
+    },
+    "desert_wind_camel": {
+     "w": 32,
+     "h": 32
+    },
+    "forest_shadow_warhorse": {
+     "w": 32,
+     "h": 32
+    },
+    "frost_blade": {
+     "w": 32,
+     "h": 32
+    },
+    "hawk_feather_bow": {
+     "w": 32,
+     "h": 32
+    },
+    "iron_sword": {
+     "w": 32,
+     "h": 32
+    },
+    "ivory_blade": {
+     "w": 32,
+     "h": 32
+    },
+    "jade_token": {
+     "w": 32,
+     "h": 32
+    },
+    "leather_coat": {
+     "w": 32,
+     "h": 32
+    },
+    "lotus_crown": {
+     "w": 32,
+     "h": 32
+    },
+    "mandate_seal": {
+     "w": 32,
+     "h": 32
+    },
+    "mountain_echo_axe": {
+     "w": 32,
+     "h": 32
+    },
+    "oak_crown": {
+     "w": 32,
+     "h": 32
+    },
+    "oasis_tear": {
+     "w": 32,
+     "h": 32
+    },
+    "pony": {
+     "w": 32,
+     "h": 32
+    },
+    "rainbow_silk_robe": {
+     "w": 32,
+     "h": 32
+    },
+    "sea_dragon_fang": {
+     "w": 32,
+     "h": 32
+    },
+    "sea_mirror": {
+     "w": 32,
+     "h": 32
+    },
+    "shell_scale": {
+     "w": 32,
+     "h": 32
+    },
+    "sky_wolf_saddle": {
+     "w": 32,
+     "h": 32
+    },
+    "spirit_horn": {
+     "w": 32,
+     "h": 32
+    },
+    "star_road_compass": {
+     "w": 32,
+     "h": 32
+    },
+    "steel_spear": {
+     "w": 32,
+     "h": 32
+    },
+    "thousand_li_steed": {
+     "w": 32,
+     "h": 32
+    },
+    "thousand_rivers_jewel": {
+     "w": 32,
+     "h": 32
+    },
+    "war_elephant": {
+     "w": 32,
+     "h": 32
+    },
+    "war_manual": {
+     "w": 32,
+     "h": 32
+    },
+    "wave_edge_sword": {
+     "w": 32,
+     "h": 32
+    },
+    "white_peak_sword": {
+     "w": 32,
+     "h": 32
+    },
+    "winter_king_greatsword": {
+     "w": 32,
+     "h": 32
+    },
+    "wolf_head_standard": {
+     "w": 32,
+     "h": 32
+    },
+    "gold_coins": {
+     "w": 32,
+     "h": 32
+    },
+    "silver_ingot": {
+     "w": 32,
+     "h": 32
+    },
+    "grain_sack": {
+     "w": 32,
+     "h": 32
+    }
+   }
+  }
+ },
+ "town_pieces": {
+  "about": "Per-culture town atlases (town_<culture> -> client/assets/town/hf/<culture>.png/.json), cut to the town-plan contract: a piece is '<structure>:<view>' (s = door facing the viewer), its width is the structure's footprint width x 16 px, its height follows the art, feet is the bottom row and door the door x. TownView takes these over the painted client/assets/town/<culture>.png piece by piece.",
+  "grid": [
+   5,
+   4
+  ],
+  "cells": [
+   "landmark:s",
+   "temple:s",
+   "office:s",
+   "tavern:s",
+   "market:s",
+   "smithy:s",
+   "school:s",
+   "yard:s",
+   "harbour:s",
+   "palace:s",
+   "alley:s",
+   "cottage:s",
+   "house:s",
+   "house_large:s",
+   "stall:s",
+   "tree:s",
+   "well:s",
+   "statue:s",
+   "shop:s",
+   "barracks:s"
+  ],
+  "pieces": {
+   "landmark:s": {
+    "w": 96
+   },
+   "temple:s": {
+    "w": 80
+   },
+   "office:s": {
+    "w": 96
+   },
+   "tavern:s": {
+    "w": 64
+   },
+   "market:s": {
+    "w": 80
+   },
+   "smithy:s": {
+    "w": 48
+   },
+   "school:s": {
+    "w": 64
+   },
+   "yard:s": {
+    "w": 80
+   },
+   "harbour:s": {
+    "w": 80
+   },
+   "palace:s": {
+    "w": 128
+   },
+   "alley:s": {
+    "w": 48
+   },
+   "cottage:s": {
+    "w": 32
+   },
+   "house:s": {
+    "w": 48
+   },
+   "house_large:s": {
+    "w": 64
+   },
+   "stall:s": {
+    "w": 32
+   },
+   "tree:s": {
+    "w": 32
+   },
+   "well:s": {
+    "w": 16
+   },
+   "statue:s": {
+    "w": 16
+   },
+   "shop:s": {
+    "w": 48
+   },
+   "barracks:s": {
+    "w": 80
+   }
+  },
+  "overrides": {
+   "town_hanmoe": [
+    9,
+    18,
+    19
+   ],
+   "town_karamsar": [
+    9,
+    18,
+    19
+   ]
+  },
+  "overrides_about": "Cells to skip on the two test sheets, which asked for a gate, a fence and a signpost where the later sheets ask for the palace, a shop and the barracks."
+ },
+ "bust_pieces": {
+  "about": "Per-culture painted busts (busts_<culture> -> client/assets/portraits/hf/busts_<culture>.png/.json): 64x80 head-to-waist pixel busts turned to the viewer's right, the frame of the procedural FaceArt busts, on a transparent ground so the client draws its own backdrop. Cells f0-f3 are women, m0-m3 men. The sheets come back facing the viewer's left, so the cut mirrors them; only the top 88% of each cut is kept so the head is larger; no added outline (the art has its own).",
+  "grid": [
+   4,
+   2
+  ],
+  "cells": [
+   "f0",
+   "f1",
+   "f2",
+   "f3",
+   "m0",
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "box": {
+   "w": 64,
+   "h": 80
+  },
+  "colours": 40,
+  "flip": true,
+  "top": "0.88"
+ }
+}

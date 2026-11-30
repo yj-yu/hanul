@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_hanmoe_stand",
+  "names": {
+    "ko": "전설 원정: 흰뫼검을 건 결전",
+    "en": "Legend: the stand for the White Peak Sword"
+  },
+  "text": {
+    "ko": "마지막으로 칼무덤을 노리는 산적 두목이 앞을 막습니다. {region}에서 이기면 흰뫼검은 그대의 것입니다.",
+    "en": "Last of all, the bandit chief after the barrow stand in the way. Win at {region} and the White Peak Sword is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/hanmoe",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/white_peak_sword"
+}

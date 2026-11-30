@@ -1,0 +1,14 @@
+{
+  "id": "core:omen/swift_wind",
+  "names": {
+    "ko": "빠른 바람",
+    "en": "Swift Wind"
+  },
+  "text": {
+    "ko": "등 뒤로 바람이 분다. 말발굽이 가벼우리라.",
+    "en": "The wind is at your back: your horse's hooves will be light."
+  },
+  "days": 10,
+  "race": 12,
+  "stress": -2
+}

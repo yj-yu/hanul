@@ -1,0 +1,41 @@
+{
+  "id": "core:estate/quarry",
+  "names": {
+    "ko": "채석장",
+    "en": "Quarry"
+  },
+  "description": {
+    "ko": "돌을 떠낸다. 언덕과 산에서 잘 된다.",
+    "en": "Cuts stone; best in hills and mountains."
+  },
+  "category": "industry",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 15,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 8
+    }
+  ],
+  "days": 3,
+  "workers": 2,
+  "terrainBonus": [
+    "hills",
+    "mountain"
+  ],
+  "steward": 5,
+  "recipe": {
+    "days": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/stone",
+        "amount": 3
+      }
+    ]
+  },
+  "art": "quarry"
+}

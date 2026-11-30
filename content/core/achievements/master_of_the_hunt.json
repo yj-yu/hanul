@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/master_of_the_hunt",
+  "names": {
+    "ko": "사냥의 명수",
+    "en": "Master of the Hunt"
+  },
+  "description": {
+    "ko": "궁정 사냥에서 사냥감을 다섯 번 잡았다.",
+    "en": "Take the quarry at five court hunts."
+  },
+  "event": "HuntQuarryTaken",
+  "subject": "hero",
+  "count": 5,
+  "silver": 60
+}

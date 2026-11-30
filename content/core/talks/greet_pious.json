@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/greet_pious",
+  "tone": "greeting",
+  "traits": [
+    "pious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하늘의 가호가 있기를. 길손은 어디서 오셨소?",
+        "en": "Heaven keep you. Where do you come from, traveller?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "{region} 너머에서 왔소. 축원 고맙소.",
+        "en": "From beyond {region}. Thank you for the blessing."
+      }
+    }
+  ]
+}

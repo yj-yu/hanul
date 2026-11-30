@@ -1,0 +1,14 @@
+{
+  "id": "core:background/herbalist",
+  "names": {
+    "ko": "약초꾼",
+    "en": "Herbalist"
+  },
+  "description": {
+    "ko": "산과 들의 풀을 아는 사람. 다친 이를 돌보며 조용히 배운다.",
+    "en": "One who knows the herbs of hill and field; tends the hurt and learns quietly."
+  },
+  "growth": "wisdom",
+  "feePercent": -10,
+  "loyalty": 5
+}

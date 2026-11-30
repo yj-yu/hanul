@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/friend_memory",
+  "tone": "friendly",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "처음 만났을 때 기억나나? 서로 도둑인 줄 알았지.",
+        "en": "Remember when we first met? We each took the other for a thief."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "하하, 자네 칼 뽑는 꼴이 아주 가관이었지.",
+        "en": "Ha, the way you drew your sword was a sight."
+      }
+    }
+  ]
+}

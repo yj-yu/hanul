@@ -1,0 +1,26 @@
+{
+  "id": "core:aim/seek_lord",
+  "names": {
+    "ko": "명군을 찾아서",
+    "en": "In Search of a Worthy Lord"
+  },
+  "description": {
+    "ko": "이름난 군주의 도성으로 가서 스스로를 천거한다.",
+    "en": "Ride to the seat of a lord of renown and offer one's service."
+  },
+  "kind": "service",
+  "weight": 3,
+  "traits": [
+    {
+      "trait": "ambitious",
+      "weight": 3
+    },
+    {
+      "trait": "loyal",
+      "weight": 2
+    }
+  ],
+  "days": 80,
+  "fame": 4,
+  "stress": -10
+}

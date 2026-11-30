@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/feud_1",
+  "kind": "feud",
+  "weight": 1,
+  "text": {
+    "ko": "{a:와} {b}, 둘이 만나면 피를 본다던데.",
+    "en": "When {a} and {b} meet, blood will flow."
+  }
+}

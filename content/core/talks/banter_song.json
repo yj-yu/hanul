@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/banter_song",
+  "tone": "banter",
+  "traits": [
+    "charming"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 고장 노래 아시오? 한 소절만 불러 주시오.",
+        "en": "Know any songs of these parts? Give us a verse."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "목소리가 영 아니올시다만... 흠흠.",
+        "en": "My voice is nothing to speak of... ahem."
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "core:event/feast_poison_rumour",
+  "names": {
+    "ko": "연회 독살 소문",
+    "en": "Whispers of Poison"
+  },
+  "text": {
+    "ko": "다음 연회에서 누군가 {subject}의 잔에 독을 타려 한다는 소문이 돕니다.",
+    "en": "Rumour says someone means to poison {subject}'s cup at the next feast."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 3,
+  "options": [
+    {
+      "names": {
+        "ko": "기미 상궁을 둔다",
+        "en": "Keep a food taster"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "소문 따위 웃어넘긴다",
+        "en": "Laugh it off"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "소문의 출처를 캐낸다",
+        "en": "Trace the rumour to its source"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": -1
+        },
+        {
+          "kind": "prestige",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cruel": 1,
+        "scholarly": 1
+      }
+    }
+  ]
+}

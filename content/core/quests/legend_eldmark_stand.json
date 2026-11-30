@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_eldmark_stand",
+  "names": {
+    "ko": "전설 원정: 겨울왕의 대검을 건 결전",
+    "en": "Legend: the stand for the Winter King's Greatsword"
+  },
+  "text": {
+    "ko": "마지막으로 대검을 탐내는 배신한 기사단이 앞을 막습니다. {region}에서 이기면 겨울왕의 대검은 그대의 것입니다.",
+    "en": "Last of all, the faithless order that covets the greatsword stand in the way. Win at {region} and the Winter King's Greatsword is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/eldmark",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/winter_king_greatsword"
+}

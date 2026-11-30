@@ -1,0 +1,15 @@
+{
+  "id": "core:action/court",
+  "category": "rule",
+  "names": {
+    "ko": "궁정 열기",
+    "en": "Open the court"
+  },
+  "text": {
+    "ko": "벼슬, 외교, 음모, 가문, 재정을 다룬다.",
+    "en": "Ranks, diplomacy, intrigue, house and treasury."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.court"
+}

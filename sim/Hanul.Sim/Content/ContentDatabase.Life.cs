@@ -69,6 +69,13 @@ public sealed partial class ContentDatabase
                 Add(_callings, Parse<CallingDef>(file), d => d.Id, "calling");
                 break;
             default:
+                LoadExplore(file, folder, ns, fileName);
+                if (!LoadManor(file, folder, ns, fileName) && !LoadTown(file, folder, ns, fileName))
+                {
+                    LoadCity(file, folder, ns, fileName);
+                    LoadSouls(file, folder, ns, fileName);
+                }
+
                 break;
         }
 

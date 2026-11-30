@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/moraeiri_pack",
+  "culture": "core:culture/moraeiri_pack",
+  "layout": "scattered",
+  "wall": "mud",
+  "roof": "hide",
+  "dwelling": "mound",
+  "street": "sand",
+  "landmark": "bone_arch",
+  "colors": {
+    "wall": "#c8a070",
+    "roof": "#b84a3a",
+    "trim": "#6a4a30",
+    "accent": "#4ab0d0"
+  },
+  "trees": [
+    "cactus",
+    "palm"
+  ]
+}

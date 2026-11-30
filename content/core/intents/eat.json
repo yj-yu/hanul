@@ -1,0 +1,48 @@
+{
+  "id": "core:intent/eat",
+  "category": "life",
+  "names": {
+    "ko": "먹기",
+    "en": "Eat"
+  },
+  "reason": {
+    "ko": "배가 고프다",
+    "en": "You are hungry"
+  },
+  "examples": {
+    "ko": [
+      "배고파",
+      "밥 먹고 싶어",
+      "끼니를 때우자",
+      "식사하자",
+      "뭐 좀 먹자",
+      "국밥 한 그릇",
+      "허기져",
+      "밥"
+    ],
+    "en": [
+      "I am hungry",
+      "eat something",
+      "have a meal",
+      "grab some food"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/dine",
+      "core:action/pack"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "hunger",
+      "above": 40,
+      "weight": 45
+    },
+    {
+      "stat": "hunger",
+      "above": 70,
+      "weight": 40
+    }
+  ]
+}

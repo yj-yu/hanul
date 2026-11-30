@@ -1,0 +1,54 @@
+{
+  "id": "core:intent/sleep",
+  "category": "life",
+  "names": {
+    "ko": "잠자리",
+    "en": "Sleep"
+  },
+  "reason": {
+    "ko": "몸이 무겁다",
+    "en": "You are weary"
+  },
+  "examples": {
+    "ko": [
+      "자고 싶어",
+      "잠을 자자",
+      "졸려",
+      "눈 좀 붙이자",
+      "여관에 묵자",
+      "방을 잡자",
+      "하룻밤 묵을 곳",
+      "잘 곳이 필요해",
+      "숙소"
+    ],
+    "en": [
+      "sleep",
+      "I am sleepy",
+      "find an inn",
+      "rent a room",
+      "a place to stay the night"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/sleep",
+      "core:action/lodge",
+      "core:action/buy_home"
+    ],
+    "activities": [
+      "core:activity/camp_out"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "fatigue",
+      "above": 30,
+      "weight": 40
+    },
+    {
+      "stat": "fatigue",
+      "above": 70,
+      "weight": 40
+    }
+  ]
+}

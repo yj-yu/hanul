@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/fortune_2",
+  "kind": "fortune",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 장에서 {a:이} 큰 거래를 했대.",
+    "en": "{a} struck a big deal at the {region} market."
+  }
+}

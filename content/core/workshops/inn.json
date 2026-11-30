@@ -1,0 +1,29 @@
+{
+  "id": "core:workshop/inn",
+  "names": {
+    "ko": "객주집",
+    "en": "Brokers' inn"
+  },
+  "description": {
+    "ko": "먼 길 온 상인이 묵고 물건을 맡기는 곳.",
+    "en": "Where travelling merchants lodge and leave their goods."
+  },
+  "district": "core:district/market",
+  "class": "core:class/merchant",
+  "workers": 30,
+  "cost": 100,
+  "days": 20,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/wine",
+      "amount": 2
+    }
+  ],
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 50
+    }
+  ]
+}

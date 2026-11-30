@@ -1,0 +1,113 @@
+namespace Hanul.Sim.Content;
+
+/// <summary>The content of people's own minds: the aims they take up and the lines the talk of the roads is told in.</summary>
+public sealed partial class ContentDatabase
+{
+    private readonly SortedDictionary<ContentId, AimDef> _aims = new();
+    private readonly SortedDictionary<ContentId, RumourDef> _rumours = new();
+    private readonly SortedDictionary<ContentId, TalkDef> _talks = new();
+
+    /// <summary>Aims in ascending id order; people name theirs by index in this order.</summary>
+    public IEnumerable<AimDef> Aims => _aims.Values;
+
+    /// <summary>Rumour lines in ascending id order; rumours name theirs by index in this order.</summary>
+    public IEnumerable<RumourDef> Rumours => _rumours.Values;
+
+    /// <summary>Conversations in ascending id order; the talk log names them by index in this order.</summary>
+    public IEnumerable<TalkDef> Talks => _talks.Values;
+
+    private void LoadSouls(ContentFile file, string folder, string ns, string fileName)
+    {
+        switch (folder)
+        {
+            case "aims":
+            {
+                AimDef aim = Parse<AimDef>(file);
+                CheckId(file, aim.Id, ns, "aim", fileName);
+                if (!_aims.TryAdd(aim.Id, aim))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate aim id {aim.Id}.");
+                }
+
+                break;
+            }
+
+            case "rumours":
+            {
+                RumourDef rumour = Parse<RumourDef>(file);
+                CheckId(file, rumour.Id, ns, "rumour", fileName);
+                if (!_rumours.TryAdd(rumour.Id, rumour))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate rumour id {rumour.Id}.");
+                }
+
+                break;
+            }
+
+            case "talks":
+            {
+                TalkDef talk = Parse<TalkDef>(file);
+                CheckId(file, talk.Id, ns, "talk", fileName);
+                if (!_talks.TryAdd(talk.Id, talk))
+                {
+                    throw new ContentException(file.RelativePath, $"duplicate talk id {talk.Id}.");
+                }
+
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+
+    private void ValidateSouls()
+    {
+        foreach (AimDef aim in _aims.Values)
+        {
+            if (aim.Weight < 1 || aim.Days < 1)
+            {
+                throw new ContentException(aim.Id.Value, "an aim needs a weight and a day or more to be pursued.");
+            }
+
+            if (aim.Ability is not (null or "valour" or "wisdom" or "command" or "governance" or "charm"))
+            {
+                throw new ContentException(aim.Id.Value, $"aim raises unknown ability {aim.Ability}.");
+            }
+
+            if ((aim.Ability is null) != (aim.Gain == 0))
+            {
+                throw new ContentException(aim.Id.Value, "an aim names an ability exactly when it raises one.");
+            }
+        }
+
+        foreach (TalkDef talk in _talks.Values)
+        {
+            if (talk.Weight < 1 || talk.Lines.Count == 0 || talk.Lines.Count > 8)
+            {
+                throw new ContentException(talk.Id.Value, "a talk needs a weight and one to eight lines.");
+            }
+
+            foreach (TalkLine line in talk.Lines)
+            {
+                if (line.Speaker is not ("a" or "b"))
+                {
+                    throw new ContentException(talk.Id.Value, $"a line is spoken by a or b, not {line.Speaker}.");
+                }
+            }
+
+            if ((talk.Tone == TalkTone.Aim) != (talk.Aim is not null))
+            {
+                throw new ContentException(talk.Id.Value, "an aim talk names its aim, and only an aim talk does.");
+            }
+        }
+
+        foreach (RumourDef rumour in _rumours.Values)
+        {
+            if (rumour.Weight < 1)
+            {
+                throw new ContentException(rumour.Id.Value, "a rumour line needs a weight of one or more.");
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/enter_service",
+  "category": "war",
+  "names": {
+    "ko": "입조하기",
+    "en": "Enter service"
+  },
+  "text": {
+    "ko": "이 땅의 주인을 섬기러 들어간다.",
+    "en": "Enter the service of this land's lord."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.serve"
+}

@@ -1,0 +1,73 @@
+{
+  "id": "core:event/legend_rumour",
+  "names": {
+    "ko": "전설의 소문",
+    "en": "A legend's rumour"
+  },
+  "text": {
+    "ko": "늙은 이야기꾼이 {subject}에게 옛 보물이 잠든 곳에 대한 이야기를 들려줍니다. 진짜일까요?",
+    "en": "An old storyteller tells {subject} where an ancient treasure is said to sleep. Could it be true?"
+  },
+  "subject": "anyone",
+  "tone": "neutral",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "밤새 이야기를 받아 적는다",
+        "en": "Write the tale down through the night"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "술값을 치러 주고 웃는다",
+        "en": "Pay for the wine and laugh"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "kind": 2,
+        "charming": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "허황한 소리라 물리친다",
+        "en": "Dismiss it as nonsense"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "stubborn": 2
+      }
+    }
+  ]
+}

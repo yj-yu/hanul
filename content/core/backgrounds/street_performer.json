@@ -1,0 +1,14 @@
+{
+  "id": "core:background/street_performer",
+  "names": {
+    "ko": "떠돌이 광대",
+    "en": "Street Performer"
+  },
+  "description": {
+    "ko": "장터와 잔칫집을 도는 광대. 웃음을 팔며 사람을 읽는다.",
+    "en": "An entertainer of markets and feasts who sells laughter and reads people."
+  },
+  "growth": "charm",
+  "feePercent": -10,
+  "loyalty": 5
+}

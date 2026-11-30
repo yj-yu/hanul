@@ -11,7 +11,7 @@
     "en": "Tundra warriors in thick furs swinging great clubs."
   },
   "stats": {
-    "hp": 180,
+    "hp": 150,
     "attack": 13,
     "defense": 4,
     "speed": "1.6",

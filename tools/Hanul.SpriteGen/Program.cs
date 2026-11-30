@@ -6,6 +6,8 @@ using Hanul.SpriteGen;
 // hanul-spritegen --content <dir> --out <dir>
 string? contentRoot = null;
 string? outDir = null;
+string? facePreview = null;
+string facesJson = "client/assets/faces/faces.json";
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -16,10 +18,22 @@ for (int i = 0; i < args.Length; i++)
         case "--out":
             outDir = args[++i];
             break;
+        case "--face-preview":
+            facePreview = args[++i];
+            break;
+        case "--faces":
+            facesJson = args[++i];
+            break;
         default:
             Console.Error.WriteLine($"Unknown argument '{args[i]}'. Usage: hanul-spritegen --content <dir> --out <dir>");
             return 2;
     }
+}
+
+if (contentRoot is not null && facePreview is not null)
+{
+    FacePreview.Write(ContentDatabase.LoadDirectory(contentRoot), facesJson, facePreview, 7);
+    return 0;
 }
 
 if (contentRoot is null || outDir is null)
@@ -46,11 +60,31 @@ void Write(string key, string fileName, SpriteKit kit, SpritePalette palette)
     written++;
 }
 
+// A soldier sheet: one row per look (skin, accents, steel or iron, and the helmet's `_v2` part on the third row when
+// one is drawn), so the soldiers of a squad differ the way men of one levy do.
+void WriteSoldiers(string key, string fileName, SpriteKit kit, Func<int, SpritePalette> palette)
+{
+    var rows = new List<Rgba[,]>();
+    for (int v = 0; v < SpritePalette.Variants; v++)
+    {
+        SpriteKit look = v == 2 && parts.Has(kit.Helmet + "_v2") ? kit with { Helmet = kit.Helmet + "_v2" } : kit;
+        rows.Add(SpriteComposer.Sheet(look, parts, palette(v)));
+    }
+
+    string relative = Path.Combine("units", fileName).Replace('\\', '/');
+    string path = Path.Combine(outDir, relative);
+    File.WriteAllBytes(path, PngWriter.Encode(SpriteComposer.Stack(rows)));
+    File.WriteAllText(path + ".import", "[remap]\n\nimporter=\"keep\"\n");
+    atlas[key] = relative;
+    written++;
+}
+
 foreach (Culture culture in content.Cultures)
 {
     foreach (UnitType unit in content.UnitsOf(culture.Id))
     {
-        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(culture, MountCoat.ForMount(unit.Sprite.Mount, parts)));
+        MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
+        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(culture, coat, v));
     }
 
     if (culture.GeneralSprite is not null)
@@ -64,8 +98,88 @@ foreach (Folk people in content.Peoples)
 {
     foreach (UnitType unit in content.UnitsOf(people.Id))
     {
-        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(people, MountCoat.ForMount(unit.Sprite.Mount, parts)));
+        MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
+        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(people, coat, v));
     }
+}
+
+// Townsfolk: one sheet per culture with a row per look from sprites/folk.json, in the culture's colours and
+// with the head its own soldiers wear (fox, jackal, giant ...); hair gives way to their ears.
+FolkLook[] looks = FolkLook.Load(contentRoot);
+var folkSheets = new SortedDictionary<string, string>(StringComparer.Ordinal);
+foreach (Culture culture in content.Cultures)
+{
+    string? head = content.UnitsOf(culture.Id).Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    // On a non-human head hair gives way to the ears the culture's general wears (fox, jackal), else to nothing.
+    string? ears = culture.GeneralSprite?.Helmet is { } helm && helm.EndsWith("_ears", StringComparison.Ordinal) ? helm : null;
+    var rows = new List<Rgba[,]>();
+    foreach (FolkLook look in looks)
+    {
+        string hat = head is not null && look.Hat.StartsWith("hair_", StringComparison.Ordinal) ? ears ?? "bare" : look.Hat;
+        var kit = new SpriteKit { Body = look.Body, Helmet = hat, Weapon = look.Tool, Head = head };
+        rows.Add(SpriteComposer.Sheet(kit, parts, SpritePalette.For(culture, MountCoat.ForMount(null))));
+    }
+
+    if (rows.Count == 0)
+    {
+        continue;
+    }
+
+    string relative = "units/folk_" + culture.Id.Name + ".png";
+    File.WriteAllBytes(Path.Combine(outDir, relative), PngWriter.Encode(SpriteComposer.Stack(rows)));
+    File.WriteAllText(Path.Combine(outDir, relative) + ".import", "[remap]\n\nimporter=\"keep\"\n");
+    folkSheets[culture.Id.Value] = relative;
+    written++;
+}
+
+// Commanders: eight looks per culture built from the general's kit, some bare-headed with a hair style, some in the
+// helmets and arms of the culture's own soldiers, so generals on the campaign map do not all look alike. The client
+// picks a row from the person's face genes and repaints skin and hair with the person's own colours.
+var commanderSheets = new SortedDictionary<string, string>(StringComparer.Ordinal);
+var recolour = new SortedDictionary<string, object>(StringComparer.Ordinal);
+foreach (Culture culture in content.Cultures)
+{
+    if (culture.GeneralSprite is not { } general)
+    {
+        continue;
+    }
+
+    UnitType[] units = content.UnitsOf(culture.Id).Where(u => u.Sprite.Mount is null).ToArray();
+    SpriteKit Of(UnitRole role) => (units.FirstOrDefault(u => u.Role == role) ?? units.FirstOrDefault())?.Sprite ?? general;
+    SpriteKit foot = Of(UnitRole.Infantry);
+    SpriteKit spear = Of(UnitRole.Spear);
+    SpriteKit archer = Of(UnitRole.Archer);
+    string? head = units.Select(u => u.Sprite.Head).FirstOrDefault(h => h is not null);
+    bool human = head is null;
+    string? ears = general.Helmet.EndsWith("_ears", StringComparison.Ordinal) ? general.Helmet : null;
+    string Hair(string style, string fallback) => human ? style : ears ?? fallback;
+    SpriteKit[] kits =
+    {
+        general,
+        general with { Helmet = Hair("hair_topknot", foot.Helmet) },
+        general with { Helmet = foot.Helmet },
+        general with { Body = spear.Body, Weapon = foot.Weapon },
+        general with { Helmet = Hair("hair_elder", archer.Helmet) },
+        general with { Helmet = Hair("hair_bun", general.Helmet) },
+        general with { Helmet = Hair("hair_band", archer.Helmet), Weapon = spear.Weapon },
+        general with { Helmet = Hair("hair_short", spear.Helmet), Body = foot.Body },
+    };
+    SpritePalette palette = SpritePalette.For(culture, MountCoat.ForMount(general.Mount, parts));
+    var rows = kits.Select(k => SpriteComposer.Sheet(k with { Head = head ?? k.Head }, parts, palette)).ToList();
+    string relative = "units/commanders_" + culture.Id.Name + ".png";
+    File.WriteAllBytes(Path.Combine(outDir, relative), PngWriter.Encode(SpriteComposer.Stack(rows)));
+    File.WriteAllText(Path.Combine(outDir, relative) + ".import", "[remap]\n\nimporter=\"keep\"\n");
+    commanderSheets[culture.Id.Value] = relative;
+    if (human)
+    {
+        recolour[culture.Id.Value] = new
+        {
+            skin = new[] { palette['s'].Hex, palette['S'].Hex, palette['p'].Hex },
+            hair = new[] { palette['n'].Hex, palette['N'].Hex },
+        };
+    }
+
+    written++;
 }
 
 var document = new
@@ -73,6 +187,20 @@ var document = new
     frameSize = SpriteComposer.FrameSize,
     frames = SpriteComposer.FrameNames,
     sheets = atlas,
+    folk = new
+    {
+        looks = looks.Select(l => new { id = l.Id, sex = l.Sex }).ToArray(),
+        sheets = folkSheets,
+    },
+    commanders = new
+    {
+        rows = 8,
+        male = new[] { 0, 1, 2, 3, 6, 7 },
+        female = new[] { 5, 0, 2, 3 },
+        elder = 4,
+        sheets = commanderSheets,
+        recolour,
+    },
 };
 var options = new JsonSerializerOptions { WriteIndented = true };
 File.WriteAllText(Path.Combine(outDir, "atlas.json"), JsonSerializer.Serialize(document, options) + "\n");

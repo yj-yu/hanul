@@ -1,0 +1,17 @@
+{
+  "id": "core:item/camel_bell",
+  "names": {
+    "ko": "낙타 방울",
+    "en": "Camel Bell"
+  },
+  "description": {
+    "ko": "모래바람 경주에서 이긴 낙타의 방울. 울리면 길이 열린다는 말이 있다.",
+    "en": "The bell of a camel that won the Sandwind Race; they say the road opens when it rings."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "command": 1
+  },
+  "value": 30
+}

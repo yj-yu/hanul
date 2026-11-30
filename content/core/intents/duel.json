@@ -1,0 +1,49 @@
+{
+  "id": "core:intent/duel",
+  "category": "talk",
+  "names": {
+    "ko": "겨루기와 결투",
+    "en": "Spar or duel"
+  },
+  "reason": {
+    "ko": "원수가 눈앞에 있다",
+    "en": "A foe stands before you"
+  },
+  "examples": {
+    "ko": [
+      "결투하고 싶어",
+      "한판 붙자",
+      "겨루어 보고 싶다",
+      "대련하자",
+      "누가 더 센지 보자",
+      "칼을 맞대자",
+      "도전하고 싶다",
+      "목숨을 건 결투",
+      "원수를 갚고 싶어",
+      "복수하자",
+      "싸움을 걸자",
+      "일대일로 싸우자"
+    ],
+    "en": [
+      "challenge to a duel",
+      "spar with them",
+      "fight one on one",
+      "take revenge",
+      "test my blade"
+    ]
+  },
+  "links": {
+    "specials": [
+      "spar",
+      "duel",
+      "death_duel"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "relation",
+      "below": -50,
+      "weight": 35
+    }
+  ]
+}

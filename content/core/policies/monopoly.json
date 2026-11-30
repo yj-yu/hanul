@@ -1,0 +1,33 @@
+{
+  "id": "core:policy/monopoly",
+  "names": {
+    "ko": "금난전권",
+    "en": "Market charter"
+  },
+  "description": {
+    "ko": "시전 상인에게 장사를 몰아준다.",
+    "en": "Trade reserved for the chartered shops."
+  },
+  "group": "market",
+  "tier": 2,
+  "effects": [
+    {
+      "stat": "tax",
+      "value": 15
+    },
+    {
+      "stat": "trade",
+      "value": -30
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": 8
+    },
+    {
+      "class": "core:class/labourer",
+      "value": -6
+    }
+  ]
+}

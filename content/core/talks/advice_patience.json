@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/advice_patience",
+  "tone": "advice",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "젊을 때는 칼이 빠르지만, 오래 사는 건 참는 자일세.",
+        "en": "The young have the quicker blade, but the patient live longer."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "명심하겠습니다.",
+        "en": "I'll keep it in mind."
+      }
+    }
+  ]
+}

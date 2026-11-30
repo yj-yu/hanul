@@ -1,0 +1,31 @@
+{
+  "id": "core:workshop/incense_house",
+  "names": {
+    "ko": "향방",
+    "en": "Incense house"
+  },
+  "description": {
+    "ko": "향나무를 빻아 향을 만든다.",
+    "en": "Fragrant wood ground into incense."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 20,
+  "cost": 50,
+  "days": 12,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/incense",
+      "amount": 5
+    }
+  ],
+  "tier": 1,
+  "seed": true
+}

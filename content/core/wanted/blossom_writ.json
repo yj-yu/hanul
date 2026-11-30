@@ -1,0 +1,16 @@
+{
+  "id": "core:wanted/blossom_writ",
+  "names": {
+    "ko": "꽃잎 영장",
+    "en": "Blossom Writ"
+  },
+  "text": {
+    "ko": "벚꽃이 지기 전에 무도한 {name}를 베어라. 그 이름은 가문의 수치다.",
+    "en": "Cut down the lawless {name} before the blossoms fall; the name shames every house."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "rewardPercent": 240,
+  "days": 45
+}

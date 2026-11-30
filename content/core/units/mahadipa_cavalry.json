@@ -11,7 +11,7 @@
     "en": "The pride and terror of Mahadipa: slow but unstoppable, and whatever they strike breaks. Frightened, they spare no one, friend or foe."
   },
   "stats": {
-    "hp": 255,
+    "hp": 245,
     "attack": 13,
     "defense": 6,
     "speed": "2.3",
@@ -24,7 +24,7 @@
   },
   "sprite": {
     "body": "mahadipa_cloth",
-    "helmet": "pagri",
+    "helmet": "mahadipa_helm",
     "weapon": "spear",
     "mount": "war_elephant"
   },

@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/fishery",
+  "names": {
+    "ko": "어살",
+    "en": "Fish weir"
+  },
+  "description": {
+    "ko": "물고기를 잡는다. 바다나 강이 있는 곳에서만 지을 수 있다.",
+    "en": "Catches fish; only where there is sea or river."
+  },
+  "category": "food",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 10,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    }
+  ],
+  "days": 2,
+  "workers": 1,
+  "needs": [
+    "coast",
+    "river"
+  ],
+  "port": true,
+  "steward": 1,
+  "recipe": {
+    "days": 1,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/fish",
+        "amount": 3
+      }
+    ]
+  },
+  "art": "fishery"
+}

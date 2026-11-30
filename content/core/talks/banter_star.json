@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/banter_star",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어젯밤 별똥별 봤소? 하늘이 갈라지는 줄 알았소.",
+        "en": "See that falling star last night? Thought the sky had split."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "별조각이 또 떨어졌나 보오. 사람들이 몰려가겠구려.",
+        "en": "Another shard come down, maybe. People will be flocking."
+      }
+    }
+  ]
+}

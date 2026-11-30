@@ -1,0 +1,15 @@
+{
+  "id": "core:action/pack",
+  "category": "life",
+  "names": {
+    "ko": "길양식 챙기기",
+    "en": "Pack road food"
+  },
+  "text": {
+    "ko": "길에서 먹을 말린 양식을 꾸러미에 챙긴다.",
+    "en": "Fill the saddlebag with dried food for the road."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "pack"
+}

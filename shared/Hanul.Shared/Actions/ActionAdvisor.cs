@@ -1,0 +1,245 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Shared.Actions;
+
+/// <summary>What the menu is opened on: the hero, and the person or town place they clicked, if any.</summary>
+public sealed record ActionContext
+{
+    public required CampaignWorld World { get; init; }
+
+    /// <summary>The played hero, or the ruler on the ruler's map.</summary>
+    public required Character Actor { get; init; }
+
+    /// <summary>Whether the run plays one hero (the hero's-rise mode).</summary>
+    public bool HeroMode { get; init; } = true;
+
+    /// <summary>The person clicked, or null for the hero alone.</summary>
+    public Character? Person { get; init; }
+
+    /// <summary>The town place clicked (tavern, market …), or null for the whole town.</summary>
+    public string? Venue { get; init; }
+}
+
+/// <summary>One entry of the catalog as it stands right now: open or not (and why), and how much the hero needs it.</summary>
+public sealed record ActionOption
+{
+    public required ActionEntry Entry { get; init; }
+
+    /// <summary>The person it is done to, or -1.</summary>
+    public int Person { get; init; } = -1;
+
+    /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
+    public string? Obstacle { get; init; }
+
+    /// <summary>How strongly it is recommended (needs of the hero it answers, plus the place and the person in view).</summary>
+    public int Score { get; init; }
+
+    /// <summary>The intent whose need lifted it most, or -1.</summary>
+    public int Reason { get; init; } = -1;
+
+    public bool Open => Obstacle is null;
+}
+
+/// <summary>
+/// Reads the hero's state into needs (hungry, broke, stressed, wanted …) and turns the catalog into the options open in a
+/// context, each scored so the menu can lead with what the hero needs now. Read-only: running an option is the client's.
+/// </summary>
+public sealed class ActionAdvisor
+{
+    /// <summary>The stake a gamble from the menu puts down when the hero can afford it.</summary>
+    public const int MenuStake = 10;
+
+    private readonly ActionCatalog _catalog;
+
+    public ActionAdvisor(ActionCatalog catalog)
+    {
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+    }
+
+    public ActionCatalog Catalog => _catalog;
+
+    /// <summary>How pressing each intent of the catalog is for the actor (sum of the weights of its needs that hold).</summary>
+    public int[] Needs(ActionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var needs = new int[_catalog.Intents.Count];
+        for (int i = 0; i < needs.Length; i++)
+        {
+            foreach (IntentNeed need in _catalog.Intents[i].Needs)
+            {
+                if (Stat(context, need.Stat) is int value && (need.Below is null || value < need.Below) && (need.Above is null || value > need.Above))
+                {
+                    needs[i] += need.Weight;
+                }
+            }
+        }
+
+        return needs;
+    }
+
+    /// <summary>The value of a need's stat for the actor, or null when it does not apply here (relation with no person).</summary>
+    public static int? Stat(ActionContext context, string stat)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        Character actor = context.Actor;
+        CampaignWorld world = context.World;
+        bool feels = context.HeroMode && world.FeelsNeeds(actor);
+        return stat switch
+        {
+            "silver" => actor.Silver,
+            "stress" => actor.Stress,
+            "fame" => actor.Fame,
+            "heat" => world.HeatOf(actor.Id),
+            "hunger" => feels ? world.DailyOf(actor.Id)?.Hunger ?? 0 : null,
+            "fatigue" => feels ? world.DailyOf(actor.Id)?.Fatigue ?? 0 : null,
+            "companions" => context.HeroMode ? world.CompanionsOf(actor.Id, new List<Character>()) : null,
+            "friends" => actor.Relations.Count(r => r.Value >= 40),
+            "unmarried" => actor.Spouse < 0 && actor.IsAdultAt(world.Day, world.DaysPerYear) ? 1 : 0,
+            "masterless" => context.HeroMode && actor.Faction < 0 ? 1 : 0,
+            "relation" => context.Person is { } other ? actor.RelationWith(other.Id) : null,
+            _ => null,
+        };
+    }
+
+    /// <summary>The stats a need may name (the content checker keeps intents to these).</summary>
+    public static IReadOnlyList<string> Stats { get; } = new[]
+    {
+        "silver", "stress", "fame", "heat", "hunger", "fatigue", "companions", "friends", "unmarried", "masterless", "relation",
+    };
+
+    /// <summary>Every option of the context, best first: open ones before closed, then by score, then catalog order.</summary>
+    public List<ActionOption> Options(ActionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        int[] needs = Needs(context);
+        var options = new List<ActionOption>();
+        foreach (ActionEntry entry in _catalog.Entries)
+        {
+            if (!Offered(context, entry))
+            {
+                continue;
+            }
+
+            string? obstacle = Obstacle(context, entry);
+            int score = 0;
+            int reason = -1;
+            foreach (int intent in entry.Intents)
+            {
+                if (needs[intent] > score)
+                {
+                    score = needs[intent];
+                    reason = intent;
+                }
+            }
+
+            if (context.Venue is not null && entry.Venue == context.Venue)
+            {
+                score += 15;
+            }
+
+            if (context.Person is not null && entry.Target == ActionTarget.Person)
+            {
+                score += 10;
+            }
+
+            options.Add(new ActionOption { Entry = entry, Person = context.Person?.Id ?? -1, Obstacle = obstacle, Score = score, Reason = reason });
+        }
+
+        return options
+            .Select((o, i) => (o, i))
+            .OrderBy(x => x.o.Open ? 0 : 1)
+            .ThenByDescending(x => x.o.Score)
+            .ThenBy(x => x.i)
+            .Select(x => x.o)
+            .ToList();
+    }
+
+    /// <summary>The few open options that answer a need, for the "지금 추천" row: the best one of each need, most pressing first.</summary>
+    public List<ActionOption> Recommended(ActionContext context, int count = 3)
+    {
+        var picked = new List<ActionOption>();
+        var reasons = new HashSet<int>();
+        foreach (ActionOption option in Options(context))
+        {
+            if (option.Open && option.Reason >= 0 && reasons.Add(option.Reason))
+            {
+                picked.Add(option);
+                if (picked.Count == count)
+                {
+                    break;
+                }
+            }
+        }
+
+        return picked;
+    }
+
+    /// <summary>Whether the entry belongs in this context at all (the right target, mode and place).</summary>
+    public static bool Offered(ActionContext context, ActionEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(entry);
+        if ((entry.Target == ActionTarget.Person) != (context.Person is not null))
+        {
+            return false;
+        }
+
+        if ((entry.Mode == ActionMode.Hero && !context.HeroMode) || (entry.Mode == ActionMode.Ruler && context.HeroMode))
+        {
+            return false;
+        }
+
+        if (!context.HeroMode && entry.Kind != ActionKind.Builtin)
+        {
+            return false;
+        }
+
+        return context.Venue is null || entry.Venue is null || entry.Venue == context.Venue;
+    }
+
+    /// <summary>The sim's reason the entry cannot be done now, or null.</summary>
+    public static string? Obstacle(ActionContext context, ActionEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(entry);
+        CampaignWorld world = context.World;
+        Character actor = context.Actor;
+        Character? other = context.Person;
+        switch (entry.Kind)
+        {
+            case ActionKind.Activity:
+                return world.ActivityObstacle(actor, world.ActivityList[entry.Index]);
+            case ActionKind.Interaction:
+                return other is null ? "target" : world.InteractionObstacle(actor, other, world.InteractionList[entry.Index]);
+            case ActionKind.Venture:
+                return world.FoundObstacle(actor, world.VentureList[entry.Index]);
+            default:
+                break;
+        }
+
+        BuiltinActionDef def = entry.Builtin!;
+        return def.Verb switch
+        {
+            "dine" => world.DineObstacle(actor),
+            "lodge" => world.LodgeObstacle(actor, 1),
+            "sleep" => world.DailyObstacle(actor),
+            "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
+            "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
+            "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
+            "propose" => other is null ? "target" : world.ProposeObstacle(actor, other, 0),
+            "search_region" => world.SearchObstacle(actor),
+            "hire_guide" => world.GuideObstacle(actor),
+            _ => null,
+        };
+    }
+
+    /// <summary>The game a "gamble" built-in plays.</summary>
+    public static GambleGame GameOf(BuiltinActionDef def) => def?.Arg switch
+    {
+        "high_low" => GambleGame.HighLow,
+        "cards" => GambleGame.Cards,
+        _ => GambleGame.OddEven,
+    };
+}

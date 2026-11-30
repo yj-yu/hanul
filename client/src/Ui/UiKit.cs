@@ -28,6 +28,16 @@ public static class UiKit
     /// </summary>
     public static StyleBox Box(string piece, int? content = null, float alpha = 1f)
     {
+        if (UiTheme.Modern && UiTheme.Piece(piece, alpha) is { } modern)
+        {
+            if (content is int margin)
+            {
+                modern.SetContentMarginAll(margin);
+            }
+
+            return modern;
+        }
+
         Load();
         Texture2D? texture = Texture(piece);
         if (texture is null || !Infos.TryGetValue(piece, out PieceInfo info))

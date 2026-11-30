@@ -107,12 +107,21 @@ public sealed partial class CampaignWorld
         return count;
     }
 
-    /// <summary>The faction's seat: its culture's capital while it holds it, else its best-fed region, or -1 when it holds no ground.</summary>
+    /// <summary>
+    /// The faction's seat: a minor lord's own seat while it holds it, else its culture's capital while it holds it,
+    /// else its best-fed region, or -1 when it holds no ground.
+    /// </summary>
     public int CapitalOf(int faction)
     {
         if (faction < 0 || faction >= _factions.Length)
         {
             return -1;
+        }
+
+        int own = _factions[faction].Seat;
+        if (own >= 0 && _regions[own].Owner == faction)
+        {
+            return own;
         }
 
         ContentId culture = _factions[faction].Culture;
@@ -215,6 +224,10 @@ public sealed partial class CampaignWorld
         int command = EffectiveAbility(general, Ability.Command);
         (int gearHp, int gearAttack, int gearDefense, int gearSpeed) = GearBonus(general, stats);
         (int companyHp, int companyAttack, int companyDefense) = CompanionBonus(general);
+        (int officerHp, int officerAttack, int officerDefense) = OfficerBonus(army);
+        companyHp += officerHp;
+        companyAttack += officerAttack;
+        companyDefense += officerDefense;
         int hp = (stats.Hp * (30 + valour) / 100 + gearHp) * (100 + companyHp) / 100;
         int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100;
         int defense = stats.Defense + (command - 50) / 10 + gearDefense + companyDefense;
@@ -252,6 +265,8 @@ public sealed partial class CampaignWorld
                 Forge(ware, drifter);
             }
         }
+
+        AssignDrifterBackgrounds();
     }
 
     /// <summary>A ruler and perhaps a family, a general for every army, a governor for every region but the seat, and four courtiers.</summary>
@@ -387,6 +402,7 @@ public sealed partial class CampaignWorld
 
         DrawTraits(person);
         FounderBlood(person);
+        FounderLooks(person);
         _people.Add(person);
         if (house is null)
         {
@@ -430,6 +446,7 @@ public sealed partial class CampaignWorld
         };
         // The blood first: the aptitudes it gives set where the abilities start and how fast they grow.
         InheritBlood(child, father, mother);
+        InheritLooks(child, father, mother);
         for (int a = 0; a < Character.AbilityCount; a++)
         {
             child.Set((Ability)a, EffectiveAptitude(child, (Ability)a) * 2 + Random.NextInt(2, 8));
@@ -784,12 +801,14 @@ public sealed partial class CampaignWorld
     internal void Die(Character person, int day, CampaignEventKind kind, int faction, int armyId = -1)
     {
         int where = LocationOf(person);
+        int heir = IsHero(person.Id) ? HeirOf(person) : -1;
         person.DeathDay = day;
         Unseat(person);
         person.Follows = -1;
         ReleaseCompanions(person, where, CompanionParting.LeaderLost);
         DropMissions(person, blame: false);
         InheritFief(person);
+        ManorOnDeath(person);
         PassHeadship(person);
         IntrigueOnDeath(person);
         InheritItems(person, where);
@@ -815,6 +834,11 @@ public sealed partial class CampaignWorld
         if (person.Post == CharacterPost.Ruler && ValidFaction(person.Faction) && _factions[person.Faction].Ruler == person.Id)
         {
             Succeed(person.Faction, person);
+        }
+
+        if (IsHero(person.Id))
+        {
+            HeroLineOnDeath(person, heir);
         }
     }
 
@@ -1063,6 +1087,7 @@ public sealed partial class CampaignWorld
         // Rank and land are what a court has to give: those who hold them are the harder to pry loose.
         target += person.Rank * 2 + (person.Fief >= 0 ? 10 : 0);
         target += IntrigueLoyaltyShift(person);
+        target += SoulLoyaltyShift(person);
         target = Math.Clamp(target, 0, Character.MaxLoyalty);
         int step = person.HasTrait(CharacterTrait.Stubborn) ? 1 : 2;
         person.Loyalty = target > person.Loyalty
@@ -1107,6 +1132,7 @@ public sealed partial class CampaignWorld
         person.LastApproach = day;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CharacterLeft, person.Region, -1, -1, old, person.Id));
         Record(person, DeedKind.Left, old);
+        SoulsOnLeave(person, old);
     }
 
     /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
@@ -1120,7 +1146,12 @@ public sealed partial class CampaignWorld
         int[] links = _links[person.Region];
         if (links.Length > 0)
         {
-            person.Region = links[Random.NextInt(links.Length)];
+            int to = links[Random.NextInt(links.Length)];
+            if (!SoulSteers(person))
+            {
+                // Someone with a road of their own keeps to it; the idle drift only takes the aimless.
+                person.Region = to;
+            }
         }
     }
 
@@ -1223,6 +1254,8 @@ public sealed partial class CampaignWorld
         }
 
         BattleScars(gw, gl, region);
+        SoulsAfterBattle(gw, gl, region);
+        OfficersAfterBattle(a, b, winner, loser, region);
 
         if (gw is not null && gw.IsAlive)
         {
@@ -1348,6 +1381,8 @@ public sealed partial class CampaignWorld
     private void OnRegionCaptured(int region, int captor)
     {
         RealmRegionCaptured(region, captor);
+        CityCaptured(region);
+        ManorRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {
             AddPrestige(HouseOf(lord), CapturePrestige);

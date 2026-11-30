@@ -238,6 +238,40 @@
           "minimum": 0,
           "maximum": 100000
         },
+        "seasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Seasons (by the calendar's season id) it may happen in."
+        },
+        "continents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:continent/[a-z][a-z0-9_-]*$"
+          },
+          "description": "Continents the region must lie on."
+        },
+        "ground": {
+          "type": "string",
+          "enum": [
+            "road",
+            "wild"
+          ],
+          "description": "How the person came in: by a road, or by the open country or sea (arrivals only)."
+        },
+        "hourFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "hourTo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
         "calling": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:calling/[a-z][a-z0-9_-]*$"

@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/mist_grey",
+  "names": {
+    "ko": "안개 잿빛말",
+    "en": "Mist Grey"
+  },
+  "description": {
+    "ko": "안개 탑 학인들이 별을 보며 고른 혈통의 잿빛 말.",
+    "en": "A grey line the tower's scholars chose by the stars."
+  },
+  "cultures": [
+    "core:culture/misttower",
+    "core:culture/solbaram_greatwood"
+  ],
+  "speed": 52,
+  "stamina": 52,
+  "price": 125
+}

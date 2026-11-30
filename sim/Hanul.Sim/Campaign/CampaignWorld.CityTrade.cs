@@ -1,0 +1,288 @@
+namespace Hanul.Sim.Campaign;
+
+/// <summary>
+/// Trade between towns: merchants buy where a commodity is cheap and sell where it is dear, along the land roads and
+/// across the sea between harbours (from one continent to another when the lanes reach). Roads between courts at
+/// war are shut, and so are sea roads over water closed by the season or not yet opened by the age. Discontented
+/// people drift along the land roads to a happier neighbour.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    private readonly List<(int Commodity, bool Forward, long Margin)> _tradeOffers = new();
+
+    private void BuildRoutes()
+    {
+        for (int a = 0; a < _regions.Length; a++)
+        {
+            if (_cities[a] is null)
+            {
+                continue;
+            }
+
+            int[] links = _links[a];
+            for (int i = 0; i < links.Length; i++)
+            {
+                int b = links[i];
+                if (b > a && _cities[b] is not null)
+                {
+                    _routes.Add(new TradeRoute(a, b, Array.Empty<int>()));
+                }
+            }
+        }
+
+        // Sea roads: from each harbour, breadth first over open water, to the nearest harbours on any shore.
+        int[] parent = new int[_regions.Length];
+        int[] depth = new int[_regions.Length];
+        var queue = new Queue<int>();
+        for (int a = 0; a < _regions.Length; a++)
+        {
+            if (_cities[a] is null || !_regionData[a].Port)
+            {
+                continue;
+            }
+
+            Array.Fill(depth, -1);
+            queue.Clear();
+            foreach (int s in _links[a])
+            {
+                if (_sea.Length > s && _sea[s] && depth[s] < 0)
+                {
+                    depth[s] = 1;
+                    parent[s] = -1;
+                    queue.Enqueue(s);
+                }
+            }
+
+            var found = new List<(int Port, int Hops, int Via)>();
+            var seen = new HashSet<int> { a };
+            while (queue.Count > 0)
+            {
+                int s = queue.Dequeue();
+                foreach (int n in _links[s])
+                {
+                    if (_sea[n])
+                    {
+                        if (depth[n] < 0 && depth[s] < MaxSeaHops)
+                        {
+                            depth[n] = depth[s] + 1;
+                            parent[n] = s;
+                            queue.Enqueue(n);
+                        }
+                    }
+                    else if (_cities[n] is not null && _regionData[n].Port && seen.Add(n))
+                    {
+                        found.Add((n, depth[s], s));
+                    }
+                }
+            }
+
+            found.Sort((x, y) => x.Hops != y.Hops ? x.Hops.CompareTo(y.Hops) : x.Port.CompareTo(y.Port));
+            int kept = 0;
+            for (int i = 0; i < found.Count && kept < SeaRoutesPerPort; i++)
+            {
+                (int port, int hops, int via) = found[i];
+                if (port < a || IsLandNeighbour(a, port))
+                {
+                    continue;
+                }
+
+                var seas = new int[hops];
+                for (int s = via, j = hops - 1; s >= 0 && j >= 0; s = parent[s], j--)
+                {
+                    seas[j] = s;
+                }
+
+                _routes.Add(new TradeRoute(a, port, seas));
+                kept++;
+            }
+        }
+
+        for (int i = 0; i < _routes.Count; i++)
+        {
+            _routes[i].LastDay = -1;
+        }
+    }
+
+    private bool IsLandNeighbour(int a, int b)
+    {
+        foreach (int n in _links[a])
+        {
+            if (n == b)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether merchants may take the road today: no war between the two courts, and the water open.</summary>
+    public bool RouteOpen(TradeRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        int oa = _regions[route.A].Owner;
+        int ob = _regions[route.B].Owner;
+        if (oa >= 0 && ob >= 0 && oa != ob && AtWar(oa, ob))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < route.Seas.Length; i++)
+        {
+            if (!SeaOpen(route.Seas[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Units a day merchants can carry on a road: a tenth of both towns' merchants and what their markets and harbours add.</summary>
+    public int RouteCapacity(TradeRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        City a = _cities[route.A]!;
+        City b = _cities[route.B]!;
+        int merchant = MerchantClass;
+        int merchants = merchant >= 0 ? (a.People[merchant] + b.People[merchant]) / 10 : 0;
+        int capacity = merchants + (a.TradeCapacity + b.TradeCapacity) / 2;
+        return route.BySea ? capacity : capacity * 3 / 4;
+    }
+
+    /// <summary>The class whose numbers carry trade (the first marked so in content), or -1.</summary>
+    private int MerchantClass
+    {
+        get
+        {
+            for (int k = 0; k < _classDefs.Length; k++)
+            {
+                if (_classDefs[k].Trades)
+                {
+                    return k;
+                }
+            }
+
+            return -1;
+        }
+    }
+
+    private void TradeDaily(bool[] attended)
+    {
+        CityRules rules = _cityRules!;
+        int[] carts = HouseCartsByRegion();
+        for (int i = 0; i < _routes.Count; i++)
+        {
+            TradeRoute route = _routes[i];
+            int period = attended[route.A] || attended[route.B] ? 1 : CityStride;
+            int since = Day - route.LastDay;
+            if (since < period || (period > 1 && (Day + i) % period != 0))
+            {
+                continue;
+            }
+
+            int dt = Math.Min(since, 2 * CityStride);
+            route.LastDay = Day;
+            route.LastValue = 0;
+            if (!RouteOpen(route))
+            {
+                continue;
+            }
+
+            City a = _cities[route.A]!;
+            City b = _cities[route.B]!;
+            // The houses of both ends add their trains to what the town's own merchants carry.
+            int houseCarts = carts[route.A] + carts[route.B];
+            long capacity = ((long)RouteCapacity(route) + (long)houseCarts * CartLoad) * 1000 * dt;
+            long full = capacity;
+            int cost = route.Cost;
+            _tradeOffers.Clear();
+            for (int c = 0; c < _commodityDefs.Length; c++)
+            {
+                // A famed make fetches its premium abroad.
+                int pa = rules.PriceOf(a, c);
+                int pb = rules.PriceOf(b, c);
+                long forward = (long)pb * (100 + a.Premium[c]) / 100 * (1000 - cost) - (long)pa * 1050;
+                long back = (long)pa * (100 + b.Premium[c]) / 100 * (1000 - cost) - (long)pb * 1050;
+                if (forward > 0)
+                {
+                    _tradeOffers.Add((c, true, forward * 1000 / pa));
+                }
+                else if (back > 0)
+                {
+                    _tradeOffers.Add((c, false, back * 1000 / pb));
+                }
+            }
+
+            _tradeOffers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
+            long value = 0;
+            long profit = 0;
+            for (int o = 0; o < _tradeOffers.Count && capacity > 0; o++)
+            {
+                (int c, bool forward, _) = _tradeOffers[o];
+                City from = forward ? a : b;
+                City to = forward ? b : a;
+                long spare = from.Stock[c] - from.Desired[c] / 2;
+                long lack = to.Desired[c] - to.Stock[c];
+                long amount = Math.Min(capacity, Math.Min(spare, lack));
+                if (amount <= 0)
+                {
+                    continue;
+                }
+
+                from.Stock[c] -= amount;
+                to.Stock[c] += amount;
+                from.Carried[c] -= amount;
+                to.Carried[c] += amount;
+                capacity -= amount;
+                long bought = amount * rules.PriceOf(from, c) / 1000;
+                long sold = amount * rules.PriceOf(to, c) / 1000 * (100 + from.Premium[c]) / 100 * (1000 - cost) / 1000;
+                value += bought;
+                profit += Math.Max(0, sold - bought);
+            }
+
+            if (houseCarts > 0 && profit > 0)
+            {
+                // The houses take the profit of the share of the load their carts carried.
+                long share = profit * Math.Min(full, (long)houseCarts * CartLoad * 1000 * dt) / Math.Max(1, full);
+                ShareProfit(route.A, route.B, houseCarts, share);
+            }
+
+            a.TradeValue += value;
+            b.TradeValue += value;
+            route.LastValue = value;
+            if (!route.BySea)
+            {
+                Drift(a, b, dt);
+            }
+        }
+    }
+
+    /// <summary>Unhappy farmers and labourers drift toward a neighbour that is clearly happier and has homes for them.</summary>
+    private void Drift(City a, City b, int dt)
+    {
+        int diff = a.AverageApproval - b.AverageApproval;
+        if (Math.Abs(diff) <= 15)
+        {
+            return;
+        }
+
+        City from = diff > 0 ? b : a;
+        City to = diff > 0 ? a : b;
+        for (int k = 0; k < _classDefs.Length; k++)
+        {
+            if (_classDefs[k].Rank > 1)
+            {
+                continue;
+            }
+
+            int room = to.Housing[k] - to.People[k];
+            int moving = (int)Math.Min(room, (long)from.People[k] * dt / 1000);
+            if (moving > 0)
+            {
+                from.People[k] -= moving;
+                to.People[k] += moving;
+            }
+        }
+    }
+}

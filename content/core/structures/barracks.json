@@ -1,0 +1,19 @@
+{
+  "id": "core:structure/barracks",
+  "names": {
+    "ko": "병영",
+    "en": "Barracks"
+  },
+  "shape": "barracks",
+  "district": "military",
+  "width": 5,
+  "depth": 3,
+  "venue": "barracks",
+  "unique": true,
+  "cost": 140,
+  "buildings": [
+    "core:building/barracks",
+    "core:building/chapterhouse",
+    "core:building/dojo"
+  ]
+}

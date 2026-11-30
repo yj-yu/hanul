@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/love_shy",
+  "tone": "romance",
+  "traits": [
+    "cautious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그, 그러니까... 내일도 여기 계시오?",
+        "en": "So, um... will you be here tomorrow?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "있을 거요. 그대가 온다면.",
+        "en": "I will, if you're coming."
+      }
+    }
+  ]
+}

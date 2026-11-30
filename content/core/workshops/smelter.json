@@ -1,0 +1,35 @@
+{
+  "id": "core:workshop/smelter",
+  "names": {
+    "ko": "제련소",
+    "en": "Smelter"
+  },
+  "description": {
+    "ko": "쇳돌을 녹여 무쇠를 얻는다.",
+    "en": "Ore smelted into iron."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 30,
+  "cost": 90,
+  "days": 20,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/ore",
+      "amount": 8
+    },
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 4
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 4
+    }
+  ],
+  "tier": 1,
+  "seed": true
+}

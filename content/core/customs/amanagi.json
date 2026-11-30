@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/amanagi",
+  "culture": "core:culture/amanagi",
+  "dishes": [
+    {
+      "ko": "갓 잡은 생선을 얹은 초밥 비슷한 쌀떡",
+      "en": "Vinegared rice cakes topped with the morning's catch"
+    },
+    {
+      "ko": "유자 향 맑은 국과 구운 장어",
+      "en": "Yuzu-scented clear soup and grilled eel"
+    },
+    {
+      "ko": "벚꽃 철의 소금 절인 꽃잎 차",
+      "en": "Salted blossom tea in cherry season"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "사당 문을 지날 때는 가운데를 피해 걷는다. 가운데는 정령의 길이다.",
+      "en": "Walk to the side of a shrine gate; the middle is the spirits' path."
+    },
+    {
+      "ko": "검무 공연이 끝나면 칼날에 쌀알을 뿌린다.",
+      "en": "After a sword dance, rice grains are scattered on the blade."
+    },
+    {
+      "ko": "섬마다 섬주의 문장을 단 깃발이 바람에 펄럭인다.",
+      "en": "Every isle flies its lord's crest from tall banners."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"바람이 순하기를.\"",
+      "en": "\"May the wind be gentle.\""
+    }
+  ]
+}

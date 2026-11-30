@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/barley_field",
+  "names": {
+    "ko": "보리밭",
+    "en": "Barley fields"
+  },
+  "description": {
+    "ko": "어디서나 갈 수 있는 보리밭.",
+    "en": "Barley fields that can be ploughed anywhere."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 100,
+  "cost": 35,
+  "days": 12,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/barley",
+      "amount": 44
+    }
+  ],
+  "seed": true
+}

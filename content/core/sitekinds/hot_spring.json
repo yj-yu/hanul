@@ -1,0 +1,57 @@
+{
+  "id": "core:sitekind/hot_spring",
+  "names": {
+    "ko": "온천",
+    "en": "Hot Spring"
+  },
+  "text": {
+    "ko": "바위 사이에서 김이 오른다. 맥의 열이 데운 물은 상처를 아물게 한다고 한다.",
+    "en": "Steam rises among the rocks; water warmed by the vein is said to close wounds."
+  },
+  "category": "spring",
+  "terrains": [
+    "mountain",
+    "hills"
+  ],
+  "weight": 6,
+  "hidden": 15,
+  "rooms": 0,
+  "danger": 30,
+  "silverMin": 4,
+  "silverMax": 20,
+  "itemTierMin": 1,
+  "itemTierMax": 2,
+  "fame": 3,
+  "refillDays": 90,
+  "visit": [
+    {
+      "kind": "cure"
+    },
+    {
+      "kind": "stress",
+      "amount": -25
+    }
+  ],
+  "visitText": {
+    "ko": "뜨거운 물에 몸을 담갔다. 몸도 마음도 녹는다.",
+    "en": "You sink into the hot water; body and mind both melt."
+  },
+  "prefixes": [
+    {
+      "ko": "달빛",
+      "en": "Moonlit"
+    },
+    {
+      "ko": "원숭이",
+      "en": "Monkey"
+    },
+    {
+      "ko": "{region}",
+      "en": "{region}"
+    },
+    {
+      "ko": "유황",
+      "en": "Sulphur"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "core:estate/tower",
+  "names": {
+    "ko": "망루",
+    "en": "Watchtower"
+  },
+  "description": {
+    "ko": "궁수가 서는 망루. 공성 때 성벽에서 튀어나와 적의 옆을 쏜다.",
+    "en": "Archers stand here; in a siege it juts from the wall and shoots along it."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 6,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 6
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 2
+    }
+  ],
+  "days": 2,
+  "defense": "tower",
+  "strength": 1,
+  "steward": 0,
+  "art": "tower"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/friend_debt",
+  "tone": "friendly",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "지난번 {region}에서 자네가 도와준 거, 잊지 않았네.",
+        "en": "I haven't forgotten how you helped me in {region}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "무슨 소리. 친구 사이에 빚이 어디 있나.",
+        "en": "Nonsense. There are no debts between friends."
+      }
+    }
+  ]
+}

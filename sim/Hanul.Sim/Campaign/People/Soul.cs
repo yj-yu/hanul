@@ -1,0 +1,284 @@
+using Hanul.Sim.Content;
+
+namespace Hanul.Sim.Campaign.People;
+
+/// <summary>What a person remembers having lived through with someone or somewhere.</summary>
+public enum MemoryKind : byte
+{
+    /// <summary>Met on the road and talked; Value is how well it went (-20..20).</summary>
+    Met,
+
+    /// <summary>Became fast friends.</summary>
+    Befriended,
+
+    /// <summary>Fell out badly.</summary>
+    Quarrelled,
+
+    /// <summary>Won a duel against the other.</summary>
+    WonDuel,
+
+    /// <summary>Lost a duel to the other.</summary>
+    LostDuel,
+
+    /// <summary>Swore kinship with the other.</summary>
+    SwornKin,
+
+    /// <summary>Courted the other.</summary>
+    Courted,
+
+    /// <summary>Wed the other.</summary>
+    Wed,
+
+    /// <summary>Was taken in by the court of the other (its ruler).</summary>
+    TakenIn,
+
+    /// <summary>Was turned away by the court of the other (its ruler).</summary>
+    TurnedAway,
+
+    /// <summary>Beat the other in battle.</summary>
+    BeatInBattle,
+
+    /// <summary>Was beaten by the other in battle.</summary>
+    BeatenInBattle,
+
+    /// <summary>Saw a holy place or wonder in the region.</summary>
+    SawWonder,
+
+    /// <summary>Came home to the region.</summary>
+    CameHome,
+
+    /// <summary>Studied in the region.</summary>
+    Studied,
+
+    /// <summary>Walked a region never seen before.</summary>
+    SawNewLand,
+
+    /// <summary>Made a pile of silver in the region; Value is the silver.</summary>
+    MadeFortune,
+
+    /// <summary>Gave up an aim as out of reach; Value is the aim's index.</summary>
+    GaveUp,
+
+    /// <summary>Greeted the other, a hero of the road.</summary>
+    MetHero,
+
+    /// <summary>Walked out of the court of the other (its ruler); Value is the court.</summary>
+    LeftCourt,
+
+    /// <summary>Fought beside the other (general or fellow officer) in the region; Value 1 for a victory, 0 for a defeat.</summary>
+    FoughtBeside,
+
+    /// <summary>Rode to war at the other's side as their officer.</summary>
+    RodeWith,
+}
+
+/// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
+public readonly record struct Conversation(int Day, int A, int B, int Region, int Talk);
+
+/// <summary>One remembered moment: the day, what it was, who else was in it (or -1), where, and a number it carries.</summary>
+public readonly record struct Memory(int Day, MemoryKind Kind, int Other, int Region, int Value);
+
+/// <summary>
+/// The inner life of one person: the aim they pursue now (an index into the campaign's aims), where it takes them or
+/// whom it is after, since when, how many aims they have seen through, and the moments they remember. Played heroes
+/// keep a soul too (their memories), but their player chooses their road.
+/// </summary>
+public sealed class Soul
+{
+    /// <summary>Moments a person keeps; the oldest is forgotten when a new one comes past this.</summary>
+    public const int MaxMemories = 16;
+
+    public Soul(int person)
+    {
+        Person = person;
+    }
+
+    public int Person { get; }
+
+    /// <summary>Index into the campaign's aim list, or -1 for no aim yet.</summary>
+    public int Aim { get; set; } = -1;
+
+    /// <summary>The region the aim takes them to, or -1.</summary>
+    public int Target { get; set; } = -1;
+
+    /// <summary>The person the aim is after (a foe, a beloved, a lord), or -1.</summary>
+    public int TargetPerson { get; set; } = -1;
+
+    /// <summary>The court the aim is about (the lord sought), or -1.</summary>
+    public int TargetFaction { get; set; } = -1;
+
+    /// <summary>Day the aim was taken up.</summary>
+    public int Since { get; set; }
+
+    /// <summary>Day before which no new aim is taken up (a pause after one ends).</summary>
+    public int RestUntil { get; set; }
+
+    /// <summary>Aims seen through in this life.</summary>
+    public int Fulfilled { get; set; }
+
+    /// <summary>Aims given up in this life.</summary>
+    public int Abandoned { get; set; }
+
+    /// <summary>Regions stepped into while pursuing aims.</summary>
+    public int Steps { get; set; }
+
+    /// <summary>Remembered moments, oldest first, at most <see cref="MaxMemories"/>.</summary>
+    public List<Memory> Memories { get; } = new();
+
+    /// <summary>The army they ride in as an officer beside its general, or -1.</summary>
+    public int Officer { get; set; } = -1;
+
+    /// <summary>Day they joined that army.</summary>
+    public int OfficerSince { get; set; }
+
+    public bool HasAim => Aim >= 0;
+
+    /// <summary>Adds a moment, forgetting the oldest when the memory is full.</summary>
+    public void Remember(Memory memory)
+    {
+        Memories.Add(memory);
+        if (Memories.Count > MaxMemories)
+        {
+            Memories.RemoveAt(0);
+        }
+    }
+
+    /// <summary>The most recent day the person remembers something of this kind with this other, or int.MinValue.</summary>
+    public int LastWith(int other, MemoryKind kind)
+    {
+        for (int i = Memories.Count - 1; i >= 0; i--)
+        {
+            if (Memories[i].Other == other && Memories[i].Kind == kind)
+            {
+                return Memories[i].Day;
+            }
+        }
+
+        return int.MinValue;
+    }
+
+    public void ClearAim()
+    {
+        Aim = -1;
+        Target = -1;
+        TargetPerson = -1;
+        TargetFaction = -1;
+    }
+}
+
+/// <summary>
+/// A piece of talk going round: what it is about, who and where, the day it started, and how many regions away from
+/// its origin it has been carried so far (it travels a region every couple of days until it dies down).
+/// </summary>
+public sealed class Rumour
+{
+    public Rumour(int id, int day, RumourKind kind, int subject, int other, int region, int faction, int line, int maxReach)
+    {
+        Id = id;
+        Day = day;
+        Kind = kind;
+        Subject = subject;
+        Other = other;
+        Region = region;
+        Faction = faction;
+        Line = line;
+        MaxReach = maxReach;
+    }
+
+    public int Id { get; }
+
+    public int Day { get; }
+
+    public RumourKind Kind { get; }
+
+    /// <summary>The person it is about, or -1.</summary>
+    public int Subject { get; }
+
+    /// <summary>The other person in it, or -1.</summary>
+    public int Other { get; }
+
+    /// <summary>Where it happened (and where the talk started).</summary>
+    public int Region { get; }
+
+    /// <summary>The court it names, or -1.</summary>
+    public int Faction { get; }
+
+    /// <summary>Index into the campaign's rumour lines, or -1 when the content has none of this kind.</summary>
+    public int Line { get; }
+
+    /// <summary>Regions away from the origin it has reached.</summary>
+    public int Reach { get; set; }
+
+    /// <summary>How far it will go before it dies down: farther for greater news.</summary>
+    public int MaxReach { get; }
+}
+
+/// <summary>One reason a person thinks well or ill of another, as the relations screen lists them.</summary>
+public enum OpinionReason : byte
+{
+    /// <summary>What they lived through together: talk, battles, favours and slights, as the feeling stands.</summary>
+    History,
+
+    /// <summary>How their natures get on.</summary>
+    Nature,
+
+    /// <summary>Of the same people.</summary>
+    Culture,
+
+    /// <summary>Wed to each other.</summary>
+    Spouse,
+
+    /// <summary>Parent, child or sibling.</summary>
+    Kin,
+
+    /// <summary>Sworn kin.</summary>
+    Sworn,
+
+    /// <summary>The nemesis.</summary>
+    Nemesis,
+
+    /// <summary>Became fast friends once.</summary>
+    Friendship,
+
+    /// <summary>Fell out badly once.</summary>
+    Quarrel,
+
+    /// <summary>Lost a duel to them.</summary>
+    Shamed,
+
+    /// <summary>Beaten by them in battle.</summary>
+    Beaten,
+
+    /// <summary>Taken into their court.</summary>
+    TakenIn,
+
+    /// <summary>Turned away from their court.</summary>
+    TurnedAway,
+
+    /// <summary>Learned at their feet.</summary>
+    Taught,
+
+    /// <summary>The lord they serve, by how loyal they are.</summary>
+    Lord,
+
+    /// <summary>Fought side by side.</summary>
+    Comrades,
+}
+
+/// <summary>A reason and what it weighs.</summary>
+public readonly record struct OpinionPart(OpinionReason Reason, int Value);
+
+/// <summary>What one person is to another, as the relations screen names it (strongest bond first).</summary>
+public enum BondKind : byte
+{
+    None,
+    Spouse,
+    Sworn,
+    Kin,
+    Lover,
+    Mentor,
+    Comrade,
+    Friend,
+    Nemesis,
+    Rival,
+}

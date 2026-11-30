@@ -1,0 +1,21 @@
+{
+  "id": "core:story/fallen_noble_house_seal",
+  "names": {
+    "ko": "잃어버린 가문의 인장",
+    "en": "The Lost House Seal"
+  },
+  "text": {
+    "ko": "몰락할 때 빼앗긴 가문의 인장이 어느 장사치 손에 있다는 소식을 들었다. 되사려면 은이 든다.",
+    "en": "Word has come that the house seal taken in the fall is with some trader. Buying it back will cost silver."
+  },
+  "backgrounds": [
+    "core:background/fallen_noble"
+  ],
+  "ability": "charm",
+  "difficulty": 60,
+  "cost": 60,
+  "loyalty": 25,
+  "growth": 2,
+  "fame": 3,
+  "refusal": 30
+}

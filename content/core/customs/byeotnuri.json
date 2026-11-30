@@ -1,0 +1,38 @@
+{
+  "id": "core:customs/byeotnuri",
+  "culture": "core:culture/byeotnuri",
+  "dishes": [
+    {
+      "ko": "놋쇠 냄비에 구운 수수 빵과 꿀",
+      "en": "Millet bread baked in brass pots, with honey"
+    },
+    {
+      "ko": "해바라기씨 기름에 튀긴 메뚜기",
+      "en": "Locusts fried in sunflower oil"
+    },
+    {
+      "ko": "정오에 마시는 차가운 타마린드 물",
+      "en": "Cold tamarind water drunk at noon"
+    }
+  ],
+  "customs": [
+    {
+      "ko": "정오에는 모두 그늘에 앉아 해에게 절한다.",
+      "en": "At noon everyone sits in the shade and bows to the sun."
+    },
+    {
+      "ko": "왕의 북소리가 들리면 하던 일을 멈춘다.",
+      "en": "When the king's drums sound, all work stops."
+    },
+    {
+      "ko": "손님 이마에 황토로 해 문양을 그려 준다.",
+      "en": "A sun sign is painted in ochre on a guest's brow."
+    }
+  ],
+  "greetings": [
+    {
+      "ko": "\"해가 그대 머리 위에.\"",
+      "en": "\"The sun above your head.\""
+    }
+  ]
+}

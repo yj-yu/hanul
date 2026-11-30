@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/cleared_2",
+  "kind": "cleared",
+  "weight": 1,
+  "text": {
+    "ko": "{region} 동굴 속 괴물을 {a:이} 처치했다더라.",
+    "en": "{a} put down the thing in the cave in {region}."
+  }
+}

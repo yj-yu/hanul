@@ -1,0 +1,21 @@
+{
+  "id": "core:structure/stable",
+  "names": {
+    "ko": "마구간",
+    "en": "Stable"
+  },
+  "shape": "stable",
+  "district": "military",
+  "width": 4,
+  "depth": 2,
+  "cost": 70,
+  "development": 2,
+  "buildings": [
+    "core:building/stud_farm",
+    "core:building/great_pasture",
+    "core:building/post_station"
+  ],
+  "workshops": [
+    "core:workshop/stud"
+  ]
+}

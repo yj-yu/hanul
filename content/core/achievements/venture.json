@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/venture",
+  "names": {
+    "ko": "장사의 시작",
+    "en": "Open for Business"
+  },
+  "description": {
+    "ko": "가게나 사업을 하나 세웠다.",
+    "en": "Found a venture."
+  },
+  "event": "VentureFounded",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

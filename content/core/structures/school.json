@@ -1,0 +1,23 @@
+{
+  "id": "core:structure/school",
+  "names": {
+    "ko": "서당",
+    "en": "School"
+  },
+  "shape": "school",
+  "district": "civic",
+  "width": 4,
+  "depth": 3,
+  "venue": "school",
+  "unique": true,
+  "cost": 120,
+  "development": 2,
+  "buildings": [
+    "core:building/academy",
+    "core:building/exam_hall"
+  ],
+  "workshops": [
+    "core:workshop/village_school",
+    "core:workshop/academy"
+  ]
+}

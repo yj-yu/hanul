@@ -1,0 +1,38 @@
+{
+  "id": "core:workshop/great_temple",
+  "names": {
+    "ko": "큰절",
+    "en": "Great temple"
+  },
+  "description": {
+    "ko": "큰 법당과 탑이 선 절.",
+    "en": "A temple with a great hall and a pagoda."
+  },
+  "district": "core:district/temple",
+  "class": "core:class/clergy",
+  "workers": 60,
+  "cost": 200,
+  "days": 40,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/incense",
+      "amount": 4
+    }
+  ],
+  "tier": 3,
+  "effects": [
+    {
+      "stat": "approval",
+      "value": 4
+    },
+    {
+      "stat": "order",
+      "value": 2
+    },
+    {
+      "stat": "growth",
+      "value": 2
+    }
+  ]
+}

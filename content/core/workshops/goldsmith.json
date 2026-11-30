@@ -1,0 +1,37 @@
+{
+  "id": "core:workshop/goldsmith",
+  "names": {
+    "ko": "세공방",
+    "en": "Goldsmith"
+  },
+  "description": {
+    "ko": "보석과 금으로 패물을 다듬는다.",
+    "en": "Gems and gold worked into jewellery."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 20,
+  "cost": 200,
+  "days": 30,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/jewels",
+      "amount": 1
+    }
+  ],
+  "tier": 3,
+  "seed": true,
+  "goods": [
+    "core:good/gems",
+    "core:good/gold",
+    "core:good/pearls",
+    "core:good/ivory"
+  ]
+}

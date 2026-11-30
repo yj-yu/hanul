@@ -1,0 +1,79 @@
+{
+  "id": "core:encounter/jungle_fever",
+  "names": {
+    "ko": "늪 열병",
+    "en": "Marsh Fever"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "terrains": [
+      "jungle",
+      "river"
+    ],
+    "seasons": [
+      "summer"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "습한 열기에 머리가 지끈거린다. 열병의 기운이다.",
+        "en": "The wet heat makes your head throb; fever is coming on."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "약초를 찾아 달인다",
+            "en": "Find herbs and brew them"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "쓴 약초 덕에 열이 내렸다.",
+            "en": "The bitter herbs break the fever."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 14
+            },
+            {
+              "kind": "busy",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "하루를 앓아누웠다.",
+            "en": "You lie sick for a day."
+          }
+        },
+        {
+          "names": {
+            "ko": "마을에서 약을 산다",
+            "en": "Buy medicine in the village"
+          },
+          "cost": 8,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

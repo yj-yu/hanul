@@ -1,0 +1,20 @@
+{
+  "id": "core:omen/tide_shell",
+  "names": {
+    "ko": "조개 점",
+    "en": "Shell Reading"
+  },
+  "text": {
+    "ko": "조개가 입을 다물었다. 이번 물때에는 큰 판을 피하라.",
+    "en": "The shell has closed: avoid great stakes until the tide turns."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails",
+    "core:culture/dueok_fireisles"
+  ],
+  "days": 8,
+  "cardEdge": -2,
+  "race": 2,
+  "stress": 2
+}

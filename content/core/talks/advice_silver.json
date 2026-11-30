@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/advice_silver",
+  "tone": "advice",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "은전은 쌓는 게 아니라 흐르게 하는 걸세.",
+        "en": "Silver isn't for piling up. It's for keeping in motion."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "흐르다 다 새면요?",
+        "en": "And if it all flows away?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그것도 배움이지. 허허.",
+        "en": "That's a lesson too. Heh."
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/arms",
+  "names": {
+    "ko": "병장기",
+    "en": "Arms"
+  },
+  "description": {
+    "ko": "병기창에서 만든 창과 칼.",
+    "en": "Spears and blades from the arsenal."
+  },
+  "kind": "arms",
+  "tier": 3,
+  "price": 50
+}

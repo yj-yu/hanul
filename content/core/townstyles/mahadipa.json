@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/mahadipa",
+  "culture": "core:culture/mahadipa",
+  "layout": "grid",
+  "wall": "brick",
+  "roof": "flat",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "temple_tower",
+  "colors": {
+    "wall": "#c06a46",
+    "roof": "#d89a40",
+    "trim": "#2a9a8a",
+    "accent": "#e0a020"
+  },
+  "trees": [
+    "palm",
+    "baobab"
+  ],
+  "canals": true
+}

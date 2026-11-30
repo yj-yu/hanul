@@ -1,0 +1,28 @@
+{
+  "id": "core:estate/palisade",
+  "names": {
+    "ko": "목책",
+    "en": "Palisade"
+  },
+  "description": {
+    "ko": "통나무 울타리. 고리로 둘러쳐야 장원을 지킨다.",
+    "en": "A log fence; only a closed ring defends the manor."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 0,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 2
+    }
+  ],
+  "days": 1,
+  "defense": "wall",
+  "strength": 1,
+  "steward": 0,
+  "art": "palisade"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:intent/gamble",
+  "category": "life",
+  "names": {
+    "ko": "노름",
+    "en": "Gamble"
+  },
+  "examples": {
+    "ko": [
+      "노름하고 싶어",
+      "도박",
+      "내기하자",
+      "주사위",
+      "투전",
+      "한판 걸자",
+      "돈을 걸자",
+      "운을 시험하자",
+      "판돈"
+    ],
+    "en": [
+      "gamble",
+      "play dice",
+      "make a bet",
+      "try my luck",
+      "wager silver"
+    ]
+  },
+  "links": {
+    "kinds": [
+      "gamble"
+    ],
+    "skills": [
+      "core:skill/gambling"
+    ],
+    "interactions": [
+      "core:interaction/gamble_with"
+    ]
+  }
+}

@@ -2,7 +2,15 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
 
-public sealed record FactionSetup(ContentId Culture, LocalizedText Names);
+/// <summary>
+/// One court at the start: its culture and name, and for a minor lord the seat it rules from and the regions it holds
+/// (a culture's main court takes every other region of its culture).
+/// </summary>
+public sealed record FactionSetup(ContentId Culture, LocalizedText Names, ContentId? Seat = null, IReadOnlyList<ContentId>? Holds = null)
+{
+    /// <summary>True for a lesser lord or free city seated away from its culture's capital.</summary>
+    public bool Minor => Seat is not null;
+}
 
 /// <summary>An army placed at a region when the world starts.</summary>
 public sealed record ArmyPlacement(int Faction, ContentId Region, IReadOnlyList<ArmySquad> Squads, int FoodDays = 10);
@@ -107,6 +115,13 @@ public sealed class CampaignSetup
     /// <summary>How hard the storyteller pushes each court (see <see cref="Campaign.Storyteller"/>).</summary>
     public Storyteller Storyteller { get; init; } = Storyteller.Balanced;
 
+    /// <summary>The player's own person for the hero's road, made as a drifter when the world starts; null when none is asked for.</summary>
+    public HeroSetup? Hero { get; init; }
+
+    /// <summary>The same setup with a made hero (or none) in it.</summary>
+    public CampaignSetup WithHero(HeroSetup? hero) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters) { Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero };
+
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
     public Calendar? Calendar { get; }
 
@@ -119,6 +134,9 @@ public sealed class CampaignSetup
 
     /// <summary>The ten-region vertical-slice board between Baramjae and Taegyeong.</summary>
     public static readonly ContentId BorderWarScenario = ContentId.Parse("core:scenario/border_war");
+
+    /// <summary>The board a new game offers first: the five continents with every court and the minor lords.</summary>
+    public static readonly ContentId DefaultScenario = ContentId.Parse("core:scenario/five_continents");
 
     /// <summary>The whole continent with every culture on the field.</summary>
     public static readonly ContentId WorldWarScenario = ContentId.Parse("core:scenario/world_war");
@@ -142,12 +160,26 @@ public sealed class CampaignSetup
             throw new ArgumentException($"Scenario {scenarioId} has no culture with a capital in play.", nameof(scenarioId));
         }
 
-        var setups = new FactionSetup[cultures.Count];
+        var setups = new List<FactionSetup>(cultures.Count);
         var armies = new List<ArmyPlacement>();
         for (int f = 0; f < cultures.Count; f++)
         {
-            setups[f] = new FactionSetup(cultures[f], content.GetCulture(cultures[f]).Names);
+            setups.Add(new FactionSetup(cultures[f], content.GetCulture(cultures[f]).Names));
             armies.AddRange(StartingArmies(content, regions, f, cultures[f], scenario.FrontierArmies));
+        }
+
+        if (scenario.MinorLords is { } minor && factions is null)
+        {
+            var lordLand = new HashSet<ContentId>();
+            foreach (FactionSetup lord in MinorLords(content, regions, cultures, minor))
+            {
+                armies.Add(new ArmyPlacement(setups.Count, lord.Seat!.Value, StandardArmy(content, lord.Culture, 2)));
+                setups.Add(lord);
+                lordLand.UnionWith(lord.Holds!);
+            }
+
+            // A court's frontier army never starts inside a lord's land.
+            armies.RemoveAll(a => !setups[a.Faction].Minor && lordLand.Contains(a.Region));
         }
 
         Calendar? calendar = scenario.Calendar is { } calendarId ? content.GetCalendar(calendarId) : content.Calendars.FirstOrDefault();
@@ -188,6 +220,104 @@ public sealed class CampaignSetup
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// Seats the scenario's minor lords: for each culture in faction order, walled towns as far (in hops) from its
+    /// capital as its land allows, none touching the capital or another lord's land, each with its nearest free kin
+    /// regions. Everything is ordered by hops, walls and id, so the same content always seats the same lords.
+    /// </summary>
+    public static IReadOnlyList<FactionSetup> MinorLords(ContentDatabase content, IReadOnlyList<Region> regions, IReadOnlyList<ContentId> cultures, MinorLordRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(regions);
+        ArgumentNullException.ThrowIfNull(cultures);
+        ArgumentNullException.ThrowIfNull(rules);
+        var inPlay = new Dictionary<ContentId, Region>();
+        foreach (Region region in regions)
+        {
+            inPlay[region.Id] = region;
+        }
+
+        var lords = new List<FactionSetup>();
+        var taken = new HashSet<ContentId>();
+        foreach (ContentId culture in cultures)
+        {
+            List<Region> land = regions.Where(r => r.Culture == culture && !r.IsSea).OrderBy(r => r.Id).ToList();
+            Region? capital = land.FirstOrDefault(r => r.Capital);
+            int count = Math.Min(rules.PerCulture, land.Count / Math.Max(1, rules.RegionsPerLord));
+            if (capital is null || count <= 0)
+            {
+                continue;
+            }
+
+            // Hops from the capital over the culture's own land, in a fixed breadth-first order.
+            var hops = new Dictionary<ContentId, int> { [capital.Id] = 0 };
+            var queue = new Queue<Region>();
+            queue.Enqueue(capital);
+            while (queue.Count > 0)
+            {
+                Region at = queue.Dequeue();
+                foreach (RegionLink link in at.Neighbours.OrderBy(l => l.Region))
+                {
+                    if (!hops.ContainsKey(link.Region) && inPlay.TryGetValue(link.Region, out Region? next) && next.Culture == culture && !next.IsSea)
+                    {
+                        hops[link.Region] = hops[at.Id] + 1;
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            List<Region> candidates = land
+                .Where(r => hops.TryGetValue(r.Id, out int h) && h >= 2)
+                .OrderByDescending(r => hops[r.Id])
+                .ThenByDescending(r => r.City.Walls)
+                .ThenBy(r => r.Id)
+                .ToList();
+            int seated = 0;
+            foreach (Region seat in candidates)
+            {
+                if (seated >= count)
+                {
+                    break;
+                }
+
+                if (taken.Contains(seat.Id) || seat.Neighbours.Any(l => taken.Contains(l.Region)))
+                {
+                    continue;
+                }
+
+                var holds = new List<ContentId> { seat.Id };
+                foreach (RegionLink link in seat.Neighbours.OrderByDescending(l => hops.TryGetValue(l.Region, out int h) ? h : -1).ThenBy(l => l.Region))
+                {
+                    if (holds.Count >= rules.Holds)
+                    {
+                        break;
+                    }
+
+                    if (hops.TryGetValue(link.Region, out int h) && h >= 2 && !taken.Contains(link.Region)
+                        && !inPlay[link.Region].Neighbours.Any(l => taken.Contains(l.Region) && !holds.Contains(l.Region)))
+                    {
+                        holds.Add(link.Region);
+                    }
+                }
+
+                foreach (ContentId held in holds)
+                {
+                    taken.Add(held);
+                }
+
+                LocalizedText names = new()
+                {
+                    Ko = string.Format(System.Globalization.CultureInfo.InvariantCulture, rules.Names.Ko, seat.Names.Ko),
+                    En = string.Format(System.Globalization.CultureInfo.InvariantCulture, rules.Names.En, seat.Names.En),
+                };
+                lords.Add(new FactionSetup(culture, names, seat.Id, holds));
+                seated++;
+            }
+        }
+
+        return lords;
     }
 
     private static List<ArmyPlacement> StartingArmies(ContentDatabase content, IReadOnlyList<Region> regions, int faction, ContentId culture, int frontierArmies)

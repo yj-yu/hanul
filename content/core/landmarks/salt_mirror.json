@@ -1,0 +1,14 @@
+{
+  "id": "core:landmark/salt_mirror",
+  "names": {
+    "ko": "자이간 소금 거울",
+    "en": "Salt Mirror of Zaigan"
+  },
+  "text": {
+    "ko": "비가 온 뒤 소금 벌판이 하늘을 그대로 비춘다. 모래배가 구름 위를 달리는 것처럼 보인다.",
+    "en": "After rain the salt flat mirrors the sky; the sand-ships seem to sail through clouds."
+  },
+  "region": "core:region/zaigan",
+  "kind": "core:sitekind/wonder",
+  "fame": 8
+}

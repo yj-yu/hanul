@@ -1,0 +1,186 @@
+{
+ "version": 1,
+ "source": "tools/higgsfield/sheet.py",
+ "pieces": {
+  "alley:s": {
+   "x": 99,
+   "y": 197,
+   "w": 48,
+   "h": 39,
+   "feet": 39,
+   "door": 24,
+   "view": "s"
+  },
+  "barracks:s": {
+   "x": 1,
+   "y": 122,
+   "w": 80,
+   "h": 74,
+   "feet": 74,
+   "door": 40,
+   "view": "s"
+  },
+  "cottage:s": {
+   "x": 148,
+   "y": 197,
+   "w": 32,
+   "h": 34,
+   "feet": 34,
+   "door": 16,
+   "view": "s"
+  },
+  "harbour:s": {
+   "x": 82,
+   "y": 122,
+   "w": 80,
+   "h": 69,
+   "feet": 69,
+   "door": 40,
+   "view": "s"
+  },
+  "house:s": {
+   "x": 1,
+   "y": 197,
+   "w": 48,
+   "h": 43,
+   "feet": 43,
+   "door": 24,
+   "view": "s"
+  },
+  "house_large:s": {
+   "x": 374,
+   "y": 122,
+   "w": 64,
+   "h": 55,
+   "feet": 55,
+   "door": 32,
+   "view": "s"
+  },
+  "landmark:s": {
+   "x": 130,
+   "y": 1,
+   "w": 96,
+   "h": 109,
+   "feet": 109,
+   "door": 48,
+   "view": "s"
+  },
+  "market:s": {
+   "x": 293,
+   "y": 122,
+   "w": 80,
+   "h": 57,
+   "feet": 57,
+   "door": 40,
+   "view": "s"
+  },
+  "office:s": {
+   "x": 227,
+   "y": 1,
+   "w": 96,
+   "h": 97,
+   "feet": 97,
+   "door": 48,
+   "view": "s"
+  },
+  "palace:s": {
+   "x": 1,
+   "y": 1,
+   "w": 128,
+   "h": 120,
+   "feet": 120,
+   "door": 64,
+   "view": "s"
+  },
+  "school:s": {
+   "x": 163,
+   "y": 122,
+   "w": 64,
+   "h": 61,
+   "feet": 61,
+   "door": 32,
+   "view": "s"
+  },
+  "shop:s": {
+   "x": 50,
+   "y": 197,
+   "w": 48,
+   "h": 43,
+   "feet": 43,
+   "door": 24,
+   "view": "s"
+  },
+  "smithy:s": {
+   "x": 439,
+   "y": 122,
+   "w": 48,
+   "h": 45,
+   "feet": 45,
+   "door": 24,
+   "view": "s"
+  },
+  "stall:s": {
+   "x": 214,
+   "y": 197,
+   "w": 32,
+   "h": 26,
+   "feet": 26,
+   "door": 16,
+   "view": "s"
+  },
+  "statue:s": {
+   "x": 247,
+   "y": 197,
+   "w": 16,
+   "h": 23,
+   "feet": 23,
+   "door": 8,
+   "view": "s"
+  },
+  "tavern:s": {
+   "x": 228,
+   "y": 122,
+   "w": 64,
+   "h": 58,
+   "feet": 58,
+   "door": 32,
+   "view": "s"
+  },
+  "temple:s": {
+   "x": 324,
+   "y": 1,
+   "w": 80,
+   "h": 79,
+   "feet": 79,
+   "door": 40,
+   "view": "s"
+  },
+  "tree:s": {
+   "x": 181,
+   "y": 197,
+   "w": 32,
+   "h": 27,
+   "feet": 27,
+   "door": 16,
+   "view": "s"
+  },
+  "well:s": {
+   "x": 264,
+   "y": 197,
+   "w": 16,
+   "h": 17,
+   "feet": 17,
+   "door": 8,
+   "view": "s"
+  },
+  "yard:s": {
+   "x": 405,
+   "y": 1,
+   "w": 80,
+   "h": 75,
+   "feet": 75,
+   "door": 40,
+   "view": "s"
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:omen/lotus_reading",
+  "names": {
+    "ko": "연꽃 점",
+    "en": "Lotus Reading"
+  },
+  "text": {
+    "ko": "연꽃이 물 위로 피었다. 남을 돕는 손에 복이 내린다.",
+    "en": "A lotus has opened on the water: blessings fall on the hand that helps."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/haein_tidecourt"
+  ],
+  "days": 14,
+  "story": 14,
+  "stress": -6
+}

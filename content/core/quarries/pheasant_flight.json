@@ -1,0 +1,14 @@
+{
+  "id": "core:quarry/pheasant_flight",
+  "names": {
+    "ko": "꿩 떼",
+    "en": "Pheasant Flight"
+  },
+  "description": {
+    "ko": "매를 날려 잡는 꿩 떼. 다치는 이는 없으나 솜씨가 드러난다.",
+    "en": "A flight of pheasants taken with hawks: nobody is hurt, but skill shows."
+  },
+  "difficulty": 40,
+  "fame": 1,
+  "silver": 10
+}

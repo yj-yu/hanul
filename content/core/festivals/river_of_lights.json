@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/river_of_lights",
+  "names": {
+    "ko": "빛의 물결제",
+    "en": "River of Lights"
+  },
+  "description": {
+    "ko": "마하디파의 가을 밤, 강에 등잔 천 개를 띄우고 노래를 겨룬다.",
+    "en": "On an autumn night in Mahadipa a thousand lamps float on the river and singers vie."
+  },
+  "season": "autumn",
+  "day": 20,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "cost": 25,
+  "calm": 10,
+  "contest": "charm",
+  "purse": 35,
+  "fame": 4
+}

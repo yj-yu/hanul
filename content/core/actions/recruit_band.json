@@ -1,0 +1,15 @@
+{
+  "id": "core:action/recruit_band",
+  "category": "war",
+  "names": {
+    "ko": "사람 모으기",
+    "en": "Gather men"
+  },
+  "text": {
+    "ko": "돈을 주고 무리를 모은다.",
+    "en": "Pay to gather a band."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.recruit"
+}

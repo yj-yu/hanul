@@ -1,0 +1,17 @@
+{
+  "id": "core:item/lantern_of_wishes",
+  "names": {
+    "ko": "소원 등",
+    "en": "Wishing Lantern"
+  },
+  "description": {
+    "ko": "축제 밤에 띄우지 않고 간직한 등. 사람들이 보면 웃는다.",
+    "en": "A festival lantern kept instead of floated; people smile to see it."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "charm": 1
+  },
+  "value": 25
+}

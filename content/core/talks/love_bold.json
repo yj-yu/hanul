@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/love_bold",
+  "tone": "romance",
+  "traits": [
+    "brave",
+    "ambitious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "길 위의 삶, 혼자보다 둘이 낫지 않겠소?",
+        "en": "A life on the road. Isn't two better than one?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...그 말, 농담 아니지요?",
+        "en": "...You're not joking?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하늘에 맹세하리다.",
+        "en": "I swear it by heaven."
+      }
+    }
+  ]
+}

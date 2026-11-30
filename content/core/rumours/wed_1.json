@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/wed_1",
+  "kind": "wed",
+  "weight": 1,
+  "text": {
+    "ko": "{a:와} {b:이} 혼례를 올렸다네. 잔치가 사흘이었대.",
+    "en": "{a} and {b} were wed; the feast ran three days."
+  }
+}

@@ -11,7 +11,7 @@
     "en": "Those who lost their horse or guard the camp take up the lance; steppe folk learn to fight on foot grudgingly."
   },
   "stats": {
-    "hp": 150,
+    "hp": 160,
     "attack": 10,
     "defense": 4,
     "speed": "1.6",
@@ -22,7 +22,7 @@
   },
   "sprite": {
     "body": "jargai_deel",
-    "helmet": "fur_hat",
+    "helmet": "jargai_helm",
     "weapon": "spear"
   },
   "tags": [

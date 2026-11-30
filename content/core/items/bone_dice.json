@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bone_dice",
+  "names": {
+    "ko": "뼈 주사위",
+    "en": "Bone Dice"
+  },
+  "description": {
+    "ko": "손때 묻은 뼈 주사위 한 벌. 노름판에서 이상하게 운이 따른다고들 한다.",
+    "en": "A worn pair of bone dice; folk say luck follows them at the gaming table."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "charm": 1
+  },
+  "value": 20
+}

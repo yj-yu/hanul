@@ -1,0 +1,16 @@
+{
+  "id": "core:omen/lucky_star",
+  "names": {
+    "ko": "길한 별",
+    "en": "Lucky Star"
+  },
+  "text": {
+    "ko": "오늘 밤 네 별이 밝다. 손에 쥐는 것마다 복이 붙으리라.",
+    "en": "Your star burns bright tonight: luck clings to whatever you hold."
+  },
+  "days": 10,
+  "cardEdge": 1,
+  "race": 6,
+  "story": 6,
+  "stress": -4
+}

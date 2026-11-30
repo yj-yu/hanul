@@ -1,0 +1,32 @@
+{
+  "id": "core:district/harbour",
+  "names": {
+    "ko": "포구",
+    "en": "Harbour"
+  },
+  "description": {
+    "ko": "배가 드나드는 나루와 부두.",
+    "en": "Quays where ships come and go."
+  },
+  "slots": 3,
+  "housing": [
+    {
+      "class": "core:class/labourer",
+      "people": 500
+    },
+    {
+      "class": "core:class/merchant",
+      "people": 200
+    }
+  ],
+  "tier": 1,
+  "cost": 220,
+  "days": 35,
+  "port": true,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 60
+    }
+  ]
+}

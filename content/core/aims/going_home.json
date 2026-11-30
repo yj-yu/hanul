@@ -1,0 +1,26 @@
+{
+  "id": "core:aim/going_home",
+  "names": {
+    "ko": "고향으로",
+    "en": "Going Home"
+  },
+  "description": {
+    "ko": "제 겨레의 땅으로 돌아가 뿌리를 내린다.",
+    "en": "Go back to the land of one's own people and put down roots."
+  },
+  "kind": "homecoming",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "stubborn",
+      "weight": 1
+    },
+    {
+      "trait": "pious",
+      "weight": 1
+    }
+  ],
+  "days": 90,
+  "fame": 1,
+  "stress": -25
+}

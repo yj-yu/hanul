@@ -1,0 +1,23 @@
+{
+  "id": "core:specialty/northern_furs",
+  "names": {
+    "ko": "설원 모피",
+    "en": "Snowfield furs"
+  },
+  "description": {
+    "ko": "눈 덮인 숲에서 잡은 두툼한 털가죽.",
+    "en": "Thick pelts from snowbound woods."
+  },
+  "commodity": "core:commodity/furs",
+  "workshop": "core:workshop/hunting_lodge",
+  "levels": 3,
+  "output": 25,
+  "premium": 60,
+  "terrain": [
+    "forest",
+    "mountain"
+  ],
+  "goods": [
+    "core:good/furs"
+  ]
+}

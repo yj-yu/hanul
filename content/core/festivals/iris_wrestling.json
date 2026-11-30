@@ -1,0 +1,22 @@
+{
+  "id": "core:festival/iris_wrestling",
+  "names": {
+    "ko": "창포 씨름 잔치",
+    "en": "Iris Wrestling Feast"
+  },
+  "description": {
+    "ko": "초여름 창포물에 머리를 감고 모래판에서 힘을 겨룬다.",
+    "en": "In early summer people wash their hair in iris water and match their strength in the sand ring."
+  },
+  "season": "summer",
+  "day": 5,
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/cheonwon"
+  ],
+  "cost": 25,
+  "calm": 6,
+  "contest": "valour",
+  "purse": 40,
+  "fame": 5
+}

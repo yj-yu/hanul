@@ -1,0 +1,15 @@
+{
+  "id": "core:action/dine",
+  "category": "life",
+  "names": {
+    "ko": "밥 사 먹기",
+    "en": "Buy a meal"
+  },
+  "text": {
+    "ko": "주막에서 따뜻한 밥 한 상을 사 먹는다.",
+    "en": "Buy a hot meal at the inn."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "dine"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/oath_keeper",
+  "names": {
+    "ko": "맹세의 사람",
+    "en": "Keeper of Oaths"
+  },
+  "description": {
+    "ko": "맹세를 다섯 번 지켰다.",
+    "en": "Keep five oaths."
+  },
+  "event": "OathKept",
+  "subject": "hero",
+  "count": 5,
+  "silver": 40
+}

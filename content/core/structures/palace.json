@@ -1,0 +1,20 @@
+{
+  "id": "core:structure/palace",
+  "names": {
+    "ko": "궁궐",
+    "en": "Palace"
+  },
+  "description": {
+    "ko": "도읍에만 서는 통치자의 궁.",
+    "en": "The ruler's palace, raised only in a seat."
+  },
+  "shape": "palace",
+  "district": "civic",
+  "width": 8,
+  "depth": 5,
+  "venue": "office",
+  "unique": true,
+  "seat": true,
+  "cost": 0,
+  "storeys": 2
+}

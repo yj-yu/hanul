@@ -13,5 +13,6 @@
   "culture": "core:culture/hanmoe",
   "hpPercent": 10,
   "defense": 1,
-  "value": 140
+  "value": 140,
+  "set": "core:itemset/bear_clan_gear"
 }

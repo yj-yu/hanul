@@ -16,12 +16,13 @@ public partial class BattleResultPanel : CanvasLayer
 {
     private const int Width = 456;
     private const int Height = 250;
-    private const int Portrait = 56;
+    private const int Portrait = 64;
     private const int SideWidth = 206;
 
     private Label? _banner;
     private Label? _subtitle;
-    private Label? _footer;
+    private Label? _grade;
+    private HBoxContainer? _footer;
     private Panel? _panel;
     private HFlowContainer? _squads;
     private readonly Label?[] _sideTitles = new Label?[2];
@@ -45,7 +46,13 @@ public partial class BattleResultPanel : CanvasLayer
         _banner.AddThemeFontSizeOverride("font_size", 32);
         _banner.AddThemeConstantOverride("outline_size", 3);
         _panel.AddChild(_banner);
-        _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 50), new Vector2(Width - 160, 24), UiPalette.CreamLo, HorizontalAlignment.Center);
+        // The grade of the battle, S to D, stamped beside the banner.
+        _grade = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(Width / 2f + 86, 8), new Vector2(24, 18), align: HorizontalAlignment.Center);
+        _grade.Scale = new Vector2(2, 2);
+        _grade.AddThemeConstantOverride("outline_size", 2);
+        _panel.AddChild(_grade);
+        _panel.AddChild(Widgets.Text(Loc.T("등급"), TextStyle.Small, new Vector2(Width / 2f + 96, 46), new Vector2(30, 10), UiPalette.CreamLo, HorizontalAlignment.Center));
+        _subtitle = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(80, 48), new Vector2(Width - 160, 30), UiPalette.CreamLo, HorizontalAlignment.Center);
         _subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _panel.AddChild(_subtitle);
 
@@ -66,11 +73,15 @@ public partial class BattleResultPanel : CanvasLayer
         _panel.AddChild(_squads);
 
         _panel.AddChild(new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1), Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore });
-        _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, Height - 22), new Vector2(Width - 24, 12), UiPalette.CreamLo, HorizontalAlignment.Center);
+        _footer = new HBoxContainer { Position = new Vector2(12, Height - 25), Size = new Vector2(Width - 24, 20), Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _footer.AddThemeConstantOverride("separation", 6);
         _panel.AddChild(_footer);
     }
 
-    /// <summary>Fills the card from a finished world and shows it.</summary>
+    /// <summary>
+    /// Fills the card from a finished world and shows it. <paramref name="footer"/> lists the ways on as
+    /// "Enter:words|Esc:words"; each becomes a button that presses its key (the first is the primary one).
+    /// </summary>
     public void Present(BattleWorld world, ContentDatabase content, IReadOnlyDictionary<int, ContentId> sideCulture, int localSide, string footer)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -91,7 +102,20 @@ public partial class BattleResultPanel : CanvasLayer
         }
 
         string keeper = draw ? Loc.T("어느 쪽도 전장을 지키지 못했다") : Loc.F("{0} 전장을 지켰다", Campaign.PeopleText.Subject(NameOf(world.Winner)));
-        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies);
+        int reportSide = localSide >= 0 ? localSide : System.Math.Max(0, world.Winner == 2 ? 0 : world.Winner);
+        BattleReport report = BattleReport.For(world, reportSide);
+        string stratagems = report.Stratagems.Count == 0
+            ? Loc.T("쓴 계책 없음")
+            : Loc.T("계책:") + " " + string.Join(" · ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
+        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초 · 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "\n" + stratagems;
+        _grade!.Text = report.Grade.ToString();
+        _grade.AddThemeColorOverride("font_color", report.Grade switch
+        {
+            'S' => UiPalette.GoldHi,
+            'A' => UiPalette.Gold,
+            'B' => UiPalette.Cream,
+            _ => UiPalette.CreamLo,
+        });
 
         foreach (Control old in _portraits)
         {
@@ -108,7 +132,7 @@ public partial class BattleResultPanel : CanvasLayer
 
             Color accent = new Color(content.GetCulture(id).Palette.Accent1);
             float x = side == 0 ? 14 : Width - 14 - Portrait - 4;
-            Control frame = PortraitArt.Framed(PortraitArt.General(id, 64), Portrait, accent, new Vector2(x, 12));
+            Control frame = PortraitArt.Framed(FaceArt.BattleSide(side, id), Portrait, accent, new Vector2(x, 12));
             _panel!.AddChild(frame);
             _portraits.Add(frame);
             if (side == world.Winner)
@@ -193,11 +217,49 @@ public partial class BattleResultPanel : CanvasLayer
             }
         }
 
-        _footer!.Text = footer;
+        foreach (Node old in _footer!.GetChildren())
+        {
+            old.QueueFree();
+        }
+
+        bool first = true;
+        foreach (string entry in footer.Split('|', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = entry.IndexOf(':', StringComparison.Ordinal);
+            string key = colon > 0 ? entry[..colon] : string.Empty;
+            string words = colon > 0 ? entry[(colon + 1)..] : entry;
+            Key code = HotkeyButtons.Parse(key, out bool shift);
+            if (code == Key.None)
+            {
+                Label note = Widgets.Text(words, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+                note.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+                _footer.AddChild(note);
+                continue;
+            }
+
+            Button button = Widgets.Button(words, Vector2.Zero, Vector2.Zero, primary: first, small: true);
+            button.CustomMinimumSize = new Vector2(Math.Max(80, button.GetCombinedMinimumSize().X + 12), 19);
+            button.TooltipText = $"[{key}]";
+            button.Pressed += () => HotkeyButtons.Send(code, shift);
+            _footer.AddChild(button);
+            first = false;
+        }
         Visible = true;
         UiFx.PopIn(_panel!);
         UiFx.Punch(_banner, 0.3f);
     }
+
+    /// <summary>Korean name of a stratagem for the report line.</summary>
+    public static string StratagemName(StratagemKind kind) => kind switch
+    {
+        StratagemKind.Flank => Loc.T("측면 공격"),
+        StratagemKind.Rear => Loc.T("배후 공격"),
+        StratagemKind.Ambush => Loc.T("매복"),
+        StratagemKind.Encirclement => Loc.T("포위"),
+        StratagemKind.FeignedRetreat => Loc.T("유인 역습"),
+        StratagemKind.Duel => Loc.T("일기토 승"),
+        _ => Loc.T("성문 돌파"),
+    };
 
     private static string StateName(SquadState state) => state switch
     {

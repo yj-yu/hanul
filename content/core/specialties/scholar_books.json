@@ -1,0 +1,16 @@
+{
+  "id": "core:specialty/scholar_books",
+  "names": {
+    "ko": "서원 판본",
+    "en": "Academy editions"
+  },
+  "description": {
+    "ko": "이름난 서원에서 찍은 책.",
+    "en": "Books printed by a famous academy."
+  },
+  "commodity": "core:commodity/books",
+  "workshop": "core:workshop/press",
+  "levels": 2,
+  "output": 20,
+  "premium": 50
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:policy/free_market",
+  "names": {
+    "ko": "통공",
+    "en": "Open trade"
+  },
+  "description": {
+    "ko": "누구나 장사를 하게 한다.",
+    "en": "Anyone may sell."
+  },
+  "group": "market",
+  "tier": 2,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 60
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/merchant",
+      "value": 6
+    },
+    {
+      "class": "core:class/artisan",
+      "value": -3
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:office/hyeongbang",
+  "names": {
+    "ko": "형방",
+    "en": "Justice clerk"
+  },
+  "description": {
+    "ko": "송사와 옥을 맡는다.",
+    "en": "Lawsuits and the jail."
+  },
+  "ability": "wisdom",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "corruption",
+      "value": -15
+    },
+    {
+      "stat": "order",
+      "value": 4
+    }
+  ],
+  "tier": 2
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/love_stars",
+  "tone": "romance",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "저 별 아래 함께 걸으면 어디든 고향 같구려.",
+        "en": "Walking under those stars with you, anywhere feels like home."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 우리 고향을 하나 만듭시다.",
+        "en": "Then let's make a home of our own."
+      }
+    }
+  ]
+}

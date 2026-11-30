@@ -19,6 +19,9 @@ public static class HeadlessCampaign
 
     public const int BattleTickLimit = 12000;
 
+    /// <summary>Fights each tick's battles on all cores (the default); false fights them one after another, for comparing timings.</summary>
+    public static bool ParallelBattles { get; set; } = true;
+
     /// <summary>The border war between two cultures.</summary>
     public static HeadlessCampaignResult Run(ContentDatabase content, ulong seed, int days, ContentId left, ContentId right, TextWriter? chronicle = null)
     {
@@ -55,11 +58,14 @@ public static class HeadlessCampaign
         {
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
             battleClock.Start();
-            for (int i = 0; i < pending.Count; i++)
+            // the day's battles are independent fields: fought on all cores, applied in their order
+            foreach (BattleResultCommand result in CampaignBattles.FightAllHeadless(world, pending, BattleTickLimit, HostPlayerId, sequence, ParallelBattles))
             {
-                simulation.Submit(CampaignBattles.FightHeadless(world, pending[i], BattleTickLimit, HostPlayerId, sequence++));
-                battles++;
+                simulation.Submit(result);
             }
+
+            sequence += pending.Count;
+            battles += pending.Count;
 
             battleClock.Stop();
             mapClock.Start();
@@ -77,13 +83,19 @@ public static class HeadlessCampaign
                 simulation.Submit(command);
             }
 
-            simulation.Step();
+            simulation.Advance();
             mapClock.Stop();
             foreach (CampaignEvent e in world.Events)
             {
                 if (e.Kind == CampaignEventKind.RegionCaptured)
                 {
                     captures++;
+                }
+
+                if (e.Kind is CampaignEventKind.CommonerArrived or CampaignEventKind.CommonerLeft or CampaignEventKind.CommonerDied or CampaignEventKind.EstateBuilt)
+                {
+                    // Manor life is counted in the summary; a line per household would drown the chronicle.
+                    continue;
                 }
 
                 log.WriteLine(Describe(world, e));
@@ -130,6 +142,22 @@ public static class HeadlessCampaign
             }
         }
 
+        int aims = 0;
+        int fulfilled = 0;
+        int abandoned = 0;
+        int memories = 0;
+        for (int i = 0; i < world.People.Count; i++)
+        {
+            if (world.SoulOf(i) is { } soul)
+            {
+                aims += soul.HasAim && world.People[i].IsAlive ? 1 : 0;
+                fulfilled += soul.Fulfilled;
+                abandoned += soul.Abandoned;
+                memories += soul.Memories.Count;
+            }
+        }
+
+        log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  souls: {world.People.Count} people ever, {aims} pursuing an aim, {fulfilled} aims seen through, {abandoned} given up, {memories} memories, {world.Rumours.Count} rumours going round, {world.Talks.Count} talks logged"));
         log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  the road: {freeBands} captains' bands, {outlawBands} outlaw bands ({namedBands} under a named chief)"));
         for (int f = 0; f < world.Factions.Count; f++)
         {
@@ -141,6 +169,13 @@ public static class HeadlessCampaign
             }
 
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  realm {world.Factions[f].Names.En}: {world.RegionsHeld(f)} regions, prosperity {world.ProsperityOf(f)}/{world.ProsperityTarget}, order {world.AverageOrder(f)}, {buildings} buildings, {realm.Doctrines.Count} doctrines, edicts {realm.Edicts.Count}, tax {realm.Tax}, income {realm.LastIncome} upkeep {realm.LastUpkeep} wages {realm.LastWages}, {world.Factions[f].Silver} silver"));
+        }
+
+        foreach (Manor manor in world.Manors)
+        {
+            ManorDefense defense = world.DefenseOf(manor);
+            string lord = world.CharacterById(manor.Lord)?.Name ?? "nobody";
+            log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"final  manor {world.RegionData(manor.Region).Names.En} ({manor.Kind}, {lord}): {manor.People.Count} people, mood {manor.Happiness}, {manor.Buildings.Count} buildings, food {world.FoodStoredOf(manor)} ({manor.LastEaten}/{manor.LastNeed} a day), soldiers {defense.Soldiers}, ring {(defense.Enclosed ? $"closed, {defense.Ring} pieces, {defense.Towers} towers, gate {defense.GateStrength}" : "open")}, mustered {manor.Mustered}, raised {manor.Promoted}"));
         }
 
         log.WriteLine(world.Victor >= 0
@@ -333,6 +368,55 @@ public static class HeadlessCampaign
             CampaignEventKind.TournamentHeld => $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s tournament at {where} over {PersonName(world, e.CharacterB)} ({e.Value} entrants, {e.Amount} silver)",
             CampaignEventKind.NemesisSworn => $"{PersonName(world, e.CharacterA)}, beaten twice by {PersonName(world, e.CharacterB)}, swears them a nemesis at {where}",
             CampaignEventKind.NemesisAvenged => $"{PersonName(world, e.CharacterA)} beats their nemesis {PersonName(world, e.CharacterB)} at last at {where}",
+            CampaignEventKind.OathSworn => $"{PersonName(world, e.CharacterA)} swears {OathName(world, e.Value)}",
+            CampaignEventKind.MonsterAppeared => $"{MonsterName(world, e.Value)} settles in {where} and preys on its granary",
+            CampaignEventKind.MonsterSlain => e.CharacterA >= 0
+                ? $"{PersonName(world, e.CharacterA)} kills {MonsterName(world, e.Value)} at {where} ({e.ArmyB} silver bounty)"
+                : $"{FactionName(world, e.Faction)}'s army kills {MonsterName(world, e.Value)} at {where}",
+            CampaignEventKind.MonsterHuntFailed => $"{PersonName(world, e.CharacterA)} hunts {MonsterName(world, e.Value)} at {where} and is driven off; the beast is wounded",
+            CampaignEventKind.MonsterLeft => $"{MonsterName(world, e.Value)} leaves {where}",
+            CampaignEventKind.FestivalKept => $"{FactionName(world, e.Faction)} keeps {FestivalName(world, e.Value)} at {where} ({e.Amount} silver)",
+            CampaignEventKind.FestivalContestWon => $"{PersonName(world, e.CharacterA)} wins the contest of {FestivalName(world, e.Value)} at {where} over {PersonName(world, e.CharacterB)} ({e.Amount} silver)",
+            CampaignEventKind.CardsWon => $"{PersonName(world, e.CharacterA)} beats {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsLost => $"{PersonName(world, e.CharacterA)} loses to {RivalName(world, e.Value)} at cards in {where} ({e.Amount} silver)",
+            CampaignEventKind.CardsDrawn => $"{PersonName(world, e.CharacterA)} and {RivalName(world, e.Value)} split the rounds at cards in {where}",
+            CampaignEventKind.WantedPosted => $"{FactionName(world, e.Faction)} posts {WantedName(world, e.Value)} on {PersonName(world, e.CharacterA)} ({e.Amount} silver)",
+            CampaignEventKind.WantedClaimed => $"{PersonName(world, e.CharacterA)} brings down the wanted {PersonName(world, e.CharacterB)} and claims {FactionName(world, e.Faction)}'s reward ({e.Amount} silver)",
+            CampaignEventKind.RoyalHuntHeld => $"{FactionName(world, e.Faction)} rides out from {where} after {QuarryName(world, e.Value)} with {e.Amount} riders",
+            CampaignEventKind.HuntQuarryTaken => $"{PersonName(world, e.CharacterA)} brings down {QuarryName(world, e.Value)} at {PersonName(world, e.CharacterB)}'s hunt ({e.Amount} silver)",
+            CampaignEventKind.HuntAccident => $"{PersonName(world, e.CharacterA)} comes off worst hunting {QuarryName(world, e.Value)} with {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
+            CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
+            CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",
+            CampaignEventKind.FortuneTold => $"a teller at {where} reads {PersonName(world, e.CharacterA)} {OmenName(world, e.Value)} ({e.Amount} days)",
+            CampaignEventKind.HorseBought => $"{PersonName(world, e.CharacterA)} buys a horse of the {BreedName(world, e.Value)} line ({e.Amount} silver)",
+            CampaignEventKind.FoalBorn => $"a foal of the {BreedName(world, e.Value)} line is born in {PersonName(world, e.CharacterA)}'s stable (worth {e.Amount})",
+            CampaignEventKind.HorseRaceRun => e.Value == 1
+                ? $"{PersonName(world, e.CharacterA)} wins {FactionName(world, e.Faction)}'s horse race at {where} ({e.Amount} silver)"
+                : $"{PersonName(world, e.CharacterA)} comes in {e.Value} in {FactionName(world, e.Faction)}'s horse race at {where} ({e.Amount} silver)",
+            CampaignEventKind.WantedLapsed => e.Amount > 0
+                ? $"{FactionName(world, e.Faction)} takes down its notice on {PersonName(world, e.CharacterA)}: the chief is gone"
+                : $"{FactionName(world, e.Faction)}'s notice on {PersonName(world, e.CharacterA)} runs out unclaimed",
+            CampaignEventKind.StoryTold => $"{PersonName(world, e.CharacterA)} tells {PersonName(world, e.CharacterB)} of their past: {StoryName(world, e.Value)}",
+            CampaignEventKind.StoryKept => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} see {StoryName(world, e.Value)} through ({e.Amount} silver)",
+            CampaignEventKind.StoryFailed => $"{PersonName(world, e.CharacterB)} helps {PersonName(world, e.CharacterA)} with {StoryName(world, e.Value)} but falls short ({e.Amount} silver)",
+            CampaignEventKind.StorySpurned => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterB)} turns away from {PersonName(world, e.CharacterA)}'s story, {StoryName(world, e.Value)}, and loses them"
+                : $"{PersonName(world, e.CharacterB)} turns away from {PersonName(world, e.CharacterA)}'s story, {StoryName(world, e.Value)}",
+            CampaignEventKind.FeastHeld => e.CharacterB >= 0
+                ? $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver); {PersonName(world, e.CharacterB)} takes the seat of honour"
+                : $"{PersonName(world, e.CharacterA)} of {FactionName(world, e.Faction)} throws {FeastName(world, e.Value)} at {where} ({e.Amount} silver)",
+            CampaignEventKind.FeastSnubbed => $"{PersonName(world, e.CharacterA)} is passed over for the seat of honour in favour of {PersonName(world, e.CharacterB)} and sulks",
+            CampaignEventKind.FeastToast => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterA)}'s toast moves the hall: \"{FeastToast(world, e.Value)}\""
+                : $"{PersonName(world, e.CharacterA)}'s toast falls flat: \"{FeastToast(world, e.Value)}\"",
+            CampaignEventKind.FeastIncident => $"At {PersonName(world, e.CharacterB)}'s feast: {IncidentName(world, e.Value)} for {PersonName(world, e.CharacterA)}" + (e.Amount != 0 ? $" ({e.Amount:+#;-#} silver)" : string.Empty),
+            CampaignEventKind.OathKept => $"{PersonName(world, e.CharacterA)} keeps {OathName(world, e.Value)}",
+            CampaignEventKind.OathBroken => $"{PersonName(world, e.CharacterA)} breaks {OathName(world, e.Value)}; the days ran out",
+            CampaignEventKind.OathReleased => $"{PersonName(world, e.CharacterA)} is released from {OathName(world, e.Value)}: {PersonName(world, e.CharacterB)} died first",
+            CampaignEventKind.LegendWon => e.Value >= 0
+                ? $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest and is given {ItemName(world, e.Value)}"
+                : $"{PersonName(world, e.CharacterA)} ends {FactionName(world, e.Faction)}'s legendary quest; the prize is already in other hands, so {e.Amount} silver instead",
             CampaignEventKind.NemesisGone => $"{PersonName(world, e.CharacterA)}'s nemesis {PersonName(world, e.CharacterB)} is dead; the feud is over",
             CampaignEventKind.CalmBroken => string.Create(CultureInfo.InvariantCulture, $"the long calm of {FactionName(world, e.Faction)} breaks: {e.Amount} outlaws rise in {where} (tension {e.Value})"),
             CampaignEventKind.TournamentCancelled => $"{FactionName(world, e.Faction)} calls off its tournament at {where}",
@@ -341,6 +425,22 @@ public static class HeadlessCampaign
             CampaignEventKind.CompanionLeft => $"{PersonName(world, e.CharacterA)} leaves {PersonName(world, e.CharacterB)}'s company at {where} ({(CompanionParting)e.Value})",
             CampaignEventKind.SwornKinship => $"{PersonName(world, e.CharacterA)} swears kinship with {PersonName(world, e.CharacterB)} at {where}",
             CampaignEventKind.Arrived => $"{PersonName(world, e.CharacterA)} arrives at {where} on their own",
+            CampaignEventKind.ManorFounded => $"a manor is laid out at {where}",
+            CampaignEventKind.ManorMustered => $"the manor of {where} sends {e.Amount} men to war",
+            CampaignEventKind.ManorSacked => $"the manor of {where} is sacked by {FactionName(world, e.Faction)}",
+            CampaignEventKind.ManorInherited => $"the holding at {where} passes to {world.CharacterById(e.CharacterA)?.Name}",
+            CampaignEventKind.CommonerPromoted => $"{world.CharacterById(e.CharacterA)?.Name}, a commoner of {where}, is raised into the court",
+            CampaignEventKind.AimTaken => $"{PersonName(world, e.CharacterA)} sets out: {world.AimList[e.Value].Names.En}{(e.Amount >= 0 ? $" (toward {world.RegionData(e.Amount).Names.En})" : string.Empty)}",
+            CampaignEventKind.AimFulfilled => $"{PersonName(world, e.CharacterA)} sees it through at {where}: {world.AimList[e.Value].Names.En}",
+            CampaignEventKind.AimAbandoned => $"{PersonName(world, e.CharacterA)} gives up: {world.AimList[e.Value].Names.En}",
+            CampaignEventKind.SoughtService => e.Value == 1
+                ? $"{PersonName(world, e.CharacterA)} offers their sword at {where} and {FactionName(world, e.Faction)} takes them in"
+                : $"{PersonName(world, e.CharacterA)} offers their sword at {where}; {FactionName(world, e.Faction)} turns them away",
+            CampaignEventKind.SoulsMet => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} talk at {where}{(e.Value >= 0 ? $" ({world.TalkList[e.Value].Tone}): \"{world.TalkList[e.Value].Lines[0].Text.En}\"" : string.Empty)}",
+            CampaignEventKind.Duelled => $"{PersonName(world, e.CharacterA)} beats {PersonName(world, e.CharacterB)} in a duel at {where}{(e.Value == 1 ? ", leaving a scar" : string.Empty)}",
+            CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
+            CampaignEventKind.OfficerJoined => $"{PersonName(world, e.CharacterA)} {(e.Value == 1 ? "is called to" : "volunteers to")} ride beside {PersonName(world, e.CharacterB)} as an officer at {where}",
+            CampaignEventKind.OfficerLeft => $"{PersonName(world, e.CharacterA)} stops riding with {PersonName(world, e.CharacterB)} ({(OfficerParting)e.Value})",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
@@ -359,6 +459,42 @@ public static class HeadlessCampaign
     };
 
     private static string ItemName(CampaignWorld world, int itemId) => world.ItemById(itemId) is { } item ? world.ItemDefOf(item).Names.En : "an item";
+
+    private static string MonsterName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.MonsterDefs.Count ? $"the {world.MonsterDefs[index].Names.En}" : "a beast";
+
+    private static string RivalName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.CardRivalDefs.Count ? $"the {world.CardRivalDefs[index].Names.En.Replace("The ", string.Empty, StringComparison.Ordinal)}" : "a card player";
+
+    private static string QuarryName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.QuarryDefs.Count ? $"the {world.QuarryDefs[index].Names.En.ToLowerInvariant()}" : "the quarry";
+
+    private static string OmenName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.OmenDefs.Count ? $"\"{world.OmenDefs[index].Names.En}\"" : "a fortune";
+
+    private static string BreedName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.BreedDefs.Count ? world.BreedDefs[index].Names.En : "unknown";
+
+    private static string WantedName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.WantedDefs.Count ? $"\"{world.WantedDefs[index].Names.En}\"" : "a wanted notice";
+
+    private static string StoryName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.StoryDefs.Count ? $"\"{world.StoryDefs[index].Names.En}\"" : "an old story";
+
+    private static string FeastName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? $"a {world.FeastDefs[index].Names.En}" : "a feast";
+
+    private static string FeastToast(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastDefs.Count ? world.FeastDefs[index].Toast.En : "To us!";
+
+    private static string IncidentName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FeastIncidentDefs.Count ? world.FeastIncidentDefs[index].Names.En.ToLowerInvariant() : "a stir";
+
+    private static string FestivalName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.FestivalDefs.Count ? $"the {world.FestivalDefs[index].Names.En}" : "a festival";
+
+    private static string OathName(CampaignWorld world, int index) =>
+        index >= 0 && world.Content.Oaths.ElementAtOrDefault(index) is { } oath ? $"the {oath.Names.En}" : "an oath";
 
     private static string FactionName(CampaignWorld world, int faction) =>
         faction >= 0 && faction < world.Factions.Count ? world.Factions[faction].Names.En : "nobody";
