@@ -369,7 +369,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 상석을 {2}에게 빼앗기고 토라졌다,"{0} {1} was passed over for the seat of honour in favour of {2}, and sulks"
 {0} {1} 성년이 되어 궁정에 들었다,{0} {1} came of age and joined the court
 {0} {1} 세상을 떠난 {2}의 {3} 물려받았다,{0} {1} inherited {3} from the late {2}
+{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다,{0} {1} takes up the story of the late {2}
 {0} {1} 세상을 떠난 {2}의 봉토 {3} 물려받았다,{0} {1} inherited the fief of {3} from the late {2}
+{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다,"{0} {1} has died — with nobody to follow, the story ends here"
 {0} {1} 수배된 {2}의 무리를 흩고 {3}의 현상금을 받았다 (은 {4}),{0} {1} scatters the wanted {2}'s band and claims {3}'s reward ({4} silver)
 {0} {1} 숙적이 먼저 죽어 {2}에서 풀려났다,{0} {1} was released from {2}: the nemesis died first
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
@@ -2039,6 +2041,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 있다,already built
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
+이야기가 끝났다 — 뒤를 이을 사람이 없다,The story has ended — nobody to follow
 이야기꾼,Bard
 이어하기,Continue
 이제 무엇을 할까?,What now?

@@ -89,6 +89,7 @@ public partial class CampaignScene : Node2D
     private CampaignHud? _hudView;
     private CanvasLayer? _hudLayer;
     private bool _portraitShown;
+    private int _portraitHero = -1;
     private CourtPanel? _court;
     private string? _openCourt;
     private RealmPanel? _realm;
@@ -1658,6 +1659,7 @@ public partial class CampaignScene : Node2D
         float unit = _fitScale * _zoom;
         float tops = Mathf.Clamp((0.45f - unit) / 0.3f, 0f, 1f) * 0.7f;
         _art.SetTerrainState((float)(Time.GetTicksMsec() / 1000.0), _seasonSpring, _seasonAutumn, _seasonWinter, daylight, tops, _fitScale * _zoom / _art.PixelsPerUnit);
+        _art.SetSun(hour, daylight);
         if (_fronts is null)
         {
             _fronts = new WeatherFronts(new Vector2(_art.Size.X, _art.Size.Y) / _art.PixelsPerUnit);
@@ -2549,9 +2551,16 @@ public partial class CampaignScene : Node2D
     private void UpdateHud()
     {
         CampaignRun run = _run!;
+        if (_portraitShown && run.HeroMode && run.HeroId != _portraitHero)
+        {
+            // The story passed to an heir: show their face.
+            _portraitShown = false;
+        }
+
         if (!_portraitShown && (run.HeroMode ? run.Hero is not null : run.PlayerFaction >= 0 && run.PlayerFaction < World.Factions.Count))
         {
             _portraitShown = true;
+            _portraitHero = run.HeroId;
             ContentId culture = run.HeroMode ? run.Hero!.Culture : World.Factions[run.PlayerFaction].Culture;
             Color accent = _factionColor.TryGetValue(run.ViewFaction, out Color c) ? c : HeroColor;
             Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
@@ -2574,7 +2583,7 @@ public partial class CampaignScene : Node2D
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
-        _hudView.Chip("winner", "crown", run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
+        _hudView.Chip("winner", "crown", run.LineEnded ? Loc.T("이야기가 끝났다 — 뒤를 이을 사람이 없다") : run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
 
         var info = new StringBuilder();
         var stats = new List<(string Icon, string Value)>();

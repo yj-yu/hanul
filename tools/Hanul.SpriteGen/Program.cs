@@ -60,11 +60,31 @@ void Write(string key, string fileName, SpriteKit kit, SpritePalette palette)
     written++;
 }
 
+// A soldier sheet: one row per look (skin, accents, steel or iron, and the helmet's `_v2` part on the third row when
+// one is drawn), so the soldiers of a squad differ the way men of one levy do.
+void WriteSoldiers(string key, string fileName, SpriteKit kit, Func<int, SpritePalette> palette)
+{
+    var rows = new List<Rgba[,]>();
+    for (int v = 0; v < SpritePalette.Variants; v++)
+    {
+        SpriteKit look = v == 2 && parts.Has(kit.Helmet + "_v2") ? kit with { Helmet = kit.Helmet + "_v2" } : kit;
+        rows.Add(SpriteComposer.Sheet(look, parts, palette(v)));
+    }
+
+    string relative = Path.Combine("units", fileName).Replace('\\', '/');
+    string path = Path.Combine(outDir, relative);
+    File.WriteAllBytes(path, PngWriter.Encode(SpriteComposer.Stack(rows)));
+    File.WriteAllText(path + ".import", "[remap]\n\nimporter=\"keep\"\n");
+    atlas[key] = relative;
+    written++;
+}
+
 foreach (Culture culture in content.Cultures)
 {
     foreach (UnitType unit in content.UnitsOf(culture.Id))
     {
-        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(culture, MountCoat.ForMount(unit.Sprite.Mount, parts)));
+        MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
+        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(culture, coat, v));
     }
 
     if (culture.GeneralSprite is not null)
@@ -78,7 +98,8 @@ foreach (Folk people in content.Peoples)
 {
     foreach (UnitType unit in content.UnitsOf(people.Id))
     {
-        Write(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, SpritePalette.For(people, MountCoat.ForMount(unit.Sprite.Mount, parts)));
+        MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
+        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(people, coat, v));
     }
 }
 

@@ -75,6 +75,9 @@ public sealed class CampaignMapArt
     /// <summary>
     /// Brings the painted relief to life: swell, glints and surf on the sea, flowing rivers, the season's colours on
     /// woods and fields, snow by latitude and height, drifting cloud shadows and, zoomed out, the clouds themselves.
+    /// The sun moves with the hour: the relief is relit from the elevation in the data picture (normal-mapped pixel
+    /// lighting, in dithered steps) and the ranges cast shadows marched across the heightfield, long at dawn and dusk.
+    /// Zoomed in, a detail sheet adds pixel-scale grain (tufts, tree crowns, strata, ripples, drifts, furrows).
     /// Every effect is computed per picture texel and dithered, so the map stays pixel art at any zoom.
     /// </summary>
     private const string TerrainShader = """
@@ -95,6 +98,18 @@ public sealed class CampaignMapArt
         // weather fronts: centre (picture units), radius (units) and strength; snow instead of rain in winter
         uniform vec4 storms[4];
         uniform float storm_snow = 0.0;
+        // the sun: direction toward it (x east, y south, z up) and how much it counts (0 at night)
+        uniform vec3 sun = vec3(-0.4847, -0.5728, 0.6610);
+        uniform float sun_on = 0.0;
+        // close-up grain: six 64x64 light tiles side by side (grass, woods, rock, sand, snow, fields)
+        uniform sampler2D detail : filter_nearest, repeat_disable;
+        uniform float has_detail = 0.0;
+        // the painter's light (relief.py): the relight adds only the difference from it
+        const vec3 BAKED = vec3(-0.4847, -0.5728, 0.6610);
+
+        float elev_at(vec2 p) {
+            return texture(data, (clamp(p, vec2(0.0), size - 1.0) + 0.5) / size).r;
+        }
 
         float hash(vec2 p) {
             return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -133,6 +148,9 @@ public sealed class CampaignMapArt
             vec2 units = tx / texels_per_unit;
             float lat = uv.y;
             float cold = (1.0 - lat) * 0.6 + elev;
+            // a full mountain stands 28 units tall, as the painter lit it
+            float zs = 28.0 * texels_per_unit;
+            int tile = -1;
 
             if (water > 15.5) {
                 float depth = (water - 16.0) / 239.0;
@@ -190,7 +208,74 @@ public sealed class CampaignMapArt
                 // snow settles from the cold north and the heights downward as winter deepens
                 float cover = smoothstep(1.25 - winter * 0.75, 1.37 - winter * 0.75, cold);
                 vec3 snow = vec3(0.92, 0.94, 0.99) * clamp(0.62 + l * 1.15, 0.62, 1.04);
-                col = mix(col, snow, 0.9 * mix(cover, step(b, cover), fine));
+                // the snow line breaks into clumps (noise mixed into the threshold), not a checkerboard
+                float clump = texture(noise, units / 3.0).r * 0.7 + b * 0.3 - 0.1;
+                float settled = mix(cover, step(clump, cover), fine);
+                col = mix(col, snow, 0.9 * settled);
+
+                // what the ground is, for the close-up grain
+                float v = veg / 199.0;
+                tile = 0;
+                if (settled > 0.5) {
+                    tile = 4;
+                } else if (veg >= 199.5) {
+                    tile = 5;
+                } else if (v > 0.55) {
+                    tile = 1;
+                } else if (elev > 0.42) {
+                    tile = 2;
+                } else if (col.r - col.b > 0.2 && v < 0.15) {
+                    tile = 3;
+                }
+
+                // the hour's sun relights the relief: the difference between its light and the painted light, in
+                // dithered steps, warm on the lit side and cool on the shaded side
+                if (sun_on > 0.0) {
+                    float ex = (elev_at(tx + vec2(2.0, 0.0)) - elev_at(tx - vec2(2.0, 0.0))) * 0.25 * zs;
+                    float ey = (elev_at(tx + vec2(0.0, 2.0)) - elev_at(tx - vec2(0.0, 2.0))) * 0.25 * zs;
+                    vec3 nrm = normalize(vec3(-ex, -ey, 1.0));
+                    float delta = (max(dot(nrm, sun), 0.0) - sun.z) - (max(dot(nrm, BAKED), 0.0) - BAKED.z);
+                    delta = clamp(delta * 1.4 * sun_on, -0.6, 0.6);
+                    float q = floor(delta * 5.0 + mix(0.5, b, fine)) / 5.0;
+                    col = q > 0.0 ? mix(col, col * vec3(1.22, 1.12, 0.92), q) : mix(col, col * vec3(0.66, 0.74, 0.96), -q);
+                }
+            }
+
+            // cast shadows: march from the texel toward the sun over the heightfield; anything standing above the ray
+            // shades it, so ranges throw long shadows across valleys, plains and the sea at dawn and dusk
+            if (sun_on > 0.0) {
+                float run = length(sun.xy);
+                vec2 dir = sun.xy / max(run, 1e-4);
+                float rise = sun.z / max(run, 1e-4);
+                // heights above the lowland floor: shores and plains cast nothing onto the sea or their beaches
+                float h0 = max(elev - 0.14, 0.0) * zs;
+                float dist = 1.5;
+                float shade = 0.0;
+                for (int i = 0; i < 22; i++) {
+                    float ray = h0 + dist * rise;
+                    if (ray > zs) {
+                        break;
+                    }
+                    float above = max(elev_at(tx + dir * dist) - 0.14, 0.0) * zs - ray;
+                    shade = max(shade, clamp(above / 3.0, 0.0, 1.0));
+                    dist = dist * 1.22 + 0.5;
+                }
+                // a high sun casts short, faint shadows; a low one long, deep ones
+                shade *= sun_on * (1.0 - 0.55 * sun.z);
+                float cast = mix(shade, step(b, shade), fine);
+                col = mix(col, col * vec3(0.58, 0.64, 0.84), cast * 0.7);
+            }
+
+            // close-up grain once a texel covers a few screen pixels: anchored to the map, one grain pixel per pixel
+            if (tile >= 0 && has_detail > 0.5 && texel_px > 1.2) {
+                float ds = smoothstep(1.2, 1.9, texel_px);
+                vec2 dp = floor(UV * size * texel_px);
+                vec2 duv = vec2((mod(dp.x, 64.0) + float(tile) * 64.0 + 0.5) / 384.0, (mod(dp.y, 64.0) + 0.5) / 64.0);
+                float dl = (texture(detail, duv).r - 0.502) * 2.0;
+                float k = tile == 1 ? 1.4 : (tile == 2 ? 1.3 : 1.0);
+                col = dl > 0.0
+                    ? mix(col, col * vec3(1.22, 1.18, 1.04) + vec3(0.02), min(dl * k * ds, 1.0))
+                    : mix(col, col * vec3(0.52, 0.60, 0.80), min(-dl * k * ds, 1.0));
             }
 
             // cloud shadows drift over land and sea by day; zoomed out the clouds themselves show
@@ -243,12 +328,18 @@ public sealed class CampaignMapArt
     private readonly ImageTexture _ownersTexture;
     private readonly Color[] _lastColors;
 
-    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, ImageTexture? data, int[] regionOfId, bool[] seaOfId)
+    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
     {
         if (data is not null)
         {
             var terrain = new ShaderMaterial { Shader = new Shader { Code = TerrainShader } };
             terrain.SetShaderParameter("data", data);
+            if (detail is not null)
+            {
+                terrain.SetShaderParameter("detail", detail);
+                terrain.SetShaderParameter("has_detail", 1f);
+            }
+
             terrain.SetShaderParameter("noise", CloudNoise());
             terrain.SetShaderParameter("size", new Vector2(side.Width, side.Height));
             terrain.SetShaderParameter("texels_per_unit", (float)side.PixelsPerUnit);
@@ -309,6 +400,34 @@ public sealed class CampaignMapArt
         Terrain.SetShaderParameter("daylight", daylight);
         Terrain.SetShaderParameter("cloud_tops", cloudTops);
         Terrain.SetShaderParameter("texel_px", texelPixels);
+    }
+
+    /// <summary>
+    /// Places the sun for an hour of the day: it rises in the east, stands at midday where the painter's light is (the
+    /// north-west, high), and sets in the west. It always shines from the top half of the map, as relief maps are lit,
+    /// so hills never read as hollows. <paramref name="strength"/> fades the relight and the cast shadows out at night.
+    /// </summary>
+    public void SetSun(float hour, float strength)
+    {
+        if (Terrain is null)
+        {
+            return;
+        }
+
+        Terrain.SetShaderParameter("sun", SunAt(hour));
+        Terrain.SetShaderParameter("sun_on", strength);
+    }
+
+    /// <summary>The direction toward the sun at an hour (x east, y south, z up), unit length.</summary>
+    public static Vector3 SunAt(float hour)
+    {
+        float s = Math.Clamp((hour - 12.5f) / 7.5f, -1f, 1f);
+        var noon = new Vector2(-0.55f, -0.65f);
+        Vector2 dir = s < 0f ? noon.Lerp(new Vector2(1f, -0.25f), -s) : noon.Lerp(new Vector2(-1f, -0.1f), s);
+        dir = dir.Normalized();
+        // midday altitude matches the painted light (about 41 degrees); dawn and dusk sink to about 8 degrees
+        float altitude = Mathf.Lerp(0.722f, 0.14f, MathF.Pow(Math.Abs(s), 1.4f));
+        return new Vector3(dir.X * MathF.Cos(altitude), dir.Y * MathF.Cos(altitude), MathF.Sin(altitude));
     }
 
     /// <summary>Hands the terrain shader the weather fronts now crossing the map and whether they carry snow.</summary>
@@ -405,8 +524,9 @@ public sealed class CampaignMapArt
             }
 
             ImageTexture? data = Godot.FileAccess.FileExists(Root + name + "_data.png") ? LoadPng(Root + name + "_data.png") : null;
+            ImageTexture? detail = Godot.FileAccess.FileExists(Root + "detail.png") ? LoadPng(Root + "detail.png") : null;
             bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
-            return new CampaignMapArt(side, picture, ids, data, regionOfId, seaOfId);
+            return new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
         }
 
         return null;

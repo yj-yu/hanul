@@ -29,6 +29,47 @@ public sealed class SpritePalette
         return For(people.Palette, Rgba.FromHex(people.Skin), coat);
     }
 
+    /// <summary>
+    /// How many looks every soldier sheet carries, one row each, so a squad is not a line of twins: the client picks a
+    /// soldier's row from their id.
+    /// </summary>
+    public const int Variants = 4;
+
+    private static readonly Rgba[] HumanSkins =
+    {
+        HumanSkin, new(214, 160, 112, 255), new(242, 204, 166, 255), new(190, 134, 92, 255),
+    };
+
+    /// <summary>
+    /// One of the soldier looks: another skin tone, the accents swapped (plume and sash change colour), and on two of
+    /// the four an iron rather than a bright steel. Peoples keep their own skin, a shade lighter or darker.
+    /// </summary>
+    public static SpritePalette Variant(Culture culture, MountCoat coat, int variant) =>
+        Variant(culture.Palette, HumanSkins[variant % HumanSkins.Length], coat, variant);
+
+    public static SpritePalette Variant(Folk people, MountCoat coat, int variant)
+    {
+        Rgba skin = Rgba.FromHex(people.Skin);
+        double[] steps = { 0, -0.08, 0.08, -0.14 };
+        Rgba shifted = steps[variant % steps.Length] == 0 ? skin : skin.Ramp(steps[variant % steps.Length]);
+        return Variant(people.Palette, shifted, coat, variant);
+    }
+
+    private static SpritePalette Variant(Palette source, Rgba skin, MountCoat coat, int variant)
+    {
+        bool swap = variant % 2 == 1;
+        Palette palette = swap ? source with { Accent1 = source.Accent2, Accent2 = source.Accent1 } : source;
+        SpritePalette p = For(palette, skin, coat);
+        if (variant >= 2)
+        {
+            Rgba iron = new(150, 150, 162, 255);
+            p._colors['m'] = iron;
+            p._colors['M'] = iron.Ramp(-0.35);
+        }
+
+        return p;
+    }
+
     public static SpritePalette For(Palette source, Rgba skin, MountCoat coat)
     {
         ArgumentNullException.ThrowIfNull(source);

@@ -98,6 +98,17 @@ public sealed class UnitSprites
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
 
+    /// <summary>
+    /// A frame in one of the looks a soldier sheet carries (a row each: skin, accents, steel or iron, helmet), picked
+    /// steadily from <paramref name="pick"/> such as the soldier's id; sheets with a single row always give row 0.
+    /// </summary>
+    public Rect2 FrameRect(int frame, Texture2D sheet, int pick)
+    {
+        int rows = Math.Max(1, sheet.GetHeight() / FrameSize);
+        int row = (int)((uint)(pick * 2654435761u) % (uint)rows);
+        return new Rect2(frame * FrameSize, row * FrameSize, FrameSize, FrameSize);
+    }
+
     private ImageTexture? Sheet(string key)
     {
         if (_sheets.TryGetValue(key, out ImageTexture? cached))
