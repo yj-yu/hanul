@@ -37,6 +37,9 @@ public sealed partial class CampaignHud : Control
     private CommandDock? _dock;
     private Panel? _log;
 
+    /// <summary>The always-visible "다음 할 일" button beside the portrait.</summary>
+    public NextUp? NextUp { get; private set; }
+
     /// <summary>Raised with a chip's key when the player clicks it (the speed chip cycles the clock).</summary>
     public event Action<string>? ChipClicked;
     private Label? _nextStep;
@@ -107,6 +110,9 @@ public sealed partial class CampaignHud : Control
         _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
         AddChild(_dock);
         _dock.Build(scopes);
+
+        NextUp = new NextUp { Position = new Vector2(ViewWidth - 44 - 6 - 92, 8) };
+        AddChild(NextUp);
 
         _helpSheet = Widgets.Panel("panel_title", new Vector2(70, 70), new Vector2(500, 120));
         _helpSheet.Visible = false;
