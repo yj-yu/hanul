@@ -134,6 +134,7 @@ ko,en
 ", 두목은 {0}",", led by {0}"
 ", 명망 ",", fame "
 .NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors,.NET runtime · MIT licence · © .NET Foundation and contributors
+/를 눌러 할 수 있는 일을 찾아본다,Press / to see what you can do here
 1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도,1-3 change the plan · R suggested plan · Space spend the month · Q/Esc map
 1~6 답하기 · Esc 미뤄두기 (저잣거리 T에서 다시) · 답하는 동안 시간이 멈춘다,"1-6 answer · Esc put off (again from Town, T) · time stops while you answer"
 1~{0} 선택,pick 1-{0}
@@ -186,6 +187,7 @@ E로 맡을 수 있다.,Press E to take it.
 F5로 빠르게 저장한다 (Esc 메뉴에서도),Press F5 to quick save (or use the Esc menu)
 Godot Engine · MIT 라이선스,Godot Engine · MIT licence
 Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
+J로 영주를 섬기거나 K로 의뢰를 맡는다,"Swear to a lord with J, or take a contract with K"
 K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다,K seize hoarded grain · L levy the house (once a season) · houses rise by themselves where merchants are many and trade is good
 "Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
@@ -193,6 +195,7 @@ L 충성 · S 은 · J 출사,L loyalty · S silver · J service
 LT · 오른쪽 클릭 (막기),LT · Right-click (block)
 N 나라를 다스린다 · 천하를 하나로,N rule your realm · unite all under heaven
 P 명분 전쟁,P claim war
+Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 폭로,R expose
 R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
 RT · 클릭 (공격),RT · Click (attack)
@@ -1002,6 +1005,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 평판 {0},Town repute {0}
 고을 평판 {0} 이하,Town repute {0} or less
 고을 평판 {0}+,Town repute {0}+
+고을에 닿으면 Enter로 들어가 거리를 걷는다,"When you reach a town, press Enter to walk its streets"
 고을에 있지 않다,not in a town
 고을에 하나만 둘 수 있다,Only one in a town
 고을의 은인,Benefactor of the town
@@ -2261,6 +2265,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이야기꾼,Bard
 이어서 {0}장,{0} more
 이어하기,Continue
+이웃 고을을 우클릭해 길을 떠난다,Right-click a neighbouring town to set out on the road
 이전,Back
 이제 무엇을 할까?,What now?
 익힌 솜씨가 아직 없다,No skills learned yet

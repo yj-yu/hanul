@@ -2426,7 +2426,18 @@ public partial class CampaignScene : Node2D
     /// <summary>The first-war guide, for a court war the player runs by hand and has not finished the guide for yet.</summary>
     private void BuildFirstSteps(bool force)
     {
-        if (_run is null || _hudLayer is null || _run.HeroMode || _run.Autoplay || (!force && FirstSteps.Seen()))
+        if (_run is null || _hudLayer is null || _run.Autoplay)
+        {
+            return;
+        }
+
+        if (_run.HeroMode)
+        {
+            BuildHeroFirstSteps(force);
+            return;
+        }
+
+        if (!force && FirstSteps.Seen())
         {
             return;
         }
@@ -2442,6 +2453,30 @@ public partial class CampaignScene : Node2D
         guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
         guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
         guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        _hudLayer.AddChild(guide);
+    }
+
+    /// <summary>The hero's road guide: the first hour of a single life, from looking at yourself to finding work and saving.</summary>
+    private void BuildHeroFirstSteps(bool force)
+    {
+        if (_run is not { Hero: { } start } run || _hudLayer is null || (!force && FirstSteps.Seen("hero")))
+        {
+            return;
+        }
+
+        int heroId = start.Id;
+        int startRegion = start.Region;
+        int startFaction = start.Faction;
+        CharacterPost startPost = start.Post;
+        Character? Me() => World.CharacterById(heroId);
+        var guide = new FirstSteps { Key = "hero" };
+        guide.Add(Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
+        guide.Add(Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
+        guide.Add(Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
+        guide.Add(Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
+        guide.Add(Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
+            || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
     }
