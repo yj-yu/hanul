@@ -52,5 +52,6 @@
     }
   ],
   "ai": 1,
-  "wait": 8
+  "wait": 8,
+  "scene": "throne_hall"
 }

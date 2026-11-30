@@ -9,5 +9,6 @@
     "en": "Whether the Kurokawa heir is settled by a duel or by the shrine maiden's divination."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "sea_shrine"
 }

@@ -9,5 +9,6 @@
     "en": "Waiting with the Garam for the river to fall."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "garam_river"
 }

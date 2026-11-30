@@ -46,5 +46,6 @@
       "stress": -6
     }
   ],
-  "wait": 10
+  "wait": 10,
+  "scene": "road_inn"
 }

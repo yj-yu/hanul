@@ -9,5 +9,6 @@
     "en": "Asking the trees for a song in the Solbaram woods."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "solbaram_wood"
 }
