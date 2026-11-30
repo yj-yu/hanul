@@ -954,6 +954,12 @@ public enum CampaignEventKind
 
     /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
     AmbitionFailed,
+
+    /// <summary>Played hero CharacterA spent the evening at home with Amount of their family.</summary>
+    FamilyEvening,
+
+    /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
+    FamilyMovedIn,
 }
 
 /// <summary>Why a band's contract ended.</summary>
