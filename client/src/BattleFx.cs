@@ -19,6 +19,9 @@ public sealed class BattleFx
     private static readonly Color BloodDark = new(0.52f, 0.07f, 0.08f);
     private static readonly Color BloodBright = new(0.80f, 0.14f, 0.12f);
     private static readonly Color Dust = new(0.66f, 0.58f, 0.42f);
+    private static readonly Color Earth = new(0.42f, 0.32f, 0.22f);
+    private static readonly Color Splinter = new(0.72f, 0.52f, 0.3f);
+    private static readonly Color Stone = new(0.62f, 0.6f, 0.58f);
     private static readonly Color RoutColor = new("#ff6b5a");
     private static readonly Color RallyColor = new("#ffd27a");
     private static readonly Color BrokenColor = new("#c9c9c9");
@@ -507,6 +510,7 @@ public sealed class BattleFx
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
                 Burst(_currPos[i], 3, blood: false);
                 Play("dust", _currPos[i] + new Vector2(0, 2));
+                Debris(_currPos[i], 2, Earth, 50f);
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
@@ -524,6 +528,15 @@ public sealed class BattleFx
                 if ((world.Tick + s.Id) % every == 0)
                 {
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
+                }
+
+                if (unit.Sprite.Mount is not null && (world.Tick + s.Id) % 9 == 0)
+                {
+                    // Horses at speed throw up a painted dust cloud behind them and a clod or two of earth.
+                    Vector2 back = _currPos[i] - _prevPos[i];
+                    back = back.LengthSquared() > 0.01f ? -back.Normalized() * 6f : Vector2.Zero;
+                    Play("dust", _currPos[i] + back + new Vector2(0, 1));
+                    Debris(_currPos[i] + back, 1, Earth, 40f);
                 }
             }
 
@@ -765,6 +778,7 @@ public sealed class BattleFx
         if (world.GateHp < _gateHp && world.GateHp > 0 && (world.Tick % 4) == 0)
         {
             Burst(gate + new Vector2(Jitter() * 12f, -8 + Jitter() * 20f), 2, blood: false);
+            Debris(gate + new Vector2(-10 + Jitter() * 4f, -6 + Jitter() * 18f), 3, Splinter, 70f);
             Play("spark", gate + new Vector2(-12 + Jitter() * 4f, Jitter() * 20f));
             Kick(0.4f);
         }
@@ -774,6 +788,8 @@ public sealed class BattleFx
             _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = Loc.T("성문 함락!"), Life = CalloutSeconds * 2.5f, C = RearColor });
             Kick(6f);
             Burst(gate, 30, blood: false);
+            Debris(gate, 24, Splinter, 110f);
+            Debris(gate, 12, Stone, 90f);
             for (int k = 0; k < 6; k++)
             {
                 Play("smoke", gate + new Vector2(Jitter() * 14f, 10 + Jitter() * 26f));
@@ -820,6 +836,7 @@ public sealed class BattleFx
                 _callouts.Add(new Callout { P = at + new Vector2(0, -50), Text = text, Life = CalloutSeconds * 1.6f, C = RearColor });
                 Kick(engine.Kind == SiegeEngineKind.Ladder ? 0.8f : 3f);
                 Burst(at, engine.Kind == SiegeEngineKind.Ladder ? 6 : 22, blood: false);
+                Debris(at + new Vector2(0, -10), engine.Kind == SiegeEngineKind.Ladder ? 6 : 26, Splinter, engine.Kind == SiegeEngineKind.Ladder ? 60f : 100f);
             }
             else if (engine.Stands && engine.Hp * 2 < SiegeRules.MaxHp(engine.Kind) && engine.Kind != SiegeEngineKind.Ladder && world.Tick % 6 == i % 6)
             {
@@ -905,6 +922,32 @@ public sealed class BattleFx
                 C = blood ? BloodDark.Lerp(BloodBright, (float)_random.NextDouble()) : new Color(Dust, 0.55f),
                 Gravity = blood ? 190f : 0f,
                 Grows = !blood,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Chips thrown up by a blow (earth, wood splinters, stone): they fly, fall under gravity, land and lie a moment,
+    /// one or two pixels each in a ramp of their material.
+    /// </summary>
+    private void Debris(Vector2 at, int count, Color material, float force)
+    {
+        for (int i = 0; i < count && _particles.Count < MaxParticles; i++)
+        {
+            float angle = -MathF.PI / 2 + Jitter() * 1.2f;
+            float speed = force * (0.4f + 0.6f * (float)_random.NextDouble());
+            float life = 0.6f + 0.5f * (float)_random.NextDouble();
+            float shade = (float)_random.NextDouble();
+            _particles.Add(new Particle
+            {
+                P = at + new Vector2(Jitter() * 3f, -2),
+                V = new Vector2(MathF.Cos(angle) * speed * 0.8f, MathF.Sin(angle) * speed),
+                Life = life,
+                MaxLife = life,
+                Size = _random.Next(3) == 0 ? 2f : 1f,
+                C = material.Darkened(shade * 0.35f),
+                Gravity = 240f,
+                Grows = false,
             });
         }
     }
