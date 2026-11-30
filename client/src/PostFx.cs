@@ -71,9 +71,13 @@ public static class PostFx
         _shader ??= new Shader { Code = ShaderCode };
         var material = new ShaderMaterial { Shader = _shader };
         material.SetShaderParameter("vignette", vignette);
-        // Light graphics keep the grade and vignette (one read per pixel) but drop the bloom and blur taps.
-        material.SetShaderParameter("bloom", GameOptions.LowGraphics ? 0f : bloom);
-        material.SetShaderParameter("tilt", GameOptions.LowGraphics ? 0f : tilt);
+        void ApplyQuality()
+        {
+            // Low graphics keep the grade and vignette with one texture read per pixel.
+            material.SetShaderParameter("bloom", GameOptions.LowGraphics ? 0f : bloom);
+            material.SetShaderParameter("tilt", GameOptions.LowGraphics ? 0f : tilt);
+        }
+        ApplyQuality();
         var layer = new CanvasLayer { Layer = 1, Name = "PostFx" };
         scene.AddChild(layer);
         var rect = new ColorRect
@@ -85,6 +89,8 @@ public static class PostFx
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         layer.AddChild(rect);
+        GameOptions.GraphicsQualityChanged += ApplyQuality;
+        rect.TreeExiting += () => GameOptions.GraphicsQualityChanged -= ApplyQuality;
         return rect;
     }
 

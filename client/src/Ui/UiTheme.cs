@@ -13,14 +13,14 @@ public static class UiTheme
     public static bool Modern { get; set; } = true;
 
     // Surfaces: a deep ink base, translucent so the map and field glow through, lifted by a hairline of light.
-    public static readonly Color Surface = new(0.075f, 0.065f, 0.11f, 0.90f);
-    public static readonly Color SurfaceRaised = new(0.10f, 0.087f, 0.145f, 0.97f);
-    public static readonly Color Glass = new(0.06f, 0.05f, 0.09f, 0.70f);
+    public static readonly Color Surface = new(0.065f, 0.082f, 0.115f, 0.94f);
+    public static readonly Color SurfaceRaised = new(0.092f, 0.112f, 0.149f, 0.98f);
+    public static readonly Color Glass = new(0.055f, 0.071f, 0.102f, 0.85f);
     public static readonly Color Tint = new(1f, 1f, 1f, 0.045f);
     public static readonly Color TintHover = new(1f, 1f, 1f, 0.09f);
     public static readonly Color TintPressed = new(1f, 1f, 1f, 0.025f);
-    public static readonly Color Hairline = new(1f, 1f, 1f, 0.09f);
-    public static readonly Color HairlineStrong = new(1f, 1f, 1f, 0.16f);
+    public static readonly Color Hairline = new(UiPalette.Cream, 0.14f);
+    public static readonly Color HairlineStrong = new(UiPalette.Cream, 0.25f);
     public static readonly Color Sunk = new(0f, 0f, 0f, 0.30f);
     public static readonly Color Accent = UiPalette.Gold;
     public static readonly Color AccentSoft = new(UiPalette.Gold, 0.16f);
@@ -88,9 +88,9 @@ public static class UiTheme
             "card" => Flat(Fade(Tint), Hairline, RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "card_selected" => Flat(Fade(AccentSoft), new Color(Accent, 0.75f), RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "well" => Flat(Fade(Sunk), new Color(0f, 0f, 0f, 0f), RadiusSmall + 1, 0, content: new[] { 4, 3, 4, 3 }),
-            "button" => Flat(Fade(new Color(0.10f, 0.09f, 0.14f, 0.82f)), HairlineStrong, RadiusControl, content: new[] { 8, 3, 8, 4 }),
-            "button_hover" => Flat(Fade(new Color(0.17f, 0.15f, 0.22f, 0.90f)), new Color(Accent, 0.7f), RadiusControl, content: new[] { 8, 3, 8, 4 }),
-            "button_pressed" => Flat(Fade(new Color(0.06f, 0.05f, 0.09f, 0.90f)), HairlineStrong, RadiusControl, content: new[] { 8, 4, 8, 3 }),
+            "button" => Flat(Fade(SurfaceRaised), HairlineStrong, RadiusControl, content: new[] { 8, 3, 8, 4 }),
+            "button_hover" => Flat(Fade(SurfaceRaised.Lightened(0.09f)), new Color(Accent, 0.7f), RadiusControl, content: new[] { 8, 3, 8, 4 }),
+            "button_pressed" => Flat(Fade(Glass), HairlineStrong, RadiusControl, content: new[] { 8, 4, 8, 3 }),
             "button_disabled" => Flat(Fade(new Color(1f, 1f, 1f, 0.03f)), Hairline, RadiusControl, content: new[] { 8, 3, 8, 4 }),
             "button_primary" => Flat(Fade(Accent), new Color(UiPalette.GoldHi, 0.9f), RadiusControl, shadow: 3, content: new[] { 8, 3, 8, 4 }),
             "button_primary_hover" => Flat(Fade(UiPalette.GoldHi), UiPalette.GoldHi, RadiusControl, shadow: 4, content: new[] { 8, 3, 8, 4 }),

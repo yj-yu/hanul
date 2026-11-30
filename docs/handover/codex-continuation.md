@@ -28,3 +28,25 @@ User supplied Windows demo path: J:\SteamLibrary\steamapps\common\Octopath_Trave
 
 ## Completion gates
 Implement and run tests rather than repeatedly writing design documents. Keep deterministic sim, hash/save/load, stable IDs, bilingual content, existing 48-game balance rules, low graphics fallback and license provenance. Actual screenshots/playtest and performance measurements required for visual claims. Commit work to GitHub with clear status (draft/verified), prefer independent branches for risky changes, do not force merge. Record blockers and next steps in handover. Never claim background agents are running unless verified. GitHub is source of truth for cross-environment work.
+
+## HD-2D 레퍼런스와 품질 기준
+
+두 작품을 모든 화면의 시각 품질을 검토하는 기준으로 삼는다. 화면 구성, 배경, 캐릭터, 음악은 천추의 세계와 플레이 방식에 맞춰 제작한다. 레퍼런스 게임의 설치 파일은 에셋 경로와 빌드 입력에서 제외하고, 신규 외부 에셋은 상업 배포 권한이 확인된 무료 라이선스와 출처를 기록한다.
+
+| 레퍼런스 | 천추에 적용할 기준 |
+| --- | --- |
+| [OCTOPATH TRAVELER II 공식 영상](https://www.youtube.com/watch?v=Lly5iEcLx5U) | 캐릭터 스프라이트와 입체 배경 사이의 발밑 접촉, 전경·중경·원경, 명암과 색온도로 시선을 이끄는 연출. 마을 한 곳을 같은 구도에서 낮과 밤으로 비교한다. |
+| [Wandering Sword 공식 스크린샷·영상](https://store.steampowered.com/app/1876890/Wandering_Sword/) | 건물과 길의 실루엣으로 이동 방향을 읽고, 작은 캐릭터도 복장과 장비로 식별하며, 탐험과 대화에서 다음 행동을 쉽게 찾는다. 천추의 지역 고유 건축과 기존 행동 목록을 사용한다. |
+
+- 마을과 길: 마을에서 들판으로 걸어갈 때 깊이, 조명 방향, 발밑 그림자, 카메라 연속성을 확인한다. 전경이 가릴 때 캐릭터와 출입구를 주변 장식에서 구별할 수 있어야 한다.
+- 모션: 40px 시트와 장비 앵커를 기준으로 평상시 걷기, 달리기, 전투 자세를 구별한다. 걷기 프레임과 발소리는 실제 이동 거리를 따르고, 피격 표현은 시뮬레이션 이벤트를 따른다.
+- UI: 현 위치에서 가능한 주요 행동을 먼저 보여준다. 지도, 마을, 들판, 인물·내정 화면과 전투 HUD를 한국어·영어, 640×360 및 1280×720에서 검토한다. 배경의 블룸과 어두운 장면에서도 텍스트, 입력 포커스, 선택 상태가 읽혀야 한다.
+- 대전투: 600·3,000·6,080명에서 카메라 이동, 전술 명령과 마법이 겹치는 구간의 p50/p95 및 메모리를 비교한다. 2D/HD-2D 재생은 동일한 시드와 입력으로 상태 해시를 비교한다. 저사양 폴백은 계속 검증한다.
+
+먼저 천추의 고유한 마을 하나와 인접한 들판 하나를 끝까지 플레이하며 이 기준을 검증한다. 이후 대전투와 나머지 장소·화면으로 적용 범위를 넓힌다. 비교 화면, 실행 가능한 빌드, 계측 결과로 품질을 판단한다.
+
+### 아트 제작 검수
+
+첫 장면은 백수관의 성문, 수로, 행랑이 맞닿는 길을 기준으로 삼는다. 성문의 덩어리와 수로의 흐름으로 길을 읽고, 창호·등불의 따뜻한 빛과 처마·돌의 차가운 그림자를 대비한다. 재질마다 적은 수의 색조 경사를 사용하고, 등장인물은 몸집·머리·무기·깃발의 실루엣만으로도 구별되게 한다. 전경 물체가 가릴 때는 애니메이션과 장식보다 플레이어·출입구·명령 표시를 우선한다.
+
+검수 세트에는 같은 구도의 낮/밤 장면, 1×·3× 네 방향 보행과 장비 포즈, 전투 중 HUD, 상호작용 직전의 화면을 넣는다. 최종 승인에서는 장소의 고유성, 깊이와 접지, 확대 시 도트 품질, 실전 가독성, 프레임 시간을 함께 본다.

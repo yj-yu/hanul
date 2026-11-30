@@ -44,7 +44,7 @@ public partial class FieldView
     private bool _screenshotCard;
     private int _screenshotRoad;
 
-    private static string RegionFooter => Loc.T("WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · M 잡은 것 팔기 · 길 끝 이정표로 걸어가면 이웃 고을의 들길로 · Esc 지도로");
+    private static string RegionFooter => Loc.T("WASD 이동 · E 살펴보기 · U 여행 일지 · Esc 지도로");
 
     private static string WayFooter => Loc.T("길을 벗어나면(WASD·클릭) 걸음을 멈춘다 · E 사냥/채집 · R 다시 길을 간다 · U 여행 일지 · Esc 지도로");
 

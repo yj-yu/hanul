@@ -212,6 +212,7 @@ E 막다른 골목 끝을 살펴본다,E Search the end of the lane
 E 물가 계단 밑을 살펴본다,E Search under the water steps
 E 방(榜) 보기 (소문·수배·알림),"E read the notice board (news, wanted, notices)"
 E 산적과 마주한다,E face the bandits
+E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다.,E Inspect · F Search · G Guide · U Journal · M Sell. Follow signposts to nearby regions.
 E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
 E 주막 (끼니·방·일·노름),"E tavern (meals, rooms, work, gambling)"
 E 주인에게 (끼니·방·일·노름),"E Speak to the host (meals, rooms, work, gambling)"
@@ -237,6 +238,7 @@ Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
 Enter:작전 지도로 돌아가기,Enter:Back to the campaign map
 Enter로 추천 인물 임명,Enter seats the best fit
+Esc 돌아가기,Esc Back
 Esc 또는 Enter: 종료,Esc or Enter: quit
 E로 맡을 수 있다.,Press E to take it.
 F 지원: {0}  ·  값 은 {1}  ·  {2}일 걸림,F Funding: {0}  ·  cost {1} silver  ·  takes {2} days
@@ -271,9 +273,10 @@ Space 멈춤·흐름 · 1~4 빠르기 · 켜 둔 일이 생기면 시간이 저�
 Tab 공방 · Esc 닫기,Tab Workshop · Esc Close
 "V 들판으로 나가 걷는다(장소를 찾고 탐색, 이정표로 이웃 고을, F 뒤지기, G 길잡이) · U 여행 일지(일지·업적·명소·지도 사기·표시) · Enter 마을로 들어가 걷는다(WASD, 문 앞 E: 주막에서 끼니·방·잠, 장터·대장간·사당·서당·연무장·관아·나루·뒷골목의 일; 허기와 피로는 시간이 갈수록 쌓이고 은이 있으면 밤에 알아서 묵는다) · T 저잣거리(주막·장터·대장간·뒷골목의 일, 사람 대하기, 노름, 사업, 솜씨; 만남이 생기면 1~6으로 답) · B 사람 모으기(10명, Shift 30) · K 의뢰 맺기/끊기 · J 입조(두목은 사면금) · L 퇴조 · Shift+O 산으로 들어가 도적 두목이 된다 · 우클릭 행군/추격(부대), 홀몸이면 이웃 고을로 이동 · H 정지 · R 약탈 · C 궁정/곁의 사람(E 길벗 삼기, X 보내기, S 의형제 맺기, N 뒤를 맡기기, W 청혼, Shift+W 은 100 선물, 1~4 길 위의 사건에 답, Tab 그 땅의 임무판: 심부름·호위·천거) · Space 멈춤·흐름 · 1~4 속도(4 빨리감기) · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n","V walk out into the fields (find places and delve them, walk to a milestone for the next region, F search, G guide) · U travel journal (journal, feats, landmarks, charts, marks) · Enter walk into the town (WASD; E at a door: meals, rooms and sleep at the tavern, work at the market, smithy, temple, school, yard, office, harbour and alley; hunger and fatigue build with the hours, and with silver you lodge by yourself at night) · T the streets (work at the tavern, market, smithy and alley, dealing with people, gambling, ventures, skills; answer an encounter with 1-6) · B gather men (10, Shift 30) · K take/drop a contract · J join a court (a chief pays a pardon) · L leave the court · Shift+O go into the hills as an outlaw chief · right-click march/pursue (with a band) or move to a neighbouring town alone · H halt · R raid · C court/people around you (E take as companion, X send away, S swear brotherhood, N name successor, W propose, Shift+W gift 100 silver, 1-4 answer a road event, Tab the land's quest board: errands, escorts, recommendations) · Space pause/resume · 1–4 speed (4 fast-forward) · F5 quick save · F9 load · Esc menu\n\n"
 WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기,"WASD walk · E by the keeper for business · E by a hearth, table, altar or the like to use it · walk out of the door to the street · Esc leave"
-"WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person (or right-click them) to talk · / what to do · Esc leave the town"
-WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · M 잡은 것 팔기 · 길 끝 이정표로 걸어가면 이웃 고을의 들길로 · Esc 지도로,WASD/click walk · E look/enter town · F search the region · G guide · U journal · M sell the catch · walk to a milestone to take the wild way to the next town · Esc map
-WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기,WASD/click walk · E at a door (or click the building) to enter · E by a person (or right-click) to talk · / what to do · B arrange the town · Esc leave
+WASD 또는 클릭으로 이동,Move with WASD or click to walk
+WASD 이동 · E 살펴보기 · U 여행 일지 · Esc 지도로,WASD Move · E Inspect · U Journal · Esc Map
+WASD 이동 · E 상호작용 · B 꾸미기 · Esc 나가기,WASD Move · E Interact · B Build · Esc Exit
+WASD 이동 · E 상호작용 · Esc 나가기,WASD Move · E Interact · Esc Exit
 X · 집결   Y · 돌진,X · Rally   Y · Charge
 Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다,Xbox layout · the pad follows your general's key bindings
 [col] 개발,Dev
@@ -1955,6 +1958,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 들어갈 마을이 없다 · 고을에 서 있어야 한다,No town to enter · stand in a land region
 들판,open field
 들판 걷기,Walk the fields
+들판 탐험,Exploring the wilds
 들판 한가운데서는 소문이 들리지 않는다.,No rumours reach the open field.
 들판을 떠나 지도로 돌아왔다,Left the fields for the map
 등급,Grade
@@ -1994,6 +1998,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마을,village
 마을 꾸미기,Arrange the town
+마을 산책,Walking the town
 마을 어울림,Town harmony
 마을로,Enter town
 마을을 나섰다,Left the town
@@ -2134,6 +2139,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 문은 동쪽,door east
 문은 북쪽,door north
 문은 서쪽,door west
+문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.,Press E near a door or a person to enter or talk. Press / to find things to do.
 문장 모델을 데우는 중 · 낱말로 찾음,sentence model warming up · matching words
 문전박대,Turned away
 문패를 달았다 — 여기가 집이다,The nameplate is up — this is home

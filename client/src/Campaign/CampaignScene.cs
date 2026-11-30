@@ -3137,8 +3137,18 @@ public partial class CampaignScene : Node2D
         var stats = new List<(string Icon, string Value)>();
         string title;
         string subtitle;
+        bool walkingTown = _townView is { Active: true };
+        bool walkingField = _fieldView is { Active: true, Visible: true };
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is not null)
+        if (walkingTown || walkingField)
+        {
+            title = walkingTown ? Loc.T("마을 산책") : Loc.T("들판 탐험");
+            subtitle = Loc.T("WASD 또는 클릭으로 이동");
+            info.Append(walkingTown
+                ? Loc.T("문이나 사람 가까이에서 E를 눌러 들어가거나 말을 건다. / 키로 할 일을 찾는다.")
+                : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
+        }
+        else if (army is not null)
         {
             string where = army.Node >= 0
                 ? run.RegionName(army.Node)
@@ -3214,7 +3224,7 @@ public partial class CampaignScene : Node2D
         }
 
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
-        _hudView.NextStep(NextStepHint(army));
+        _hudView.NextStep(walkingTown || walkingField ? Loc.T("Esc 돌아가기") : NextStepHint(army));
         UpdateNextUp();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);

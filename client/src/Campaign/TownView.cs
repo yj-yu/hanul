@@ -147,6 +147,7 @@ public partial class TownView : Node2D
         ClampCamera();
         _faceLeft = false;
         _walked = 0;
+        _moving = false;
         Active = true;
         Visible = true;
         _inn!.Visible = false;
@@ -178,8 +179,8 @@ public partial class TownView : Node2D
     }
 
     private string WalkHint() => MayArrange()
-        ? Loc.T("WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기")
-        : Loc.T("WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기");
+        ? Loc.T("WASD 이동 · E 상호작용 · B 꾸미기 · Esc 나가기")
+        : Loc.T("WASD 이동 · E 상호작용 · Esc 나가기");
 
     private bool MayArrange() => _run is not null && _run.World.MayArrange(_run.PlayerId, _region);
 
@@ -1039,8 +1040,8 @@ public partial class TownView : Node2D
     private void MoveHero(float delta)
     {
         Vector2 move = WalkStep(HeldDirection());
-        _moving = move != Vector2.Zero;
-        if (!_moving)
+        _moving = false;
+        if (move == Vector2.Zero)
         {
             return;
         }
@@ -1048,11 +1049,6 @@ public partial class TownView : Node2D
         Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
         move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
-        if (move.X != 0)
-        {
-            _faceLeft = move.X < 0;
-        }
-
         Vector2 next = _hero + new Vector2(move.X, 0);
         if (!HeroBlocked(next))
         {
@@ -1066,11 +1062,23 @@ public partial class TownView : Node2D
         }
 
         CheckStuck(before, delta);
-        _walked += move.Length();
-        if (_walked > 10f)
+        Vector2 travelled = _hero - before;
+        float distance = travelled.Length();
+        _moving = distance > 0.001f;
+        if (_moving)
         {
-            _walked = 0;
-            GameAudio.PlayOneOf("footstep0", 4, -22f, 160, 0.1f, first: 0);
+            if (Math.Abs(travelled.X) > 0.001f)
+            {
+                _faceLeft = travelled.X < 0;
+            }
+
+            // Four six-pixel poses with two footfalls per cycle.
+            float nextPhase = _walked + distance;
+            if ((int)(nextPhase / 12f) != (int)(_walked / 12f))
+            {
+                GameAudio.PlayOneOf("footstep0", 4, -28f, 160, 0.06f, first: 0);
+            }
+            _walked = nextPhase % 24f;
         }
 
         // Off the edge of the plan: out of town.
@@ -1721,7 +1729,7 @@ public partial class TownView : Node2D
                     DrawGateFlag(canvas, _gateFlags[index]);
                     break;
                 default:
-                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);
+                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero);
                     break;
             }
         }
@@ -1825,7 +1833,7 @@ public partial class TownView : Node2D
         ImageTexture? folkSheet = look >= 0 ? _sprites?.ForFolk(culture) : null;
         ImageTexture? own = folkSheet is null && person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
         ImageTexture? sheet = folkSheet ?? own ?? _sprites?.ForGeneral(culture);
-        canvas.DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
+        WorldContactShadow.Draw(canvas, feet);
         if (ring)
         {
             canvas.DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
@@ -1980,14 +1988,7 @@ public partial class TownView : Node2D
         canvas.DrawTextureRect(_glowTexture, new Rect2(_hero - new Vector2(22, 30), new Vector2(44, 44)), false, new Color(0.9f, 0.75f, 0.5f, 0.12f * strength));
     }
 
-    private static Texture2D MakeGlow()
-    {
-        var gradient = new Gradient();
-        gradient.SetColor(0, new Color(1, 1, 1, 1));
-        gradient.SetColor(1, new Color(1, 1, 1, 0));
-        gradient.AddPoint(0.4f, new Color(1, 1, 1, 0.45f));
-        return new GradientTexture2D { Gradient = gradient, Width = 64, Height = 64, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f) };
-    }
+    private static Texture2D MakeGlow() => WorldLight.Glow;
 
     /// <summary>A picture put down in the town: a structure on its lot, a stretch of wall, a lamp or a crate.</summary>
     private sealed class Placed

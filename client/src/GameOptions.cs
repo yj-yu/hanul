@@ -48,7 +48,22 @@ public static class GameOptions
     /// Light graphics for weak or integrated GPUs: no cast shadows or relight on the map, no bloom or tilt-shift blur,
     /// half the map's caravans, ships and birds and half the battle particles. Scenes read it when they open.
     /// </summary>
-    public static bool LowGraphics { get; set; }
+    public static bool LowGraphics
+    {
+        get => _lowGraphics;
+        set
+        {
+            if (_lowGraphics == value)
+            {
+                return;
+            }
+            _lowGraphics = value;
+            GraphicsQualityChanged?.Invoke();
+        }
+    }
+
+    private static bool _lowGraphics;
+    internal static event Action? GraphicsQualityChanged;
 
     /// <summary>Days of campaign time between autosaves; 0 turns autosave off (saves before battles still happen).</summary>
     public static IReadOnlyList<int> AutosaveSteps { get; } = new[] { 5, 10, 30, 0 };

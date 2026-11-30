@@ -1364,7 +1364,9 @@ public partial class FieldView : Control
     {
         if (_hasTown)
         {
-            DrawEllipse(_townAt + o + new Vector2(0, 4), new Vector2(150, 70), new Color(0.75f, 0.64f, 0.45f, 0.35f));
+            Vector2 centre = (_townAt + o).Round() + new Vector2(0, 4);
+            var apron = new Vector2(312, 144);
+            DrawTextureRect(WorldLight.Glow, new Rect2(centre - apron / 2f, apron), false, new Color(0.75f, 0.64f, 0.45f, 0.48f));
         }
 
         for (int r = 0; r < _roads.Count; r++)
@@ -1497,7 +1499,7 @@ public partial class FieldView : Control
     {
         ImageTexture? own = person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
         ImageTexture? sheet = own ?? _sprites?.ForGeneral(culture);
-        DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
+        WorldContactShadow.Draw(this, feet);
         if (ring)
         {
             DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
@@ -1537,7 +1539,7 @@ public partial class FieldView : Control
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
-                    DrawCircle(feet + o - new Vector2(0, 10), 16f * pulse, new Color(1f, 0.78f, 0.45f, 0.25f));
+                    WorldLight.Draw(this, feet + o - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
                 }
             }
 
@@ -1545,7 +1547,7 @@ public partial class FieldView : Control
             {
                 if (_run.Explorer?.DelveSite == site.Id)
                 {
-                    DrawCircle(site.Feet + o + new Vector2(site.Hit.Size.X / 2 + 4, -4), 14f, new Color(1f, 0.6f, 0.3f, 0.3f));
+                    WorldLight.Draw(this, site.Feet + o + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
             }
         }

@@ -513,7 +513,7 @@ public partial class FieldView
         DrawTent(at + new Vector2(-18, 0), 13, 19, new Color("#b39a72"));
         DrawTent(at + new Vector2(28, 3), 11, 16, new Color("#9c8562"));
         float flick = Mathf.Sin(_time * 13f) * 1.5f;
-        DrawCircle(at + new Vector2(4, 4), 11f, new Color(1f, 0.6f, 0.2f, 0.16f + (flick * 0.02f)));
+        WorldLight.Draw(this, at + new Vector2(4, 4), 18f, new Color(1f, 0.6f, 0.2f, 0.27f + flick * 0.02f));
         DrawCircle(at + new Vector2(4, 6), 4f, new Color("#3a2e24"));
         DrawColoredPolygon(new[] { at + new Vector2(1, 6), at + new Vector2(4, -3 + flick), at + new Vector2(7, 6) }, new Color("#f08a2a"));
         DrawColoredPolygon(new[] { at + new Vector2(2.5f, 6), at + new Vector2(4, 1 + flick), at + new Vector2(5.5f, 6) }, new Color("#ffd35a"));
