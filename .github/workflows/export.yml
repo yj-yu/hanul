@@ -119,7 +119,7 @@ jobs:
           TAG="v${VERSION:-0}-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
           (cd windows && zip -qr ../Hanul-windows-x86_64-$TAG.zip .)
           (cd windows-demo && zip -qr ../Heavenspire-Demo-windows-x86_64-$TAG.zip .)
-          (cd macos && zip -qr ../Hanul-macos-universal-$TAG.zip .)
+          (cd macos && zip -qry ../Hanul-macos-universal-$TAG.zip .)
           (cd linux && zip -qr ../Hanul-linux-x86_64-$TAG.zip .)
           ls -la
 
@@ -148,7 +148,7 @@ jobs:
           set -euo pipefail
           git tag -f latest
           git push -f origin latest
-          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is unsigned: right-click > Open, or run 'xattr -dr com.apple.quarantine Heavenspire.app'. See README.md for controls and command-line flags."
+          NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is signed ad hoc, not notarized: if it will not open, right-click > Open (or System Settings > Privacy & Security > Open Anyway), or run 'xattr -cr Heavenspire.app' in Terminal. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
             # Drop the previous build's files so the release holds only this one.
             for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
@@ -157,6 +157,65 @@ jobs:
           else
             gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
           fi
+
+  # Godot exports the macOS app unsigned from Linux, and the content and README copied around it afterwards would
+  # break any seal anyway. An unsigned app downloaded from the web is refused on Apple Silicon as "damaged", so this
+  # job signs the bundle ad hoc on a real Mac (with the entitlements .NET needs), zips it with ditto so the signature
+  # and symlinks survive, replaces the macOS file on the release, and boots the signed build once.
+  sign-macos:
+    name: sign and smoke test (macos)
+    needs: export
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Hanul-macos-universal
+          path: unsigned
+      - name: Sign the app ad hoc
+        run: |
+          set -euo pipefail
+          ZIP="$(ls unsigned/Hanul-macos-universal-*.zip | head -1)"
+          NAME="$(basename "$ZIP")"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          mkdir game
+          ditto -x -k "$ZIP" game
+          APP="$(ls -d game/*.app | head -1)"
+          cat > entitlements.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>com.apple.security.cs.allow-jit</key><true/>
+            <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+            <key>com.apple.security.cs.allow-dyld-environment-variables</key><true/>
+            <key>com.apple.security.cs.disable-library-validation</key><true/>
+          </dict></plist>
+          PLIST
+          xattr -cr "$APP"
+          chmod +x "$APP"/Contents/MacOS/*
+          codesign --force --deep --sign - --entitlements entitlements.plist "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          mkdir signed
+          (cd game && ditto -c -k --sequesterRsrc . "../signed/$NAME")
+          ls -la signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hanul-macos-universal-signed
+          path: signed/*.zip
+      - name: Replace the macOS file on the "latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release delete-asset latest "$NAME" -y -R "$GITHUB_REPOSITORY" || true
+          gh release upload latest "signed/$NAME" --clobber -R "$GITHUB_REPOSITORY"
+      - name: Boot the signed build headless
+        continue-on-error: true
+        run: |
+          cd game
+          BIN="$(ls -d *.app | head -1)/Contents/MacOS/$(ls "$(ls -d *.app | head -1)/Contents/MacOS" | head -1)"
+          "$BIN" --headless --quit-after 900 -- --campaign --scenario=border --seed=3 --fast-forward=300 2>&1 | tail -60
 
   # The exports are built on Linux; this boots the Windows one on a real Windows machine so a build that
   # crashes there (as the first releases did) is caught, and its log is kept as an artifact.
