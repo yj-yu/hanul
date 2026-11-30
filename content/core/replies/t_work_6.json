@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_6",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "stewardship"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "장부 맞추는 게 내 일이오. 숫자는 거짓말을 안 하지.",
+      "en": "Keeping the ledgers straight. Numbers don't lie."
+    }
+  ]
+}

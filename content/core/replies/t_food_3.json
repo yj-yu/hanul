@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_food_3",
+  "on": [
+    "food"
+  ],
+  "when": [
+    "elder"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "젊을 때 많이 먹어 두게. 늙으면 입맛도 떠나.",
+      "en": "Eat while you're young. Appetite leaves you with age."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_place_1",
+  "on": [
+    "place"
+  ],
+  "lines": [
+    {
+      "ko": "{region}? 사람 사는 데 다 똑같지요.",
+      "en": "{region}? People are people everywhere."
+    },
+    {
+      "ko": "{region:은} 물이 좋소. 술맛도 좋고.",
+      "en": "{region} has good water. Good wine, too."
+    },
+    {
+      "ko": "살 만하오. {court} 덕에.",
+      "en": "It's livable. Thanks to {court}."
+    }
+  ]
+}

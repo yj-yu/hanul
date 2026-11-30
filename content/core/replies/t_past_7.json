@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_7",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "won_duel",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "그 결투 말이오? 하하, 그대 얼굴이 아직도 선하오.",
+      "en": "That duel? Ha, I can still see your face."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_faith_3",
+  "on": [
+    "faith"
+  ],
+  "facets": [
+    {
+      "facet": "piety",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "하늘? 하늘이 내 밥을 차려 준 적은 없소.",
+      "en": "Heaven? Heaven never put food on my table."
+    },
+    {
+      "ko": "명절에나 절하는 척하오.",
+      "en": "I bow at festivals. For show."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_rumours_1",
+  "on": [
+    "rumours"
+  ],
+  "lines": [
+    {
+      "ko": "소문이라… 들은 게 좀 있지.",
+      "en": "Rumours... I've heard a thing or two."
+    },
+    {
+      "ko": "귀 좀 빌려 보시오.",
+      "en": "Lend me your ear."
+    }
+  ]
+}

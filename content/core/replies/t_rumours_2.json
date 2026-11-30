@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_rumours_2",
+  "on": [
+    "rumours"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "내가 왜 너한테 그런 걸 말해 줘야 하지?",
+      "en": "Why would I tell you anything?"
+    }
+  ]
+}

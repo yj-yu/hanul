@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Shared.Actions;
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Ui;
@@ -39,6 +40,9 @@ public partial class ActionMenu : Control
     private LineEdit? _input;
     private readonly List<(ActionCategory Category, Button Button, Label Count)> _petals = new();
     private Tween? _tween;
+    private string? _lastTopic;
+    private int _repeats;
+    private int _turns;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -129,7 +133,7 @@ public partial class ActionMenu : Control
         {
             Position = new Vector2(8, 20),
             Size = new Vector2(592, 20),
-            PlaceholderText = Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter"),
+            PlaceholderText = string.Empty,
             ClearButtonEnabled = true,
             CaretBlink = true,
         };
@@ -156,8 +160,12 @@ public partial class ActionMenu : Control
         Visible = true;
         Reload();
         _category = null;
+        _lastTopic = null;
+        _repeats = 0;
+        _turns = 0;
         _said!.Text = string.Empty;
         _reply!.Text = Greeting();
+        _input!.PlaceholderText = Placeholder();
         _reply.Position = new Vector2(10, 4);
         _input!.Text = ask ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(ask))
@@ -294,7 +302,7 @@ public partial class ActionMenu : Control
     {
         if (_context?.Person is { } other)
         {
-            return Loc.F("{0}에게 무엇을 할까?", other.Shown());
+            return Loc.F("{0}에게 무엇을 할까? 아래 칸에 하고 싶은 말을 적어도 된다.", other.Shown());
         }
 
         return _context?.Venue is { } venue ? Loc.F("{0}에서 무엇을 할까?", LifeText.Venue(venue)) : Loc.T("이제 무엇을 할까?");
@@ -371,6 +379,11 @@ public partial class ActionMenu : Control
 
         ActionCatalog catalog = _run.Advisor.Catalog;
         List<ActionMatch> matches = _run.Search.Search(text, _options, Cards);
+        if (_context.Person is { } other && TalkTo(other, text, matches))
+        {
+            return;
+        }
+
         float[] intents = _run.Search.IntentScores(text);
         int best = Array.IndexOf(intents, intents.Max());
 
@@ -401,6 +414,92 @@ public partial class ActionMenu : Control
         _picks = new HashSet<ActionOption>();
         Fill(Loc.F("「{0}」", text.Trim()), matches.Select(m => m.Option).ToList());
         GameAudio.Play("select_001", -10f, 100);
+    }
+
+    /// <summary>
+    /// Words typed to a person are first taken as speech: the closest topic is found and the person answers as
+    /// themselves. A topic that leads to an interaction (a drink, an insult) puts that card first, ready for Enter.
+    /// Words that plainly ask for something to do rather than say go on to the action search.
+    /// </summary>
+    private bool TalkTo(Character other, string text, List<ActionMatch> matches)
+    {
+        FreeTalk talk = _run!.Talk;
+        TopicMatch heard = talk.Understand(text);
+        TopicDef? topic = heard.Topic;
+        if (topic is null && matches.Count > 0 && matches[0].Score >= 0.5f)
+        {
+            return false;
+        }
+
+        if (topic is not null && topic.Interaction is null && matches.Count > 0 && matches[0].Intent >= 0 && matches[0].Score > heard.Score + 0.1f)
+        {
+            return false;
+        }
+
+        string name = topic?.Name ?? FreeTalk.Unclear;
+        _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
+        _lastTopic = name;
+        string said = _repeats >= 2 ? FreeTalk.Repeat : name;
+        Character me = _context!.Actor;
+        _turns++;
+        if (FreeTalk.Answer(_run.World, said, other, me, _turns) is not { } pick)
+        {
+            return false;
+        }
+
+        string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
+        _reply!.Text = Loc.F("{0}: \u201C{1}\u201D", other.Shown(), line);
+        if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
+        {
+            _reply.Text += Loc.F("  · Enter {0}", option.Entry.Names.Local());
+            _category = null;
+            _picks = new HashSet<ActionOption> { option };
+            Fill(Loc.F("「{0}」", text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
+            Select(0);
+        }
+        else if (!talk.HasModel)
+        {
+            _reply.Text += Loc.T(" (낱말로만 알아들음)");
+        }
+
+        _input!.Text = string.Empty;
+        _input.PlaceholderText = Placeholder();
+        GameAudio.Play(topic is null ? "error_001" : "select_001", -14f, 100);
+        return true;
+    }
+
+    /// <summary>The option of the interaction a topic leads to, if the person in view offers it.</summary>
+    private ActionOption? Leads(string interaction)
+    {
+        foreach (ActionOption option in _options)
+        {
+            if (option.Entry.Kind == ActionKind.Interaction && option.Entry.Index < _run!.World.InteractionList.Count
+                && _run.World.InteractionList[option.Entry.Index].Id.Name == interaction)
+            {
+                return option;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The wish box's hint: with a person in view, a few things they have most to say about now.</summary>
+    private string Placeholder()
+    {
+        if (_run is null || _context?.Person is not { } other)
+        {
+            return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter");
+        }
+
+        var hints = _run.Talk.Suggest(_run.World, other, _context.Actor, 3)
+            .Select(t => Loc.IsEnglish ? t.Examples.En.FirstOrDefault() : t.Examples.Ko.FirstOrDefault())
+            .OfType<string>().Where(h => h.Length > 0).ToList();
+        if (hints.Count == 0)
+        {
+            hints = Loc.IsEnglish ? new List<string> { "how are you", "what's your dream", "fancy a drink" } : new List<string> { "요즘 어떻게 지내시오?", "꿈이 뭐요?", "술 한잔 하시겠소?" };
+        }
+
+        return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}) · Enter", other.Shown(), string.Join(" / ", hints));
     }
 
     private void Fill(string title, List<ActionOption> options)

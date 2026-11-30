@@ -66,6 +66,9 @@ public sealed class ChronicleEntry
     /// <summary>The merge key: lines with the same key close together fold into one.</summary>
     public string Key { get; init; } = string.Empty;
 
+    /// <summary>The region it happened in (the latest one for a folded repeat), or -1: a click on the line looks there.</summary>
+    public int Region { get; internal set; } = -1;
+
     /// <summary>The words shown: the summary once it repeats, and a "×N" mark.</summary>
     public string Shown => Count > 1 ? $"{Summary ?? Text} ×{Count}" : Text;
 
@@ -98,7 +101,7 @@ public sealed class ChronicleBook
     /// Writes a line, or folds it into the same line written shortly before (same key, within
     /// <paramref name="window"/> ticks and the last few lines).
     /// </summary>
-    public ChronicleEntry Add(int tick, string text, ChronicleTopic topic, ChronicleWeight weight, bool ours, string? key = null, string? summary = null, int window = 0)
+    public ChronicleEntry Add(int tick, string text, ChronicleTopic topic, ChronicleWeight weight, bool ours, string? key = null, string? summary = null, int window = 0, int region = -1)
     {
         ArgumentNullException.ThrowIfNull(text);
         string k = key ?? text;
@@ -112,13 +115,14 @@ public sealed class ChronicleBook
                 old.Tick = tick;
                 old.Text = text;
                 old.Summary = summary;
+                old.Region = region >= 0 ? region : old.Region;
                 _entries.RemoveAt(i);
                 _entries.Add(old);
                 return old;
             }
         }
 
-        var entry = new ChronicleEntry { Tick = tick, FirstTick = tick, Text = text, Summary = summary, Topic = topic, Weight = weight, Ours = ours, Key = k };
+        var entry = new ChronicleEntry { Tick = tick, FirstTick = tick, Text = text, Summary = summary, Topic = topic, Weight = weight, Ours = ours, Key = k, Region = region };
         _entries.Add(entry);
         if (_entries.Count > Length)
         {
@@ -187,7 +191,8 @@ public static class ChronicleRules
                 or CampaignEventKind.RansomOffered or CampaignEventKind.RansomPaid or CampaignEventKind.OfferRefused or CampaignEventKind.OfferLapsed
                 or CampaignEventKind.Promoted or CampaignEventKind.FiefGranted or CampaignEventKind.FiefLost or CampaignEventKind.FiefInherited
                 or CampaignEventKind.Murdered or CampaignEventKind.HookUsed or CampaignEventKind.SpymasterAppointed or CampaignEventKind.Revolt
-                or CampaignEventKind.HouseRose or CampaignEventKind.SuccessorNamed or CampaignEventKind.Pardoned or CampaignEventKind.CharacterExecuted:
+                or CampaignEventKind.HouseRose or CampaignEventKind.SuccessorNamed or CampaignEventKind.Pardoned or CampaignEventKind.CharacterExecuted
+                or CampaignEventKind.GovernorSubmitted:
                 return ChronicleTopic.Court;
             case CampaignEventKind.ArmyRaised or CampaignEventKind.WagesUnpaid or CampaignEventKind.RebelsRose or CampaignEventKind.RegionDefected
                 or CampaignEventKind.VictoryWon or CampaignEventKind.ManorSacked or CampaignEventKind.ManorMustered:

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_curse_1",
+  "on": [
+    "curse"
+  ],
+  "lines": [
+    {
+      "ko": "뭐라고? 다시 말해 봐.",
+      "en": "What did you say? Say that again."
+    },
+    {
+      "ko": "말 조심하시오.",
+      "en": "Watch your tongue."
+    }
+  ]
+}

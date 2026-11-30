@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/t_comfort_3",
+  "on": [
+    "comfort"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 90
+    }
+  ],
+  "weight": 8,
+  "lines": [
+    {
+      "ko": "{them}… 정말 좋은 사람이었소. 고맙소.",
+      "en": "{them}... was a truly good soul. Thank you."
+    },
+    {
+      "ko": "그대가 {them:을} 기억해 주니 덜 외롭구려.",
+      "en": "Knowing you remember {them} makes it less lonely."
+    },
+    {
+      "ko": "울지 않으려 했는데… 미안하오.",
+      "en": "I tried not to cry... forgive me."
+    }
+  ]
+}

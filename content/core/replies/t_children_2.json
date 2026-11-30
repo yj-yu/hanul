@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_children_2",
+  "on": [
+    "children"
+  ],
+  "when": [
+    "childless"
+  ],
+  "lines": [
+    {
+      "ko": "없소. 하늘이 아직 주지 않으셨소.",
+      "en": "None. Heaven hasn't seen fit yet."
+    },
+    {
+      "ko": "자식은 없소. 대신 제자들이 있지.",
+      "en": "No children. Apprentices, though."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_how_are_you_9",
+  "on": [
+    "how_are_you"
+  ],
+  "when": [
+    "at_war"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "전쟁통에 괜찮을 리가 있겠소.",
+      "en": "Who's well in the middle of a war?"
+    }
+  ]
+}

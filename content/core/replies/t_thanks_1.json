@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_thanks_1",
+  "on": [
+    "thanks"
+  ],
+  "lines": [
+    {
+      "ko": "별말씀을.",
+      "en": "Not at all."
+    },
+    {
+      "ko": "뭘 이런 걸로.",
+      "en": "Think nothing of it."
+    },
+    {
+      "ko": "그럼 다음엔 그대가 한턱 내시오.",
+      "en": "Then next round's on you."
+    }
+  ]
+}

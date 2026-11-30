@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_work_1",
+  "on": [
+    "work"
+  ],
+  "when": [
+    "ruler"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{court:을} 다스리지. 쉬운 일이 하나도 없다.",
+      "en": "I rule {court}. Not one part of it is easy."
+    },
+    {
+      "ko": "왕관이 이리 무거운 줄 알았다면…",
+      "en": "Had I known a crown weighed this much..."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_aim_18",
+  "on": [
+    "aim"
+  ],
+  "maxRelation": -30,
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "내 꿈을 너한테 말할 것 같으냐.",
+      "en": "You think I'd tell you my dreams?"
+    }
+  ]
+}

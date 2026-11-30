@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_past_1",
+  "on": [
+    "past"
+  ],
+  "lines": [
+    {
+      "ko": "글쎄, 무슨 일 말이오?",
+      "en": "Hm, which time do you mean?"
+    },
+    {
+      "ko": "기억이 가물가물하오.",
+      "en": "My memory's hazy."
+    }
+  ]
+}

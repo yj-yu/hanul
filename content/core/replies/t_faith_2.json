@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/t_faith_2",
+  "on": [
+    "faith"
+  ],
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "아침저녁으로 빌지 않으면 하루가 시작되지 않소.",
+      "en": "If I don't pray morning and night, the day can't start."
+    },
+    {
+      "ko": "{faith}의 가르침이 없었다면 난 벌써 무너졌을 거요.",
+      "en": "Without {faith}, I'd have broken long ago."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_curse_2",
+  "on": [
+    "curse"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이게 감히! 칼 뽑아!",
+      "en": "How dare you! Draw!"
+    }
+  ]
+}

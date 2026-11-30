@@ -17,5 +17,6 @@
   "maxDays": 12,
   "order": 3,
   "prices": 85,
+  "draw": 30,
   "boon": true
 }

@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_teach_2",
+  "on": [
+    "teach"
+  ],
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "너한테 가르칠 건 없다.",
+      "en": "I've nothing to teach you."
+    }
+  ]
+}
