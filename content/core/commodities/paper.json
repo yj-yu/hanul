@@ -11,5 +11,6 @@
   "kind": "learning",
   "tier": 2,
   "price": 15,
-  "spoil": 1
+  "spoil": 1,
+  "holy": 30
 }

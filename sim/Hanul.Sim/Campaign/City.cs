@@ -186,6 +186,12 @@ public sealed class City
     /// <summary>How near the war is: 0 none, 1 an enemy army in a neighbouring region, 2 one in the town's own; at 2 its roads close.</summary>
     public int Peril { get; set; }
 
+    /// <summary>Hard times in the town's land today (0 none, 1 or more); folk hoard grain and seek medicine and prayers.</summary>
+    public int Hard { get; set; }
+
+    /// <summary>How holy the town is today: 0 none, 1 a holy site of a faith, 2 one with pilgrims on the road to it.</summary>
+    public int Holy { get; set; }
+
     /// <summary>Soldiers of the holder's own armies standing in the region today; they buy at the market.</summary>
     public int Garrison { get; set; }
 
