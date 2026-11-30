@@ -356,6 +356,11 @@ public partial class CampaignScene : Node2D
             {
                 ParseActFlag(arg);
             }
+            else if (arg.StartsWith("--town-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: dress the walkable town in a season (winter, summer...) whatever the calendar says.
+                TownView.SeasonOverride = arg["--town-season=".Length..];
+            }
             else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
