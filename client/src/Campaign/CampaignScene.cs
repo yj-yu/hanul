@@ -100,7 +100,6 @@ public partial class CampaignScene : Node2D
     private int _lastAutosaveDay;
 
     /// <summary>Days of campaign time between autosaves.</summary>
-    private const int AutosaveDays = 10;
     private TownPanel? _town;
     private HeroScreen? _heroScreen;
     private bool _monthPending;
@@ -555,6 +554,11 @@ public partial class CampaignScene : Node2D
         BuildHud();
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
+        if (SaveSlots.RecoveredNote is { } recovered)
+        {
+            SaveSlots.RecoveredNote = null;
+            _menu?.Toast(recovered, bad: true);
+        }
         _lastAutosaveDay = World.Day;
         if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown))
         {
@@ -738,7 +742,7 @@ public partial class CampaignScene : Node2D
         }
 
         _run.Update(delta);
-        if (World.Day - _lastAutosaveDay >= AutosaveDays)
+        if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
             Autosave();
         }
@@ -1400,6 +1404,26 @@ public partial class CampaignScene : Node2D
             return Loc.T("빈 칸이다");
         }
 
+        string? problem = TryRestore(content, slot, data);
+        if (problem is not null)
+        {
+            // A damaged save falls back to the one it replaced, which the slot keeps beside it.
+            if (SaveSlots.ReadBackup(slot) is not { } backup || TryRestore(content, slot, backup) is not null)
+            {
+                return problem;
+            }
+
+            SaveSlots.RecoveredNote = Loc.T("마지막 기록이 상해 그 앞의 기록을 불러왔다");
+        }
+
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
+    }
+
+    /// <summary>Puts a save into the hand-off; returns why it could not, or null.</summary>
+    private static string? TryRestore(ContentDatabase content, string slot, byte[] data)
+    {
         try
         {
             CampaignRun run = CampaignRun.Load(content, data);
@@ -1407,16 +1431,15 @@ public partial class CampaignScene : Node2D
             CampaignHandoff.Run = run;
             CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
             CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+            return null;
         }
-        catch (InvalidDataException ex)
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException or ArgumentException or IndexOutOfRangeException
+            or KeyNotFoundException or FormatException or OverflowException or InvalidOperationException)
         {
+            // A cut-off or damaged file throws whatever the reader hit first; all of them mean the same to the player.
             GD.PushWarning($"Could not load {slot}: {ex}");
             return Loc.T("이 판의 규칙과 맞지 않는 기록이다");
         }
-
-        tree.Paused = false;
-        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
-        return null;
     }
 
     public override void _Draw()
@@ -2445,7 +2468,18 @@ public partial class CampaignScene : Node2D
     /// <summary>The first-war guide, for a court war the player runs by hand and has not finished the guide for yet.</summary>
     private void BuildFirstSteps(bool force)
     {
-        if (_run is null || _hudLayer is null || _run.HeroMode || _run.Autoplay || (!force && FirstSteps.Seen()))
+        if (_run is null || _hudLayer is null || _run.Autoplay)
+        {
+            return;
+        }
+
+        if (_run.HeroMode)
+        {
+            BuildHeroFirstSteps(force);
+            return;
+        }
+
+        if (!force && FirstSteps.Seen())
         {
             return;
         }
@@ -2461,6 +2495,30 @@ public partial class CampaignScene : Node2D
         guide.Add(Loc.T("Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다"), () => speedTouched |= run.Speed != startSpeed);
         guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
         guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        _hudLayer.AddChild(guide);
+    }
+
+    /// <summary>The hero's road guide: the first hour of a single life, from looking at yourself to finding work and saving.</summary>
+    private void BuildHeroFirstSteps(bool force)
+    {
+        if (_run is not { Hero: { } start } run || _hudLayer is null || (!force && FirstSteps.Seen("hero")))
+        {
+            return;
+        }
+
+        int heroId = start.Id;
+        int startRegion = start.Region;
+        int startFaction = start.Faction;
+        CharacterPost startPost = start.Post;
+        Character? Me() => World.CharacterById(heroId);
+        var guide = new FirstSteps { Key = "hero" };
+        guide.Add(Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
+        guide.Add(Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
+        guide.Add(Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
+        guide.Add(Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
+        guide.Add(Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
+            || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
         guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
     }
