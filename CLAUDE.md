@@ -22,7 +22,7 @@ python3 tools/fxpaint/paint.py --out client/assets/fx                           
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
 python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
 dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families
-python3 tools/higgsfield/bank.py --content content && python3 tools/higgsfield/sheet.py --atlas bank_<culture>   # portrait bank: tagged painted busts + recoloured variants (FaceBank matches genes to them)
+python3 tools/higgsfield/bank.py --content content [--set 2] && python3 tools/higgsfield/sheet.py --atlas bank_<culture>   # portrait bank: 96 tagged painted busts per culture + 5 recolours each, WebP atlas (FaceBank matches genes to them)
 python3 tools/explore/content.py --content content                             # regenerate site kinds, landmarks, feats, charts, customs, landscapes, road encounters
 python3 tools/sense/content.py --content content                               # regenerate the action menu's intents and built-in actions
 python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)

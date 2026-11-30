@@ -7,7 +7,7 @@ hair style, skin tone, beard), and those words are kept as the cell's tags; the 
 against the tags (FaceBank). Hair colours, styles, skins and beards are drawn from the culture's own face style
 (content/<pack>/sprites/faces.json) so the bank looks like the people it stands for.
 
-    python3 tools/higgsfield/bank.py --content content [--only cheonwon] [--quality low]
+    python3 tools/higgsfield/bank.py --content content [--set 2] [--only cheonwon] [--quality low]
 
 writes tools/higgsfield/requests/bank-<date>.json; submit it like any sheet batch, then cut each culture with
 `python3 tools/higgsfield/sheet.py --atlas bank_<culture>`.
@@ -40,6 +40,35 @@ BEARD_WORDS = {
 COLOUR_WORDS = {"darkbrown": "dark brown", "ash": "ash blond", "sea": "sea-green", "leaf": "leaf-green",
                 "moss": "moss-green", "frost": "frost-blue", "navy": "deep navy", "flame": "flame-red",
                 "jade": "jade-green", "sand": "sandy", "cream": "cream-white", "ochre": "ochre", "rust": "rust-red"}
+# A second set (--set 2) gives every cell its own kind of charm, so the bank holds distinct characters, not one face
+# in many colours. Each list is walked in order across a culture's cells; the tags keep it as "charm".
+CHARMS = {
+    "f": {
+        "young": ["a cool aloof swordswoman with a sharp gaze", "a bright cheerful girl with a sunny grin",
+                  "a gentle soft-spoken healer", "a sly clever schemer with a knowing smirk",
+                  "a proud noble lady with a regal bearing", "a fierce warrior with a scar on the cheek",
+                  "a shy bookish scholar holding a book", "a playful mischievous trickster winking",
+                  "a serene shrine priestess with calm eyes", "a bold sea captain with a confident laugh",
+                  "a melancholy poet with a faraway look", "a tomboyish hunter with a bow strap",
+                  "an elegant court dancer in a graceful pose", "a hot-blooded young duelist",
+                  "a cold beautiful assassin in dark clothes", "a wild free-spirited rider with windswept hair"],
+        "mature": ["a stern disciplined officer", "a warm motherly innkeeper with a kind smile",
+                   "a mysterious fortune teller with a veil pushed back", "a witty merchant with a ledger"],
+        "elder": ["a dignified old matriarch", "a grizzled veteran captain", "a kindly old herbalist",
+                  "a sharp-tongued old court lady"],
+    },
+    "m": {
+        "young": ["a stoic silent swordsman", "a charming flirt with an easy smile", "a scholarly strategist with a fan",
+                  "a hot-headed brawler with a cocky grin", "a noble prince-like heir", "a gentle giant with kind eyes",
+                  "a sly smuggler with a crooked smile", "a calm monk with closed eyes", "a boastful hero with a big laugh",
+                  "a brooding exile with a dark past", "a sharp-eyed archer", "a refined poet-official",
+                  "a lazy genius who looks half asleep", "a reckless young cavalryman", "a wild tattooed raider",
+                  "a mysterious wanderer with a mask pushed up"],
+        "mature": ["a strict honourable general", "a jolly bearded cook", "a cold calculating spymaster",
+                   "a shrewd merchant prince"],
+        "elder": ["a wise old sage", "a weathered old admiral", "a scarred grim old veteran", "a pious old temple guardian"],
+    },
+}
 AGES = {"young": "in their twenties", "mature": "in their late thirties", "elder": "in their sixties"}
 # per sex: 24 cells, sixteen young, four mature, four elders, spread over both sheets
 AGE_PLAN = ["young", "young", "young", "young", "mature", "elder"] * 4
@@ -72,6 +101,7 @@ def main() -> None:
     parser.add_argument("--only", help="one culture key (e.g. cheonwon) for a trial")
     parser.add_argument("--quality", default="low")
     parser.add_argument("--batch", default="bank-2026-11-30")
+    parser.add_argument("--set", type=int, default=1, help="1: the first 48 per culture; 2: 48 more, each with its own charm")
     args = parser.parse_args()
 
     faces = json.loads((pathlib.Path(args.content) / "core" / "sprites" / "faces.json").read_text(encoding="utf-8"))
@@ -94,15 +124,21 @@ def main() -> None:
         for sex, pool_name in (("f", "hairWomen"), ("m", "hairMen")):
             pool = [h for h in pick(pool_name) if h != "bald" or sex == "m"]
             beards = [b for b in (pick("beards") or ["none"])]
-            for i, age in enumerate(AGE_PLAN):
+            first = 24 * (args.set - 1)
+            for i, age in ((first + j, a) for j, a in enumerate(AGE_PLAN)):
                 colour = "white" if age == "elder" else cycle(hair_colours, i, 0 if sex == "f" else 1)
-                hair = cycle(pool, i, 0 if sex == "f" else 2)
+                hair = cycle(pool, i * (args.set * 2 - 1), 0 if sex == "f" else 2)
                 skin_index = (i * 3 + (0 if sex == "f" else 1)) % len(skins)
                 tags = {"sex": sex, "age": age, "hairColour": colour, "hair": hair, "skin": skins[skin_index]}
                 shade = "silver-white" if age == "elder" else COLOUR_WORDS.get(colour, colour)
                 who = f"{'a woman' if sex == 'f' else 'a man'} {AGES[age].replace('their', 'her' if sex == 'f' else 'his')}"
                 head = HAIR_WORDS.get(hair, hair) if hair == "bald" else f"{shade} hair worn as {HAIR_WORDS.get(hair, hair)}"
                 words = f"{who}, {head}, {tone(skins[skin_index])} skin"
+                if args.set > 1:
+                    band = CHARMS[sex][age]
+                    charm = band[(AGE_PLAN[:i % 24].count(age) + len(key)) % len(band)]
+                    tags["charm"] = charm
+                    words = f"{charm}, {who[2:] if who.startswith('a ') else who}, {head}, {tone(skins[skin_index])} skin"
                 if sex == "m":
                     beard = "none" if age == "young" and i % 3 else cycle(beards, i)
                     tags["beard"] = beard
@@ -112,6 +148,7 @@ def main() -> None:
         men = [c for c in cells if c[0][0] == "m"]
         per = COLS * ROWS // 2
         for sheet in range(len(women) // per):
+            number = sheet + 1 + 2 * (args.set - 1)
             group = women[sheet * per:(sheet + 1) * per] + men[sheet * per:(sheet + 1) * per]
             rows = [group[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
             prompt = (
@@ -122,15 +159,18 @@ def main() -> None:
                 f"same scale and same light from the upper left. {looks.get(culture, '')} "
                 + " ".join(f"Row {r + 1} left to right: " + "; ".join(c[2] for c in row) + "." for r, row in enumerate(rows))
                 + " Every one is a very attractive, charming character with real presence: beautiful or handsome anime-"
-                "inspired faces, bright expressive eyes with highlights, glossy detailed hair, warm or confident "
-                "expressions, each with their own personality and pose, elegant fully clothed fantasy outfits with rich "
+                "inspired faces, bright expressive eyes with highlights, glossy detailed hair, "
+                + ("every bust a clearly different person whose expression, pose and outfit show the personality "
+                   "named for them, no two alike," if args.set > 1 else "warm or confident expressions, each with "
+                   "their own personality and pose,")
+                + " elegant fully clothed fantasy outfits with rich "
                 "detail, tasteful and store-safe; elders are dignified and good-looking too. Native low-resolution pixel "
                 "art as if each bust were drawn at 64 by 80 pixels and scaled up: big crisp square pixels, one-pixel dark "
                 "outline, hue-shifted limited palette, clean pixel clusters, no anti-aliasing, no blur, no text, no "
                 "watermark."
             )
             items.append({
-                "name": f"bank_{key}_{sheet + 1}",
+                "name": f"bank_{key}_{number}",
                 "culture": culture,
                 "grid": [COLS, ROWS],
                 "cells": [c[0] for c in group],
@@ -145,7 +185,7 @@ def main() -> None:
                    "background": "transparent"},
         "items": items,
     }
-    out = HERE / "requests" / f"{args.batch}{'-' + args.only if args.only else ''}.json"
+    out = HERE / "requests" / f"{args.batch}{'-set' + str(args.set) if args.set > 1 else ''}{'-' + args.only if args.only else ''}.json"
     out.write_text(json.dumps(request, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {out}: {len(items)} sheets")
 

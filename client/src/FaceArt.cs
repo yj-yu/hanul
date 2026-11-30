@@ -94,12 +94,12 @@ public static class FaceArt
         if (!Banks.TryGetValue(cultureKey, out var bank))
         {
             bank = null;
-            string png = $"res://assets/portraits/hf/bank_{cultureKey}.png";
+            string png = $"res://assets/portraits/hf/bank_{cultureKey}.webp";
             string json = $"res://assets/portraits/hf/bank_{cultureKey}.json";
             if (Godot.FileAccess.FileExists(png) && Godot.FileAccess.FileExists(json))
             {
                 var image = new Image();
-                image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(png));
+                image.LoadWebpFromBuffer(Godot.FileAccess.GetFileAsBytes(png));
                 var atlas = ImageTexture.CreateFromImage(image);
                 List<BankPiece> pieces = FaceBank.Parse(Godot.FileAccess.GetFileAsString(json), book);
                 bank = (pieces, new AtlasTexture?[pieces.Count]);

@@ -4,7 +4,7 @@
  "pieces": {
   "f00": {
    "x": 1,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -17,7 +17,7 @@
   },
   "f00v1": {
    "x": 1,
-   "y": 487,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -30,7 +30,7 @@
   },
   "f00v2": {
    "x": 66,
-   "y": 487,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -43,7 +43,7 @@
   },
   "f00v3": {
    "x": 131,
-   "y": 487,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -54,9 +54,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f00v4": {
+   "x": 196,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#C98E62"
+   }
+  },
+  "f00v5": {
+   "x": 261,
+   "y": 973,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#E8BC90"
+   }
+  },
   "f01": {
    "x": 66,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -68,8 +94,8 @@
    }
   },
   "f01v1": {
-   "x": 196,
-   "y": 487,
+   "x": 326,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -81,8 +107,8 @@
    }
   },
   "f01v2": {
-   "x": 261,
-   "y": 487,
+   "x": 391,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -94,8 +120,8 @@
    }
   },
   "f01v3": {
-   "x": 326,
-   "y": 487,
+   "x": 456,
+   "y": 973,
    "w": 64,
    "h": 80,
    "tags": {
@@ -106,9 +132,35 @@
     "skin": "#AE744C"
    }
   },
+  "f01v4": {
+   "x": 1,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "hime",
+    "skin": "#70462E"
+   }
+  },
+  "f01v5": {
+   "x": 66,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "hime",
+    "skin": "#AE744C"
+   }
+  },
   "f02": {
    "x": 131,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -120,8 +172,8 @@
    }
   },
   "f02v1": {
-   "x": 391,
-   "y": 487,
+   "x": 131,
+   "y": 1054,
    "w": 64,
    "h": 80,
    "tags": {
@@ -133,8 +185,8 @@
    }
   },
   "f02v2": {
-   "x": 456,
-   "y": 487,
+   "x": 196,
+   "y": 1054,
    "w": 64,
    "h": 80,
    "tags": {
@@ -146,8 +198,8 @@
    }
   },
   "f02v3": {
-   "x": 1,
-   "y": 568,
+   "x": 261,
+   "y": 1054,
    "w": 64,
    "h": 80,
    "tags": {
@@ -158,9 +210,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f02v4": {
+   "x": 326,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "bob",
+    "skin": "#C98E62"
+   }
+  },
+  "f02v5": {
+   "x": 391,
+   "y": 1054,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "bob",
+    "skin": "#E8BC90"
+   }
+  },
   "f03": {
    "x": 196,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -172,8 +250,8 @@
    }
   },
   "f03v1": {
-   "x": 66,
-   "y": 568,
+   "x": 456,
+   "y": 1054,
    "w": 64,
    "h": 80,
    "tags": {
@@ -185,8 +263,8 @@
    }
   },
   "f03v2": {
-   "x": 131,
-   "y": 568,
+   "x": 1,
+   "y": 1135,
    "w": 64,
    "h": 80,
    "tags": {
@@ -198,8 +276,8 @@
    }
   },
   "f03v3": {
-   "x": 196,
-   "y": 568,
+   "x": 66,
+   "y": 1135,
    "w": 64,
    "h": 80,
    "tags": {
@@ -210,9 +288,35 @@
     "skin": "#AE744C"
    }
   },
+  "f03v4": {
+   "x": 131,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "wavy",
+    "skin": "#70462E"
+   }
+  },
+  "f03v5": {
+   "x": 196,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#AE744C"
+   }
+  },
   "f04": {
    "x": 261,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -225,7 +329,7 @@
   },
   "f04v1": {
    "x": 261,
-   "y": 568,
+   "y": 1135,
    "w": 64,
    "h": 80,
    "tags": {
@@ -238,7 +342,7 @@
   },
   "f04v2": {
    "x": 326,
-   "y": 568,
+   "y": 1135,
    "w": 64,
    "h": 80,
    "tags": {
@@ -251,7 +355,7 @@
   },
   "f04v3": {
    "x": 391,
-   "y": 568,
+   "y": 1135,
    "w": 64,
    "h": 80,
    "tags": {
@@ -262,9 +366,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f04v4": {
+   "x": 456,
+   "y": 1135,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "ponytail",
+    "skin": "#C98E62"
+   }
+  },
+  "f04v5": {
+   "x": 1,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "ponytail",
+    "skin": "#E8BC90"
+   }
+  },
   "f05": {
    "x": 326,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -276,8 +406,8 @@
    }
   },
   "f05v1": {
-   "x": 456,
-   "y": 568,
+   "x": 66,
+   "y": 1216,
    "w": 64,
    "h": 80,
    "tags": {
@@ -289,8 +419,8 @@
    }
   },
   "f05v2": {
-   "x": 1,
-   "y": 649,
+   "x": 131,
+   "y": 1216,
    "w": 64,
    "h": 80,
    "tags": {
@@ -302,8 +432,34 @@
    }
   },
   "f05v3": {
-   "x": 66,
-   "y": 649,
+   "x": 196,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "twin_buns",
+    "skin": "#AE744C"
+   }
+  },
+  "f05v4": {
+   "x": 261,
+   "y": 1216,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "twin_buns",
+    "skin": "#8C5A3C"
+   }
+  },
+  "f05v5": {
+   "x": 326,
+   "y": 1216,
    "w": 64,
    "h": 80,
    "tags": {
@@ -316,7 +472,7 @@
   },
   "f06": {
    "x": 391,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -328,8 +484,8 @@
    }
   },
   "f06v1": {
-   "x": 131,
-   "y": 649,
+   "x": 391,
+   "y": 1216,
    "w": 64,
    "h": 80,
    "tags": {
@@ -341,8 +497,8 @@
    }
   },
   "f06v2": {
-   "x": 196,
-   "y": 649,
+   "x": 456,
+   "y": 1216,
    "w": 64,
    "h": 80,
    "tags": {
@@ -354,8 +510,34 @@
    }
   },
   "f06v3": {
-   "x": 261,
-   "y": 649,
+   "x": 1,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#E8BC90"
+   }
+  },
+  "f06v4": {
+   "x": 66,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#E8BC90"
+   }
+  },
+  "f06v5": {
+   "x": 131,
+   "y": 1297,
    "w": 64,
    "h": 80,
    "tags": {
@@ -368,7 +550,7 @@
   },
   "f07": {
    "x": 456,
-   "y": 1,
+   "y": 487,
    "w": 64,
    "h": 80,
    "tags": {
@@ -380,8 +562,8 @@
    }
   },
   "f07v1": {
-   "x": 326,
-   "y": 649,
+   "x": 196,
+   "y": 1297,
    "w": 64,
    "h": 80,
    "tags": {
@@ -393,8 +575,8 @@
    }
   },
   "f07v2": {
-   "x": 391,
-   "y": 649,
+   "x": 261,
+   "y": 1297,
    "w": 64,
    "h": 80,
    "tags": {
@@ -406,8 +588,8 @@
    }
   },
   "f07v3": {
-   "x": 456,
-   "y": 649,
+   "x": 326,
+   "y": 1297,
    "w": 64,
    "h": 80,
    "tags": {
@@ -418,9 +600,35 @@
     "skin": "#AE744C"
    }
   },
+  "f07v4": {
+   "x": 391,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#70462E"
+   }
+  },
+  "f07v5": {
+   "x": 456,
+   "y": 1297,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#AE744C"
+   }
+  },
   "f08": {
    "x": 1,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -433,7 +641,7 @@
   },
   "f08v1": {
    "x": 1,
-   "y": 730,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -446,7 +654,7 @@
   },
   "f08v2": {
    "x": 66,
-   "y": 730,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -459,7 +667,7 @@
   },
   "f08v3": {
    "x": 131,
-   "y": 730,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -470,9 +678,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f08v4": {
+   "x": 196,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "topknot",
+    "skin": "#C98E62"
+   }
+  },
+  "f08v5": {
+   "x": 261,
+   "y": 1378,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#E8BC90"
+   }
+  },
   "f09": {
    "x": 66,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -484,8 +718,8 @@
    }
   },
   "f09v1": {
-   "x": 196,
-   "y": 730,
+   "x": 326,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -497,8 +731,8 @@
    }
   },
   "f09v2": {
-   "x": 261,
-   "y": 730,
+   "x": 391,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -510,8 +744,8 @@
    }
   },
   "f09v3": {
-   "x": 326,
-   "y": 730,
+   "x": 456,
+   "y": 1378,
    "w": 64,
    "h": 80,
    "tags": {
@@ -522,9 +756,35 @@
     "skin": "#AE744C"
    }
   },
+  "f09v4": {
+   "x": 1,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#8C5A3C"
+   }
+  },
+  "f09v5": {
+   "x": 66,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#AE744C"
+   }
+  },
   "f10": {
    "x": 131,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -536,8 +796,8 @@
    }
   },
   "f10v1": {
-   "x": 391,
-   "y": 730,
+   "x": 131,
+   "y": 1459,
    "w": 64,
    "h": 80,
    "tags": {
@@ -549,8 +809,8 @@
    }
   },
   "f10v2": {
-   "x": 456,
-   "y": 730,
+   "x": 196,
+   "y": 1459,
    "w": 64,
    "h": 80,
    "tags": {
@@ -562,8 +822,8 @@
    }
   },
   "f10v3": {
-   "x": 1,
-   "y": 811,
+   "x": 261,
+   "y": 1459,
    "w": 64,
    "h": 80,
    "tags": {
@@ -574,9 +834,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f10v4": {
+   "x": 326,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A"
+   }
+  },
+  "f10v5": {
+   "x": 391,
+   "y": 1459,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#E8BC90"
+   }
+  },
   "f11": {
    "x": 196,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -588,8 +874,8 @@
    }
   },
   "f11v1": {
-   "x": 66,
-   "y": 811,
+   "x": 456,
+   "y": 1459,
    "w": 64,
    "h": 80,
    "tags": {
@@ -601,8 +887,8 @@
    }
   },
   "f11v2": {
-   "x": 131,
-   "y": 811,
+   "x": 1,
+   "y": 1540,
    "w": 64,
    "h": 80,
    "tags": {
@@ -614,8 +900,34 @@
    }
   },
   "f11v3": {
+   "x": 66,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "half_up",
+    "skin": "#AE744C"
+   }
+  },
+  "f11v4": {
+   "x": 131,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "half_up",
+    "skin": "#8C5A3C"
+   }
+  },
+  "f11v5": {
    "x": 196,
-   "y": 811,
+   "y": 1540,
    "w": 64,
    "h": 80,
    "tags": {
@@ -628,7 +940,7 @@
   },
   "f12": {
    "x": 1,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -641,7 +953,7 @@
   },
   "f12v1": {
    "x": 261,
-   "y": 811,
+   "y": 1540,
    "w": 64,
    "h": 80,
    "tags": {
@@ -654,7 +966,7 @@
   },
   "f12v2": {
    "x": 326,
-   "y": 811,
+   "y": 1540,
    "w": 64,
    "h": 80,
    "tags": {
@@ -667,7 +979,7 @@
   },
   "f12v3": {
    "x": 391,
-   "y": 811,
+   "y": 1540,
    "w": 64,
    "h": 80,
    "tags": {
@@ -678,9 +990,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f12v4": {
+   "x": 456,
+   "y": 1540,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_long",
+    "skin": "#DCA77A"
+   }
+  },
+  "f12v5": {
+   "x": 1,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_long",
+    "skin": "#E8BC90"
+   }
+  },
   "f13": {
    "x": 66,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -692,8 +1030,8 @@
    }
   },
   "f13v1": {
-   "x": 456,
-   "y": 811,
+   "x": 66,
+   "y": 1621,
    "w": 64,
    "h": 80,
    "tags": {
@@ -705,8 +1043,8 @@
    }
   },
   "f13v2": {
-   "x": 1,
-   "y": 892,
+   "x": 131,
+   "y": 1621,
    "w": 64,
    "h": 80,
    "tags": {
@@ -718,8 +1056,8 @@
    }
   },
   "f13v3": {
-   "x": 66,
-   "y": 892,
+   "x": 196,
+   "y": 1621,
    "w": 64,
    "h": 80,
    "tags": {
@@ -730,9 +1068,35 @@
     "skin": "#AE744C"
    }
   },
+  "f13v4": {
+   "x": 261,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "updo",
+    "skin": "#8C5A3C"
+   }
+  },
+  "f13v5": {
+   "x": 326,
+   "y": 1621,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "updo",
+    "skin": "#AE744C"
+   }
+  },
   "f14": {
    "x": 131,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -744,8 +1108,8 @@
    }
   },
   "f14v1": {
-   "x": 131,
-   "y": 892,
+   "x": 391,
+   "y": 1621,
    "w": 64,
    "h": 80,
    "tags": {
@@ -757,8 +1121,8 @@
    }
   },
   "f14v2": {
-   "x": 196,
-   "y": 892,
+   "x": 456,
+   "y": 1621,
    "w": 64,
    "h": 80,
    "tags": {
@@ -770,8 +1134,8 @@
    }
   },
   "f14v3": {
-   "x": 261,
-   "y": 892,
+   "x": 1,
+   "y": 1702,
    "w": 64,
    "h": 80,
    "tags": {
@@ -782,9 +1146,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f14v4": {
+   "x": 66,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "twin_tails",
+    "skin": "#DCA77A"
+   }
+  },
+  "f14v5": {
+   "x": 131,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "twin_tails",
+    "skin": "#E8BC90"
+   }
+  },
   "f15": {
    "x": 196,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -796,8 +1186,8 @@
    }
   },
   "f15v1": {
-   "x": 326,
-   "y": 892,
+   "x": 196,
+   "y": 1702,
    "w": 64,
    "h": 80,
    "tags": {
@@ -809,8 +1199,8 @@
    }
   },
   "f15v2": {
-   "x": 391,
-   "y": 892,
+   "x": 261,
+   "y": 1702,
    "w": 64,
    "h": 80,
    "tags": {
@@ -822,8 +1212,8 @@
    }
   },
   "f15v3": {
-   "x": 456,
-   "y": 892,
+   "x": 326,
+   "y": 1702,
    "w": 64,
    "h": 80,
    "tags": {
@@ -834,9 +1224,35 @@
     "skin": "#AE744C"
    }
   },
+  "f15v4": {
+   "x": 391,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#C98E62"
+   }
+  },
+  "f15v5": {
+   "x": 456,
+   "y": 1702,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#AE744C"
+   }
+  },
   "f16": {
    "x": 261,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -849,7 +1265,7 @@
   },
   "f16v1": {
    "x": 1,
-   "y": 973,
+   "y": 1783,
    "w": 64,
    "h": 80,
    "tags": {
@@ -862,7 +1278,7 @@
   },
   "f16v2": {
    "x": 66,
-   "y": 973,
+   "y": 1783,
    "w": 64,
    "h": 80,
    "tags": {
@@ -875,7 +1291,7 @@
   },
   "f16v3": {
    "x": 131,
-   "y": 973,
+   "y": 1783,
    "w": 64,
    "h": 80,
    "tags": {
@@ -886,9 +1302,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f16v4": {
+   "x": 196,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "hime",
+    "skin": "#C98E62"
+   }
+  },
+  "f16v5": {
+   "x": 261,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "hime",
+    "skin": "#E8BC90"
+   }
+  },
   "f17": {
    "x": 326,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -900,8 +1342,8 @@
    }
   },
   "f17v1": {
-   "x": 196,
-   "y": 973,
+   "x": 326,
+   "y": 1783,
    "w": 64,
    "h": 80,
    "tags": {
@@ -913,8 +1355,8 @@
    }
   },
   "f17v2": {
-   "x": 261,
-   "y": 973,
+   "x": 391,
+   "y": 1783,
    "w": 64,
    "h": 80,
    "tags": {
@@ -926,8 +1368,34 @@
    }
   },
   "f17v3": {
-   "x": 326,
-   "y": 973,
+   "x": 456,
+   "y": 1783,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "bob",
+    "skin": "#AE744C"
+   }
+  },
+  "f17v4": {
+   "x": 1,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "bob",
+    "skin": "#8C5A3C"
+   }
+  },
+  "f17v5": {
+   "x": 66,
+   "y": 1864,
    "w": 64,
    "h": 80,
    "tags": {
@@ -940,7 +1408,7 @@
   },
   "f18": {
    "x": 391,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -952,8 +1420,8 @@
    }
   },
   "f18v1": {
-   "x": 391,
-   "y": 973,
+   "x": 131,
+   "y": 1864,
    "w": 64,
    "h": 80,
    "tags": {
@@ -965,8 +1433,8 @@
    }
   },
   "f18v2": {
-   "x": 456,
-   "y": 973,
+   "x": 196,
+   "y": 1864,
    "w": 64,
    "h": 80,
    "tags": {
@@ -978,8 +1446,8 @@
    }
   },
   "f18v3": {
-   "x": 1,
-   "y": 1054,
+   "x": 261,
+   "y": 1864,
    "w": 64,
    "h": 80,
    "tags": {
@@ -990,9 +1458,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f18v4": {
+   "x": 326,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#C98E62"
+   }
+  },
+  "f18v5": {
+   "x": 391,
+   "y": 1864,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "wavy",
+    "skin": "#E8BC90"
+   }
+  },
   "f19": {
    "x": 456,
-   "y": 244,
+   "y": 730,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1004,8 +1498,8 @@
    }
   },
   "f19v1": {
-   "x": 66,
-   "y": 1054,
+   "x": 456,
+   "y": 1864,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1017,8 +1511,8 @@
    }
   },
   "f19v2": {
-   "x": 131,
-   "y": 1054,
+   "x": 1,
+   "y": 1945,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1030,8 +1524,8 @@
    }
   },
   "f19v3": {
-   "x": 196,
-   "y": 1054,
+   "x": 66,
+   "y": 1945,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1042,9 +1536,35 @@
     "skin": "#AE744C"
    }
   },
+  "f19v4": {
+   "x": 131,
+   "y": 1945,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "ponytail",
+    "skin": "#C98E62"
+   }
+  },
+  "f19v5": {
+   "x": 196,
+   "y": 1945,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "ponytail",
+    "skin": "#AE744C"
+   }
+  },
   "f20": {
    "x": 1,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1057,7 +1577,7 @@
   },
   "f20v1": {
    "x": 261,
-   "y": 1054,
+   "y": 1945,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1070,7 +1590,7 @@
   },
   "f20v2": {
    "x": 326,
-   "y": 1054,
+   "y": 1945,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1083,7 +1603,7 @@
   },
   "f20v3": {
    "x": 391,
-   "y": 1054,
+   "y": 1945,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1094,9 +1614,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f20v4": {
+   "x": 456,
+   "y": 1945,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "twin_buns",
+    "skin": "#DCA77A"
+   }
+  },
+  "f20v5": {
+   "x": 1,
+   "y": 2026,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "twin_buns",
+    "skin": "#E8BC90"
+   }
+  },
   "f21": {
    "x": 66,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1108,8 +1654,8 @@
    }
   },
   "f21v1": {
-   "x": 456,
-   "y": 1054,
+   "x": 66,
+   "y": 2026,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1121,8 +1667,8 @@
    }
   },
   "f21v2": {
-   "x": 1,
-   "y": 1135,
+   "x": 131,
+   "y": 2026,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1134,8 +1680,8 @@
    }
   },
   "f21v3": {
-   "x": 66,
-   "y": 1135,
+   "x": 196,
+   "y": 2026,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1146,9 +1692,35 @@
     "skin": "#AE744C"
    }
   },
+  "f21v4": {
+   "x": 261,
+   "y": 2026,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#70462E"
+   }
+  },
+  "f21v5": {
+   "x": 326,
+   "y": 2026,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#AE744C"
+   }
+  },
   "f22": {
    "x": 131,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1160,8 +1732,8 @@
    }
   },
   "f22v1": {
-   "x": 131,
-   "y": 1135,
+   "x": 391,
+   "y": 2026,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1173,8 +1745,8 @@
    }
   },
   "f22v2": {
-   "x": 196,
-   "y": 1135,
+   "x": 456,
+   "y": 2026,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1186,8 +1758,8 @@
    }
   },
   "f22v3": {
-   "x": 261,
-   "y": 1135,
+   "x": 1,
+   "y": 2107,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1198,9 +1770,35 @@
     "skin": "#E8BC90"
    }
   },
+  "f22v4": {
+   "x": 66,
+   "y": 2107,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#DCA77A"
+   }
+  },
+  "f22v5": {
+   "x": 131,
+   "y": 2107,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#E8BC90"
+   }
+  },
   "f23": {
    "x": 196,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1212,8 +1810,8 @@
    }
   },
   "f23v1": {
-   "x": 326,
-   "y": 1135,
+   "x": 196,
+   "y": 2107,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1225,8 +1823,8 @@
    }
   },
   "f23v2": {
-   "x": 391,
-   "y": 1135,
+   "x": 261,
+   "y": 2107,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1238,8 +1836,8 @@
    }
   },
   "f23v3": {
-   "x": 456,
-   "y": 1135,
+   "x": 326,
+   "y": 2107,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1250,9 +1848,2051 @@
     "skin": "#AE744C"
    }
   },
+  "f23v4": {
+   "x": 391,
+   "y": 2107,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "topknot",
+    "skin": "#DCA77A"
+   }
+  },
+  "f23v5": {
+   "x": 456,
+   "y": 2107,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "topknot",
+    "skin": "#AE744C"
+   }
+  },
+  "f24": {
+   "x": 1,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f24v1": {
+   "x": 1,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f24v2": {
+   "x": 66,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f24v3": {
+   "x": 131,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f24v4": {
+   "x": 196,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f24v5": {
+   "x": 261,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a serene shrine priestess with calm eyes"
+   }
+  },
+  "f25": {
+   "x": 66,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f25v1": {
+   "x": 326,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f25v2": {
+   "x": 391,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#DCA77A",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f25v3": {
+   "x": 456,
+   "y": 2188,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f25v4": {
+   "x": 1,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long",
+    "skin": "#8C5A3C",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f25v5": {
+   "x": 66,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a bold sea captain with a confident laugh"
+   }
+  },
+  "f26": {
+   "x": 131,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f26v1": {
+   "x": 131,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f26v2": {
+   "x": 196,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "wavy",
+    "skin": "#DCA77A",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f26v3": {
+   "x": 261,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f26v4": {
+   "x": 326,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#DCA77A",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f26v5": {
+   "x": 391,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a melancholy poet with a faraway look"
+   }
+  },
+  "f27": {
+   "x": 196,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f27v1": {
+   "x": 456,
+   "y": 2269,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f27v2": {
+   "x": 1,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#70462E",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f27v3": {
+   "x": 66,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f27v4": {
+   "x": 131,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "braids",
+    "skin": "#C98E62",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f27v5": {
+   "x": 196,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a tomboyish hunter with a bow strap"
+   }
+  },
+  "f28": {
+   "x": 261,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f28v1": {
+   "x": 261,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f28v2": {
+   "x": 326,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f28v3": {
+   "x": 391,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f28v4": {
+   "x": 456,
+   "y": 2350,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f28v5": {
+   "x": 1,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a stern disciplined officer"
+   }
+  },
+  "f29": {
+   "x": 326,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f29v1": {
+   "x": 66,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f29v2": {
+   "x": 131,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "side_long",
+    "skin": "#70462E",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f29v3": {
+   "x": 196,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f29v4": {
+   "x": 261,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f29v5": {
+   "x": 326,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a dignified old matriarch"
+   }
+  },
+  "f30": {
+   "x": 391,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f30v1": {
+   "x": 391,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f30v2": {
+   "x": 456,
+   "y": 2431,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long",
+    "skin": "#DCA77A",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f30v3": {
+   "x": 1,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f30v4": {
+   "x": 66,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#DCA77A",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f30v5": {
+   "x": 131,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "an elegant court dancer in a graceful pose"
+   }
+  },
+  "f31": {
+   "x": 456,
+   "y": 1,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f31v1": {
+   "x": 196,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f31v2": {
+   "x": 261,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#C98E62",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f31v3": {
+   "x": 326,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f31v4": {
+   "x": 391,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "wavy",
+    "skin": "#70462E",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f31v5": {
+   "x": 456,
+   "y": 2512,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a hot-blooded young duelist"
+   }
+  },
+  "f32": {
+   "x": 1,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f32v1": {
+   "x": 1,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f32v2": {
+   "x": 66,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "braids",
+    "skin": "#DCA77A",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f32v3": {
+   "x": 131,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f32v4": {
+   "x": 196,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#DCA77A",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f32v5": {
+   "x": 261,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a cold beautiful assassin in dark clothes"
+   }
+  },
+  "f33": {
+   "x": 66,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f33v1": {
+   "x": 326,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f33v2": {
+   "x": 391,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f33v3": {
+   "x": 456,
+   "y": 2593,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f33v4": {
+   "x": 1,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#8C5A3C",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f33v5": {
+   "x": 66,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a wild free-spirited rider with windswept hair"
+   }
+  },
+  "f34": {
+   "x": 131,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f34v1": {
+   "x": 131,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f34v2": {
+   "x": 196,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f34v3": {
+   "x": 261,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f34v4": {
+   "x": 326,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f34v5": {
+   "x": 391,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a warm motherly innkeeper with a kind smile"
+   }
+  },
+  "f35": {
+   "x": 196,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f35v1": {
+   "x": 456,
+   "y": 2674,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f35v2": {
+   "x": 1,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f35v3": {
+   "x": 66,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f35v4": {
+   "x": 131,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f35v5": {
+   "x": 196,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a grizzled veteran captain"
+   }
+  },
+  "f36": {
+   "x": 1,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f36v1": {
+   "x": 261,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f36v2": {
+   "x": 326,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f36v3": {
+   "x": 391,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f36v4": {
+   "x": 456,
+   "y": 2755,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f36v5": {
+   "x": 1,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a cool aloof swordswoman with a sharp gaze"
+   }
+  },
+  "f37": {
+   "x": 66,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f37v1": {
+   "x": 66,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f37v2": {
+   "x": 131,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#8C5A3C",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f37v3": {
+   "x": 196,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f37v4": {
+   "x": 261,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "braids",
+    "skin": "#DCA77A",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f37v5": {
+   "x": 326,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a bright cheerful girl with a sunny grin"
+   }
+  },
+  "f38": {
+   "x": 131,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f38v1": {
+   "x": 391,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f38v2": {
+   "x": 456,
+   "y": 2836,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f38v3": {
+   "x": 1,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f38v4": {
+   "x": 66,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f38v5": {
+   "x": 131,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#E8BC90",
+    "charm": "a gentle soft-spoken healer"
+   }
+  },
+  "f39": {
+   "x": 196,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f39v1": {
+   "x": 196,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f39v2": {
+   "x": 261,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#8C5A3C",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f39v3": {
+   "x": 326,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f39v4": {
+   "x": 391,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_long",
+    "skin": "#DCA77A",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f39v5": {
+   "x": 456,
+   "y": 2917,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#AE744C",
+    "charm": "a sly clever schemer with a knowing smirk"
+   }
+  },
+  "f40": {
+   "x": 261,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f40v1": {
+   "x": 1,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f40v2": {
+   "x": 66,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#DCA77A",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f40v3": {
+   "x": 131,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f40v4": {
+   "x": 196,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "long",
+    "skin": "#DCA77A",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f40v5": {
+   "x": 261,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#E8BC90",
+    "charm": "a mysterious fortune teller with a veil pushed back"
+   }
+  },
+  "f41": {
+   "x": 326,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f41v1": {
+   "x": 326,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f41v2": {
+   "x": 391,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "wavy",
+    "skin": "#C98E62",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f41v3": {
+   "x": 456,
+   "y": 2998,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f41v4": {
+   "x": 1,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "wavy",
+    "skin": "#70462E",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f41v5": {
+   "x": 66,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "wavy",
+    "skin": "#AE744C",
+    "charm": "a kindly old herbalist"
+   }
+  },
+  "f42": {
+   "x": 391,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f42v1": {
+   "x": 131,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f42v2": {
+   "x": 196,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "braids",
+    "skin": "#C98E62",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f42v3": {
+   "x": 261,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f42v4": {
+   "x": 326,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "braids",
+    "skin": "#C98E62",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f42v5": {
+   "x": 391,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "braids",
+    "skin": "#E8BC90",
+    "charm": "a proud noble lady with a regal bearing"
+   }
+  },
+  "f43": {
+   "x": 456,
+   "y": 244,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f43v1": {
+   "x": 456,
+   "y": 3079,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f43v2": {
+   "x": 1,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_part",
+    "skin": "#70462E",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f43v3": {
+   "x": 66,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f43v4": {
+   "x": 131,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#C98E62",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f43v5": {
+   "x": 196,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "charm": "a fierce warrior with a scar on the cheek"
+   }
+  },
+  "f44": {
+   "x": 1,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f44v1": {
+   "x": 261,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f44v2": {
+   "x": 326,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f44v3": {
+   "x": 391,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f44v4": {
+   "x": 456,
+   "y": 3160,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_long",
+    "skin": "#C98E62",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f44v5": {
+   "x": 1,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_long",
+    "skin": "#E8BC90",
+    "charm": "a shy bookish scholar holding a book"
+   }
+  },
+  "f45": {
+   "x": 66,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f45v1": {
+   "x": 66,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f45v2": {
+   "x": 131,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long",
+    "skin": "#70462E",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f45v3": {
+   "x": 196,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f45v4": {
+   "x": 261,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long",
+    "skin": "#C98E62",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f45v5": {
+   "x": 326,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long",
+    "skin": "#AE744C",
+    "charm": "a playful mischievous trickster winking"
+   }
+  },
+  "f46": {
+   "x": 131,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "auburn",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f46v1": {
+   "x": 391,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f46v2": {
+   "x": 456,
+   "y": 3241,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "darkbrown",
+    "hair": "wavy",
+    "skin": "#C98E62",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f46v3": {
+   "x": 1,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "black",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f46v4": {
+   "x": 66,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "chestnut",
+    "hair": "wavy",
+    "skin": "#C98E62",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f46v5": {
+   "x": 131,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "mature",
+    "hairColour": "brown",
+    "hair": "wavy",
+    "skin": "#E8BC90",
+    "charm": "a witty merchant with a ledger"
+   }
+  },
+  "f47": {
+   "x": 196,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
+  "f47v1": {
+   "x": 196,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
+  "f47v2": {
+   "x": 261,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
+  "f47v3": {
+   "x": 326,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
+  "f47v4": {
+   "x": 391,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
+  "f47v5": {
+   "x": 456,
+   "y": 3322,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "f",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "braids",
+    "skin": "#AE744C",
+    "charm": "a sharp-tongued old court lady"
+   }
+  },
   "m00": {
    "x": 261,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1266,7 +3906,7 @@
   },
   "m00v1": {
    "x": 1,
-   "y": 1216,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1280,7 +3920,7 @@
   },
   "m00v2": {
    "x": 66,
-   "y": 1216,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1294,7 +3934,7 @@
   },
   "m00v3": {
    "x": 131,
-   "y": 1216,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1306,9 +3946,37 @@
     "beard": "none"
    }
   },
+  "m00v4": {
+   "x": 196,
+   "y": 3403,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#C98E62",
+    "beard": "none"
+   }
+  },
+  "m00v5": {
+   "x": 261,
+   "y": 3403,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "beard": "none"
+   }
+  },
   "m01": {
    "x": 326,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1321,8 +3989,8 @@
    }
   },
   "m01v1": {
-   "x": 196,
-   "y": 1216,
+   "x": 326,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1335,8 +4003,8 @@
    }
   },
   "m01v2": {
-   "x": 261,
-   "y": 1216,
+   "x": 391,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1349,8 +4017,8 @@
    }
   },
   "m01v3": {
-   "x": 326,
-   "y": 1216,
+   "x": 456,
+   "y": 3403,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1362,9 +4030,37 @@
     "beard": "none"
    }
   },
+  "m01v4": {
+   "x": 1,
+   "y": 3484,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "spiky",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m01v5": {
+   "x": 66,
+   "y": 3484,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "spiky",
+    "skin": "#8C5A3C",
+    "beard": "none"
+   }
+  },
   "m02": {
    "x": 391,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1377,8 +4073,8 @@
    }
   },
   "m02v1": {
-   "x": 391,
-   "y": 1216,
+   "x": 131,
+   "y": 3484,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1391,8 +4087,8 @@
    }
   },
   "m02v2": {
-   "x": 456,
-   "y": 1216,
+   "x": 196,
+   "y": 3484,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1405,8 +4101,8 @@
    }
   },
   "m02v3": {
-   "x": 1,
-   "y": 1297,
+   "x": 261,
+   "y": 3484,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1418,9 +4114,37 @@
     "beard": "none"
    }
   },
+  "m02v4": {
+   "x": 326,
+   "y": 3484,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "side_part",
+    "skin": "#C98E62",
+    "beard": "none"
+   }
+  },
+  "m02v5": {
+   "x": 391,
+   "y": 3484,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "beard": "none"
+   }
+  },
   "m03": {
    "x": 456,
-   "y": 82,
+   "y": 568,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1433,8 +4157,8 @@
    }
   },
   "m03v1": {
-   "x": 66,
-   "y": 1297,
+   "x": 456,
+   "y": 3484,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1447,8 +4171,8 @@
    }
   },
   "m03v2": {
-   "x": 131,
-   "y": 1297,
+   "x": 1,
+   "y": 3565,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1461,8 +4185,8 @@
    }
   },
   "m03v3": {
-   "x": 196,
-   "y": 1297,
+   "x": 66,
+   "y": 3565,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1474,9 +4198,37 @@
     "beard": "goatee"
    }
   },
+  "m03v4": {
+   "x": 131,
+   "y": 3565,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#AE744C",
+    "beard": "goatee"
+   }
+  },
+  "m03v5": {
+   "x": 196,
+   "y": 3565,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "beard": "goatee"
+   }
+  },
   "m04": {
    "x": 1,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1490,7 +4242,7 @@
   },
   "m04v1": {
    "x": 261,
-   "y": 1297,
+   "y": 3565,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1504,7 +4256,7 @@
   },
   "m04v2": {
    "x": 326,
-   "y": 1297,
+   "y": 3565,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1518,7 +4270,35 @@
   },
   "m04v3": {
    "x": 391,
-   "y": 1297,
+   "y": 3565,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "shaggy",
+    "skin": "#DCA77A",
+    "beard": "moustache"
+   }
+  },
+  "m04v4": {
+   "x": 456,
+   "y": 3565,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "shaggy",
+    "skin": "#DCA77A",
+    "beard": "moustache"
+   }
+  },
+  "m04v5": {
+   "x": 1,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1532,7 +4312,7 @@
   },
   "m05": {
    "x": 66,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1545,8 +4325,8 @@
    }
   },
   "m05v1": {
-   "x": 456,
-   "y": 1297,
+   "x": 66,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1559,8 +4339,8 @@
    }
   },
   "m05v2": {
-   "x": 1,
-   "y": 1378,
+   "x": 131,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1573,8 +4353,36 @@
    }
   },
   "m05v3": {
-   "x": 66,
-   "y": 1378,
+   "x": 196,
+   "y": 3646,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "ponytail",
+    "skin": "#8C5A3C",
+    "beard": "stubble"
+   }
+  },
+  "m05v4": {
+   "x": 261,
+   "y": 3646,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "ponytail",
+    "skin": "#C98E62",
+    "beard": "stubble"
+   }
+  },
+  "m05v5": {
+   "x": 326,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1588,7 +4396,7 @@
   },
   "m06": {
    "x": 131,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1601,8 +4409,8 @@
    }
   },
   "m06v1": {
-   "x": 131,
-   "y": 1378,
+   "x": 391,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1615,8 +4423,8 @@
    }
   },
   "m06v2": {
-   "x": 196,
-   "y": 1378,
+   "x": 456,
+   "y": 3646,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1629,8 +4437,8 @@
    }
   },
   "m06v3": {
-   "x": 261,
-   "y": 1378,
+   "x": 1,
+   "y": 3727,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1642,9 +4450,37 @@
     "beard": "chops"
    }
   },
+  "m06v4": {
+   "x": 66,
+   "y": 3727,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "curly",
+    "skin": "#E8BC90",
+    "beard": "chops"
+   }
+  },
+  "m06v5": {
+   "x": 131,
+   "y": 3727,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "beard": "chops"
+   }
+  },
   "m07": {
    "x": 196,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1657,8 +4493,8 @@
    }
   },
   "m07v1": {
-   "x": 326,
-   "y": 1378,
+   "x": 196,
+   "y": 3727,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1671,8 +4507,8 @@
    }
   },
   "m07v2": {
-   "x": 391,
-   "y": 1378,
+   "x": 261,
+   "y": 3727,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1685,8 +4521,36 @@
    }
   },
   "m07v3": {
+   "x": 326,
+   "y": 3727,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "bald",
+    "skin": "#8C5A3C",
+    "beard": "none"
+   }
+  },
+  "m07v4": {
+   "x": 391,
+   "y": 3727,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "bald",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m07v5": {
    "x": 456,
-   "y": 1378,
+   "y": 3727,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1700,7 +4564,7 @@
   },
   "m08": {
    "x": 261,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1714,7 +4578,7 @@
   },
   "m08v1": {
    "x": 1,
-   "y": 1459,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1728,7 +4592,7 @@
   },
   "m08v2": {
    "x": 66,
-   "y": 1459,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1742,7 +4606,7 @@
   },
   "m08v3": {
    "x": 131,
-   "y": 1459,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1754,9 +4618,37 @@
     "beard": "none"
    }
   },
+  "m08v4": {
+   "x": 196,
+   "y": 3808,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "wolf",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m08v5": {
+   "x": 261,
+   "y": 3808,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "wolf",
+    "skin": "#DCA77A",
+    "beard": "none"
+   }
+  },
   "m09": {
    "x": 326,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1769,8 +4661,8 @@
    }
   },
   "m09v1": {
-   "x": 196,
-   "y": 1459,
+   "x": 326,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1783,8 +4675,8 @@
    }
   },
   "m09v2": {
-   "x": 261,
-   "y": 1459,
+   "x": 391,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1797,8 +4689,8 @@
    }
   },
   "m09v3": {
-   "x": 326,
-   "y": 1459,
+   "x": 456,
+   "y": 3808,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1810,9 +4702,37 @@
     "beard": "long"
    }
   },
+  "m09v4": {
+   "x": 1,
+   "y": 3889,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "beard": "long"
+   }
+  },
+  "m09v5": {
+   "x": 66,
+   "y": 3889,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "beard": "long"
+   }
+  },
   "m10": {
    "x": 391,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1825,8 +4745,8 @@
    }
   },
   "m10v1": {
-   "x": 391,
-   "y": 1459,
+   "x": 131,
+   "y": 3889,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1839,8 +4759,8 @@
    }
   },
   "m10v2": {
-   "x": 456,
-   "y": 1459,
+   "x": 196,
+   "y": 3889,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1853,8 +4773,36 @@
    }
   },
   "m10v3": {
-   "x": 1,
-   "y": 1540,
+   "x": 261,
+   "y": 3889,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "short",
+    "skin": "#DCA77A",
+    "beard": "goatee"
+   }
+  },
+  "m10v4": {
+   "x": 326,
+   "y": 3889,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "short",
+    "skin": "#DCA77A",
+    "beard": "goatee"
+   }
+  },
+  "m10v5": {
+   "x": 391,
+   "y": 3889,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1868,7 +4816,7 @@
   },
   "m11": {
    "x": 456,
-   "y": 163,
+   "y": 649,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1881,8 +4829,8 @@
    }
   },
   "m11v1": {
-   "x": 66,
-   "y": 1540,
+   "x": 456,
+   "y": 3889,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1895,8 +4843,8 @@
    }
   },
   "m11v2": {
-   "x": 131,
-   "y": 1540,
+   "x": 1,
+   "y": 3970,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1909,8 +4857,36 @@
    }
   },
   "m11v3": {
+   "x": 66,
+   "y": 3970,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "crop",
+    "skin": "#8C5A3C",
+    "beard": "moustache"
+   }
+  },
+  "m11v4": {
+   "x": 131,
+   "y": 3970,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "crop",
+    "skin": "#70462E",
+    "beard": "moustache"
+   }
+  },
+  "m11v5": {
    "x": 196,
-   "y": 1540,
+   "y": 3970,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1924,7 +4900,7 @@
   },
   "m12": {
    "x": 261,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1938,7 +4914,7 @@
   },
   "m12v1": {
    "x": 261,
-   "y": 1540,
+   "y": 3970,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1952,7 +4928,7 @@
   },
   "m12v2": {
    "x": 326,
-   "y": 1540,
+   "y": 3970,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1966,7 +4942,7 @@
   },
   "m12v3": {
    "x": 391,
-   "y": 1540,
+   "y": 3970,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1978,9 +4954,37 @@
     "beard": "stubble"
    }
   },
+  "m12v4": {
+   "x": 456,
+   "y": 3970,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#E8BC90",
+    "beard": "stubble"
+   }
+  },
+  "m12v5": {
+   "x": 1,
+   "y": 4051,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "beard": "stubble"
+   }
+  },
   "m13": {
    "x": 326,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -1993,8 +4997,8 @@
    }
   },
   "m13v1": {
-   "x": 456,
-   "y": 1540,
+   "x": 66,
+   "y": 4051,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2007,8 +5011,8 @@
    }
   },
   "m13v2": {
-   "x": 1,
-   "y": 1621,
+   "x": 131,
+   "y": 4051,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2021,8 +5025,8 @@
    }
   },
   "m13v3": {
-   "x": 66,
-   "y": 1621,
+   "x": 196,
+   "y": 4051,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2034,9 +5038,37 @@
     "beard": "none"
    }
   },
+  "m13v4": {
+   "x": 261,
+   "y": 4051,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "spiky",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m13v5": {
+   "x": 326,
+   "y": 4051,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "spiky",
+    "skin": "#8C5A3C",
+    "beard": "none"
+   }
+  },
   "m14": {
    "x": 391,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2049,8 +5081,8 @@
    }
   },
   "m14v1": {
-   "x": 131,
-   "y": 1621,
+   "x": 391,
+   "y": 4051,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2063,8 +5095,8 @@
    }
   },
   "m14v2": {
-   "x": 196,
-   "y": 1621,
+   "x": 456,
+   "y": 4051,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2077,8 +5109,8 @@
    }
   },
   "m14v3": {
-   "x": 261,
-   "y": 1621,
+   "x": 1,
+   "y": 4132,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2090,9 +5122,37 @@
     "beard": "none"
    }
   },
+  "m14v4": {
+   "x": 66,
+   "y": 4132,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "side_part",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m14v5": {
+   "x": 131,
+   "y": 4132,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "side_part",
+    "skin": "#DCA77A",
+    "beard": "none"
+   }
+  },
   "m15": {
    "x": 456,
-   "y": 325,
+   "y": 811,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2105,8 +5165,8 @@
    }
   },
   "m15v1": {
-   "x": 326,
-   "y": 1621,
+   "x": 196,
+   "y": 4132,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2119,8 +5179,8 @@
    }
   },
   "m15v2": {
-   "x": 391,
-   "y": 1621,
+   "x": 261,
+   "y": 4132,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2133,8 +5193,8 @@
    }
   },
   "m15v3": {
-   "x": 456,
-   "y": 1621,
+   "x": 326,
+   "y": 4132,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2146,9 +5206,37 @@
     "beard": "full"
    }
   },
+  "m15v4": {
+   "x": 391,
+   "y": 4132,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#70462E",
+    "beard": "full"
+   }
+  },
+  "m15v5": {
+   "x": 456,
+   "y": 4132,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "beard": "full"
+   }
+  },
   "m16": {
    "x": 1,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2162,7 +5250,7 @@
   },
   "m16v1": {
    "x": 1,
-   "y": 1702,
+   "y": 4213,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2176,7 +5264,7 @@
   },
   "m16v2": {
    "x": 66,
-   "y": 1702,
+   "y": 4213,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2190,7 +5278,35 @@
   },
   "m16v3": {
    "x": 131,
-   "y": 1702,
+   "y": 4213,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "shaggy",
+    "skin": "#DCA77A",
+    "beard": "long"
+   }
+  },
+  "m16v4": {
+   "x": 196,
+   "y": 4213,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "shaggy",
+    "skin": "#DCA77A",
+    "beard": "long"
+   }
+  },
+  "m16v5": {
+   "x": 261,
+   "y": 4213,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2204,7 +5320,7 @@
   },
   "m17": {
    "x": 66,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2217,8 +5333,8 @@
    }
   },
   "m17v1": {
-   "x": 196,
-   "y": 1702,
+   "x": 326,
+   "y": 4213,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2231,8 +5347,8 @@
    }
   },
   "m17v2": {
-   "x": 261,
-   "y": 1702,
+   "x": 391,
+   "y": 4213,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2245,8 +5361,36 @@
    }
   },
   "m17v3": {
-   "x": 326,
-   "y": 1702,
+   "x": 456,
+   "y": 4213,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "ponytail",
+    "skin": "#8C5A3C",
+    "beard": "goatee"
+   }
+  },
+  "m17v4": {
+   "x": 1,
+   "y": 4294,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "ponytail",
+    "skin": "#AE744C",
+    "beard": "goatee"
+   }
+  },
+  "m17v5": {
+   "x": 66,
+   "y": 4294,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2260,7 +5404,7 @@
   },
   "m18": {
    "x": 131,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2273,8 +5417,8 @@
    }
   },
   "m18v1": {
-   "x": 391,
-   "y": 1702,
+   "x": 131,
+   "y": 4294,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2287,8 +5431,8 @@
    }
   },
   "m18v2": {
-   "x": 456,
-   "y": 1702,
+   "x": 196,
+   "y": 4294,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2301,8 +5445,8 @@
    }
   },
   "m18v3": {
-   "x": 1,
-   "y": 1783,
+   "x": 261,
+   "y": 4294,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2314,9 +5458,37 @@
     "beard": "moustache"
    }
   },
+  "m18v4": {
+   "x": 326,
+   "y": 4294,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#AE744C",
+    "beard": "moustache"
+   }
+  },
+  "m18v5": {
+   "x": 391,
+   "y": 4294,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "beard": "moustache"
+   }
+  },
   "m19": {
    "x": 196,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2329,8 +5501,8 @@
    }
   },
   "m19v1": {
-   "x": 66,
-   "y": 1783,
+   "x": 456,
+   "y": 4294,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2343,8 +5515,8 @@
    }
   },
   "m19v2": {
-   "x": 131,
-   "y": 1783,
+   "x": 1,
+   "y": 4375,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2357,8 +5529,36 @@
    }
   },
   "m19v3": {
+   "x": 66,
+   "y": 4375,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "bald",
+    "skin": "#8C5A3C",
+    "beard": "none"
+   }
+  },
+  "m19v4": {
+   "x": 131,
+   "y": 4375,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "bald",
+    "skin": "#70462E",
+    "beard": "none"
+   }
+  },
+  "m19v5": {
    "x": 196,
-   "y": 1783,
+   "y": 4375,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2372,7 +5572,7 @@
   },
   "m20": {
    "x": 261,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2386,7 +5586,7 @@
   },
   "m20v1": {
    "x": 261,
-   "y": 1783,
+   "y": 4375,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2400,7 +5600,7 @@
   },
   "m20v2": {
    "x": 326,
-   "y": 1783,
+   "y": 4375,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2414,7 +5614,7 @@
   },
   "m20v3": {
    "x": 391,
-   "y": 1783,
+   "y": 4375,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2426,9 +5626,37 @@
     "beard": "none"
    }
   },
+  "m20v4": {
+   "x": 456,
+   "y": 4375,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "wolf",
+    "skin": "#E8BC90",
+    "beard": "none"
+   }
+  },
+  "m20v5": {
+   "x": 1,
+   "y": 4456,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "wolf",
+    "skin": "#DCA77A",
+    "beard": "none"
+   }
+  },
   "m21": {
    "x": 326,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2441,8 +5669,8 @@
    }
   },
   "m21v1": {
-   "x": 456,
-   "y": 1783,
+   "x": 66,
+   "y": 4456,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2455,8 +5683,8 @@
    }
   },
   "m21v2": {
-   "x": 1,
-   "y": 1864,
+   "x": 131,
+   "y": 4456,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2469,8 +5697,8 @@
    }
   },
   "m21v3": {
-   "x": 66,
-   "y": 1864,
+   "x": 196,
+   "y": 4456,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2482,9 +5710,37 @@
     "beard": "none"
    }
   },
+  "m21v4": {
+   "x": 261,
+   "y": 4456,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#AE744C",
+    "beard": "none"
+   }
+  },
+  "m21v5": {
+   "x": 326,
+   "y": 4456,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "beard": "none"
+   }
+  },
   "m22": {
    "x": 391,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2497,8 +5753,8 @@
    }
   },
   "m22v1": {
-   "x": 131,
-   "y": 1864,
+   "x": 391,
+   "y": 4456,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2511,8 +5767,8 @@
    }
   },
   "m22v2": {
-   "x": 196,
-   "y": 1864,
+   "x": 456,
+   "y": 4456,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2525,8 +5781,36 @@
    }
   },
   "m22v3": {
-   "x": 261,
-   "y": 1864,
+   "x": 1,
+   "y": 4537,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "short",
+    "skin": "#DCA77A",
+    "beard": "full"
+   }
+  },
+  "m22v4": {
+   "x": 66,
+   "y": 4537,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "short",
+    "skin": "#DCA77A",
+    "beard": "full"
+   }
+  },
+  "m22v5": {
+   "x": 131,
+   "y": 4537,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2540,7 +5824,7 @@
   },
   "m23": {
    "x": 456,
-   "y": 406,
+   "y": 892,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2553,8 +5837,8 @@
    }
   },
   "m23v1": {
-   "x": 326,
-   "y": 1864,
+   "x": 196,
+   "y": 4537,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2567,8 +5851,8 @@
    }
   },
   "m23v2": {
-   "x": 391,
-   "y": 1864,
+   "x": 261,
+   "y": 4537,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2581,8 +5865,8 @@
    }
   },
   "m23v3": {
-   "x": 456,
-   "y": 1864,
+   "x": 326,
+   "y": 4537,
    "w": 64,
    "h": 80,
    "tags": {
@@ -2592,6 +5876,2194 @@
     "hair": "crop",
     "skin": "#8C5A3C",
     "beard": "long"
+   }
+  },
+  "m23v4": {
+   "x": 391,
+   "y": 4537,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "crop",
+    "skin": "#AE744C",
+    "beard": "long"
+   }
+  },
+  "m23v5": {
+   "x": 456,
+   "y": 4537,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "crop",
+    "skin": "#8C5A3C",
+    "beard": "long"
+   }
+  },
+  "m24": {
+   "x": 261,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m24v1": {
+   "x": 1,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m24v2": {
+   "x": 66,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#AE744C",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m24v3": {
+   "x": 131,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m24v4": {
+   "x": 196,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "topknot",
+    "skin": "#C98E62",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m24v5": {
+   "x": 261,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a boastful hero with a big laugh",
+    "beard": "goatee"
+   }
+  },
+  "m25": {
+   "x": 326,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m25v1": {
+   "x": 326,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m25v2": {
+   "x": 391,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#AE744C",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m25v3": {
+   "x": 456,
+   "y": 4618,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m25v4": {
+   "x": 1,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#C98E62",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m25v5": {
+   "x": 66,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a brooding exile with a dark past",
+    "beard": "none"
+   }
+  },
+  "m26": {
+   "x": 391,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m26v1": {
+   "x": 131,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m26v2": {
+   "x": 196,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#AE744C",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m26v3": {
+   "x": 261,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m26v4": {
+   "x": 326,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#C98E62",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m26v5": {
+   "x": 391,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a sharp-eyed archer",
+    "beard": "none"
+   }
+  },
+  "m27": {
+   "x": 456,
+   "y": 82,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m27v1": {
+   "x": 456,
+   "y": 4699,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m27v2": {
+   "x": 1,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m27v3": {
+   "x": 66,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m27v4": {
+   "x": 131,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "swept_back",
+    "skin": "#70462E",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m27v5": {
+   "x": 196,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a refined poet-official",
+    "beard": "chops"
+   }
+  },
+  "m28": {
+   "x": 1,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m28v1": {
+   "x": 261,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m28v2": {
+   "x": 326,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m28v3": {
+   "x": 391,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m28v4": {
+   "x": 456,
+   "y": 4780,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m28v5": {
+   "x": 1,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a strict honourable general",
+    "beard": "none"
+   }
+  },
+  "m29": {
+   "x": 66,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m29v1": {
+   "x": 66,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m29v2": {
+   "x": 131,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "long_tied",
+    "skin": "#AE744C",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m29v3": {
+   "x": 196,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m29v4": {
+   "x": 261,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "long_tied",
+    "skin": "#C98E62",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m29v5": {
+   "x": 326,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a wise old sage",
+    "beard": "full"
+   }
+  },
+  "m30": {
+   "x": 131,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m30v1": {
+   "x": 391,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m30v2": {
+   "x": 456,
+   "y": 4861,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#C98E62",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m30v3": {
+   "x": 1,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m30v4": {
+   "x": 66,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "curly",
+    "skin": "#E8BC90",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m30v5": {
+   "x": 131,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a lazy genius who looks half asleep",
+    "beard": "long"
+   }
+  },
+  "m31": {
+   "x": 196,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m31v1": {
+   "x": 196,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m31v2": {
+   "x": 261,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m31v3": {
+   "x": 326,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m31v4": {
+   "x": 391,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "swept_back",
+    "skin": "#70462E",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m31v5": {
+   "x": 456,
+   "y": 4942,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a reckless young cavalryman",
+    "beard": "none"
+   }
+  },
+  "m32": {
+   "x": 261,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m32v1": {
+   "x": 1,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m32v2": {
+   "x": 66,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#E8BC90",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m32v3": {
+   "x": 131,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m32v4": {
+   "x": 196,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#AE744C",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m32v5": {
+   "x": 261,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a wild tattooed raider",
+    "beard": "none"
+   }
+  },
+  "m33": {
+   "x": 326,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m33v1": {
+   "x": 326,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m33v2": {
+   "x": 391,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#C98E62",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m33v3": {
+   "x": 456,
+   "y": 5023,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m33v4": {
+   "x": 1,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#70462E",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m33v5": {
+   "x": 66,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a mysterious wanderer with a mask pushed up",
+    "beard": "stubble"
+   }
+  },
+  "m34": {
+   "x": 391,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m34v1": {
+   "x": 131,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m34v2": {
+   "x": 196,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m34v3": {
+   "x": 261,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m34v4": {
+   "x": 326,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m34v5": {
+   "x": 391,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a jolly bearded cook",
+    "beard": "chops"
+   }
+  },
+  "m35": {
+   "x": 456,
+   "y": 163,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m35v1": {
+   "x": 456,
+   "y": 5104,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m35v2": {
+   "x": 1,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "swept_back",
+    "skin": "#70462E",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m35v3": {
+   "x": 66,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m35v4": {
+   "x": 131,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "swept_back",
+    "skin": "#AE744C",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m35v5": {
+   "x": 196,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a weathered old admiral",
+    "beard": "none"
+   }
+  },
+  "m36": {
+   "x": 261,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m36v1": {
+   "x": 261,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m36v2": {
+   "x": 326,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#C98E62",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m36v3": {
+   "x": 391,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m36v4": {
+   "x": 456,
+   "y": 5185,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "topknot",
+    "skin": "#E8BC90",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m36v5": {
+   "x": 1,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a stoic silent swordsman",
+    "beard": "full"
+   }
+  },
+  "m37": {
+   "x": 326,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m37v1": {
+   "x": 66,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m37v2": {
+   "x": 131,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#70462E",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m37v3": {
+   "x": 196,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m37v4": {
+   "x": 261,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#AE744C",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m37v5": {
+   "x": 326,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a charming flirt with an easy smile",
+    "beard": "none"
+   }
+  },
+  "m38": {
+   "x": 391,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m38v1": {
+   "x": 391,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m38v2": {
+   "x": 456,
+   "y": 5266,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "curly",
+    "skin": "#E8BC90",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m38v3": {
+   "x": 1,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m38v4": {
+   "x": 66,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#AE744C",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m38v5": {
+   "x": 131,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a scholarly strategist with a fan",
+    "beard": "none"
+   }
+  },
+  "m39": {
+   "x": 456,
+   "y": 325,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m39v1": {
+   "x": 196,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m39v2": {
+   "x": 261,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m39v3": {
+   "x": 326,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m39v4": {
+   "x": 391,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#70462E",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m39v5": {
+   "x": 456,
+   "y": 5347,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a hot-headed brawler with a cocky grin",
+    "beard": "moustache"
+   }
+  },
+  "m40": {
+   "x": 1,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m40v1": {
+   "x": 1,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m40v2": {
+   "x": 66,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m40v3": {
+   "x": 131,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m40v4": {
+   "x": 196,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m40v5": {
+   "x": 261,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a cold calculating spymaster",
+    "beard": "stubble"
+   }
+  },
+  "m41": {
+   "x": 66,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m41v1": {
+   "x": 326,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m41v2": {
+   "x": 391,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "long_tied",
+    "skin": "#AE744C",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m41v3": {
+   "x": 456,
+   "y": 5428,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m41v4": {
+   "x": 1,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "long_tied",
+    "skin": "#C98E62",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m41v5": {
+   "x": 66,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a scarred grim old veteran",
+    "beard": "chops"
+   }
+  },
+  "m42": {
+   "x": 131,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m42v1": {
+   "x": 131,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m42v2": {
+   "x": 196,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "curly",
+    "skin": "#C98E62",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m42v3": {
+   "x": 261,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m42v4": {
+   "x": 326,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "curly",
+    "skin": "#E8BC90",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m42v5": {
+   "x": 391,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a noble prince-like heir",
+    "beard": "none"
+   }
+  },
+  "m43": {
+   "x": 196,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m43v1": {
+   "x": 456,
+   "y": 5509,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m43v2": {
+   "x": 1,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "swept_back",
+    "skin": "#AE744C",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m43v3": {
+   "x": 66,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m43v4": {
+   "x": 131,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m43v5": {
+   "x": 196,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a gentle giant with kind eyes",
+    "beard": "none"
+   }
+  },
+  "m44": {
+   "x": 261,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m44v1": {
+   "x": 261,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m44v2": {
+   "x": 326,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "topknot",
+    "skin": "#AE744C",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m44v3": {
+   "x": 391,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m44v4": {
+   "x": 456,
+   "y": 5590,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "topknot",
+    "skin": "#C98E62",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m44v5": {
+   "x": 1,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "topknot",
+    "skin": "#DCA77A",
+    "charm": "a sly smuggler with a crooked smile",
+    "beard": "none"
+   }
+  },
+  "m45": {
+   "x": 326,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "auburn",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m45v1": {
+   "x": 66,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m45v2": {
+   "x": 131,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "black",
+    "hair": "long_tied",
+    "skin": "#C98E62",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m45v3": {
+   "x": 196,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "chestnut",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m45v4": {
+   "x": 261,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "brown",
+    "hair": "long_tied",
+    "skin": "#70462E",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m45v5": {
+   "x": 326,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "young",
+    "hairColour": "darkbrown",
+    "hair": "long_tied",
+    "skin": "#8C5A3C",
+    "charm": "a calm monk with closed eyes",
+    "beard": "goatee"
+   }
+  },
+  "m46": {
+   "x": 391,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m46v1": {
+   "x": 391,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m46v2": {
+   "x": 456,
+   "y": 5671,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m46v3": {
+   "x": 1,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m46v4": {
+   "x": 66,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m46v5": {
+   "x": 131,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "mature",
+    "hairColour": "ash",
+    "hair": "curly",
+    "skin": "#DCA77A",
+    "charm": "a shrewd merchant prince",
+    "beard": "moustache"
+   }
+  },
+  "m47": {
+   "x": 456,
+   "y": 406,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "white",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
+   }
+  },
+  "m47v1": {
+   "x": 196,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
+   }
+  },
+  "m47v2": {
+   "x": 261,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "swept_back",
+    "skin": "#AE744C",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
+   }
+  },
+  "m47v3": {
+   "x": 326,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
+   }
+  },
+  "m47v4": {
+   "x": 391,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "grey",
+    "hair": "swept_back",
+    "skin": "#C98E62",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
+   }
+  },
+  "m47v5": {
+   "x": 456,
+   "y": 5752,
+   "w": 64,
+   "h": 80,
+   "tags": {
+    "sex": "m",
+    "age": "elder",
+    "hairColour": "silver",
+    "hair": "swept_back",
+    "skin": "#8C5A3C",
+    "charm": "a pious old temple guardian",
+    "beard": "stubble"
    }
   }
  }

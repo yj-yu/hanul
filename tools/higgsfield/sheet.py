@@ -175,13 +175,13 @@ def main() -> None:
                     items.append(item)
         tags = {c: t for item in items for c, t in item["tags"].items()}
         cultures = {item["culture"] for item in items}
-        spec = {"format": "bank", "png": f"client/assets/portraits/hf/bank_{culture}.png",
+        spec = {"format": "bank", "png": f"client/assets/portraits/hf/bank_{culture}.webp",
                 "json": f"client/assets/portraits/hf/bank_{culture}.json", "colours": shared["colours"],
                 "width": 8 * (shared["box"]["w"] + 1) + 1, "tags": tags,
                 "pieces": {c: dict(shared["box"]) for c in tags}, "outline": False,
                 "flip": shared.get("flip", False), "top": float(shared.get("top", "1")),
                 "sheets": [{"source": item["name"], "grid": item["grid"], "cells": item["cells"]} for item in items],
-                "culture": next(iter(cultures), None), "variants": 3}
+                "culture": next(iter(cultures), None), "variants": 5}
     else:
         spec = sheets["atlases"][args.atlas]
     SRC.mkdir(parents=True, exist_ok=True)
@@ -240,7 +240,11 @@ def main() -> None:
     atlas, spots = pack(pieces, spec.get("width", 512))
     out_png = root / spec["png"]
     out_png.parent.mkdir(parents=True, exist_ok=True)
-    atlas.save(out_png, optimize=True)
+    if out_png.suffix == ".webp":
+        # the bank is large and many-coloured: lossless WebP is a third of the PNG
+        atlas.save(out_png, lossless=True, quality=100, method=6)
+    else:
+        atlas.save(out_png, optimize=True)
     keep_import(out_png)
     fmt = spec["format"]
     entries = {}
