@@ -67,7 +67,7 @@ public static class FaceArt
             && PortraitArt.CultureBust(person.Culture.Name, person.Sex != Sex.Male, rank) is { } painted)
         {
             Busts.Add(painted);
-            return Living(painted, person, subject.Age, choice?.Skin ?? DefaultSkin, choice?.HairColour ?? DefaultHair, FaceBank.AgeBand(subject.Age), true);
+            return Living(painted, person, subject.Age, choice?.Skin ?? DefaultSkin, choice?.HairColour ?? DefaultHair, FaceBank.AgeBand(subject.Age), true, marks: subject);
         }
 
         if (subject.Age >= FaceComposer.AdultAge && choice is not null
@@ -75,7 +75,7 @@ public static class FaceArt
         {
             Busts.Add(frame);
             BankPiece piece = pick.Pieces[pick.Index];
-            return Living(frame, person, subject.Age, piece.Skin, piece.HairColour, piece.Age, true);
+            return Living(frame, person, subject.Age, piece.Skin, piece.HairColour, piece.Age, true, marks: subject);
         }
 
         ImageTexture? composed = Of(subject);
@@ -194,11 +194,13 @@ public static class FaceArt
     /// A person's own handle on a shared bust, carrying what makes it live (their seed and years) so two people who
     /// share a bust still breathe and age apart.
     /// </summary>
-    private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null) =>
-        Alive(bust, person.Id, person.Id * 7919 + 13, age, skin, hair, band, greyByYears, eyes);
+    private static Texture2D Living(Texture2D bust, Character person, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null,
+        FaceSubject? marks = null) =>
+        Alive(bust, person.Id, person.Id * 7919 + 13, age, skin, hair, band, greyByYears, eyes, marks?.FaceScar == true, marks?.LostEye == true);
 
     /// <summary>An owner's own handle on a shared bust (people by id, gallery faces by a negative key) with its life noted.</summary>
-    private static Texture2D Alive(Texture2D bust, int owner, int seed, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null)
+    private static Texture2D Alive(Texture2D bust, int owner, int seed, int age, Rgb skin, Rgb hair, string band, bool greyByYears, EyeBand? eyes = null,
+        bool scar = false, bool lostEye = false)
     {
         if (!Personal.TryGetValue((owner, bust), out AtlasTexture? own))
         {
@@ -214,7 +216,7 @@ public static class FaceArt
 
         (float grey, float lines) = PortraitLife.Years(age, band);
         PortraitLife.Note(own, new PortraitMeta(eyes ?? PortraitLife.EyesOf(bust, skin), Color.Color8(hair.R, hair.G, hair.B), seed,
-            greyByYears ? grey : 0f, lines));
+            greyByYears ? grey : 0f, lines) { Scar = scar, LostEye = lostEye });
         return own;
     }
 
