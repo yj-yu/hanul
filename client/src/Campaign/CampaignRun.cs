@@ -600,6 +600,11 @@ public sealed partial class CampaignRun
         _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
+    public void HireWonders(int armyId, bool beasts)
+    {
+        _simulation.Submit(new HireWondersCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Beasts = beasts });
+    }
+
     public void Merge(int armyId, int intoArmyId)
     {
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
@@ -1073,6 +1078,15 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
+        }
+    }
+
+    /// <summary>The hero drills the band they captain for a day.</summary>
+    public void Drill()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DrillCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
         }
     }
 
@@ -1718,6 +1732,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.FamilyEvening => Loc.F("{0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.FamilyMovedIn => Loc.F("{0} {1} {2}의 새 집으로 들어왔다", when, PeopleText.Subject(PersonName(e.CharacterB)), where),
+            CampaignEventKind.Drilled => Loc.F("{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Amount > 0
@@ -1768,6 +1783,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.ArtifactRose => World.ItemById(e.Value) is { } rose ? Loc.F("{0} {1} {2} 물건이 되었다", when, PeopleText.Subject(ArtifactName(rose)), StageName(e.Amount)) : string.Empty,
             CampaignEventKind.ArtifactNamed => World.ItemById(e.Value) is { } named ? Loc.F("{0} {1}의 {2} 이제 「{3}」라 불린다", when, PersonName(e.CharacterA), World.ItemDefOf(named).Names.Local(), ArtifactTitle(named)) : string.Empty,
             CampaignEventKind.ArtifactCrafted => World.ItemById(e.Value) is { } made ? Loc.F("{0} {1} 공방에서 {2} 완성되었다", when, e.CharacterB >= 0 ? PersonName(e.CharacterB) + Loc.T("의") : Loc.T("이름난 장인의"), PeopleText.Subject(ArtifactName(made))) : string.Empty,
+            CampaignEventKind.ArtifactRecovered => World.ItemById(e.Value) is { } back ? Loc.F("{0} {1} 잃었던 {2} 되찾았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(ArtifactName(back))) : string.Empty,
             CampaignEventKind.CommissionBegun => Loc.F("{0} {1} {2} 일을 맡겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value >= 0 && e.Value < World.CraftDefs.Count ? World.CraftDefs[e.Value].Names.Local() : "?"),
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
             CampaignEventKind.SiteFound => e.Amount > 0 ? Loc.F("{0} {1}에서 {2}을(를) 찾았다 (이름 +{3})", when, where, SiteName(e.Value), e.Amount) : Loc.F("{0} {1}에서 {2}을(를) 찾았다", when, where, SiteName(e.Value)),

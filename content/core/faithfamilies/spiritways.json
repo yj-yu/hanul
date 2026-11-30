@@ -9,5 +9,6 @@
     "en": "Faiths that live alongside the spirits dwelling in every blade and sail, every tree and wave."
   },
   "order": 3,
-  "colour": "#4fb39a"
+  "colour": "#4fb39a",
+  "myth": "core:lore/myth_parting_spirit"
 }

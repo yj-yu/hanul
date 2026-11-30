@@ -960,6 +960,15 @@ public enum CampaignEventKind
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
 
+    /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
+    WarLoanTaken,
+
+    /// <summary>Faction paid off its war loan to merchant house Value of the region's town.</summary>
+    WarLoanRepaid,
+
+    /// <summary>Faction's war loan from merchant house Value of the region's town was lost: its term ran out, or the town changed hands.</summary>
+    WarLoanBroken,
+
     /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
     AmbitionVowed,
 
@@ -974,6 +983,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
     FamilyMovedIn,
+
+    /// <summary>The hero drilled their band for a day; Amount green men became veterans.</summary>
+    Drilled,
 
     /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
     RoosterBought,
@@ -1053,6 +1065,9 @@ public enum CampaignEventKind
     /// <summary>Value gave the region up to Faction to end the war.</summary>
     RegionCeded,
 
+    /// <summary>Faction brought ArmyA's sorcery circle (Value 0) or beasts (Value 1) up to strength for Amount silver; CharacterA the general.</summary>
+    WondersHired,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 
@@ -1067,6 +1082,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA put to the test of option ArmyA of pending court event Amount passed (Value 1) or failed (Value 0).</summary>
     CourtEventOutcome,
+
+    /// <summary>CharacterA of Faction brought lost item Value back from region Region.</summary>
+    ArtifactRecovered,
 
     /// <summary>Faction opened its granaries to Region in hard times for Amount silver.</summary>
     ReliefGiven,

@@ -11,7 +11,8 @@ public sealed record SquadSetup(
     FormationKind Formation = FormationKind.Line,
     int Veterans = 0);
 
-public sealed record ArmySetup(int Side, ContentId Culture, IReadOnlyList<SquadSetup> Squads);
+/// <param name="MoraleShift">Points added to every squad's starting morale: the spirit the army brings from the campaign (0 in a skirmish).</param>
+public sealed record ArmySetup(int Side, ContentId Culture, IReadOnlyList<SquadSetup> Squads, int MoraleShift = 0);
 
 /// <summary>Everything needed to lay out a battle: content, seed, field, the two armies and their generals.</summary>
 public sealed class BattleSetup
@@ -81,6 +82,14 @@ public sealed class BattleSetup
 
     /// <summary>The besiegers' rams, towers and ladders; only a field with a town wall uses them.</summary>
     public SiegeKit Kit { get; init; }
+
+    /// <summary>The same battle with each army's starting morale shifted by the given points.</summary>
+    public BattleSetup WithSpirit(int left, int right) =>
+        new(Content, Seed, Armies[0] with { MoraleShift = left }, Armies[1] with { MoraleShift = right }, Generals, FieldSize, Field, Weather)
+        {
+            GateHp = GateHp,
+            Kit = Kit,
+        };
 
     /// <summary>
     /// Standard test battle: each culture fields its infantry, spear, archer and cavalry squads plus one

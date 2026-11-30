@@ -1419,7 +1419,54 @@ public sealed partial class CampaignWorld
             price += squad.Count * _content.GetUnit(squad.Unit).Stats.Cost;
         }
 
-        return price / 20;
+        return (int)((long)price / 20 * ArmsPricePercent(region) / 100);
+    }
+
+    /// <summary>Men a unit of arms off the market fits out.</summary>
+    public const int MenPerArms = 10;
+
+    /// <summary>Percent of the base the arms for new soldiers cost in a region: the dearer arms-kind price at its town, 100 to 200 (100 with no town).</summary>
+    public int ArmsPricePercent(int region)
+    {
+        if (CityAt(region) is not City town)
+        {
+            return 100;
+        }
+
+        int price = 100;
+        for (int c = 0; c < _commodityDefs.Length; c++)
+        {
+            if (_commodityDefs[c].Kind == CommodityKind.Arms)
+            {
+                price = Math.Max(price, town.Price[c]);
+            }
+        }
+
+        return Math.Clamp(price, 100, 200);
+    }
+
+    /// <summary>New soldiers take their arms from the town's stalls, a unit for every <see cref="MenPerArms"/> men, spread over the arms on sale.</summary>
+    internal void TakeArmsForRecruits(int region, int men)
+    {
+        if (CityAt(region) is not City town)
+        {
+            return;
+        }
+
+        long wanted = (long)men * 1000 / MenPerArms;
+        for (int c = 0; c < _commodityDefs.Length && wanted > 0; c++)
+        {
+            if (_commodityDefs[c].Kind != CommodityKind.Arms)
+            {
+                continue;
+            }
+
+            long take = Math.Min(wanted, town.Stock[c]);
+            town.Stock[c] -= take;
+            wanted -= take;
+        }
+
+        _cityDirty = true;
     }
 
     /// <summary>A new army can be raised in a held land region of the seat or of development three or more, with recruits ready, no enemy at the gates, room under the cap and the silver.</summary>
@@ -1463,6 +1510,7 @@ public sealed partial class CampaignWorld
 
         _factions[f].Silver -= price;
         _regions[r].Recruits = Math.Max(0, _regions[r].Recruits - men);
+        TakeArmsForRecruits(r, men);
         var army = new Army(_nextArmyId++, f, _factions[f].Culture, squads)
         {
             Node = r,
@@ -1474,7 +1522,7 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyRaised, r, army.Id, -1, f, Amount: men));
     }
 
-    /// <summary>Silver a day the court owes its soldiers: one for every <see cref="MenPerSilver"/> men of its own blocks (hired bands are paid by contract, militia not at all).</summary>
+    /// <summary>Silver a day the court owes its soldiers: one for every <see cref="MenPerSilver"/> men of its own blocks, more for circles and beasts (hired bands are paid by contract, militia not at all).</summary>
     public int WagesOf(int faction)
     {
         int men = 0;
@@ -1492,7 +1540,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return men / MenPerSilver;
+        return men / MenPerSilver + WonderWagesOf(faction);
     }
 
     /// <summary>The court pays its soldiers; what it cannot pay costs morale, and one man in twenty-five walks home.</summary>

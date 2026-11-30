@@ -14,6 +14,7 @@ public partial class CampaignScene
     {
         _faith = new FaithScreen();
         layer.AddChild(_faith);
+        _faith.LoreRequested += OpenCodex;
     }
 
     private void OpenFaith()

@@ -130,6 +130,15 @@ public partial class TownView
             return;
         }
 
+        // "@office" stands the hero in the street before the venue instead of inside it.
+        if (venue is ['@', ..] && _placed.Find(p => p.Venue == venue[1..]) is { Door: { } front })
+        {
+            _hero = TileCentre(new Vector2I(front.X, front.Y)) + new Vector2(0, Tile);
+            _camera = _hero - new Vector2(Width / 2f, Height * 0.62f);
+            ClampCamera();
+            return;
+        }
+
         if (venue is not null && _placed.Find(p => p.Venue == venue) is { } inside)
         {
             EnterInterior(inside);

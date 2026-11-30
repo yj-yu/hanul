@@ -1,0 +1,127 @@
+{
+  "id": "core:event/artifact_trail_bandits",
+  "names": {
+    "ko": "산채의 전리품",
+    "en": "The Bandits' Trophy"
+  },
+  "text": {
+    "ko": "주막에서 술 취한 산적이 떠벌립니다. 우두머리가 요즘 {artifact:을} 허리에 차고 다닌다고. 산채는 고개 너머에 있습니다.",
+    "en": "At an inn a drunken bandit boasts that his chief has taken to wearing {artifact} at his belt. The hideout lies over the next pass."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 1,
+  "artifact": true,
+  "art": "road",
+  "recovery": true,
+  "options": [
+    {
+      "names": {
+        "ko": "산채로 쳐들어간다",
+        "en": "Storm the hideout"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "fame",
+          "amount": 8
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 6
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "brave": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        },
+        {
+          "kind": "fame",
+          "amount": -3
+        }
+      ],
+      "successText": {
+        "ko": "우두머리의 칼이 땅에 떨어졌고, 그대는 허리띠에서 그 물건을 끌러 냈습니다.",
+        "en": "The chief's blade hit the dirt, and you unbuckled the piece from his belt yourself."
+      },
+      "failureText": {
+        "ko": "산채는 생각보다 단단했습니다. 겨우 목숨만 건져 내려왔습니다.",
+        "en": "The hideout was stronger than you thought. You came down with your life and little else."
+      }
+    },
+    {
+      "names": {
+        "ko": "술값을 대 주며 길을 캐낸다",
+        "en": "Buy his drinks and learn the secret path"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "silver",
+          "amount": -40
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "cautious": 2
+      },
+      "check": {
+        "ability": "charm",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "뒷길로 숨어든 그대는 잠든 우두머리 곁에서 물건을 되찾았습니다.",
+        "en": "You crept in by the back path and lifted it from beside the sleeping chief."
+      },
+      "failureText": {
+        "ko": "산적은 술만 얻어먹고 곯아떨어졌습니다.",
+        "en": "He drank your silver and passed out."
+      }
+    },
+    {
+      "names": {
+        "ko": "되사겠다고 기별을 보낸다",
+        "en": "Send word that you will buy it back"
+      },
+      "effects": [
+        {
+          "kind": "artifact_recover"
+        },
+        {
+          "kind": "silver",
+          "amount": -120
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "greedy": 1
+      }
+    }
+  ]
+}

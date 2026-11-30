@@ -1368,6 +1368,12 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.circle":
+                HireWonders(beasts: false);
+                break;
+            case "map.beasts":
+                HireWonders(beasts: true);
+                break;
             case "map.merge":
                 if (_selectedArmy >= 0)
                 {
@@ -2075,6 +2081,38 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The player's strongest other field army resting in the same region as <paramref name="armyId"/>, or -1.</summary>
+    /// <summary>Brings the selected army's sorcery circle or beasts up to strength, or says what stands in the way.</summary>
+    private void HireWonders(bool beasts)
+    {
+        if (_run is null || _selectedArmy < 0 || World.ArmyById(_selectedArmy) is not { } army || !_run.Commands(army))
+        {
+            return;
+        }
+
+        string what = beasts ? Loc.T("괴수") : Loc.T("술사");
+        WonderObstacle? obstacle = World.WonderObstacleOf(army, beasts);
+        if (obstacle is null)
+        {
+            int price = World.WonderPrice(army, beasts);
+            _run.HireWonders(army.Id, beasts);
+            _run.Note(beasts
+                ? Loc.F("괴수 길들이는 이들이 {0}의 명성을 좇아 왔다 · 은 {1}", _run.PersonName(army.General), price)
+                : Loc.F("술사들이 군주의 부름에 응했다 · 은 {0}, 신앙심 {1}", price, CampaignWorld.CirclePiety));
+            GameAudio.Play("bookOpen", -8f, 100);
+            return;
+        }
+
+        _run.Note(obstacle switch
+        {
+            WonderObstacle.NotAtHome => Loc.F("{0} 우리 땅에 멈춰 선 군대에만 들인다", PeopleText.Subject(what)),
+            WonderObstacle.AlreadyFull => Loc.F("{0} 이미 다 갖췄다", PeopleText.Subject(what)),
+            WonderObstacle.Silver => Loc.F("은이 모자란다 ({0} 필요)", World.WonderPrice(army, beasts)),
+            WonderObstacle.Piety => Loc.F("군주의 신앙심이 모자란다 ({0} 필요)", CampaignWorld.CirclePiety),
+            WonderObstacle.Fame => Loc.F("장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다", CampaignWorld.BeastFame),
+            _ => Loc.F("이 군대는 {0} 들일 수 없다", PeopleText.Object(what)),
+        });
+    }
+
     private int StrongestCompanionOf(int armyId)
     {
         Army? army = World.ArmyById(armyId);
@@ -3021,7 +3059,7 @@ public partial class CampaignScene : Node2D
             }
 
             items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
-            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Loc.T("명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다")));
+            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Terms.Annotate(Loc.T("명망"), "명망")));
             if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
             {
                 items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
@@ -3044,13 +3082,13 @@ public partial class CampaignScene : Node2D
         Faction faction = World.Factions[f];
         FactionRealm realm = World.RealmOfFaction(f);
         int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
-        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("국고의 은")));
-        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), Loc.T("하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값")));
-        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), Loc.T("질서 · 영지의 평균 질서")));
-        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), Loc.T("권위 · 법을 고치고 칙령을 내리는 데 쓴다")));
+        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), TreasuryTip(faction.Silver, balance)));
+        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), BalanceTip(f, realm)));
+        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), OrderTip(f)));
+        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), AuthorityTip(f)));
         if (World.CharacterById(faction.Ruler) is { } ruler && World.HouseOf(ruler) is { } house)
         {
-            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), Loc.T("가문의 위신")));
+            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), PrestigeTip(house)));
         }
 
         return items;

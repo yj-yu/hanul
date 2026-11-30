@@ -45,5 +45,7 @@
       "facet": "piety",
       "value": -1
     }
-  ]
+  ],
+  "bread": 0,
+  "debt": -3
 }

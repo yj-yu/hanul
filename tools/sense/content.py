@@ -180,7 +180,7 @@ INTENTS = [
          ko_ex=["군사를 모으자", "병사를 모집하고 싶어", "군대를 일으키자", "진군하자", "공격하자", "쳐들어가자", "약탈하자", "전쟁",
                 "성을 치자", "부대를 움직이자", "군대를 멈춰", "합류하자", "병력을 늘리자"],
          en_ex=["raise an army", "recruit soldiers", "march on them", "attack", "raid the land", "go to war", "halt the army"],
-         links=dict(actions=["core:action/recruit_band", "core:action/raid", "core:action/halt", "core:action/merge",
+         links=dict(actions=["core:action/recruit_band", "core:action/drill", "core:action/raid", "core:action/halt", "core:action/merge",
                              "core:action/next_army", "core:action/follow_army", "core:action/raise_army"])),
     # ---- 내정·경영 ----------------------------------------------------------------------------------------------
     dict(name="govern", category="rule", ko="나라 다스리기", en="Govern",
@@ -234,6 +234,8 @@ ACTIONS = [
          text=("{other}에게 함께 다니자고 청한다.", "Ask {other} to ride with you."), mode="hero"),
     dict(name="swear_kinship", category="talk", verb="swear_kinship", target="person", ko="의형제 맺기", en="Swear kinship",
          text=("{other}와 피로 형제의 연을 맺는다.", "Swear blood kinship with {other}."), mode="hero"),
+    dict(name="drill", category="war", verb="drill", ko="무리 조련하기", en="Drill the band",
+         text=("쉬는 무리를 하루 조련해 풋내기 가운데 얼마를 노련병으로 키운다.", "Drill the resting band for a day, seasoning some of its green men into veterans."), mode="hero"),
     dict(name="name_successor", category="talk", verb="name_successor", target="person", ko="뒤를 맡기기", en="Name as heir",
          text=("{other}에게 내 뒤를 잇게 한다 — 내가 쓰러지면 이야기는 이 사람에게로.", "Name {other} to take up your story if you fall."), mode="hero"),
     dict(name="propose", category="talk", verb="propose", target="person", ko="청혼하기", en="Propose marriage",
