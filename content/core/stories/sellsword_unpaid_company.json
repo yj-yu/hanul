@@ -8,6 +8,7 @@
     "ko": "예전 용병단의 우두머리가 품삯을 떼어먹고 사라졌다. 그를 찾아 동료들 몫을 받아 내고 싶다.",
     "en": "The chief of their old company vanished with everyone's pay. They want to find him and take back what was owed."
   },
+  "scene": "gathering_fire",
   "backgrounds": [
     "core:background/old_sellsword"
   ],

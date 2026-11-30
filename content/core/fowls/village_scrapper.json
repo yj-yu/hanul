@@ -1,0 +1,14 @@
+{
+  "id": "core:fowl/village_scrapper",
+  "names": {
+    "ko": "장터 토종닭",
+    "en": "Market Scrapper"
+  },
+  "description": {
+    "ko": "어느 장에서나 파는 흔한 닭. 싸지만 먹일수록 쓸 만해진다.",
+    "en": "The common bird of every market: cheap, and it improves the more you feed it."
+  },
+  "power": 18,
+  "growth": 30,
+  "price": 14
+}

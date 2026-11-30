@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/mahadipa_temple_peacock",
+  "names": {
+    "ko": "마하디파 사원닭",
+    "en": "Mahadipa Temple Cock"
+  },
+  "description": {
+    "ko": "사원 뜰의 공작과 섞였다는 말이 도는, 빛깔 고운 싸움닭.",
+    "en": "A bright fighting cock said to carry temple peacock blood."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "power": 26,
+  "growth": 30,
+  "price": 42
+}

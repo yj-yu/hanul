@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/fowl.schema.json",
+  "title": "Fighting-cock line",
+  "description": "A fighting-cock line sold at town cockpits: the cultures whose markets breed it, its strength when bought, how far feeding raises it and its price.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "description"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:fowl/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "power": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 80
+    },
+    "growth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

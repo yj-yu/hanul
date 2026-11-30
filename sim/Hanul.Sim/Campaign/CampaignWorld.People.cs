@@ -208,7 +208,8 @@ public sealed partial class CampaignWorld
     /// <summary>
     /// Battle numbers for the general of an army: the culture's archetype scaled by the person's valour (70 is the
     /// archetype itself, each point one percent of hp and attack) and steadied by their command, then raised by the
-    /// gear they wear and the companions riding with them. An army nobody leads fights with the plain archetype.
+    /// gear they wear and the companions riding with them, and cut by hunger and weariness when the general is a played
+    /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
     public GeneralStats GeneralStatsFor(Army army)
     {
@@ -228,8 +229,9 @@ public sealed partial class CampaignWorld
         companyHp += officerHp;
         companyAttack += officerAttack;
         companyDefense += officerDefense;
-        int hp = (stats.Hp * (30 + valour) / 100 + gearHp) * (100 + companyHp) / 100;
-        int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100;
+        int condition = ConditionPercent(general);
+        int hp = (stats.Hp * (30 + valour) / 100 + gearHp) * (100 + companyHp) / 100 * condition / 100;
+        int attack = (stats.Attack * (30 + valour) / 100 + gearAttack) * (100 + companyAttack) / 100 * condition / 100;
         int defense = stats.Defense + (command - 50) / 10 + gearDefense + companyDefense;
         Fix64 speed = stats.Speed * Fix64.FromFraction(Math.Max(40, 100 + gearSpeed), 100);
         return stats with { Hp = Math.Max(100, hp), Attack = Math.Max(5, attack), Defense = Math.Max(0, defense), Speed = speed };
@@ -1382,7 +1384,7 @@ public sealed partial class CampaignWorld
     private void OnRegionCaptured(int region, int captor)
     {
         RealmRegionCaptured(region, captor);
-        CityCaptured(region);
+        CityCaptured(region, captor);
         ManorRegionCaptured(region, captor);
         if (ValidFaction(captor) && RulerOf(captor) is { } lord)
         {

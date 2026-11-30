@@ -1,0 +1,144 @@
+{
+  "id": "core:event/dilemma_words_from_a_rival",
+  "names": {
+    "ko": "원수의 전갈",
+    "en": "Words from a rival"
+  },
+  "text": {
+    "ko": "오랜 원수가 사신 편에 {subject}를 조롱하는 시를 보내왔습니다. 온 조정이 그 시를 압니다.",
+    "en": "An old enemy has sent an envoy with a poem mocking {subject}, and the whole court knows it by heart."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "realm": [
+    "rival"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "반드시 갚아 준다고 맹세한다",
+        "en": "Swear it will be repaid"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 10
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "못 들은 척 삼킨다",
+        "en": "Swallow it"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -10
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        },
+        {
+          "facet": "courage",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "courage",
+          "min": 50
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "더 날카로운 시로 답한다",
+        "en": "Answer with a sharper verse"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 8
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

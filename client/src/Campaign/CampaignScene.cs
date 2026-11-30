@@ -110,11 +110,13 @@ public partial class CampaignScene : Node2D
     private ProloguePlayer? _prologue;
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
+    private CompanionStoryCard? _storyCard;
     private LoreToast? _loreToast;
     private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
+    private string? _openStoryCard;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -311,6 +313,11 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
+            }
+            else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open a companion story's card (a story id) on the first frame of a hero's war.
+                _openStoryCard = arg["--story-card=".Length..];
             }
             else if (arg == "--saga-card" || arg == "--saga-card=last")
             {
@@ -1015,6 +1022,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (_sagaCard is { Visible: true } sagaCard && sagaCard.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_storyCard is { Visible: true } storyCard && storyCard.HandleKey(key))
         {
             return;
         }
@@ -2136,7 +2148,7 @@ public partial class CampaignScene : Node2D
                     DrawLamps(canvas, p, seat, r);
                 }
 
-                DrawBanner(canvas, p, banner, seat);
+                DrawBanner(canvas, p, banner, seat, state.Owner);
             }
 
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
@@ -2225,15 +2237,36 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>A small flag beside a city in its owner's colour, so who holds it reads at any zoom.</summary>
-    private void DrawBanner(CanvasItem canvas, Vector2 city, Color colour, bool capital)
+    private void DrawBanner(CanvasItem canvas, Vector2 city, Color colour, bool capital, int owner)
     {
+        // The holder's heraldic banner on a pole by the walls; a seat's is larger and shows the charge.
         float x = Mathf.Round(city.X + 3 + 2 * _zoom);
-        float top = Mathf.Round(city.Y - 9 - 3 * _zoom);
-        int w = capital ? 7 : 5;
-        int h = capital ? 4 : 3;
-        canvas.DrawRect(new Rect2(x, top, 1, h + 9), Ink);
-        canvas.DrawRect(new Rect2(x + 1, top, w + 2, h + 2), Ink);
-        canvas.DrawRect(new Rect2(x + 2, top + 1, w, h), colour);
+        float foot = Mathf.Round(city.Y - 1 - 2 * _zoom);
+        int pole = capital ? 16 : 12;
+        Heraldry.DrawPole(canvas, new Vector2(x, foot), pole);
+        ContentId culture = owner >= 0 && owner < World.Factions.Count ? World.Factions[owner].Culture : default;
+        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 10 : 6, capital ? 12 : 7);
+        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1f : 0.6f, false);
+    }
+
+    /// <summary>The army's strength on a dark plaque under its feet, edged in its colour.</summary>
+    private static void DrawPlaque(CanvasItem canvas, Vector2 at, int strength, Color colour)
+    {
+        string label = strength.ToString(CultureInfo.InvariantCulture);
+        float width = PixelFont.Small.GetStringSize(label, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 6;
+        var box = new Rect2(Mathf.Round(at.X - width / 2), at.Y + 4, Mathf.Round(width), 9);
+        canvas.DrawRect(box.Grow(1), Ink);
+        canvas.DrawRect(box, new Color(0.11f, 0.09f, 0.12f, 0.92f));
+        canvas.DrawRect(new Rect2(box.Position, new Vector2(box.Size.X, 1)), colour);
+        canvas.DrawString(PixelFont.Small, new Vector2(box.Position.X, box.Position.Y + 8), label, HorizontalAlignment.Center, box.Size.X, PixelFont.SmallSize, new Color("#f3e6c8"));
+    }
+
+    /// <summary>A flat ring on the ground around an army's feet.</summary>
+    private static void DrawFootRing(CanvasItem canvas, Vector2 at, float radius, Color colour)
+    {
+        canvas.DrawSetTransform(at + new Vector2(0, 2), 0f, new Vector2(1f, 0.45f));
+        canvas.DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 28, colour, 1.6f);
+        canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     /// <summary>Small centred text with a light halo so it reads on any terrain.</summary>
@@ -2477,21 +2510,15 @@ public partial class CampaignScene : Node2D
                 canvas.DrawRect(new Rect2(at.X - 4, at.Y - 10, 8, 10), color);
             }
 
-            canvas.DrawRect(new Rect2(at.X - 7, at.Y + 4, 14, 3), Ink);
-            canvas.DrawRect(new Rect2(at.X - 6, at.Y + 5, 12, 1), color);
-            string label = army.Strength.ToString(CultureInfo.InvariantCulture);
-            // Above the general's head, clear of the standard and the company.
-            float labelX = _tokens is null ? at.X - 20 : at.X - 20 + (facing ? -6 : 6);
-            float labelY = _tokens is null ? at.Y - 12 : at.Y - 21;
-            canvas.DrawString(PixelFont.Small, new Vector2(labelX, labelY), label, HorizontalAlignment.Center, 40, PixelFont.SmallSize, Ink);
+            DrawPlaque(canvas, at, army.Strength, color);
             if (army.Id == _selectedArmy)
             {
-                canvas.DrawArc(at + new Vector2(0, -2), 11, 0, Mathf.Tau, 24, Selection, 1);
+                DrawFootRing(canvas, at, 12, Selection);
             }
 
             if (army.State == ArmyState.InBattle)
             {
-                canvas.DrawArc(at + new Vector2(0, -2), 9, 0, Mathf.Tau, 16, BattleColor, 1);
+                DrawFootRing(canvas, at, 9, BattleColor);
             }
         }
     }
@@ -2679,6 +2706,10 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -2773,7 +2804,8 @@ public partial class CampaignScene : Node2D
         }
 
         string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0} · 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
-        _hudView!.Chip("standing", run.HeroMode ? "star" : "crown", standing);
+        _hudView!.Tally("purse", Purse(run));
+        _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         string when = run.HeroMode ? $"{run.MonthName(World.Tick)} · {run.Clock(World.Tick)}" : $"{_scenarioName} · {run.Clock(World.Tick)}";
         _hudView.Chip("clock", "clock", when, tooltip: run.HeroMode ? Loc.T("달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q)") : Loc.T("시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다"));
         _hudView.Chip("speed", run.Speed == 0 ? "pause" : "play", run.Speed == 0 ? Loc.T("멈춤") : $"{(run.Sleeping ? CampaignRun.SleepSpeed : run.Speed)}×{(run.Sleeping ? Loc.T(" · 잠든 사이 밤이 간다") : string.Empty)}{(run.Autoplay ? Loc.T(" 자동") : string.Empty)}{(run.FightingElsewhere ? Loc.T(" · 전투 중") : string.Empty)}", tooltip: Loc.T("시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기"));
@@ -2851,7 +2883,57 @@ public partial class CampaignScene : Node2D
         _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
-    /// <summary>The hero's line on the HUD: purse, name and what they are doing with their life right now.</summary>
+    /// <summary>
+    /// The painted resource chip at the head of the top bar: the hero's silver, renown and needs, or the realm's
+    /// treasury, daily balance, order, authority and the ruling house's prestige.
+    /// </summary>
+    private List<(string Icon, string Value, string Tip)> Purse(CampaignRun run)
+    {
+        var items = new List<(string Icon, string Value, string Tip)>();
+        if (run.HeroMode)
+        {
+            if (run.Hero is not { } hero)
+            {
+                return items;
+            }
+
+            items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
+            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Loc.T("명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다")));
+            if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
+            {
+                items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
+                items.Add(("rest", daily.Fatigue.ToString(CultureInfo.InvariantCulture), Loc.T("피로 · 높을수록 지친다. 잠을 자면 풀린다")));
+                if (daily.Rations > 0)
+                {
+                    items.Add(("rations", daily.Rations.ToString(CultureInfo.InvariantCulture), Loc.T("길양식 · 들에서 먹을 수 있는 끼니")));
+                }
+            }
+
+            return items;
+        }
+
+        int f = run.ViewFaction;
+        if (f < 0 || f >= World.Factions.Count || World.RegionsHeld(f) == 0)
+        {
+            return items;
+        }
+
+        Faction faction = World.Factions[f];
+        FactionRealm realm = World.RealmOfFaction(f);
+        int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
+        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("국고의 은")));
+        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), Loc.T("하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값")));
+        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), Loc.T("질서 · 영지의 평균 질서")));
+        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), Loc.T("권위 · 법을 고치고 칙령을 내리는 데 쓴다")));
+        if (World.CharacterById(faction.Ruler) is { } ruler && World.HouseOf(ruler) is { } house)
+        {
+            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), Loc.T("가문의 위신")));
+        }
+
+        return items;
+    }
+
+    /// <summary>The hero's line on the HUD: name and what they are doing with their life right now.</summary>
     private string HeroStanding(CampaignRun run)
     {
         Character? hero = run.Hero;
@@ -2861,7 +2943,7 @@ public partial class CampaignScene : Node2D
         }
 
         var text = new StringBuilder();
-        text.Append(Loc.F("{0} · 은 {1} · 명망 {2}", hero.Shown(), hero.Silver, hero.Fame)).Append(" · ");
+        text.Append(hero.Shown()).Append(" · ");
         int at = World.LocationOf(hero);
         string where = at >= 0 ? run.RegionName(at) : Loc.T("길 위");
         switch (hero.Post)
@@ -2898,10 +2980,10 @@ public partial class CampaignScene : Node2D
 
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
-            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty).Append(Loc.F(" · 허기 {0} · 피로 {1}", daily.Hunger, daily.Fatigue));
-            if (daily.Rations > 0)
+            text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
+            if (World.ConditionPercent(hero) < 100)
             {
-                text.Append(Loc.F(" · 길양식 {0}끼", daily.Rations));
+                text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
             }
         }
 
@@ -3520,6 +3602,131 @@ public partial class CampaignScene : Node2D
         run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
     }
 
+    /// <summary>The bar's 투계판 shows the hero's birds, the town's next market day and the lines sold there.</summary>
+    private void ShowCockpit()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int region = World.LocationOf(hero);
+        IReadOnlyList<int> lines = World.FowlsAt(region);
+        if (lines.Count == 0)
+        {
+            run.Note(Loc.T("이 고을에는 투계판이 없다"));
+        }
+        else
+        {
+            int wait = World.DaysToCockpit(region, World.Day);
+            run.Note(wait == 0
+                ? Loc.F("오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎)", CampaignWorld.ChampionBase + (CampaignWorld.ChampionLuck / 2))
+                : Loc.F("다음 장날까지 {0}일", wait));
+            foreach (int line in lines)
+            {
+                FowlDef def = World.FowlDefs[line];
+                run.Note(Loc.F("  {0} · 힘 {1}→{2} · 은 {3}", def.Names.Local(), def.Power, def.Power + def.Growth, def.Price));
+            }
+        }
+
+        IReadOnlyList<Rooster> birds = World.RoostersOf(hero.Id);
+        if (birds.Count == 0)
+        {
+            run.Note(Loc.T("기르는 싸움닭이 없다"));
+        }
+
+        foreach (Rooster bird in birds)
+        {
+            run.Note(Loc.F("내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
+        }
+    }
+
+    /// <summary>The bar's 싸움닭 사기 buys the best bird the hero can afford here, or says why not.</summary>
+    private void BuyRoosterHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.BuyRoosterObstacle(hero, -1);
+        if (why is null)
+        {
+            run.BuyRooster();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 투계판이 없다"),
+            "full" => Loc.F("싸움닭은 {0}마리까지만 기를 수 있다", CampaignWorld.MaxRoosters),
+            "silver" => Loc.T("싸움닭 살 은이 모자란다"),
+            _ => Loc.T("지금은 싸움닭을 살 수 없다"),
+        });
+    }
+
+    /// <summary>The bar's 닭 먹이기 feeds every bird that can be fed today.</summary>
+    private void FeedRoostersNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int fed = 0;
+        foreach (Rooster bird in World.RoostersOf(hero.Id))
+        {
+            if (World.FeedRoosterObstacle(hero, bird.Id) is null)
+            {
+                run.FeedRooster(bird.Id);
+                fed++;
+            }
+        }
+
+        run.Note(fed > 0 ? Loc.F("싸움닭 {0}마리에게 모이를 먹였다", fed) : Loc.T("지금 먹일 수 있는 싸움닭이 없다 (이미 먹였거나 다 자랐거나 은이 모자람)"));
+    }
+
+    /// <summary>The bar's 투계 내기 sets the strongest bird against the pit's champion, or says why not.</summary>
+    private void FightRoosterHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        const int stake = 20;
+        Rooster? best = null;
+        foreach (Rooster bird in World.RoostersOf(hero.Id))
+        {
+            if (World.FightRoosterObstacle(hero, bird.Id, stake) is null && (best is null || bird.Power > best.Power))
+            {
+                best = bird;
+            }
+        }
+
+        if (best is not null)
+        {
+            run.FightRooster(best.Id, stake);
+            return;
+        }
+
+        Rooster? any = World.RoostersOf(hero.Id).FirstOrDefault();
+        string? why = any is null ? "none" : World.FightRoosterObstacle(hero, any.Id, stake);
+        run.Note(why switch
+        {
+            "none" => Loc.T("기르는 싸움닭이 없다"),
+            "place" => Loc.T("이 고을에는 투계판이 없다"),
+            "closed" => Loc.F("투계판은 장날에만 열린다 (다음 장날까지 {0}일)", World.DaysToCockpit(World.LocationOf(hero), World.Day)),
+            "fought" => Loc.T("오늘은 이미 싸웠다"),
+            "silver" => Loc.F("판돈 은 {0}이 모자란다", stake),
+            _ => Loc.T("지금은 닭을 붙일 수 없다"),
+        });
+    }
+
     private int _dojoPick;
 
     /// <summary>The bar's 도장 lists the halls of the town where the hero stands, marks the picked one and moves the pick on.</summary>
@@ -3817,7 +4024,7 @@ public partial class CampaignScene : Node2D
         {
             var company = new List<Character>();
             World.CompanionsOf(hero.Id, company);
-            int ready = company.Count(c => c.Loyalty >= CampaignWorld.StoryTrust && World.StoryOf(c.Id) is null);
+            int ready = company.Count(c => c.Loyalty >= CampaignWorld.StoryTrust && World.NextStoryFor(c, hero.Id) >= 0);
             run.Note(company.Count == 0
                 ? Loc.T("함께하는 동료가 없다")
                 : Loc.F("지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다", ready));

@@ -1,0 +1,138 @@
+{
+  "id": "core:event/dilemma_quiet_season",
+  "names": {
+    "ko": "고요한 계절",
+    "en": "A quiet season"
+  },
+  "text": {
+    "ko": "전쟁도 흉년도 없는 해입니다. {subject}의 신하들이 이 평온을 어디에 쓸지 묻습니다.",
+    "en": "No war, no famine. {subject}'s ministers ask what this quiet year should be spent on."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "relief",
+  "realm": [
+    "calm",
+    "at_peace"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "길이 남을 큰 역사를 일으킨다",
+        "en": "Raise a great work"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -150
+        },
+        {
+          "kind": "prestige",
+          "amount": 25
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "ambition",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "온 나라에 잔치를 연다",
+        "en": "Hold a festival for the realm"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -80
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": -20
+        }
+      ],
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 4
+        },
+        {
+          "facet": "compassion",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "sociability",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "sociability",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "곳간에 쌓아 둔다",
+        "en": "Put the silver by"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 3
+        },
+        {
+          "kind": "treasury",
+          "amount": 40
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 4
+        }
+      ],
+      "drift": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "temperance",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

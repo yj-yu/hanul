@@ -4,330 +4,101 @@
   "title": "Court event",
   "description": "Something that happens at court and asks the person it befalls for a choice. The campaign fires events by weight, offers the options and applies their effects; a person's traits decide for them when nobody else does, and an option against their nature costs stress.",
   "type": "object",
-  "required": [
-    "id",
-    "names",
-    "text",
-    "options"
-  ],
+  "required": ["id", "names", "text", "options"],
   "additionalProperties": false,
   "properties": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$"
-    },
-    "names": {
-      "$ref": "#/$defs/localized"
-    },
-    "text": {
-      "$ref": "#/$defs/localized",
-      "description": "What happened; {subject} and {other} stand for the people's names."
-    },
-    "subject": {
-      "type": "string",
-      "enum": [
-        "ruler",
-        "courtier",
-        "anyone",
-        "road"
-      ],
-      "description": "Whom it befalls: the ruler, a courtier, anyone at court, or someone of the road (a hero on their own, a captain, an outlaw chief), whose other person is a companion or fellow traveller."
-    },
-    "weight": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100
-    },
-    "minStress": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 100
-    },
-    "requiresTraits": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/trait"
-      }
-    },
-    "other": {
-      "type": "string",
-      "enum": [
-        "rival",
-        "friend"
-      ],
-      "description": "A second person: the member of the court (or, on the road, the companion or fellow traveller) the subject likes least, or best."
-    },
-    "married": {
-      "type": "boolean"
-    },
-    "chainOnly": {
-      "type": "boolean",
-      "description": "Happens only as the next step of another event, never drawn on its own."
-    },
-    "tone": {
-      "type": "string",
-      "enum": [
-        "neutral",
-        "trouble",
-        "relief"
-      ],
-      "description": "What the event does to a court's story; the storyteller offers relief under strain and trouble in a calm."
-    },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "text": { "$ref": "#/$defs/localized", "description": "What happened; {subject} and {other} stand for the people's names." },
+    "subject": { "type": "string", "enum": ["ruler", "courtier", "anyone", "road"], "description": "Whom it befalls: the ruler, a courtier, anyone at court, or someone of the road (a hero on their own, a captain, an outlaw chief), whose other person is a companion or fellow traveller." },
+    "weight": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "minStress": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "requiresTraits": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
+    "other": { "type": "string", "enum": ["rival", "friend"], "description": "A second person: the member of the court (or, on the road, the companion or fellow traveller) the subject likes least, or best." },
+    "married": { "type": "boolean" },
+    "chainOnly": { "type": "boolean", "description": "Happens only as the next step of another event, never drawn on its own." },
+    "tone": { "type": "string", "enum": ["neutral", "trouble", "relief"], "description": "What the event does to a court's story; the storyteller offers relief under strain and trouble in a calm." },
+    "dilemma": { "type": "boolean", "description": "A ruler's dilemma (CK3-style decision): drawn on its own schedule for rulers whose season of life, nature and realm fit; never in the common draw." },
+    "stages": { "type": "array", "items": { "enum": ["youth", "prime", "elder", "twilight"] }, "description": "Seasons of life the dilemma comes in (under 25, 25-49, 50-64, 65 and over); any when absent." },
+    "facets": { "type": "array", "items": { "$ref": "#/$defs/facetBound" }, "description": "Facet bounds the ruler must meet." },
+    "realm": { "type": "array", "items": { "enum": ["at_war", "at_peace", "poor", "rich", "unrest", "calm", "heir_grown", "no_heir", "new_reign", "long_reign", "ethos_clash", "bloc_angry", "bloc_pleased", "strong", "weak", "rival"] }, "description": "What must be true of the realm, all of them." },
+    "cooldown": { "type": "integer", "minimum": 30, "maximum": 20000, "description": "Days before the same ruler can meet the dilemma again." },
+    "artifact": { "type": "boolean", "description": "Concerns one of the subject's artifacts, named by {artifact}; the artifact system fires it instead of the court's draw." },
+    "art": { "type": "string", "enum": ["hall", "forge", "night", "shrine", "road", "feast", "duel", "garden", "battle", "study", "market", "court"], "description": "The illustration of the event window; left out, one is chosen by the tone." },
     "options": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": [
-          "names"
-        ],
+        "required": ["names"],
         "additionalProperties": false,
         "properties": {
-          "names": {
-            "$ref": "#/$defs/localized"
-          },
-          "effects": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "kind"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "stress",
-                    "silver",
-                    "treasury",
-                    "prestige",
-                    "fame",
-                    "loyalty",
-                    "relation_other",
-                    "relation_ruler",
-                    "ability",
-                    "cure",
-                    "court_loyalty",
-                    "artifact_renown",
-                    "artifact_title",
-                    "commission",
-                    "artifact_give",
-                    "artifact_lose"
-                  ]
-                },
-                "amount": {
-                  "type": "integer",
-                  "minimum": -400,
-                  "maximum": 200
-                },
-                "ability": {
-                  "type": "string",
-                  "enum": [
-                    "valour",
-                    "wisdom",
-                    "command",
-                    "governance",
-                    "charm"
-                  ]
-                }
-              }
+          "names": { "$ref": "#/$defs/localized" },
+          "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } },
+          "check": {
+            "type": "object", "required": ["ability"], "additionalProperties": false,
+            "description": "A test of skill: the subject's ability against a difficulty, traits adding odds. Failing brings the failure effects instead.",
+            "properties": {
+              "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
+              "difficulty": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "traits": { "type": "object", "additionalProperties": { "type": "integer", "minimum": -40, "maximum": 40 }, "propertyNames": { "$ref": "#/$defs/trait" } }
             }
           },
+          "failure": { "type": "array", "items": { "$ref": "#/$defs/effect" }, "description": "What a failed test does instead of the effects." },
+          "successText": { "$ref": "#/$defs/localized", "description": "Told after the answer works out." },
+          "failureText": { "$ref": "#/$defs/localized", "description": "Told after a failed test." },
           "traits": {
             "type": "object",
-            "additionalProperties": {
-              "type": "integer",
-              "minimum": -10,
-              "maximum": 10
-            },
-            "propertyNames": {
-              "$ref": "#/$defs/trait"
-            }
+            "additionalProperties": { "type": "integer", "minimum": -10, "maximum": 10 },
+            "propertyNames": { "$ref": "#/$defs/trait" }
           },
-          "against": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/trait"
-            }
-          },
+          "against": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
+          "leans": { "type": "array", "items": { "$ref": "#/$defs/facetValue" }, "description": "How much each facet, per 50 points, inclines the subject to this answer." },
+          "drift": { "type": "array", "items": { "$ref": "#/$defs/facetValue" }, "description": "How the answer reshapes the one who gives it." },
+          "ethos": { "type": "array", "items": { "$ref": "#/$defs/facetValue" }, "description": "How the answer moves the realm's character." },
+          "againstNature": { "type": "array", "items": { "$ref": "#/$defs/facetBound" }, "description": "Facet bounds whose bearer suffers stress for this answer." },
           "next": {
             "type": "object",
             "description": "The next step of a chain: an event that comes back to the same person some days later.",
-            "required": [
-              "event"
-            ],
+            "required": ["event"],
             "additionalProperties": false,
             "properties": {
-              "event": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$"
-              },
-              "days": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 60
-              },
-              "odds": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100
-              }
+              "event": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:event/[a-z][a-z0-9_-]*$" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 60 },
+              "odds": { "type": "integer", "minimum": 1, "maximum": 100 }
             }
-          },
-          "check": {
-            "type": "object",
-            "description": "A test of skill: the subject's ability against a difficulty, traits adding odds. Failing brings the failure effects instead.",
-            "required": [
-              "ability"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "ability": {
-                "type": "string",
-                "enum": [
-                  "valour",
-                  "wisdom",
-                  "command",
-                  "governance",
-                  "charm"
-                ]
-              },
-              "difficulty": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100
-              },
-              "traits": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": -40,
-                  "maximum": 40
-                },
-                "propertyNames": {
-                  "$ref": "#/$defs/trait"
-                }
-              }
-            }
-          },
-          "failure": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "kind"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "stress",
-                    "silver",
-                    "treasury",
-                    "prestige",
-                    "fame",
-                    "loyalty",
-                    "relation_other",
-                    "relation_ruler",
-                    "ability",
-                    "cure",
-                    "court_loyalty",
-                    "artifact_renown",
-                    "artifact_title",
-                    "commission",
-                    "artifact_give",
-                    "artifact_lose"
-                  ]
-                },
-                "amount": {
-                  "type": "integer",
-                  "minimum": -200,
-                  "maximum": 200
-                },
-                "ability": {
-                  "type": "string",
-                  "enum": [
-                    "valour",
-                    "wisdom",
-                    "command",
-                    "governance",
-                    "charm"
-                  ]
-                }
-              }
-            }
-          },
-          "successText": {
-            "$ref": "#/$defs/localized",
-            "description": "Told after the answer works out."
-          },
-          "failureText": {
-            "$ref": "#/$defs/localized",
-            "description": "Told after a failed test."
           }
         }
       }
-    },
-    "artifact": {
-      "type": "boolean",
-      "description": "Concerns one of the subject's artifacts, named by {artifact}; the artifact system fires it instead of the court's draw."
-    },
-    "art": {
-      "type": "string",
-      "enum": [
-        "hall",
-        "forge",
-        "night",
-        "shrine",
-        "road",
-        "feast",
-        "duel",
-        "garden",
-        "battle",
-        "study",
-        "market",
-        "court"
-      ],
-      "description": "The illustration of the event window; left out, one is chosen by the tone."
     }
   },
   "$defs": {
-    "localized": {
+    "effect": {
       "type": "object",
-      "required": [
-        "ko",
-        "en"
-      ],
+      "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "ko": {
-          "type": "string",
-          "minLength": 1
-        },
-        "en": {
-          "type": "string",
-          "minLength": 1
-        }
+        "kind": { "type": "string", "enum": ["stress", "silver", "treasury", "prestige", "fame", "loyalty", "relation_other", "relation_ruler", "ability", "cure", "court_loyalty", "approval", "authority", "order", "artifact_renown", "artifact_title", "commission", "artifact_give", "artifact_lose"] },
+        "amount": { "type": "integer", "minimum": -400, "maximum": 200 },
+        "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
+        "bloc": { "type": "string", "enum": ["nobles", "literati", "merchants", "commoners", "soldiers"], "description": "For an approval effect: the estate." }
       }
     },
-    "trait": {
-      "type": "string",
-      "enum": [
-        "brave",
-        "cautious",
-        "loyal",
-        "ambitious",
-        "greedy",
-        "scholarly",
-        "charming",
-        "cruel",
-        "pious",
-        "wanderer",
-        "stubborn",
-        "kind"
-      ]
-    }
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    },
+    "facet": { "enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"] },
+    "facetValue": {
+      "type": "object", "required": ["facet", "value"], "additionalProperties": false,
+      "properties": { "facet": { "$ref": "#/$defs/facet" }, "value": { "type": "integer", "minimum": -30, "maximum": 30 } }
+    },
+    "facetBound": {
+      "type": "object", "required": ["facet"], "additionalProperties": false,
+      "properties": { "facet": { "$ref": "#/$defs/facet" }, "min": { "type": "integer", "minimum": -100, "maximum": 100 }, "max": { "type": "integer", "minimum": -100, "maximum": 100 } }
+    },
+    "trait": { "type": "string", "enum": ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"] }
   }
 }

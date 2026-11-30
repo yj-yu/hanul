@@ -1,0 +1,23 @@
+{
+  "id": "core:story/fallen_noble_betrothed_2",
+  "names": {
+    "ko": "비녀에 새긴 글",
+    "en": "Words on the Hairpin"
+  },
+  "text": {
+    "ko": "돌려받은 비녀 안쪽에 글이 새겨져 있었다. 어머니가 숨긴 땅문서가 있는 곳이다. 그 땅에는 지금 가난한 소작인들이 산다.",
+    "en": "Inside the returned hairpin are carved words: where their mother hid a deed to land, land where poor tenants now live."
+  },
+  "follows": "core:story/fallen_noble_betrothed",
+  "backgrounds": [
+    "core:background/fallen_noble"
+  ],
+  "scene": "throne_hall",
+  "ability": "governance",
+  "difficulty": 78,
+  "cost": 20,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 5,
+  "refusal": 30
+}

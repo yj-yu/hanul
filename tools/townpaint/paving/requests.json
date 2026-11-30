@@ -1,0 +1,386 @@
+{
+  "cultures": [
+    "amanagi",
+    "barga_clans",
+    "black_sails",
+    "byeotnuri",
+    "cheonwon",
+    "dolme_deephold",
+    "dueok_fireisles",
+    "eldmark",
+    "garam_thrones",
+    "haein_tidecourt",
+    "hanmoe",
+    "hornwind",
+    "jargai",
+    "karamsar",
+    "mahadipa",
+    "misttower",
+    "moraeiri_pack",
+    "seorihol",
+    "solbaram_greatwood",
+    "untamed",
+    "yeoubi_markets"
+  ],
+  "subjects": {
+    "amanagi": [
+      "pale granite flagstones laid in an offset running-bond with moss in the joints",
+      "a temple courtyard of large raked white gravel framed by square grey stepping stones",
+      "a narrow lane of packed tan earth with scattered pink cherry petals",
+      "manicured short moss lawn with a few fallen pink petals and small round pebbles"
+    ],
+    "barga_clans": [
+      "a trodden snow road with sled runner tracks and hoof prints in blue-shadowed snow",
+      "a ring plaza of packed snow and ice slabs with scattered bone chips and soot near a fire",
+      "a narrow path of trampled snow with pine needles",
+      "deep soft snow with tufts of frosted tundra grass and a few lichen-covered stones"
+    ],
+    "black_sails": [
+      "a boardwalk of mismatched salvaged ship planks with iron nails, tar seams and rope coils",
+      "a deck-like plaza of wide weathered planks with iron rings and spilled coins",
+      "a lane of black volcanic sand with shell fragments and broken planks",
+      "black volcanic sand beach with dark tidepool stones and dried kelp"
+    ],
+    "byeotnuri": [
+      "a road of red rammed earth with sun-disc patterns pressed into it",
+      "a plaza of terracotta tiles in a radiating sun pattern with gold-ochre inlays",
+      "a lane of red dusty earth with footprints and small green weeds",
+      "red savanna earth with tufts of yellow grass and small orange flowers"
+    ],
+    "cheonwon": [
+      "an imperial road of grey-blue rectangular paving stones in a strict grid with jade-green weeds in the joints",
+      "a palace square of large polished grey stone slabs with a carved cloud border motif",
+      "a lane of packed yellow-grey loess earth",
+      "neat garden ground of short grass with small square stone edging and a few peony petals"
+    ],
+    "dolme_deephold": [
+      "an underground hall floor of fitted hexagonal dark basalt tiles with faint glowing gold veins",
+      "a great-hall floor of big carved granite slabs with runic knotwork borders",
+      "a mine path of crushed grey gravel with cart rail marks",
+      "cave floor of grey rock with glowing blue mushrooms and patches of moss"
+    ],
+    "dueok_fireisles": [
+      "a road of black lava cobbles set in grey ash",
+      "a wrestling-ground plaza of packed red-brown clay with a ring of lava stones",
+      "a lane of coarse dark sand with palm fronds and shells",
+      "volcanic soil with bright green tropical grass and red hibiscus petals"
+    ],
+    "eldmark": [
+      "a cobblestone street of rounded grey and tan cobbles with a central gutter",
+      "a market square of large worn sandstone flagstones in a fan pattern",
+      "a muddy lane of brown earth with cart ruts and straw",
+      "an English-style village green with short grass, daisies and clover"
+    ],
+    "garam_thrones": [
+      "a boardwalk of bamboo slats lashed with rope over water",
+      "a floating plaza of broad reed mats over wooden planks",
+      "a lane of wet brown river mud with reeds and lotus leaves",
+      "marshy river bank of lush green grass with reeds and small blue flowers"
+    ],
+    "haein_tidecourt": [
+      "a causeway of pale coral stones and shells set in wet white sand",
+      "a palace plaza of mother-of-pearl tiles in a wave pattern with shallow puddles",
+      "a lane of wet white sand with seaweed strands and starfish",
+      "pale sea-grass meadow with white sand patches and tiny shells"
+    ],
+    "hanmoe": [
+      "a mountain-fortress road of irregular grey fieldstones fitted tightly with moss in the joints",
+      "a courtyard of big square granite slabs with a lotus-and-cloud carving",
+      "a lane of packed brown earth with stone steps and pine needles",
+      "highland grass with wild chrysanthemums, ginseng leaves and small rocks"
+    ],
+    "hornwind": [
+      "a cattle road of red earth churned by hooves",
+      "a kraal plaza of packed red earth ringed with thorn branches",
+      "a lane of red dust with acacia leaves",
+      "dry savanna grass in golden tufts with red earth showing through"
+    ],
+    "jargai": [
+      "a steppe road of packed pale earth with wheel tracks and horse prints",
+      "a camp plaza of felt rugs and packed earth around a hearth ring",
+      "a lane of short trampled steppe grass",
+      "wide open steppe grass in soft green-gold with small purple wildflowers"
+    ],
+    "karamsar": [
+      "a desert city street of sandstone blocks with drifts of sand in the joints",
+      "a bazaar plaza of glazed turquoise and white geometric tiles",
+      "a lane of fine golden sand with footprints and palm fronds",
+      "oasis garden ground of short grass, date palm litter and sandy patches"
+    ],
+    "mahadipa": [
+      "a temple road of carved red sandstone slabs with lotus motifs",
+      "a temple plaza of white marble tiles with colourful marigold petals and rangoli-like patterns",
+      "a lane of ochre earth with marigold petals",
+      "lush green garden ground with banyan leaves, lotus petals and small stones"
+    ],
+    "misttower": [
+      "a road of wet slate stones with silver rune-lit seams in mist",
+      "a wizard square of dark slate tiles in a concentric arcane circle pattern",
+      "a lane of mossy damp earth with fern sprouts",
+      "misty heath of dark green grass, heather and small blue mushrooms"
+    ],
+    "moraeiri_pack": [
+      "a dune road of packed sand with paw prints",
+      "a den plaza of flat sun-baked sandstone slabs with claw marks and bones",
+      "a lane of soft rippled sand",
+      "desert scrub ground with sand, dry thornbushes and small cacti"
+    ],
+    "seorihol": [
+      "a road of frosty wooden planks with icicle shadows",
+      "a square of frost-covered pale stone slabs with snowflake carvings",
+      "a lane of thin snow over brown earth",
+      "frosted grass with thin snow patches and red berries"
+    ],
+    "solbaram_greatwood": [
+      "a forest road of mossy wooden rounds set like stepping stones in soft loam",
+      "a grove plaza of living root-woven floor with glowing leaves and moss",
+      "a lane of soft dark loam with leaf litter",
+      "deep forest moss with ferns, tiny white flowers and glowing seeds"
+    ],
+    "untamed": [
+      "a wild track of trampled dirt and grass",
+      "a clearing of beaten earth around a stone fire pit",
+      "a deer path of grass and earth",
+      "untamed wild grass with weeds and small stones"
+    ],
+    "yeoubi_markets": [
+      "a lantern-market street of rounded cobbles stained with colourful spilled dye and confetti",
+      "a festival square of red and gold glazed bricks in a herringbone pattern with paper charms",
+      "a lane of packed earth with fox paw prints and fallen paper lanterns' petals",
+      "grassy ground with fox-tail grass, red spider lilies and small lantern stones"
+    ]
+  },
+  "requests": [
+    {
+      "index": 0,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: pale granite flagstones laid in an offset running-bond with moss in the joints. Top-right: a temple courtyard of large raked white gravel framed by square grey stepping stones. Bottom-left: a narrow lane of packed tan earth with scattered pink cherry petals. Bottom-right: manicured short moss lawn with a few fallen pink petals and small round pebbles. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 1,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a trodden snow road with sled runner tracks and hoof prints in blue-shadowed snow. Top-right: a ring plaza of packed snow and ice slabs with scattered bone chips and soot near a fire. Bottom-left: a narrow path of trampled snow with pine needles. Bottom-right: deep soft snow with tufts of frosted tundra grass and a few lichen-covered stones. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 2,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a boardwalk of mismatched salvaged ship planks with iron nails, tar seams and rope coils. Top-right: a deck-like plaza of wide weathered planks with iron rings and spilled coins. Bottom-left: a lane of black volcanic sand with shell fragments and broken planks. Bottom-right: black volcanic sand beach with dark tidepool stones and dried kelp. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 3,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a road of red rammed earth with sun-disc patterns pressed into it. Top-right: a plaza of terracotta tiles in a radiating sun pattern with gold-ochre inlays. Bottom-left: a lane of red dusty earth with footprints and small green weeds. Bottom-right: red savanna earth with tufts of yellow grass and small orange flowers. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 4,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: an imperial road of grey-blue rectangular paving stones in a strict grid with jade-green weeds in the joints. Top-right: a palace square of large polished grey stone slabs with a carved cloud border motif. Bottom-left: a lane of packed yellow-grey loess earth. Bottom-right: neat garden ground of short grass with small square stone edging and a few peony petals. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 5,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: an underground hall floor of fitted hexagonal dark basalt tiles with faint glowing gold veins. Top-right: a great-hall floor of big carved granite slabs with runic knotwork borders. Bottom-left: a mine path of crushed grey gravel with cart rail marks. Bottom-right: cave floor of grey rock with glowing blue mushrooms and patches of moss. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 6,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a road of black lava cobbles set in grey ash. Top-right: a wrestling-ground plaza of packed red-brown clay with a ring of lava stones. Bottom-left: a lane of coarse dark sand with palm fronds and shells. Bottom-right: volcanic soil with bright green tropical grass and red hibiscus petals. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 7,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a cobblestone street of rounded grey and tan cobbles with a central gutter. Top-right: a market square of large worn sandstone flagstones in a fan pattern. Bottom-left: a muddy lane of brown earth with cart ruts and straw. Bottom-right: an English-style village green with short grass, daisies and clover. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 8,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a boardwalk of bamboo slats lashed with rope over water. Top-right: a floating plaza of broad reed mats over wooden planks. Bottom-left: a lane of wet brown river mud with reeds and lotus leaves. Bottom-right: marshy river bank of lush green grass with reeds and small blue flowers. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 9,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a causeway of pale coral stones and shells set in wet white sand. Top-right: a palace plaza of mother-of-pearl tiles in a wave pattern with shallow puddles. Bottom-left: a lane of wet white sand with seaweed strands and starfish. Bottom-right: pale sea-grass meadow with white sand patches and tiny shells. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 10,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a mountain-fortress road of irregular grey fieldstones fitted tightly with moss in the joints. Top-right: a courtyard of big square granite slabs with a lotus-and-cloud carving. Bottom-left: a lane of packed brown earth with stone steps and pine needles. Bottom-right: highland grass with wild chrysanthemums, ginseng leaves and small rocks. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 11,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a cattle road of red earth churned by hooves. Top-right: a kraal plaza of packed red earth ringed with thorn branches. Bottom-left: a lane of red dust with acacia leaves. Bottom-right: dry savanna grass in golden tufts with red earth showing through. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 12,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a steppe road of packed pale earth with wheel tracks and horse prints. Top-right: a camp plaza of felt rugs and packed earth around a hearth ring. Bottom-left: a lane of short trampled steppe grass. Bottom-right: wide open steppe grass in soft green-gold with small purple wildflowers. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 13,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a desert city street of sandstone blocks with drifts of sand in the joints. Top-right: a bazaar plaza of glazed turquoise and white geometric tiles. Bottom-left: a lane of fine golden sand with footprints and palm fronds. Bottom-right: oasis garden ground of short grass, date palm litter and sandy patches. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 14,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a temple road of carved red sandstone slabs with lotus motifs. Top-right: a temple plaza of white marble tiles with colourful marigold petals and rangoli-like patterns. Bottom-left: a lane of ochre earth with marigold petals. Bottom-right: lush green garden ground with banyan leaves, lotus petals and small stones. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 15,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a road of wet slate stones with silver rune-lit seams in mist. Top-right: a wizard square of dark slate tiles in a concentric arcane circle pattern. Bottom-left: a lane of mossy damp earth with fern sprouts. Bottom-right: misty heath of dark green grass, heather and small blue mushrooms. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 16,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a dune road of packed sand with paw prints. Top-right: a den plaza of flat sun-baked sandstone slabs with claw marks and bones. Bottom-left: a lane of soft rippled sand. Bottom-right: desert scrub ground with sand, dry thornbushes and small cacti. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 17,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a road of frosty wooden planks with icicle shadows. Top-right: a square of frost-covered pale stone slabs with snowflake carvings. Bottom-left: a lane of thin snow over brown earth. Bottom-right: frosted grass with thin snow patches and red berries. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 18,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a forest road of mossy wooden rounds set like stepping stones in soft loam. Top-right: a grove plaza of living root-woven floor with glowing leaves and moss. Bottom-left: a lane of soft dark loam with leaf litter. Bottom-right: deep forest moss with ferns, tiny white flowers and glowing seeds. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 19,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a wild track of trampled dirt and grass. Top-right: a clearing of beaten earth around a stone fire pit. Bottom-left: a deer path of grass and earth. Bottom-right: untamed wild grass with weeds and small stones. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    },
+    {
+      "index": 20,
+      "params": {
+        "model": "gpt_image_2_6",
+        "aspect_ratio": "1:1",
+        "quality": "medium",
+        "resolution": "1k",
+        "use_unlim": false,
+        "prompt": "A 2x2 grid of four separate square seamless tileable ground textures for a 2D pixel-art town, each seen straight from above (top-down, no perspective, no objects standing up, no walls, no shadows from buildings), separated by thin black lines. Top-left: a lantern-market street of rounded cobbles stained with colourful spilled dye and confetti. Top-right: a festival square of red and gold glazed bricks in a herringbone pattern with paper charms. Bottom-left: a lane of packed earth with fox paw prints and fallen paper lanterns' petals. Bottom-right: grassy ground with fox-tail grass, red spider lilies and small lantern stones. Crisp pixel art with clearly visible square pixels about 8 image pixels each, limited hue-shifted palette, clustered shading, warm soft daylight, beautiful modern indie game look. Each texture fills its square edge to edge with uniform density so it tiles."
+      }
+    }
+  ]
+}

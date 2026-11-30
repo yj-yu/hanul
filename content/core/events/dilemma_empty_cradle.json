@@ -1,0 +1,144 @@
+{
+  "id": "core:event/dilemma_empty_cradle",
+  "names": {
+    "ko": "빈 요람",
+    "en": "An empty cradle"
+  },
+  "text": {
+    "ko": "{subject}에게는 뒤를 이을 자식이 없습니다. 신하들이 수군거리기 시작했습니다.",
+    "en": "{subject} has no child to follow them, and the court has begun to whisper."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "stages": [
+    "prime",
+    "elder",
+    "twilight"
+  ],
+  "realm": [
+    "no_heir"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "가문의 아이를 거둔다",
+        "en": "Take in a ward of the house"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -15
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 3
+        },
+        {
+          "facet": "temperance",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "사당에 빌러 간다",
+        "en": "Go and pray at the shrines"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "piety",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "piety",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "조정에서 가장 뛰어난 이를 세운다",
+        "en": "Name the ablest at court"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -8
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 6
+        },
+        {
+          "kind": "authority",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 2
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        },
+        {
+          "facet": "ambition",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

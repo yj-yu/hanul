@@ -70,6 +70,7 @@ internal sealed class CityRules
         BasePrice = new int[_c];
         Spoil = new int[_c];
         ArmyWant = new int[_c];
+        WarWant = new int[_c];
         Kind = new int[_c];
         var members = new List<int>[KindCount];
         for (int i = 0; i < KindCount; i++)
@@ -82,10 +83,23 @@ internal sealed class CityRules
             BasePrice[i] = commodities[i].Price;
             Spoil[i] = commodities[i].Spoil;
             ArmyWant[i] = commodities[i].Army;
+            WarWant[i] = commodities[i].War;
+            foreach ((string season, int percent) in commodities[i].Seasons)
+            {
+                if (!_seasonWant.TryGetValue(season, out int[]? wants))
+                {
+                    wants = new int[_c];
+                    _seasonWant[season] = wants;
+                }
+
+                wants[i] = percent;
+            }
+
             Kind[i] = (int)commodities[i].Kind;
             members[Kind[i]].Add(i);
         }
 
+        _noWant = new int[_c];
         KindMembers = members.Select(m => m.ToArray()).ToArray();
         BuildClass = Enumerable.Range(0, classes.Count).FirstOrDefault(k => classes[k].Builds, -1);
         RisesTo = new int[_k];
@@ -185,6 +199,16 @@ internal sealed class CityRules
 
     /// <summary>Per commodity, units a thousand soldiers quartered in a town buy a day.</summary>
     public int[] ArmyWant { get; }
+
+    /// <summary>Per commodity, percent more the town wants with an enemy at the gates (half with one nearby).</summary>
+    public int[] WarWant { get; }
+
+    private readonly Dictionary<string, int[]> _seasonWant = new();
+
+    /// <summary>Per commodity, percent more the town wants in the season; zeros for a season that moves nothing.</summary>
+    public int[] SeasonWant(string? season) => season is not null && _seasonWant.TryGetValue(season, out int[]? wants) ? wants : _noWant;
+
+    private int[] _noWant = Array.Empty<int>();
 
     public int[] Kind { get; }
 
@@ -670,9 +694,28 @@ internal sealed class CityRules
         if (city.Shock >= 0 && city.ShockUntil > day.Day)
         {
             ShockDef shock = _world.ShockList[city.Shock];
+            int strength = city.ShockEcho ? 2 : 1;
             foreach (int c in ShockTargets(city.Shock))
             {
-                demand[c] += demand[c] * shock.Demand / 100;
+                demand[c] += demand[c] * shock.Demand / 100 / strength;
+            }
+        }
+
+        // The year and the war move what the town wants: firewood in winter, grain and arms with an enemy near.
+        int[] seasonal = SeasonWant(day.Season);
+        for (int c = 0; c < _c; c++)
+        {
+            int war = WarWant[c] * Math.Clamp(city.Peril, 0, 2) / 2;
+            int percent = seasonal[c] + war;
+            if (percent != 0)
+            {
+                demand[c] = Math.Max(0, demand[c] + demand[c] * Math.Max(-90, percent) / 100);
+            }
+
+            if (war > 0)
+            {
+                // Townsfolk lay in what they do not use in peace: a blade by the door, a cart horse kept back.
+                demand[c] += (long)city.Population * war / 100;
             }
         }
 
@@ -1219,6 +1262,7 @@ internal sealed class CityRules
         if (city.Shock >= 0 && city.ShockUntil <= day.Day)
         {
             city.Shock = -1;
+            city.ShockEcho = false;
         }
 
         IReadOnlyList<ShockDef> shocks = _world.ShockList;
@@ -1259,6 +1303,7 @@ internal sealed class CityRules
         }
 
         city.Shock = pick;
+        city.ShockEcho = false;
         city.ShockUntil = day.Day + shock.Days;
         city.News.Add(new CampaignEvent(day.Tick, CampaignEventKind.CityShock, city.Region, -1, -1, day.Owner, Value: pick));
     }

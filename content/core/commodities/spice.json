@@ -12,5 +12,6 @@
   "tier": 3,
   "price": 60,
   "spoil": 1,
-  "good": "core:good/spice"
+  "good": "core:good/spice",
+  "war": -20
 }

@@ -135,6 +135,7 @@ public sealed partial class CampaignRun
         // A loaded war has told its story so far already: no prologue, and no cards for the beats behind it.
         run.PrologueShown = true;
         run.SagaShown = world.SagaLog.Count;
+        run.StoriesShown = world.Stories.Count;
         return run;
     }
 
@@ -741,6 +742,33 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero buys a fighting cock of line <paramref name="fowl"/> (-1 for the best they can afford) at the town's cockpit.</summary>
+    public void BuyRooster(int fowl = -1)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Fowl = fowl });
+        }
+    }
+
+    /// <summary>The hero feeds their bird <paramref name="rooster"/>.</summary>
+    public void FeedRooster(int rooster)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FeedRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster });
+        }
+    }
+
+    /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    public void FightRooster(int rooster, int stake)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new FightRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rooster = rooster, Stake = stake });
+        }
+    }
+
     /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
     public void BuyMapPiece()
     {
@@ -1169,6 +1197,47 @@ public sealed partial class CampaignRun
         return RankTitle(person.Faction, person.Rank);
     }
 
+    /// <summary>An ambition's name, or "?" for an index the content no longer has.</summary>
+    public string AmbitionName(int ambition) => ambition >= 0 && ambition < World.AmbitionDefs.Count ? World.AmbitionDefs[ambition].Names.Local() : "?";
+
+    /// <summary>A ruler's vow as the world hears it, with the ruler and the rival court named.</summary>
+    public string AmbitionVowText(int faction, int ruler, int ambition, int target) =>
+        ambition >= 0 && ambition < World.AmbitionDefs.Count
+            ? SoulText.Fill(World.AmbitionDefs[ambition].Vow.Local(), key => key switch { "ruler" => PersonName(ruler), "target" => FactionName(target), _ => null })
+            : "?";
+
+    /// <summary>The court's ruler's vow in force with how far it has come, or an empty string.</summary>
+    public string AmbitionLine(int faction)
+    {
+        if (World.AmbitionOf(faction) is not { } vow)
+        {
+            return string.Empty;
+        }
+
+        (int done, int goal) = World.AmbitionProgress(faction);
+        int daysLeft = Math.Max(0, vow.Day + World.AmbitionDefs[vow.Ambition].Days - World.Day);
+        return Loc.F("뜻: {0} ({1}/{2} · {3}일 남음)", AmbitionName(vow.Ambition), Math.Min(done, goal), goal, daysLeft);
+    }
+
+    /// <summary>A lifestyle's name, or "?" for an index the content no longer has.</summary>
+    public string LifestyleName(int lifestyle) => lifestyle >= 0 && lifestyle < World.LifestyleDefs.Count ? World.LifestyleDefs[lifestyle].Names.Local() : "?";
+
+    /// <summary>A perk's name, or "?".</summary>
+    public string PerkName(int lifestyle, int perk) =>
+        lifestyle >= 0 && lifestyle < World.LifestyleDefs.Count && perk >= 0 && perk < World.LifestyleDefs[lifestyle].Perks.Count
+            ? World.LifestyleDefs[lifestyle].Perks[perk].Names.Local() : "?";
+
+    /// <summary>Whether the player chooses for this person: their own hero, or the ruler of the court they play.</summary>
+    public bool SpeaksFor(Character person) =>
+        person.Id == HeroId || (person.Post == CharacterPost.Ruler && person.Faction >= 0 && person.Faction == PlayerId);
+
+    /// <summary>Turns the player's hero or ruler to another lifestyle; perks already won are kept.</summary>
+    public void ChooseLifestyle(Character person, int lifestyle)
+    {
+        int player = person.Id == HeroId ? CampaignWorld.HeroPlayerId(HeroId) : PlayerId;
+        _simulation.Submit(new ChooseLifestyleCommand { Tick = World.Tick, PlayerId = player, Sequence = _sequence++, CharacterId = person.Id, Lifestyle = lifestyle });
+    }
+
     public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Local() : Loc.T("무주");
 
     /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
@@ -1493,8 +1562,15 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeirSucceeded => e.Amount > 0
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
+            CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
+                Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),
+            CampaignEventKind.AmbitionKept => Loc.F("{0} {1} 뜻을 이루었다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AmbitionName(e.Value)),
+            CampaignEventKind.AmbitionFailed => Loc.F("{0} {1} 뜻을 이루지 못했다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AmbitionName(e.Value)),
             CampaignEventKind.SuccessorNamed => Loc.F("{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.FamilyEvening => Loc.F("{0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+            CampaignEventKind.FamilyMovedIn => Loc.F("{0} {1} {2}의 새 집으로 들어왔다", when, PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Amount > 0
@@ -1540,7 +1616,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.FactionAnswered => Loc.F("{0} {1} {2}의 요구를 {3}", when, PeopleText.Subject(PersonName(e.CharacterB)), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("받아들였다") : Loc.T("물리쳤다"))),
             CampaignEventKind.Revolt => Loc.F("{0} {1}에서 {2}가 들고일어났다: {3}", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("반란 성공") : Loc.T("진압됨"))),
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
-            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · 사건 창에서 답한다") : string.Empty)}",
+            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : e.Value >= 0 && e.Value < World.CourtEventDefs.Count && World.CourtEventDefs[e.Value].Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · 사건 창에서 답한다") : string.Empty)}",
             CampaignEventKind.CourtEventOutcome => Loc.F("{0} {1} {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value == 1 ? Loc.T("뜻을 이루었다") : Loc.T("뜻을 이루지 못했다")),
             CampaignEventKind.ArtifactRose => World.ItemById(e.Value) is { } rose ? Loc.F("{0} {1} {2} 물건이 되었다", when, PeopleText.Subject(ArtifactName(rose)), StageName(e.Amount)) : string.Empty,
             CampaignEventKind.ArtifactNamed => World.ItemById(e.Value) is { } named ? Loc.F("{0} {1}의 {2} 이제 「{3}」라 불린다", when, PersonName(e.CharacterA), World.ItemDefOf(named).Names.Local(), ArtifactTitle(named)) : string.Empty,

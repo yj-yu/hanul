@@ -1,0 +1,144 @@
+{
+  "id": "core:event/dilemma_estates_grumble",
+  "names": {
+    "ko": "웅성이는 세력들",
+    "en": "The estates grumble"
+  },
+  "text": {
+    "ko": "몇몇 세력이 {subject}의 다스림을 두고 대놓고 불평합니다. 이대로 두면 일이 커질 것입니다.",
+    "en": "Some of the estates complain of {subject}'s rule out loud. Left alone, it will grow."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "bloc_angry"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "양보하여 달랜다",
+        "en": "Make concessions"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": -30
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": 6
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 6
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 6
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        },
+        {
+          "facet": "courage",
+          "value": -1
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "물러서지 않는다",
+        "en": "Hold firm"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 3
+        },
+        {
+          "facet": "ambition",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "서로를 갈라놓는다",
+        "en": "Set them against each other"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": 8
+        },
+        {
+          "kind": "approval",
+          "bloc": "nobles",
+          "amount": -8
+        },
+        {
+          "kind": "authority",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 3
+        },
+        {
+          "facet": "honor",
+          "value": -3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 50
+        }
+      ]
+    }
+  ]
+}

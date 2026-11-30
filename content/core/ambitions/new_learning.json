@@ -1,0 +1,33 @@
+{
+  "id": "core:ambition/new_learning",
+  "names": {
+    "ko": "옛 법을 넘어서",
+    "en": "Beyond the old ways"
+  },
+  "vow": {
+    "ko": "{ruler:이} 옛 법도에 머물지 않고 새로운 앎으로 나라를 바꾸겠다고 했다.",
+    "en": "{ruler} will not stop at the old ways: new knowledge will remake the realm."
+  },
+  "kind": "learning",
+  "amount": 2,
+  "days": 1440,
+  "weight": 2,
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 4
+    },
+    {
+      "facet": "ambition",
+      "weight": 2
+    },
+    {
+      "facet": "piety",
+      "weight": -1
+    }
+  ],
+  "prestige": 50,
+  "fame": 10,
+  "authority": 30,
+  "stress": 20
+}

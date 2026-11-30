@@ -1,0 +1,20 @@
+{
+  "id": "core:story/old_vendetta_3",
+  "names": {
+    "ko": "불탄 마을의 종",
+    "en": "The Bell of the Burned Village"
+  },
+  "text": {
+    "ko": "원한을 끊고 나니 불탄 마을 터에 다시 종을 걸고 싶어졌다. 아들도 거들겠다고 했다. 종을 부을 쇠와 장인을 구해야 한다.",
+    "en": "With the feud ended, they want to hang a bell again where the village burned, and the son offered to help. They need bronze and a founder to cast it."
+  },
+  "follows": "core:story/old_vendetta_2",
+  "scene": "inn_lamp",
+  "ability": "governance",
+  "difficulty": 70,
+  "cost": 50,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 6,
+  "refusal": 30
+}

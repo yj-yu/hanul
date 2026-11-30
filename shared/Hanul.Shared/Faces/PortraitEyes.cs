@@ -183,13 +183,8 @@ public static class PortraitEyes
         // Fringes and hat brims lie above the eyes and can hold as many dark gaps, so the lowest strong row wins.
         var best = scores.Where(s => s.Holes * 2 >= most).OrderByDescending(s => s.Y).First();
 
-        var band = scores.Where(s => Math.Abs(s.Y - best.Y) <= 1 && s.Holes >= Math.Max(2, best.Holes / 2)).ToList();
-        if (band.Count == 0)
-        {
-            // A lone weak row (one dark gap) is no pair of eyes.
-            return null;
-        }
-
+        // The best row itself always belongs, even when it has a single gap (a weak row can win when the strongest has two).
+        var band = scores.Where(s => s == best || (Math.Abs(s.Y - best.Y) <= 1 && s.Holes >= Math.Max(2, best.Holes / 2))).ToList();
         int y1 = band.Max(s => s.Y);
         // A painted eye is two or three rows; the darkest row found is often its lower lash, so the band reaches up.
         int y0 = Math.Max(top, Math.Min(band.Min(s => s.Y), y1 - 2));

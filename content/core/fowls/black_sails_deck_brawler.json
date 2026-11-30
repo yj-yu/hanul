@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/black_sails_deck_brawler",
+  "names": {
+    "ko": "검은 돛 갑판싸움닭",
+    "en": "Black Sails Deck-Brawler"
+  },
+  "description": {
+    "ko": "배 위에서 쥐를 잡으며 자란 싸움닭. 흔들려도 쓰러지지 않는다.",
+    "en": "Raised killing rats below decks; it never falls however the deck rolls."
+  },
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "power": 35,
+  "growth": 20,
+  "price": 40
+}

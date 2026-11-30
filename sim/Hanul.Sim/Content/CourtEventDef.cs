@@ -52,6 +52,15 @@ public enum CourtEffectKind : byte
     /// <summary>The loyalty of every other member of the court.</summary>
     CourtLoyalty,
 
+    /// <summary>The approval of one estate of the realm (named by <see cref="CourtEffect.Bloc"/>).</summary>
+    Approval,
+
+    /// <summary>The court's authority, spent on reforming laws.</summary>
+    Authority,
+
+    /// <summary>The order of every region the court holds.</summary>
+    Order,
+
     /// <summary>Renown for the artifact the event concerns.</summary>
     ArtifactRenown,
 
@@ -70,7 +79,7 @@ public enum CourtEffectKind : byte
 
 /// <summary>
 /// A test of an option (기량 판정): the subject's ability against a difficulty, with traits that help. The odds in a
-/// hundred are 50 plus one and a half per point above the difficulty plus the trait bonuses, within 5..95.
+/// hundred are 50 plus the ability less the difficulty plus the trait bonuses, within 10..95.
 /// </summary>
 public sealed record CourtCheck
 {
@@ -92,6 +101,9 @@ public sealed record CourtEffect
 
     /// <summary>For <see cref="CourtEffectKind.Ability"/>: valour, wisdom, command, governance or charm.</summary>
     public string? Ability { get; init; }
+
+    /// <summary>For <see cref="CourtEffectKind.Approval"/>: the estate's name (nobles, literati, merchants, commoners, soldiers).</summary>
+    public string? Bloc { get; init; }
 }
 
 /// <summary>The mood of a court event, read by the storyteller.</summary>
@@ -133,6 +145,55 @@ public sealed record CourtEventOption
 
     /// <summary>What the event window tells after a failed test.</summary>
     public LocalizedText? FailureText { get; init; }
+
+    /// <summary>For a dilemma: how much each facet (per 50 points) inclines the subject to this answer; the AI weighs it.</summary>
+    public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>For a dilemma: how the answer reshapes the one who gives it (facet points).</summary>
+    public IReadOnlyList<FacetValue> Drift { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>For a dilemma: how the answer moves the realm's character (기풍) of the subject's court.</summary>
+    public IReadOnlyList<FacetValue> Ethos { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>Facet bounds whose bearer suffers stress for this answer, as <see cref="Against"/> does for traits.</summary>
+    public IReadOnlyList<FacetCondition> AgainstNature { get; init; } = Array.Empty<FacetCondition>();
+}
+
+/// <summary>A season of a life, by age: what a person worries over changes with it.</summary>
+public enum LifeStage : byte
+{
+    /// <summary>Under 25: hungry and untried.</summary>
+    Youth,
+
+    /// <summary>25 to 49: in their strength.</summary>
+    Prime,
+
+    /// <summary>50 to 64: thinking of what comes after.</summary>
+    Elder,
+
+    /// <summary>65 and over: the last years.</summary>
+    Twilight,
+}
+
+/// <summary>Something true of a ruler's realm that a dilemma can ask for.</summary>
+public enum ReignState : byte
+{
+    AtWar,
+    AtPeace,
+    Poor,
+    Rich,
+    Unrest,
+    Calm,
+    HeirGrown,
+    NoHeir,
+    NewReign,
+    LongReign,
+    EthosClash,
+    BlocAngry,
+    BlocPleased,
+    Strong,
+    Weak,
+    Rival,
 }
 
 /// <summary>The next step of an event chain: which event, how many days on, and the odds in a hundred it comes at all.</summary>
@@ -185,6 +246,21 @@ public sealed record CourtEventDef
 
     /// <summary>The illustration the event window shows (a picture under client/assets/events), or null for one by its tone.</summary>
     public string? Art { get; init; }
+
+    /// <summary>A ruler's dilemma (CK3-style decision): drawn on its own schedule for rulers whose age, nature and realm fit, never in the common draw.</summary>
+    public bool Dilemma { get; init; }
+
+    /// <summary>For a dilemma: the seasons of life it comes in (any when empty).</summary>
+    public IReadOnlyList<LifeStage> Stages { get; init; } = Array.Empty<LifeStage>();
+
+    /// <summary>For a dilemma: facet bounds the ruler must meet.</summary>
+    public IReadOnlyList<FacetCondition> Facets { get; init; } = Array.Empty<FacetCondition>();
+
+    /// <summary>For a dilemma: what must be true of the realm (all of them).</summary>
+    public IReadOnlyList<ReignState> Realm { get; init; } = Array.Empty<ReignState>();
+
+    /// <summary>For a dilemma: days before the same ruler can face it again.</summary>
+    public int Cooldown { get; init; } = 1440;
 
     public required IReadOnlyList<CourtEventOption> Options { get; init; }
 }

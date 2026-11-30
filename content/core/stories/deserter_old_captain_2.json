@@ -1,0 +1,23 @@
+{
+  "id": "core:story/deserter_old_captain_2",
+  "names": {
+    "ko": "대장의 딸",
+    "en": "The Captain's Daughter"
+  },
+  "text": {
+    "ko": "끝을 본 줄 알았던 대장에게 딸이 있었다. 아버지를 꺾은 자를 찾아 길을 나섰다고 한다. 칼을 섞기 전에 그날 군영에서 무슨 일이 있었는지 들려주고 싶다.",
+    "en": "The captain they thought finished had a daughter, now on the road to find whoever brought her father down. Before steel meets steel they want to tell her what happened in the camp that day."
+  },
+  "follows": "core:story/deserter_old_captain",
+  "backgrounds": [
+    "core:background/deserter"
+  ],
+  "scene": "duel_dusk",
+  "ability": "charm",
+  "difficulty": 76,
+  "cost": 0,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

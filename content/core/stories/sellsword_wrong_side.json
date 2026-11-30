@@ -1,0 +1,22 @@
+{
+  "id": "core:story/sellsword_wrong_side",
+  "names": {
+    "ko": "잘못 선 편",
+    "en": "The Wrong Side"
+  },
+  "text": {
+    "ko": "젊을 때 은 몇 냥에 고을 하나를 짓밟는 편에 섰다. 그 고을 사람 하나가 지금 이 근방 서당 훈장이라고 한다. 얼굴을 보고 사죄하고 싶다.",
+    "en": "Young and for a few coins, they fought on the side that trampled a town. One of that town's folk now teaches at a schoolhouse near here. They want to apologise to their face."
+  },
+  "backgrounds": [
+    "core:background/old_sellsword"
+  ],
+  "scene": "gathering_fire",
+  "ability": "charm",
+  "difficulty": 66,
+  "cost": 15,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}
