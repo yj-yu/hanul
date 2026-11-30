@@ -27,7 +27,8 @@ public sealed partial class TownView
     /// <summary>The open ground between the houses inside the town: kitchen plots, fruit trees, shade trees, woodpiles.</summary>
     private void DressYards(TownPlan plan, StreetProps props, bool[] inside, ulong seed)
     {
-        string[] yard = { "ok_veg", "ok_veg", "sq_shade_tree", "ok_apples", "ok_herbs", "sq_firewood", "ok_haystack", "sq_planter" };
+        // Inside the walls yards are gardens and courts; the crops belong to the fields outside.
+        string[] yard = { "sq_shade_tree", "sq_planter", "sq_firewood", "sq_topiary", "sq_pergola", "sq_shade_tree", "ok_herbs", "sq_roofed_well" };
         string[] culture = _ambience?.Props is { Count: > 0 } p ? p.ToArray() : Array.Empty<string>();
         for (int by = 1; by + 1 < plan.Height; by += 2)
         {
@@ -40,7 +41,7 @@ public sealed partial class TownView
 
                 bool within = plan.Walled ? inside[by * plan.Width + bx] && inside[(by + 1) * plan.Width + bx + 1] : true;
                 uint roll = TownGround.Hash(bx, by, seed ^ 0x9a7dUL) % 100;
-                if (!within || roll >= 85)
+                if (!within || roll >= 60)
                 {
                     continue;
                 }
@@ -83,7 +84,26 @@ public sealed partial class TownView
             1 => seed % 2 == 0 ? "sq_fountain" : "sq_shade_tree",
             _ => seed % 3 == 0 ? "sq_statue_rider" : "sq_fountain",
         };
-        Stand(props, centre, (cx + 0.5f) * Tile, (cy + 1) * Tile - 2);
+        if (_monument is not null && props.Sprite(_monument) is not null)
+        {
+            // The culture's monument takes the middle; a grown town keeps its fountain or statue at the square's ends.
+            Stand(props, _monument, (cx + 0.5f) * Tile, (cy + 1) * Tile - 2);
+            if (tier >= 2)
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    int ex = cx + side * 6;
+                    if (plan.InBounds(ex, cy) && plan[ex, cy] == TownTile.Plaza)
+                    {
+                        Stand(props, centre == "sq_shade_tree" ? "sq_fountain" : centre, (ex + 0.5f) * Tile, (cy + 1) * Tile - 2);
+                    }
+                }
+            }
+        }
+        else
+        {
+            Stand(props, centre, (cx + 0.5f) * Tile, (cy + 1) * Tile - 2);
+        }
 
         // Along the square's top and bottom edges: stalls on the market side, planters and a board on the other.
         string[] stalls = { "sq_stalls3", "sq_fruit", "sq_cloth", "sq_potter", "sq_fish" };
