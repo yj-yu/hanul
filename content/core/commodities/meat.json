@@ -14,5 +14,6 @@
   "spoil": 25,
   "wares": [
     "core:ware/meat"
-  ]
+  ],
+  "hard": -20
 }

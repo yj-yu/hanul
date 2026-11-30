@@ -16,5 +16,7 @@
   "seasons": {
     "winter": 30
   },
-  "war": 60
+  "war": 60,
+  "hard": 100,
+  "holy": 20
 }

@@ -96,6 +96,15 @@ SEASONS = {"timber": {"winter": 40}, "furs": {"winter": 80, "summer": -40}, "cot
 WAR = {"rice": 40, "barley": 40, "salt": 30, "arms": 80, "horses": 50, "medicine": 60, "iron": 30, "timber": 20,
        "jewels": -40, "silk": -30, "porcelain": -40, "spice": -20, "books": -30, "incense": 20}
 
+# How hard times move a market: percent more (or less) a town wants while its land suffers a drought, famine or
+# plague. Folk hoard grain and salt, seek medicine, herbs and prayers, and put off finery and feasts.
+HARD = {"rice": 30, "barley": 30, "salt": 20, "medicine": 100, "herbs": 60, "incense": 40,
+        "wine": -30, "meat": -20, "jewels": -40, "silk": -30, "porcelain": -30, "spice": -20, "tea": -20}
+
+# How faith moves a market: percent more a town at a holy site wants (twice that with pilgrims on the road to
+# it). Pilgrims burn incense, buy scripture and charms, eat and drink at the inns.
+HOLY = {"incense": 80, "books": 40, "paper": 30, "wine": 20, "tea": 20, "medicine": 20, "pottery": 15, "rice": 10}
+
 # id, ko, en, rank, start share (per mille), idle, rises to, needs [(commodity or kind:<k>, per 1000 a day, level)], desc
 CLASSES = [
     ("labourer", "품팔이", "Labourers", 0, 150, False, "farmer",
@@ -410,6 +419,10 @@ def main():
             d["seasons"] = SEASONS[id]
         if id in WAR:
             d["war"] = WAR[id]
+        if id in HARD:
+            d["hard"] = HARD[id]
+        if id in HOLY:
+            d["holy"] = HOLY[id]
         write("commodities", id, d, root)
 
     for (id, ko, en, rank, share, idle, rises, needs, dko, den) in CLASSES:
