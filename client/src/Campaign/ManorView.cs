@@ -46,6 +46,7 @@ public partial class ManorView : Panel
     private int _commoner = -1;
     private bool _picking;
     private Label? _title;
+    private TextureRect? _arms;
     private Label? _stats;
     private Label? _detail;
     private Label? _info;
@@ -78,6 +79,8 @@ public partial class ManorView : Panel
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 5), new Vector2(400, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
+        _arms = new TextureRect { Position = new Vector2(10, 4), MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.Nearest };
+        AddChild(_arms);
         _stats = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 19), new Vector2(PanelWidth - 20, 12), UiPalette.CreamLo);
         _stats.ClipText = true;
         AddChild(_stats);
@@ -715,7 +718,18 @@ public partial class ManorView : Panel
 
         CampaignWorld world = _run.World;
         Manor manor = _manor;
-        _title!.Text = Loc.F("{0} 장원 · {1} · {2}", _run.RegionName(manor.Region), ManorText.Kind(manor.Kind), (manor.Lord >= 0 ? _run.PersonName(manor.Lord) : Loc.T("주인 없음")));
+        // The lord's house shield before the title.
+        ImageTexture? shield = null;
+        if (manor.Lord >= 0 && world.CharacterById(manor.Lord) is { } lord && world.HouseOf(lord) is { } house)
+        {
+            CampaignRun run = _run;
+            (int charge, Color field) = Heraldry.Shared.ArmsOf(world, house, r => new Color(run.Content.GetCulture(world.Factions[r].Culture).Palette.Base));
+            shield = Heraldry.Shared.Shield(charge, field, 12, 15);
+        }
+
+        _arms!.Texture = shield;
+        _title!.Position = new Vector2(shield is null ? 10 : 26, 5);
+        _title.Text = Loc.F("{0} 장원 · {1} · {2}", _run.RegionName(manor.Region), ManorText.Kind(manor.Kind), (manor.Lord >= 0 ? _run.PersonName(manor.Lord) : Loc.T("주인 없음")));
         int food = world.FoodStoredOf(manor);
         int need = Math.Max(1, world.FoodNeedOf(manor));
         ManorDefense defense = world.DefenseOf(manor);

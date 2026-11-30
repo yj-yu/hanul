@@ -147,6 +147,9 @@ public partial class CampaignScene : Node2D
     private int _openRealm = -1;
     private string? _openDock;
     private string? _openManor;
+
+    /// <summary>Screenshot tooling: no event window over a screen opened from the command line.</summary>
+    private bool _quietEvents;
     private string? _screenshotPath;
     private int _screenshotFrame = 4;
     private int _frames;
@@ -915,6 +918,7 @@ public partial class CampaignScene : Node2D
         {
             OpenManorForScreenshot(_openManor);
             _openManor = null;
+            _quietEvents = true;
         }
 
         _realm?.Refresh();

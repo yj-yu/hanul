@@ -41,6 +41,12 @@ public partial class CampaignScene
             return;
         }
 
+        if (_quietEvents)
+        {
+            _eventWindow.Visible = false;
+            return;
+        }
+
         if (_eventWindow.Watch(_run) && _run.Speed > 0)
         {
             // An event waits for an answer: the map stands still until the window closes.
