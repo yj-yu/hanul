@@ -1,0 +1,134 @@
+{
+  "id": "core:lifestyle/diplomacy",
+  "names": {
+    "ko": "교제의 길",
+    "en": "The Way of Company"
+  },
+  "description": {
+    "ko": "사람을 얻고 말로 일을 이룬다.",
+    "en": "Winning people, getting things done with words."
+  },
+  "order": 2,
+  "ability": "charm",
+  "leans": [
+    {
+      "facet": "sociability",
+      "weight": 4
+    },
+    {
+      "facet": "compassion",
+      "weight": 1
+    }
+  ],
+  "perks": [
+    {
+      "key": "silver_tongue",
+      "names": {
+        "ko": "은빛 혀",
+        "en": "A silver tongue"
+      },
+      "description": {
+        "ko": "말 한마디가 천 냥 빚을 갚는다.",
+        "en": "A single word settles a thousand debts."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "charm",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "names": {
+        "ko": "연회의 주인",
+        "en": "Master of the feast"
+      },
+      "description": {
+        "ko": "잔치가 마음을 푼다.",
+        "en": "Feasts loosen every heart."
+      },
+      "effects": [
+        {
+          "kind": "calm",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "key": "known_face",
+      "names": {
+        "ko": "아는 얼굴",
+        "en": "A known face"
+      },
+      "description": {
+        "ko": "어느 고을에 가도 아는 이가 있다.",
+        "en": "Someone knows them in every town."
+      },
+      "effects": [
+        {
+          "kind": "renown",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "peacemaker",
+      "names": {
+        "ko": "화해의 손",
+        "en": "The peacemaker's hand"
+      },
+      "description": {
+        "ko": "다툼을 말로 푼다.",
+        "en": "Quarrels end in words, not blood."
+      },
+      "effects": [
+        {
+          "kind": "realm",
+          "stat": "order",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "charisma",
+      "names": {
+        "ko": "사람을 끄는 힘",
+        "en": "Magnetism"
+      },
+      "description": {
+        "ko": "모두가 곁에 있고 싶어 한다.",
+        "en": "Everyone wants to be near them."
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "ability": "charm",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "key": "beloved",
+      "names": {
+        "ko": "사랑받는 이",
+        "en": "Beloved"
+      },
+      "description": {
+        "ko": "그 이름에 사람들이 웃는다.",
+        "en": "People smile at the name."
+      },
+      "effects": [
+        {
+          "kind": "renown",
+          "amount": 2
+        },
+        {
+          "kind": "calm",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}
