@@ -287,7 +287,7 @@ public sealed partial class CampaignRun
             summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
         }
 
-        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3);
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3, region: e.Region);
     }
 
     /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>

@@ -107,7 +107,7 @@ ko,en
  · 읊음, · recited
  · 이 땅 출신 태수가 융화를 앞당긴다, · a native governor speeds their acceptance
  · 이 땅 출신을 태수로 두면 융화가 빨라진다, · a native governor would speed their acceptance
- · 이 땅 출신이라 융화가 빨라진다, · born to this land, they will speed its acceptance
+ · 이 땅 출신이라 융화가 빨라진다, · born to this land
  · 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다," · once a piece is famous, you can hold a feast to name it"
  · 일꾼 {0}, · {0} workers
  · 임무 , · task 
@@ -500,7 +500,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다,{0} {1} is slammed into the sand by {2} in the market ring
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
 {0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
-{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),"{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)"
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다),{0} {1} spent {2} silver opening the granaries in {3} (buying {4} silver of grain and medicine at its market)
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -1594,6 +1594,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눈앞의 일부터,deal with the matter at hand first
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
+눌러서 그곳을 지도에서 본다,Click to see it on the map
 눌러서 도감에서 읽기,Click to read it in the codex
 눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
@@ -2272,7 +2273,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "성지 {0} · 믿음의 손에 든 성지마다 열의가 오르고, 군주는 신앙심을 더 얻는다","Holy site {0} · each site in faithful hands stirs the faith, and its ruler gains more piety"
 성지 {0} 순례 중 · {1}일 뒤 돌아온다,On pilgrimage to {0} · home in {1} days
 성지 {0} 순례를 떠난다 ({1}일),You set out for {0} ({1} days)
-성지라 {0}이 잘 팔린다,"A holy site: {0} sell well"
+성지라 {0}이 잘 팔린다,A holy site: {0} sell well
 성지에 가서 P로 순례의 예를 올린다,Go to a holy site and press P to keep vigil there
 성품,Nature
 성품 {0} · {1} · 나를 향한 마음 {2}\n솜씨: {3},Nature {0} · {1} · feeling toward you {2}\nSkills: {3}
@@ -2358,7 +2359,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수직 동기화 · {0},VSync · {0}
 숙련,Practice
 숙적,Nemesis
-숙적 {0} 먼저 세상을 떴다,Outlived {0}, an old foe
+숙적 {0} 먼저 세상을 떴다,Outlived {0}
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
@@ -2366,7 +2367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 순례 금기,Pilgrimage Shunned
 순례 의무,Pilgrimage a Duty
 "순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다","Pilgrimage: {0} silver, {1} days · you return with piety and renown, and lighter of heart"
-순례객이 몰려 {0}이 잘 팔린다,"Pilgrims crowd in: {0} sell well"
+순례객이 몰려 {0}이 잘 팔린다,Pilgrims crowd in: {0} sell well
 순례를 다녀온 지 얼마 되지 않았다,You are only lately back from a pilgrimage
 순함,Mild
 술법,Sorcery
@@ -3606,7 +3607,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 휴전 중인 나라다,We are at truce with them
 흉년,Lean
 "흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.","In a lean year a house buys up grain while the price is still low, and sells when the price soars, the harvest is good, or hoarding is banned."
-흉한 때라 {0}을 찾는다,"Hard times: folk seek {0}"
+흉한 때라 {0}을 찾는다,Hard times: folk seek {0}
 흡족,Content
 흡족: ,Content: 
 힘{0} 손{1} 꾀{2},B{0} C{1} W{2}
