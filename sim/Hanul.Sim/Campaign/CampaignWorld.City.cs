@@ -587,6 +587,7 @@ public sealed partial class CampaignWorld
         _cityDirty = true;
         TradeDaily(attended);
         HousesDaily();
+        WarLoans();
         ProvisionedArmies();
         for (int r = 0; r < _cities.Length; r++)
         {
@@ -698,7 +699,6 @@ public sealed partial class CampaignWorld
             }
 
             depot.Stock[c] -= take;
-            depot.Carried[c] -= take;
             depot.ArmyBought += take * _cityRules.PriceOf(depot, c) / 1000;
             taken += take;
         }

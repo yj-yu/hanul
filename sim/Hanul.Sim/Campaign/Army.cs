@@ -984,6 +984,15 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA held camp game Value for army ArmyA: Amount the morale it gave back, ArmyB the fatigue it lifted.</summary>
     CampGameHeld,
+
+    /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
+    WarLoanTaken,
+
+    /// <summary>Faction paid off its war loan to merchant house Value of the region's town.</summary>
+    WarLoanRepaid,
+
+    /// <summary>Faction's war loan from merchant house Value of the region's town was lost: its term ran out, or the town changed hands.</summary>
+    WarLoanBroken,
 }
 
 /// <summary>Why a band's contract ended.</summary>

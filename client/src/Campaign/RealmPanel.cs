@@ -529,6 +529,12 @@ public partial class RealmPanel : Panel
         string court = _run.FactionName(f);
         int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
         string money = Loc.F("은 {0} ({1}{2}/일)", world.Factions[f].Silver, (balance >= 0 ? "+" : string.Empty), balance);
+        long debt = world.DebtOf(f);
+        if (debt > 0)
+        {
+            money += " · " + Loc.F("상단 빚 은 {0}", CityText.Silver(debt));
+        }
+
         switch (_page)
         {
             case Page.Lands:
