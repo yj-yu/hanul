@@ -1,0 +1,121 @@
+{
+  "id": "core:event/tale_poison_master",
+  "names": {
+    "ko": "독 정원의 주인",
+    "en": "Master of the Poison Garden"
+  },
+  "text": {
+    "ko": "길을 잃고 들어선 골짜기는 온통 독초밭이었습니다. 정원의 주인이 다가와 웃습니다. '이 골짜기에 들어와 나간 자는 해독법을 맞힌 자뿐이오.'",
+    "en": "Lost, {subject} wanders into a valley planted with nothing but poisonous herbs. Its keeper approaches, smiling. 'The only ones who leave this valley are those who name the antidote.'"
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 2,
+  "art": "garden",
+  "options": [
+    {
+      "names": {
+        "ko": "해독법을 맞힌다",
+        "en": "Name the antidote"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "fame",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "scholarly": 5,
+        "cautious": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 60,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 16
+        },
+        {
+          "kind": "ability",
+          "amount": -1,
+          "ability": "valour"
+        }
+      ],
+      "successText": {
+        "ko": "독 정원의 주인은 손뼉을 치며 그대에게 독경 한 권을 내주었습니다.",
+        "en": "The keeper clapped and gave you a volume of the poison classics."
+      },
+      "failureText": {
+        "ko": "사흘을 앓은 뒤 골짜기 밖 개울가에서 눈을 떴습니다.",
+        "en": "After three days of fever you woke by a stream outside the valley."
+      }
+    },
+    {
+      "names": {
+        "ko": "칼로 길을 연다",
+        "en": "Cut your way out"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "brave": 4
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 65
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 14
+        }
+      ],
+      "successText": {
+        "ko": "주인은 그대의 칼을 보고 껄껄 웃으며 길을 비켰습니다.",
+        "en": "Seeing your blade, the keeper laughed and stepped aside."
+      },
+      "failureText": {
+        "ko": "독 묻은 바늘 하나가 목덜미에 꽂혔습니다.",
+        "en": "A poisoned needle found the back of your neck."
+      }
+    },
+    {
+      "names": {
+        "ko": "제자로 받아 달라고 엎드린다",
+        "en": "Kneel and beg to be his student"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "ambitious": 4,
+        "cruel": 2
+      },
+      "against": [
+        "pious"
+      ]
+    }
+  ]
+}

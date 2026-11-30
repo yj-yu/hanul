@@ -1,0 +1,117 @@
+{
+  "id": "core:event/tale_stone_formation",
+  "names": {
+    "ko": "돌무더기 진법",
+    "en": "The Maze of Stones"
+  },
+  "text": {
+    "ko": "숲길에 놓인 돌무더기 사이를 지나자 길이 사라졌습니다. 아무리 걸어도 같은 소나무 앞으로 돌아옵니다. 누군가 깔아 놓은 진법입니다.",
+    "en": "Past a scattering of stone cairns, the forest path vanishes. However far {subject} walks, they come back to the same pine. Someone has laid a formation here."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "night",
+  "options": [
+    {
+      "names": {
+        "ko": "팔괘의 이치로 풀어낸다",
+        "en": "Work it out by the eight trigrams"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 3,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "scholarly": 5
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 60,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        }
+      ],
+      "successText": {
+        "ko": "일곱 번째 돌을 한 자 옮기자 길이 열렸습니다. 숲 너머에서 누군가 감탄하는 소리가 들렸습니다.",
+        "en": "You moved the seventh stone one pace, and the path opened. Beyond the trees, someone gasped in admiration."
+      },
+      "failureText": {
+        "ko": "사흘을 헤맨 끝에 나무꾼이 그대를 끌고 나왔습니다.",
+        "en": "After three days of wandering, a woodcutter led you out by the arm."
+      }
+    },
+    {
+      "names": {
+        "ko": "돌을 모조리 부순다",
+        "en": "Smash every stone"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "stubborn": 4
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 10
+        }
+      ],
+      "successText": {
+        "ko": "마지막 돌이 깨지자 안개가 걷혔습니다.",
+        "en": "As the last stone cracked, the mist lifted."
+      },
+      "failureText": {
+        "ko": "부술수록 돌이 늘어나는 것 같았습니다.",
+        "en": "The more you broke, the more stones there seemed to be."
+      }
+    },
+    {
+      "names": {
+        "ko": "앉아서 진의 주인을 기다린다",
+        "en": "Sit and wait for the formation's master"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "cautious": 4,
+        "pious": 2
+      }
+    }
+  ]
+}

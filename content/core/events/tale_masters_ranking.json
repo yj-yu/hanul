@@ -1,0 +1,106 @@
+{
+  "id": "core:event/tale_masters_ranking",
+  "names": {
+    "ko": "천하 고수 서열",
+    "en": "The Ranking of Masters"
+  },
+  "text": {
+    "ko": "찻집마다 새로 나온 '천하 고수 서열'이 돌고 있습니다. 놀랍게도 {subject}의 이름이 백 번째 자리에 올라 있습니다. 아흔아홉 번째 자리의 사내가 벌써 찾아왔다고 합니다.",
+    "en": "Every teahouse is passing round the new Ranking of Masters, and to everyone's surprise {subject}'s name sits in hundredth place. The man in ninety-ninth has already come looking for them."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "market",
+  "options": [
+    {
+      "names": {
+        "ko": "아흔아홉 번째와 겨룬다",
+        "en": "Fight the ninety-ninth"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 4
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 60,
+        "traits": {
+          "ambitious": 5
+        }
+      },
+      "failure": [
+        {
+          "kind": "fame",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "다음 판에는 그대의 이름이 아흔아홉 번째에 올랐습니다.",
+        "en": "In the next printing, your name stood at ninety-nine."
+      },
+      "failureText": {
+        "ko": "서열에서 그대의 이름이 지워졌습니다. 찻집 사람들이 혀를 찹니다.",
+        "en": "Your name vanished from the ranking. The teahouse clicks its tongue."
+      }
+    },
+    {
+      "names": {
+        "ko": "서열을 만든 자를 찾아간다",
+        "en": "Seek out whoever compiled it"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 2,
+          "ability": "wisdom"
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "wanderer": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "이름을 빼 달라고 돈을 쓴다",
+        "en": "Pay to have your name struck off"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -40
+        },
+        {
+          "kind": "stress",
+          "amount": -6
+        }
+      ],
+      "traits": {
+        "cautious": 5
+      },
+      "against": [
+        "ambitious"
+      ]
+    }
+  ]
+}

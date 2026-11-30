@@ -1,0 +1,77 @@
+{
+  "id": "core:event/tale_marriage_proposal_road",
+  "names": {
+    "ko": "부잣집 사위 자리",
+    "en": "A Rich Man's Proposal"
+  },
+  "text": {
+    "ko": "{subject}의 무공에 반한 고을 부자가 외동딸과 혼인해 집안을 지켜 달라고 청합니다. 재산의 절반을 주겠다고 합니다.",
+    "en": "Dazzled by {subject}'s martial skill, the richest man in town begs them to marry his only daughter and guard the family. He offers half his fortune."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 2,
+  "art": "feast",
+  "options": [
+    {
+      "names": {
+        "ko": "부잣집 호위를 맡되 혼인은 사양한다",
+        "en": "Guard the house, but decline the marriage"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 80
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "greedy": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "딸의 뜻부터 묻는다",
+        "en": "Ask the daughter what she wants"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "charming": 2
+      },
+      "successText": {
+        "ko": "딸은 사실 이웃 서생을 마음에 두고 있었습니다. 그대 덕에 둘은 맺어졌고, 부자는 고마워 은자를 보냈습니다.",
+        "en": "The daughter's heart belonged to the scholar next door. Thanks to you they were wed, and the grateful father sent silver anyway."
+      }
+    },
+    {
+      "names": {
+        "ko": "강호의 몸이라며 떠난다",
+        "en": "Say you belong to the road and leave"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "wanderer": 5,
+        "stubborn": 2
+      }
+    }
+  ]
+}
