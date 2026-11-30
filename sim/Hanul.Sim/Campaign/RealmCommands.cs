@@ -31,6 +31,12 @@ public sealed record HurryBuildCommand : SimCommand
     public required int Region { get; init; }
 }
 
+/// <summary>Open the court's granaries to a region in hard times: its hardships end <see cref="CampaignWorld.ReliefDays"/> days sooner.</summary>
+public sealed record ReliefCommand : SimCommand
+{
+    public required int Region { get; init; }
+}
+
 /// <summary>Tell a region what to put first; an empty focus lets it go its own way.</summary>
 public sealed record SetFocusCommand : SimCommand
 {

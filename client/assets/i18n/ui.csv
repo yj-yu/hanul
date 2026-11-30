@@ -472,6 +472,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 쌍둥이 {2}·{3} 낳았다,"{0} {1} gave birth to twins, {2} and {3}"
 {0} {1} 쓰러지기 직전이다 — 눕는 게 좋겠다,{0} {1} is about to collapse — better lie down
 {0} {1} 은 {2}에 들였다,Hired the {0} {1} for {2} silver
+{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다,{0} {1} spent {2} silver to open the granaries in {3}
 {0} {1} 은 {2}을 치르고 {3} 되찾았다,{0} {1} paid {2} silver and got {3} back
 {0} {1} 이상,"{0}, {1} or above"
 {0} {1} 이하,{0} {1} or less
@@ -821,6 +822,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 {1}의 몸값 은 {2}을 요구했다 · 사흘 안에 답이 온다,Asked {0} for {2} silver to ransom {1} · an answer comes within three days
 {0}에 {1}이(가) 들었다,{1} has struck {0}
 {0}에 {1}이(가) 있다는 소문을 들었다,Heard of {1} in {0}
+{0}에 곳간을 푼다 (은 {1}) · 재해가 {2}일 일찍 걷힌다,Opening the granaries in {0} ({1} silver) · the hardship lifts {2} days sooner
 {0}에 귀의한다,You embrace {0}
 {0}에 대한 {1},{1} on {0}
 {0}에 동맹을 청했다 · 호감이 높고 적을 함께 두어야 받아들인다,Proposed an alliance to {0} · they accept only with high regard and a shared enemy
@@ -995,7 +997,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 고르기 · E 길벗 삼기 · X 길벗 보내기 · S 의형제 맺기 · N 뒤를 맡기기 · W 청혼 (Shift+W: 은 100 선물) · 1~4 사건에 답 · 등용은 군주의 일 · Tab 다음 쪽 · C/Esc 닫기,↑↓ select · E take as companion · X send away · S swear kinship · N name successor · W propose (Shift+W: 100 silver gift) · 1–4 answer the event · recruiting is the ruler's · Tab next page · C/Esc close
 "↑↓ 고르기 · E 길벗 삼기(은을 치르고 함께 길을 간다; 하루 은 2, 거절하면 열흘) · X 길벗 보내기 · S 의형제 맺기(정 60 넘는 길벗) · N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다) · W 청혼 (Shift+W: 은 100 선물) · 1~4 길 위의 사건에 답 · C/Esc 닫기","↑↓ select · E take as companion (paid; 2 silver a day, a refusal lasts ten days) · X send a companion away · S swear kinship (a companion with regard over 60) · N name successor (kin or companion; carries on the story if you fall) · W propose (Shift+W: 100 silver gift) · 1–4 answer the event on the road · C/Esc close"
 ↑↓ 고르기 · E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다) · Tab 다음 쪽 · C/Esc 닫기,↑↓ Select · E Recruit (pay silver to persuade; a refusal means ten days' wait) · Tab Next page · C/Esc Close
-↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
+↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기,↑↓ select · Enter build in that town · F change focus · R raise an army there · J relieve a stricken town · or hover a town on the map and press G · T tax · Tab next page · N/Esc close
 "↑↓ 고르기 · Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…) · Tab 다음 쪽 · T/Esc 닫기","↑↓ select · Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…) · Tab next page · T/Esc close"
 ↑↓ 고르기 · Enter 정하기 · Esc 그만두기,↑↓ pick · Enter choose · Esc cancel
 "↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽","↑↓ select · Enter build · H rush with silver · X stop work · ←→ other towns · higher development opens more slots, and the capital has two extra · Tab next page"
@@ -1263,6 +1265,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 구분,Kind
 구역,District
 구휼,Relief
+구휼하려면 은 {0}이 든다,Relief costs {0} silver
 국경 전쟁,Border War
 국경 전쟁 · 가을,Border War · Autumn
 국고의 은,Silver in the treasury
@@ -2211,6 +2214,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 소문,rumour
 소문: {0} 어딘가에 {1}이(가) 주인 없이 놓여 있다,Rumour: {1} lies unclaimed somewhere in {0}
 소문: {0} 어딘가에 보물이 묻혀 있다 (들·산에서 '숨은 보물 찾기'),Rumour: treasure is buried somewhere in {0} (search for it in the Wilds)
+소문: {0}에 {1}이(가) 들어 {2}일은 더 간다더라,Rumour: {1} has struck {0} and will last {2} more days
 소문: {0}에 {1}이라는 범상치 않은 인물이 머문다,Rumour: a remarkable person named {1} is staying in {0}
 소문: {0}에 도적 떼가 들끓는다,Rumour: outlaws swarm in {0}
 소문: {0}와(과) {1}이(가) 싸우고 있다,Rumour: {0} and {1} are at war
@@ -2646,6 +2650,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 말 시장이 없다,This town has no horse fair
 이 고을에는 맞지 않는다,It does not fit this town
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
+이 고을에는 재해가 들지 않았다,No hardship has struck this town
 이 고을에는 점쟁이가 없다,There is no teller in this town
 이 고을에는 지도 장수가 없다,No map peddler in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.

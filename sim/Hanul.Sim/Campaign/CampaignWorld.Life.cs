@@ -768,6 +768,11 @@ public sealed partial class CampaignWorld
 
         kinds.Add(RumorKind.Cache);
         kinds.Add(RumorKind.Wealth);
+        int hardTimes = NearHardship(where);
+        if (hardTimes >= 0)
+        {
+            kinds.Add(RumorKind.Hardship);
+        }
 
         RumorKind kind = kinds[Random.NextInt(kinds.Count)];
         int region = where;
@@ -811,6 +816,11 @@ public sealed partial class CampaignWorld
             case RumorKind.Cache:
                 HideCache(person, where, ref tally);
                 return;
+            case RumorKind.Hardship:
+                region = _hardships[hardTimes].Region;
+                detail = _hardships[hardTimes].Def;
+                detail2 = Math.Max(0, _hardships[hardTimes].Until - Day);
+                break;
             case RumorKind.Wealth:
             {
                 int richest = where;
