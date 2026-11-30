@@ -3057,7 +3057,7 @@ public partial class CampaignScene : Node2D
             }
 
             items.Add(("silver", hero.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("은 · 품삯, 장사, 의뢰로 벌고 밥값, 숙박, 장비에 쓴다")));
-            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Loc.T("명망 · 이름이 알려질수록 의뢰와 천거, 혼담이 들어온다")));
+            items.Add(("renown", hero.Fame.ToString(CultureInfo.InvariantCulture), Terms.Annotate(Loc.T("명망"), "명망")));
             if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
             {
                 items.Add(("food", daily.Hunger.ToString(CultureInfo.InvariantCulture), Loc.T("허기 · 높을수록 배가 고프다. 주막이나 길양식으로 채운다")));
@@ -3080,13 +3080,13 @@ public partial class CampaignScene : Node2D
         Faction faction = World.Factions[f];
         FactionRealm realm = World.RealmOfFaction(f);
         int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
-        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), Loc.T("국고의 은")));
-        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), Loc.T("하루 수지 · 세금과 교역에서 유지비와 녹봉을 뺀 값")));
-        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), Loc.T("질서 · 영지의 평균 질서")));
-        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), Loc.T("권위 · 법을 고치고 칙령을 내리는 데 쓴다")));
+        items.Add(("silver", faction.Silver.ToString(CultureInfo.InvariantCulture), TreasuryTip(faction.Silver, balance)));
+        items.Add(("tax", (balance >= 0 ? "+" : string.Empty) + balance.ToString(CultureInfo.InvariantCulture), BalanceTip(f, realm)));
+        items.Add(("order", World.AverageOrder(f).ToString(CultureInfo.InvariantCulture), OrderTip(f)));
+        items.Add(("authority", World.StateOf(f).Authority.ToString(CultureInfo.InvariantCulture), AuthorityTip(f)));
         if (World.CharacterById(faction.Ruler) is { } ruler && World.HouseOf(ruler) is { } house)
         {
-            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), Loc.T("가문의 위신")));
+            items.Add(("prestige", house.Prestige.ToString(CultureInfo.InvariantCulture), PrestigeTip(house)));
         }
 
         return items;
