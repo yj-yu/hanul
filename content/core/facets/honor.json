@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/honor",
+  "names": {
+    "ko": "의리",
+    "en": "Honour"
+  },
+  "high": {
+    "ko": "의리파",
+    "en": "Honourable"
+  },
+  "low": {
+    "ko": "변덕",
+    "en": "Fickle"
+  },
+  "description": {
+    "ko": "한 번 한 약속과 맺은 인연을 지키는지.",
+    "en": "Whether a promise made and a bond tied are kept."
+  }
+}

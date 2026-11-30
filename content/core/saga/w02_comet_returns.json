@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/w02_comet_returns",
+  "names": {
+    "ko": "꼬리 둘 혜성이 다시 뜨다",
+    "en": "The two-tailed comet returns"
+  },
+  "text": {
+    "ko": "스물일곱 해 만에 꼬리 둘 혜성이 북쪽 하늘에 다시 떴다. 이번에는 두 꼬리가 모두 태경을 가리킨다. 초원에서는 하늘무당 올가이가 모임불 앞에서 예언을 노래했다는 소식이 긴 길을 타고 내려왔다.",
+    "en": "After twenty-seven years the two-tailed comet hangs in the northern sky again, and this time both tails point at Taegyeong. Down the Long Road comes word that the sky-shaman Olgai sang a prophecy before the gathering fire."
+  },
+  "scope": "world",
+  "act": 1,
+  "when": {
+    "minDay": 18,
+    "after": [
+      "core:saga/w01_age_opens"
+    ]
+  },
+  "lore": [
+    "core:lore/olgai_prophecy",
+    "core:lore/olgai",
+    "core:lore/two_tailed_comet"
+  ]
+}

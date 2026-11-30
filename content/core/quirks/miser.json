@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/miser",
+  "names": {
+    "ko": "구두쇠",
+    "en": "Miser"
+  },
+  "description": {
+    "ko": "동전 한 닢도 세 번 센다.",
+    "en": "Counts every coin three times."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 15
+    },
+    {
+      "facet": "compassion",
+      "value": -15
+    }
+  ],
+  "likes": [
+    "gold",
+    "thrift"
+  ],
+  "dislikes": [
+    "feasts",
+    "gambling"
+  ]
+}

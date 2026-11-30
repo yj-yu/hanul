@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/jargai",
+  "names": {
+    "ko": "자르가이 칸국",
+    "en": "The Jargai Khanate"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "jargai_steppe",
+      "text": {
+        "ko": "끝없는 풀과 푸른 하늘. 하늘이 곧 맥이다. 조각은 칸의 제단 마차에 실려 초원을 함께 달린다.",
+        "en": "Endless grass under a blue sky. The sky itself is the Maek. The shard rides with the khan on an altar wagon across the steppe."
+      },
+      "caption": {
+        "ko": "하늘 호수",
+        "en": "Sky Lake"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/jargai"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/blade_collector",
+  "names": {
+    "ko": "칼 수집가",
+    "en": "Blade Collector"
+  },
+  "description": {
+    "ko": "이름난 칼이라면 값을 따지지 않는다.",
+    "en": "Pays any price for a famed blade."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 10
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "swords",
+    "smiths"
+  ],
+  "dislikes": [
+    "cheap_goods"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/night_scattered",
+  "names": {
+    "ko": "천명이 흩어진 밤",
+    "en": "The Night the Mandate Scattered"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "검은 달이 뜬 밤, 천추가 일곱 조각으로 깨졌다. 난세 원년.",
+    "en": "On the night of the black moon Heavenspire broke in seven. Year one of Strife."
+  },
+  "text": {
+    "ko": "난세 원년 봄, 달이 검게 떴다. 달빛이 없는데도 달의 둥근 모양이 하늘에 구멍처럼 또렷했다. 자정 무렵 태경 지하에서 종이 깨지는 소리가 났고, 일곱 줄기 빛이 하늘로 솟아 일곱 방향으로 흩어졌다.\n\n그 밤 대륙 전체가 흔들렸다. 거친 혈이 터지고, 처음으로 맥짐승이 나타났다. 아침이 되자 천추각에는 가장 큰 조각 하나만 남아 있었다. 누가 깨뜨렸는가. 스물네 해가 지났지만 아무도 답하지 못했다.",
+    "en": "In the spring of the first year of Strife, the moon rose black. There was no moonlight, yet its round shape stood out against the sky like a hole. Near midnight a sound like a bell breaking came from under Taegyeong, and seven streams of light shot into the sky and flew apart in seven directions.\n\nThat night the whole continent shook. Wild wells burst open and the first vein-beasts appeared. By morning only the largest shard was left in the Heavenspire Hall. Who broke it? Twenty-four years on, nobody has answered."
+  },
+  "order": 17,
+  "known": true
+}

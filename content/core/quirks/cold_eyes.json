@@ -1,0 +1,32 @@
+{
+  "id": "core:quirk/cold_eyes",
+  "names": {
+    "ko": "차가운 눈",
+    "en": "Cold Eyes"
+  },
+  "description": {
+    "ko": "속을 알 수 없는 눈빛이다.",
+    "en": "Their eyes give nothing away."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": -15
+    },
+    {
+      "facet": "temperance",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "secrets",
+    "quiet"
+  ],
+  "dislikes": [
+    "sentiment"
+  ]
+}

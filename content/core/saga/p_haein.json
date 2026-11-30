@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_haein",
+  "names": {
+    "ko": "파도의 노래",
+    "en": "The song of the waves"
+  },
+  "text": {
+    "ko": "해인의 노래꾼이 {court}의 포구에 올라 파도의 노래를 불렀다. 그 노래에는 천추가 서기 전의 바다가 들어 있었다.",
+    "en": "A Haein singer came ashore at a harbour of {court} and sang the song of the waves. In it was the sea as it was before Heavenspire rose."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/haein",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_haein"
+  ]
+}

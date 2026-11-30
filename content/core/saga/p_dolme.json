@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_dolme",
+  "names": {
+    "ko": "돌에 새긴 약속",
+    "en": "A promise carved in stone"
+  },
+  "text": {
+    "ko": "깊은홀의 돌메 장로들이 {court}에 돌판 하나를 보냈다. 이름과 날짜와 한 줄의 약속이 새겨져 있었다. 돌이 닳을 때까지 간다는 그 약속이다.",
+    "en": "The elders of the deep halls sent {court} a stone tablet carved with names, a date and a single line of promise: the kind that lasts until the stone wears away."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/dolme",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_dolme"
+  ]
+}

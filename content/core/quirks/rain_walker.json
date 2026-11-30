@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/rain_walker",
+  "names": {
+    "ko": "비 좋아함",
+    "en": "Loves the Rain"
+  },
+  "description": {
+    "ko": "비 오는 날 우산 없이 걷는다.",
+    "en": "Walks in the rain without a hat."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 5
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "rain",
+    "rivers",
+    "poetry"
+  ],
+  "dislikes": [
+    "heat"
+  ]
+}

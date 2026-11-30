@@ -1,0 +1,29 @@
+{
+  "id": "core:prologue/hero",
+  "names": {
+    "ko": "유랑객",
+    "en": "The drifter"
+  },
+  "scope": "hero",
+  "order": 20,
+  "panels": [
+    {
+      "scene": "road",
+      "text": {
+        "ko": "그리고 당신. 가문도 깃발도 없이 긴 길 위에 선 한 사람. 이름은 아직 아무도 모른다.",
+        "en": "And you: one person on the Long Road, with neither house nor banner. Nobody knows your name yet."
+      },
+      "caption": {
+        "ko": "긴 길",
+        "en": "The Long Road"
+      }
+    },
+    {
+      "scene": "road_inn",
+      "text": {
+        "ko": "주막에는 소문이 모이고 일거리가 걸린다. 칼 한 자루, 은 몇 닢, 그리고 길. 영웅의 일생은 여기서 시작한다.",
+        "en": "Rumours gather in the inns and work is posted on their boards. One sword, a few silver coins, and the road. A hero's life begins here."
+      }
+    }
+  ]
+}

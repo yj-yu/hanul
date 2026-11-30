@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_ananta_letter",
+  "names": {
+    "ko": "아난타의 편지",
+    "en": "Ananta's letter"
+  },
+  "text": {
+    "ko": "{court}의 게시판에 맨발의 수행자가 남긴 편지가 걸렸습니다. {region}까지 전해 달라고 합니다.",
+    "en": "A letter left by a barefoot ascetic hangs on {court}'s board, to be carried to {region}."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 45,
+  "rewardSilver": 40,
+  "rewardFame": 8,
+  "merit": 6,
+  "story": true
+}

@@ -246,6 +246,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitManors();
         world.InitTowns();
         world.InitCities();
+        world.InitSaga();
         world.InitState();
         world.SetStoryteller(setup.Storyteller);
         return world;
@@ -641,6 +642,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteAgendaHash(hasher);
         WriteStateHash(hasher);
         WriteSoulHash(hasher);
+        WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
     }
@@ -748,6 +750,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveLooks(writer);
         SaveAgendas(writer);
         SaveSouls(writer);
+        SaveSagaState(writer);
         SaveState(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
@@ -867,6 +870,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadLooks(reader);
         LoadAgendas(reader);
         LoadSouls(reader);
+        LoadSagaState(reader);
         LoadState(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
@@ -1627,6 +1631,7 @@ public sealed partial class CampaignWorld : SimWorld
         SoulsDaily();
         DailyNeeds();
         AgendaDaily();
+        SagaDaily();
     }
 
     /// <summary>

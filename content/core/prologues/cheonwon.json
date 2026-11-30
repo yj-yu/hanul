@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/cheonwon",
+  "names": {
+    "ko": "천원 제국",
+    "en": "The Cheonwon Empire"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "cheonwon_city",
+      "text": {
+        "ko": "태경, 두 강 사이의 황도. 청동 글자 기둥이 울리고 서관이 땅에 글을 새긴다. 조각은 날아가도 자리는 남는다.",
+        "en": "Taegyeong, the capital between two rivers. Bronze columns of script ring and scribes carve writing into the land. The shards may fly, but the seat remains."
+      },
+      "caption": {
+        "ko": "태경",
+        "en": "Taegyeong"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/cheonwon"
+  ]
+}

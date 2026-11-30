@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Godot;
+using Hanul.Client.Story;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
@@ -107,6 +108,14 @@ public partial class CampaignScene : Node2D
     private bool _heroPlan;
     private EncounterDialog? _encounterCard;
     private int _encounterPaused;
+    private ProloguePlayer? _prologue;
+    private CodexPanel? _codex;
+    private SagaCard? _sagaCard;
+    private LoreToast? _loreToast;
+    private int _storyPaused;
+    private int _prologueFrom = -1;
+    private string? _openCodex;
+    private bool _showSaga;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -291,6 +300,21 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--court=", StringComparison.Ordinal))
             {
                 _openCourt = arg["--court=".Length..];
+            }
+            else if (arg.StartsWith("--prologue=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: play the opening from one of its panels even on a resumed or autoplayed map.
+                _prologueFrom = int.Parse(arg["--prologue=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--codex=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
+                _openCodex = arg["--codex=".Length..];
+            }
+            else if (arg == "--saga-card")
+            {
+                // Screenshot tooling: let the saga card open even while the AI plays.
+                _showSaga = true;
             }
             else if (arg.StartsWith("--town=", StringComparison.Ordinal))
             {
@@ -509,6 +533,11 @@ public partial class CampaignScene : Node2D
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
         _lastAutosaveDay = World.Day;
+        if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown))
+        {
+            StartPrologue(Math.Max(0, _prologueFrom));
+        }
+
         if (menuPage is not null && _menu is not null)
         {
             _menu.PauseTree = _screenshotPath is null;
@@ -693,6 +722,7 @@ public partial class CampaignScene : Node2D
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
         PlayCampaignSounds(fresh);
+        AnnounceLore(fresh);
         NoteAchievements(fresh);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
         {
@@ -798,6 +828,7 @@ public partial class CampaignScene : Node2D
             _run.Speed = 0;
         }
 
+        WatchSaga();
         _town?.Refresh();
         QueueRedraw();
         _map?.QueueRedraw();
@@ -920,9 +951,25 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_prologue is { Playing: true } prologue && prologue.HandleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_actionMenu is { IsOpen: true } actionMenu && actionMenu.HandleKey(key))
         {
             GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_sagaCard is { Visible: true } sagaCard && sagaCard.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_codex is { Visible: true } codex && codex.HandleKey(key))
+        {
             return;
         }
 
@@ -1077,6 +1124,9 @@ public partial class CampaignScene : Node2D
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
 
+                break;
+            case "map.codex":
+                ToggleCodex();
                 break;
             case "map.manor":
                 OpenManor(found: false);
@@ -2562,6 +2612,7 @@ public partial class CampaignScene : Node2D
 
             _encounterPaused = 0;
         };
+        BuildStory(layer);
     }
 
     private void UpdateHud()

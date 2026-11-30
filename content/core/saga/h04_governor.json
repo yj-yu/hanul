@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/h04_governor",
+  "names": {
+    "ko": "고을을 맡다",
+    "en": "Charge of a county"
+  },
+  "text": {
+    "ko": "{hero}가 {region}의 태수가 되었다. 곳간 열쇠와 호적 장부와, 문 앞에 늘어선 백성들의 하소연이 한꺼번에 건네졌다. 칼보다 무거운 것이 있다는 것을 {hero}는 그날 알았다.",
+    "en": "{hero} has been made governor of {region}. The granary keys, the census rolls and the line of petitioners at the door were handed over all at once. That day {hero} learned there are things heavier than a sword."
+  },
+  "scope": "hero",
+  "act": 3,
+  "when": {
+    "posts": [
+      "governor"
+    ]
+  },
+  "lore": [
+    "core:lore/long_peace"
+  ]
+}

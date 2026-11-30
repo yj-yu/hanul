@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_cheonwon",
+  "names": {
+    "ko": "천원 제국",
+    "en": "The Cheonwon Empire"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "글자가 맥을 묶는 깨진 제국의 심장.",
+    "en": "The broken empire's heart, where writing binds the Maek."
+  },
+  "text": {
+    "ko": "천원(天源)은 천추를 세운 나라이고, 천추가 깨진 뒤에도 가장 큰 조각을 쥔 나라다. 관리는 옥 반가면을 쓰고, 병사는 글자를 새긴 종이 비늘 갑옷을 입으며, 광장에는 울리는 청동 글자 기둥이 선다. 서관이 쓴 글자가 땅에 새겨지면 맥이 그 길로 흐른다.\n\n황제는 천명의 형식적 주인이므로, 황제를 쥔 가문이 명분을 쥔다. 세 가문이 갈라선 지금도 관료제는 살아 있어 세금과 징집이 빠르다. 천원 사람들은 말한다. \"조각은 날아가도 자리는 남는다.\"",
+    "en": "Cheonwon raised Heavenspire, and even broken it keeps the largest shard. Its officials wear half-masks of jade, its soldiers wear paper-scale armour inscribed with characters, and ringing bronze columns of script stand in its squares. When a scribe's writing is carved into the ground, the Maek flows along it.\n\nThe emperor is the Mandate's lawful master, so the house that holds the emperor holds the cause. Even split among three houses, the bureaucracy lives on, and taxes and levies come quickly. Cheonwon folk say, \"The shards may fly, but the seat remains.\""
+  },
+  "order": 20,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/taegyeong",
+    "core:region/geonjeongju"
+  ]
+}

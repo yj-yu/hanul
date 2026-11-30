@@ -88,6 +88,12 @@ public sealed class Soul
     /// <summary>Moments a person keeps; the oldest is forgotten when a new one comes past this.</summary>
     public const int MaxMemories = 16;
 
+    /// <summary>Axes of temperament everyone carries.</summary>
+    public const int FacetCount = 8;
+
+    /// <summary>Quirks one person carries at most.</summary>
+    public const int MaxQuirks = 3;
+
     public Soul(int person)
     {
         Person = person;
@@ -131,12 +137,31 @@ public sealed class Soul
     /// <summary>Day they joined that army.</summary>
     public int OfficerSince { get; set; }
 
+    /// <summary>The temperament: eight facets from -100 to 100, indexed by <see cref="Facet"/>.</summary>
+    public sbyte[] Facets { get; } = new sbyte[FacetCount];
+
+    /// <summary>Indices into the campaign's quirk list, at most <see cref="MaxQuirks"/>.</summary>
+    public List<int> Quirks { get; } = new();
+
+    /// <summary>Index into the campaign's voice list, or -1.</summary>
+    public int Voice { get; set; } = -1;
+
+    /// <summary>The temperament has been drawn (at birth, or when the person first came into the world).</summary>
+    public bool Tempered { get; set; }
+
+    /// <summary>Memories made since the temperament last took them in; each nudges the facets a little.</summary>
+    public int Fresh { get; set; }
+
     public bool HasAim => Aim >= 0;
+
+    /// <summary>The value of one facet, -100 to 100.</summary>
+    public int FacetOf(Facet facet) => Facets[(int)facet];
 
     /// <summary>Adds a moment, forgetting the oldest when the memory is full.</summary>
     public void Remember(Memory memory)
     {
         Memories.Add(memory);
+        Fresh = Math.Min(Fresh + 1, MaxMemories);
         if (Memories.Count > MaxMemories)
         {
             Memories.RemoveAt(0);

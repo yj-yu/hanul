@@ -110,8 +110,8 @@ public static class HotkeyTable
         new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 
-        // Reserved for the codex of the world's lore and people.
-        new("map.codex", HotkeyScope.Map, "G", "사전", OnBar: false, Group: MenuGroup.System),
+        // The codex of the world's lore and the saga so far.
+        new("map.codex", HotkeyScope.Map, "G", "도감", Group: MenuGroup.System),
         new("map.pause", HotkeyScope.Map, "Space", "멈춤", Group: MenuGroup.System),
         new("map.speed1", HotkeyScope.Map, "1", "느리게", OnBar: false, Group: MenuGroup.System),
         new("map.speed2", HotkeyScope.Map, "2", "보통", OnBar: false, Group: MenuGroup.System),

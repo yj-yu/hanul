@@ -762,7 +762,7 @@ public partial class BattleScene : Node2D
                     }
                 }
 
-                DrawSprite(sheet, p, frame, faceRight, size, tint);
+                DrawSprite(sheet, p, frame, faceRight, size, tint, soldier.Id);
             }
             else
             {
@@ -872,7 +872,7 @@ public partial class BattleScene : Node2D
         _fx.Draw(this, PixelFont.Small);
     }
 
-    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate)
+    private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1)
     {
         if (sheet is null)
         {
@@ -880,7 +880,7 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        Rect2 src = _sprites!.FrameRect(frame);
+        Rect2 src = look >= 0 ? _sprites!.FrameRect(frame, sheet, look) : _sprites!.FrameRect(frame);
         var dst = faceRight
             ? new Rect2(feet.X - size / 2f, feet.Y - size + 1, size, size)
             : new Rect2(feet.X + size / 2f, feet.Y - size + 1, -size, size);

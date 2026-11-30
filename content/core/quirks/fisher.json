@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/fisher",
+  "names": {
+    "ko": "낚시꾼",
+    "en": "Angler"
+  },
+  "description": {
+    "ko": "물가에 앉으면 해 지는 줄 모른다.",
+    "en": "Sits by the water till the sun is gone."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "fishing",
+    "rivers",
+    "quiet"
+  ],
+  "dislikes": [
+    "haste",
+    "noise"
+  ]
+}

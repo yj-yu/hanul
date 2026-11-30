@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/two_tailed_comet",
+  "names": {
+    "ko": "꼬리 둘 달린 혜성",
+    "en": "The two-tailed comet"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "난세 전 3년, 혜성이 뜨고 늙은 황제 소명제가 죽었다.",
+    "en": "Three years before Strife a comet rose and the old emperor Somyeong died."
+  },
+  "text": {
+    "ko": "난세 전 3년 가을, 꼬리가 둘 달린 혜성이 북쪽 하늘에 떴다. 한 꼬리는 동쪽을, 한 꼬리는 서쪽을 가리켰다. 그해 겨울 늙은 황제 소명제가 숨을 거두었고, 후계 다툼이 시작됐다.\n\n자르가이의 하늘무당 올가이는 혜성을 보고 웃으며 말했다고 한다. \"하늘이 쪼개지겠군. 쪼개진 하늘도 하늘이긴 하지.\"",
+    "en": "In the autumn three years before Strife, a comet with two tails rose in the northern sky; one tail pointed east and the other west. That winter the old emperor Somyeong breathed his last, and the struggle for his throne began.\n\nOlgai, sky-shaman of Jargai, looked up at the comet and laughed, so the story goes. \"The sky is going to split,\" said Olgai. \"Still, a split sky is a sky.\""
+  },
+  "order": 16,
+  "known": true
+}

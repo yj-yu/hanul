@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/dolme_deephold",
+  "names": {
+    "ko": "돌메 깊은홀",
+    "en": "The Dolme Deephold"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "dolme_hall",
+      "text": {
+        "ko": "산 밑 깊은홀에 망치 소리가 박자를 맞춘다. 돌메는 약속을 돌에 새기고, 돌이 닳을 때까지 지킨다.",
+        "en": "In the deep halls under the mountain, hammers keep the time. The Dolme carve their promises in stone and keep them until the stone wears away."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ]
+}

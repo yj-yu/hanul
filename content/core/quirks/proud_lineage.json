@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/proud_lineage",
+  "names": {
+    "ko": "가문 자랑",
+    "en": "Proud of Their Blood"
+  },
+  "description": {
+    "ko": "조상 이야기를 빠뜨리지 않는다.",
+    "en": "Never fails to mention the ancestors."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 15
+    },
+    {
+      "facet": "piety",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "lineage",
+    "fine_clothes"
+  ],
+  "dislikes": [
+    "upstarts"
+  ]
+}

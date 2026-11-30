@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/solemn",
+  "names": {
+    "ko": "근엄함",
+    "en": "Solemn"
+  },
+  "description": {
+    "ko": "웃는 얼굴을 본 사람이 드물다.",
+    "en": "Few have seen them smile."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 20
+    },
+    {
+      "facet": "sociability",
+      "value": -15
+    }
+  ],
+  "likes": [
+    "solemnity",
+    "discipline"
+  ],
+  "dislikes": [
+    "jokes",
+    "crude_jokes"
+  ]
+}

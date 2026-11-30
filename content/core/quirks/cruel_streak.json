@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/cruel_streak",
+  "names": {
+    "ko": "잔인한 구석",
+    "en": "Cruel Streak"
+  },
+  "description": {
+    "ko": "남이 괴로워하는 것을 보고 웃는다.",
+    "en": "Laughs at another's pain."
+  },
+  "facets": [
+    {
+      "facet": "compassion",
+      "value": -35
+    }
+  ],
+  "likes": [
+    "battle",
+    "gambling"
+  ],
+  "dislikes": [
+    "peace",
+    "forgiveness"
+  ]
+}

@@ -16,6 +16,7 @@
     "y": 440
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "하늘 호수 야영지",

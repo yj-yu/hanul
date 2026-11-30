@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/h06_tower",
+  "names": {
+    "ko": "닫힌 탑 앞에서",
+    "en": "Before a sealed tower"
+  },
+  "text": {
+    "ko": "{hero}가 {region}의 옛탑 앞에 섰다. 문도 창도 없는 검은 돌. 손을 대자 돌 안쪽에서 누군가 같은 자리에 손을 대는 것 같았다. 낮은 노래가 들렸다. 배운 적 없는데 아는 노래였다.",
+    "en": "{hero} stood before the old tower at {region}: black stone without door or window. When {hero} laid a hand on it, it felt as if someone inside laid a hand on the same spot. A low song could be heard, one {hero} had never learned and yet knew."
+  },
+  "scope": "hero",
+  "act": 2,
+  "when": {
+    "reach": [
+      "core:region/misttower",
+      "core:region/cloudtower",
+      "core:region/dawntower",
+      "core:region/eltower",
+      "core:region/kitotower",
+      "core:region/laketower",
+      "core:region/lanterntower",
+      "core:region/mosstower",
+      "core:region/panyatower",
+      "core:region/startower",
+      "core:region/maluspire"
+    ]
+  },
+  "lore": [
+    "core:lore/towers_stir",
+    "core:lore/long_silence"
+  ],
+  "fame": 8
+}

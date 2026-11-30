@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/sociability",
+  "names": {
+    "ko": "사교",
+    "en": "Sociability"
+  },
+  "high": {
+    "ko": "사교적",
+    "en": "Gregarious"
+  },
+  "low": {
+    "ko": "고독",
+    "en": "Solitary"
+  },
+  "description": {
+    "ko": "사람들 사이에 있을 때 사는지, 혼자일 때 사는지.",
+    "en": "Whether they come alive among people or alone."
+  }
+}

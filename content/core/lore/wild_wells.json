@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/wild_wells",
+  "names": {
+    "ko": "거친 혈과 맥짐승",
+    "en": "Wild wells and vein-beasts"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "천추가 깨진 뒤 날뛰는 혈과, 거기서 태어나는 짐승.",
+    "en": "Wells run wild since the breaking, and the beasts born of them."
+  },
+  "text": {
+    "ko": "천추가 깨진 뒤 맥을 고르게 흘리지 못하게 된 혈을 거친 혈이라 부른다. 거친 혈 주위의 땅은 뒤틀리고, 맥이 뛰노는 짐승이 태어난다. 산에서는 돌비늘 범, 초원에서는 뿔 셋 달린 소, 정글에서는 연꽃 비늘 뱀.\n\n거친 혈을 진정시키면 맥정이 나오고 주변 땅이 풍요로워진다. 그래서 세력들은 거친 혈을 두고 다툰다. 수맥원만이 다투지 않고 그것을 지킨다.",
+    "en": "Wells that could no longer carry the Maek evenly after Heavenspire broke are called wild wells. The land around them twists, and beasts are born in which the Maek runs riot: stone-scaled tigers in the mountains, three-horned oxen on the steppe, lotus-scaled serpents in the jungle.\n\nCalm a wild well and veinstone comes from it and the land around grows rich, so the realms fight over them. Only the Vein Keepers guard them without fighting."
+  },
+  "order": 68,
+  "regions": [
+    "core:region/veinden",
+    "core:region/veinfen",
+    "core:region/wildwellspring",
+    "core:region/silentwellspring",
+    "core:region/nagadvipa"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/mandate",
+  "names": {
+    "ko": "천명",
+    "en": "The Mandate"
+  },
+  "category": "world",
+  "summary": {
+    "ko": "천추를 쥔 자가 하늘을 묶는다는 믿음.",
+    "en": "The belief that whoever holds Heavenspire binds the sky."
+  },
+  "text": {
+    "ko": "천명(天命)은 하늘이 한 사람에게 땅을 맡긴다는 믿음이다. 삼백 년 동안 그 증거는 하나였다. 태경 지하의 천추를 쥔 자가 천명을 쥔 자였다.\n\n천추가 깨진 뒤 천명은 일곱 조각으로 흩어졌다. 여섯 땅은 저마다 조각을 들고 \"천명은 이제 우리 것\"이라 선언했고, 천원은 \"조각이 아니라 자리가 천명\"이라 맞섰다. 누구 말이 옳은지는 별조각을 다시 모으는 자가 정할 것이다.",
+    "en": "The Mandate is the belief that the sky entrusts the land to one ruler. For three hundred years it had a single proof: whoever held Heavenspire beneath Taegyeong held the Mandate.\n\nWhen Heavenspire broke, the Mandate scattered with it. Six lands each raised a shard and declared, \"The Mandate is ours now\"; Cheonwon answered that the Mandate is the seat, not the shard. Whoever gathers the shards again will settle who was right."
+  },
+  "order": 3,
+  "known": true
+}

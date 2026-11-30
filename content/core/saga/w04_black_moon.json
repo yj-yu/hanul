@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/w04_black_moon",
+  "names": {
+    "ko": "검은 달의 그림자",
+    "en": "The shadow of the Black Moon"
+  },
+  "text": {
+    "ko": "{region}의 장터 기둥에 쪽지 한 장이 붙었다. \"하늘을 다시 묶으면 누가 숨을 쉬지 못하게 되는가. 달그림자.\" 이튿날 밤 곳간 세 곳이 불탔다. 검은 달 교단이 다시 움직이기 시작했다.",
+    "en": "A note was found pinned to a market post in {region}: \"If the sky is bound again, who will no longer be able to breathe? Moonshadow.\" The next night three granaries burned. The Black Moon is moving again."
+  },
+  "scope": "world",
+  "act": 1,
+  "when": {
+    "minDay": 75,
+    "after": [
+      "core:saga/w01_age_opens"
+    ]
+  },
+  "lore": [
+    "core:lore/black_moon",
+    "core:lore/moon_shadow"
+  ]
+}

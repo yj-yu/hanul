@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/piety",
+  "names": {
+    "ko": "경건",
+    "en": "Piety"
+  },
+  "high": {
+    "ko": "독실",
+    "en": "Devout"
+  },
+  "low": {
+    "ko": "불경",
+    "en": "Irreverent"
+  },
+  "description": {
+    "ko": "하늘과 조상, 신령을 섬기는지.",
+    "en": "Whether heaven, the ancestors and the spirits are honoured."
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/bird_watcher",
+  "names": {
+    "ko": "새 구경꾼",
+    "en": "Bird Watcher"
+  },
+  "description": {
+    "ko": "철새가 오가는 날을 다 꿰고 있다.",
+    "en": "Knows the day every bird comes and goes."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 15
+    },
+    {
+      "facet": "temperance",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "birds",
+    "morning",
+    "rivers"
+  ],
+  "dislikes": [
+    "noise"
+  ]
+}

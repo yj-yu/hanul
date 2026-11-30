@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/heavenspire_hall",
+  "names": {
+    "ko": "천추각",
+    "en": "The Heavenspire Hall"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "태경 지하, 천추가 서 있던 자리. 가장 큰 조각이 남았다.",
+    "en": "Under Taegyeong, where Heavenspire stood; the largest shard remains."
+  },
+  "text": {
+    "ko": "천추각은 태경 황궁 아래 아홉 층을 내려간 곳에 있다. 둥근 방 한가운데 별쇠 받침이 있고, 그 위에 가장 큰 조각이 떠 있다. 받침 둘레에는 대륙 모든 혈의 이름이 새겨져 있는데, 깨진 밤 이후로 일곱 이름이 지워졌다.\n\n조각을 다섯 모아 이 받침에 올리면 천추가 다시 선다. 받침은 지금도 낮게 운다. 빈자리를 부르듯이.",
+    "en": "The Heavenspire Hall lies nine levels beneath the palace of Taegyeong. In the middle of a round chamber stands a star-iron pedestal, with the largest shard floating above it. Around it are carved the names of every well of the continent; since the night of the breaking, seven of those names have been worn away.\n\nRaise five shards on this pedestal and Heavenspire stands again. The pedestal still hums, low, as if calling to what is missing."
+  },
+  "order": 60,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/taegyeong"
+  ]
+}

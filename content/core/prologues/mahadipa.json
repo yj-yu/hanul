@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/mahadipa",
+  "names": {
+    "ko": "마하디파 연합왕국",
+    "en": "The Kingdoms of Mahadipa"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "mahadipa_temple",
+      "text": {
+        "ko": "계절풍과 정글, 일곱 단의 사원. 청동 바퀴가 바람 없이 돈다. 바퀴는 부서지지 않는다. 다만 돈다.",
+        "en": "Monsoon and jungle, a temple of seven tiers. The bronze wheel turns without wind. The wheel does not break; it turns."
+      },
+      "caption": {
+        "ko": "타라푸라",
+        "en": "Tarapura"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/mahadipa"
+  ]
+}

@@ -877,6 +877,12 @@ public enum CampaignEventKind
     /// <summary>CharacterA came off worst at host CharacterB's hunt of quarry Value and took Amount stress.</summary>
     HuntAccident,
 
+    /// <summary>A beat of the saga (Value an index into the saga beats) happened to Faction (-1 for none) and hero CharacterA at the region.</summary>
+    SagaBeat,
+
+    /// <summary>Faction, or hero CharacterA when Faction is -1, found lore Value (an index into the codex) at the region.</summary>
+    LoreFound,
+
     /// <summary>The court seated CharacterA in council seat Value.</summary>
     MinisterAppointed,
 

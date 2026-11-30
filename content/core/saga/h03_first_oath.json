@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/h03_first_oath",
+  "names": {
+    "ko": "첫 맹세",
+    "en": "The first oath"
+  },
+  "text": {
+    "ko": "{hero}가 처음으로 한 군주 앞에 무릎을 꿇었다. 길 위의 사람이 깃발 아래 사람이 되는 날이다. 맹세의 말은 짧았고, 그 말의 무게는 길었다.",
+    "en": "For the first time {hero} knelt before a ruler. It is the day a person of the road becomes a person of a banner. The words of the oath were short; their weight was long."
+  },
+  "scope": "hero",
+  "act": 2,
+  "when": {
+    "posts": [
+      "courtier",
+      "general",
+      "governor"
+    ]
+  },
+  "lore": [
+    "core:lore/mandate"
+  ]
+}

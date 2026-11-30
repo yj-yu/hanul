@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_cheonwon_almanac",
+  "names": {
+    "ko": "날읽기 전달",
+    "en": "Carrying the almanac"
+  },
+  "text": {
+    "ko": "{court}의 천문관들이 새로 쓴 날읽기를 {region}의 관측소에 전해야 합니다.",
+    "en": "{court}'s astronomers need their new almanac carried to the observatory at {region}."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 30,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "story": true
+}

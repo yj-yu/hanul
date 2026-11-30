@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/black_sails",
+  "names": {
+    "ko": "검은 돛",
+    "en": "The Black Sails"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "black_sails_sea",
+      "text": {
+        "ko": "육지에는 일곱 왕이 있지만 바다에는 하나면 충분하다. 쫓겨난 자들이 검은 돛을 올렸다.",
+        "en": "The land has seven kings, but the sea needs only one. The cast-out raised the black sails."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/black_sails"
+  ]
+}

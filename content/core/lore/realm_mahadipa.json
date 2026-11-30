@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_mahadipa",
+  "names": {
+    "ko": "마하디파 연합왕국",
+    "en": "The Kingdoms of Mahadipa"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "바퀴가 도는 계절풍의 남쪽, 왕국들의 고리.",
+    "en": "The monsoon south where the wheel turns: a ring of kingdoms."
+  },
+  "text": {
+    "ko": "마하디파에서는 바퀴 문양이 맥을 모아 축복과 저주를 내리고, 숨의 길을 걷는 수행자가 몸 안의 맥을 깨운다. 계단식 사원과 정글, 청동 다면신 가면, 만다라 광배를 두른 사제들, 그리고 전투 코끼리.\n\n큰 왕이 작은 왕들을 거느리는 고리를 만다라라 부른다. 모든 왕이 세계를 굴리는 단 하나의 수레바퀴 왕을 꿈꾼다. 시대가 되풀이되는 것을 \"바퀴가 돈다\"고 설명하는 유일한 문화다.",
+    "en": "In Mahadipa wheel patterns gather the Maek into blessing and curse, and ascetics who walk the Way of Breath wake the Maek within the body. Stepped temples and jungle, bronze many-faced masks, priests crowned with mandala haloes, and war elephants.\n\nThe ring of a great king and the lesser kings bound to him is called a mandala. Every king dreams of being the one Wheel King who turns the world. It is the only culture that explains the return of the ages: \"the wheel turns.\""
+  },
+  "order": 26,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/tarapura",
+    "core:region/suryanagara"
+  ]
+}

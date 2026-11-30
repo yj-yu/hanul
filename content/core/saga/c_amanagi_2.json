@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/c_amanagi_2",
+  "names": {
+    "ko": "만령제의 등불 배",
+    "en": "The lantern boats of the spirit festival"
+  },
+  "text": {
+    "ko": "만령제가 다가온다. 후지가마에서 만든 등불 배를 카스미노까지 무사히 끌고 와야 하는데, 새벽바다에 검은 돛이 보인다. 칼을 찬 호위가 필요하다.",
+    "en": "The spirit festival draws near. The lantern boats made in Fujigama must be brought safely to Kasumino, but black sails have been sighted on the Dawn Sea. An armed escort is needed."
+  },
+  "scope": "court",
+  "act": 2,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "minDay": 55
+  },
+  "lore": [
+    "core:lore/shirosaki_toki",
+    "core:lore/kurodake_forge"
+  ],
+  "quest": "core:quest/story_amanagi_lanterns",
+  "questRegion": "core:region/fujigama"
+}

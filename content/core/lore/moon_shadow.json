@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/moon_shadow",
+  "names": {
+    "ko": "달그림자",
+    "en": "Moonshadow"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "검은 달 교단의 목소리. 정체를 아는 사람이 없다.",
+    "en": "The voice of the Black Moon, whose identity no one knows."
+  },
+  "text": {
+    "ko": "달그림자는 검은 달 교단의 목소리다. 남자인지 여자인지, 늙었는지 젊은지 아무도 모른다. 그 이름으로 쓰인 쪽지가 장터 기둥에 붙고, 다음 날이면 어느 성의 곳간이 불탄다.\n\n쪽지에는 늘 같은 질문이 적혀 있다. \"하늘을 다시 묶으면 누가 숨을 쉬지 못하게 되는가.\" 대부분은 미친 소리라 여긴다. 몇몇은 그 질문을 잊지 못한다.",
+    "en": "Moonshadow is the voice of the Black Moon. Nobody knows whether they are old or young, man or woman. A note signed with that name is pinned to a market post, and the next day some castle granary burns.\n\nThe notes always ask the same question: \"If the sky is bound again, who will no longer be able to breathe?\" Most call it madness. A few cannot forget the question."
+  },
+  "order": 52
+}

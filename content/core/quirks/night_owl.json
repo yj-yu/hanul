@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/night_owl",
+  "names": {
+    "ko": "올빼미",
+    "en": "Night Owl"
+  },
+  "description": {
+    "ko": "남들 잠든 밤에 정신이 맑다.",
+    "en": "Clearest when others sleep."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -5
+    },
+    {
+      "facet": "curiosity",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "night",
+    "stars"
+  ],
+  "dislikes": [
+    "morning"
+  ]
+}

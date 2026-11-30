@@ -22,7 +22,7 @@
   },
   "sprite": {
     "body": "karamsar_robe",
-    "helmet": "turban",
+    "helmet": "turban_helm",
     "weapon": "spear"
   },
   "tags": [

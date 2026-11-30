@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/kurodake_forge",
+  "names": {
+    "ko": "쿠로다케의 대장간",
+    "en": "The forges of Kurodake"
+  },
+  "category": "place",
+  "summary": {
+    "ko": "화산 기슭에서 정령이 깃드는 칼이 벼려진다.",
+    "en": "On the volcano's flank, blades are forged for spirits to dwell in."
+  },
+  "text": {
+    "ko": "쿠로다케는 검은 화산 봉우리다. 산기슭의 대장간에서는 칼을 벼릴 때마다 사당의 신관이 곁에 앉는다. 쇠가 식기 전에 정령의 이름을 불러야 하기 때문이다.\n\n이름을 잘못 부른 칼은 평생 울기만 한다고 한다. 그런 칼을 가진 검객은 바다로 가서 검은 돛이 된다는 소문도 있다.",
+    "en": "Kurodake is a black volcanic peak. In the forges on its flank a shrine priest sits beside the smith at every forging, because a spirit's name must be called before the steel cools.\n\nA blade given the wrong name, it is said, does nothing but weep for the rest of its life, and the swordsmen who carry such blades go to sea under the black sails."
+  },
+  "order": 70,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kurodake"
+  ]
+}

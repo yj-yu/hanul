@@ -1,0 +1,20 @@
+{
+  "id": "core:saga/h01_first_road",
+  "names": {
+    "ko": "길 위의 첫날",
+    "en": "First day on the road"
+  },
+  "text": {
+    "ko": "{hero}는 {region}의 주막에서 첫 밤을 보냈다. 옆자리의 상단 일꾼이 긴 길의 소문을 늘어놓았다. 칠 년째 흉년인 고을, 맥짐승이 나온 고개, 사람을 구하는 길벗 연합의 숙소. 길은 넓고, 할 일은 많다.",
+    "en": "{hero} spent a first night at an inn in {region}. A caravan hand at the next table rattled off the rumours of the Long Road: a county in its seventh lean year, a pass where vein-beasts were seen, a Gilbeot inn hiring hands. The road is wide, and there is much to do."
+  },
+  "scope": "hero",
+  "act": 1,
+  "when": {
+    "minDay": 1
+  },
+  "lore": [
+    "core:lore/long_road",
+    "core:lore/gilbeot"
+  ]
+}

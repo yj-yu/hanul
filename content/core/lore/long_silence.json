@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/long_silence",
+  "names": {
+    "ko": "긴 침묵",
+    "en": "The Long Silence"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "큰 혈마다 탑을 세운 옛사람들이 한꺼번에 사라졌다.",
+    "en": "The old folk who raised a tower over every great well vanished all at once."
+  },
+  "text": {
+    "ko": "난세 전 1200년경, 큰 혈마다 탑을 세워 맥을 다스리던 옛사람들이 있었다. 그들의 글은 아무도 읽지 못하고, 그들의 이름은 아무도 모른다. 어느 해 그들은 한꺼번에 사라졌다. 이것을 '긴 침묵'이라 부른다.\n\n남은 것은 닫힌 탑들이다. 문도 창도 없는 매끈한 돌기둥이 새벽땅의 안개 속에, 볕땅의 벌판에, 한울 대륙 곳곳에 서 있다. 천추가 깨진 뒤로 그 안에서 무언가 움직이는 소리가 난다.",
+    "en": "Around twelve hundred years before Strife there lived an old folk who raised a tower over every great well and governed the Maek with them. Nobody can read their writing and nobody knows their name. In a single year they all vanished. This is called the Long Silence.\n\nWhat is left are the sealed towers: smooth stone columns with neither door nor window, standing in the mists of the Dawnlands, on the plains of the Sunlands and across Hanul. Since Heavenspire broke, something can be heard moving inside them."
+  },
+  "order": 11
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/drinker",
+  "names": {
+    "ko": "술고래",
+    "en": "Hard Drinker"
+  },
+  "description": {
+    "ko": "술잔을 놓는 날이 없다.",
+    "en": "Never a day without a cup."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -35
+    },
+    {
+      "facet": "sociability",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "wine",
+    "feasts"
+  ],
+  "dislikes": [
+    "quiet"
+  ]
+}

@@ -24,6 +24,18 @@
         }
       }
     },
+    "facets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["facet", "weight"],
+        "additionalProperties": false,
+        "properties": {
+          "facet": { "type": "string", "enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"] },
+          "weight": { "type": "integer", "minimum": -5, "maximum": 5 }
+        }
+      }
+    },
     "days": { "type": "integer", "minimum": 1, "maximum": 720 },
     "fame": { "type": "integer", "minimum": 0, "maximum": 50 },
     "stress": { "type": "integer", "minimum": -50, "maximum": 50 },

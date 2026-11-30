@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/neat",
+  "names": {
+    "ko": "깔끔쟁이",
+    "en": "Fastidious"
+  },
+  "description": {
+    "ko": "진흙 한 점 묻는 것을 참지 못한다.",
+    "en": "Cannot bear a speck of mud."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "cleanliness",
+    "order"
+  ],
+  "dislikes": [
+    "mud",
+    "squalor"
+  ]
+}

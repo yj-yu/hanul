@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/realm_hanmoe",
+  "names": {
+    "ko": "한뫼 연합",
+    "en": "The Hanmoe Confederation"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "산과 활과 안개의 연합. 맥은 산의 정령이다.",
+    "en": "A league of mountain, bow and mist, where the Maek is the spirit of the hills."
+  },
+  "text": {
+    "ko": "한뫼에서 맥은 산의 정령 그 자체이고 안개로 숨 쉰다. 성주들은 뿔 투구에 방울을 달아 산이 자기를 알아보게 하고, 돌메가 벼린 점판암 비늘을 입는다. 무당의 굿이 신명을 내리면 활시위가 한 줄로 울린다.\n\n산성을 가진 성주들이 회의를 열어 대성주를 뽑는다. 늦고 고집스럽지만 한번 정하면 잘 무너지지 않는다. 북에서는 초원의 말발굽이, 동에서는 열도의 돛이 다가온다.",
+    "en": "In Hanmoe the Maek is the spirit of the mountains itself, and it breathes as mist. Its castellans hang bells on their horned helms so the mountain will know them, and wear slate scale forged by the Dolme. When a shaman's rite brings down the spirit, every bowstring sings as one.\n\nThe lords of the mountain forts meet in council to choose a high castellan. They are slow and stubborn, but what they decide does not easily fall. From the north come steppe hooves, from the east island sails."
+  },
+  "order": 21,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "regions": [
+    "core:region/baramjae",
+    "core:region/solbeol"
+  ]
+}

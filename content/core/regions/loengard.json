@@ -16,6 +16,7 @@
     "y": 540
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "로엔가르드",
