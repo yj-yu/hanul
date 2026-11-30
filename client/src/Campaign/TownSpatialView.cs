@@ -88,11 +88,6 @@ internal sealed partial class TownSpatialView : Node2D
     private readonly List<Sprite3D> _billboards = new();
     private readonly List<MeshInstance3D> _contacts = new();
     private Texture2D? _pixelStone;
-    private readonly StandardMaterial3D _groundMaterial = new()
-    {
-        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-        Roughness = 1f,
-    };
     private readonly StandardMaterial3D _outskirtsMaterial = new()
     {
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
@@ -198,7 +193,7 @@ internal sealed partial class TownSpatialView : Node2D
     {
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false);
-        _groundMaterial.AlbedoTexture = texture;
+        Material townGround = TownGroundMaterial(texture);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
@@ -218,7 +213,7 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("pixel_stone", _pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
-        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region);
         Color roof = MaterialColor(colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
@@ -359,9 +354,7 @@ internal sealed partial class TownSpatialView : Node2D
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
-        _groundMaterial.AlbedoColor = (night ? tint : tint.Darkened(0.18f)).Darkened(Mathf.Max(0f, _townWetness) * 0.20f);
-        SetOutskirtsTint(_groundMaterial.AlbedoColor.Darkened(0.14f));
-        _streetMaterial.AlbedoColor = _groundMaterial.AlbedoColor;
+        SetTownGroundTint((night ? tint : tint.Darkened(0.18f)).Darkened(Mathf.Max(0f, _townWetness) * 0.20f));
         if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)
         {
             UpdateFieldDaylight(tint);
