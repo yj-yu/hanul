@@ -589,9 +589,9 @@ internal static class WorldInvariants
 
         foreach (Claim claim in world.Claims)
         {
-            if (claim.Kind == ClaimKind.Ancestral)
+            if (claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy)
             {
-                Assert.True(claim.Holder < 0 && claim.Court >= 0 && claim.Region >= 0, "an ancestral claim must belong to a court");
+                Assert.True(claim.Holder < 0 && claim.Court >= 0 && claim.Region >= 0, "an ancestral or holy claim must belong to a court");
                 continue;
             }
 
