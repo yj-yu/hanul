@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_work_10",
+  "on": [
+    "work"
+  ],
+  "lifestyles": [
+    "mysticism"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "별과 바람을 읽소. 하늘이 하는 말을.",
+      "en": "I read stars and wind. What heaven says."
+    }
+  ]
+}

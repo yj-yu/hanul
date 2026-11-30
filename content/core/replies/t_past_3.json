@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_past_3",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "fought_beside",
+      "with": true,
+      "days": 365
+    }
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "{where}에서 같이 피 흘린 일? 평생 못 잊지.",
+      "en": "Bleeding together at {where}? I'll never forget."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_loan_1",
+  "on": [
+    "loan"
+  ],
+  "lines": [
+    {
+      "ko": "얼마나 필요한데?",
+      "en": "How much do you need?"
+    },
+    {
+      "ko": "돈 얘기는 조심스럽구려.",
+      "en": "Money talk makes me nervous."
+    }
+  ]
+}

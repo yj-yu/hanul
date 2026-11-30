@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_drink_2",
+  "on": [
+    "drink"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "말해 뭐 해. 가자!",
+      "en": "Need you ask? Let's go!"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_curse_3",
+  "on": [
+    "curse"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "왜, 왜 그러시오…",
+      "en": "W-why would you say that..."
+    }
+  ]
+}

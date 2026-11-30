@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_thanks_2",
+  "on": [
+    "thanks"
+  ],
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "서로 돕고 사는 거지요.",
+      "en": "We look after each other. That's all."
+    }
+  ]
+}

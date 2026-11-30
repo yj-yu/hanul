@@ -1109,6 +1109,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>CharacterA, a native governing Region for court Value, bowed to the conqueror Faction (ruled by CharacterB) and keeps governing.</summary>
+    GovernorSubmitted,
+
+    /// <summary>Amount men of the town in Region came of their own will to march under hero CharacterA's band ArmyA.</summary>
+    VolunteersJoined,
 }
 
 /// <summary>Why a band's contract ended.</summary>

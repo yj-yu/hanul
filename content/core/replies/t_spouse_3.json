@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/t_spouse_3",
+  "on": [
+    "spouse"
+  ],
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "when": [
+    "married"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "{spouse}한테 또 혼났소. 술 좀 줄이라고.",
+      "en": "{spouse} gave me an earful again. About the drinking."
+    }
+  ]
+}

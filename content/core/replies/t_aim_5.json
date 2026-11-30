@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_5",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "going_home"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "고향 {target:으로} 돌아가는 길이오. 너무 오래 떠나 있었소.",
+      "en": "I'm heading home to {target}. I've been gone too long."
+    }
+  ]
+}

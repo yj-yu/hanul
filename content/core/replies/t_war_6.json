@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_war_6",
+  "on": [
+    "war"
+  ],
+  "recalls": [
+    {
+      "kind": "fought_beside",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "그대와 {where}에서 함께 싸운 날을 잊지 못하오.",
+      "en": "I'll never forget fighting beside you at {where}."
+    }
+  ]
+}

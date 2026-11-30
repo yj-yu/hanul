@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_4",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "mysticism"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "밤하늘을 보며 별자리를 그리오. 별들이 이상하오, 요즘.",
+      "en": "I chart the stars at night. They've been strange lately."
+    }
+  ]
+}

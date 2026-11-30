@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/t_greet_3",
+  "on": [
+    "greet"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "{hero}! 반갑소. 어서 오시오.",
+      "en": "{hero}! Good to see you. Come in, come in."
+    },
+    {
+      "ko": "오, 마침 생각하던 참이었소.",
+      "en": "Oh, I was just thinking of you."
+    },
+    {
+      "ko": "좋은 날이구려. 별일 없으시오?",
+      "en": "Fine day, isn't it? All well with you?"
+    }
+  ]
+}

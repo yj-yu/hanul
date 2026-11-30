@@ -81,6 +81,10 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   `content/<pack>/actions`) is an entry of `Hanul.Shared.Actions.ActionCatalog`, grouped into six categories and tied to the
   intents of `content/<pack>/intents`. The interaction menu (`client/src/Ui/ActionMenu.cs`, key `/`), recommendations and
   the typed search all read it. A new thing to do gets an entry there (or links from an intent), not a new list screen.
+- Free talk is data: words typed to a person in the action menu are matched (sense.bin plus telling words) to a topic of
+  `content/<pack>/topics` (`Hanul.Shared.Talk.FreeTalk`), and the person answers from the replies whose `on` names the
+  topic, by voice, temperament, feeling, memories, aim and circumstances. Topics, ways of saying them and answers come from
+  `tools/talk/topics.py` (run `tools/talk/content.py`); add held-out phrasings to `FreeTalkTests` with a new topic.
 - Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
   words, whether it is listed, and on the map which big dock menu it sits under: `MenuGroup` Talk/Work/War/Realm/Travel/
   Life/System). Handlers switch on `Hotkeys.Match(key, scope…)`, the map's `CommandDock` and the battle bar are built from

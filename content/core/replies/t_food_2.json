@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_food_2",
+  "on": [
+    "food"
+  ],
+  "when": [
+    "hero_poor"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "주머니 사정이 안 좋아 보이는데, 내가 한 그릇 사리다.",
+      "en": "Your purse looks thin. Let me buy you a bowl."
+    }
+  ]
+}
