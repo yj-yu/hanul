@@ -1,0 +1,17 @@
+{
+  "id": "core:poem/winter_pines",
+  "names": {
+    "ko": "겨울 소나무",
+    "en": "Pines in Winter"
+  },
+  "text": {
+    "ko": "눈은 산을 덮어도 소나무는 푸르러 / 군자의 뜻은 추위에 더욱 곧도다.",
+    "en": "Snow buries the mountain, yet the pines stay green; / a true heart stands straighter in the cold."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/hanmoe"
+  ],
+  "mood": "court",
+  "difficulty": 18
+}

@@ -867,3 +867,89 @@ TEMPERED = {
         ("하늘? 하늘은 비나 내리지.", "Heaven? Heaven makes rain, that's all."),
     ]),
 }
+
+# Memories: key -> (interaction or "", outcome, [(memory kind, about the hero?, days)], band, lines). Weight 4: a fresh
+# memory is the first thing on a person's mind. Lines may name {them} (who the memory is about) and {where}.
+REMEMBERED = {
+    "won_battle": ("chat+share_drink", "any", [("beat_in_battle", False, 40)], "any", [
+        ("{where}에서 이긴 이야기 들었소? 내가 거기 있었지.", "Heard about the win at {where}? I was there."),
+        ("{them}의 군대가 등을 보이며 도망치던 모습, 평생 못 잊을 거요.", "I'll never forget {them}'s army turning tail."),
+        ("이긴 싸움 뒤의 술은 왜 이리 단지.", "Why is wine so sweet after a victory?"),
+    ]),
+    "lost_battle": ("chat+share_drink", "any", [("beaten_in_battle", False, 40)], "any", [
+        ("{where}에서 진 뒤로 잠이 안 오오.", "I haven't slept since we lost at {where}."),
+        ("{them}에게 졌소. 다음엔 이렇게 안 끝나.", "{them} beat us. It won't end like that next time."),
+        ("죽은 병사들 얼굴이 자꾸 떠오르오.", "The faces of the dead keep coming back to me."),
+    ]),
+    "lost_battle_advice": ("ask_advice", "any", [("beaten_in_battle", False, 60)], "any", [
+        ("나한테 묻지 마시오. 얼마 전 {where}에서 진 사람이오.", "Don't ask me. I'm the one who lost at {where}."),
+    ]),
+    "fought_with_hero": ("chat+share_drink", "any", [("fought_beside", True, 90)], "any", [
+        ("{where}에서 그대가 내 옆을 지켜 줬지. 그 빚은 잊지 않소.", "You held my flank at {where}. I haven't forgotten that debt."),
+        ("같이 피를 본 사이 아니오. 사양 말고 드시오.", "We've bled together. Don't be shy, drink."),
+        ("{where} 그날 그대가 아니었으면 난 여기 없소.", "If not for you that day at {where}, I wouldn't be here."),
+    ]),
+    "rode_with_hero": ("chat", "success", [("rode_with", True, 120)], "any", [
+        ("또 같이 말 달릴 날이 오겠지요.", "We'll ride together again, I'm sure."),
+        ("그대 휘하에 있던 때가 그립소.", "I miss the days I rode under you."),
+    ]),
+    "won_duel_hero": ("chat+insult", "any", [("won_duel", True, 90)], "any", [
+        ("지난번 결투 기억하시오? 또 붙어 볼 생각은 없겠지.", "Remember our last duel? I don't suppose you want another."),
+    ]),
+    "lost_duel_hero": ("chat+spar+duel", "any", [("lost_duel", True, 90)], "any", [
+        ("그날 그대 칼에 무릎을 꿇었지. 그 뒤로 매일 연습했소.", "I went down to your blade that day. I've practised every day since."),
+        ("이번엔 다를 거요.", "This time will be different."),
+    ]),
+    "quarrel_hero": ("chat+reconcile+gift_small+gift_large", "any", [("quarrelled", True, 60)], "any", [
+        ("지난번 일은 아직 마음에 걸리오.", "What happened last time still weighs on me."),
+        ("그렇게 싸우고도 다시 찾아오다니.", "After that fight, and still you come back."),
+    ]),
+    "friend_hero": ("chat+share_drink", "success", [("befriended", True, 120)], "warm", [
+        ("그날 이후로 그대를 벗이라 여겼소.", "Since that day I've counted you a friend."),
+    ]),
+    "sworn_hero": ("chat+share_drink+ask_advice", "any", [("sworn_kin", True, 365)], "any", [
+        ("형제여! 우리가 맹세한 날을 잊지 마시오.", "Sworn kin! Never forget the day we swore."),
+        ("피는 안 섞였어도 우린 한 핏줄이오.", "Not one drop of blood shared, and still one blood."),
+    ]),
+    "wed": ("chat", "any", [("wed", False, 60)], "any", [
+        ("얼마 전에 혼례를 올렸소. {them}, 참 좋은 사람이오.", "I was married not long ago. {them} is a good soul."),
+        ("장가든 뒤로 집에 일찍 들어가게 되더군.", "Since the wedding I find myself going home early."),
+    ]),
+    "courted": ("chat", "any", [("courted", False, 30)], "any", [
+        ("요즘 {them} 생각만 하면 일이 손에 안 잡히오.", "These days I can't think straight for thinking of {them}."),
+    ]),
+    "came_home": ("chat", "any", [("came_home", False, 30)], "any", [
+        ("오랜만에 {where}에 돌아왔소. 골목 냄새가 그대로더군.", "Back in {where} after so long. The alleys smell just the same."),
+    ]),
+    "saw_wonder": ("chat+ask_rumors", "any", [("saw_wonder", False, 60)], "any", [
+        ("{where}에서 본 걸 말해도 믿지 않을 거요. 하늘이 열린 것 같았소.", "You wouldn't believe what I saw at {where}. It was like heaven opened."),
+    ]),
+    "new_land": ("chat+ask_rumors+ask_advice", "any", [("saw_new_land", False, 40)], "any", [
+        ("{where}까지 다녀왔소. 거기 사람들은 아침에 죽 대신 떡을 먹더군.", "I've been as far as {where}. They eat rice cake for breakfast there, not porridge."),
+        ("{where} 길은 험하지만 경치는 기막히오.", "The road to {where} is rough, but the views are something."),
+    ]),
+    "studied": ("chat+ask_advice+ask_teaching", "any", [("studied", False, 60)], "any", [
+        ("{where}에서 공부하며 깨달은 게 있소. 아는 게 많을수록 모르는 게 보인다는 것.", "Studying at {where} taught me this: the more you know, the more you see you don't."),
+    ]),
+    "made_fortune": ("chat+ask_loan+share_drink", "any", [("made_fortune", False, 60)], "any", [
+        ("{where}에서 한밑천 잡았소. 오늘 술은 내가 사지!", "I made a pile at {where}. Drinks are on me today!"),
+    ]),
+    "made_fortune_loan": ("ask_loan", "failure", [("made_fortune", False, 60)], "any", [
+        ("돈 벌었다는 소문 듣고 왔구먼. 소문은 늘 부풀려지는 법이오.", "Heard I'd made money, did you? Rumours always swell."),
+    ]),
+    "gave_up": ("chat+ask_advice", "any", [("gave_up", False, 60)], "any", [
+        ("오래 품었던 뜻을 내려놓았소. 홀가분하면서도 허전하구려.", "I've let go of something I chased for years. Lighter, and emptier."),
+    ]),
+    "left_court": ("chat+ask_rumors", "any", [("left_court", False, 90)], "any", [
+        ("{them}의 궁을 나왔소. 그 밑에선 더는 못 있겠더군.", "I left {them}'s court. I couldn't serve under them any longer."),
+    ]),
+    "turned_away": ("chat", "any", [("turned_away", False, 60)], "any", [
+        ("{them}의 궁에서 문전박대를 당했소. 사람 볼 줄 모르는 자요.", "{them}'s court turned me away at the gate. No eye for people."),
+    ]),
+    "taken_in": ("chat", "success", [("taken_in", False, 60)], "any", [
+        ("{them}께서 나를 거둬 주셨소. 그 은혜를 갚아야지.", "{them} took me in. I mean to repay that."),
+    ]),
+    "met_hero_again": ("chat", "success", [("met_hero", True, 30)], "any", [
+        ("또 보는군요! 지난번 이야기가 아직 귀에 맴돌아요.", "We meet again! Your stories from last time are still in my ears."),
+    ]),
+}

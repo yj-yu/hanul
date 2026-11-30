@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/m_friend_hero",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "outcome": "success",
+  "minRelation": 6,
+  "maxRelation": 39,
+  "recalls": [
+    {
+      "kind": "befriended",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "그날 이후로 그대를 벗이라 여겼소.",
+      "en": "Since that day I've counted you a friend."
+    }
+  ]
+}

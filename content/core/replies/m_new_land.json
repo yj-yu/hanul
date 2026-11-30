@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_new_land",
+  "on": [
+    "chat",
+    "ask_rumors",
+    "ask_advice"
+  ],
+  "recalls": [
+    {
+      "kind": "saw_new_land",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}까지 다녀왔소. 거기 사람들은 아침에 죽 대신 떡을 먹더군.",
+      "en": "I've been as far as {where}. They eat rice cake for breakfast there, not porridge."
+    },
+    {
+      "ko": "{where} 길은 험하지만 경치는 기막히오.",
+      "en": "The road to {where} is rough, but the views are something."
+    }
+  ]
+}

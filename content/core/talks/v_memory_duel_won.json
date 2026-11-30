@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_duel_won",
+  "tone": "rivalry",
+  "recalls": [
+    {
+      "kind": "won_duel",
+      "with": true,
+      "days": 180
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "지난번엔 내가 이겼지.",
+        "en": "I won last time."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "운이 좋았을 뿐이다.",
+        "en": "You were lucky."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "운도 실력이야.",
+        "en": "Luck is a skill too."
+      }
+    }
+  ]
+}

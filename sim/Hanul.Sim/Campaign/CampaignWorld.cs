@@ -643,6 +643,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteHallChallengeHash(hasher);
         WriteCockfightHash(hasher);
         WriteCampGameHash(hasher);
+        WritePoetryHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -762,6 +763,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHallChallenges(writer);
         SaveCockfights(writer);
         SaveCampGames(writer);
+        SavePoetry(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -892,6 +894,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHallChallenges(reader);
         LoadCockfights(reader);
         LoadCampGames(reader);
+        LoadPoetry(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -1417,6 +1420,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case HoldCampGameCommand campGame:
                 HoldCampGameCommanded(campGame);
+                break;
+
+            case ComposePoemCommand poem:
+                ComposePoemCommanded(poem);
                 break;
 
             case CallOfficerCommand officer:

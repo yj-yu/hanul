@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_befriended",
+  "tone": "friendly",
+  "recalls": [
+    {
+      "kind": "befriended",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "우리 처음 술잔 나눈 게 {region}이었지?",
+        "en": "The first time we shared a cup, it was in {region}, wasn't it?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그날 네가 다 마시고 나한테 계산하라고 했지.",
+        "en": "You drank it all and left me the bill."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그게 우정의 시작이었다.",
+        "en": "That's how friendship starts."
+      }
+    }
+  ]
+}

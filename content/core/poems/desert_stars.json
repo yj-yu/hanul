@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/desert_stars",
+  "names": {
+    "ko": "사막의 별",
+    "en": "Stars of the Desert"
+  },
+  "text": {
+    "ko": "모래 언덕 너머로 낙타 방울 울리고 / 별들은 대상의 길을 수놓는다.",
+    "en": "Camel bells ring beyond the dunes, / and the stars embroider the caravan road."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "mood": "nature",
+  "difficulty": 14
+}

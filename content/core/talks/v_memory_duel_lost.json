@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/v_memory_duel_lost",
+  "tone": "rivalry",
+  "recalls": [
+    {
+      "kind": "lost_duel",
+      "with": true,
+      "days": 180
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그날 일은 잊지 않았다. 다음엔 내가 이긴다.",
+        "en": "I haven't forgotten that day. Next time, I win."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "언제든지.",
+        "en": "Any time."
+      }
+    }
+  ]
+}
