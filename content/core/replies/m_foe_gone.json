@@ -1,0 +1,28 @@
+{
+  "id": "core:reply/m_foe_gone",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "recalls": [
+    {
+      "kind": "outlived_foe",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{them:이} 죽었다더군. 기뻐해야 하는데, 이상하게 허전하오.",
+      "en": "They say {them} is dead. I ought to be glad, but it feels hollow."
+    },
+    {
+      "ko": "{them:와} 겨룰 일은 이제 없겠구려. 그것도 섭섭하네.",
+      "en": "No more matches with {them}, then. I'll almost miss it."
+    },
+    {
+      "ko": "원수가 먼저 가니 칼을 어디에 겨눠야 할지 모르겠소.",
+      "en": "My enemy's gone first. I don't know where to point my sword now."
+    }
+  ]
+}

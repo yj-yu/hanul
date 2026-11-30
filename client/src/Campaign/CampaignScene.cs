@@ -178,6 +178,7 @@ public partial class CampaignScene : Node2D
         bool heroOutlaw = false;
         int heroCompanions = 0;
         bool heroSworn = false;
+        bool heroDrill = false;
         bool heroQuests = false;
         bool heroTravel = false;
         string? saveTo = null;
@@ -231,6 +232,12 @@ public partial class CampaignScene : Node2D
                 // Up to N drifters standing where the hero stands are made willing and asked along, for screenshots of the company.
                 hero = true;
                 heroCompanions = int.Parse(arg["--hero-companions=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg == "--hero-drill")
+            {
+                // The hero drills the band raised with --hero-band once before the first tick, for screenshots of veterans.
+                hero = true;
+                heroDrill = true;
             }
             else if (arg == "--hero-sworn")
             {
@@ -658,6 +665,12 @@ public partial class CampaignScene : Node2D
         if (heroBand > 0 && _run.HeroMode)
         {
             RaiseBand(heroBand);
+            if (heroDrill)
+            {
+                _run.StepOnce();
+                _run.Drill();
+                _run.StepOnce();
+            }
         }
 
         if (heroServe && _run.HeroMode)
@@ -2391,11 +2404,12 @@ public partial class CampaignScene : Node2D
         // The holder's heraldic banner on a pole by the walls; a seat's is larger and shows the charge.
         float x = Mathf.Round(city.X + 3 + 2 * _zoom);
         float foot = Mathf.Round(city.Y - 1 - 2 * _zoom);
-        int pole = capital ? 16 : 12;
+        // Sized against the army banners (13x15 on a 27 px pole): a seat's nearly as large, a town's still shows its charge.
+        int pole = capital ? 22 : 16;
         Heraldry.DrawPole(canvas, new Vector2(x, foot), pole);
         ContentId culture = owner >= 0 && owner < World.Factions.Count ? World.Factions[owner].Culture : default;
-        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 10 : 6, capital ? 12 : 7);
-        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1f : 0.6f, false);
+        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 12 : 8, capital ? 14 : 10);
+        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1.1f : 0.8f, false);
     }
 
     /// <summary>The army's strength on a dark plaque under its feet, edged in its colour.</summary>
@@ -2434,6 +2448,8 @@ public partial class CampaignScene : Node2D
 
     private static readonly Color HardshipColor = new("#e0a040");
 
+    private static readonly Color BoonColor = new("#9fd36a");
+
     /// <summary>Hard times over the regions they strike: a small pennant of their names under the town, stacked when several.</summary>
     private void DrawHardships(CanvasItem canvas)
     {
@@ -2448,9 +2464,10 @@ public partial class CampaignScene : Node2D
             shown.TryGetValue(hard.Region, out int stacked);
             shown[hard.Region] = stacked + 1;
             Vector2 p = Screen(_regionPixels[hard.Region]) + new Vector2(0, 22 + stacked * 10);
-            string text = World.HardshipList[hard.Def].Names.Local();
-            canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, HardshipColor);
-            canvas.DrawString(PixelFont.Small, p + new Vector2(-20, 0), text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, HardshipColor);
+            HardshipDef def = World.HardshipList[hard.Def];
+            Color tint = def.Boon ? BoonColor : HardshipColor;
+            canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, tint);
+            canvas.DrawString(PixelFont.Small, p + new Vector2(-20, 0), def.Names.Local(), HorizontalAlignment.Left, -1, PixelFont.SmallSize, tint);
         }
     }
 
@@ -3016,6 +3033,7 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
             stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
+            info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
             if (army.Pursuing >= 0)
             {
                 info.Append(Loc.T("추격: ")).Append(run.ArmyName(army.Pursuing)).Append('\n');
@@ -4787,6 +4805,27 @@ public partial class CampaignScene : Node2D
         Terrain.Jungle => Loc.T("밀림"),
         _ => terrain.ToString(),
     };
+
+    /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
+    private static string SpiritLine(WarSpirit spirit)
+    {
+        var parts = new List<string>();
+        void Part(int value, string name)
+        {
+            if (value != 0)
+            {
+                parts.Add($"{name} {value:+0;-0}");
+            }
+        }
+
+        Part(spirit.March, Loc.T("행군"));
+        Part(spirit.Leader, Loc.T("명성"));
+        Part(spirit.Faith, Loc.T("성전"));
+        Part(spirit.Relic, Loc.T("유물"));
+        Part(spirit.Home, Loc.T("본토"));
+        string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
+        return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
+    }
 
     private static string StateName(ArmyState state) => state switch
     {

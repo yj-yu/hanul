@@ -478,8 +478,22 @@ public sealed partial class CampaignWorld : SimWorld
         int generalB = b.General;
         int fullA = a.FullStrength;
         int fullB = b.FullStrength;
-        ApplySurvivors(a, TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA));
-        ApplySurvivors(b, TakeGarrisonSurvivors(battle, b, outcome.SurvivorsB));
+        IReadOnlyList<int> survivorsA = TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA);
+        IReadOnlyList<int> survivorsB = TakeGarrisonSurvivors(battle, b, outcome.SurvivorsB);
+        int seasonedA = NewlySeasoned(a, survivorsA);
+        int seasonedB = NewlySeasoned(b, survivorsB);
+        ApplySurvivors(a, survivorsA);
+        ApplySurvivors(b, survivorsB);
+        if (seasonedA > 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Seasoned, battle.Region, a.Id, -1, a.Faction, generalA, Amount: seasonedA));
+        }
+
+        if (seasonedB > 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Seasoned, battle.Region, b.Id, -1, b.Faction, generalB, Amount: seasonedB));
+        }
+
         a.Battles++;
         b.Battles++;
         if (a.IsAlive)
@@ -2108,6 +2122,19 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     public int CaptureTicksRequired(int region) => Math.Max(1, WallsOf(region)) * CaptureHoursPerWall * TicksPerHour;
+
+    /// <summary>How many of an army's survivors were green before the battle: the veterans it is about to gain.</summary>
+    private static int NewlySeasoned(Army army, IReadOnlyList<int> survivors)
+    {
+        int seasoned = 0;
+        for (int s = 0; s < army.Squads.Count && s < survivors.Count; s++)
+        {
+            int left = Math.Clamp(survivors[s], 0, army.Squads[s].Count);
+            seasoned += Math.Max(0, left - army.Squads[s].Veterans);
+        }
+
+        return seasoned;
+    }
 
     private void ApplySurvivors(Army army, IReadOnlyList<int> survivors)
     {

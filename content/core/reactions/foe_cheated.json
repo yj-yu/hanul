@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/foe_cheated",
+  "memory": "outlived_foe",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "stress": 3,
+  "text": {
+    "ko": "\"내 손으로 끝내고 싶었거늘. {b}, 끝까지 얄밉구나.\"",
+    "en": "\"I wanted to finish it myself. Galling to the last, {b}.\""
+  }
+}

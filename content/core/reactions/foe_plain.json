@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/foe_plain",
+  "memory": "outlived_foe",
+  "facets": [],
+  "stress": -3,
+  "text": {
+    "ko": "\"{b:이} 갔구나. 묵은 체증이 내려가는 것 같군.\"",
+    "en": "\"So {b} is gone. Feels like an old weight lifted.\""
+  }
+}

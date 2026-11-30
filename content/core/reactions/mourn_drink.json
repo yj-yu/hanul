@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_drink",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": 9,
+  "text": {
+    "ko": "\"술을 가져와라. 오늘은 {b}의 몫까지 마시겠다.\"",
+    "en": "\"Bring wine. Tonight I drink {b}'s share too.\""
+  }
+}

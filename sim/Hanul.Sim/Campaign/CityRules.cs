@@ -71,6 +71,8 @@ internal sealed class CityRules
         Spoil = new int[_c];
         ArmyWant = new int[_c];
         WarWant = new int[_c];
+        HardWant = new int[_c];
+        HolyWant = new int[_c];
         Kind = new int[_c];
         var members = new List<int>[KindCount];
         for (int i = 0; i < KindCount; i++)
@@ -84,6 +86,8 @@ internal sealed class CityRules
             Spoil[i] = commodities[i].Spoil;
             ArmyWant[i] = commodities[i].Army;
             WarWant[i] = commodities[i].War;
+            HardWant[i] = commodities[i].Hard;
+            HolyWant[i] = commodities[i].Holy;
             foreach ((string season, int percent) in commodities[i].Seasons)
             {
                 if (!_seasonWant.TryGetValue(season, out int[]? wants))
@@ -202,6 +206,12 @@ internal sealed class CityRules
 
     /// <summary>Per commodity, percent more the town wants with an enemy at the gates (half with one nearby).</summary>
     public int[] WarWant { get; }
+
+    /// <summary>Per commodity, percent more the town wants while its land suffers a hard time.</summary>
+    public int[] HardWant { get; }
+
+    /// <summary>Per commodity, percent more a holy town wants (twice that with pilgrims on the road to it).</summary>
+    public int[] HolyWant { get; }
 
     private readonly Dictionary<string, int[]> _seasonWant = new();
 
@@ -701,12 +711,15 @@ internal sealed class CityRules
             }
         }
 
-        // The year and the war move what the town wants: firewood in winter, grain and arms with an enemy near.
+        // The year, the war, hard times and faith move what the town wants: firewood in winter, grain and arms with an
+        // enemy near, medicine and prayers in a plague, incense where pilgrims come.
         int[] seasonal = SeasonWant(day.Season);
+        int hard = city.Hard > 0 ? 1 : 0;
+        int holy = Math.Clamp(city.Holy, 0, 2);
         for (int c = 0; c < _c; c++)
         {
             int war = WarWant[c] * Math.Clamp(city.Peril, 0, 2) / 2;
-            int percent = seasonal[c] + war;
+            int percent = seasonal[c] + war + HardWant[c] * hard + HolyWant[c] * holy;
             if (percent != 0)
             {
                 demand[c] = Math.Max(0, demand[c] + demand[c] * Math.Max(-90, percent) / 100);

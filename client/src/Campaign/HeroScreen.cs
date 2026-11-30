@@ -467,7 +467,7 @@ public sealed partial class HeroScreen : Panel
         string rank = hero.Faction >= 0 ? _run.RankTitle(hero) : Loc.T("관직 없음");
         int nextMerit = hero.Rank < Character.MaxRank ? Character.RankMerit[hero.Rank + 1] : hero.Merit;
         _purse!.Text = Loc.F("은 {0} · 명성 {1} · 공적 {2}/{3}", hero.Silver, hero.Fame, hero.Merit, nextMerit) + "\n"
-            + Loc.F("{0} · 싸움 {1}번에 {2}번 이김", rank, hero.Battles, hero.Victories);
+            + Loc.F("{0} · 싸움 {1}번에 {2}번 이김", rank, hero.Battles, hero.Victories) + BandLine(world, hero);
         DailyRecord? daily = world.DailyOf(hero.Id);
         int[] needs = { daily?.Hunger ?? 0, daily?.Fatigue ?? 0, hero.Stress };
         for (int n = 0; n < needs.Length; n++)
@@ -478,6 +478,27 @@ public sealed partial class HeroScreen : Panel
         }
 
         _state!.Text = StateLine(world, hero);
+    }
+
+    /// <summary>The band the hero captains: its men, how many are veterans, and whether a day of drill is open.</summary>
+    private static string BandLine(CampaignWorld world, Character hero)
+    {
+        Army? band = hero.Army >= 0 ? world.ArmyById(hero.Army) : null;
+        if (band is null || !band.IsAlive || band.General != hero.Id)
+        {
+            return string.Empty;
+        }
+
+        int men = 0;
+        int veterans = 0;
+        foreach (ArmySquad squad in band.Squads)
+        {
+            men += squad.Count;
+            veterans += squad.Veterans;
+        }
+
+        string drill = world.DrillObstacle(hero) is null ? Loc.T(" · 오늘 조련할 수 있다 (/ 전쟁)") : string.Empty;
+        return "\n" + Loc.F("무리 {0}명 · 노련병 {1}명", men, veterans) + drill;
     }
 
     private void FillMonth(CampaignWorld world, Character hero)

@@ -322,7 +322,9 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            Character? pick = BestCourtier(world, taken, Ability.Governance, Ability.Wisdom);
+            ContentId land = world.RegionData(r).Culture;
+            ContentId? kin = land != world.Factions[Faction].Culture && world.AcceptanceOf(Faction, land) < CampaignWorld.FullAcceptance ? land : null;
+            Character? pick = BestCourtier(world, taken, Ability.Governance, Ability.Wisdom, kin);
             if (pick is null)
             {
                 break;
@@ -824,7 +826,10 @@ public sealed partial class CampaignAi
         person.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor or CharacterPost.Ruler;
 
     /// <summary>The ablest idle courtier of the faction not already given a post this sitting, by the two abilities that matter.</summary>
-    private Character? BestCourtier(CampaignWorld world, List<int> taken, Ability first, Ability second)
+    /// <summary>Points a courtier born to a not yet accepted land earns toward governing it (a native speeds acceptance).</summary>
+    private const int KinGovernorScore = 20;
+
+    private Character? BestCourtier(CampaignWorld world, List<int> taken, Ability first, Ability second, ContentId? kin = null)
     {
         IReadOnlyList<Character> people = world.People;
         Character? best = null;
@@ -837,7 +842,7 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            int score = person.Get(first) + person.Get(second);
+            int score = person.Get(first) + person.Get(second) + (kin is { } culture && person.Culture == culture ? KinGovernorScore : 0);
             if (score > bestScore)
             {
                 bestScore = score;

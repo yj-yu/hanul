@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 /// <summary>
 /// A developer screen for the living portraits (--portrait-life=&lt;folder&gt;): a few banked busts held still at set
-/// moments (as painted, eyes shut, lips parted, joy, anger, sorrow, aged 50 and 72), saved as stills.png in the folder,
+/// moments (as painted, eyes shut, lips parted, joy, anger, sorrow, aged 50 and 72, departed), saved as stills.png in the folder,
 /// then 60 frames of them alive (live000.png …).
 /// </summary>
 public partial class PortraitLifePreview : Node
@@ -50,14 +50,14 @@ public partial class PortraitLifePreview : Node
                 var frame = new AtlasTexture { Atlas = atlas, Region = new Rect2(piece.X, piece.Y, piece.W, piece.H) };
                 int seed = slot * 7919 + 13;
                 EyeBand? eyes = PortraitLife.EyesOf(frame, piece.Skin);
-                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50 with a scar, at 72 with an eyepatch.
-                for (int column = 0; column < 8; column++)
+                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50 with a scar, at 72 with an eyepatch, departed at 72.
+                for (int column = 0; column < 9; column++)
                 {
-                    int age = column == 6 ? 50 : column == 7 ? 72 : 20;
+                    int age = column == 6 ? 50 : column >= 7 ? 72 : 20;
                     (float grey, float lines) = PortraitLife.Years(age, piece.Age);
                     var own = new AtlasTexture { Atlas = frame, Region = new Rect2(0, 0, piece.W, piece.H) };
-                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines) { Scar = column == 6, LostEye = column == 7 });
-                    Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 79, 4 + slot % 3 * 118));
+                    PortraitLife.Note(own, new PortraitMeta(eyes, Color.Color8(piece.HairColour.R, piece.HairColour.G, piece.HairColour.B), seed, grey, lines) { Scar = column == 6, LostEye = column == 7, Departed = column == 8 });
+                    Control shown = Ui.Widgets.Portrait(own, 64, Ui.UiPalette.Gold, new Vector2(4 + column * 70, 4 + slot % 3 * 118));
                     if (slot >= 3)
                     {
                         continue;

@@ -436,6 +436,8 @@ public sealed partial class CampaignWorld
                 hasher.Add(c.ShockUntil);
                 hasher.Add(c.ShockEcho);
                 hasher.Add(c.Peril);
+                hasher.Add(c.Hard);
+                hasher.Add(c.Holy);
                 hasher.Add(c.ArmyBought);
                 hasher.Add(c.LastArmyPaid);
                 AddAll(hasher, c.Premium);
@@ -482,6 +484,8 @@ public sealed partial class CampaignWorld
                 writer.WriteInt32(c.ShockUntil);
                 writer.WriteBool(c.ShockEcho);
                 writer.WriteInt32(c.Peril);
+                writer.WriteInt32(c.Hard);
+                writer.WriteInt32(c.Holy);
                 writer.WriteInt64(c.ArmyBought);
                 writer.WriteInt32(c.LastArmyPaid);
                 WriteAll(writer, c.Premium);
@@ -528,6 +532,8 @@ public sealed partial class CampaignWorld
                 c.ShockUntil = reader.ReadInt32();
                 c.ShockEcho = reader.ReadBool();
                 c.Peril = reader.ReadInt32();
+                c.Hard = reader.ReadInt32();
+                c.Holy = reader.ReadInt32();
                 c.ArmyBought = reader.ReadInt64();
                 c.LastArmyPaid = reader.ReadInt32();
                 ReadAll(reader, c.Premium);

@@ -24,6 +24,7 @@ public partial class PeoplePanel : Control
     private Label? _summary;
     private ScrollContainer? _scroll;
     private VBoxContainer? _rows;
+    private LineEdit? _filter;
     private RelationWeb? _web;
     private int _page;
     private int _focus = -1;
@@ -57,6 +58,8 @@ public partial class PeoplePanel : Control
         _web = new RelationWeb { Position = new Vector2(10, 54), Size = new Vector2(GraphSize, GraphSize), MouseFilter = MouseFilterEnum.Ignore };
         _web.Visible = false;
         _book.AddChild(_web);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () => PanelChrome.FilterRows(_rows!, _filter?.Text));
+        _book.AddChild(_filter);
         _book.AddChild(PanelChrome.CloseButton(PanelWidth, "I / Esc", Close));
         PanelChrome.MakeDraggable(_book, "people");
         _book.Visible = false;
@@ -90,6 +93,11 @@ public partial class PeoplePanel : Control
         if (!BookOpen)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         switch (key.Keycode)
@@ -148,6 +156,15 @@ public partial class PeoplePanel : Control
     }
 
     private void Rebuild()
+    {
+        BuildRows();
+        if (_rows is not null)
+        {
+            PanelChrome.FilterRows(_rows, _filter?.Text);
+        }
+    }
+
+    private void BuildRows()
     {
         if (_run is null || _rows is null)
         {

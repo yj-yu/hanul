@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://hanul.game/schema/hardship.schema.json",
   "title": "Hardship",
-  "description": "A hard time of the land (drought, famine, plague, uprising): when it breaks out, how it spreads and what follows it, and what it does to food, levies, order, prices, outlaws, drifters and the morale of armies standing there.",
+  "description": "A hard (or good) time of the land (drought, famine, plague, uprising): when it breaks out, how it spreads and what follows it, and what it does to food, levies, order, prices, outlaws, drifters and the morale of armies standing there.",
   "type": "object",
   "required": [
     "id",
@@ -87,13 +87,13 @@
     "food": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 100,
+      "maximum": 200,
       "description": "Percent of the usual food regrowth kept."
     },
     "recruits": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 100,
+      "maximum": 200,
       "description": "Percent of the usual daily recruits kept."
     },
     "order": {
@@ -122,7 +122,7 @@
     },
     "prices": {
       "type": "integer",
-      "minimum": 100,
+      "minimum": 50,
       "maximum": 1000,
       "description": "Percent of the usual prices its markets and inns ask."
     },
@@ -131,6 +131,10 @@
       "minimum": 0,
       "maximum": 100,
       "description": "Days taken off it each day an army of the region's holder stands there."
+    },
+    "boon": {
+      "type": "boolean",
+      "description": "A good time (bumper harvest, great fair) rather than a hard one; relief does not shorten it."
     }
   },
   "$defs": {

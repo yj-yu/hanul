@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/help_resettle",
+  "names": {
+    "ko": "귀향 돕기",
+    "en": "Help folk resettle"
+  },
+  "text": {
+    "ko": "난리 뒤 돌아온 사람들의 무너진 집을 함께 일으켜 세운다.",
+    "en": "Help those returning after the troubles raise their fallen houses again."
+  },
+  "venue": "wilds",
+  "hours": 5,
+  "requires": {
+    "hardship": "core:hardship/peace_settles"
+  },
+  "check": {
+    "difficulty": 40,
+    "ability": "valour"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "stress",
+      "amount": -4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "새 지붕에 첫 연기가 오른다.",
+    "en": "The first smoke rises from a new roof."
+  },
+  "failureText": {
+    "ko": "기둥이 넘어가 처음부터 다시 해야 했다.",
+    "en": "A pillar falls and you must start again."
+  }
+}

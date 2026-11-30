@@ -70,6 +70,12 @@ public enum MemoryKind : byte
 
     /// <summary>Rode to war at the other's side as their officer.</summary>
     RodeWith,
+
+    /// <summary>Lost the other, someone dear (spouse, kin, sworn kin or friend), to death; Value is the <see cref="BondKind"/>.</summary>
+    Mourned,
+
+    /// <summary>Outlived the other, a nemesis or rival; Value is the <see cref="BondKind"/>.</summary>
+    OutlivedFoe,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

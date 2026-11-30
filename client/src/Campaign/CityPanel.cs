@@ -951,7 +951,25 @@ public partial class CityPanel : Panel
             parts.Add(Loc.T("이웃 고을에 적군이 있어 곡식과 병장기 값이 오른다"));
         }
 
+        if (city.Hard > 0)
+        {
+            parts.Add(Loc.F("흉한 때라 {0}을 찾는다", Sought(world, def => def.Hard)));
+        }
+
+        if (city.Holy > 0)
+        {
+            string sought = Sought(world, def => def.Holy);
+            parts.Add(city.Holy >= 2 ? Loc.F("순례객이 몰려 {0}이 잘 팔린다", sought) : Loc.F("성지라 {0}이 잘 팔린다", sought));
+        }
+
         return string.Join(" · ", parts);
+    }
+
+    /// <summary>The goods a want lifts, by name, the most sought first (at most four).</summary>
+    private static string Sought(CampaignWorld world, Func<CommodityDef, int> want)
+    {
+        var names = world.CommodityList.Where(def => want(def) > 0).OrderByDescending(want).Take(4).Select(def => def.Names.Local());
+        return string.Join(", ", names);
     }
 
     private string Detail(CampaignWorld world, City city, int row)

@@ -566,6 +566,7 @@ public sealed partial class CampaignWorld
         }
 
         CountGarrisons();
+        CountOmens();
         CityRules rules = _cityRules;
         if (CityThreads > 1 && due.Count >= 16)
         {
@@ -613,6 +614,51 @@ public sealed partial class CampaignWorld
 
     /// <summary>Morale a garrison gains a day in a town that kept it well supplied.</summary>
     private static readonly Fix64 ProvisionedMorale = Fix64.FromInt(2);
+
+    /// <summary>
+    /// Marks what moves each town's wants beyond trade and war: hard times in its land, and whether it is a holy site
+    /// of a faith (more so with pilgrims on the road to it).
+    /// </summary>
+    private void CountOmens()
+    {
+        for (int r = 0; r < _cities.Length; r++)
+        {
+            if (_cities[r] is City city)
+            {
+                city.Hard = 0;
+                city.Holy = 0;
+            }
+        }
+
+        for (int i = 0; i < _hardships.Count; i++)
+        {
+            if (_hardships[i].Region < _cities.Length && _cities[_hardships[i].Region] is City hard)
+            {
+                hard.Hard++;
+            }
+        }
+
+        for (int f = 0; f < _holySites.Length; f++)
+        {
+            int[] sites = _holySites[f];
+            for (int k = 0; k < sites.Length; k++)
+            {
+                if (sites[k] >= 0 && sites[k] < _cities.Length && _cities[sites[k]] is City holy)
+                {
+                    holy.Holy = Math.Max(holy.Holy, 1);
+                }
+            }
+        }
+
+        for (int i = 0; i < _pilgrimages.Count; i++)
+        {
+            int site = _pilgrimages[i].Site;
+            if (site >= 0 && site < _cities.Length && _cities[site] is City visited)
+            {
+                visited.Holy = 2;
+            }
+        }
+    }
 
     /// <summary>
     /// Counts the soldiers of each holder's own idle armies in its towns, for the market's army wants, and how near
