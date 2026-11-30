@@ -1,0 +1,25 @@
+{
+  "id": "core:lore/breaking_annals",
+  "names": {
+    "ko": "깨진 밤: 천원 실록",
+    "en": "The breaking, in the Cheonwon annals"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "실록은 '역적의 술수'라 적는다. 그 밤의 쪽은 세 장이 비어 있다.",
+    "en": "The annals blame \"the arts of traitors\". Three pages for that night are blank."
+  },
+  "text": {
+    "ko": "천원 실록 난세 원년 봄의 기록은 짧다. \"검은 달이 떴다. 역적의 술수로 천추가 상하였다. 황상께서 크게 슬퍼하셨다.\" 역적이 누구인지는 적혀 있지 않다. 그리고 그 바로 다음 세 장이 비어 있다. 찢긴 것이 아니라 처음부터 비워 둔 것이다.\n\n실록은 그 뒤로 십 년 동안 역적을 여러 번 바꾼다. 처음에는 검은 달 교단, 다음에는 카람사르의 첩자, 그다음에는 세 가문 가운데 실록을 쓰지 않은 두 가문. 실록을 쓰는 가문이 바뀔 때마다 역적도 바뀌었다.\n\n천원의 늙은 사관 하나는 물러나며 이렇게 말했다고 한다. \"빈 세 장이 실록에서 가장 정직한 쪽이다.\"",
+    "en": "The Cheonwon annals for the spring of the first year of Strife are brief: \"The black moon rose. By the arts of traitors, Heavenspire was harmed. His Majesty grieved greatly.\" Who the traitors were is not written. And the three pages straight after are blank. Not torn out: left empty from the first.\n\nOver the next ten years the annals change their traitors several times: first the Black Moon, then Karamsar's spies, then whichever two of the three great houses were not the ones writing the annals. Every time the house holding the brush changed, so did the traitors.\n\nOne old Cheonwon chronicler, on retiring, is said to have remarked: \"Those three blank pages are the most honest in the annals.\""
+  },
+  "order": 40,
+  "source": {
+    "ko": "『천원 실록』. 천원 황실 사관이 쓰는 나라의 공식 기록. 난세 뒤로는 세 가문 가운데 태경을 쥔 가문이 사관을 둔다.",
+    "en": "The Cheonwon Annals, the realm's official record kept by the imperial chroniclers. Since the Strife, whichever of the three houses holds Taegyeong appoints the chroniclers."
+  },
+  "accountOf": "core:lore/night_scattered",
+  "cultures": [
+    "core:culture/cheonwon"
+  ]
+}

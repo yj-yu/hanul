@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/myth_parting",
+  "names": {
+    "ko": "갈라짐",
+    "en": "The Parting"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "하늘과 땅은 한 몸이었다. 무언가가 둘을 갈랐고, 그 틈이 세상이 되었다.",
+    "en": "Sky and ground were one body. Something parted them, and the gap became the world."
+  },
+  "text": {
+    "ko": "사당마다 모든 것을 다르게 말하지만, 몇 가지는 모두가 같게 말한다.\n\n처음에는 하늘도 땅도 없었다. 둘은 한 몸이었고, 옛말로 그것을 '온'이라 불렀다. 온은 움직이지 않았다. 숨도 쉬지 않았고, 시간도 흐르지 않았다. 그러다 무언가가 온을 갈랐다. 위로 올라간 반쪽이 한울, 아래에 남은 반쪽이 누리가 되었다. 둘 사이에 벌어진 틈에 바람이 불고, 물이 고이고, 사람이 섰다. 그 틈이 지금의 세상이다.\n\n갈라진 자리는 아물지 않았다. 땅 밑을 흐르는 맥은 그 상처에서 흐르는 것이라고 다들 말한다. 피라고 하는 사람도 있고, 눈물이라고 하는 사람도 있고, 숨이라고 하는 사람도 있다.\n\n누가 갈랐는가. 왜 갈랐는가. 갈라진 것이 잘된 일인가. 이 세 물음에 믿음마다 답이 다르고, 그 답 때문에 사람들은 아직도 칼을 든다. 천추를 세운 것도 그 답 가운데 하나였고, 천추를 깨뜨린 것도 그랬다.",
+    "en": "Every temple tells everything differently, but on a few things they all agree.\n\nIn the beginning there was neither sky nor ground. The two were one body, which the old tongue called On, the Whole. On did not move. It did not breathe, and no time passed in it. Then something parted On. The half that rose became Hanul, the Sky; the half left below became Nuri, the Ground. In the gap that opened between them the wind blew, water pooled and people stood up. That gap is the world.\n\nThe wound of the parting never closed. The Maek that runs beneath the land flows from that wound, everyone says. Some call it blood, some tears, some breath.\n\nWho parted them? Why? And was the parting a good thing? Every faith answers those three questions differently, and over those answers people still take up the sword. Raising Heavenspire was one of the answers. So was breaking it."
+  },
+  "order": 0,
+  "known": true
+}

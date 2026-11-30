@@ -4,8 +4,10 @@ def cid(kind, x):
     return x if ":" in x else f"core:{kind}/{x}"
 def loc(ko, en):
     return {"ko": ko.strip(), "en": en.strip()}
-def L(name, cat, order, ko, en, sko, sen, tko, ten, known=False, cultures=(), regions=(), people=None):
+def L(name, cat, order, ko, en, sko, sen, tko, ten, known=False, cultures=(), regions=(), people=None, source=None, account_of=None):
     d = {"id": f"core:lore/{name}", "names": loc(ko, en), "category": cat, "summary": loc(sko, sen), "text": loc(tko, ten), "order": order}
+    if source: d["source"] = loc(*source)
+    if account_of: d["accountOf"] = cid("lore", account_of)
     if known: d["known"] = True
     if cultures: d["cultures"] = [cid("culture", c) for c in cultures]
     if regions: d["regions"] = [cid("region", r) for r in regions]

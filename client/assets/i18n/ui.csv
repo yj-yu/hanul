@@ -159,6 +159,7 @@ ko,en
 8부대,Squad 8
 9부대,Squad 9
 ; {0} 두목이 되었다,; {0} leads them
+? ? ? (아직 듣지 못한 기록),? ? ? (an account not yet heard)
 ??? · {0} 어딘가 · {1},??? · somewhere in {0} · {1}
 "A · 결정   B, Start · 취소","A · Confirm   B, Start · Back"
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
@@ -989,6 +990,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 같은 땅에 서 있어야 길벗으로 삼을 수 있다,You must stand in the same land to take a companion
 같은 땅에 서 있어야 청혼할 수 있다,You must stand in the same land to propose
 같은 병종 {0}개 부대,{0} squads of the same kind
+"같은 일, 다른 기록","The same event, other accounts"
 개발,Dev
 개발 {0},development {0}
 개발 {0} 필요,needs development {0}
@@ -2107,6 +2109,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 신중,Cautious
 신출귀몰,Elusive
 신하,Courtier
+신화,Myths
 실패,Failed
 심부름,Courier
 심부름·호위·천거,"Errands, escorts, recommendations"
@@ -2418,6 +2421,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 사건의 답은 1~{0},This event takes answers 1-{0}
 이 사범에게서는 더 배울 것이 없다,This master has nothing more to teach you
+이 일을 전하는 기록들,Accounts of this
 이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
@@ -2885,6 +2889,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
 출전: {0},Take the field: {0}
+출처: {0},Source: {0}
 충고,Advice
 충성,Loyal.
 충성 {0},Loyalty {0}

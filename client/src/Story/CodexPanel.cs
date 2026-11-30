@@ -46,6 +46,8 @@ public partial class CodexPanel : Panel
     private Label? _title;
     private Label? _sub;
     private Label? _body;
+    private Label? _source;
+    private VBoxContainer? _accounts;
     private Label? _hint;
 
     /// <summary>Raised when the codex closes.</summary>
@@ -119,6 +121,13 @@ public partial class CodexPanel : Panel
         _body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _body.CustomMinimumSize = new Vector2(readWidth - 28, 0);
         column.AddChild(_body);
+        _source = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Gold);
+        _source.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _source.CustomMinimumSize = new Vector2(readWidth - 28, 0);
+        column.AddChild(_source);
+        _accounts = new VBoxContainer();
+        _accounts.AddThemeConstantOverride("separation", 2);
+        column.AddChild(_accounts);
         _hint = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Jade);
         _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _hint.CustomMinimumSize = new Vector2(readWidth - 28, 0);
@@ -169,7 +178,7 @@ public partial class CodexPanel : Panel
         ShowShelf(_shelf == ChronicleShelf ? (int)LoreCategory.World : _shelf);
     }
 
-    /// <summary>Turns to a shelf by its name ("legend", "era", "tales", "chronicle"), for screenshot tooling.</summary>
+    /// <summary>Turns to a shelf by its name ("legend", "era", "tales", "chronicle") or to one lore entry by id, for screenshot tooling.</summary>
     public void ShowCategory(string name)
     {
         if (name == "tales")
@@ -183,6 +192,12 @@ public partial class CodexPanel : Panel
         else if (Enum.TryParse(name, ignoreCase: true, out LoreCategory category))
         {
             ShowShelf((int)category);
+        }
+        else if (Array.FindIndex(_defs, d => d.Id.ToString() == name) is var lore and >= 0)
+        {
+            // A lore id opens that entry scrolled to its end, where its source and the other accounts are.
+            ShowShelf((int)_defs[lore].Category, lore);
+            GetTree().CreateTimer(0.4).Timeout += () => _readScroll!.ScrollVertical = (int)_readScroll.GetVScrollBar().MaxValue;
         }
     }
 
@@ -421,6 +436,13 @@ public partial class CodexPanel : Panel
 
         _readScroll!.ScrollVertical = 0;
         _hint!.Text = string.Empty;
+        _source!.Text = string.Empty;
+        foreach (Node child in _accounts!.GetChildren())
+        {
+            _accounts.RemoveChild(child);
+            child.QueueFree();
+        }
+
         if (key < 0)
         {
             _title!.Text = _shelf == ChronicleShelf ? Loc.T("연대기") : string.Empty;
@@ -448,6 +470,12 @@ public partial class CodexPanel : Panel
             _title!.Text = lore.Names.Local();
             _sub!.Text = $"{SagaText.Category(lore.Category)} · {lore.Summary.Local()}";
             _body!.Text = lore.Text.Local();
+            if (lore.Source is { } source)
+            {
+                _source.Text = Loc.F("출처: {0}", source.Local());
+            }
+
+            ShowAccounts(key);
             if (fresh)
             {
                 int index = _entryKeys.IndexOf(key);
@@ -462,6 +490,51 @@ public partial class CodexPanel : Panel
             _sub!.Text = SagaText.Category(lore.Category);
             _body!.Text = Loc.T("아직 알려지지 않은 이야기다.");
             _hint.Text = _run is { } r ? SagaText.Hint(r, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
+        }
+    }
+
+    /// <summary>Lines up the other tellings of the same event under an entry, so the player can weigh them.</summary>
+    private void ShowAccounts(int key)
+    {
+        LoreDef lore = _defs[key];
+        string hub = (lore.AccountOf ?? lore.Id).ToString();
+        List<int> told = Enumerable.Range(0, _defs.Length)
+            .Where(i => i != key && (_defs[i].Id.ToString() == hub || _defs[i].AccountOf?.ToString() == hub))
+            .OrderBy(i => _defs[i].AccountOf is null ? 0 : 1).ThenBy(i => _defs[i].Order).ToList();
+        if (told.Count == 0)
+        {
+            return;
+        }
+
+        _accounts!.AddChild(Widgets.Text(lore.AccountOf is null ? Loc.T("이 일을 전하는 기록들") : Loc.T("같은 일, 다른 기록"), TextStyle.Small, Vector2.Zero, color: UiPalette.Jade));
+        foreach (int other in told)
+        {
+            bool known = _knows(other);
+            string name = known ? _defs[other].Names.Local() : Loc.T("? ? ? (아직 듣지 못한 기록)");
+            var button = new Button
+            {
+                Text = "· " + name,
+                FocusMode = FocusModeEnum.None,
+                Alignment = HorizontalAlignment.Left,
+                Disabled = !known,
+                MouseDefaultCursorShape = known ? CursorShape.PointingHand : CursorShape.Arrow,
+                TooltipText = known ? _defs[other].Summary.Local() : string.Empty,
+            };
+            button.AddThemeFontOverride("font", PixelFont.Small);
+            button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+            button.AddThemeColorOverride("font_color", UiPalette.Cream);
+            button.AddThemeColorOverride("font_hover_color", UiPalette.GoldHi);
+            button.AddThemeColorOverride("font_disabled_color", UiPalette.Muted);
+            button.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 4 });
+            button.AddThemeStyleboxOverride("hover", UiKit.Box("card", alpha: 0.9f));
+            button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty { ContentMarginLeft = 4 });
+            button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+            button.Pressed += () =>
+            {
+                GameAudio.Play("bookFlip2", -12f, 80);
+                ShowShelf((int)_defs[other].Category, other);
+            };
+            _accounts.AddChild(button);
         }
     }
 

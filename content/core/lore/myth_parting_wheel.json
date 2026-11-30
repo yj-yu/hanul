@@ -1,0 +1,27 @@
+{
+  "id": "core:lore/myth_parting_wheel",
+  "names": {
+    "ko": "갈라짐: 바퀴의 기록",
+    "en": "The Parting, as the Wheel tells it"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "세상은 여러 번 갈라졌고 여러 번 다시 붙었다. 이번이 처음이 아니다.",
+    "en": "The world has parted and rejoined many times. This is not the first."
+  },
+  "text": {
+    "ko": "『굴림경』은 묻는다. 갈라지기 전에 온이 있었다면, 온 전에는 무엇이 있었는가. 그리고 답한다. 갈라진 세상이 있었다.\n\n바퀴의 가르침에서 세상은 바퀴처럼 돈다. 온이 갈라지고, 갈라진 틈에서 세상이 자라고, 세상이 늙으면 하늘과 땅이 다시 붙어 온이 되고, 그 온이 다시 갈라진다. 한 바퀴가 도는 데 걸리는 시간은 아무도 모른다. 사원의 셈으로는 지금 세상 전에도 세상이 여럿 있었다. 밤하늘의 별은 그 앞 세상들이 타고 남은 재라고 한다.\n\n그러므로 천추는 죄도 사슬도 아니었다. 하늘과 땅이 다시 붙으려는 때가 왔다는 표시였다. 사원은 천추가 섰을 때 그것이 바퀴의 끝이 가까워졌다는 뜻이라고 조용히 적었다. 그리고 천추가 깨졌을 때 이렇게 적었다. \"바퀴가 제때보다 일찍 돌았다. 누군가 손을 댔다.\"\n\n바퀴를 믿는 사람들은 서두르지 않는다. 이번 세상에서 진 빚은 다음 세상에서 갚으면 된다. 그러나 누가 바퀴에 손을 댔는지는 몹시 알고 싶어 한다. 바퀴를 손으로 돌릴 수 있다면, 그것은 바퀴가 아니기 때문이다.",
+    "en": "The Sutra of Turning asks: if On was there before the parting, what was there before On? And it answers: a parted world.\n\nIn the teaching of the Wheel the world turns like a wheel. On parts, a world grows in the gap, and when the world grows old, sky and ground press together into On again, and that On parts again in turn. Nobody knows how long one turn takes. By the temple's reckoning there were many worlds before this one, and the stars of the night sky are the ashes those earlier worlds left behind.\n\nHeavenspire, then, was neither wrong nor chain. It was a sign that the time had come for sky and ground to come together again. When it rose, the temple quietly wrote that the end of the turn was near. When it broke, the temple wrote: \"The wheel has turned before its time. Someone laid a hand on it.\"\n\nThose who keep the Wheel are in no hurry. A debt run up in this world can be paid in the next. But they badly want to know who laid a hand on the wheel. For a wheel that can be turned by hand is no wheel at all."
+  },
+  "order": 4,
+  "source": {
+    "ko": "『굴림경』. 마하디파 수레바퀴 사원의 경전이다. 첫 장이 없다. 사원은 첫 장이 원래 없는 것이라 가르치고, 학자들은 불탔다고 본다.",
+    "en": "The Sutra of Turning, scripture of Mahadipa's Wheel Temple. Its first chapter is missing. The temple teaches that there never was one; scholars think it burned."
+  },
+  "accountOf": "core:lore/myth_parting",
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/garam_thrones",
+    "core:culture/misttower"
+  ]
+}
