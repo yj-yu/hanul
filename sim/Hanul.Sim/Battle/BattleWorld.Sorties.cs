@@ -10,6 +10,7 @@ public sealed partial class BattleWorld
 {
     private static readonly Fix64 EscortRadiusSquared = Fix64.FromInt(11 * 11);
     private static readonly Fix64 PosternScreenRadiusSquared = Fix64.FromInt(6 * 6);
+
     /// <summary>Defender-only foot passages concealed behind projecting towers.</summary>
     public IReadOnlyList<int> PosternRows => _posternRows;
 
@@ -25,20 +26,31 @@ public sealed partial class BattleWorld
     {
         int main = GateCentre.Y.FloorToInt();
         int? chosen = GateStands ? null : main;
-        Fix64 Cost(int row) => Fix64.Abs(home.Y - Fix64.FromInt(row)) + Fix64.Abs(engine.Dock.Y - Fix64.FromInt(row));
-
-        if (CanUsePostern(unit))
+        if (!CanUsePostern(unit))
         {
-            foreach (int row in _posternRows)
+            return chosen;
+        }
+
+        var best = chosen is int gate ? SortiePassageCost(home, engine.Dock, gate) : (Fix64.MaxValue, Fix64.MaxValue);
+        foreach (int row in _posternRows)
+        {
+            var cost = SortiePassageCost(home, engine.Dock, row);
+            if (cost.CompareTo(best) < 0)
             {
-                if (chosen is not { } prior || Cost(row) < Cost(prior))
-                {
-                    chosen = row;
-                }
+                best = cost;
+                chosen = row;
             }
         }
 
         return chosen;
+    }
+
+    private (Fix64 Total, Fix64 Approach) SortiePassageCost(FixVec2 home, FixVec2 dock, int row)
+    {
+        FixVec2 inner = FixVec2.FromInts(WallInsideX(row), row);
+        FixVec2 outer = SortieApron(row);
+        Fix64 approach = FixVec2.Distance(home, inner);
+        return (approach + (inner.X - outer.X) + FixVec2.Distance(outer, dock), approach);
     }
 
     /// <summary>The exit a new or retargeted sortie would use from this squad's current position.</summary>
@@ -181,13 +193,13 @@ public sealed partial class BattleWorld
         step = default;
         throughPostern = false;
         if (squad.Order is not (SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie) || !squad.IsFighting
-            || EngineById(squad.TargetSquadId) is not { } engine)
+            || EngineById(squad.TargetSquadId) is null)
         {
             return false;
         }
 
         UnitType unit = _unitTypes[squad.UnitIndex];
-        int? passage = CanUsePostern(unit) && AtPostern(from, out int activeRow) ? activeRow : SortieExitRow(unit, squad.TargetPosition, engine);
+        int? passage = CanUsePostern(unit) && AtPostern(from, out int activeRow) ? activeRow : squad.SortiePassageRow;
         if (passage is not { } exit)
         {
             return false;

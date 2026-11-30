@@ -171,6 +171,9 @@ public sealed class Squad
         PathPlannedTick = -1;
     }
 
+    /// <summary>Planned passage for this tick's sortie formation. Recomputed after loading a snapshot.</summary>
+    internal int? SortiePassageRow { get; set; }
+
     /// <summary>Cached per tick from <see cref="Facing"/>; never saved or hashed.</summary>
     public Fix64 FacingCos { get; set; } = Fix64.One;
 

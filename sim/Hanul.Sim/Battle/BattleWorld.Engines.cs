@@ -250,6 +250,7 @@ public sealed partial class BattleWorld
 
         FixVec2 gateStep = default;
         int? exit = bombard || engine is null ? null : SortieExitRow(unit, squad.TargetPosition, engine);
+        squad.SortiePassageRow = exit;
         if (!bombard && CanUsePostern(unit) && AtPostern(squad.Anchor, out int occupiedRow))
         {
             exit = occupiedRow;

@@ -418,6 +418,32 @@ public sealed class SiegeEngineCommandTests
         Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) <= Fix64.One);
     }
 
+    [Fact]
+    public void AReserveAtTheSouthPosternUsesItEvenWhenTheTowerIsBeyondTheNorthPostern()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));
+        world.Engines[0].State = SiegeEngineState.Holding;
+        SiegeEngine tower = world.Engines[1];
+        int south = world.PosternRows.Max();
+        int north = world.PosternRows.Min();
+        Assert.True(world.TryEngineDock(tower, north - 5, out FixVec2 dock));
+        tower.Dock = tower.Position = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        reserve.Anchor = FixVec2.FromInts(world.WallInsideX(south), south);
+
+        Assert.Equal(south, world.PreviewSortieExitRow(reserve, tower));
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine));
+        for (int i = 0; i < SimClock.BattleTicks(12) && !world.OutsideSiegeWall(reserve.Anchor); i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(world.OutsideSiegeWall(reserve.Anchor));
+        Assert.Equal(south, reserve.Anchor.Y.FloorToInt());
+        Assert.True(world.GateStands);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
