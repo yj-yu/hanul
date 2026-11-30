@@ -524,6 +524,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 지쳐 간다,{0} {1} is wearing out
 "{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})","{0} {1} held games in camp: {2} (morale +{3}, fatigue -{4})"
 {0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다,{0} {1} spent the evening at home with {2} of the family — the day weighs less
+{0} {1} 태수 {2} 새 주인 {3}에게 고개를 숙이고 고을을 계속 다스린다,"{0} {2}, governor of {1}, bowed to the new lord, {3}, and keeps the seat"
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}

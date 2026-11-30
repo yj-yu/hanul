@@ -191,7 +191,8 @@ public static class ChronicleRules
                 or CampaignEventKind.RansomOffered or CampaignEventKind.RansomPaid or CampaignEventKind.OfferRefused or CampaignEventKind.OfferLapsed
                 or CampaignEventKind.Promoted or CampaignEventKind.FiefGranted or CampaignEventKind.FiefLost or CampaignEventKind.FiefInherited
                 or CampaignEventKind.Murdered or CampaignEventKind.HookUsed or CampaignEventKind.SpymasterAppointed or CampaignEventKind.Revolt
-                or CampaignEventKind.HouseRose or CampaignEventKind.SuccessorNamed or CampaignEventKind.Pardoned or CampaignEventKind.CharacterExecuted:
+                or CampaignEventKind.HouseRose or CampaignEventKind.SuccessorNamed or CampaignEventKind.Pardoned or CampaignEventKind.CharacterExecuted
+                or CampaignEventKind.GovernorSubmitted:
                 return ChronicleTopic.Court;
             case CampaignEventKind.ArmyRaised or CampaignEventKind.WagesUnpaid or CampaignEventKind.RebelsRose or CampaignEventKind.RegionDefected
                 or CampaignEventKind.VictoryWon or CampaignEventKind.ManorSacked or CampaignEventKind.ManorMustered:
