@@ -1,0 +1,182 @@
+{
+  "id": "core:wild/desert_track",
+  "names": {
+    "ko": "사막길",
+    "en": "Desert Track"
+  },
+  "description": {
+    "ko": "낙타 발자국만 이어지는 모래 언덕 길. 낮엔 불볕, 밤엔 별이 쏟아진다.",
+    "en": "A track of camel prints over the dunes: fire by day, a sky spilling stars by night."
+  },
+  "fits": {
+    "desert": 4,
+    "steppe": 1
+  },
+  "ground": "desert",
+  "speed": 1250,
+  "game": 350,
+  "bounty": 450,
+  "creatures": [
+    {
+      "key": "gazelle",
+      "names": {
+        "ko": "영양",
+        "en": "Gazelle"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 55,
+      "danger": 0,
+      "hours": 3,
+      "temper": "shy",
+      "extra": "core:commodity/furs",
+      "extraUnits": 1
+    },
+    {
+      "key": "lizard",
+      "names": {
+        "ko": "모래도마뱀",
+        "en": "Sand Lizard"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "fennec",
+      "names": {
+        "ko": "사막여우",
+        "en": "Fennec Fox"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 1,
+      "difficulty": 50,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy",
+      "night": true
+    },
+    {
+      "key": "sand_wyrm",
+      "names": {
+        "ko": "모래 용",
+        "en": "Sand Wyrm"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 2,
+      "difficulty": 95,
+      "danger": 3,
+      "hours": 5,
+      "temper": "fierce",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "salt",
+      "names": {
+        "ko": "소금 껍질",
+        "en": "Salt Crust"
+      },
+      "commodity": "core:commodity/salt",
+      "units": 4,
+      "hours": 2,
+      "look": "salt"
+    },
+    {
+      "key": "frankincense",
+      "names": {
+        "ko": "유향 진",
+        "en": "Frankincense Tears"
+      },
+      "commodity": "core:commodity/incense",
+      "units": 1,
+      "hours": 3,
+      "look": "resin"
+    },
+    {
+      "key": "old_coins",
+      "names": {
+        "ko": "모래 속 옛 패물",
+        "en": "Old Trinkets in the Sand"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 1,
+      "hours": 4,
+      "look": "relic",
+      "rare": true
+    }
+  ],
+  "hazards": [
+    {
+      "key": "heat",
+      "names": {
+        "ko": "한낮 불볕",
+        "en": "Noon Heat"
+      },
+      "text": {
+        "ko": "불볕에 목이 타들어 간다.",
+        "en": "The noon sun burns your throat dry."
+      },
+      "odds": 300,
+      "delay": 0,
+      "fatigue": 15,
+      "hunger": 8,
+      "stress": 0,
+      "resist": "none",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "day": true
+    },
+    {
+      "key": "sandstorm",
+      "names": {
+        "ko": "모래바람",
+        "en": "Sandstorm"
+      },
+      "text": {
+        "ko": "모래바람이 불어 바위 뒤에 웅크려 기다렸다.",
+        "en": "A sandstorm came and you crouched behind a rock until it passed."
+      },
+      "odds": 180,
+      "delay": 4,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 4,
+      "resist": "wisdom"
+    },
+    {
+      "key": "mirage",
+      "names": {
+        "ko": "신기루",
+        "en": "Mirage"
+      },
+      "text": {
+        "ko": "신기루 속 오아시스를 쫓다 헛걸음을 했다.",
+        "en": "You chased an oasis in a mirage for nothing."
+      },
+      "odds": 150,
+      "delay": 2,
+      "fatigue": 6,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom",
+      "day": true
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

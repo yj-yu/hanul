@@ -1,0 +1,197 @@
+{
+  "id": "core:wild/jungle_track",
+  "names": {
+    "ko": "밀림길",
+    "en": "Jungle Track"
+  },
+  "description": {
+    "ko": "덩굴을 칼로 끊으며 나아가는 축축한 길. 공작이 울고, 풀숲 어딘가에서 범이 지켜본다.",
+    "en": "A wet way cut through vines with the blade; peacocks scream and somewhere in the green a tiger watches."
+  },
+  "fits": {
+    "jungle": 4,
+    "river": 1,
+    "forest": 1
+  },
+  "ground": "jungle",
+  "speed": 1450,
+  "game": 750,
+  "bounty": 850,
+  "wet": true,
+  "creatures": [
+    {
+      "key": "peacock",
+      "names": {
+        "ko": "공작",
+        "en": "Peacock"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 45,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "monkey",
+      "names": {
+        "ko": "원숭이",
+        "en": "Macaque"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 50,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "python",
+      "names": {
+        "ko": "비단뱀",
+        "en": "Python"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 60,
+      "danger": 2,
+      "hours": 3,
+      "temper": "fierce"
+    },
+    {
+      "key": "jungle_tiger",
+      "names": {
+        "ko": "밀림 범",
+        "en": "Jungle Tiger"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 4,
+      "difficulty": 88,
+      "danger": 3,
+      "hours": 4,
+      "temper": "fierce"
+    },
+    {
+      "key": "golden_bird",
+      "names": {
+        "ko": "금시조",
+        "en": "Golden Garuda Bird"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 2,
+      "difficulty": 95,
+      "danger": 0,
+      "hours": 5,
+      "temper": "shy",
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "pepper",
+      "names": {
+        "ko": "후추 덩굴",
+        "en": "Pepper Vines"
+      },
+      "commodity": "core:commodity/spice",
+      "units": 1,
+      "hours": 3,
+      "look": "vine"
+    },
+    {
+      "key": "resin",
+      "names": {
+        "ko": "향나무 진",
+        "en": "Aloeswood Resin"
+      },
+      "commodity": "core:commodity/incense",
+      "units": 2,
+      "hours": 3,
+      "look": "resin"
+    },
+    {
+      "key": "jungle_herbs",
+      "names": {
+        "ko": "밀림 약초",
+        "en": "Jungle Herbs"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 3,
+      "hours": 2,
+      "look": "herb"
+    },
+    {
+      "key": "hardwood",
+      "names": {
+        "ko": "단단한 나무",
+        "en": "Hardwood"
+      },
+      "commodity": "core:commodity/timber",
+      "units": 3,
+      "hours": 3,
+      "look": "log"
+    }
+  ],
+  "hazards": [
+    {
+      "key": "fever",
+      "names": {
+        "ko": "밀림 열병",
+        "en": "Jungle Fever"
+      },
+      "text": {
+        "ko": "열병이 올라 사흘을 앓았다.",
+        "en": "A fever took you and you sweated it out."
+      },
+      "odds": 220,
+      "delay": 0,
+      "fatigue": 12,
+      "hunger": 0,
+      "stress": 10,
+      "resist": "none"
+    },
+    {
+      "key": "leeches",
+      "names": {
+        "ko": "거머리",
+        "en": "Leeches"
+      },
+      "text": {
+        "ko": "거머리가 다리에 잔뜩 붙었다.",
+        "en": "Your legs came out black with leeches."
+      },
+      "odds": 260,
+      "delay": 0,
+      "fatigue": 6,
+      "hunger": 0,
+      "stress": 2,
+      "resist": "none"
+    },
+    {
+      "key": "downpour",
+      "names": {
+        "ko": "장대비",
+        "en": "Downpour"
+      },
+      "text": {
+        "ko": "장대비가 길을 물길로 바꿨다.",
+        "en": "A downpour turned the track into a stream."
+      },
+      "odds": 200,
+      "delay": 3,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

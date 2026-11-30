@@ -1,0 +1,148 @@
+{
+  "id": "core:wild/river_ford",
+  "names": {
+    "ko": "나루길",
+    "en": "Ferry Road"
+  },
+  "description": {
+    "ko": "강을 따라가다 나루에서 건너는 길. 수달이 물을 가르고 청둥오리가 갈대 사이에 앉는다.",
+    "en": "A road along the river to a ferry crossing; otters cut the water and mallards sit in the reeds."
+  },
+  "fits": {
+    "river": 4,
+    "plain": 1
+  },
+  "ground": "river",
+  "speed": 1100,
+  "game": 550,
+  "bounty": 750,
+  "wet": true,
+  "creatures": [
+    {
+      "key": "otter",
+      "names": {
+        "ko": "수달",
+        "en": "Otter"
+      },
+      "commodity": "core:commodity/furs",
+      "units": 2,
+      "difficulty": 50,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "mallard",
+      "names": {
+        "ko": "청둥오리",
+        "en": "Mallard"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "water_deer",
+      "names": {
+        "ko": "고라니",
+        "en": "Water Deer"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 35,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "river_dragon",
+      "names": {
+        "ko": "강의 용녀",
+        "en": "Dragon Maiden of the River"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 2,
+      "difficulty": 95,
+      "danger": 0,
+      "hours": 5,
+      "temper": "shy",
+      "night": true,
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "fishing",
+      "names": {
+        "ko": "물고기 낚기",
+        "en": "Fishing"
+      },
+      "commodity": "core:commodity/fish",
+      "units": 3,
+      "hours": 2,
+      "look": "fish"
+    },
+    {
+      "key": "reeds",
+      "names": {
+        "ko": "갈대 베기",
+        "en": "Cutting Reeds"
+      },
+      "commodity": "core:commodity/hemp",
+      "units": 2,
+      "hours": 2,
+      "look": "reeds"
+    }
+  ],
+  "hazards": [
+    {
+      "key": "flood",
+      "names": {
+        "ko": "불어난 물",
+        "en": "High Water"
+      },
+      "text": {
+        "ko": "강물이 불어 나룻배가 뜨지 않았다.",
+        "en": "The river rose and the ferry would not go."
+      },
+      "odds": 220,
+      "delay": 4,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "none",
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "key": "current",
+      "names": {
+        "ko": "센 물살",
+        "en": "Strong Current"
+      },
+      "text": {
+        "ko": "물살에 휩쓸릴 뻔했다.",
+        "en": "The current nearly swept you away."
+      },
+      "odds": 150,
+      "delay": 0,
+      "fatigue": 8,
+      "hunger": 0,
+      "stress": 4,
+      "resist": "valour"
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}

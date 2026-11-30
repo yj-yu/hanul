@@ -465,6 +465,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
         }
@@ -1207,6 +1208,9 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.GuideHired or CampaignEventKind.Searched => !HeroMode || e.CharacterA != HeroId,
             // People's own lives: what they set out to do is for the book (I), what touches us or where we stand is news.
             CampaignEventKind.AimTaken or CampaignEventKind.AimAbandoned => true,
+            CampaignEventKind.WildDanger or CampaignEventKind.WildDangerWarded or CampaignEventKind.WildHunted or CampaignEventKind.WildHuntFailed
+                or CampaignEventKind.WildGathered or CampaignEventKind.WildSpiritSpared or CampaignEventKind.WildSpiritFled
+                or CampaignEventKind.CatchSold => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.Arrived => !Near(e.CharacterA),
             CampaignEventKind.SoulsMet or CampaignEventKind.WandererAppeared => !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region),
             CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft => !Near(e.CharacterA) && !Near(e.CharacterB) && (ViewFaction < 0 || e.Faction != ViewFaction),
@@ -1800,7 +1804,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? DescribeWilds(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

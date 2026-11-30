@@ -1,0 +1,182 @@
+{
+  "id": "core:wild/marsh",
+  "names": {
+    "ko": "늪지",
+    "en": "Marshland"
+  },
+  "description": {
+    "ko": "갈대가 사람 키보다 높이 자란 물길과 수렁. 고라니가 숨고 도깨비불이 떠다닌다.",
+    "en": "Channels and mires under reeds taller than a man; water deer hide here and goblin-fire drifts at night."
+  },
+  "fits": {
+    "river": 3,
+    "coast": 2,
+    "jungle": 2
+  },
+  "ground": "river",
+  "speed": 1350,
+  "game": 650,
+  "bounty": 800,
+  "wet": true,
+  "creatures": [
+    {
+      "key": "water_deer",
+      "names": {
+        "ko": "고라니",
+        "en": "Water Deer"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 3,
+      "difficulty": 35,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "heron",
+      "names": {
+        "ko": "왜가리",
+        "en": "Grey Heron"
+      },
+      "commodity": "core:commodity/meat",
+      "units": 1,
+      "difficulty": 45,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "turtle",
+      "names": {
+        "ko": "자라",
+        "en": "Soft-shell Turtle"
+      },
+      "commodity": "core:commodity/medicine",
+      "units": 1,
+      "difficulty": 30,
+      "danger": 0,
+      "hours": 2,
+      "temper": "shy"
+    },
+    {
+      "key": "imugi",
+      "names": {
+        "ko": "늪 이무기",
+        "en": "Marsh Imugi"
+      },
+      "commodity": "core:commodity/jewels",
+      "units": 2,
+      "difficulty": 95,
+      "danger": 3,
+      "hours": 5,
+      "temper": "fierce",
+      "night": true,
+      "spirit": true
+    }
+  ],
+  "gathers": [
+    {
+      "key": "reeds",
+      "names": {
+        "ko": "갈대 베기",
+        "en": "Cutting Reeds"
+      },
+      "commodity": "core:commodity/hemp",
+      "units": 2,
+      "hours": 2,
+      "look": "reeds"
+    },
+    {
+      "key": "calamus",
+      "names": {
+        "ko": "창포 뿌리",
+        "en": "Calamus Root"
+      },
+      "commodity": "core:commodity/herbs",
+      "units": 3,
+      "hours": 2,
+      "look": "herb",
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "key": "eels",
+      "names": {
+        "ko": "뱀장어 통발",
+        "en": "Eel Traps"
+      },
+      "commodity": "core:commodity/fish",
+      "units": 3,
+      "hours": 3,
+      "look": "trap"
+    }
+  ],
+  "hazards": [
+    {
+      "key": "bog",
+      "names": {
+        "ko": "수렁",
+        "en": "Bog"
+      },
+      "text": {
+        "ko": "수렁에 허리까지 빠져 겨우 기어 나왔다.",
+        "en": "You sank to the waist in a bog and crawled out at last."
+      },
+      "odds": 260,
+      "delay": 3,
+      "fatigue": 12,
+      "hunger": 0,
+      "stress": 0,
+      "resist": "wisdom"
+    },
+    {
+      "key": "fever",
+      "names": {
+        "ko": "늪 열병",
+        "en": "Marsh Fever"
+      },
+      "text": {
+        "ko": "모기에 뜯겨 열이 오른다.",
+        "en": "Mosquitoes feast on you and a fever rises."
+      },
+      "odds": 200,
+      "delay": 0,
+      "fatigue": 10,
+      "hunger": 0,
+      "stress": 8,
+      "resist": "none",
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "key": "wisp",
+      "names": {
+        "ko": "도깨비불",
+        "en": "Goblin-fire"
+      },
+      "text": {
+        "ko": "도깨비불을 따라가다 길을 잃었다.",
+        "en": "You followed goblin-fire and lost the road."
+      },
+      "odds": 160,
+      "delay": 2,
+      "fatigue": 0,
+      "hunger": 0,
+      "stress": 4,
+      "resist": "wisdom",
+      "night": true
+    }
+  ],
+  "remains": {
+    "names": {
+      "ko": "싸움터 뒤지기",
+      "en": "Picking Over the Battlefield"
+    },
+    "commodity": "core:commodity/arms",
+    "units": 2,
+    "hours": 3
+  }
+}
