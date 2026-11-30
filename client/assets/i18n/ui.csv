@@ -147,6 +147,7 @@ ko,en
 9부대,Squad 9
 ; {0} 두목이 되었다,; {0} leads them
 ??? · {0} 어딘가 · {1},??? · somewhere in {0} · {1}
+"A · 결정   B, Start · 취소","A · Confirm   B, Start · Back"
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
 "D 선전포고 · P 화친 제의 (Shift: 은 200 얹어서) · A 동맹 제의 · B 동맹 파기 · G 은 100 선물 · Y/N 받은 제안에 답하기 · 전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다 · Tab 다음 쪽","D Declare war · P Offer peace (Shift: add 200 silver) · A Propose alliance · B Break alliance · G Gift 100 silver · Y/N Answer an offer · Truces block war, and the defender's allies join in · Tab Next page"
 E {0}(으)로 떠난다,E set out for {0}
@@ -182,9 +183,13 @@ Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
 K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다,K seize hoarded grain · L levy the house (once a season) · houses rise by themselves where merchants are many and trade is good
 "Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)","Kenney · Pixel UI Pack, Interface Sounds and more · CC0 (public domain)"
 L 충성 · S 은 · J 출사,L loyalty · S silver · J service
+"LB, RB · 문화 기술","LB, RB · Culture skills"
+LT · 오른쪽 클릭 (막기),LT · Right-click (block)
 N 나라를 다스린다 · 천하를 하나로,N rule your realm · unite all under heaven
 P 명분 전쟁,P claim war
 R 폭로,R expose
+R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
+RT · 클릭 (공격),RT · Click (attack)
 Shift+O 로 산으로 들어가 도적 두목이 된다 · 모든 궁정이 이를 기억한다,Shift+O to go to the hills as an outlaw chief · every court will remember it
 Shift+Y 로 맹세한다,Shift+Y to swear it
 "Space로 시간을 멈추고, 1·2·3으로 빠르기를 바꾼다","Space pauses time; 1, 2 and 3 change the speed"
@@ -193,6 +198,8 @@ WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 �
 "WASD/방향키 걷기, 클릭한 곳으로 걸어가기 · 문 앞에서 E(또는 문 클릭) 들어가기 · 사람 앞에서 E(또는 사람 우클릭) 말 걸기 · / 무엇을 할까 · Esc 마을 나가기","WASD/arrows walk, click to walk there · E at a door (or click it) to enter · E by a person (or right-click them) to talk · / what to do · Esc leave the town"
 WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · 길 끝 이정표로 걸어가면 이웃 고을로 · Esc 지도로,WASD/click walk · E look/enter town · F search the region · G hire a guide · U journal · walk to a milestone at a road's end to go on · Esc map
 WASD·클릭 걷기 · 문 앞 E(또는 건물 클릭) 들어가기 · 사람 앞 E(또는 우클릭) 말 걸기 · / 무엇을 할까 · B 마을 꾸미기 · Esc 나가기,WASD/click walk · E at a door (or click the building) to enter · E by a person (or right-click) to talk · / what to do · B arrange the town · Esc leave
+X · 집결   Y · 돌진,X · Rally   Y · Charge
+Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다,Xbox layout · the pad follows your general's key bindings
 [col] 개발,Dev
 [col] 건물,Bldg
 [col] 단,T
@@ -883,6 +890,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 검객,Blade
 "게임 데이터(content 폴더)를 찾을 수 없습니다.\n압축을 푼 폴더 그대로, 실행 파일 옆에 content 폴더가 있어야 합니다.",The game data (the content folder) was not found.\nKeep the unzipped folder as it is: the content folder must sit next to the executable.
 게임 종료,Quit game
+게임패드,Gamepad
+게임패드 배치 보기,Gamepad layout
 겨레,People
 격,Rank
 격 있는 신하 {0} · 봉토 {1} · 은 {2},Ranked courtiers {0} · Fiefs {1} · Silver {2}
@@ -1796,6 +1805,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 신하,Courtier
 실패,Failed
 심부름,Courier
+십자키 · 메뉴 고르기,D-pad · Move through menus
 "싸움에 능하다: 결투와 전장에서 빛나고, 산적 사냥으로 이름을 얻기 쉽다.","A fighter: shines in duels and battle, and wins fame hunting outlaws."
 싸움에서 공격 +{0}%,attack +{0}% in battle
 싸움에서 방어 +{0},defence +{0} in battle
@@ -1936,6 +1946,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
+오른쪽 스틱 · 커서,Right stick · Cursor
 오른쪽 클릭: 갈 곳이나 쫓을 적을 고른다,Right-click: choose where to march or whom to chase
 오른쪽으로,Right
 옥살이 {0}일,{0} days in jail
@@ -1952,6 +1963,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 왕조 연대기,Dynasties
 외교,Diplomacy
 외눈,a lost eye
+왼쪽 스틱 · 이동,Left stick · Move
 왼쪽으로,Left
 요구 중 Y/N,demanding Y/N
 요구를 물리쳤다 · 칼이 뽑힌다,Demand rejected · swords are drawn
