@@ -219,6 +219,52 @@
       3
     ],
     "elder": 4,
+    "hairRows": {
+      "hair_short": 8,
+      "hair_crop": 9,
+      "hair_topknot": 10,
+      "hair_spiky": 11,
+      "bare": 12,
+      "hair_side_part": 13,
+      "hair_steppe": 14,
+      "hair_tied": 15,
+      "hair_long": 16,
+      "hair_hime": 17,
+      "hair_bob": 18,
+      "hair_ponytail": 19,
+      "hair_twin_buns": 20,
+      "hair_braids": 21,
+      "hair_curly": 22,
+      "hair_wolf": 23,
+      "hair_bun": 24,
+      "hair_twintails": 25
+    },
+    "hairOf": {
+      "bald": "bare",
+      "bob": "hair_bob",
+      "braids": "hair_braids",
+      "crop": "hair_crop",
+      "curly": "hair_curly",
+      "half_up": "hair_bun",
+      "hime": "hair_hime",
+      "long": "hair_long",
+      "long_tied": "hair_tied",
+      "mane": "hair_curly",
+      "ponytail": "hair_ponytail",
+      "shaggy": "hair_wolf",
+      "short": "hair_short",
+      "side_long": "hair_long",
+      "side_part": "hair_side_part",
+      "spiky": "hair_spiky",
+      "steppe": "hair_steppe",
+      "swept_back": "hair_tied",
+      "topknot": "hair_topknot",
+      "twin_buns": "hair_twin_buns",
+      "twin_tails": "hair_twintails",
+      "updo": "hair_bun",
+      "wavy": "hair_long",
+      "wolf": "hair_wolf"
+    },
     "sheets": {
       "core:culture/amanagi": "units/commanders_amanagi.png",
       "core:culture/barga_clans": "units/commanders_barga_clans.png",
@@ -252,6 +298,15 @@
         "hair": [
           "#332728",
           "#7A6262"
+        ],
+        "cloth": [
+          "#E0762B",
+          "#9D3D18"
+        ],
+        "trim": [
+          "#3B4C8C",
+          "#262A62",
+          "#5771AE"
         ]
       },
       "core:culture/black_sails": {
@@ -263,6 +318,15 @@
         "hair": [
           "#2F221D",
           "#786051"
+        ],
+        "cloth": [
+          "#C9372C",
+          "#8D1A22"
+        ],
+        "trim": [
+          "#3A3A44",
+          "#272730",
+          "#6D6C7C"
         ]
       },
       "core:culture/byeotnuri": {
@@ -274,6 +338,15 @@
         "hair": [
           "#39271D",
           "#7E624A"
+        ],
+        "cloth": [
+          "#2E6B5A",
+          "#1E4B45"
+        ],
+        "trim": [
+          "#D9A440",
+          "#986127",
+          "#E4C159"
         ]
       },
       "core:culture/cheonwon": {
@@ -285,6 +358,15 @@
         "hair": [
           "#392C26",
           "#7E6A5B"
+        ],
+        "cloth": [
+          "#3F8F7A",
+          "#28645D"
+        ],
+        "trim": [
+          "#C8402A",
+          "#8C1818",
+          "#D86645"
         ]
       },
       "core:culture/dolme_deephold": {
@@ -296,6 +378,15 @@
         "hair": [
           "#362825",
           "#7C645B"
+        ],
+        "cloth": [
+          "#C9A24A",
+          "#8D632F"
+        ],
+        "trim": [
+          "#6E6A73",
+          "#4B4750",
+          "#97929D"
         ]
       },
       "core:culture/eldmark": {
@@ -307,6 +398,15 @@
         "hair": [
           "#362520",
           "#7C6052"
+        ],
+        "cloth": [
+          "#D9A627",
+          "#986016"
+        ],
+        "trim": [
+          "#8B1E3F",
+          "#611135",
+          "#AE3851"
         ]
       },
       "core:culture/garam_thrones": {
@@ -318,6 +418,15 @@
         "hair": [
           "#332B22",
           "#7A6E58"
+        ],
+        "cloth": [
+          "#C9B36B",
+          "#8D7246"
+        ],
+        "trim": [
+          "#4F7A55",
+          "#34553D",
+          "#71A273"
         ]
       },
       "core:culture/haein_tidecourt": {
@@ -329,6 +438,15 @@
         "hair": [
           "#302A2C",
           "#786C6F"
+        ],
+        "cloth": [
+          "#E8D9B0",
+          "#A29275"
+        ],
+        "trim": [
+          "#3A8AA8",
+          "#245476",
+          "#54AEC2"
         ]
       },
       "core:culture/hanmoe": {
@@ -340,6 +458,15 @@
         "hair": [
           "#3A382C",
           "#7F7B65"
+        ],
+        "cloth": [
+          "#B6442C",
+          "#7F1E1A"
+        ],
+        "trim": [
+          "#78A99A",
+          "#50766F",
+          "#92C3B0"
         ]
       },
       "core:culture/hornwind": {
@@ -351,6 +478,15 @@
         "hair": [
           "#3A271C",
           "#7F6248"
+        ],
+        "cloth": [
+          "#E3D2A1",
+          "#9F8B6B"
+        ],
+        "trim": [
+          "#A86F3A",
+          "#764024",
+          "#C29354"
         ]
       },
       "core:culture/jargai": {
@@ -362,6 +498,15 @@
         "hair": [
           "#342B2B",
           "#7B6A69"
+        ],
+        "cloth": [
+          "#C9372C",
+          "#8D1A22"
+        ],
+        "trim": [
+          "#4A90C8",
+          "#2F568C",
+          "#63AFD8"
         ]
       },
       "core:culture/karamsar": {
@@ -373,6 +518,15 @@
         "hair": [
           "#3F2B1F",
           "#82654A"
+        ],
+        "cloth": [
+          "#2FB5B0",
+          "#1C757F"
+        ],
+        "trim": [
+          "#C9A24A",
+          "#8D632F",
+          "#D9BF62"
         ]
       },
       "core:culture/mahadipa": {
@@ -384,6 +538,15 @@
         "hair": [
           "#3F2A1C",
           "#826445"
+        ],
+        "cloth": [
+          "#1F7A8C",
+          "#124A62"
+        ],
+        "trim": [
+          "#E8912A",
+          "#A24F18",
+          "#EFB146"
         ]
       },
       "core:culture/misttower": {
@@ -395,6 +558,15 @@
         "hair": [
           "#352629",
           "#7C5E61"
+        ],
+        "cloth": [
+          "#E0C66A",
+          "#9D7D45"
+        ],
+        "trim": [
+          "#7A6AA8",
+          "#4C4676",
+          "#9A84C2"
         ]
       },
       "core:culture/seorihol": {
@@ -406,6 +578,15 @@
         "hair": [
           "#342B2A",
           "#7B6A67"
+        ],
+        "cloth": [
+          "#E8E2D0",
+          "#A29C8C"
+        ],
+        "trim": [
+          "#5B7FA6",
+          "#3C4F74",
+          "#75A0C1"
         ]
       },
       "core:culture/solbaram_greatwood": {
@@ -417,6 +598,15 @@
         "hair": [
           "#302A20",
           "#786F57"
+        ],
+        "cloth": [
+          "#C9D98A",
+          "#83985B"
+        ],
+        "trim": [
+          "#3E7A4E",
+          "#28553B",
+          "#5DA269"
         ]
       },
       "core:culture/untamed": {
@@ -428,6 +618,15 @@
         "hair": [
           "#352A21",
           "#7C6A54"
+        ],
+        "cloth": [
+          "#B9A88A",
+          "#82705C"
+        ],
+        "trim": [
+          "#7F8A7A",
+          "#566152",
+          "#A2AD9C"
         ]
       }
     }

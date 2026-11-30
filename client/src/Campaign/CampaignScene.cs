@@ -2281,7 +2281,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        ImageTexture? sheet = _sprites?.ForGeneral(hero.Culture);
+        ImageTexture? sheet = _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;

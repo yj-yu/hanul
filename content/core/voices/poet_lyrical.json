@@ -1,0 +1,29 @@
+{
+  "id": "core:voice/poet_lyrical",
+  "names": {
+    "ko": "시인풍",
+    "en": "Lyrical"
+  },
+  "description": {
+    "ko": "자연과 계절에 빗대어 말한다.",
+    "en": "Speaks in images of seasons and nature."
+  },
+  "style": {
+    "ko": "자연과 계절, 달과 바람에 빗대어 시처럼 말한다. 비유가 많다.",
+    "en": "Lyrical, speaks in images of the seasons, the moon and the wind."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 2
+    },
+    {
+      "facet": "piety",
+      "value": 1
+    },
+    {
+      "facet": "sociability",
+      "value": -1
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/city_bird",
+  "names": {
+    "ko": "도회지 사람",
+    "en": "City Bird"
+  },
+  "description": {
+    "ko": "장터의 소란이 곧 고향이다.",
+    "en": "The noise of the market is home."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 20
+    },
+    {
+      "facet": "curiosity",
+      "value": 5
+    }
+  ],
+  "likes": [
+    "cities",
+    "crowds",
+    "markets"
+  ],
+  "dislikes": [
+    "mountains",
+    "quiet"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/schemer",
+  "names": {
+    "ko": "꿍꿍이",
+    "en": "Always Scheming"
+  },
+  "description": {
+    "ko": "웃는 얼굴 뒤로 셈이 바쁘다.",
+    "en": "Behind the smile, sums are running."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 25
+    },
+    {
+      "facet": "honor",
+      "value": -20
+    }
+  ],
+  "likes": [
+    "secrets",
+    "strategy"
+  ],
+  "dislikes": [
+    "bluntness"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/gossip",
+  "names": {
+    "ko": "소문 좋아함",
+    "en": "Loves Gossip"
+  },
+  "description": {
+    "ko": "남의 집 사정을 제 집처럼 안다.",
+    "en": "Knows every house's business."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 20
+    },
+    {
+      "facet": "honor",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "gossip",
+    "crowds"
+  ],
+  "dislikes": [
+    "secrets_kept"
+  ]
+}

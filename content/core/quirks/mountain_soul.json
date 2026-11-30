@@ -1,0 +1,30 @@
+{
+  "id": "core:quirk/mountain_soul",
+  "names": {
+    "ko": "산사람",
+    "en": "Mountain Soul"
+  },
+  "description": {
+    "ko": "산마루에 서야 숨이 트인다.",
+    "en": "Breathes freely only on a ridge."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": -15
+    },
+    {
+      "facet": "temperance",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "mountains",
+    "quiet",
+    "cold"
+  ],
+  "dislikes": [
+    "sea",
+    "cities"
+  ]
+}

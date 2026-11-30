@@ -1,0 +1,33 @@
+{
+  "id": "core:quirk/boaster",
+  "names": {
+    "ko": "허풍쟁이",
+    "en": "Braggart"
+  },
+  "description": {
+    "ko": "멧돼지 한 마리가 이야기 끝엔 곰이 된다.",
+    "en": "A boar becomes a bear by the story's end."
+  },
+  "facets": [
+    {
+      "facet": "ambition",
+      "value": 15
+    },
+    {
+      "facet": "honor",
+      "value": -10
+    },
+    {
+      "facet": "sociability",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "boasting",
+    "war_stories",
+    "crowds"
+  ],
+  "dislikes": [
+    "humility"
+  ]
+}

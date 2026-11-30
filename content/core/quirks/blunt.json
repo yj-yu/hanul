@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/blunt",
+  "names": {
+    "ko": "직설가",
+    "en": "Blunt"
+  },
+  "description": {
+    "ko": "돌려 말할 줄 모른다.",
+    "en": "Cannot say a thing sideways."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 15
+    },
+    {
+      "facet": "sociability",
+      "value": -5
+    }
+  ],
+  "likes": [
+    "bluntness",
+    "justice"
+  ],
+  "dislikes": [
+    "flattery"
+  ]
+}

@@ -1192,7 +1192,7 @@ public partial class FieldView : Control
                 Vector2 at = _trail[index];
                 Character c = person;
                 bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
-                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, left, _walked + follower * 3, _moving)));
+                order.Add((at.Y, () => DrawPerson(c.Culture, at + o, left, _walked + follower * 3, _moving, person: c)));
             }
 
             order.Add((_hero.Y + 0.1f, () =>
@@ -1202,7 +1202,7 @@ public partial class FieldView : Control
                     DrawSitePiece("boat", _hero + o + new Vector2(0, 8), Colors.White);
                 }
 
-                DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true);
+                DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true, person: hero);
             }));
         }
 
@@ -1417,9 +1417,10 @@ public partial class FieldView : Control
         DrawTextureRectRegion(_town.Sheet, new Rect2(at, size), piece.Source);
     }
 
-    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false)
+    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
     {
-        ImageTexture? sheet = _sprites?.ForGeneral(culture);
+        ImageTexture? own = person is not null && _run is not null ? _sprites?.Commanders.Of(_run.World, person) : null;
+        ImageTexture? sheet = own ?? _sprites?.ForGeneral(culture);
         DrawRect(new Rect2(feet.X - 5, feet.Y - 2, 10, 3), Shadow);
         if (ring)
         {

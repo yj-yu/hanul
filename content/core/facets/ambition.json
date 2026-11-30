@@ -1,0 +1,19 @@
+{
+  "id": "core:facet/ambition",
+  "names": {
+    "ko": "야망",
+    "en": "Ambition"
+  },
+  "high": {
+    "ko": "야심가",
+    "en": "Ambitious"
+  },
+  "low": {
+    "ko": "안분지족",
+    "en": "Content"
+  },
+  "description": {
+    "ko": "더 높이, 더 많이 가지려 하는지.",
+    "en": "Whether they reach for more and higher."
+  }
+}

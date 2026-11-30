@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/devout_praying",
+  "names": {
+    "ko": "기도꾼",
+    "en": "Never Misses a Prayer"
+  },
+  "description": {
+    "ko": "하루 세 번 향을 사른다.",
+    "en": "Burns incense thrice a day."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 35
+    },
+    {
+      "facet": "temperance",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "prayer",
+    "shrines"
+  ],
+  "dislikes": [
+    "blasphemy"
+  ]
+}

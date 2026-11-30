@@ -213,7 +213,7 @@
       "ears": "none",
       "noses": ["slits"],
       "mouths": ["flat", "smirk", "fangs", "small", "flat"],
-      "hairMen": ["crest", "wolf"], "hairWomen": ["crest", "half_up", "side_long", "updo"],
+      "hairMen": ["crest"], "hairWomen": ["crest"],
       "beards": ["none"],
       "garb": "scale_mail", "crown": "jewel_band", "queenCrown": "jewel_band",
       "features": ["scales"]

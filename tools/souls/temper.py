@@ -1,0 +1,365 @@
+#!/usr/bin/env python3
+"""Writes what a person's nature is made of: the eight facets of temperament, the quirks (habits, likes and dislikes)
+people carry, and the voices they speak in.
+
+    python3 tools/souls/temper.py --content content
+
+Facets go to content/core/facets/, quirks to content/core/quirks/, voices to content/core/voices/. A quirk nudges
+facets (who carries it leans that way, and people already leaning that way pick it up more readily) and names things
+liked and disliked by tag; two people who like the same things get on, and one who loves what the other cannot stand
+grates. A voice is how someone talks: the Korean speech level and manner, used to pick lines and to brief a local
+language model when one is switched on.
+"""
+
+import argparse
+import json
+import os
+
+FACETS = [
+    # id, ko, en, high ko, high en, low ko, low en, ko description, en description
+    ("courage", "용기", "Courage", "대담", "Bold", "소심", "Timid",
+     "위험 앞에서 앞으로 나서는지, 물러서는지.", "Whether they step forward or back when danger comes."),
+    ("compassion", "자비", "Compassion", "인정 많음", "Warm-hearted", "냉혹", "Cold",
+     "남의 아픔을 제 일처럼 여기는지.", "Whether another's pain is felt as one's own."),
+    ("ambition", "야망", "Ambition", "야심가", "Ambitious", "안분지족", "Content",
+     "더 높이, 더 많이 가지려 하는지.", "Whether they reach for more and higher."),
+    ("honor", "의리", "Honour", "의리파", "Honourable", "변덕", "Fickle",
+     "한 번 한 약속과 맺은 인연을 지키는지.", "Whether a promise made and a bond tied are kept."),
+    ("curiosity", "호기심", "Curiosity", "탐구심", "Inquisitive", "보수적", "Set in their ways",
+     "낯선 것에 끌리는지, 익숙한 것을 지키는지.", "Whether the unfamiliar draws them or the familiar holds them."),
+    ("temperance", "절제", "Temperance", "절제", "Temperate", "방종", "Indulgent",
+     "술과 노름, 화와 욕심을 다스리는지.", "Whether drink, dice, anger and appetite are kept in hand."),
+    ("sociability", "사교", "Sociability", "사교적", "Gregarious", "고독", "Solitary",
+     "사람들 사이에 있을 때 사는지, 혼자일 때 사는지.", "Whether they come alive among people or alone."),
+    ("piety", "경건", "Piety", "독실", "Devout", "불경", "Irreverent",
+     "하늘과 조상, 신령을 섬기는지.", "Whether heaven, the ancestors and the spirits are honoured."),
+]
+
+# id, ko, en, ko description, en description, facet nudges, likes, dislikes
+QUIRKS = [
+    ("drinker", "술고래", "Hard Drinker", "술잔을 놓는 날이 없다.", "Never a day without a cup.",
+     {"temperance": -35, "sociability": 15}, ["wine", "feasts"], ["quiet"]),
+    ("tea_lover", "차 애호가", "Tea Lover", "좋은 찻잎이라면 먼 길도 마다않는다.", "Will ride far for good leaves.",
+     {"temperance": 20}, ["tea", "quiet"], ["wine"]),
+    ("gambler", "노름꾼", "Gambler", "주사위 소리만 들리면 손이 근질거린다.", "Their hands itch at the sound of dice.",
+     {"temperance": -30, "courage": 10}, ["gambling", "crowds"], ["thrift"]),
+    ("miser", "구두쇠", "Miser", "동전 한 닢도 세 번 센다.", "Counts every coin three times.",
+     {"ambition": 15, "compassion": -15}, ["gold", "thrift"], ["feasts", "gambling"]),
+    ("spendthrift", "헤픈 손", "Open-Handed", "돈이 생기면 그날로 다 쓴다.", "What comes in the morning is gone by night.",
+     {"temperance": -20, "compassion": 10}, ["feasts", "fine_clothes"], ["thrift"]),
+    ("poet", "시인 기질", "Poet's Soul", "바람 한 줄기에도 시 한 수가 나온다.", "A breath of wind and a verse comes.",
+     {"curiosity": 20, "sociability": -5}, ["poetry", "flowers", "moon"], ["crude_jokes"]),
+    ("bookworm", "책벌레", "Bookworm", "등잔 밑에서 밤을 새운다.", "Reads till the lamp gutters.",
+     {"curiosity": 30, "sociability": -15}, ["books", "quiet", "maps"], ["crowds"]),
+    ("hunter", "사냥꾼", "Keen Hunter", "활을 메고 산에 들 때가 가장 즐겁다.", "Happiest with a bow in the hills.",
+     {"courage": 15}, ["hunting", "mountains", "horses"], ["cities"]),
+    ("horse_lover", "말 사랑", "Horse Lover", "말 갈기를 빗기는 손길이 누구보다 부드럽다.", "Grooms a mane more gently than anyone.",
+     {"compassion": 10}, ["horses", "open_plains"], ["cruelty"]),
+    ("blade_collector", "칼 수집가", "Blade Collector", "이름난 칼이라면 값을 따지지 않는다.", "Pays any price for a famed blade.",
+     {"ambition": 10, "courage": 10}, ["swords", "smiths"], ["cheap_goods"]),
+    ("cat_person", "고양이 집사", "Cat Keeper", "가는 곳마다 고양이가 따른다.", "Cats follow wherever they go.",
+     {"sociability": -10, "compassion": 10}, ["cats", "quiet"], ["dogs"]),
+    ("dog_person", "개 친구", "Friend of Dogs", "사냥개 셋을 형제처럼 아낀다.", "Loves three hounds like brothers.",
+     {"honor": 10}, ["dogs", "hunting"], ["cats"]),
+    ("bird_watcher", "새 구경꾼", "Bird Watcher", "철새가 오가는 날을 다 꿰고 있다.", "Knows the day every bird comes and goes.",
+     {"curiosity": 15, "temperance": 10}, ["birds", "morning", "rivers"], ["noise"]),
+    ("glutton", "먹보", "Glutton", "새 고을에 가면 맛집부터 찾는다.", "In a new town, finds the best kitchen first.",
+     {"temperance": -25, "sociability": 10}, ["food", "feasts"], ["fasting"]),
+    ("sweet_tooth", "단것 좋아함", "Sweet Tooth", "엿과 꿀떡이라면 사족을 못 쓴다.", "Helpless before honey cakes.",
+     {"temperance": -10}, ["sweets", "children"], ["bitter"]),
+    ("early_riser", "새벽형", "Early Riser", "닭보다 먼저 일어난다.", "Up before the cock.",
+     {"temperance": 15}, ["morning", "discipline"], ["night", "idleness"]),
+    ("night_owl", "올빼미", "Night Owl", "남들 잠든 밤에 정신이 맑다.", "Clearest when others sleep.",
+     {"temperance": -5, "curiosity": 10}, ["night", "stars"], ["morning"]),
+    ("stargazer", "별보기", "Stargazer", "맑은 밤이면 지붕에 올라 별을 센다.", "On clear nights, counts stars from the roof.",
+     {"curiosity": 20, "piety": 10}, ["stars", "night"], ["cities"]),
+    ("devout_praying", "기도꾼", "Never Misses a Prayer", "하루 세 번 향을 사른다.", "Burns incense thrice a day.",
+     {"piety": 35, "temperance": 10}, ["prayer", "shrines"], ["blasphemy"]),
+    ("skeptic", "의심 많음", "Skeptic", "신령도 점괘도 믿지 않는다.", "Believes in neither spirits nor omens.",
+     {"piety": -30, "curiosity": 10}, ["reason", "books"], ["omens", "prayer"]),
+    ("superstitious", "미신 신봉", "Superstitious", "까마귀가 울면 길을 떠나지 않는다.", "Will not set out if a crow calls.",
+     {"piety": 15, "courage": -10}, ["omens", "charms"], ["ghosts", "reason"]),
+    ("ghost_fearer", "귀신 무서워함", "Afraid of Ghosts", "밤길 고개는 혼자 넘지 못한다.", "Cannot cross a pass alone at night.",
+     {"courage": -20}, ["company", "lanterns"], ["ghosts", "night"]),
+    ("storyteller", "이야기꾼", "Storyteller", "한번 입을 열면 해가 진다.", "Once they start, the sun goes down.",
+     {"sociability": 30}, ["war_stories", "gossip", "crowds"], ["quiet"]),
+    ("gossip", "소문 좋아함", "Loves Gossip", "남의 집 사정을 제 집처럼 안다.", "Knows every house's business.",
+     {"sociability": 20, "honor": -10}, ["gossip", "crowds"], ["secrets_kept"]),
+    ("tight_lipped", "입이 무거움", "Tight-Lipped", "들은 말은 무덤까지 가져간다.", "Takes what they hear to the grave.",
+     {"honor": 20, "sociability": -10}, ["secrets_kept", "quiet"], ["gossip"]),
+    ("joker", "익살꾼", "Joker", "초상집에서도 사람을 웃긴다.", "Can raise a laugh at a wake.",
+     {"sociability": 25, "temperance": -5}, ["jokes", "crowds", "feasts"], ["solemnity"]),
+    ("solemn", "근엄함", "Solemn", "웃는 얼굴을 본 사람이 드물다.", "Few have seen them smile.",
+     {"temperance": 20, "sociability": -15}, ["solemnity", "discipline"], ["jokes", "crude_jokes"]),
+    ("crude", "입이 거침", "Foul-Mouthed", "욕 한마디 없이는 말이 안 된다.", "Cannot say three words without a curse.",
+     {"temperance": -15, "compassion": -5}, ["crude_jokes", "wine"], ["solemnity", "poetry"]),
+    ("dandy", "멋쟁이", "Dandy", "옷고름 하나에도 공을 들인다.", "Takes pains over every tie and fold.",
+     {"ambition": 10, "sociability": 10}, ["fine_clothes", "cities"], ["mud", "cheap_goods"]),
+    ("neat", "깔끔쟁이", "Fastidious", "진흙 한 점 묻는 것을 참지 못한다.", "Cannot bear a speck of mud.",
+     {"temperance": 15}, ["cleanliness", "order"], ["mud", "squalor"]),
+    ("slob", "털털함", "Easygoing Slob", "옷이 찢어져도 개의치 않는다.", "Does not mind a torn sleeve.",
+     {"temperance": -10, "sociability": 10}, ["comfort", "jokes"], ["order", "discipline"]),
+    ("child_lover", "아이 좋아함", "Loves Children", "아이들이 졸졸 따라다닌다.", "Children trail after them.",
+     {"compassion": 25}, ["children", "sweets"], ["cruelty"]),
+    ("animal_friend", "짐승과 친함", "Friend of Beasts", "들짐승도 손을 피하지 않는다.", "Even wild things do not shy from their hand.",
+     {"compassion": 20, "sociability": -5}, ["cats", "dogs", "birds", "horses"], ["cruelty", "hunting"]),
+    ("sea_lover", "바다 사람", "Child of the Sea", "파도 소리가 없으면 잠을 못 잔다.", "Cannot sleep without the sound of waves.",
+     {"curiosity": 15, "courage": 10}, ["sea", "ships", "fish"], ["mountains"]),
+    ("mountain_soul", "산사람", "Mountain Soul", "산마루에 서야 숨이 트인다.", "Breathes freely only on a ridge.",
+     {"sociability": -15, "temperance": 10}, ["mountains", "quiet", "cold"], ["sea", "cities"]),
+    ("city_bird", "도회지 사람", "City Bird", "장터의 소란이 곧 고향이다.", "The noise of the market is home.",
+     {"sociability": 20, "curiosity": 5}, ["cities", "crowds", "markets"], ["mountains", "quiet"]),
+    ("homesick", "향수병", "Always Homesick", "고향 음식 이야기만 나오면 눈시울이 붉어진다.", "Eyes redden at talk of home cooking.",
+     {"curiosity": -15, "honor": 10}, ["home", "food"], ["far_lands"]),
+    ("far_traveler", "역마살", "Restless Feet", "한 곳에 사흘을 못 머문다.", "Cannot stay three days in one place.",
+     {"curiosity": 30, "honor": -10}, ["far_lands", "maps", "roads"], ["home", "idleness"]),
+    ("map_maker", "지도 그리기", "Map Sketcher", "가는 길마다 지도를 그려 둔다.", "Sketches a map of every road.",
+     {"curiosity": 25, "temperance": 10}, ["maps", "roads", "books"], ["idleness"]),
+    ("herbalist", "약초꾼", "Herbalist", "길가의 풀 이름을 다 안다.", "Knows the name of every roadside herb.",
+     {"compassion": 15, "curiosity": 15}, ["herbs", "mountains"], ["squalor"]),
+    ("craftsman", "손재주", "Clever Hands", "부서진 것은 무엇이든 고쳐 낸다.", "Can mend anything broken.",
+     {"temperance": 10, "curiosity": 10}, ["crafts", "smiths"], ["cheap_goods"]),
+    ("musician", "가락 좋아함", "Music Lover", "피리 한 자루를 늘 품에 넣고 다닌다.", "Always carries a flute in their robe.",
+     {"sociability": 15, "curiosity": 5}, ["music", "feasts", "moon"], ["noise"]),
+    ("singer", "노래꾼", "Born Singer", "취하면 노래, 기뻐도 노래다.", "Sings drunk, sings glad.",
+     {"sociability": 25, "temperance": -5}, ["music", "wine", "crowds"], ["quiet"]),
+    ("dancer", "춤꾼", "Dancer", "장단만 맞으면 어깨가 들썩인다.", "Shoulders move at the first beat.",
+     {"sociability": 20}, ["music", "festivals"], ["solemnity"]),
+    ("chess_player", "바둑광", "Go Fanatic", "한 판만 더, 한 판만 더 하다 날이 샌다.", "One more game, one more, till dawn.",
+     {"curiosity": 10, "temperance": 5, "sociability": -5}, ["go", "quiet", "strategy"], ["noise"]),
+    ("strategist", "병법 마니아", "Lover of Strategy", "모래 위에 진법을 그리며 논다.", "Draws formations in the sand for fun.",
+     {"ambition": 10, "curiosity": 15}, ["strategy", "war_stories", "maps"], ["idleness"]),
+    ("war_storyteller", "옛 전투 회상", "Old Battles Again", "옛 싸움 이야기를 하면 눈이 빛난다.", "Eyes light up at the old fights.",
+     {"courage": 15, "sociability": 10}, ["war_stories", "swords", "wine"], ["cowardice"]),
+    ("hates_violence", "피를 싫어함", "Hates Bloodshed", "칼을 뽑기 전에 말로 풀려 한다.", "Talks before the blade comes out.",
+     {"compassion": 25, "courage": -10}, ["peace", "tea"], ["cruelty", "battle"]),
+    ("battle_hungry", "싸움 좋아함", "Spoiling for a Fight", "북소리만 들려도 피가 끓는다.", "Blood rises at the sound of drums.",
+     {"courage": 25, "temperance": -15}, ["battle", "swords", "war_stories"], ["peace", "idleness"]),
+    ("grudge_keeper", "뒤끝 김", "Never Forgets a Slight", "십 년 전 일도 어제 일처럼 따진다.", "Brings up a slight from ten years past.",
+     {"honor": 5, "compassion": -15}, ["justice"], ["insults", "forgiveness"]),
+    ("forgiving", "너그러움", "Quick to Forgive", "어제의 원수와도 오늘 술을 나눈다.", "Shares a drink with yesterday's foe.",
+     {"compassion": 20, "honor": 5}, ["forgiveness", "peace"], ["grudges"]),
+    ("hot_tempered", "다혈질", "Hot-Tempered", "말 한마디에 얼굴이 붉어진다.", "One word and the face goes red.",
+     {"temperance": -25, "courage": 10}, ["battle", "justice"], ["insults", "slowness"]),
+    ("patient", "참을성", "Patient as Stone", "바위처럼 기다릴 줄 안다.", "Knows how to wait like a stone.",
+     {"temperance": 25}, ["go", "fishing", "quiet"], ["haste"]),
+    ("fisher", "낚시꾼", "Angler", "물가에 앉으면 해 지는 줄 모른다.", "Sits by the water till the sun is gone.",
+     {"temperance": 15, "sociability": -10}, ["fishing", "rivers", "quiet"], ["haste", "noise"]),
+    ("flower_lover", "꽃 가꾸기", "Flower Keeper", "머무는 곳마다 화분을 둔다.", "Keeps a pot of flowers wherever they stay.",
+     {"compassion": 10, "temperance": 10}, ["flowers", "gardens"], ["squalor"]),
+    ("collector", "골동품 수집", "Collector of Curios", "오래된 물건이라면 사족을 못 쓴다.", "Weak before anything old.",
+     {"curiosity": 20, "ambition": 5}, ["curios", "ruins", "books"], ["cheap_goods"]),
+    ("ruin_seeker", "폐허 탐방", "Ruin Haunter", "무너진 성터를 보면 그냥 지나치지 못한다.", "Cannot pass a fallen fort.",
+     {"curiosity": 30, "courage": 10}, ["ruins", "curios", "far_lands"], ["idleness"]),
+    ("proud_lineage", "가문 자랑", "Proud of Their Blood", "조상 이야기를 빠뜨리지 않는다.", "Never fails to mention the ancestors.",
+     {"ambition": 15, "piety": 10}, ["lineage", "fine_clothes"], ["upstarts"]),
+    ("self_made", "자수성가", "Self-Made", "맨손으로 일어선 것을 자랑으로 안다.", "Proud of rising from nothing.",
+     {"ambition": 20, "courage": 10}, ["hard_work", "markets"], ["lineage", "idleness"]),
+    ("humble", "겸손함", "Humble", "칭찬을 들으면 귀까지 빨개진다.", "Goes red to the ears at praise.",
+     {"ambition": -20, "compassion": 10}, ["hard_work", "quiet"], ["boasting"]),
+    ("boaster", "허풍쟁이", "Braggart", "멧돼지 한 마리가 이야기 끝엔 곰이 된다.", "A boar becomes a bear by the story's end.",
+     {"ambition": 15, "honor": -10, "sociability": 15}, ["boasting", "war_stories", "crowds"], ["humility"]),
+    ("perfectionist", "완벽주의", "Perfectionist", "한 치라도 어긋나면 처음부터 다시 한다.", "Starts again over a hair's error.",
+     {"temperance": 20, "ambition": 10}, ["order", "crafts", "discipline"], ["slowness", "mud"]),
+    ("lazy", "게으름뱅이", "Idler", "할 일은 내일의 자신에게 맡긴다.", "Leaves the work to tomorrow's self.",
+     {"ambition": -25, "temperance": -10}, ["idleness", "comfort"], ["discipline", "morning"]),
+    ("hard_worker", "일벌레", "Workhorse", "쉬라고 해도 일거리를 찾는다.", "Finds work even when told to rest.",
+     {"ambition": 10, "temperance": 15}, ["hard_work", "discipline"], ["idleness"]),
+    ("flatterer", "아첨꾼", "Flatterer", "윗사람 앞에선 말이 꿀처럼 달다.", "Words turn to honey before their betters.",
+     {"ambition": 20, "honor": -20}, ["gossip", "fine_clothes"], ["bluntness"]),
+    ("blunt", "직설가", "Blunt", "돌려 말할 줄 모른다.", "Cannot say a thing sideways.",
+     {"honor": 15, "sociability": -5}, ["bluntness", "justice"], ["flattery"]),
+    ("justice_seeker", "정의감", "Burning Sense of Justice", "억울한 사람을 보면 그냥 지나치지 못한다.", "Cannot walk past someone wronged.",
+     {"honor": 25, "compassion": 15}, ["justice", "peace"], ["cruelty", "corruption"]),
+    ("schemer", "꿍꿍이", "Always Scheming", "웃는 얼굴 뒤로 셈이 바쁘다.", "Behind the smile, sums are running.",
+     {"ambition": 25, "honor": -20}, ["secrets", "strategy"], ["bluntness"]),
+    ("loyal_dog", "한번 정하면 끝까지", "Faithful to the End", "한 번 섬긴 사람은 끝까지 섬긴다.", "Serves who they serve to the end.",
+     {"honor": 35}, ["loyalty", "discipline"], ["betrayal"]),
+    ("flirt", "바람둥이", "Flirt", "고을마다 정인이 있다는 소문이 돈다.", "Rumoured to have a sweetheart in every town.",
+     {"sociability": 20, "honor": -15, "temperance": -10}, ["romance", "feasts", "music"], ["solemnity"]),
+    ("romantic", "순정파", "Hopeless Romantic", "한 사람만 바라본다.", "Has eyes for one alone.",
+     {"honor": 15, "compassion": 10}, ["romance", "poetry", "moon"], ["flirting"]),
+    ("shy", "수줍음", "Shy", "낯선 사람 앞에서 말을 더듬는다.", "Stammers before strangers.",
+     {"sociability": -25, "courage": -10}, ["quiet", "books", "cats"], ["crowds"]),
+    ("leader_born", "타고난 우두머리", "Born to Lead", "모인 사람들이 저절로 그를 바라본다.", "A crowd turns to them without being told.",
+     {"ambition": 15, "courage": 15, "sociability": 10}, ["discipline", "battle"], ["idleness"]),
+    ("loner", "외톨이", "Loner", "모닥불도 혼자 피운다.", "Lights their fire alone.",
+     {"sociability": -30}, ["quiet", "mountains", "night"], ["crowds", "feasts"]),
+    ("healer_heart", "돌보는 손", "Tender of the Hurt", "다친 사람이 있으면 먼저 달려간다.", "First to run to the wounded.",
+     {"compassion": 30}, ["herbs", "peace", "children"], ["cruelty"]),
+    ("cruel_streak", "잔인한 구석", "Cruel Streak", "남이 괴로워하는 것을 보고 웃는다.", "Laughs at another's pain.",
+     {"compassion": -35}, ["battle", "gambling"], ["peace", "forgiveness"]),
+    ("cold_eyes", "차가운 눈", "Cold Eyes", "속을 알 수 없는 눈빛이다.", "Their eyes give nothing away.",
+     {"compassion": -15, "temperance": 15, "sociability": -10}, ["secrets", "quiet"], ["sentiment"]),
+    ("sentimental", "눈물 많음", "Easily Moved", "옛 노래 한 소절에 눈물을 흘린다.", "One bar of an old song and the tears come.",
+     {"compassion": 20, "temperance": -5}, ["music", "poetry", "home"], ["cold_hearts"]),
+    ("ancestor_keeper", "제사 지킴이", "Keeper of the Rites", "조상 제사를 하루도 거르지 않는다.", "Never misses a rite for the ancestors.",
+     {"piety": 25, "honor": 15}, ["rites", "lineage", "shrines"], ["blasphemy"]),
+    ("dream_reader", "꿈풀이", "Reader of Dreams", "간밤의 꿈으로 하루를 점친다.", "Reads the day from last night's dream.",
+     {"piety": 15, "curiosity": 10}, ["omens", "night", "stars"], ["reason"]),
+    ("cook", "요리 솜씨", "Fine Cook", "들판에서도 그럴듯한 밥상을 차린다.", "Lays a fine table even in the field.",
+     {"sociability": 15, "compassion": 10}, ["food", "feasts", "herbs"], ["fasting"]),
+    ("ascetic", "금욕가", "Ascetic", "하루 한 끼로 족하다.", "One meal a day is enough.",
+     {"temperance": 35, "piety": 15}, ["fasting", "prayer", "quiet"], ["feasts", "wine"]),
+    ("cold_lover", "추위를 즐김", "Loves the Cold", "눈 내리는 날이면 기운이 난다.", "Snowfall puts heart in them.",
+     {"courage": 5}, ["cold", "mountains", "snow"], ["heat"]),
+    ("heat_lover", "더위를 즐김", "Child of the Sun", "뙤약볕 아래서도 땀 한 방울 안 흘린다.", "Does not sweat under the hardest sun.",
+     {"courage": 5}, ["heat", "deserts", "sea"], ["cold", "snow"]),
+    ("rain_walker", "비 좋아함", "Loves the Rain", "비 오는 날 우산 없이 걷는다.", "Walks in the rain without a hat.",
+     {"curiosity": 5, "sociability": -5}, ["rain", "rivers", "poetry"], ["heat"]),
+    ("moon_watcher", "달 바라기", "Moon Gazer", "보름달이 뜨면 잠을 못 이룬다.", "Cannot sleep at the full moon.",
+     {"piety": 5, "curiosity": 5}, ["moon", "poetry", "night"], ["noise"]),
+    ("market_haggler", "흥정꾼", "Born Haggler", "값을 깎지 않으면 손해 본 기분이다.", "Feels cheated unless they haggle.",
+     {"ambition": 10, "sociability": 10}, ["markets", "gold", "crowds"], ["waste"]),
+    ("generous_host", "손님 대접", "Generous Host", "손님을 그냥 보내는 법이 없다.", "Never lets a guest leave unfed.",
+     {"compassion": 15, "sociability": 15}, ["feasts", "food", "company"], ["miserliness"]),
+    ("lone_wolf_fighter", "홀로 싸움", "Fights Alone", "남의 도움을 받는 것을 수치로 안다.", "Thinks it shameful to be helped.",
+     {"courage": 15, "sociability": -15, "ambition": 5}, ["duels", "swords"], ["crowds", "pity"]),
+    ("duelist", "결투광", "Duelist", "칼 맞대기를 인사로 안다.", "Thinks crossing blades a greeting.",
+     {"courage": 25, "temperance": -10}, ["duels", "swords", "battle"], ["cowardice"]),
+    ("coward_secret", "숨은 겁쟁이", "Secretly Afraid", "큰소리는 치지만 칼날 앞에선 다리가 떨린다.", "Talks big, knees shake at a blade's edge.",
+     {"courage": -30, "sociability": 10}, ["boasting", "company"], ["battle", "duels"]),
+    ("calm_in_storm", "태연자약", "Calm in the Storm", "화살이 쏟아져도 표정 하나 변하지 않는다.", "Does not change face under falling arrows.",
+     {"courage": 20, "temperance": 20}, ["discipline", "tea"], ["panic"]),
+    ("lucky_charm", "부적 수집", "Charm Hoarder", "온몸에 부적을 주렁주렁 단다.", "Hung all over with charms.",
+     {"piety": 10, "courage": -5}, ["charms", "omens"], ["reason"]),
+    ("old_soldier_habits", "군인 습관", "Soldier's Habits", "잠자리도 군막처럼 정돈한다.", "Keeps even their bed like a barracks.",
+     {"temperance": 20, "honor": 10}, ["discipline", "order", "war_stories"], ["idleness"]),
+    ("riddle_lover", "수수께끼 좋아함", "Lover of Riddles", "만나는 사람마다 수수께끼를 낸다.", "Poses a riddle to everyone they meet.",
+     {"curiosity": 20, "sociability": 10}, ["riddles", "books", "jokes"], ["solemnity"]),
+    ("tinkerer", "기계 만지기", "Tinkerer", "물레방아 하나도 그냥 지나치지 않는다.", "Cannot pass a water wheel without a look.",
+     {"curiosity": 25}, ["crafts", "engines", "smiths"], ["superstition"]),
+    ("snake_fear", "뱀 공포", "Terrified of Snakes", "새끼줄만 봐도 소스라친다.", "Starts at a coil of rope.",
+     {"courage": -10}, ["cities", "company"], ["snakes", "swamps"]),
+    ("swamp_born", "늪지 출신", "Born in the Marsh", "모기도 그를 피해 간다.", "Even the midges let them be.",
+     {"courage": 10, "sociability": -5}, ["swamps", "fishing", "rain"], ["cities"]),
+]
+
+VOICES = [
+    # id, ko, en, ko description, en description, ko style for a language model, en style, facet leanings
+    ("noble_hao", "하오체 귀인", "Courtly Elder",
+     "\"그리하시오\", \"그렇소\" 하는 점잖은 하오체를 쓴다.", "Speaks the grave old courtly register.",
+     "점잖고 고풍스러운 하오체(…하오, …이오, …소)로 말한다. 감정을 드러내지 않고 격식을 지킨다.",
+     "Grave, old-fashioned and formal; never shows feeling openly.",
+     {"honor": 2, "temperance": 2, "ambition": 1}),
+    ("elder_hage", "하게체 어른", "Kindly Elder",
+     "\"자네, 이리 오게\" 하는 너그러운 하게체를 쓴다.", "Talks to others as a kindly senior.",
+     "너그러운 어른의 하게체(…하게, …하네, 자네)로 말하며 타이르듯 이야기한다.",
+     "Warm and avuncular, speaks to others as a kindly senior who gives advice.",
+     {"compassion": 2, "temperance": 1, "sociability": 1}),
+    ("polite_haeyo", "해요체 공손", "Polite and Gentle",
+     "\"그렇군요\", \"고마워요\" 하는 부드러운 해요체를 쓴다.", "Soft, polite and friendly.",
+     "부드럽고 공손한 해요체(…해요, …네요)로 말하며 상대를 배려한다.",
+     "Soft, polite and considerate of the listener.",
+     {"compassion": 2, "sociability": 1, "courage": -1}),
+    ("terse_soldier", "무인 단답", "Terse Soldier",
+     "\"알았다.\" \"간다.\" 짧고 딱딱하게 끊어 말한다.", "Clipped, few words, like an order.",
+     "무인답게 짧고 딱딱한 평서문(…다, …한다)으로 끊어 말한다. 꾸밈말이 거의 없다.",
+     "Clipped and military; few words, no ornament.",
+     {"courage": 2, "temperance": 1, "sociability": -2}),
+    ("rough_banmal", "거친 반말", "Rough Talker",
+     "\"야, 뭐 하냐\" 하는 거친 반말과 욕설이 섞인다.", "Rough speech with the odd curse.",
+     "거친 반말(…냐, …해, 이놈아)로 말하며 가끔 투박한 욕설이 섞인다.",
+     "Rough and coarse, with the odd curse thrown in.",
+     {"temperance": -2, "compassion": -1, "courage": 1}),
+    ("merchant_chatter", "장사꾼 너스레", "Merchant's Patter",
+     "\"아이고 손님, 이 좋은 걸\" 하며 너스레를 떤다.", "Jolly, wheedling patter.",
+     "장사꾼처럼 너스레를 떨며 넉살 좋게 말한다(아이고, 그럼요, 손해 보는 장사지요).",
+     "Jolly, wheedling and full of patter like a market trader.",
+     {"sociability": 2, "ambition": 1, "honor": -1}),
+    ("poet_lyrical", "시인풍", "Lyrical",
+     "자연과 계절에 빗대어 말한다.", "Speaks in images of seasons and nature.",
+     "자연과 계절, 달과 바람에 빗대어 시처럼 말한다. 비유가 많다.",
+     "Lyrical, speaks in images of the seasons, the moon and the wind.",
+     {"curiosity": 2, "piety": 1, "sociability": -1}),
+    ("shy_stammer", "더듬는 말씨", "Hesitant",
+     "\"저, 저기… 그게요…\" 하며 말끝을 흐린다.", "Hesitant, trails off.",
+     "수줍게 말을 더듬고 말끝을 흐린다(저, 저기…, 그게…).",
+     "Shy, hesitant, trails off mid-sentence.",
+     {"sociability": -2, "courage": -2}),
+    ("southern_dialect", "남녘 사투리", "Southern Drawl",
+     "\"그라제\", \"머시여\" 하는 구수한 남녘 사투리를 쓴다.", "A warm country drawl.",
+     "구수한 남녘 사투리(…하제, …여, 머시여, 그랑께)로 말한다.",
+     "A warm, earthy country drawl.",
+     {"sociability": 1, "compassion": 1, "curiosity": -1}),
+    ("northern_dialect", "북녘 말씨", "Northern Burr",
+     "\"기래, 와 그러네\" 하는 투박한 북녘 말씨를 쓴다.", "A blunt northern burr.",
+     "투박한 북녘 말씨(…네, 기래, 와 그러니, 일 없습네다)로 말한다.",
+     "A blunt, hardy northern burr.",
+     {"courage": 1, "temperance": 1, "sociability": -1}),
+    ("cold_sneer", "냉소", "Sardonic",
+     "비꼬는 말투로 상대를 시험한다.", "Dry, cutting and sardonic.",
+     "비꼬고 냉소적으로 말하며 상대의 속을 떠본다. 칭찬도 비아냥처럼 들린다.",
+     "Dry and cutting; even praise sounds like a sneer.",
+     {"compassion": -2, "curiosity": 1, "sociability": -1}),
+    ("pious_preacher", "설법조", "Preacher",
+     "하늘과 인과를 들어 말한다.", "Speaks of heaven and karma.",
+     "하늘의 뜻과 인과응보를 들어 설법하듯 말한다.",
+     "Speaks of heaven's will and karma as if preaching.",
+     {"piety": 3, "temperance": 1}),
+    ("boastful_loud", "호탕한 큰소리", "Booming",
+     "\"하하하! 내가 누군 줄 아느냐!\" 하며 호탕하게 웃는다.", "Loud, laughing and boastful.",
+     "호탕하게 웃으며 큰소리치듯 말한다(하하하!, 내가 누군 줄 아느냐).",
+     "Loud and hearty, laughs and boasts.",
+     {"courage": 1, "sociability": 2, "temperance": -1, "ambition": 1}),
+]
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--content", default="content")
+    args = parser.parse_args()
+    root = os.path.join(args.content, "core")
+    facet_ids = {f[0] for f in FACETS}
+    for folder in ("facets", "quirks", "voices"):
+        directory = os.path.join(root, folder)
+        if os.path.isdir(directory):
+            for name in os.listdir(directory):
+                if name.endswith(".json"):
+                    os.remove(os.path.join(directory, name))
+
+    for (fid, ko, en, hko, hen, lko, len_, dko, den) in FACETS:
+        write(os.path.join(root, "facets", f"{fid}.json"), {
+            "id": f"core:facet/{fid}",
+            "names": {"ko": ko, "en": en},
+            "high": {"ko": hko, "en": hen},
+            "low": {"ko": lko, "en": len_},
+            "description": {"ko": dko, "en": den},
+        })
+
+    seen = set()
+    for (qid, ko, en, dko, den, nudges, likes, dislikes) in QUIRKS:
+        assert qid not in seen, qid
+        seen.add(qid)
+        assert set(nudges) <= facet_ids, (qid, nudges)
+        write(os.path.join(root, "quirks", f"{qid}.json"), {
+            "id": f"core:quirk/{qid}",
+            "names": {"ko": ko, "en": en},
+            "description": {"ko": dko, "en": den},
+            "facets": [{"facet": k, "value": v} for k, v in nudges.items()],
+            "likes": likes,
+            "dislikes": dislikes,
+        })
+
+    for (vid, ko, en, dko, den, sko, sen, lean) in VOICES:
+        assert set(lean) <= facet_ids, (vid, lean)
+        write(os.path.join(root, "voices", f"{vid}.json"), {
+            "id": f"core:voice/{vid}",
+            "names": {"ko": ko, "en": en},
+            "description": {"ko": dko, "en": den},
+            "style": {"ko": sko, "en": sen},
+            "facets": [{"facet": k, "value": v} for k, v in lean.items()],
+        })
+
+    print(f"temper: {len(FACETS)} facets, {len(QUIRKS)} quirks, {len(VOICES)} voices")
+
+
+if __name__ == "__main__":
+    main()

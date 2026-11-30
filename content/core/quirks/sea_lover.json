@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/sea_lover",
+  "names": {
+    "ko": "바다 사람",
+    "en": "Child of the Sea"
+  },
+  "description": {
+    "ko": "파도 소리가 없으면 잠을 못 잔다.",
+    "en": "Cannot sleep without the sound of waves."
+  },
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 15
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "sea",
+    "ships",
+    "fish"
+  ],
+  "dislikes": [
+    "mountains"
+  ]
+}

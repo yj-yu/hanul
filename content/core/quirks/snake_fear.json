@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/snake_fear",
+  "names": {
+    "ko": "뱀 공포",
+    "en": "Terrified of Snakes"
+  },
+  "description": {
+    "ko": "새끼줄만 봐도 소스라친다.",
+    "en": "Starts at a coil of rope."
+  },
+  "facets": [
+    {
+      "facet": "courage",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "cities",
+    "company"
+  ],
+  "dislikes": [
+    "snakes",
+    "swamps"
+  ]
+}

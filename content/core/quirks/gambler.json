@@ -1,0 +1,28 @@
+{
+  "id": "core:quirk/gambler",
+  "names": {
+    "ko": "노름꾼",
+    "en": "Gambler"
+  },
+  "description": {
+    "ko": "주사위 소리만 들리면 손이 근질거린다.",
+    "en": "Their hands itch at the sound of dice."
+  },
+  "facets": [
+    {
+      "facet": "temperance",
+      "value": -30
+    },
+    {
+      "facet": "courage",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "gambling",
+    "crowds"
+  ],
+  "dislikes": [
+    "thrift"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:quirk/storyteller",
+  "names": {
+    "ko": "이야기꾼",
+    "en": "Storyteller"
+  },
+  "description": {
+    "ko": "한번 입을 열면 해가 진다.",
+    "en": "Once they start, the sun goes down."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 30
+    }
+  ],
+  "likes": [
+    "war_stories",
+    "gossip",
+    "crowds"
+  ],
+  "dislikes": [
+    "quiet"
+  ]
+}

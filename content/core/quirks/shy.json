@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/shy",
+  "names": {
+    "ko": "수줍음",
+    "en": "Shy"
+  },
+  "description": {
+    "ko": "낯선 사람 앞에서 말을 더듬는다.",
+    "en": "Stammers before strangers."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": -25
+    },
+    {
+      "facet": "courage",
+      "value": -10
+    }
+  ],
+  "likes": [
+    "quiet",
+    "books",
+    "cats"
+  ],
+  "dislikes": [
+    "crowds"
+  ]
+}

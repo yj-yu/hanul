@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/justice_seeker",
+  "names": {
+    "ko": "정의감",
+    "en": "Burning Sense of Justice"
+  },
+  "description": {
+    "ko": "억울한 사람을 보면 그냥 지나치지 못한다.",
+    "en": "Cannot walk past someone wronged."
+  },
+  "facets": [
+    {
+      "facet": "honor",
+      "value": 25
+    },
+    {
+      "facet": "compassion",
+      "value": 15
+    }
+  ],
+  "likes": [
+    "justice",
+    "peace"
+  ],
+  "dislikes": [
+    "cruelty",
+    "corruption"
+  ]
+}

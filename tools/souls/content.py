@@ -72,6 +72,28 @@ AIMS = [
      2, {"ambitious": 5, "greedy": 1}, 150, 5, -15, None, 0),
 ]
 
+# How each facet of temperament leans a person toward an aim: weight per 50 points of the facet (negative facet
+# values lean the other way), so a very bold soul (+100) adds twice the number to the aim's weight.
+FACETS = {
+    "seek_lord": {"ambition": 2, "honor": 1},
+    "old_debt": {"honor": 2, "compassion": 1},
+    "silver_road": {"ambition": 1, "temperance": -1},
+    "merchant_luck": {"sociability": 1, "curiosity": 1},
+    "make_a_name": {"courage": 2, "ambition": 1},
+    "test_the_blade": {"courage": 2, "temperance": -1},
+    "holy_mountain": {"piety": 3},
+    "star_shard": {"curiosity": 2, "piety": 1},
+    "blood_for_blood": {"compassion": -2, "honor": 1, "temperance": -1},
+    "kindred_heart": {"sociability": 2, "compassion": 1},
+    "going_home": {"curiosity": -2, "piety": 1},
+    "learned_court": {"curiosity": 2, "temperance": 1},
+    "strategist": {"curiosity": 1, "ambition": 1},
+    "over_the_hills": {"curiosity": 3, "sociability": -1},
+    "far_shores": {"curiosity": 2, "courage": 1},
+    "serve_well": {"honor": 3},
+    "climb": {"ambition": 3, "honor": -1},
+}
+
 EXTRA = {
     "far_shores": {"abroad": True},
     "star_shard": {"sites": ["shard"]},
@@ -222,6 +244,8 @@ def main():
             "fame": fame,
             "stress": stress,
         }
+        if aid in FACETS:
+            aim["facets"] = [{"facet": f, "weight": w} for f, w in FACETS[aid].items()]
         if ability:
             aim["ability"] = ability
             aim["gain"] = gain

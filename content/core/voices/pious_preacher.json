@@ -1,0 +1,25 @@
+{
+  "id": "core:voice/pious_preacher",
+  "names": {
+    "ko": "설법조",
+    "en": "Preacher"
+  },
+  "description": {
+    "ko": "하늘과 인과를 들어 말한다.",
+    "en": "Speaks of heaven and karma."
+  },
+  "style": {
+    "ko": "하늘의 뜻과 인과응보를 들어 설법하듯 말한다.",
+    "en": "Speaks of heaven's will and karma as if preaching."
+  },
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 3
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    }
+  ]
+}

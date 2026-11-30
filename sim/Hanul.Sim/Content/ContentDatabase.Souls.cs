@@ -6,6 +6,9 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, AimDef> _aims = new();
     private readonly SortedDictionary<ContentId, RumourDef> _rumours = new();
     private readonly SortedDictionary<ContentId, TalkDef> _talks = new();
+    private readonly SortedDictionary<ContentId, FacetDef> _facets = new();
+    private readonly SortedDictionary<ContentId, QuirkDef> _quirks = new();
+    private readonly SortedDictionary<ContentId, VoiceDef> _voices = new();
 
     /// <summary>Aims in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<AimDef> Aims => _aims.Values;
@@ -15,6 +18,15 @@ public sealed partial class ContentDatabase
 
     /// <summary>Conversations in ascending id order; the talk log names them by index in this order.</summary>
     public IEnumerable<TalkDef> Talks => _talks.Values;
+
+    /// <summary>The names of the facets of temperament, in ascending id order.</summary>
+    public IEnumerable<FacetDef> Facets => _facets.Values;
+
+    /// <summary>Quirks in ascending id order; people name theirs by index in this order.</summary>
+    public IEnumerable<QuirkDef> Quirks => _quirks.Values;
+
+    /// <summary>Voices in ascending id order; people name theirs by index in this order.</summary>
+    public IEnumerable<VoiceDef> Voices => _voices.Values;
 
     private void LoadSouls(ContentFile file, string folder, string ns, string fileName)
     {
@@ -56,8 +68,26 @@ public sealed partial class ContentDatabase
                 break;
             }
 
+            case "facets":
+                AddSoul(_facets, Parse<FacetDef>(file), d => d.Id, "facet");
+                break;
+            case "quirks":
+                AddSoul(_quirks, Parse<QuirkDef>(file), d => d.Id, "quirk");
+                break;
+            case "voices":
+                AddSoul(_voices, Parse<VoiceDef>(file), d => d.Id, "voice");
+                break;
             default:
                 break;
+        }
+
+        void AddSoul<T>(SortedDictionary<ContentId, T> into, T value, Func<T, ContentId> id, string category)
+        {
+            CheckId(file, id(value), ns, category, fileName);
+            if (!into.TryAdd(id(value), value))
+            {
+                throw new ContentException(file.RelativePath, $"duplicate {category} id {id(value)}.");
+            }
         }
     }
 
@@ -99,6 +129,25 @@ public sealed partial class ContentDatabase
             if ((talk.Tone == TalkTone.Aim) != (talk.Aim is not null))
             {
                 throw new ContentException(talk.Id.Value, "an aim talk names its aim, and only an aim talk does.");
+            }
+        }
+
+        foreach (FacetDef facet in _facets.Values)
+        {
+            if (!Enum.TryParse(facet.Id.Name, ignoreCase: true, out Facet _))
+            {
+                throw new ContentException(facet.Id.Value, $"no facet of temperament is called {facet.Id.Name}.");
+            }
+        }
+
+        foreach (QuirkDef quirk in _quirks.Values)
+        {
+            foreach (string like in quirk.Likes)
+            {
+                if (quirk.Dislikes.Contains(like))
+                {
+                    throw new ContentException(quirk.Id.Value, $"a quirk cannot both like and dislike {like}.");
+                }
             }
         }
 

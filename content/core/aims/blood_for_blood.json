@@ -27,6 +27,20 @@
   "days": 90,
   "fame": 10,
   "stress": -30,
+  "facets": [
+    {
+      "facet": "compassion",
+      "weight": -2
+    },
+    {
+      "facet": "honor",
+      "weight": 1
+    },
+    {
+      "facet": "temperance",
+      "weight": -1
+    }
+  ],
   "ability": "valour",
   "gain": 1
 }

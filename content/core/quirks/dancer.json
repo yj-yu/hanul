@@ -1,0 +1,24 @@
+{
+  "id": "core:quirk/dancer",
+  "names": {
+    "ko": "춤꾼",
+    "en": "Dancer"
+  },
+  "description": {
+    "ko": "장단만 맞으면 어깨가 들썩인다.",
+    "en": "Shoulders move at the first beat."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 20
+    }
+  ],
+  "likes": [
+    "music",
+    "festivals"
+  ],
+  "dislikes": [
+    "solemnity"
+  ]
+}

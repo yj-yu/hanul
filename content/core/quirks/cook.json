@@ -1,0 +1,29 @@
+{
+  "id": "core:quirk/cook",
+  "names": {
+    "ko": "요리 솜씨",
+    "en": "Fine Cook"
+  },
+  "description": {
+    "ko": "들판에서도 그럴듯한 밥상을 차린다.",
+    "en": "Lays a fine table even in the field."
+  },
+  "facets": [
+    {
+      "facet": "sociability",
+      "value": 15
+    },
+    {
+      "facet": "compassion",
+      "value": 10
+    }
+  ],
+  "likes": [
+    "food",
+    "feasts",
+    "herbs"
+  ],
+  "dislikes": [
+    "fasting"
+  ]
+}
