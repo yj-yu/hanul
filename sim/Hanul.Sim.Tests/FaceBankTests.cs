@@ -107,4 +107,22 @@ public sealed class FaceBankTests
             }
         }
     }
+
+    [Fact]
+    public void EveryPortraitBeardHasAChibiBeardRow()
+    {
+        using var atlas = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "assets", "sprites", "atlas.json")));
+        System.Text.Json.JsonElement commanders = atlas.RootElement.GetProperty("commanders");
+        System.Text.Json.JsonElement beardOf = commanders.GetProperty("beardOf");
+        System.Text.Json.JsonElement rows = commanders.GetProperty("beardRows");
+        Assert.True(commanders.GetProperty("bareRow").GetInt32() >= 0);
+        foreach (Culture culture in Content.Value.Cultures)
+        {
+            foreach (string beard in Book.Value.Style(culture.Id.Value).Beards.Where(b => b is not ("none" or "stubble")))
+            {
+                Assert.True(beardOf.TryGetProperty(beard, out System.Text.Json.JsonElement part), $"{culture.Id}: no chibi beard for '{beard}'");
+                Assert.True(rows.TryGetProperty(part.GetString()!, out _), $"{culture.Id}: no commanders row for '{part.GetString()}'");
+            }
+        }
+    }
 }

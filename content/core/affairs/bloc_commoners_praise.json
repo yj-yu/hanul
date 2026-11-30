@@ -1,0 +1,49 @@
+{
+  "id": "core:affair/bloc_commoners_praise",
+  "names": {
+    "ko": "태평가",
+    "en": "Songs of peace"
+  },
+  "description": {
+    "ko": "저잣거리에서 아이들이 임금의 덕을 노래한다.",
+    "en": "Children in the markets sing of the crown's virtue."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 5,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/commoners",
+    "blocAbove": 72
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "기뻐한다",
+        "en": "Rejoice"
+      },
+      "effect": {
+        "authority": 20,
+        "prestige": 4
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "잔치를 연다",
+        "en": "Hold a feast"
+      },
+      "effect": {
+        "silver": -60,
+        "blocs": [
+          {
+            "bloc": "core:bloc/commoners",
+            "value": 6
+          }
+        ],
+        "realmOrder": 3
+      },
+      "ai": 1
+    }
+  ]
+}

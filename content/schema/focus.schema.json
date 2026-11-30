@@ -70,9 +70,14 @@
             "edict_slots",
             "slots",
             "rest",
-            "build_cost"
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl"
           ],
-          "description": "income/recruits/food/build_cost are percents; the rest are flat numbers a day or levels."
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels."
         },
         "value": {
           "type": "integer"

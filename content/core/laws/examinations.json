@@ -1,0 +1,46 @@
+{
+  "id": "core:law/examinations",
+  "names": {
+    "ko": "과거",
+    "en": "Examinations"
+  },
+  "description": {
+    "ko": "시험으로 관리를 뽑는다.",
+    "en": "Officials are chosen by examination."
+  },
+  "group": "core:lawgroup/selection",
+  "level": 2,
+  "cost": 130,
+  "days": 50,
+  "effects": [
+    {
+      "stat": "council",
+      "value": 20
+    },
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -10
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": 14
+    }
+  ],
+  "favoured": [
+    "scholarly"
+  ],
+  "opposed": [
+    "ambitious",
+    "stubborn"
+  ],
+  "doctrine": "core:doctrine/state_schools",
+  "startCultures": [
+    "core:culture/cheonwon"
+  ]
+}

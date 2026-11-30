@@ -1,0 +1,47 @@
+{
+  "id": "core:law/equal_fields",
+  "names": {
+    "ko": "균전제",
+    "en": "Equal fields"
+  },
+  "description": {
+    "ko": "백성마다 같은 몫의 밭을 나눠 준다.",
+    "en": "Every household is given an equal share of fields."
+  },
+  "group": "core:lawgroup/land",
+  "level": 2,
+  "cost": 120,
+  "days": 45,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 8
+    },
+    {
+      "stat": "order",
+      "value": 2
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -12
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 14
+    }
+  ],
+  "favoured": [
+    "kind",
+    "scholarly"
+  ],
+  "opposed": [
+    "greedy"
+  ],
+  "doctrine": "core:doctrine/land_reform"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/trade",
+  "names": {
+    "ko": "상업",
+    "en": "Trade"
+  },
+  "description": {
+    "ko": "장사를 얼마나 풀어 주는가.",
+    "en": "How free trade may run."
+  },
+  "order": 4
+}
