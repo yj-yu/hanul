@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
@@ -20,7 +21,7 @@ public partial class ExplorePanel : Control
 
     private static readonly MapMark[] Marks = { MapMark.Star, MapMark.Treasure, MapMark.Danger, MapMark.Question, MapMark.Home, MapMark.Flag };
 
-    private readonly List<Button> _tabs = new();
+    private HBoxContainer? _tabs;
     private CampaignRun? _run;
     private Panel? _book;
     private Label? _title;
@@ -48,14 +49,8 @@ public partial class ExplorePanel : Control
         _summary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 38), new Vector2(PanelWidth - 24, 12), UiPalette.CreamLo);
         _book.AddChild(_summary);
         string[] names = { Loc.T("일지"), Loc.T("업적"), Loc.T("명소"), Loc.T("지도 사기"), Loc.T("표시") };
-        for (int i = 0; i < names.Length; i++)
-        {
-            int page = i;
-            Button tab = Widgets.Button($"{i + 1} {names[i]}", new Vector2(PanelWidth - 10 - (names.Length - i) * 86, 6), new Vector2(80, 18), small: true);
-            tab.Pressed += () => Turn(page);
-            _book.AddChild(tab);
-            _tabs.Add(tab);
-        }
+        _tabs = PanelChrome.TabStrip(names.Select((n, i) => $"{i + 1} {n}").ToArray(), PanelWidth - 30, 8, Turn);
+        _book.AddChild(_tabs);
 
         _scroll = new ScrollContainer { Position = new Vector2(10, 54), Size = new Vector2(PanelWidth - 20, PanelHeight - 90), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _book.AddChild(_scroll);
@@ -64,9 +59,12 @@ public partial class ExplorePanel : Control
         _scroll.AddChild(_rows);
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 30), new Vector2(PanelWidth - 120, 12), UiPalette.Gold);
         _book.AddChild(_notice);
-        Button close = Widgets.Button(Loc.T("닫기 (Esc)"), new Vector2(PanelWidth - 94, PanelHeight - 32), new Vector2(82, 22), small: true);
-        close.Pressed += Close;
-        _book.AddChild(close);
+        _book.AddChild(PanelChrome.CloseButton(PanelWidth, "U / Esc", () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        }));
+        PanelChrome.MakeDraggable(_book, "journal");
         _book.Visible = false;
 
         _arrival = Widgets.Panel("panel_title", new Vector2(170, 52), new Vector2(300, 92), 0.96f);
@@ -95,6 +93,13 @@ public partial class ExplorePanel : Control
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _book!.Visible = true;
+        if (_tabs is not null)
+        {
+            // The pills only know their width once the theme has laid them out.
+            _tabs.Size = _tabs.GetCombinedMinimumSize();
+            _tabs.Position = new Vector2(PanelWidth - 30 - _tabs.Size.X, 8);
+        }
+
         UiFx.PopIn(_book);
         Rebuild();
     }
@@ -220,9 +225,9 @@ public partial class ExplorePanel : Control
             child.QueueFree();
         }
 
-        for (int i = 0; i < _tabs.Count; i++)
+        if (_tabs is not null)
         {
-            _tabs[i].Modulate = i == _page ? UiPalette.GoldHi : Colors.White;
+            PanelChrome.PaintTabs(_tabs, _page);
         }
 
         CampaignWorld world = _run.World;
