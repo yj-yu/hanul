@@ -2682,6 +2682,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
+            _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
@@ -3575,6 +3577,79 @@ public partial class CampaignScene : Node2D
         }
 
         run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
+    }
+
+    private int _campGamePick = -1;
+
+    /// <summary>The bar's 진중 놀이 lists the games the hero's army plays, marks the picked one and moves the pick on.</summary>
+    private void ShowCampGames()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.ArmyLedBy(hero.Id) is not { } army)
+        {
+            run.Note(Loc.T("이끄는 군사가 없다"));
+            return;
+        }
+
+        IReadOnlyList<int> games = World.CampGamesFor(army);
+        if (games.Count == 0)
+        {
+            run.Note(Loc.T("이 군사가 아는 놀이가 없다"));
+            return;
+        }
+
+        _campGamePick = (_campGamePick + 1) % games.Count;
+        run.Note(Loc.F("군사 사기 {0} · 피로 {1}", army.Morale.FloorToInt(), army.Fatigue.FloorToInt()));
+        for (int i = 0; i < games.Count; i++)
+        {
+            CampGameDef def = World.CampGameDefs[games[i]];
+            string mark = i == _campGamePick ? "▶ " : "  ";
+            run.Note(Loc.F("{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5}", mark, def.Names.Local(), World.CampGameLift(hero, games[i]), def.Fatigue, def.Cost, LifeText.AbilityName(def.Ability)));
+        }
+    }
+
+    /// <summary>The bar's 놀이 열기 holds the picked camp game, or says why not.</summary>
+    private void HoldCampGameNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int game = -1;
+        if (World.ArmyLedBy(hero.Id) is { } army)
+        {
+            IReadOnlyList<int> games = World.CampGamesFor(army);
+            if (games.Count > 0)
+            {
+                game = games[Math.Clamp(_campGamePick, 0, games.Count - 1)];
+            }
+        }
+
+        string? why = World.CampGameObstacle(hero, game);
+        if (why is null)
+        {
+            run.HoldCampGame(game);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "army" => Loc.T("이끄는 군사가 없다"),
+            "march" => Loc.T("군사가 행군하거나 싸우는 중에는 놀이를 열 수 없다"),
+            "game" => Loc.T("이 군사가 아는 놀이가 없다"),
+            "rooster" => Loc.T("진중 투계를 열려면 싸움닭이 있어야 한다"),
+            "soon" => Loc.F("진중 놀이는 {0}일에 한 번만 열 수 있다", CampaignWorld.CampGameEvery),
+            "rested" => Loc.T("군사의 사기가 이미 가득하고 지치지도 않았다"),
+            "silver" => Loc.T("상금으로 내릴 은이 모자란다"),
+            _ => Loc.T("지금은 놀이를 열 수 없다"),
+        });
     }
 
     /// <summary>The bar's 투계판 shows the hero's birds, the town's next market day and the lines sold there.</summary>

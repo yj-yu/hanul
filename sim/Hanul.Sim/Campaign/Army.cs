@@ -975,6 +975,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA of Faction won perk Amount of lifestyle Value.</summary>
     PerkWon,
+
+    /// <summary>Hero CharacterA held camp game Value for army ArmyA: Amount the morale it gave back, ArmyB the fatigue it lifted.</summary>
+    CampGameHeld,
 }
 
 /// <summary>Why a band's contract ended.</summary>
