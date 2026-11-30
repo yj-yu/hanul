@@ -26,7 +26,7 @@ public partial class BattleScene
     private int _siegeObservedTick;
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
-        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false);
+        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false);
 
     private void BuildSiegePanel()
     {
@@ -177,9 +177,13 @@ public partial class BattleScene
             : gate ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
             : Loc.T("도보 부대를 사다리나 공성탑으로 보낸다. 공성탑이 닿을 때까지 대기한다.");
         _siegeLead.Disabled = !canOrder || (!defending && !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
-        _siegeCounter.Visible = defending;
-        _siegeCounter.Disabled = !canOrder || !World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector));
-        _siegeCounter.TooltipText = Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.");
+        bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
+        _siegeCounter.Visible = defending || canCancel;
+        _siegeCounter.Text = defending ? Loc.T("역습") : Loc.T("우회 명령 취소");
+        _siegeCounter.Disabled = !canOrder || (defending ? !World.Squads.Any(s => SiegeOrders.ThreatIn(World, s, _siegeSector)) : !canCancel);
+        _siegeCounter.TooltipText = defending
+            ? Loc.T("성벽 위나 성 안의 적을 치고 복귀한다. 열린 성문에서는 문 앞의 적도 역습할 수 있다.")
+            : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
         UpdateEnginePanel(canOrder, defending);
     }
 
@@ -222,6 +226,22 @@ public partial class BattleScene
         _pendingMove = false;
         _swallowLeft = true;
         Squad[] selected = OwnSelected().ToArray();
+        if (LocalSide == 0 && counter)
+        {
+            Squad[] cancelled = selected.Where(CanCancelBridgeAssault).ToArray();
+            foreach (Squad squad in cancelled)
+            {
+                CancelBridgeAssault(squad, _siegeManeuvers[squad.Id]);
+            }
+
+            if (cancelled.Length > 0)
+            {
+                _lastOrder = Loc.F("우회 명령 취소 · {0}개 부대", cancelled.Length);
+            }
+
+            return;
+        }
+
         int issued = LocalSide == 0 ? IssueSiegeAssault(selected) : IssueSiegeDefense(selected, counter);
         if (issued == 0)
         {
@@ -279,7 +299,7 @@ public partial class BattleScene
 
     private void QueueBridgeAssault(Squad squad, SiegeEngine engine, SiegeSector sector, bool followsEngine)
     {
-        if (_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver current) && current.Engine == engine)
+        if (_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver current) && current.Engine == engine && !current.Withdrawing)
         {
             // Reissuing the same destination keeps the squad's place in line and any crossing already under way.
             _siegeManeuvers[squad.Id] = current with { Sector = sector, FollowsEngine = followsEngine || current.FollowsEngine };
@@ -289,6 +309,25 @@ public partial class BattleScene
         TakeOver(new[] { squad.Id });
         _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, sector, -1, 0, engine.Dock,
             QueueOrder: _siegeOrderSequence++, FollowsEngine: followsEngine);
+    }
+
+    private bool CanCancelBridgeAssault(Squad squad) => !World.InsideWalls(squad.Anchor)
+        && _siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver order) && order is { Engine: not null, Withdrawing: false };
+
+    private bool CancelBridgeAssault(Squad squad, SiegeManeuver order)
+    {
+        TakeOver(new[] { squad.Id });
+        if (order.Crossing && World.GroundAt(squad.Anchor) == Ground.Wall)
+        {
+            int row = squad.Anchor.Y.FloorToInt();
+            FixVec2 outside = new(Fix64.FromInt(World.WallFaceX(row) - 4), squad.Anchor.Y);
+            _siegeManeuvers[squad.Id] = order with { Crossing = false, Withdrawing = true };
+            _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(outside) });
+            return true;
+        }
+
+        Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = SquadOrderKind.Hold });
+        return false;
     }
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
@@ -335,7 +374,7 @@ public partial class BattleScene
         }
 
         var laneSetbacks = new Dictionary<int, Fix64>();
-        int[] active = _siegeManeuvers.OrderByDescending(entry => entry.Value.Crossing)
+        int[] active = _siegeManeuvers.OrderByDescending(entry => entry.Value.Withdrawing || entry.Value.Crossing)
             .ThenBy(entry => entry.Value.QueueOrder).ThenBy(entry => entry.Key).Select(entry => entry.Key).ToArray();
         foreach (int id in active)
         {
@@ -344,6 +383,18 @@ public partial class BattleScene
             if (!squad.IsFighting)
             {
                 _siegeManeuvers.Remove(id);
+            }
+            else if (order.Withdrawing)
+            {
+                if (World.OutsideSiegeWall(squad.Anchor) || World.InsideWalls(squad.Anchor) || !_queue.Has(id))
+                {
+                    _siegeManeuvers.Remove(id);
+                }
+                else
+                {
+                    int row = order.ReturnTo.Y.FloorToInt();
+                    laneSetbacks[row] = laneSetbacks.GetValueOrDefault(row) + SiegeRules.AssaultQueueSpacing(squad);
+                }
             }
             else if (order.Engine is { } engine)
             {
@@ -355,9 +406,12 @@ public partial class BattleScene
                 else if (!engine.Stands || (order.Crossing && (engine.Dock != order.ReturnTo || engine.State != SiegeEngineState.Docked))
                     || (!order.FollowsEngine && dockSector != order.Sector))
                 {
-                    _siegeManeuvers.Remove(id);
-                    _queue.Clear(id);
-                    Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = id, Order = SquadOrderKind.Hold });
+                    if (CancelBridgeAssault(squad, order))
+                    {
+                        int row = order.ReturnTo.Y.FloorToInt();
+                        laneSetbacks[row] = laneSetbacks.GetValueOrDefault(row) + SiegeRules.AssaultQueueSpacing(squad);
+                    }
+
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
                         : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
                 }

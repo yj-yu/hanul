@@ -1520,6 +1520,15 @@ public sealed partial class BattleWorld : SimWorld
             return goal;
         }
 
+        if (squad.Side == 0 && !mounted && GroundAt(squad.Anchor) == Ground.Wall
+            && Fix64.Abs(goal.Y - squad.Anchor.Y) <= Fix64.Half && OutsideSiegeWall(goal)
+            && goal.X >= Fix64.FromInt(WallFaceX(goal.Y.FloorToInt()) - 7)
+            && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
+        {
+            // A foothold can fall back off the wall onto the apron directly below it.
+            return goal;
+        }
+
         if (squad.Side == 1 && !mounted && IsBastionTile(goal)
             && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true))
         {

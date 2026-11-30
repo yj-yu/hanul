@@ -214,6 +214,33 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void AttackingFootFallsBackAlongTheSameWallRowAfterTheBridgeLifts()
+    {
+        FixVec2 onWall = FixVec2.FromInts(138, 76) + new FixVec2(Fix64.Half, Fix64.Half);
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, attackerPost: onWall));
+        foreach (SiegeEngine engine in world.Engines)
+        {
+            engine.State = SiegeEngineState.Holding;
+        }
+
+        Squad vanguard = world.Squads[0];
+        FixVec2 outside = new(Fix64.FromInt(132), onWall.Y);
+        Advance(world, new SquadOrderCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, SquadId = vanguard.Id, Order = SquadOrderKind.MoveTo, TargetPosition = outside,
+        });
+        for (int i = 0; i < SimClock.BattleTicks(45) && vanguard.Order == SquadOrderKind.MoveTo; i++)
+        {
+            Assert.Equal(onWall.Y, vanguard.Anchor.Y);
+            Advance(world);
+        }
+
+        Assert.True(world.GateStands);
+        Assert.Equal(outside, vanguard.Anchor);
+        Assert.Equal(SquadOrderKind.Hold, vanguard.Order);
+    }
+
+    [Fact]
     public void ADefendingArcherMarchesStraightToAProjectedBastionWithoutOpeningTheGate()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 4,

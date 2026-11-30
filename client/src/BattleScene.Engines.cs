@@ -225,7 +225,7 @@ public partial class BattleScene
             foreach ((int squadId, SiegeManeuver maneuver) in _siegeManeuvers)
             {
                 Squad squad = World.Squads[squadId];
-                if (maneuver.Engine != engine || !squad.IsFighting || World.InsideWalls(squad.Anchor))
+                if (maneuver.Engine != engine || maneuver.Withdrawing || !squad.IsFighting || World.InsideWalls(squad.Anchor))
                 {
                     continue;
                 }
