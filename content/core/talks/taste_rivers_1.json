@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_rivers_1",
+  "tone": "taste",
+  "likes": [
+    "rivers"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "강물 소리를 들으면 마음이 씻기는 것 같소.",
+        "en": "The sound of the river washes the heart."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그래서 나는 늘 물가에 자리를 잡소.",
+        "en": "That's why I always camp by the water."
+      }
+    }
+  ]
+}

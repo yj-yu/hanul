@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_peace_1",
+  "tone": "taste",
+  "likes": [
+    "peace"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "싸움 없는 날이 오래 갔으면 좋겠소.",
+        "en": "I hope the days without war last long."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도 그렇소. 논밭에 사람들 웃음소리가 들리는 게 제일이지.",
+        "en": "As do I. Laughter in the fields is the best sound."
+      }
+    }
+  ]
+}

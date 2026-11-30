@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/land_curious",
+  "memory": "saw_new_land",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"{region}! 지도에서만 보던 땅이다!\"",
+    "en": "\"{region}! A land I had only seen on maps!\""
+  }
+}

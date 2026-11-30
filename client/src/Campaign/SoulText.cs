@@ -121,6 +121,7 @@ public static class SoulText
         TalkTone.Boast => Loc.T("자랑"),
         TalkTone.Challenge => Loc.T("도전"),
         TalkTone.Oath => Loc.T("맹세"),
+        TalkTone.Taste => Loc.T("취향 이야기"),
         _ => Loc.T("뜻을 밝힘"),
     };
 
@@ -235,6 +236,31 @@ public static class SoulText
         return lines;
     }
 
+    /// <summary>How the person weighs choices (the AI's reading of them), the marked values only: "대담 +62 · 복수심 +41".</summary>
+    public static string Judgement(CampaignWorld world, Character person)
+    {
+        AiPersonality p = world.PersonalityOf(person);
+        var parts = new List<(int Strength, string Text)>();
+        void Add(string name, int value)
+        {
+            if (Math.Abs(value) >= 25)
+            {
+                parts.Add((Math.Abs(value), Loc.F("{0} {1}", name, value > 0 ? $"+{value}" : $"{value}")));
+            }
+        }
+
+        Add(Loc.T("대담"), p.Boldness);
+        Add(Loc.T("자비"), p.Compassion);
+        Add(Loc.T("탐욕"), p.Greed);
+        Add(Loc.T("명예"), p.Honor);
+        Add(Loc.T("합리"), p.Rationality);
+        Add(Loc.T("사교"), p.Sociability);
+        Add(Loc.T("복수심"), p.Vengefulness);
+        Add(Loc.T("열의"), p.Zeal);
+        Add(Loc.T("활력"), p.Energy);
+        return string.Join(" · ", parts.OrderByDescending(x => x.Strength).Take(5).Select(x => x.Text));
+    }
+
     /// <summary>A facet as a little five-step gauge and its value: "■■■□□ +24".</summary>
     private static string Meter(int value)
     {
@@ -309,6 +335,25 @@ public static class SoulText
 
         return (meet, clash);
     }
+
+    /// <summary>A remark as "name: “words”".</summary>
+    public static string Remark(CampaignRun run, Remark remark)
+    {
+        CampaignWorld world = run.World;
+        if (remark.Reaction < 0 || remark.Reaction >= world.ReactionList.Count)
+        {
+            return string.Empty;
+        }
+
+        string a = run.PersonName(remark.Person);
+        string b = remark.Other >= 0 ? run.PersonName(remark.Other) : Loc.T("누군가");
+        string words = Fill(world.ReactionList[remark.Reaction].Text.Local(), a, b, run.RegionName(remark.Region), string.Empty);
+        return $"{a}: {words}";
+    }
+
+    /// <summary>What the person was seen doing with a free stretch of the day, as a line, or an empty string.</summary>
+    public static string Habit(CampaignWorld world, Character person) =>
+        world.HabitOf(person) is { } habit ? Loc.F("요즘: {1}", person.Shown(), habit.Text.Local()) : string.Empty;
 
     /// <summary>Why an officer stopped riding with an army.</summary>
     public static string Parting(OfficerParting why) => why switch

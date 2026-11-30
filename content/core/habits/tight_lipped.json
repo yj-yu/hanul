@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/tight_lipped",
+  "quirk": "core:quirk/tight_lipped",
+  "text": {
+    "ko": "들은 이야기를 아무에게도 하지 않았다",
+    "en": "told no one what was heard"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "any"
+}

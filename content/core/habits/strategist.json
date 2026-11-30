@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/strategist",
+  "quirk": "core:quirk/strategist",
+  "text": {
+    "ko": "모래 위에 진법을 그려 보인다",
+    "en": "draws formations in the sand"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

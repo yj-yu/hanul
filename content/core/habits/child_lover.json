@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/child_lover",
+  "quirk": "core:quirk/child_lover",
+  "text": {
+    "ko": "동네 아이들에게 팽이 치는 법을 가르친다",
+    "en": "is teaching the village children to spin tops"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

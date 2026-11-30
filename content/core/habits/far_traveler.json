@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/far_traveler",
+  "quirk": "core:quirk/far_traveler",
+  "text": {
+    "ko": "지나가는 상단에게 먼 고을 소식을 묻는다",
+    "en": "asks a passing caravan for news of far towns"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "market"
+}

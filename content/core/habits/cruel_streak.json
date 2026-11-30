@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/cruel_streak",
+  "quirk": "core:quirk/cruel_streak",
+  "text": {
+    "ko": "거지를 걷어차고 웃었다",
+    "en": "kicked a beggar and laughed"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "market"
+}

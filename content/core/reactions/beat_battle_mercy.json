@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beat_battle_mercy",
+  "memory": "beat_in_battle",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"이겼으나... 쓰러진 자들을 거두어 묻어 주어라.\"",
+    "en": "\"We won... gather the fallen and bury them.\""
+  }
+}

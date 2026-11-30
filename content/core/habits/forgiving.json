@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/forgiving",
+  "quirk": "core:quirk/forgiving",
+  "text": {
+    "ko": "어제 다툰 이에게 먼저 술을 권했다",
+    "en": "offered a drink first to yesterday's quarrel"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "inn"
+}

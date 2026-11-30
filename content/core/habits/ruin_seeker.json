@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/ruin_seeker",
+  "quirk": "core:quirk/ruin_seeker",
+  "text": {
+    "ko": "무너진 성터를 둘러보고 왔다",
+    "en": "went to look around a fallen fort"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

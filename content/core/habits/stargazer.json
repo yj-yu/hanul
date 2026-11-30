@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/stargazer",
+  "quirk": "core:quirk/stargazer",
+  "text": {
+    "ko": "지붕에 올라 별자리를 짚어 본다",
+    "en": "climbed the roof to trace the constellations"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

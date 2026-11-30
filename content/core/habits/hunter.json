@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/hunter",
+  "quirk": "core:quirk/hunter",
+  "text": {
+    "ko": "새벽 산에 올라 꿩을 잡아 왔다",
+    "en": "climbed the hills at dawn and brought back a pheasant"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

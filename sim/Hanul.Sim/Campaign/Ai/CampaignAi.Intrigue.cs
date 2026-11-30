@@ -90,8 +90,10 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            // A bold ruler calls the bluff of a strong faction; a timid or clear-headed one gives way sooner.
+            AiPersonality nature = world.PersonalityOf(ruler);
             int percent = world.FactionPowerPercent(faction);
-            bool accept = percent >= 60 || (ruler.HasTrait(CharacterTrait.Cautious) && percent >= 45);
+            bool accept = percent >= 60 + (nature.Boldness - nature.Rationality) / 8 || (ruler.HasTrait(CharacterTrait.Cautious) && percent >= 45);
             commands.Add(new AnswerFactionCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CourtFactionId = faction.Id, Accept = accept });
         }
     }
@@ -134,8 +136,10 @@ public sealed partial class CampaignAi
     /// </summary>
     private void Plot(CampaignWorld world, Character ruler, List<SimCommand> commands)
     {
-        bool gentle = ruler.HasTrait(CharacterTrait.Kind) || ruler.HasTrait(CharacterTrait.Pious);
-        bool ruthless = !gentle && (ruler.HasTrait(CharacterTrait.Cruel) || ruler.HasTrait(CharacterTrait.Ambitious));
+        // Killing is for the hard of heart: compassion or honour stays the hand, and acting against them costs stress.
+        AiPersonality nature = world.PersonalityOf(ruler);
+        bool gentle = ruler.HasTrait(CharacterTrait.Kind) || ruler.HasTrait(CharacterTrait.Pious) || nature.Compassion >= 40 || nature.Honor >= 60;
+        bool ruthless = !gentle && (ruler.HasTrait(CharacterTrait.Cruel) || ruler.HasTrait(CharacterTrait.Ambitious) || nature.Compassion <= -40 || nature.Vengefulness >= 50);
         IReadOnlyList<CourtFaction> factions = world.CourtFactions;
         for (int i = 0; i < factions.Count; i++)
         {
@@ -184,7 +188,7 @@ public sealed partial class CampaignAi
             for (int g = 0; g < n; g++)
             {
                 Character? enemy = world.RulerOf(g);
-                if (g != Faction && world.AtWar(Faction, g) && enemy is not null && enemy.IsAlive && ruler.RelationWith(enemy.Id) <= -30
+                if (g != Faction && world.AtWar(Faction, g) && enemy is not null && enemy.IsAlive && ruler.RelationWith(enemy.Id) <= -30 + nature.Vengefulness / 5
                     && TryScheme(world, ruler, SchemeKind.Murder, enemy.Id, -1, commands))
                 {
                     return;

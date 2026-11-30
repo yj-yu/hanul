@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/ghost_fearer",
+  "quirk": "core:quirk/ghost_fearer",
+  "text": {
+    "ko": "밤길을 피해 해 지기 전에 숙소로 들었다",
+    "en": "hurried indoors before sunset to avoid the dark road"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "inn"
+}

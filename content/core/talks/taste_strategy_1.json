@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_strategy_1",
+  "tone": "taste",
+  "likes": [
+    "strategy"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region}을 친다면 그대는 어느 길로 가겠소?",
+        "en": "If you were to take {region}, which road would you take?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "강을 끼고 돌아 뒤를 치겠소. 그대는?",
+        "en": "Round by the river and hit the rear. You?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...같은 생각이오. 우리 말이 잘 통하는구려.",
+        "en": "...The same. We think alike."
+      }
+    }
+  ]
+}

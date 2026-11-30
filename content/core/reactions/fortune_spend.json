@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/fortune_spend",
+  "memory": "made_fortune",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"돈이 생겼으니 오늘은 주막을 통째로 빌리자!\"",
+    "en": "\"Money in hand! Let's hire the whole inn tonight!\""
+  }
+}

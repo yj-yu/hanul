@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/taken_ambition",
+  "memory": "taken_in",
+  "facets": [
+    {
+      "facet": "ambition",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"이제 시작이다. 이 조정에서 이름을 높이리라.\"",
+    "en": "\"It begins. I will rise at this court.\""
+  }
+}

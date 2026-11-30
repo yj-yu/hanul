@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_fishing_1",
+  "tone": "taste",
+  "likes": [
+    "fishing"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 개울에 쏘가리가 많다던데.",
+        "en": "They say the stream at {region} is full of mandarin fish."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "새벽에 같이 낚싯대 드리웁시다. 누가 더 잡나 내기하고.",
+        "en": "Let's cast at dawn. A wager on who catches more."
+      }
+    }
+  ]
+}

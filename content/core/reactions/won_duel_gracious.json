@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/won_duel_gracious",
+  "memory": "won_duel",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -3,
+  "text": {
+    "ko": "\"{b}, 일어나시오. 좋은 승부였소.\"",
+    "en": "\"Up you get, {b}. A fine bout.\""
+  }
+}

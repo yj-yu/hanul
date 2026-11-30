@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beside_brother",
+  "memory": "fought_beside",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"{b}, 그대가 등을 지켜 주니 두렵지 않았소.\"",
+    "en": "\"With you at my back, {b}, I had no fear.\""
+  }
+}

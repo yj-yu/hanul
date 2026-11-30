@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/dancer",
+  "quirk": "core:quirk/dancer",
+  "text": {
+    "ko": "장단에 맞춰 어깨춤을 추었다",
+    "en": "danced a shoulder dance to the drum"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "market"
+}

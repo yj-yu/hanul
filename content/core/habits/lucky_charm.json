@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/lucky_charm",
+  "quirk": "core:quirk/lucky_charm",
+  "text": {
+    "ko": "새 부적을 사서 허리춤에 달았다",
+    "en": "bought a new charm and hung it at the belt"
+  },
+  "stress": -2,
+  "silver": 1,
+  "place": "market"
+}

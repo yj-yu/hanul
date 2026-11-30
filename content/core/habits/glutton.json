@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/glutton",
+  "quirk": "core:quirk/glutton",
+  "text": {
+    "ko": "이름난 국밥집에서 세 그릇째 먹고 있다",
+    "en": "is on a third bowl at a famous soup house"
+  },
+  "stress": -4,
+  "silver": 3,
+  "place": "inn"
+}

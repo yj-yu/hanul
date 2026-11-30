@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/turned_bitter",
+  "memory": "turned_away",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": 6,
+  "text": {
+    "ko": "\"{b}, 오늘 나를 내친 걸 후회하게 해 주지.\"",
+    "en": "\"{b}, you will regret turning me away.\""
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/tinkerer",
+  "quirk": "core:quirk/tinkerer",
+  "text": {
+    "ko": "물레방아 축을 뜯어보고 있다",
+    "en": "is taking apart a water wheel's axle"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

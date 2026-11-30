@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/crude",
+  "quirk": "core:quirk/crude",
+  "text": {
+    "ko": "주막에서 걸쭉한 농담으로 판을 뒤집었다",
+    "en": "turned the inn upside down with filthy jokes"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "inn"
+}

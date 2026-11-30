@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/quarrel_regret",
+  "memory": "quarrelled",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": 5,
+  "text": {
+    "ko": "\"...내가 너무 심했나. {b}도 사정이 있었겠지.\"",
+    "en": "\"...Was I too harsh? {b} must have had reasons.\""
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/riddle_lover",
+  "quirk": "core:quirk/riddle_lover",
+  "text": {
+    "ko": "주막 손님들에게 수수께끼를 냈다",
+    "en": "posed riddles to the inn guests"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "inn"
+}
