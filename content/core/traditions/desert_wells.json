@@ -1,0 +1,32 @@
+{
+  "id": "core:tradition/desert_wells",
+  "names": {
+    "ko": "사막의 우물",
+    "en": "Keepers of the Wells"
+  },
+  "description": {
+    "ko": "우물 하나가 성 하나보다 귀하다.",
+    "en": "One well is worth more than one fortress."
+  },
+  "order": 11,
+  "pillar": "land",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1,
+      "terrain": "desert"
+    },
+    {
+      "stat": "order",
+      "value": 2,
+      "terrain": "desert"
+    }
+  ],
+  "needsTerrain": "desert",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/karamsar",
+    "core:culture/moraeiri_pack"
+  ]
+}

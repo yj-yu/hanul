@@ -1,0 +1,43 @@
+{
+  "id": "core:faith/river_wheel",
+  "names": {
+    "ko": "강바퀴",
+    "en": "The River Wheel"
+  },
+  "description": {
+    "ko": "가람의 왕들은 큰 강이 바퀴처럼 돌아 다시 바다에서 하늘로 오른다고 믿는다. 강을 다스리는 자가 믿음도 다스린다.",
+    "en": "The Garam kings believe the great river turns like a wheel, climbing back from the sea into the sky. Whoever rules the river rules the faith."
+  },
+  "order": 17,
+  "family": "core:faithfamily/wheel",
+  "colour": "#5f9fb0",
+  "head": "temporal",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/turning_lives",
+    "core:tenet/rivers_share",
+    "core:tenet/heavens_order"
+  ],
+  "virtues": [
+    "loyal",
+    "pious"
+  ],
+  "sins": [
+    "wanderer"
+  ],
+  "holySites": [
+    "core:region/bigwaterferry",
+    "core:region/blueferry",
+    "core:region/marshpool",
+    "core:region/sarolevee"
+  ],
+  "headTitle": {
+    "ko": "물굽이의 왕",
+    "en": "Lord of the Bend"
+  },
+  "startCultures": [
+    "core:culture/garam_thrones"
+  ]
+}

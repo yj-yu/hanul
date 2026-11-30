@@ -14,6 +14,7 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 dotnet run --project server/Hanul.Server -- --headless-ticks 2000 --seed 42 --terrain river   # battle on a drawn battlefield (default: the flat benchmark field)
 node tools/content-check/check.mjs content   # validate content packs against content/schema
 python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv with the client's Korean strings (--check in CI)
+python3 tools/spritepaint/figures.py --content content                         # redraw the figure parts (bodies, heads, hair, helmets, mounts) at grown-up proportions
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles (painted textures in tools/mappaint/painted/ win) and decorations
@@ -35,6 +36,8 @@ python3 tools/sense/evaluate.py                                                #
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles (with each culture's ambience: grade, drift, street props)
 python3 tools/higgsfield/sheet.py --atlas streets                              # cut the street props, outskirts farmland and square/avenue pieces (client/assets/town/hf/streets.png) from the Higgsfield sheets
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
+python3 tools/faith/content.py --content content                                # regenerate faith families, faiths (doctrines, holy sites, heresies) and tenets
+python3 tools/culture/content.py --content content                              # regenerate the cultural ages and traditions (with their schemas)
 python3 tools/manorpaint/harmony.py --content content                          # rewrite the estates' harmony rules (what each manor building likes to stand near)
 python3 tools/reign/content.py --content content                                # regenerate the rulers' dilemmas (content/core/events/dilemma_*.json), ambitions and lifestyles
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
@@ -89,6 +92,16 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   with authority), and the estates of the realm (blocs) come from `tools/state/content.py`; the sim side is
   `CampaignWorld.State.cs` (its modifiers feed `FactionStat`, so they reach every realm number), the AI
   `CampaignAi.State.cs`, the screen `CouncilScreen` (Shift+C). Edit the generator, not the JSON.
+- Faith is data: faith families, faiths (head, stance, clergy, pilgrimage, virtues and sins, holy sites drawn from their
+  cultures' regions, heresies) and tenets come from `tools/faith/content.py`; the sim side is `CampaignWorld.Faith.cs`
+  (piety and renown levels, conversion, fervour and heresy, heads of faith, excommunication, pilgrimages, holy wars as
+  `ClaimKind.Holy` claim wars; tenet effects feed `FaithStat`), the AI `CampaignAi.Faith.cs`, the screen `FaithScreen`
+  (Shift+F). Faith code draws from its own per-day random stream so it never shifts the main sequence.
+- Culture is data: ages (opened by doctrines learned, each with tradition slots) and traditions (pillar, renown cost,
+  realm modifiers, ground or age needs, the cultures that start with them) come from `tools/culture/content.py`; the sim
+  side is `CampaignWorld.Culture.cs` (traditions feed `FactionStat` like doctrines; acceptance of each foreign culture a
+  court rules grows monthly and sets the culture term of a region's order), the AI `CampaignAi.Culture.cs`, the screen
+  `CultureScreen` (Shift+T).
 - Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
   the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
   moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.

@@ -13,7 +13,7 @@ public sealed partial class CampaignWorld
     /// <summary>Odds in one that a court with room on its board posts a quest on a given day.</summary>
     public const int QuestOdds = 5;
 
-    /// <summary>Quests a court keeps on its board at once, open or taken.</summary>
+    /// <summary>Quests a court keeps on its public board at once, open or taken (personal follow-ups and story quests aside).</summary>
     public const int MaxOpenQuests = 2;
 
     private IReadOnlyList<QuestDef>? _questDefs;
@@ -59,7 +59,7 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < _missions.Count; i++)
         {
             Mission mission = _missions[i];
-            if (!mission.Closed && mission.Faction == f && mission.Quest is not null)
+            if (!mission.Closed && mission.Faction == f && mission.Quest is not null && mission.OfferedTo < 0 && QuestOf(mission) is { Story: false })
             {
                 count++;
             }

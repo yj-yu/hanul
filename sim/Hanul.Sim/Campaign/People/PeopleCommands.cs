@@ -341,6 +341,14 @@ public sealed record HoldCampGameCommand : SimCommand
     public int Game { get; init; }
 }
 
+/// <summary>The played hero pairs their birds A and B (rooster ids) for a chick.</summary>
+public sealed record BreedRoostersCommand : SimCommand
+{
+    public int A { get; init; }
+
+    public int B { get; init; }
+}
+
 /// <summary>The played hero buys a fighting cock at the cockpit where they stand: of line Fowl (an index into the lines), or with -1 the best they can afford.</summary>
 public sealed record BuyRoosterCommand : SimCommand
 {

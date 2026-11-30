@@ -1,0 +1,29 @@
+{
+  "id": "core:tradition/spirit_wardens",
+  "names": {
+    "ko": "정령의 파수꾼",
+    "en": "Wardens of the Spirits"
+  },
+  "description": {
+    "ko": "고을마다 지키는 정령이 있고, 그 정령을 모시는 이가 있다.",
+    "en": "Every town has its guardian spirit, and someone who tends it."
+  },
+  "order": 30,
+  "pillar": "spirit",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 1
+    },
+    {
+      "stat": "piety",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/amanagi",
+    "core:culture/solbaram_greatwood",
+    "core:culture/untamed"
+  ]
+}

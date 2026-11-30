@@ -1,0 +1,44 @@
+{
+  "id": "core:faith/mandate",
+  "names": {
+    "ko": "천명도",
+    "en": "The Way of the Mandate"
+  },
+  "description": {
+    "ko": "하늘은 덕 있는 자에게 천명을 내리고, 천명을 받든 이는 조상을 섬기고 차례를 바로 세운다. 천원의 오랜 믿음이다.",
+    "en": "Heaven grants the Mandate to the virtuous, and whoever bears it must honour the ancestors and keep every rank in its place. The ancient faith of Cheonwon."
+  },
+  "order": 1,
+  "family": "core:faithfamily/skyvein",
+  "colour": "#c9a64b",
+  "head": "temporal",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/ancestral_hall",
+    "core:tenet/written_vein",
+    "core:tenet/heavens_order"
+  ],
+  "virtues": [
+    "scholarly",
+    "loyal"
+  ],
+  "sins": [
+    "cruel",
+    "wanderer"
+  ],
+  "holySites": [
+    "core:region/ansupo",
+    "core:region/changgangjin",
+    "core:region/hwagungwan",
+    "core:region/namgyojin"
+  ],
+  "headTitle": {
+    "ko": "천명지주",
+    "en": "Keeper of the Mandate"
+  },
+  "startCultures": [
+    "core:culture/cheonwon"
+  ]
+}

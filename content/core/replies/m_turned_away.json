@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/m_turned_away",
+  "on": [
+    "chat"
+  ],
+  "recalls": [
+    {
+      "kind": "turned_away",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{them}의 궁에서 문전박대를 당했소. 사람 볼 줄 모르는 자요.",
+      "en": "{them}'s court turned me away at the gate. No eye for people."
+    }
+  ]
+}

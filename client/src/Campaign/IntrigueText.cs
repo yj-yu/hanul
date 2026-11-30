@@ -22,6 +22,7 @@ public static class IntrigueText
         SecretKind.Forgery => Loc.T("문서 위조"),
         SecretKind.Plot => Loc.T("음모 발각"),
         SecretKind.Embezzlement => Loc.T("공금 횡령"),
+        SecretKind.HiddenFaith => Loc.T("숨은 신앙"),
         _ => Loc.T("반역 가담"),
     };
 
@@ -36,6 +37,7 @@ public static class IntrigueText
     {
         ClaimKind.Ancestral => Loc.T("고토 회복"),
         ClaimKind.Fabricated => Loc.T("날조 명분"),
+        ClaimKind.Holy => Loc.T("성전 명분"),
         _ => Loc.T("계승권"),
     };
 

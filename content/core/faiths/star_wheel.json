@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/star_wheel",
+  "names": {
+    "ko": "별바퀴",
+    "en": "The Star Wheel"
+  },
+  "description": {
+    "ko": "안개탑의 학자들은 별의 궤도에서 바퀴를 본다. 기도보다 관측을, 계시보다 계산을 믿는다.",
+    "en": "The scholars of the Misttowers see the wheel in the orbits of the stars. They trust observation over prayer, and reckoning over revelation."
+  },
+  "order": 18,
+  "family": "core:faithfamily/wheel",
+  "colour": "#8a8fd8",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "lay",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/star_script",
+    "core:tenet/free_inquiry",
+    "core:tenet/written_vein"
+  ],
+  "virtues": [
+    "scholarly",
+    "cautious"
+  ],
+  "sins": [
+    "cruel"
+  ],
+  "holySites": [
+    "core:region/cloudtower",
+    "core:region/lakecol",
+    "core:region/lanternlake",
+    "core:region/misttower"
+  ],
+  "startCultures": [
+    "core:culture/misttower"
+  ]
+}

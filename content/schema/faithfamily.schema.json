@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul faith family",
+  "description": "A family of related faiths (신앙 계통); faiths of one family look on each other as astray, not heathen.",
+  "type": "object",
+  "required": [
+    "id",
+    "names"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:faithfamily/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "order": {
+      "type": "integer"
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl",
+            "commerce",
+            "hoarding",
+            "conversion",
+            "piety",
+            "tolerance",
+            "acceptance"
+          ],
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

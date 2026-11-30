@@ -1,0 +1,70 @@
+{
+  "id": "core:seat/chaplain",
+  "names": {
+    "ko": "대제관",
+    "en": "Keeper of Rites"
+  },
+  "description": {
+    "ko": "나라의 제사와 사원을 맡고 왕의 믿음을 지킨다.",
+    "en": "Keeps the realm's rites and temples, and the crown's conscience."
+  },
+  "order": 7,
+  "ability": "wisdom",
+  "duties": [
+    {
+      "key": "proselytize",
+      "names": {
+        "ko": "포교",
+        "en": "Spread the faith"
+      },
+      "description": {
+        "ko": "믿음이 다른 고을에 사제를 보내 하나씩 돌려세운다.",
+        "en": "Sends priests into towns of other faiths and wins them over, one at a time."
+      },
+      "effects": [
+        {
+          "stat": "conversion",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "key": "rites",
+      "names": {
+        "ko": "제례 봉행",
+        "en": "Keep the rites"
+      },
+      "description": {
+        "ko": "철마다 제사를 올려 왕의 신앙심을 쌓는다.",
+        "en": "Holds the rites of every season and builds up the crown's piety."
+      },
+      "effects": [
+        {
+          "stat": "piety",
+          "value": 2
+        },
+        {
+          "stat": "order",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "key": "forbearance",
+      "names": {
+        "ko": "화해의 설법",
+        "en": "Preach forbearance"
+      },
+      "description": {
+        "ko": "다른 믿음을 가진 백성과 사제를 달랜다.",
+        "en": "Calms the townsfolk and priests of other faiths."
+      },
+      "effects": [
+        {
+          "stat": "tolerance",
+          "value": 25
+        }
+      ]
+    }
+  ]
+}

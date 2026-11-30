@@ -1,0 +1,26 @@
+{
+  "id": "core:tenet/barrow_wardens",
+  "names": {
+    "ko": "무덤지기",
+    "en": "Barrow Wardens"
+  },
+  "description": {
+    "ko": "눈 덮인 무덤의 조상들이 깨어나지 않도록 무덤지기가 밤을 지킨다.",
+    "en": "Barrow-wardens keep watch through the night, so the ancestors beneath the snow stay sleeping."
+  },
+  "order": 28,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 4
+    }
+  ]
+}

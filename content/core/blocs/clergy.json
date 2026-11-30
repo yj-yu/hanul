@@ -1,0 +1,63 @@
+{
+  "id": "core:bloc/clergy",
+  "names": {
+    "ko": "승단",
+    "en": "Clergy"
+  },
+  "description": {
+    "ko": "사원과 성소를 지키는 사제와 승려들. 왕의 믿음을 늘 지켜본다.",
+    "en": "Priests and monks of the temples and shrines, who watch the crown's faith closely."
+  },
+  "order": 6,
+  "base": 50,
+  "traits": [
+    "pious"
+  ],
+  "taxLow": 2,
+  "taxHigh": -4,
+  "war": 0,
+  "pleased": [
+    {
+      "stat": "piety",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 1
+    },
+    {
+      "stat": "conversion",
+      "value": 4
+    }
+  ],
+  "angry": [
+    {
+      "stat": "piety",
+      "value": -2
+    },
+    {
+      "stat": "order",
+      "value": -3
+    },
+    {
+      "stat": "conversion",
+      "value": -6
+    }
+  ],
+  "piety": 4,
+  "renown": 0,
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "ambition",
+      "value": -1
+    }
+  ]
+}

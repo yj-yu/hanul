@@ -3,12 +3,14 @@
 Every unit sprite is composed by `tools/Hanul.SpriteGen` from the parts named in the unit's `sprite`
 block (`body`, `helmet`, `weapon`, optional `shield`, `mount`, `cape`, and `head` to replace the human head
 with a people's own, such as `fox_head` or `giant_head`) and coloured with the palette and skin of the unit's
-culture or people. Parts are plain text grids on a 24x24 canvas, facing right; the client flips them to face left.
+culture or people. Parts are plain text grids on a 40x40 canvas, facing right; the client flips them to face left.
 
 File format: `#` comment lines, optional `@offset x,y` (where the grid's top-left lands on the canvas),
-mount-only `@rider dx,dy` (how far the rider shifts), `@hide-legs` and `@coat #rrggbb` (the colour behind
-`o`/`O`; without it a built-in table by mount name applies), then the rows. A helmet may use `@offset 4,2`
-to rise two rows above the usual head top (tall crests and spires). A cape marked `@planted` keeps its place
+mount-only `@rider dx,dy` (how far the rider shifts), `@hide-legs` (everything below the rider's hips is left out;
+the mount draws the rider's leg on its flank) and `@coat #rrggbb` (the colour behind
+`o`/`O`; without it a built-in table by mount name applies), then the rows. A head may say `@lift n` (it sits n rows
+higher than a man's, so hats and helmets rise with it) and a body `@hand dx,dy` (its front hand is that far from a
+man's, so the weapon moves to it). A cape marked `@planted` keeps its place
 when the unit is mounted instead of rising with the rider, for standards planted at the saddle.
 
 | Char | Colour role            | Char | Colour role                 |
@@ -27,13 +29,16 @@ when the unit is mounted instead of rising with the rider, for standards planted
 | `u`  | undyed linen           | `U`  | linen shade                 |
 | `n`  | hair (culture dark, warmed brown) | `N` | hair highlight     |
 | `g`  | grey hair              | `y`/`Y` | straw / straw shade      |
+| `f`  | back boot (dark leather) | `F` | front boot               |
 
-Proportions are cute: on the usual `@offset 4,4` grid the head fills rows 2-10 and is ten columns wide
-(3-12) with a two-pixel eye at rows 5-6, the torso rows 11-16 with the hands on row 14, and the legs rows
-17-19. A helmet's brim sits on row 4, just above the eyes; a hood's sides run down to row 8. A weapon is
-drawn on the full canvas with its grip at the hand on canvas row 18.
+Proportions are a grown person's, about six heads tall: on the canvas a man's head is rows 11-15 (columns 17-22,
+one-pixel eye at column 20, row 13, the nose one column out), the neck row 16, the torso rows 17-24 with the belt on
+24 and the hands on row 25 at columns 15 and 24, and the legs rows 26-37 over boots on 38. The bodies, heads, hair,
+beards, hats, helmets, capes and mounts are drawn by `tools/spritepaint/figures.py` (edit the generator, then run
+it and the sprite generator); weapons, shields and hand tools are hand-drawn grids with their grip at the front hand,
+canvas column 24, row 25. Reference sheets for the look are in `tools/higgsfield/library/figures/`.
 
-Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, wind-up, strike, dead, follow-through, flinch, falling (the first eight keep their old order). Swords and clubs turn about the hand, spears and lances thrust, bows and slings recoil.
+Legs marked `L`/`R` and boots `f`/`F` swing in the four walk frames, turning about the hip (the foot moves two pixels). Frames per sheet: idle, walk 0-3, wind-up, strike, dead, follow-through, flinch, falling (the first eight keep their old order). Swords and clubs turn about the hand, spears and lances thrust, bows and slings recoil.
 Every soldier sheet carries four rows, one look each, so a squad is not a line of twins: other skin tones, the
 accents swapped (plume, sash and shield face change colour), iron instead of bright steel on the last two, and on the
 third row the helmet's `<helmet>_v2` part and the second and fourth rows the weapon's `<weapon>_v2` part when one is drawn (keep a weapon variant the same size with its grip in the same place). The client picks a soldier's row from their id.
@@ -51,7 +56,7 @@ courtiers, drifters and street crowd from these sheets; lords and captains keep 
 
 ## Commanders
 
-`commanders_<culture>.png` holds every general's chibi: eight looks from the general's kit (rows 0-7), then for human
+`commanders_<culture>.png` holds every general's figure: eight looks from the general's kit (rows 0-7), then for human
 cultures one bare-headed row per portrait hair style (`hair_*` parts, rows from 8; the atlas lists them under
 `commanders.hairRows`, and `commanders.hairOf` maps a portrait hair style to its part). The client's `CommanderArt`
 picks the row that matches the person's portrait and repaints skin, hair and the main cloth colour (`recolour`) with

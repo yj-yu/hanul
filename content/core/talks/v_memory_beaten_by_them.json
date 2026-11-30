@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_beaten_by_them",
+  "tone": "grudge",
+  "recalls": [
+    {
+      "kind": "beaten_in_battle",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 싸움에서 잃은 병사들 이름을 다 외우고 있다.",
+        "en": "I know the name of every soldier I lost in that battle."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "전쟁이었다.",
+        "en": "It was war."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그러니 다음 전쟁도 있겠지.",
+        "en": "Then there'll be another war."
+      }
+    }
+  ]
+}

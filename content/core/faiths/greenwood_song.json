@@ -1,0 +1,40 @@
+{
+  "id": "core:faith/greenwood_song",
+  "names": {
+    "ko": "숲노래",
+    "en": "The Greenwood Song"
+  },
+  "description": {
+    "ko": "솔바람 사람들은 노래로 나무와 말한다. 큰숲 전체가 하나의 긴 노래라 믿는다.",
+    "en": "The Solbaram speak to trees in song, and believe the whole Greatwood is one long, unending song."
+  },
+  "order": 13,
+  "family": "core:faithfamily/spiritways",
+  "colour": "#3e9a52",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "devoted",
+  "pilgrimage": "duty",
+  "tenets": [
+    "core:tenet/sacred_groves",
+    "core:tenet/star_reading",
+    "core:tenet/heed_the_vein"
+  ],
+  "virtues": [
+    "kind",
+    "cautious"
+  ],
+  "sins": [
+    "cruel",
+    "greedy"
+  ],
+  "holySites": [
+    "core:region/birchbough",
+    "core:region/dawnglade",
+    "core:region/deeprootglade",
+    "core:region/greenwood"
+  ],
+  "startCultures": [
+    "core:culture/solbaram_greatwood"
+  ]
+}

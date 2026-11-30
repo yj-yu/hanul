@@ -1,0 +1,14 @@
+{
+  "id": "core:age/banner",
+  "names": {
+    "ko": "깃발 시대",
+    "en": "Age of Banners"
+  },
+  "description": {
+    "ko": "흩어진 고을이 한 깃발 아래 모여 나라의 꼴을 갖추는 때.",
+    "en": "Scattered towns gather under one banner and a realm takes shape."
+  },
+  "order": 2,
+  "doctrines": 3,
+  "slots": 4
+}

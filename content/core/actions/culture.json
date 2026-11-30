@@ -1,0 +1,15 @@
+{
+  "id": "core:action/culture",
+  "category": "rule",
+  "names": {
+    "ko": "문화와 전통 가꾸기",
+    "en": "Shape the culture"
+  },
+  "text": {
+    "ko": "명성을 들여 전통을 받아들이고, 시대의 흐름과 다른 문화와의 융화를 본다.",
+    "en": "Spend renown on traditions, and watch your age unfold and foreign peoples grow into the realm."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.culture"
+}

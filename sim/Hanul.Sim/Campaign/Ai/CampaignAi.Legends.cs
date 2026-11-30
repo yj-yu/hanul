@@ -16,7 +16,8 @@ public sealed partial class CampaignAi
 
     private void Legends(CampaignWorld world, List<SimCommand> commands, int silver)
     {
-        if (world.LegendDefs.Count == 0 || (world.Day + Faction * 7) % CampaignWorld.LegendMonth != 0
+        // Not in the first month: a new court settles its errands and wages before it pays for its ruler's fame.
+        if (world.LegendDefs.Count == 0 || world.Day < CampaignWorld.LegendMonth || (world.Day + Faction * 7) % CampaignWorld.LegendMonth != 0
             || world.CharacterById(world.Factions[Faction].Ruler) is not { IsAlive: true } ruler)
         {
             return;

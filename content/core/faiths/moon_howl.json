@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/moon_howl",
+  "names": {
+    "ko": "달울음",
+    "en": "The Moon-Howl"
+  },
+  "description": {
+    "ko": "모래이리 큰무리는 보름달에 함께 울어 흩어진 무리를 부른다. 달이 그들의 어머니다.",
+    "en": "When the moon is full, the Great Pack of the Moraeiri howl together to call the scattered back home. The moon is their mother."
+  },
+  "order": 21,
+  "family": "core:faithfamily/oldroots",
+  "colour": "#c8b98a",
+  "head": "none",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/moonlit_hunt",
+    "core:tenet/skywatchers",
+    "core:tenet/open_road"
+  ],
+  "virtues": [
+    "brave",
+    "wanderer"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/drywarren",
+    "core:region/jackalwarren",
+    "core:region/nightcairn",
+    "core:region/saltwell"
+  ],
+  "startCultures": [
+    "core:culture/moraeiri_pack"
+  ]
+}

@@ -44,8 +44,16 @@ public sealed partial class CampaignHud : Control
     /// <summary>Raised with a chip's key when the player clicks it (the speed chip cycles the clock).</summary>
     public event Action<string>? ChipClicked;
     private Label? _nextStep;
-    private string _lastNewest = string.Empty;
-    private int _lastCount = -1;
+    private Label? _logTitle;
+    private ChronicleEntry? _lastNewest;
+    private int _lastNewestCount;
+    private int _lastVersion = -1;
+
+    /// <summary>The full chronicle (Z, or a click on the short log).</summary>
+    public ChronicleView? ChronicleBook { get; private set; }
+
+    /// <summary>Raised when the player clicks the short log, asking for the full chronicle.</summary>
+    public event Action? ChronicleClicked;
 
     /// <summary>Raised when the encounter card's "fight on the field" button is pressed.</summary>
     public event Action? FightPressed;
@@ -93,14 +101,27 @@ public sealed partial class CampaignHud : Control
 
         Panel log = Widgets.Panel("panel", new Vector2(6, 270), new Vector2(ViewWidth - 12, 66), 0.96f);
         log.ClipContents = true;
+        log.MouseFilter = MouseFilterEnum.Stop;
+        log.TooltipText = Loc.T("눌러서 연대기 전체 보기") + "  [Z]";
+        log.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                ChronicleClicked?.Invoke();
+                log.AcceptEvent();
+            }
+        };
         AddChild(log);
         _log = log;
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
-        log.AddChild(Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4)));
+        _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(ViewWidth - 190, 12));
+        _logTitle.ClipText = true;
+        log.AddChild(_logTitle);
         for (int i = 0; i < LogLines; i++)
         {
             Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(ViewWidth - 32, 11));
             line.ClipText = true;
+            line.MouseFilter = MouseFilterEnum.Ignore;
             log.AddChild(line);
             _logLabels.Add(line);
         }
@@ -124,6 +145,9 @@ public sealed partial class CampaignHud : Control
         AddChild(_helpSheet);
 
         BuildPrompt();
+        ChronicleBook = new ChronicleView();
+        AddChild(ChronicleBook);
+        ChronicleBook.Build();
     }
 
     /// <summary>
@@ -134,6 +158,16 @@ public sealed partial class CampaignHud : Control
     {
         ArgumentNullException.ThrowIfNull(onPress);
         return _dock!.Add(group, label, null, onPress, tooltip);
+    }
+
+    /// <summary>Tells the dock which table commands apply now; the rest hide from their menus.</summary>
+    public void CommandsApply(Func<string, bool> applies)
+    {
+        if (_dock is not null)
+        {
+            _dock.Applies = applies;
+            _dock.Refresh();
+        }
     }
 
     /// <summary>Closes an open dock menu; true when one was open, so Esc stops there.</summary>
@@ -281,34 +315,56 @@ public sealed partial class CampaignHud : Control
         _ => string.Empty,
     };
 
-    /// <summary>Shows the last lines of the chronicle; a new line slides in and older ones fade.</summary>
-    public void Chronicle(IReadOnlyList<string> lines, string hash)
+    /// <summary>
+    /// Shows the chronicle's newest headlines: the day once in the heading and the hour on each line, repeats as
+    /// "×N", routine news folded into a count (the full chronicle lists it). A new line slides in, older ones fade.
+    /// </summary>
+    public void Chronicle(ChronicleBook book, Func<int, string> dayOf, string hash)
     {
-        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(dayOf);
         _hash!.Text = hash;
-        if (lines.Count == _lastCount && (lines.Count == 0 || lines[^1] == _lastNewest))
+        ChronicleBook?.Feed(book);
+        if (book.Version == _lastVersion)
         {
             return;
         }
 
-        bool grew = _lastCount >= 0 && lines.Count > _lastCount;
-        _lastCount = lines.Count;
-        _lastNewest = lines.Count > 0 ? lines[^1] : string.Empty;
-        int first = Math.Max(0, lines.Count - LogLines);
+        List<ChronicleEntry> heads = book.Headlines(LogLines);
+        ChronicleEntry? newest = heads.Count > 0 ? heads[^1] : null;
+        bool grew = _lastVersion >= 0 && newest is not null && (!ReferenceEquals(newest, _lastNewest) || newest.Count != _lastNewestCount);
+        _lastVersion = book.Version;
+        _lastNewest = newest;
+        _lastNewestCount = newest?.Count ?? 0;
+
+        string today = newest is { Tick: >= 0 } ? dayOf(newest.Tick) : string.Empty;
+        int routine = book.RoutineSince(heads.Count > 0 ? heads[0] : null);
+        string title = today.Length > 0 ? $"{Loc.T("연대기")}  ·  {today}" : Loc.T("연대기");
+        _logTitle!.Text = routine > 0 ? $"{title}  ·  {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
+
         for (int i = 0; i < LogLines; i++)
         {
-            int index = first + i;
             Label label = _logLabels[i];
-            label.Text = index < lines.Count ? lines[index] : i == 0 && lines.Count == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
-            int age = Math.Min(lines.Count, LogLines) - 1 - i;
-            label.AddThemeColorOverride("font_color", age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted);
+            if (i >= heads.Count)
+            {
+                label.Text = i == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
+                continue;
+            }
+
+            ChronicleEntry entry = heads[i];
+            string stamp = entry.Tick < 0 ? string.Empty : dayOf(entry.Tick) == today ? CampaignRun.HourOf(entry.Tick) : $"{dayOf(entry.Tick)} {CampaignRun.HourOf(entry.Tick)}";
+            label.Text = stamp.Length > 0 ? $"{stamp}  {entry.Shown}" : entry.Shown;
+            int age = heads.Count - 1 - i;
+            Color colour = entry.Weight == ChronicleWeight.Major ? (age == 0 ? UiPalette.GoldHi : UiPalette.Gold)
+                : age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted;
+            label.AddThemeColorOverride("font_color", colour);
         }
 
-        if (grew && lines.Count > 0)
+        if (grew)
         {
-            int newest = Math.Min(lines.Count, LogLines) - 1;
-            Label label = _logLabels[newest];
-            label.Position = new Vector2(10, 17 + newest * 11);
+            int at = heads.Count - 1;
+            Label label = _logLabels[at];
+            label.Position = new Vector2(10, 17 + at * 11);
             UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
         }
     }

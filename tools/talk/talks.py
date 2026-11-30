@@ -230,3 +230,63 @@ TALKS = {
         ("a", "…시끄러. 그냥 다치지 마.", "...Shut up. Just don't get hurt."),
     ]},
 }
+
+# Shared memories: the opener remembers something about the other (recalls: (memory kind, True, days)).
+TALKS.update({
+    "memory_fought_beside": {"tone": "friendly", "recalls": [("fought_beside", True, 120)], "lines": [
+        ("a", "그날 그대가 왼쪽을 막아 주지 않았으면 난 죽었소.", "If you hadn't held the left that day, I'd be dead."),
+        ("b", "그대도 내 등을 지켜 줬잖소.", "You watched my back too."),
+        ("a", "그럼 서로 목숨 하나씩 빚진 걸로 합시다.", "Then we each owe the other a life."),
+    ]},
+    "memory_fought_beside_drink": {"tone": "banter", "recalls": [("fought_beside", True, 120)], "lines": [
+        ("a", "그 싸움 끝나고 마신 술 기억나?", "Remember the wine after that fight?"),
+        ("b", "그게 술이었나? 흙탕물 같던데.", "Was that wine? Tasted like ditchwater."),
+        ("a", "살아서 마시니 꿀맛이었지.", "Alive to drink it, it tasted like honey."),
+    ]},
+    "memory_rode_with": {"tone": "friendly", "recalls": [("rode_with", True, 180)], "lines": [
+        ("a", "장군 휘하에서 말 달리던 때가 엊그제 같습니다.", "Riding under your banner feels like it was only yesterday."),
+        ("b", "또 부를 일이 있을 거다. 칼 녹슬게 하지 마라.", "I'll call on you again. Don't let your blade rust."),
+    ]},
+    "memory_duel_won": {"tone": "rivalry", "recalls": [("won_duel", True, 180)], "lines": [
+        ("a", "지난번엔 내가 이겼지.", "I won last time."),
+        ("b", "운이 좋았을 뿐이다.", "You were lucky."),
+        ("a", "운도 실력이야.", "Luck is a skill too."),
+    ]},
+    "memory_duel_lost": {"tone": "rivalry", "recalls": [("lost_duel", True, 180)], "lines": [
+        ("a", "그날 일은 잊지 않았다. 다음엔 내가 이긴다.", "I haven't forgotten that day. Next time, I win."),
+        ("b", "언제든지.", "Any time."),
+    ]},
+    "memory_quarrel": {"tone": "grudge", "recalls": [("quarrelled", True, 90)], "lines": [
+        ("a", "아직도 그때 한 말을 사과할 생각이 없소?", "Still no apology for what you said back then?"),
+        ("b", "사과할 사람은 내가 아니오.", "I'm not the one who owes it."),
+        ("a", "그렇다면 할 말 없소.", "Then we've nothing to say."),
+    ]},
+    "memory_befriended": {"tone": "friendly", "recalls": [("befriended", True, 120)], "lines": [
+        ("a", "우리 처음 술잔 나눈 게 {region}이었지?", "The first time we shared a cup, it was in {region}, wasn't it?"),
+        ("b", "그날 네가 다 마시고 나한테 계산하라고 했지.", "You drank it all and left me the bill."),
+        ("a", "그게 우정의 시작이었다.", "That's how friendship starts."),
+    ]},
+    "memory_sworn": {"tone": "oath", "recalls": [("sworn_kin", True, 3650)], "lines": [
+        ("a", "같은 날 태어나지는 못했어도 같은 날 죽기로 한 맹세, 기억하는가.", "We weren't born on the same day, but we swore to die on one. Remember?"),
+        ("b", "하루도 잊은 적 없소.", "Not for a single day."),
+    ]},
+    "memory_wed": {"tone": "romance", "recalls": [("wed", True, 3650)], "lines": [
+        ("a", "혼례 날 당신 손이 떨리던 거 기억나요.", "I remember your hands shaking on our wedding day."),
+        ("b", "당신 손이 떨린 거겠지.", "Those were your hands."),
+        ("a", "둘 다였나 봐요.", "Both, then."),
+    ]},
+    "memory_courted": {"tone": "romance", "recalls": [("courted", True, 60)], "lines": [
+        ("a", "요즘 왜 이렇게 자주 마주치지요?", "Why do we keep running into each other lately?"),
+        ("b", "글쎄요. 우연이겠지요.", "Who knows. Coincidence."),
+        ("a", "우연치고는 너무 자주예요.", "Too often for coincidence."),
+    ]},
+    "memory_beat_them": {"tone": "boast", "recalls": [("beat_in_battle", True, 120)], "lines": [
+        ("a", "들판에서 내 깃발을 보고 도망치던 게 누구였더라?", "Who was it who ran from my banner on that field?"),
+        ("b", "물러난 거다. 도망친 게 아니라.", "I withdrew. That's not running."),
+    ]},
+    "memory_beaten_by_them": {"tone": "grudge", "recalls": [("beaten_in_battle", True, 120)], "lines": [
+        ("a", "그 싸움에서 잃은 병사들 이름을 다 외우고 있다.", "I know the name of every soldier I lost in that battle."),
+        ("b", "전쟁이었다.", "It was war."),
+        ("a", "그러니 다음 전쟁도 있겠지.", "Then there'll be another war."),
+    ]},
+})

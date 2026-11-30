@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/star_almanac",
+  "names": {
+    "ko": "별의 책력",
+    "en": "The Star Almanac"
+  },
+  "description": {
+    "ko": "하늘의 때를 아는 나라는 씨 뿌릴 때를 놓치지 않는다.",
+    "en": "A realm that knows the hours of heaven never misses the sowing."
+  },
+  "order": 31,
+  "pillar": "spirit",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    },
+    {
+      "stat": "food",
+      "value": 5
+    }
+  ],
+  "startCultures": [
+    "core:culture/byeotnuri",
+    "core:culture/misttower"
+  ]
+}

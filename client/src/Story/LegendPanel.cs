@@ -118,9 +118,9 @@ public partial class LegendPanel : Panel
             ? Loc.T("아직 고을마다 도는 전설이 없다")
             : string.Join("\n", widest.Select(l => Loc.F("{0} · {1} · {2}고을{3}", world.LegendDefOf(l).Names.Local(), run.PersonName(l.Subject), l.Regions.Count, l.Complete ? " ★" : string.Empty)));
 
-        int[] ways = patron is null ? Array.Empty<int>() : world.TraditionsOf(patron.Culture);
-        _ways!.Text = ways.Length == 0 ? "-" : string.Join(" · ", ways.Select(t => world.TraditionDefs[t].Names.Local()));
-        _ways.TooltipText = string.Join("\n\n", ways.Select(t => $"{world.TraditionDefs[t].Names.Local()}: {world.TraditionDefs[t].Text.Local()}{TraditionReach(world.TraditionDefs[t])}"));
+        IReadOnlyList<int> ways = patron is null || patron.Faction < 0 ? Array.Empty<int>() : world.TraditionsOf(patron.Faction);
+        _ways!.Text = ways.Count == 0 ? "-" : string.Join(" · ", ways.Select(t => world.TraditionList[t].Names.Local()));
+        _ways.TooltipText = string.Join("\n", ways.Select(t => $"{world.TraditionList[t].Names.Local()}{TraditionReach(world.TraditionList[t].Pillar)}"));
 
         foreach (Node child in _kinds!.GetChildren())
         {
@@ -155,28 +155,11 @@ public partial class LegendPanel : Panel
         }
     }
 
-    /// <summary>What a tradition does for legends and victories, in words.</summary>
-    private static string TraditionReach(TraditionDef def)
+    /// <summary>Which legends a tradition of this pillar makes ring truer, in words.</summary>
+    private static string TraditionReach(TraditionPillar pillar)
     {
-        var parts = new List<string>();
-        if (def.LegendStrength > 0)
-        {
-            parts.Add(def.LegendTheme is { } theme
-                ? Loc.F("{0} 전설의 세기 +{1}", LegendText.Theme(theme), def.LegendStrength)
-                : Loc.F("전설의 세기 +{0}", def.LegendStrength));
-        }
-
-        if (def.VictorySpread > 0)
-        {
-            parts.Add(Loc.F("이기면 전설이 {0}고을 더 퍼짐", def.VictorySpread));
-        }
-
-        if (def.VictoryFame > 0)
-        {
-            parts.Add(Loc.F("이기면 명성 +{0}", def.VictoryFame));
-        }
-
-        return parts.Count == 0 ? string.Empty : $" ({string.Join(", ", parts)})";
+        var themes = Enum.GetValues<LegendTheme>().Where(t => CampaignWorld.FeedsTheme(pillar, t)).Select(LegendText.Theme).ToList();
+        return themes.Count == 0 ? string.Empty : " · " + Loc.F("{0} 전설의 세기 +{1}", string.Join("/", themes), CampaignWorld.LegendTraditionStrength);
     }
 
     public override void _GuiInput(InputEvent @event)

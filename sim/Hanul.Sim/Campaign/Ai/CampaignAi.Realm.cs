@@ -483,6 +483,9 @@ public sealed partial class CampaignAi
                 RealmStat.Reform => m.Value / 5,
                 RealmStat.ForeignOrder => m.Value * world.ForeignShare(Faction) / 12,
                 RealmStat.Sprawl => m.Value * (world.RegionsHeld(Faction) >= world.SprawlFreeOf(Faction) ? 12 : 2),
+                RealmStat.Conversion => m.Value * (world.ConversionTargetOf(Faction) >= 0 ? 4 : 0),
+                RealmStat.Piety => m.Value * 8,
+                RealmStat.Tolerance => m.Value * world.OtherFaithShare(Faction) / 20,
                 _ => 0,
             };
         }

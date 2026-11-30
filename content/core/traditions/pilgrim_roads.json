@@ -1,0 +1,27 @@
+{
+  "id": "core:tradition/pilgrim_roads",
+  "names": {
+    "ko": "순례의 길",
+    "en": "The Pilgrim Roads"
+  },
+  "description": {
+    "ko": "길 위의 순례자를 대접하면 복이 돌아온다.",
+    "en": "Shelter the pilgrim on the road and fortune returns to you."
+  },
+  "order": 32,
+  "pillar": "spirit",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "piety",
+      "value": 1
+    },
+    {
+      "stat": "acceptance",
+      "value": 15
+    }
+  ],
+  "startCultures": [
+    "core:culture/eldmark"
+  ]
+}

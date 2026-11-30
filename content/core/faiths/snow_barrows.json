@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/snow_barrows",
+  "names": {
+    "ko": "눈무덤",
+    "en": "The Snow Barrows"
+  },
+  "description": {
+    "ko": "바르가 눈부족은 죽은 이를 눈 덮인 무덤에 묻고, 그들이 깨어나 부족을 지킨다고 믿는다.",
+    "en": "The Barga bury their dead in barrows of snow, and believe the dead will rise again to guard the clan."
+  },
+  "order": 20,
+  "family": "core:faithfamily/oldroots",
+  "colour": "#a9c4d6",
+  "head": "none",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/barrow_wardens",
+    "core:tenet/sword_oath",
+    "core:tenet/shared_hearth"
+  ],
+  "virtues": [
+    "brave",
+    "loyal"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/longnightfield",
+    "core:region/longnightknoll",
+    "core:region/rimeknoll",
+    "core:region/snowknoll"
+  ],
+  "startCultures": [
+    "core:culture/barga_clans"
+  ]
+}
