@@ -114,12 +114,49 @@ public sealed partial class BattleAi
             return true;
         }
 
+        Fix64 setback = BridgeQueueSetback(world, squad, lane);
+        FixVec2 approach = lane.Approach;
+        if (setback > Fix64.Zero)
+        {
+            approach = new FixVec2(Fix64.Max(Fix64.One, approach.X - setback), approach.Y);
+        }
+
         // Align outside the wall before crossing. A diagonal order from afar would send the pathfinder to the gate.
-        bool aligned = lane.Engine!.State == SiegeEngineState.Docked && squad.Anchor.X >= Fix64.FromInt(lane.Face - 7)
-            && Fix64.Abs(squad.Anchor.Y - lane.Approach.Y) <= Fix64.Half;
+        bool aligned = setback == Fix64.Zero && lane.Engine!.State == SiegeEngineState.Docked
+            && squad.Anchor.X >= Fix64.FromInt(lane.Face - 7) && Fix64.Abs(squad.Anchor.Y - approach.Y) <= Fix64.Half;
         _assaultLanes[squad.Id] = new AssaultAssignment(lane.EngineId, lane.Row, aligned);
-        order = MoveOrder(squad, aligned ? BridgeLanding(world, lane.Row) : lane.Approach, tick);
+        if (aligned || squad.Order != SquadOrderKind.Hold || FixVec2.DistanceSquared(squad.Anchor, approach) > Fix64.FromFraction(1, 4))
+        {
+            order = MoveOrder(squad, aligned ? BridgeLanding(world, lane.Row) : approach, tick);
+        }
         return true;
+    }
+
+    private Fix64 BridgeQueueSetback(BattleWorld world, Squad squad, SiegeLane lane)
+    {
+        Fix64 setback = Fix64.Zero;
+        Fix64 distance = FixVec2.DistanceSquared(squad.Anchor, lane.Approach);
+        foreach ((int id, AssaultAssignment other) in _assaultLanes)
+        {
+            Squad ahead = world.Squads[id];
+            if (id == squad.Id || other.EngineId < 0 || !ahead.IsFighting || world.InsideWalls(ahead.Anchor)
+                || (other.EngineId != lane.EngineId && other.Row != lane.Row))
+            {
+                continue;
+            }
+
+            Fix64 otherDistance = FixVec2.DistanceSquared(ahead.Anchor, lane.Approach);
+            bool alreadyCrossing = other.Crossing && other.Row == lane.Row
+                && world.EngineById(other.EngineId) is { State: SiegeEngineState.Docked } bridge
+                && bridge.Dock.Y.FloorToInt() == lane.Row;
+            if (alreadyCrossing || otherDistance < distance || (otherDistance == distance && id < squad.Id))
+            {
+                int ranksBehindAnchor = (ahead.SoldierCount - 1) / Math.Max(1, ahead.Width);
+                setback += Fix64.FromInt(3) + FormationLayout.Spacing(ahead.Formation) * ranksBehindAnchor;
+            }
+        }
+
+        return setback;
     }
 
     private SiegeLane SelectAssaultLane(BattleWorld world, Squad squad, UnitType unit)

@@ -118,6 +118,59 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void TwoAssaultSquadsUseTheSameBridgeInSequence()
+    {
+        Battlefield field = Battlefield.WithWall(Battlefield.Flat(200), BattleSetup.SiegeWallX);
+        FixVec2 approach = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
+        var attackers = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(Guard, 12, FixVec2.FromInts(188, 115), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+            GateHp = 60000,
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        BattleAi ai = Ready(world, 0);
+
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand crossing = Assert.Single(orders.OfType<SquadOrderCommand>(), o => world.InsideWalls(o.TargetPosition));
+        SquadOrderCommand staging = Assert.Single(orders.OfType<SquadOrderCommand>(), o => o.SquadId != crossing.SquadId);
+        Assert.True(staging.TargetPosition.X < approach.X - Fix64.One);
+        Assert.Equal(crossing.TargetPosition.Y, staging.TargetPosition.Y);
+        world.Advance(orders);
+
+        int firstEntry = -1;
+        int secondCrossing = -1;
+        for (int i = 0; i < SimClock.BattleTicks(35) && secondCrossing < 0; i++)
+        {
+            if (firstEntry < 0 && world.InsideWalls(world.Squads[crossing.SquadId].Anchor))
+            {
+                firstEntry = world.Tick;
+            }
+
+            orders = ai.Think(world);
+            if (orders.OfType<SquadOrderCommand>().Any(o => o.SquadId == staging.SquadId && world.InsideWalls(o.TargetPosition)))
+            {
+                secondCrossing = world.Tick;
+            }
+
+            world.Advance(orders);
+        }
+
+        Assert.True(firstEntry >= 0);
+        Assert.True(secondCrossing >= firstEntry, $"The second squad was ordered across at {secondCrossing}, the first entered at {firstEntry}.");
+    }
+
+    [Fact]
     public void TheReserveShiftsInsideTheWallAndKeepsOneGuardAtTheGate()
     {
         BattleWorld world = Arena(60000, new SiegeKit(0, 0, 1), FixVec2.FromInts(123, 88));
