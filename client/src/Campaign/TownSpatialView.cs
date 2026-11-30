@@ -93,6 +93,9 @@ internal sealed partial class TownSpatialView : Node2D
         Roughness = 1f,
     };
     private SubViewport _viewport = null!;
+    internal bool EstateView { get; init; }
+    private Vector2I RenderSize => EstateView ? new Vector2I(ManorField.Width, ManorField.Height)
+        : new Vector2I(TownView.Width, TownView.Height);
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -106,7 +109,7 @@ internal sealed partial class TownSpatialView : Node2D
         TextureFilter = TextureFilterEnum.Nearest;
         _viewport = new SubViewport
         {
-            Size = new Vector2I(TownView.Width, TownView.Height),
+            Size = RenderSize,
             OwnWorld3D = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
         };
@@ -131,7 +134,7 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.AddChild(_sun);
         _camera = new Camera3D
         {
-            Projection = RoomView ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
+            Projection = RoomView || EstateView ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
             Fov = 28f,
             Near = 6f,
@@ -412,12 +415,12 @@ internal sealed partial class TownSpatialView : Node2D
             _contacts.Add(contact);
         }
         MeshInstance3D drawn = _contacts[_contactsUsed++];
-        drawn.Position = Spatial(feet + new Vector2(1f, 0f), RoomView ? 0.12f : -0.12f);
+        drawn.Position = Spatial(feet + new Vector2(1f, 0f), RoomView || EstateView ? 0.12f : -0.12f);
         drawn.Show();
     }
 
     public override void _Draw() =>
-        DrawTextureRect(_viewport.GetTexture(), new Rect2(0, 0, TownView.Width, TownView.Height), false);
+        DrawTextureRect(_viewport.GetTexture(), new Rect2(Vector2.Zero, RenderSize), false);
 
     private static Vector3 Spatial(Vector2 feet, float height = 0f) =>
         new(feet.X, height, feet.Y * DepthScale);
