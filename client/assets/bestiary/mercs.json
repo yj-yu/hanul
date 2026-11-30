@@ -1,0 +1,454 @@
+{
+ "version": 1,
+ "source": "tools/artsheets/cut.py",
+ "pieces": {
+  "sellsword": {
+   "x": 1,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "spearman": {
+   "x": 51,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "archer_maiden": {
+   "x": 101,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "crossbowman": {
+   "x": 151,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "shieldman": {
+   "x": 201,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "swordmaiden": {
+   "x": 251,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "brute": {
+   "x": 301,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "veteran": {
+   "x": 351,
+   "y": 1,
+   "w": 48,
+   "h": 48
+  },
+  "horse_archer": {
+   "x": 1,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "huntress": {
+   "x": 51,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "nomad_scout": {
+   "x": 101,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "lancer": {
+   "x": 151,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "nomad_spear": {
+   "x": 201,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "falconer": {
+   "x": 251,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "rider_hooded": {
+   "x": 301,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "khan_guard": {
+   "x": 351,
+   "y": 51,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_miner": {
+   "x": 1,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_lantern": {
+   "x": 51,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_packer": {
+   "x": 101,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_smith": {
+   "x": 151,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_hammer": {
+   "x": 201,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_barrel": {
+   "x": 251,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_axe": {
+   "x": 301,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "dolme_elder": {
+   "x": 351,
+   "y": 101,
+   "w": 48,
+   "h": 48
+  },
+  "giant_horned": {
+   "x": 1,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_frost": {
+   "x": 51,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_spiked": {
+   "x": 101,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_club": {
+   "x": 151,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_rock": {
+   "x": 201,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giantess": {
+   "x": 251,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_axe": {
+   "x": 301,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "giant_elder": {
+   "x": 351,
+   "y": 151,
+   "w": 48,
+   "h": 48
+  },
+  "fox_wanderer": {
+   "x": 1,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_dancer": {
+   "x": 51,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_blade": {
+   "x": 101,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_shadow": {
+   "x": 151,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_duelist": {
+   "x": 201,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_spy": {
+   "x": 251,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_illusionist": {
+   "x": 301,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "fox_sage": {
+   "x": 351,
+   "y": 201,
+   "w": 48,
+   "h": 48
+  },
+  "raider_sabre": {
+   "x": 1,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "raider_maiden": {
+   "x": 51,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "raider_captain": {
+   "x": 101,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "raider_harpoon": {
+   "x": 151,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "raider_brute": {
+   "x": 201,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "tide_maiden": {
+   "x": 251,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "tide_warden": {
+   "x": 301,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "tide_priest": {
+   "x": 351,
+   "y": 251,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_blade": {
+   "x": 1,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_huntress": {
+   "x": 51,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_guide": {
+   "x": 101,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_spear": {
+   "x": 151,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_houndmaster": {
+   "x": 201,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_rider": {
+   "x": 251,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_tracker": {
+   "x": 301,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "wolf_chief": {
+   "x": 351,
+   "y": 301,
+   "w": 48,
+   "h": 48
+  },
+  "monk": {
+   "x": 1,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "shaman_drum": {
+   "x": 51,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "sorceress": {
+   "x": 101,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "exorcist": {
+   "x": 151,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "lantern_seer": {
+   "x": 201,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "bard": {
+   "x": 251,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "alchemist": {
+   "x": 301,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  },
+  "masked_axe": {
+   "x": 351,
+   "y": 351,
+   "w": 48,
+   "h": 48
+  }
+ },
+ "peoples": {
+  "dolme": [
+   "dolme_miner",
+   "dolme_lantern",
+   "dolme_packer",
+   "dolme_smith",
+   "dolme_hammer",
+   "dolme_barrel",
+   "dolme_axe",
+   "dolme_elder"
+  ],
+  "barga": [
+   "giant_frost",
+   "giant_elder",
+   "giant_rock",
+   "giant_axe"
+  ],
+  "dueok": [
+   "giant_horned",
+   "giant_spiked",
+   "giant_club",
+   "giantess"
+  ],
+  "yeoubi": [
+   "fox_wanderer",
+   "fox_dancer",
+   "fox_blade",
+   "fox_shadow",
+   "fox_duelist",
+   "fox_spy",
+   "fox_illusionist",
+   "fox_sage"
+  ],
+  "haein": [
+   "raider_sabre",
+   "raider_maiden",
+   "raider_captain",
+   "raider_harpoon",
+   "raider_brute"
+  ],
+  "garam": [
+   "tide_maiden",
+   "tide_warden",
+   "tide_priest"
+  ],
+  "moraeiri": [
+   "wolf_blade",
+   "wolf_huntress",
+   "wolf_guide",
+   "wolf_spear",
+   "wolf_houndmaster",
+   "wolf_rider",
+   "wolf_tracker",
+   "wolf_chief"
+  ],
+  "solbaram": [
+   "monk",
+   "shaman_drum",
+   "sorceress",
+   "lantern_seer",
+   "bard",
+   "alchemist"
+  ]
+ }
+}
