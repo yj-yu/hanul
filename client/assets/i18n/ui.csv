@@ -568,7 +568,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 이미 임무를 맡고 있다,{0} is already on an errand
 {0} 이미 전쟁 중이다,Already at war with {0}
 {0} 이미 혼인한 몸이다,{0} is already married
-{0} 일과 · {1}일 남음,Plan for {0} · {1} days left
+{0} 일과 · {1}일 남음,{0} · {1} days left
 {0} 일손을 놓았다,{0} put down their tools
 {0} 일을 맡겼다,{0} set to work
 {0} 임무 · 열림 {1} · 진행 {2} · {3},{0} Errands · Open {1} · Under way {2} · {3}
@@ -1772,7 +1772,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
 시대,Age
 시드,Seed
-시름,stress
+시름,Stress
 시름 {0},stress {0}
 시세,Index
 시스템,System
