@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/bone_drake",
+  "names": {
+    "ko": "해골 비룡",
+    "en": "Bone Drake"
+  },
+  "description": {
+    "ko": "옛 싸움터에서 뼈만 남은 채 일어난 비룡.",
+    "en": "A drake risen from an old battlefield with nothing left but bone."
+  },
+  "terrains": [
+    "hills",
+    "steppe",
+    "desert"
+  ],
+  "might": 85,
+  "ravage": 3,
+  "bounty": 95,
+  "fame": 12,
+  "days": 100
+}

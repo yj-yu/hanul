@@ -1,0 +1,16 @@
+{
+  "id": "core:item/crossbow_light",
+  "names": {
+    "ko": "가벼운 쇠뇌",
+    "en": "Light Crossbow"
+  },
+  "description": {
+    "ko": "천원 성벽에서 쓰는 쇠뇌. 활을 배우지 못한 이도 쏠 수 있다.",
+    "en": "A crossbow from Cheonwon's walls; even one who never learned the bow can shoot it."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/cheonwon",
+  "attackPercent": 5,
+  "value": 90
+}

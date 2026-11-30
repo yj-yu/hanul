@@ -1,0 +1,20 @@
+{
+  "id": "core:item/fan_war",
+  "names": {
+    "ko": "전쟁 부채",
+    "en": "War Fan"
+  },
+  "description": {
+    "ko": "쇠살로 짠 군사의 부채. 펴면 지휘하고 접으면 친다.",
+    "en": "A strategist's fan with iron ribs: open it to command, fold it to strike."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "wisdom": 1,
+    "command": 2
+  },
+  "attackPercent": 5,
+  "value": 210
+}

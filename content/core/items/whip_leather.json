@@ -1,0 +1,20 @@
+{
+  "id": "core:item/whip_leather",
+  "names": {
+    "ko": "가죽 채찍",
+    "en": "Leather Whip"
+  },
+  "description": {
+    "ko": "말몰이 채찍을 길게 땋은 것. 사람에게도 쓴다.",
+    "en": "A herder's whip braided long; used on men as well."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/jargai",
+  "abilities": {
+    "command": 1
+  },
+  "attackPercent": 3,
+  "speedPercent": 5,
+  "value": 70
+}

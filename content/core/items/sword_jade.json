@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sword_jade",
+  "names": {
+    "ko": "옥장식 검",
+    "en": "Jade-Hilted Sword"
+  },
+  "description": {
+    "ko": "옥으로 손잡이를 감은 문관의 검. 베기보다 위엄을 세운다.",
+    "en": "A scholar-official's sword with a jade grip; it lends dignity more than edge."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "governance": 1,
+    "charm": 2
+  },
+  "attackPercent": 7,
+  "value": 230
+}

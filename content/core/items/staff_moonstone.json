@@ -1,0 +1,19 @@
+{
+  "id": "core:item/staff_moonstone",
+  "names": {
+    "ko": "월장석 지팡이",
+    "en": "Moonstone Staff"
+  },
+  "description": {
+    "ko": "꼭대기에 월장석을 박은 엘드마르크 학자의 지팡이.",
+    "en": "An Eldmark scholar's staff crowned with a moonstone."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/eldmark",
+  "abilities": {
+    "wisdom": 3
+  },
+  "attackPercent": 5,
+  "value": 210
+}

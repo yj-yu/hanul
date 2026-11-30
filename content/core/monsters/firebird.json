@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/firebird",
+  "names": {
+    "ko": "불새",
+    "en": "Firebird"
+  },
+  "description": {
+    "ko": "깃털마다 불꽃이 이는 새. 지나간 자리의 곡식이 탄다.",
+    "en": "A bird with a flame on every feather; crops burn wherever it passes."
+  },
+  "terrains": [
+    "plain",
+    "steppe",
+    "jungle"
+  ],
+  "might": 80,
+  "ravage": 5,
+  "bounty": 95,
+  "fame": 12,
+  "trophy": "core:item/staff_sun",
+  "days": 90
+}

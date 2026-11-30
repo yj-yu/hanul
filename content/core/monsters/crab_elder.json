@@ -1,0 +1,19 @@
+{
+  "id": "core:monster/crab_elder",
+  "names": {
+    "ko": "늙은 왕게",
+    "en": "Elder Crab"
+  },
+  "description": {
+    "ko": "갯바위만 한 게. 배를 뒤집고 어장을 망친다.",
+    "en": "A crab the size of a reef rock that overturns boats and spoils the fishing grounds."
+  },
+  "terrains": [
+    "coast"
+  ],
+  "might": 60,
+  "ravage": 2,
+  "bounty": 65,
+  "fame": 7,
+  "days": 80
+}

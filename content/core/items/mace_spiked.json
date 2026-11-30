@@ -1,0 +1,16 @@
+{
+  "id": "core:item/mace_spiked",
+  "names": {
+    "ko": "가시 철퇴",
+    "en": "Spiked Mace"
+  },
+  "description": {
+    "ko": "쇠못을 박은 철퇴. 갑옷을 입은 적에게 칼보다 낫다.",
+    "en": "A mace studded with iron nails; better than a blade against armour."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 6,
+  "speedPercent": -4,
+  "value": 100
+}

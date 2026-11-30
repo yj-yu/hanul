@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/thunderbird",
+  "names": {
+    "ko": "뇌조",
+    "en": "Thunderbird"
+  },
+  "description": {
+    "ko": "날개를 치면 벼락이 떨어지는 큰 새. 봉우리마다 불이 난다.",
+    "en": "A great bird whose wingbeats bring down lightning; every peak catches fire."
+  },
+  "terrains": [
+    "mountain",
+    "hills"
+  ],
+  "might": 85,
+  "ravage": 3,
+  "bounty": 100,
+  "fame": 13,
+  "trophy": "core:item/hammer_thunder",
+  "days": 100
+}

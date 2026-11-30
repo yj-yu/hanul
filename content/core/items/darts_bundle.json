@@ -1,0 +1,16 @@
+{
+  "id": "core:item/darts_bundle",
+  "names": {
+    "ko": "던지는 표창 묶음",
+    "en": "Bundle of Darts"
+  },
+  "description": {
+    "ko": "소매 속에 감춰 두는 표창 한 묶음.",
+    "en": "A bundle of darts kept up the sleeve."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 3,
+  "speedPercent": 8,
+  "value": 70
+}

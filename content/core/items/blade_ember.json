@@ -1,0 +1,19 @@
+{
+  "id": "core:item/blade_ember",
+  "names": {
+    "ko": "잉걸불 검",
+    "en": "Ember Blade"
+  },
+  "description": {
+    "ko": "불용의 둥지에서 식지 않은 채 나온 검.",
+    "en": "A blade taken from the fire dragon's nest, never quite cooled."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 3
+  },
+  "attackPercent": 18,
+  "value": 1080,
+  "unique": true
+}

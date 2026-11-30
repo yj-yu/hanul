@@ -1,0 +1,17 @@
+{
+  "id": "core:item/chakram_steel",
+  "names": {
+    "ko": "강철 원반날",
+    "en": "Steel War Ring"
+  },
+  "description": {
+    "ko": "던지면 돌아오는 칼날 고리. 마하디파 궁수들이 쓴다.",
+    "en": "A bladed ring that flies out and comes back; Mahadipa's archers use it."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "attackPercent": 9,
+  "speedPercent": 6,
+  "value": 250
+}

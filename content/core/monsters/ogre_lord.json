@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/ogre_lord",
+  "names": {
+    "ko": "식인 거인",
+    "en": "Ogre Lord"
+  },
+  "description": {
+    "ko": "산채를 차린 식인 거인. 고을에 공물을 요구한다.",
+    "en": "A man-eating giant who has built a hill fort and demands tribute of the county."
+  },
+  "terrains": [
+    "hills",
+    "forest",
+    "mountain"
+  ],
+  "might": 90,
+  "ravage": 4,
+  "bounty": 110,
+  "fame": 13,
+  "days": 100
+}

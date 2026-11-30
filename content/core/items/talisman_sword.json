@@ -1,0 +1,18 @@
+{
+  "id": "core:item/talisman_sword",
+  "names": {
+    "ko": "부적 검",
+    "en": "Talisman Sword"
+  },
+  "description": {
+    "ko": "부적을 겹겹이 감은 퇴마사의 검. 귀신도 베인다고 한다.",
+    "en": "An exorcist's sword wrapped in talismans; they say it cuts ghosts."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2
+  },
+  "attackPercent": 8,
+  "value": 240
+}

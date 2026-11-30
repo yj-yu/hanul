@@ -1,0 +1,20 @@
+{
+  "id": "core:item/dao_wave",
+  "names": {
+    "ko": "물결 대도",
+    "en": "Wave Broadsword"
+  },
+  "description": {
+    "ko": "날에 물결무늬가 흐르는 해안 무사의 대도.",
+    "en": "A coast warrior's broadsword with waves running down its steel."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 10,
+  "speedPercent": 3,
+  "value": 260
+}

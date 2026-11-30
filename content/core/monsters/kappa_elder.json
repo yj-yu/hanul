@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/kappa_elder",
+  "names": {
+    "ko": "늙은 물갓파",
+    "en": "Elder Kappa"
+  },
+  "description": {
+    "ko": "강가 마을의 아이와 소를 물속으로 끌어들이는 늙은 물요괴.",
+    "en": "An old river imp that drags children and cattle under the water."
+  },
+  "terrains": [
+    "river",
+    "coast"
+  ],
+  "might": 55,
+  "ravage": 2,
+  "bounty": 60,
+  "fame": 7,
+  "days": 80
+}

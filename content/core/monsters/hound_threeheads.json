@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/hound_threeheads",
+  "names": {
+    "ko": "머리 셋 개",
+    "en": "Three-Headed Hound"
+  },
+  "description": {
+    "ko": "저승 문을 지키다 풀려난 개. 세 머리가 번갈아 잔다.",
+    "en": "A hound loosed from guarding the gate of the dead; its three heads sleep in turns."
+  },
+  "terrains": [
+    "plain",
+    "hills",
+    "forest"
+  ],
+  "might": 85,
+  "ravage": 3,
+  "bounty": 95,
+  "fame": 12,
+  "days": 90
+}

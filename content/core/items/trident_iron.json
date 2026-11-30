@@ -1,0 +1,17 @@
+{
+  "id": "core:item/trident_iron",
+  "names": {
+    "ko": "무쇠 삼지창",
+    "en": "Iron Trident"
+  },
+  "description": {
+    "ko": "아마나기 어부들이 작살 대신 들고 나서는 삼지창.",
+    "en": "The trident Amanagi fishers carry when the harpoon will not do."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/amanagi",
+  "attackPercent": 5,
+  "defense": 1,
+  "value": 90
+}

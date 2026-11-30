@@ -1,0 +1,16 @@
+{
+  "id": "core:item/hammer_war",
+  "names": {
+    "ko": "전쟁 망치",
+    "en": "War Hammer"
+  },
+  "description": {
+    "ko": "투구째로 머리를 울리는 묵직한 망치.",
+    "en": "A heavy hammer that rings a head inside its helmet."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 7,
+  "speedPercent": -6,
+  "value": 110
+}

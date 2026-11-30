@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/dragon_sea",
+  "names": {
+    "ko": "해룡",
+    "en": "Sea Dragon"
+  },
+  "description": {
+    "ko": "폭풍을 몰고 오는 바다의 용. 항구마다 배가 묶인다.",
+    "en": "A dragon of the sea that brings the storms; every harbour keeps its ships tied up."
+  },
+  "terrains": [
+    "coast"
+  ],
+  "might": 130,
+  "ravage": 5,
+  "bounty": 200,
+  "fame": 22,
+  "trophy": "core:item/glaive_dragon",
+  "days": 120
+}

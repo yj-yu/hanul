@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bow_tusk",
+  "names": {
+    "ko": "상아 활",
+    "en": "Tusk Bow"
+  },
+  "description": {
+    "ko": "상아로 양끝을 댄 마하디파의 합성궁.",
+    "en": "A Mahadipa composite bow tipped with ivory."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "attackPercent": 10,
+  "speedPercent": 3,
+  "value": 260
+}

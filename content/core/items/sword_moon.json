@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sword_moon",
+  "names": {
+    "ko": "달그림자 검",
+    "en": "Moonshadow Sword"
+  },
+  "description": {
+    "ko": "구미호의 굴에서 나온 검. 달빛 아래서만 날이 보인다.",
+    "en": "A sword out of the nine-tailed fox's den; its edge shows only by moonlight."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "charm": 2
+  },
+  "attackPercent": 15,
+  "speedPercent": 5,
+  "value": 1050,
+  "unique": true
+}

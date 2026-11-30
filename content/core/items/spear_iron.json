@@ -1,0 +1,16 @@
+{
+  "id": "core:item/spear_iron",
+  "names": {
+    "ko": "무쇠 창",
+    "en": "Iron Spear"
+  },
+  "description": {
+    "ko": "물푸레 자루에 무쇠 날을 박은 창. 줄을 선 병사의 벗.",
+    "en": "An iron head on an ash shaft; the friend of a soldier in the line."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 4,
+  "defense": 1,
+  "value": 80
+}

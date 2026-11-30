@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bow_blossom",
+  "names": {
+    "ko": "꽃 활",
+    "en": "Blossom Bow"
+  },
+  "description": {
+    "ko": "옻칠에 꽃을 그린 아마나기의 긴 활.",
+    "en": "A long Amanagi bow lacquered and painted with blossoms."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "attackPercent": 9,
+  "speedPercent": 4,
+  "value": 250
+}

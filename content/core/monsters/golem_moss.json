@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/golem_moss",
+  "names": {
+    "ko": "이끼 거인",
+    "en": "Moss Golem"
+  },
+  "description": {
+    "ko": "옛 성터의 돌이 이끼와 함께 일어나 걷는다.",
+    "en": "The stones of an old fort have risen with their moss and walk."
+  },
+  "terrains": [
+    "forest",
+    "jungle",
+    "hills"
+  ],
+  "might": 75,
+  "ravage": 1,
+  "bounty": 75,
+  "fame": 9,
+  "days": 110
+}

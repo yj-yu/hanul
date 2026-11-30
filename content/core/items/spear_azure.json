@@ -1,0 +1,20 @@
+{
+  "id": "core:item/spear_azure",
+  "names": {
+    "ko": "청날 창",
+    "en": "Azure Spear"
+  },
+  "description": {
+    "ko": "한뫼 기병대장이 드는 푸른 날의 창.",
+    "en": "A blue-headed spear carried by Hanmoe's cavalry captains."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "command": 1
+  },
+  "attackPercent": 10,
+  "defense": 1,
+  "value": 260
+}

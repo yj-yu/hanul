@@ -49,7 +49,7 @@ public sealed class CampaignMonsterTests
         var simulation = Border(142);
         CampaignWorld world = simulation.World;
         Character hero = Claim(simulation);
-        int kind = IndexOf(world, world.MonsterDefs.First(d => d.Trophy is not null));
+        int kind = IndexOf(world, world.MonsterDefs.Where(d => d.Trophy is not null).MinBy(d => d.Might)!);
         MonsterDef def = world.MonsterDefs[kind];
         int region = world.LocationOf(hero);
         Monster beast = world.Settle(kind, region);

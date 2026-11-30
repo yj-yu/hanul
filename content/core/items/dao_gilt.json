@@ -1,0 +1,19 @@
+{
+  "id": "core:item/dao_gilt",
+  "names": {
+    "ko": "금장 대도",
+    "en": "Gilt Broadsword"
+  },
+  "description": {
+    "ko": "천원 장수가 행렬 앞에서 드는 금장식 대도.",
+    "en": "The gilded broadsword a Cheonwon general bears at the head of a march."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "command": 1
+  },
+  "attackPercent": 11,
+  "value": 270
+}

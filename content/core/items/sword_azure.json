@@ -1,0 +1,19 @@
+{
+  "id": "core:item/sword_azure",
+  "names": {
+    "ko": "청강검",
+    "en": "Azure Steel Sword"
+  },
+  "description": {
+    "ko": "푸른빛이 도는 천원의 명검. 칼집에서 나올 때 물소리가 난다고 한다.",
+    "en": "A blue-sheened Cheonwon blade; they say it leaves the scabbard with the sound of water."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 10,
+  "value": 260
+}

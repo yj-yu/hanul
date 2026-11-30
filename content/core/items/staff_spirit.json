@@ -1,0 +1,19 @@
+{
+  "id": "core:item/staff_spirit",
+  "names": {
+    "ko": "신령 지팡이",
+    "en": "Spirit Staff"
+  },
+  "description": {
+    "ko": "무당이 굿판에서 짚는 지팡이. 방울이 저절로 울 때가 있다.",
+    "en": "A shaman's staff for the rite; its bells sometimes ring on their own."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2,
+    "charm": 2
+  },
+  "attackPercent": 4,
+  "value": 200
+}

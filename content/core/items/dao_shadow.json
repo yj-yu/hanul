@@ -1,0 +1,20 @@
+{
+  "id": "core:item/dao_shadow",
+  "names": {
+    "ko": "그림자 대도",
+    "en": "Shadow Broadsword"
+  },
+  "description": {
+    "ko": "해골 왕의 무덤에서 나온 칼. 해가 져야 무게가 느껴진다.",
+    "en": "A blade from the lich's tomb; only after sundown can you feel its weight."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 15,
+  "speedPercent": 4,
+  "value": 1050,
+  "unique": true
+}

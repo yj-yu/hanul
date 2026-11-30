@@ -1,0 +1,20 @@
+{
+  "id": "core:item/kunai_three",
+  "names": {
+    "ko": "세 갈래 비수",
+    "en": "Three Throwing Knives"
+  },
+  "description": {
+    "ko": "아마나기 밤일꾼들이 지니는 던지는 칼 세 자루.",
+    "en": "Three throwing knives carried by Amanagi's night workers."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "charm": -1
+  },
+  "attackPercent": 3,
+  "speedPercent": 8,
+  "value": 70
+}

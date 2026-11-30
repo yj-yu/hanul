@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/djinn_sand",
+  "names": {
+    "ko": "모래 정령",
+    "en": "Sand Djinn"
+  },
+  "description": {
+    "ko": "모래바람 속에 사는 정령. 소원 셋 대신 우물 셋을 마르게 한다.",
+    "en": "A spirit of the sandstorm; instead of three wishes, it dries three wells."
+  },
+  "terrains": [
+    "desert",
+    "steppe"
+  ],
+  "might": 70,
+  "ravage": 4,
+  "bounty": 85,
+  "fame": 10,
+  "days": 90
+}

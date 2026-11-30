@@ -1,0 +1,20 @@
+{
+  "id": "core:item/spear_gilt",
+  "names": {
+    "ko": "금장 창",
+    "en": "Gilt Spear"
+  },
+  "description": {
+    "ko": "코끼리 등에서 내려 찌르는 마하디파의 금장 창.",
+    "en": "Mahadipa's gilded spear, thrust down from an elephant's back."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "charm": 1
+  },
+  "attackPercent": 10,
+  "defense": 1,
+  "value": 260
+}

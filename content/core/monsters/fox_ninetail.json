@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/fox_ninetail",
+  "names": {
+    "ko": "구미호",
+    "en": "Nine-Tailed Fox"
+  },
+  "description": {
+    "ko": "사람으로 둔갑해 마을에 섞여 사는 여우. 사라지는 사람이 늘어난다.",
+    "en": "A fox that takes human shape and lives among the villagers; people keep going missing."
+  },
+  "terrains": [
+    "forest",
+    "hills",
+    "plain"
+  ],
+  "might": 70,
+  "ravage": 2,
+  "bounty": 90,
+  "fame": 12,
+  "trophy": "core:item/sword_moon",
+  "days": 90
+}

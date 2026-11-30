@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/lich",
+  "names": {
+    "ko": "해골 왕",
+    "en": "Lich"
+  },
+  "description": {
+    "ko": "죽지 않으려다 죽음보다 나쁜 것이 된 옛 술사. 무덤의 죽은 자를 부린다.",
+    "en": "An old sorcerer who refused to die and became something worse; the dead of the barrows obey it."
+  },
+  "terrains": [
+    "hills",
+    "forest",
+    "steppe"
+  ],
+  "might": 110,
+  "ravage": 3,
+  "bounty": 160,
+  "fame": 18,
+  "trophy": "core:item/dao_shadow",
+  "days": 110
+}

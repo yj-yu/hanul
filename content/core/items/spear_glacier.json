@@ -1,0 +1,20 @@
+{
+  "id": "core:item/spear_glacier",
+  "names": {
+    "ko": "빙하 창",
+    "en": "Glacier Spear"
+  },
+  "description": {
+    "ko": "설인의 동굴 얼음에 박혀 있던 창. 찔린 상처가 얼어붙는다.",
+    "en": "A spear found frozen in the yeti's cave; wounds it makes freeze shut."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 15,
+  "defense": 2,
+  "value": 1050,
+  "unique": true
+}

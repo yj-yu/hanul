@@ -1,0 +1,19 @@
+{
+  "id": "core:monster/kraken",
+  "names": {
+    "ko": "크라켄",
+    "en": "Kraken"
+  },
+  "description": {
+    "ko": "섬만 한 바다 괴물. 다리 하나가 돛대보다 길다.",
+    "en": "A sea monster the size of an island, each arm longer than a mast."
+  },
+  "terrains": [
+    "coast"
+  ],
+  "might": 120,
+  "ravage": 4,
+  "bounty": 180,
+  "fame": 20,
+  "days": 110
+}

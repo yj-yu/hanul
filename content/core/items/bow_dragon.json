@@ -1,0 +1,17 @@
+{
+  "id": "core:item/bow_dragon",
+  "names": {
+    "ko": "용뿔 활",
+    "en": "Dragonhorn Bow"
+  },
+  "description": {
+    "ko": "비룡의 뿔로 깎은 활. 활시위가 천둥처럼 운다.",
+    "en": "A bow carved from a wyvern's horn; its string sounds like thunder."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "attackPercent": 15,
+  "speedPercent": 6,
+  "value": 1050,
+  "unique": true
+}

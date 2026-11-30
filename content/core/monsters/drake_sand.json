@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/drake_sand",
+  "names": {
+    "ko": "사막 비룡",
+    "en": "Desert Drake"
+  },
+  "description": {
+    "ko": "바위산 그늘에 둥지를 튼 비룡. 낙타를 통째로 채 간다.",
+    "en": "A drake nesting in the shade of the rock hills that carries off whole camels."
+  },
+  "terrains": [
+    "desert",
+    "hills"
+  ],
+  "might": 75,
+  "ravage": 3,
+  "bounty": 85,
+  "fame": 10,
+  "days": 90
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sickle_chain",
+  "names": {
+    "ko": "사슬낫",
+    "en": "Chain Sickle"
+  },
+  "description": {
+    "ko": "낫에 쇠사슬과 추를 단 무기. 다루기 어렵지만 무섭다.",
+    "en": "A sickle on a weighted chain; hard to master, terrible when mastered."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 10,
+  "speedPercent": 5,
+  "value": 260
+}

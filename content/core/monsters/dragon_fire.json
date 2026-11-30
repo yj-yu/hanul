@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/dragon_fire",
+  "names": {
+    "ko": "불용",
+    "en": "Fire Dragon"
+  },
+  "description": {
+    "ko": "화산에서 내려온 용. 성 하나가 하룻밤에 탄다.",
+    "en": "A dragon come down from the volcano; a castle burns in a single night."
+  },
+  "terrains": [
+    "mountain",
+    "hills",
+    "desert"
+  ],
+  "might": 140,
+  "ravage": 6,
+  "bounty": 220,
+  "fame": 25,
+  "trophy": "core:item/blade_ember",
+  "days": 120
+}

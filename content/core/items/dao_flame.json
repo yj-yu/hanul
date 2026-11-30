@@ -1,0 +1,19 @@
+{
+  "id": "core:item/dao_flame",
+  "names": {
+    "ko": "화염 대도",
+    "en": "Flame Broadsword"
+  },
+  "description": {
+    "ko": "마장의 손에서 떨어진 대도. 아직도 손잡이가 뜨겁다.",
+    "en": "The broadsword that fell from the demon general's hand; its grip is still warm."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 3
+  },
+  "attackPercent": 17,
+  "value": 1070,
+  "unique": true
+}

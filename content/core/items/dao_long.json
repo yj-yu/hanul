@@ -1,0 +1,20 @@
+{
+  "id": "core:item/dao_long",
+  "names": {
+    "ko": "한뫼 장도",
+    "en": "Hanmoe Long Saber"
+  },
+  "description": {
+    "ko": "한뫼 산사람들이 두 손으로 쥐는 긴 칼.",
+    "en": "The long saber Hanmoe's hill folk grip with both hands."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 13,
+  "speedPercent": -3,
+  "value": 290
+}

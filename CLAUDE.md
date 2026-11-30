@@ -25,6 +25,7 @@ python3 tools/uipaint/resources.py --out client/assets/ui/hanul                 
 python3 tools/heraldry/charges.py --out client/assets/heraldry                  # cut the 32 painted heraldic charges into banner masks (Heraldry.cs weaves and flies the banners)
 python3 tools/codexpaint/paint.py --out client/assets/codex                      # cut the painted codex vignettes (two packed Higgsfield sheets) into the codex's pictures, one or more per lore category
 python3 tools/artsheets/cut.py                                                 # cut the packed 8x8 Higgsfield sheets (64 weapons, monsters, sell-swords) into pixel atlases: icons/armoury (item icons), bestiary/monsters (map beasts), bestiary/mercs (hired bands)
+python3 tools/armoury/content.py --content content                             # regenerate the armoury's weapons and the great beasts that keep the finest (named as their armoury/bestiary pieces; tier 3 weapons are trophies only)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
 python3 tools/iconpaint/paint.py --content content --out client/assets/icons                    # paint 32 px icons for the items the painted atlas lacks (forged.png; commit it)
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)

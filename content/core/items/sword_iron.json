@@ -1,0 +1,15 @@
+{
+  "id": "core:item/sword_iron",
+  "names": {
+    "ko": "무쇠 검",
+    "en": "Iron Sword"
+  },
+  "description": {
+    "ko": "대장간마다 걸려 있는 곧은 검. 흔하지만 믿을 만하다.",
+    "en": "A straight blade hanging in every smithy; common, and to be trusted."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 5,
+  "value": 90
+}
