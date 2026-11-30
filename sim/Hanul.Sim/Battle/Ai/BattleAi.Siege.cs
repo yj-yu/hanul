@@ -151,8 +151,7 @@ public sealed partial class BattleAi
                 && bridge.Dock.Y.FloorToInt() == lane.Row;
             if (alreadyCrossing || otherDistance < distance || (otherDistance == distance && id < squad.Id))
             {
-                int ranksBehindAnchor = (ahead.SoldierCount - 1) / Math.Max(1, ahead.Width);
-                setback += Fix64.FromInt(3) + FormationLayout.Spacing(ahead.Formation) * ranksBehindAnchor;
+                setback += SiegeRules.AssaultQueueSpacing(ahead);
             }
         }
 

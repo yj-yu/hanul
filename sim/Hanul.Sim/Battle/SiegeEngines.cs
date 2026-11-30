@@ -145,6 +145,13 @@ public static class SiegeRules
     /// <summary>Climbing speed on the wall when the tower's bridge is damaged.</summary>
     public const int DamagedTowerClimb = 3;
 
+    /// <summary>Separation behind the front of an assault squad, including its rear ranks.</summary>
+    public static Fix64 AssaultQueueSpacing(Squad squad)
+    {
+        int ranksBehindAnchor = (squad.SoldierCount - 1) / Math.Max(1, squad.Width);
+        return Fix64.FromInt(3) + FormationLayout.Spacing(squad.Formation) * ranksBehindAnchor;
+    }
+
     public static readonly int TowerBridgeDamageThreshold = MaxHp(SiegeEngineKind.Tower) * 2 / 3;
 
     /// <summary>How far before the wall the engines start.</summary>

@@ -150,6 +150,34 @@ public partial class BattleScene
         {
             _engineReadout.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
         }
+        if (!defending && engine.Kind == SiegeEngineKind.Tower)
+        {
+            int waiting = 0;
+            int crossing = 0;
+            foreach ((int squadId, SiegeManeuver maneuver) in _siegeManeuvers)
+            {
+                Squad squad = World.Squads[squadId];
+                if (maneuver.Engine != engine || !squad.IsFighting || World.InsideWalls(squad.Anchor))
+                {
+                    continue;
+                }
+
+                if (maneuver.Crossing)
+                {
+                    crossing++;
+                }
+                else
+                {
+                    waiting++;
+                }
+            }
+
+            if (waiting + crossing > 0)
+            {
+                _engineReadout.TooltipText += "\n" + Loc.F("다리 앞 대기 {0} · 진입 중 {1}", waiting, crossing);
+            }
+        }
+
         _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
         _engineRecall.Visible = defending && EngineSortiesToRecall(engine).Any();
         _engineRecall.Disabled = !canOrder;

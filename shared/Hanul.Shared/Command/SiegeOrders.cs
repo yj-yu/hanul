@@ -104,10 +104,11 @@ public static class SiegeOrders
         || (!unit.Stats.IsRanged && ((unit.Traits & UnitTraits.Mounted) == 0
             || (unit.Traits & (UnitTraits.Elephant | UnitTraits.Giant)) != 0));
 
-    public static FixVec2 Staging(BattleWorld world, SiegeEngine engine)
+    public static FixVec2 Staging(BattleWorld world, SiegeEngine engine, Fix64 setback = default)
     {
         int row = engine.Dock.Y.FloorToInt();
-        return FixVec2.FromInts(world.WallFaceX(row) - 3, row) + new FixVec2(Fix64.Zero, Fix64.Half);
+        Fix64 x = Fix64.Max(Fix64.One, Fix64.FromInt(world.WallFaceX(row) - 3) - setback);
+        return new FixVec2(x, Fix64.FromInt(row) + Fix64.Half);
     }
 
     public static FixVec2 Landing(BattleWorld world, SiegeEngine engine) =>

@@ -12,6 +12,7 @@ public partial class BattleScene
     private const int SortieTicks = 10 * SimClock.BattleTicksPerSecond;
     private static readonly SiegeSector[] Sectors = { SiegeSector.North, SiegeSector.Gate, SiegeSector.South };
     private readonly Dictionary<int, SiegeManeuver> _siegeManeuvers = new();
+    private long _siegeOrderSequence;
     private readonly Button[] _siegeRows = new Button[3];
     private PanelContainer? _siegePanel;
     private Label _siegeTitle = null!;
@@ -24,7 +25,8 @@ public partial class BattleScene
     private SiegePressure[] _siegePressure = Array.Empty<SiegePressure>();
     private int _siegeObservedTick;
 
-    private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo, bool Crossing = false);
+    private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, int Until, FixVec2 ReturnTo,
+        bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null);
 
     private void BuildSiegePanel()
     {
@@ -262,8 +264,8 @@ public partial class BattleScene
             {
                 SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
                     .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
-                Give(squad.Id, new[] { QueuedStep.MoveTo(SiegeOrders.Staging(World, engine)) }, append: false);
-                _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, _siegeSector, -1, 0, engine.Dock);
+                TakeOver(new[] { squad.Id });
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, _siegeSector, -1, 0, engine.Dock, QueueOrder: _siegeOrderSequence++);
                 issued++;
             }
         }
@@ -319,7 +321,10 @@ public partial class BattleScene
             return;
         }
 
-        foreach (int id in _siegeManeuvers.Keys.OrderBy(id => id).ToArray())
+        var laneSetbacks = new Dictionary<int, Fix64>();
+        int[] active = _siegeManeuvers.OrderByDescending(entry => entry.Value.Crossing)
+            .ThenBy(entry => entry.Value.QueueOrder).ThenBy(entry => entry.Key).Select(entry => entry.Key).ToArray();
+        foreach (int id in active)
         {
             Squad squad = World.Squads[id];
             SiegeManeuver order = _siegeManeuvers[id];
@@ -329,7 +334,6 @@ public partial class BattleScene
             }
             else if (order.Engine is { } engine)
             {
-                FixVec2 staging = SiegeOrders.Staging(World, engine);
                 if (World.InsideWalls(squad.Anchor))
                 {
                     _siegeManeuvers.Remove(id);
@@ -343,16 +347,28 @@ public partial class BattleScene
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
                         : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
                 }
-                else if (!order.Crossing && engine.Dock != order.ReturnTo)
+                else
                 {
-                    _siegeManeuvers[id] = order with { ReturnTo = engine.Dock };
-                    _queue.Set(id, new[] { QueuedStep.MoveTo(staging) });
-                }
-                else if (!order.Crossing && engine.State == SiegeEngineState.Docked && !_queue.Has(id)
-                    && FixVec2.DistanceSquared(squad.Anchor, staging) <= Fix64.One)
-                {
-                    _siegeManeuvers[id] = order with { Crossing = true };
-                    _queue.Set(id, new[] { QueuedStep.MoveTo(SiegeOrders.Landing(World, engine)) });
+                    int row = engine.Dock.Y.FloorToInt();
+                    Fix64 setback = laneSetbacks.GetValueOrDefault(row);
+                    laneSetbacks[row] = setback + SiegeRules.AssaultQueueSpacing(squad);
+                    if (order.Crossing)
+                    {
+                        continue;
+                    }
+
+                    FixVec2 staging = SiegeOrders.Staging(World, engine, setback);
+                    if (order.Staging != staging || order.ReturnTo != engine.Dock)
+                    {
+                        _siegeManeuvers[id] = order with { ReturnTo = engine.Dock, Staging = staging };
+                        _queue.Set(id, new[] { QueuedStep.MoveTo(staging) });
+                    }
+                    else if (setback == Fix64.Zero && engine.State == SiegeEngineState.Docked && !_queue.Has(id)
+                        && FixVec2.DistanceSquared(squad.Anchor, staging) <= Fix64.One)
+                    {
+                        _siegeManeuvers[id] = order with { Crossing = true };
+                        _queue.Set(id, new[] { QueuedStep.MoveTo(SiegeOrders.Landing(World, engine)) });
+                    }
                 }
             }
             else if (World.Tick >= order.Until || !SiegeOrders.ThreatIn(World, World.Squads[order.TargetId], order.Sector))

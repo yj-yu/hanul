@@ -3997,6 +3997,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
 공성탑 다리 연결,Tower bridge down
+다리 앞 대기 {0} · 진입 중 {1},Waiting at bridge {0} · Crossing {1}
 공성탑 다리 손상,Tower bridge damaged
 손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.,Troops cross the wall more slowly on a damaged bridge.
 안정,Secure
