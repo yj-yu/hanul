@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/pirate_dice",
+  "names": {
+    "ko": "검은 돛 주사위판",
+    "en": "Black Sails dice"
+  },
+  "text": {
+    "ko": "검은 돛 해적들과 갑판 위에서 주사위를 굴린다.",
+    "en": "Roll dice on deck with Black Sails corsairs."
+  },
+  "venue": "harbour",
+  "hours": 3,
+  "cost": 10,
+  "requires": {
+    "cultures": [
+      "core:culture/black_sails"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "charm",
+    "skill": "core:skill/gambling"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 25,
+      "max": 45
+    },
+    {
+      "kind": "rumor"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "해적 선장이 보물섬 이야기를 흘렸다.",
+    "en": "The captain let slip a tale of a treasure isle."
+  },
+  "failureText": {
+    "ko": "칼끝이 목에 닿아 판돈을 두고 나왔다.",
+    "en": "With a blade at your throat, you left the stake."
+  },
+  "practice": 2
+}

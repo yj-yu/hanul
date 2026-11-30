@@ -1,0 +1,48 @@
+{
+  "id": "core:law/soldier_farmers",
+  "names": {
+    "ko": "둔전병",
+    "en": "Soldier-farmers"
+  },
+  "description": {
+    "ko": "군사가 변경의 밭을 갈며 스스로 먹는다.",
+    "en": "Soldiers till frontier fields and feed themselves."
+  },
+  "group": "core:lawgroup/service",
+  "level": 2,
+  "cost": 100,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 12
+    },
+    {
+      "stat": "recruits",
+      "value": -8
+    },
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 6
+    },
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": -4
+    }
+  ],
+  "favoured": [
+    "cautious"
+  ],
+  "opposed": [
+    "brave"
+  ],
+  "startCultures": [
+    "core:culture/hanmoe"
+  ]
+}

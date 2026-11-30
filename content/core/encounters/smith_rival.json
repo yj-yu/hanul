@@ -1,0 +1,118 @@
+{
+  "id": "core:encounter/smith_rival",
+  "names": {
+    "ko": "이웃 대장간의 도전",
+    "en": "The rival smithy's challenge"
+  },
+  "venues": [
+    "smithy"
+  ],
+  "weight": 12,
+  "requires": {
+    "calling": "core:calling/smith"
+  },
+  "other": "drifter",
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "건너편 대장간 주인이 망치를 어깨에 메고 찾아왔다. \"이 고을에 대장장이는 둘이 필요 없지. 누구 칼이 더 단단한지 겨뤄 보세.\"",
+        "en": "The smith from across the street turns up with a hammer on his shoulder. \"This town doesn't need two smiths. Let's see whose blade is harder.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "칼날을 맞부딪친다",
+            "en": "Cross blades"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour",
+            "skill": "core:skill/smithing"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "silver",
+              "amount": 10,
+              "max": 20
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/smithing"
+            }
+          ],
+          "text": {
+            "ko": "그의 칼이 두 동강 났다. 손님들이 당신 대장간으로 몰려든다.",
+            "en": "His blade snaps in two; customers flock to your forge."
+          },
+          "failEffects": [
+            {
+              "kind": "fame",
+              "amount": -2
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "당신 칼에 이가 빠졌다. 그가 껄껄 웃으며 돌아간다.",
+            "en": "Your edge chips; he walks off laughing."
+          }
+        },
+        {
+          "names": {
+            "ko": "함께 일하자고 청한다",
+            "en": "Offer to work together"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "charm"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 15,
+              "max": 30
+            },
+            {
+              "kind": "relation",
+              "amount": 5
+            }
+          ],
+          "text": {
+            "ko": "둘이 손을 잡자 주문이 배로 늘었다.",
+            "en": "Together you take twice the orders."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ],
+          "failText": {
+            "ko": "\"흥, 겁쟁이로군.\"",
+            "en": "\"Hmph. Coward.\""
+          }
+        },
+        {
+          "names": {
+            "ko": "자리를 뜬다",
+            "en": "Walk away"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

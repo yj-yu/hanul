@@ -64,4 +64,28 @@ public sealed partial class CampaignRun
             _simulation.Submit(new SellVentureCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, VentureId = ventureId });
         }
     }
+
+    public void TakeCalling(ContentId calling)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TakeCallingCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Calling = calling });
+        }
+    }
+
+    public void SitCallingExam()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new CallingExamCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++ });
+        }
+    }
+
+    public void LeaveCalling()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new LeaveCallingCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++ });
+        }
+    }
 }

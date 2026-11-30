@@ -1,0 +1,49 @@
+{
+  "id": "core:activity/horn_contest",
+  "names": {
+    "ko": "뿔바람 뿔피리 겨루기",
+    "en": "Hornwind horn contest"
+  },
+  "text": {
+    "ko": "뿔바람 부족의 뿔피리 겨루기에 나선다.",
+    "en": "Enter a Hornwind horn-blowing contest."
+  },
+  "venue": "yard",
+  "hours": 3,
+  "requires": {
+    "cultures": [
+      "core:culture/hornwind"
+    ]
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "silver",
+      "amount": 10,
+      "max": 20
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "골짜기가 당신의 소리로 울렸다.",
+    "en": "The valley rang with your call."
+  },
+  "failureText": {
+    "ko": "삑사리가 났다.",
+    "en": "It came out a squeak."
+  },
+  "practice": 2
+}

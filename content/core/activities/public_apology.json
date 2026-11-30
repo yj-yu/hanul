@@ -1,0 +1,35 @@
+{
+  "id": "core:activity/public_apology",
+  "names": {
+    "ko": "공개 사과",
+    "en": "Apologise in public"
+  },
+  "text": {
+    "ko": "장터 한복판에서 지난 잘못을 사죄하고 피해를 갚는다.",
+    "en": "Stand in the middle of the market, own your wrongs and pay them back."
+  },
+  "venue": "market",
+  "hours": 2,
+  "cost": 20,
+  "requires": {
+    "maxRepute": -10
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 8
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    },
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "몇몇은 침을 뱉었지만, 몇몇은 고개를 끄덕였다.",
+    "en": "Some spit, but some nod."
+  }
+}

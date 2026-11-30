@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/service",
+  "names": {
+    "ko": "군역",
+    "en": "Military service"
+  },
+  "description": {
+    "ko": "누가 언제 칼을 드는가.",
+    "en": "Who takes up arms, and when."
+  },
+  "order": 2
+}

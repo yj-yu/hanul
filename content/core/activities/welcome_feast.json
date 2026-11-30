@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/welcome_feast",
+  "names": {
+    "ko": "환영 잔치",
+    "en": "A welcome feast"
+  },
+  "text": {
+    "ko": "고을이 너를 위해 잔치를 연다. 고기와 술이 끝없이 나온다.",
+    "en": "The town throws you a feast; meat and wine without end."
+  },
+  "venue": "tavern",
+  "hours": 4,
+  "requires": {
+    "minRepute": 70
+  },
+  "success": [
+    {
+      "kind": "stress",
+      "amount": -12
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "rumor",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "배가 터지도록 먹었다.",
+    "en": "You eat fit to burst."
+  }
+}

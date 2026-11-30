@@ -1,0 +1,41 @@
+{
+  "id": "core:law/hereditary",
+  "names": {
+    "ko": "음서",
+    "en": "Hereditary office"
+  },
+  "description": {
+    "ko": "이름난 가문의 자손이 벼슬을 잇는다.",
+    "en": "Sons and daughters of great houses inherit office."
+  },
+  "group": "core:lawgroup/selection",
+  "level": 0,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "council",
+      "value": -10
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": 12
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": -6
+    }
+  ],
+  "favoured": [
+    "ambitious"
+  ],
+  "opposed": [
+    "scholarly"
+  ],
+  "startCultures": [
+    "core:culture/eldmark",
+    "core:culture/garam_thrones"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "core:activity/lead_village_rite",
+  "names": {
+    "ko": "고을 제사 주관",
+    "en": "Lead the town rite"
+  },
+  "text": {
+    "ko": "원로들의 부탁으로 고을 수호신께 올리는 제사를 맡는다.",
+    "en": "At the elders' asking, lead the rite to the town's guardian spirit."
+  },
+  "venue": "temple",
+  "hours": 5,
+  "requires": {
+    "minRepute": 40
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "wisdom",
+    "skill": "core:skill/faith"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 3
+    },
+    {
+      "kind": "repute",
+      "amount": 4
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/faith"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "repute",
+      "amount": -3
+    },
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "향이 곧게 올랐다. 올해는 풍년이라고들 한다.",
+    "en": "The incense rises straight; folk say it will be a good year."
+  },
+  "failureText": {
+    "ko": "축문을 더듬었다. 노인들이 혀를 찬다.",
+    "en": "You stumble over the invocation; the old folk click their tongues."
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "core:activity/rob_treasury",
+  "names": {
+    "ko": "관아 창고 털기",
+    "en": "Rob the office treasury"
+  },
+  "text": {
+    "ko": "관아 창고의 자물쇠를 따고 세곡과 은을 빼낸다.",
+    "en": "Pick the treasury lock and carry off tax grain and silver."
+  },
+  "venue": "office",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/thief",
+    "callingRank": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 90,
+    "ability": "charm",
+    "skill": "core:skill/thievery"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 150,
+      "max": 260
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "heat",
+      "amount": 20
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 30
+    },
+    {
+      "kind": "jail",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "아침이 되자 고을이 발칵 뒤집혔다. 당신은 이미 없다.",
+    "en": "By morning the town is in uproar, and you are long gone."
+  },
+  "failureText": {
+    "ko": "포졸들이 기다리고 있었다.",
+    "en": "The constables were waiting."
+  },
+  "practice": 5,
+  "crime": true
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/deep_forge",
+  "names": {
+    "ko": "돌메 깊은 화로",
+    "en": "The Dolme deep forge"
+  },
+  "text": {
+    "ko": "돌메 장인들의 땅속 화로에서 쇠를 배운다.",
+    "en": "Learn iron at the underground forge of the Dolme."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 20,
+  "requires": {
+    "cultures": [
+      "core:culture/dolme_deephold"
+    ]
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 4,
+      "skill": "core:skill/smithing"
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "돌메 장인이 처음으로 고개를 끄덕였다.",
+    "en": "A Dolme master nods for the first time."
+  },
+  "failureText": {
+    "ko": "열기에 눈썹이 다 탔다.",
+    "en": "The heat singed off your eyebrows."
+  },
+  "practice": 3
+}

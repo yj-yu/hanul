@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/ferry_work",
+  "names": {
+    "ko": "나룻배 젓기",
+    "en": "Row the ferry"
+  },
+  "text": {
+    "ko": "나루에서 손님을 건네주고 뱃삯을 받는다.",
+    "en": "Carry passengers across for the fare."
+  },
+  "venue": "harbour",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/sailor",
+    "port": true
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 9
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/seafaring"
+    }
+  ],
+  "successText": {
+    "ko": "노를 젓는 팔에 힘이 붙는다.",
+    "en": "Your arms grow strong at the oar."
+  },
+  "encounterOdds": 15
+}

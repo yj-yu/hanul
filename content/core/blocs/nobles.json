@@ -1,0 +1,41 @@
+{
+  "id": "core:bloc/nobles",
+  "names": {
+    "ko": "문벌",
+    "en": "Great houses"
+  },
+  "description": {
+    "ko": "땅과 벼슬을 대물림하는 오랜 가문들.",
+    "en": "Old houses that hand down land and office."
+  },
+  "order": 1,
+  "base": 50,
+  "traits": [
+    "ambitious",
+    "greedy",
+    "stubborn"
+  ],
+  "taxLow": 4,
+  "taxHigh": -4,
+  "war": 0,
+  "pleased": [
+    {
+      "stat": "recruits",
+      "value": 10
+    },
+    {
+      "stat": "authority",
+      "value": 1
+    }
+  ],
+  "angry": [
+    {
+      "stat": "authority",
+      "value": -1
+    },
+    {
+      "stat": "order",
+      "value": -3
+    }
+  ]
+}

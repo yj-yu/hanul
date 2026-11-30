@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/troupe_show",
+  "names": {
+    "ko": "놀이판 벌이기",
+    "en": "Stage a troupe show"
+  },
+  "text": {
+    "ko": "줄타기와 탈춤, 버나 돌리기로 장터를 들썩이게 한다.",
+    "en": "Rope-walking, mask dance and dish-spinning set the market rocking."
+  },
+  "venue": "market",
+  "hours": 6,
+  "requires": {
+    "calling": "core:calling/entertainer",
+    "callingRank": 1
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 15,
+      "max": 30
+    },
+    {
+      "kind": "fame",
+      "amount": 1,
+      "max": 2
+    },
+    {
+      "kind": "repute",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "장터가 떠나가라 함성이다.",
+    "en": "The market roars."
+  },
+  "failureText": {
+    "ko": "줄에서 떨어졌다. 웃음거리다.",
+    "en": "You fell off the rope; a laughing-stock."
+  },
+  "practice": 3,
+  "encounterOdds": 20
+}

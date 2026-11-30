@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/civil_exam",
+  "names": {
+    "ko": "과거 응시",
+    "en": "Sit the state examination"
+  },
+  "text": {
+    "ko": "고을 관아에서 열리는 과거에 응시해 문장으로 겨룬다.",
+    "en": "Sit the examination at the office and compete in prose."
+  },
+  "venue": "office",
+  "hours": 24,
+  "cost": 20,
+  "requires": {
+    "calling": "core:calling/scholar",
+    "callingRank": 2,
+    "minDevelopment": 3
+  },
+  "check": {
+    "difficulty": 85,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 6,
+      "max": 10
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 10
+    },
+    {
+      "kind": "prestige",
+      "amount": 5
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 8
+    }
+  ],
+  "successText": {
+    "ko": "방이 붙었다. 당신 이름이 맨 위에 있다.",
+    "en": "The list goes up, and your name heads it."
+  },
+  "failureText": {
+    "ko": "낙방이다. 삼 년을 다시 기다려야 할까.",
+    "en": "Failed. Three more years of waiting?"
+  },
+  "practice": 5
+}

@@ -1,0 +1,56 @@
+{
+  "id": "core:activity/hunt_wolves_for_town",
+  "names": {
+    "ko": "늑대 몰이",
+    "en": "Drive off the wolves"
+  },
+  "text": {
+    "ko": "가축을 물어 가는 늑대 무리를 쫓아낸다.",
+    "en": "Drive off the wolf pack that takes the town's livestock."
+  },
+  "venue": "wilds",
+  "hours": 6,
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/hunting"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/hunting"
+    },
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 10
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    },
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "우두머리 늑대 가죽을 들고 돌아왔다.",
+    "en": "You come back with the pack leader's pelt."
+  },
+  "failureText": {
+    "ko": "늑대에게 팔을 물렸다.",
+    "en": "A wolf took a bite out of your arm."
+  }
+}

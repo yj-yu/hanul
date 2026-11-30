@@ -36,7 +36,7 @@ drawn on the full canvas with its grip at the hand on canvas row 18.
 Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, wind-up, strike, dead, follow-through, flinch, falling (the first eight keep their old order). Swords and clubs turn about the hand, spears and lances thrust, bows and slings recoil.
 Every soldier sheet carries four rows, one look each, so a squad is not a line of twins: other skin tones, the
 accents swapped (plume, sash and shield face change colour), iron instead of bright steel on the last two, and on the
-third row the helmet's `<helmet>_v2` part when one is drawn. The client picks a soldier's row from their id.
+third row the helmet's `<helmet>_v2` part and the second and fourth rows the weapon's `<weapon>_v2` part when one is drawn (keep a weapon variant the same size with its grip in the same place). The client picks a soldier's row from their id.
 Add a new look by adding a part file and naming it in a unit's `sprite` block; no code changes needed.
 
 ## Townsfolk

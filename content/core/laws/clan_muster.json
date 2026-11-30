@@ -1,0 +1,46 @@
+{
+  "id": "core:law/clan_muster",
+  "names": {
+    "ko": "부족 소집",
+    "en": "Clan muster"
+  },
+  "description": {
+    "ko": "씨족마다 장정을 내어 말을 달린다.",
+    "en": "Every clan sends its riders when called."
+  },
+  "group": "core:lawgroup/service",
+  "level": 0,
+  "cost": 80,
+  "days": 30,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 22
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 6
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -8
+    }
+  ],
+  "favoured": [
+    "brave"
+  ],
+  "opposed": [
+    "kind"
+  ],
+  "startCultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/barga_clans"
+  ]
+}

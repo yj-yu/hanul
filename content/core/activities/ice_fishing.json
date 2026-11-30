@@ -1,0 +1,38 @@
+{
+  "id": "core:activity/ice_fishing",
+  "names": {
+    "ko": "얼음낚시",
+    "en": "Ice fishing"
+  },
+  "text": {
+    "ko": "서리홀의 언 호수에 구멍을 뚫고 낚싯줄을 내린다.",
+    "en": "Cut a hole in a Seorihol lake and drop a line."
+  },
+  "venue": "wilds",
+  "hours": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/seorihol"
+    ]
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 4,
+      "max": 10
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/hunting"
+    }
+  ],
+  "successText": {
+    "ko": "팔뚝만 한 송어가 올라왔다.",
+    "en": "A trout as long as your forearm comes up."
+  }
+}
