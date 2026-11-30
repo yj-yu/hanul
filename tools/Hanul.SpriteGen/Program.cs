@@ -44,6 +44,7 @@ if (contentRoot is null || outDir is null)
 
 ContentDatabase content = ContentDatabase.LoadDirectory(contentRoot);
 PartLibrary parts = PartLibrary.Load(contentRoot);
+BattleArt? battleArt = BattleArt.Load(contentRoot);
 Directory.CreateDirectory(Path.Combine(outDir, "units"));
 
 var atlas = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -62,8 +63,9 @@ void Write(string key, string fileName, SpriteKit kit, SpritePalette palette)
 
 // A soldier sheet: one row per look (skin, accents, steel or iron, and the helmet's `_v2` part on the third row when
 // one is drawn), so the soldiers of a squad differ the way men of one levy do.
-void WriteSoldiers(string key, string fileName, SpriteKit kit, Func<int, SpritePalette> palette)
+void WriteSoldiers(UnitType unit, Func<int, SpritePalette> palette)
 {
+    SpriteKit kit = unit.Sprite;
     var rows = new List<Rgba[,]>();
     for (int v = 0; v < SpritePalette.Variants; v++)
     {
@@ -73,14 +75,17 @@ void WriteSoldiers(string key, string fileName, SpriteKit kit, Func<int, SpriteP
         {
             look = look with { Weapon = kit.Weapon + "_v2" };
         }
-        rows.Add(SpriteComposer.Sheet(look, parts, palette(v)));
+        SpritePalette colors = palette(v);
+        rows.Add(battleArt is not null && unit.Id.Value.StartsWith("core:unit/", StringComparison.Ordinal)
+            ? battleArt.Sheet(unit.Id.Value, look, parts, colors, v, unit.Stats.IsRanged)
+            : SpriteComposer.Sheet(look, parts, colors));
     }
 
-    string relative = Path.Combine("units", fileName).Replace('\\', '/');
+    string relative = "units/" + unit.Id.Name + ".png";
     string path = Path.Combine(outDir, relative);
     File.WriteAllBytes(path, PngWriter.Encode(SpriteComposer.Stack(rows)));
     File.WriteAllText(path + ".import", "[remap]\n\nimporter=\"keep\"\n");
-    atlas[key] = relative;
+    atlas[unit.Id.Value] = relative;
     written++;
 }
 
@@ -89,7 +94,7 @@ foreach (Culture culture in content.Cultures)
     foreach (UnitType unit in content.UnitsOf(culture.Id))
     {
         MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
-        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(culture, coat, v));
+        WriteSoldiers(unit, v => SpritePalette.Variant(culture, coat, v));
     }
 
     if (culture.GeneralSprite is not null)
@@ -104,7 +109,7 @@ foreach (Folk people in content.Peoples)
     foreach (UnitType unit in content.UnitsOf(people.Id))
     {
         MountCoat coat = MountCoat.ForMount(unit.Sprite.Mount, parts);
-        WriteSoldiers(unit.Id.Value, unit.Id.Name + ".png", unit.Sprite, v => SpritePalette.Variant(people, coat, v));
+        WriteSoldiers(unit, v => SpritePalette.Variant(people, coat, v));
     }
 }
 

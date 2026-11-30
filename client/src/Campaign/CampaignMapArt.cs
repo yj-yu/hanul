@@ -318,7 +318,10 @@ public sealed class CampaignMapArt
                 col = mix(col, storm_snow > 0.5 ? vec3(0.78, 0.80, 0.86) : vec3(0.40, 0.43, 0.50), mix(top, step(b, top), fine) * 0.8);
                 col += vec3(0.5, 0.52, 0.6) * flash;
             }
-            COLOR = vec4(col, 1.0) * modulate;
+            // Continue the ocean into the frame at world zoom without fading islands or river mouths.
+            vec2 inset = min(UV, vec2(1.0) - UV);
+            float ocean_fade = water > 15.5 ? smoothstep(0.0, 0.065, min(inset.x, inset.y)) : 1.0;
+            COLOR = vec4(col, ocean_fade) * modulate;
         }
         """;
 

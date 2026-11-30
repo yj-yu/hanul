@@ -233,7 +233,9 @@ public partial class TownView
             }
 
             CheckStuck(before, delta);
-            _walked += move.Length();
+            float distance = before.DistanceTo(_hero);
+            _moving = distance > 0.01f;
+            _walked = (_walked + distance) % 24f;
         }
 
         // Out of the door at the bottom of the room, back into the street.
@@ -396,7 +398,7 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero)));
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));

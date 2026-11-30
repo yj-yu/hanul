@@ -5,6 +5,50 @@ block (`body`, `helmet`, `weapon`, optional `shield`, `mount`, `cape`, and `head
 with a people's own, such as `fox_head` or `giant_head`) and coloured with the palette and skin of the unit's
 culture or people. Parts are plain text grids on a 40x40 canvas, facing right; the client flips them to face left.
 
+## Directional character art
+
+Keep the original art sheet intact. Import new game sprites into 40×40 pixel cells. A 16-column,
+8-row source holds four characters in 8×4 quadrants. Within each quadrant, rows are front-right walk, rear-right walk, front-right action, and
+rear-right action. Each row has eight steps. Keep the pose anchor, equipment, and ground contact
+consistent. Use the first attack pose as the idle guard. The client reflects the right-facing art for
+the two left-facing directions.
+
+Attach the [eight-pose walk reference](../../../tools/spritepaint/references/walk-phases.png)
+alongside the character or style reference for every new generation. Use the humanoid or quadruped
+row as appropriate. Both directions should show alternating foot contacts and passing poses on a
+fixed ground line. Gameplay plays all eight poses in sequence. Test the eighth pose returning
+to the first, with compact steps and subtle foot lift. The client locks the upper layer across
+the sequence. Commanders use the idle pose for that layer so starting and stopping do not move
+the head and shoulders. Retain a neutral idle and keep the hand and gear attached in every pose.
+
+For a new combat sheet, author a distinct wind-up, active weapon pose, follow-through, and return
+to guard. The silhouette must show the swing, thrust, draw, or release appropriate to the unit's
+equipment. For a ceremonial or travel sheet, use the character's own gesture or tool action instead.
+
+Run `tools/spritepaint/import_motion_grid.py` with `--columns 16 --rows 8 --rows-per-unit 4 --cell 40`
+and select `--key magenta` for a chroma-key source. Review the JSON beside the transparent PNG for
+empty, repeated, or cropped cells. Run `tools/spritepaint/pack_directional_preview.py` with
+`client/assets/sprites/directional40` as the destination for new 40×40 battle art. The renderer
+prefers these sheets and falls back to `preview32/`. All commanders use uniform scaling so
+their proportions match the authored art. The `--preview-sprites-32=rear` flag
+forces rear art for inspection.
+
+The packer also accepts the existing 32×32 and 32×40 layouts. The four representative portrait files under
+`client/assets/portraits/` are `hero_hanmoe_m_128.png`, `people_barga_128.png`, `people_haein_128.png`,
+and `people_moraeiri_128.png`, in panel reading order. Personal campaign commanders continue to
+use `CommanderArt`, which resolves the sprite row and palettes from each person's portrait and genes.
+
+For new commander art, use a slender standing humanoid proportion of roughly 4.5–5 heads. At a visible height
+of 33–35 px, keep the head, including hair, about 7–8 px high. Carry the same head size across front,
+rear, walk, and attack poses. Show rank through an upright stance, a strong shoulder line, restrained
+insignia, and the representative portrait's eyes, expression, and equipment. Preserve distinctive
+species anatomy, such as ears, horns, or muzzles, when applying the proportion.
+
+`tools/spritepaint/pack_travel_directional.py` packs an idle and eight walk frames per direction for
+the played adult hero. Files live under `client/assets/sprites/units/` as
+`story_<culture>_<sex>_front.png` and `story_<culture>_<sex>_rear.png`. Campaign fields, wild ways, and
+towns select the view from the direction of travel and reflect the right-facing frames to face left.
+
 File format: `#` comment lines, optional `@offset x,y` (where the grid's top-left lands on the canvas),
 mount-only `@rider dx,dy` (how far the rider shifts), `@hide-legs` (everything below the rider's hips is left out;
 the mount draws the rider's leg on its flank) and `@coat #rrggbb` (the colour behind

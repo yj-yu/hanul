@@ -5,7 +5,7 @@ using Hanul.Sim.Core;
 namespace Hanul.Shared.Command;
 
 /// <summary>
-/// The player's lieutenant (부관): the same plain commander the enemy uses, thinking for the player's side, whose
+/// The player's lieutenant (부관): a commander thinking for the player's side, whose
 /// orders are passed on only for the squads the player has handed over (and for the general, while the player
 /// stands back to command). Squads the player keeps are never touched, so handing over two squads of riders to
 /// work the flanks while you hold the line yourself is one key.
@@ -17,7 +17,7 @@ public sealed class BattleAide
 
     public BattleAide(int side, ulong seed)
     {
-        _ai = new BattleAi(side, playerId: 0, seed);
+        _ai = new BattleAi(side, playerId: 0, seed, keepReserve: false);
     }
 
     /// <summary>The squads the lieutenant leads now, in id order.</summary>

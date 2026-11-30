@@ -56,7 +56,7 @@ void fragment() {
     }
 
     /// <summary>Adds one soldier: feet at <paramref name="feet"/>, the frame at column/row of the sheet, drawn <paramref name="scale"/> times its size.</summary>
-    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint, int scale = 1)
+    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint, float scale = 1f)
     {
         if (!_batches.TryGetValue(sheet, out Batch? batch))
         {

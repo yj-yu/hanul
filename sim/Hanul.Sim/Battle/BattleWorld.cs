@@ -72,6 +72,7 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 StrainPenalty = Fix64.FromInt(2);
     private static readonly Fix64 RallyRecovery = Fix64.FromInt(3);
     private static readonly Fix64 GeneralRallyBonus = Fix64.FromInt(2);
+    private static readonly Fix64 ReformBonus = Fix64.FromInt(2);
     private static readonly Fix64 GeneralAuraRadiusSquared = Fix64.FromInt(64);
 
     /// <summary>How long after their last blow a general still counts as fighting at the front.</summary>
@@ -261,6 +262,42 @@ public sealed partial class BattleWorld : SimWorld
     public int EndTick => _endTick;
 
     public UnitType UnitTypeAt(int unitIndex) => _unitTypes[unitIndex];
+
+    /// <summary>Keep the current standard bearer while they can fight, or hand the flag to the nearest standing soldier.</summary>
+    public int StandardBearerOf(Squad squad, int current = -1)
+    {
+        if (!squad.IsFighting || squad.Alive <= 0)
+        {
+            return -1;
+        }
+
+        int first = squad.FirstSoldier;
+        int end = first + squad.SoldierCount;
+        if (current >= first && current < end && _soldiers[current].State == SoldierState.Fighting)
+        {
+            return current;
+        }
+
+        int picked = -1;
+        Fix64 best = Fix64.MaxValue;
+        for (int i = first; i < end; i++)
+        {
+            ref readonly Soldier candidate = ref _soldiers[i];
+            if (candidate.State != SoldierState.Fighting)
+            {
+                continue;
+            }
+
+            Fix64 distance = FixVec2.DistanceSquared(squad.Anchor, candidate.Position);
+            if (distance < best)
+            {
+                picked = i;
+                best = distance;
+            }
+        }
+
+        return picked;
+    }
 
     public UnitType UnitTypeOf(in Soldier soldier) => _unitTypes[soldier.UnitIndex];
 
@@ -1316,14 +1353,15 @@ public sealed partial class BattleWorld : SimWorld
                     squad.DisorderTicks = Stratagems.DisorderWindowTicks;
                 }
 
-                if (unit.Stats.IsRanged && TrySkirmish(squad, unit, speed))
+                bool firing = unit.Stats.IsRanged && HasAmmunition(squad);
+                if (firing && TrySkirmish(squad, unit, speed))
                 {
                     break;
                 }
 
                 FixVec2 delta = TickStartAnchor(target) - squad.Anchor;
                 Fix64 distance = delta.Length;
-                Fix64 standOff = unit.Stats.IsRanged ? unit.Stats.Range * Fix64.FromFraction(4, 5) : MeleeReach;
+                Fix64 standOff = firing ? unit.Stats.Range * Fix64.FromFraction(4, 5) : MeleeReach;
                 if (distance > standOff)
                 {
                     // Straight at the enemy when the way is clear; otherwise along the route to the ford or around the bog.
@@ -1389,7 +1427,19 @@ public sealed partial class BattleWorld : SimWorld
                         away = squad.Side == 0 ? -FixVec2.UnitX : FixVec2.UnitX;
                     }
 
-                    squad.Anchor = ClampToField(squad.Anchor + away.Normalized() * speed);
+                    // Give ground with the front still facing the threat, using the same routes as an ordered march.
+                    FixVec2 goal = ClampToField(squad.Anchor + away.Normalized() * FleeSearchRadius);
+                    FixVec2 heading = Steer(squad, goal, mounted) - squad.Anchor;
+                    Fix64 leg = heading.Length;
+                    squad.Facing = (-away).Angle();
+                    if (leg.Raw > 0)
+                    {
+                        FixVec2 next = ClampToField(squad.Anchor + heading * (Fix64.Min(speed, leg) / leg));
+                        if (_gateHp <= 0 || _field.At(next) != Ground.Gate)
+                        {
+                            squad.Anchor = next;
+                        }
+                    }
                 }
 
                 break;
@@ -1440,6 +1490,20 @@ public sealed partial class BattleWorld : SimWorld
         return squad.PathIndex < squad.Path.Count ? squad.Path[squad.PathIndex] : goal;
     }
 
+    /// <summary>Whether the squad still has a soldier able to shoot.</summary>
+    public bool HasAmmunition(Squad squad)
+    {
+        for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
+        {
+            if (_soldiers[i].State == SoldierState.Fighting && _soldiers[i].Ammo > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Shoot-and-fall-back: a ranged squad with arrows left backs away from the nearest enemy soldier
     /// that has come within half its range, provided that soldier's unit is clearly slower (the squad
@@ -1463,18 +1527,6 @@ public sealed partial class BattleWorld : SimWorld
 
         UnitType enemyUnit = _unitTypes[enemy.UnitIndex];
         if (unit.Stats.Speed * 4 < enemyUnit.Stats.Speed * 5)
-        {
-            return false;
-        }
-
-        bool hasAmmo = false;
-        int end = squad.FirstSoldier + squad.SoldierCount;
-        for (int i = squad.FirstSoldier; i < end && !hasAmmo; i++)
-        {
-            hasAmmo = _soldiers[i].IsAlive && _soldiers[i].Ammo > 0;
-        }
-
-        if (!hasAmmo)
         {
             return false;
         }
@@ -2069,6 +2121,12 @@ public sealed partial class BattleWorld : SimWorld
             if (HasOwnGeneralNear(squad))
             {
                 squad.Morale += Fix64.One;
+                if (lost == 0 && squad.Order == SquadOrderKind.Hold && squad.Encirclement == Encirclement.None
+                    && squad.DisorderTicks == 0 && squad.Morale < maxMorale
+                    && NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius, current: true) < 0)
+                {
+                    squad.Morale += ReformBonus;
+                }
             }
 
             // A general cutting their way through the front line lifts the men beside them. (Unnerving the men facing

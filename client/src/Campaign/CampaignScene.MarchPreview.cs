@@ -8,7 +8,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The march preview (ui-principles 6): with one of the player's armies chosen, the region under the mouse shows
-/// the road the army would take as a faint dashed line, and a card by the cursor says how long the march is, whose
+/// the road the army would take as a faint dashed line, and a card at the foot of the map says how long the march is, whose
 /// ground it is, and who stands there, weighed against the army as the generals weigh it, before the right click.
 /// </summary>
 public partial class CampaignScene
@@ -26,7 +26,7 @@ public partial class CampaignScene
     {
         target = _forcedPreview >= 0 ? _forcedPreview : _hoverRegion;
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is not { IsAlive: true } || target < 0 || army.Node < 0 || target == army.Node || !_run!.Commands(army)
+        if (army is not { IsAlive: true } || target < 0 || !MapKnowsRegion(target) || army.Node < 0 || target == army.Node || !_run!.Commands(army)
             || (army.Path.Count > 0 && army.Path[^1] == target))
         {
             return null;
@@ -52,7 +52,7 @@ public partial class CampaignScene
 
     private void DrawMarchPreview(CanvasItem canvas)
     {
-        if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target) || !_armyPixels.TryGetValue(army.Id, out Vector2 from))
+        if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target))
         {
             return;
         }
@@ -60,15 +60,18 @@ public partial class CampaignScene
         // A light dash over a dark one reads on both snow and forest; the planned road is fainter than a given order.
         Color shade = new(PathColor, PreviewAlpha);
         Color light = new(UiPalette.GoldHi, PreviewAlpha + 0.3f);
-        Vector2 at = from + new Vector2(0, 13);
+        int previous = army.Node;
         foreach (int region in _marchPath!)
         {
-            Vector2 next = Screen(_regionPixels[region]);
-            canvas.DrawDashedLine(at, next, shade, 4, 5);
-            canvas.DrawDashedLine(at, next, light, 2, 5);
-            at = next;
+            if (!MapKnowsRegion(previous) || !MapKnowsRegion(region))
+            {
+                return;
+            }
+            DrawMapRouteLeg(canvas, previous, region, light, 2f, 0f, preview: true);
+            previous = region;
         }
 
+        Vector2 at = Screen(_regionPixels[target]);
         canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, shade, 3f);
         canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, light, 1.5f);
     }
@@ -127,7 +130,6 @@ public partial class CampaignScene
             titleColour = colour;
         }
 
-        Vector2 cursor = _forcedPreview >= 0 ? GetViewport().GetCanvasTransform() * ToGlobal(Screen(_regionPixels[target])) : GetViewport().GetMousePosition();
-        _marchCard.Show(title, titleColour, lines, cursor);
+        _marchCard.Show(title, titleColour, lines, MapFrame);
     }
 }
