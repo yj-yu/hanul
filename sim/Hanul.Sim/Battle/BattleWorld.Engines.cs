@@ -675,6 +675,31 @@ public sealed partial class BattleWorld
         return best;
     }
 
+    /// <summary>Whether arrows already in flight can destroy an engine that remains at its dock.</summary>
+    internal bool IncomingArrowsCanDestroy(SiegeEngine engine)
+    {
+        if (engine.State != SiegeEngineState.Docked)
+        {
+            return false;
+        }
+
+        int remaining = engine.Hp;
+        foreach (Projectile arrow in _projectiles)
+        {
+            if (arrow.Side == 1 && arrow.TargetEngineId == engine.Id
+                && FixVec2.DistanceSquared(engine.Position, arrow.Target) <= EngineShotImpactRadiusSquared)
+            {
+                remaining -= arrow.Attack;
+                if (remaining <= 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Whether a concentrated volley has at least one archer in range with arrows and a clear firing position.</summary>
     public bool EngineVolleyInRange(Squad squad, SiegeEngine engine)
     {

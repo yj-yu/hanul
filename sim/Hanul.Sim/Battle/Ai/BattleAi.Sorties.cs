@@ -53,7 +53,8 @@ public sealed partial class BattleAi
         {
             if (_attemptedSortieEngines.Contains(engine.Id) || (engine != ram && !world.TowerThreatensWall(engine))
                 || world.PreviewSortieExitRow(squad, engine) is not { } exit
-                || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive)
+                || world.AssessSortieThreat(engine, exit, includeDock: true).EnemyStrength * 2 > squad.Alive
+                || world.IncomingArrowsCanDestroy(engine))
             {
                 continue;
             }

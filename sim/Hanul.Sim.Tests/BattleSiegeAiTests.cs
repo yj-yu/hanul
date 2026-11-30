@@ -795,6 +795,53 @@ public sealed class BattleSiegeAiTests
         Assert.True(FixVec2.DistanceSquared(reserve.Anchor, post) <= Fix64.One);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReserveWaitsOnlyWhenArrowsAlreadyInFlightCanDestroyTheTower(bool lethal)
+    {
+        BattleWorld world = SortieArena(gateArchers: true);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.State = SiegeEngineState.Holding;
+        tower.Position = tower.Dock - FixVec2.FromInts(35, 0);
+        BattleAi ai = Ready(world, 1);
+        while (world.Tick % SimClock.BattleTicksPerSecond != SimClock.BattleTicksPerSecond - 1)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        world.Advance(new SimCommand[] { new SquadOrderCommand
+        {
+            Tick = world.Tick,
+            PlayerId = 1,
+            Sequence = 0,
+            SquadId = 3,
+            Order = SquadOrderKind.BurnEngine,
+            TargetSquadId = tower.Id,
+        } });
+
+        int volley = world.Projectiles.ToArray().Where(arrow => arrow.TargetEngineId == tower.Id).Sum(arrow => arrow.Attack);
+        Assert.InRange(volley, 1, SiegeRules.MaxHp(tower.Kind) - 1);
+        tower.Hp = lethal ? volley : volley + 1;
+        tower.State = SiegeEngineState.Moving;
+        Assert.False(world.IncomingArrowsCanDestroy(tower));
+        tower.State = SiegeEngineState.Docked;
+        Assert.Equal(lethal, world.IncomingArrowsCanDestroy(tower));
+        List<SimCommand> orders = ai.Think(world);
+        Assert.Equal(!lethal, orders.OfType<SquadOrderCommand>().Any(o => o.Order == SquadOrderKind.SabotageEngine));
+        if (lethal)
+        {
+            for (int i = 0; i < SimClock.BattleTicks(3) && tower.Stands; i++)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+
+            Assert.Equal(SiegeEngineState.Destroyed, tower.State);
+        }
+    }
+
     [Fact]
     public void AReturnedReserveRegroupsBeforeSortyingAgainstAnotherTower()
     {
@@ -923,9 +970,10 @@ public sealed class BattleSiegeAiTests
         Assert.Equal(new SortieThreat(screen.Alive, ExitScreened: true, EquipmentGuarded: true), threat);
     }
 
-    private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1)
+    private static BattleWorld SortieArena(int attackerSize = 18, int towers = 1, bool gateArchers = false)
     {
-        BattleWorld world = Arena(30000, new SiegeKit(0, towers, 0), FixVec2.FromInts(95, 100), withPosterns: true, attackerSize: attackerSize);
+        BattleWorld world = Arena(30000, new SiegeKit(0, towers, 0), FixVec2.FromInts(95, 100), gateArchers: gateArchers,
+            withPosterns: true, attackerSize: attackerSize, northArcherPost: FixVec2.FromInts(137, 82));
         SiegeEngine tower = world.Engines[0];
         Assert.True(world.TryEngineDock(tower, world.PosternRows.Min() - 5, out FixVec2 dock));
         tower.Position = tower.Dock = dock;
@@ -946,7 +994,7 @@ public sealed class BattleSiegeAiTests
     }
 
     private static BattleWorld Arena(int gateHp, SiegeKit kit, FixVec2 attacker, bool mountedApproach = false, bool gateArchers = false,
-        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18)
+        bool withPosterns = false, BattleWeather weather = BattleWeather.Clear, int attackerSize = 18, FixVec2? northArcherPost = null)
     {
         Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2,
             withPosterns ? 4 : 2, withPosterns ? 4 : 0);
@@ -959,7 +1007,7 @@ public sealed class BattleSiegeAiTests
         };
         if (mountedApproach || gateArchers)
         {
-            guards.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, FixVec2.FromInts(137, 73), Fix64.Pi));
+            guards.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 20, northArcherPost ?? FixVec2.FromInts(137, 73), Fix64.Pi));
         }
 
         if (gateArchers)
