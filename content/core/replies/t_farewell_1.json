@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_farewell_1",
+  "on": [
+    "farewell"
+  ],
+  "lines": [
+    {
+      "ko": "살펴 가시오.",
+      "en": "Safe travels."
+    },
+    {
+      "ko": "또 들르시오.",
+      "en": "Drop by again."
+    }
+  ]
+}

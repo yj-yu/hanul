@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_name_4",
+  "on": [
+    "name"
+  ],
+  "when": [
+    "general"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "{court}의 장수요. 이름은 {me}.",
+      "en": "{me}, general of {court}."
+    }
+  ]
+}

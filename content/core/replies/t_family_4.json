@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_family_4",
+  "on": [
+    "family"
+  ],
+  "when": [
+    "spouse"
+  ],
+  "weight": 6,
+  "lines": [
+    {
+      "ko": "무슨 소리요. 내 가족이 바로 그대 아니오.",
+      "en": "What are you saying? You are my family."
+    }
+  ]
+}

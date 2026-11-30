@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_weather_1",
+  "on": [
+    "weather"
+  ],
+  "lines": [
+    {
+      "ko": "그러게 말이오.",
+      "en": "Isn't it just."
+    },
+    {
+      "ko": "날씨 얘기나 하는 사이가 되었구려.",
+      "en": "So we're the sort who talk about the weather now."
+    }
+  ]
+}

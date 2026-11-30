@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_name_1",
+  "on": [
+    "name"
+  ],
+  "lines": [
+    {
+      "ko": "{me}, 그게 내 이름이오.",
+      "en": "I'm {me}."
+    },
+    {
+      "ko": "내 이름은 {me}. 잘 부탁하오.",
+      "en": "{me}. A pleasure."
+    },
+    {
+      "ko": "다들 나를 {me}, 하고 부르지요.",
+      "en": "Folk call me {me}."
+    }
+  ]
+}

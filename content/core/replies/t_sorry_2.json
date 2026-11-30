@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_sorry_2",
+  "on": [
+    "sorry"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "…사과는 받아 두겠소.",
+      "en": "...I'll take the apology."
+    }
+  ]
+}

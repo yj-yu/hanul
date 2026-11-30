@@ -1,0 +1,48 @@
+{
+  "id": "core:topic/way",
+  "names": {
+    "ko": "사는 방식",
+    "en": "Way of life"
+  },
+  "examples": {
+    "ko": [
+      "요즘 뭐에 빠져 있소?",
+      "취미가 뭐요?",
+      "시간 나면 뭘 하시오?",
+      "무엇을 닦고 있소?",
+      "요즘 공부하는 게 있소?",
+      "요즘 뭐 해?",
+      "쉴 때 뭐 해요?",
+      "뭐에 관심 있어?",
+      "요즘 뭘 배우고 있어?"
+    ],
+    "en": [
+      "what are you into lately",
+      "any hobbies",
+      "what do you do in your free time",
+      "what are you studying",
+      "what are you practising these days",
+      "what do you like to do",
+      "how do you spend your days",
+      "what do you enjoy"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "취미",
+      "관심",
+      "빠져",
+      "배우",
+      "공부",
+      "수련"
+    ],
+    "en": [
+      "hobby",
+      "hobbies",
+      "free time",
+      "studying",
+      "practising",
+      "enjoy"
+    ]
+  }
+}

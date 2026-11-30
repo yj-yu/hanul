@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_war_5",
+  "on": [
+    "war"
+  ],
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "전쟁 나면 죽는 건 늘 백성이오.",
+      "en": "When war comes, it's always the common folk who die."
+    }
+  ]
+}

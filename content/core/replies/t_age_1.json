@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_age_1",
+  "on": [
+    "age"
+  ],
+  "lines": [
+    {
+      "ko": "나이는 숫자일 뿐이오.",
+      "en": "Age is just a number."
+    },
+    {
+      "ko": "물어보는 게 실례란 걸 모르오?",
+      "en": "Don't you know it's rude to ask?"
+    }
+  ]
+}

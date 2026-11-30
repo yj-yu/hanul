@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_how_are_you_8",
+  "on": [
+    "how_are_you"
+  ],
+  "when": [
+    "wounded"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "흉터가 비 오는 날이면 쑤시오. 그것 말곤 괜찮소.",
+      "en": "The scars ache when it rains. Otherwise, fine."
+    }
+  ]
+}

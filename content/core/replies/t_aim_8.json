@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_8",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "learned_court"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "이름난 스승 밑에서 배우고 싶소. 글이든 칼이든.",
+      "en": "I want to learn under a great master. Letters or steel."
+    }
+  ]
+}

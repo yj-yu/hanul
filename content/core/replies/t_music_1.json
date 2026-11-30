@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_music_1",
+  "on": [
+    "music"
+  ],
+  "lines": [
+    {
+      "ko": "좋지요. 한번 들어 봅시다.",
+      "en": "Please. Let's hear it."
+    },
+    {
+      "ko": "노래라니, 운치 있구려.",
+      "en": "A song? How charming."
+    }
+  ]
+}

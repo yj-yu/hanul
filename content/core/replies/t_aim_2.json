@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_aim_2",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "blood_for_blood"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "{target}… 그놈을 찾기 전엔 칼을 내려놓지 않겠소.",
+      "en": "{target}... I won't lay down this blade until I find them."
+    },
+    {
+      "ko": "피는 피로 갚는 법이오. 그것뿐이오.",
+      "en": "Blood is paid in blood. That's all."
+    }
+  ]
+}

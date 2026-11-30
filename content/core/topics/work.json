@@ -1,0 +1,49 @@
+{
+  "id": "core:topic/work",
+  "names": {
+    "ko": "하는 일",
+    "en": "Work"
+  },
+  "examples": {
+    "ko": [
+      "무슨 일 하시오?",
+      "직업이 뭐요?",
+      "뭐 해서 먹고 사오?",
+      "하는 일이 뭐요",
+      "요즘 바쁘시오?",
+      "일은 할 만하오?",
+      "무슨 일 해?",
+      "뭐 하는 사람이에요?",
+      "일 힘들어?",
+      "어디서 일해요?"
+    ],
+    "en": [
+      "what do you do",
+      "what's your work",
+      "how do you make a living",
+      "what's your trade",
+      "busy these days",
+      "how's work",
+      "what's your job",
+      "where do you work",
+      "is your job hard"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "일 하",
+      "일하",
+      "직업",
+      "생업",
+      "먹고",
+      "하는 일",
+      "무슨 일 하"
+    ],
+    "en": [
+      "job",
+      "work",
+      "trade",
+      "living"
+    ]
+  }
+}

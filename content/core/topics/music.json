@@ -1,0 +1,45 @@
+{
+  "id": "core:topic/music",
+  "names": {
+    "ko": "가락",
+    "en": "Music"
+  },
+  "examples": {
+    "ko": [
+      "노래 한 곡 할까요?",
+      "한 가락 뽑아 보겠소",
+      "음악 좋아하시오?",
+      "피리 불어 드릴까",
+      "노래 들려 드리리다",
+      "노래 불러 줄까?",
+      "음악 들을래?",
+      "피리 불어 줄게"
+    ],
+    "en": [
+      "shall I sing",
+      "let me play you something",
+      "do you like music",
+      "a song for you",
+      "want to hear a tune",
+      "shall I play",
+      "let's have some music"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "노래",
+      "음악",
+      "가락",
+      "피리",
+      "연주"
+    ],
+    "en": [
+      "song",
+      "sing",
+      "music",
+      "tune",
+      "play you"
+    ]
+  },
+  "interaction": "play_music"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_aim_16",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "strategist"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "천하를 움직일 계책을 짜 보고 싶소. 병법서를 다 외웠지.",
+      "en": "I want to draw up plans that move the world. I've memorised every war manual."
+    }
+  ]
+}

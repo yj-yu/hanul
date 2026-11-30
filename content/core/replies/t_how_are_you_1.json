@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_how_are_you_1",
+  "on": [
+    "how_are_you"
+  ],
+  "lines": [
+    {
+      "ko": "그럭저럭 사오.",
+      "en": "Getting by."
+    },
+    {
+      "ko": "늘 그렇지요, 뭐.",
+      "en": "Same as ever."
+    },
+    {
+      "ko": "나쁘지 않소. 그대는?",
+      "en": "Not bad. And you?"
+    }
+  ]
+}

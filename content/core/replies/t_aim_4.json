@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_aim_4",
+  "on": [
+    "aim"
+  ],
+  "aims": [
+    "far_shores"
+  ],
+  "weight": 5,
+  "lines": [
+    {
+      "ko": "바다 건너 {target}까지 가 볼 생각이오.",
+      "en": "I mean to cross the sea, as far as {target}."
+    },
+    {
+      "ko": "수평선 너머에 뭐가 있는지 알고 싶소.",
+      "en": "I want to know what lies past the horizon."
+    }
+  ]
+}

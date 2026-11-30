@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/t_how_are_you_3",
+  "on": [
+    "how_are_you"
+  ],
+  "when": [
+    "calm"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "요즘은 마음이 편하오. 이런 날이 드물지.",
+      "en": "I'm at ease these days. Rare, that."
+    },
+    {
+      "ko": "좋소. 차 한 잔이 맛있는 날들이오.",
+      "en": "Good. The kind of days where tea tastes right."
+    }
+  ]
+}

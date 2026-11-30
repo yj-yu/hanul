@@ -1,0 +1,51 @@
+{
+  "id": "core:topic/drink",
+  "names": {
+    "ko": "술 한잔",
+    "en": "A drink"
+  },
+  "examples": {
+    "ko": [
+      "술 한잔 하시겠소?",
+      "한잔 합시다",
+      "같이 마십시다",
+      "주막 가실래요?",
+      "목 좀 축이러 갑시다",
+      "내가 한턱 내지",
+      "한잔할래?",
+      "술 마시러 가요",
+      "같이 한잔해요",
+      "막걸리 한 사발 어때?",
+      "탁주 한 잔 하실라우?"
+    ],
+    "en": [
+      "fancy a drink",
+      "let's have a drink",
+      "drinks on me",
+      "shall we go to the tavern",
+      "let me buy you a drink",
+      "care for some wine",
+      "want a drink",
+      "let's get a drink"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "술",
+      "한잔",
+      "막걸리",
+      "주막",
+      "건배",
+      "마시"
+    ],
+    "en": [
+      "drink",
+      "wine",
+      "ale",
+      "tavern",
+      "beer",
+      "cheers"
+    ]
+  },
+  "interaction": "share_drink"
+}

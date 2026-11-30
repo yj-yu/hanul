@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_work_3",
+  "on": [
+    "work"
+  ],
+  "when": [
+    "serving"
+  ],
+  "lines": [
+    {
+      "ko": "{liege}의 조정에서 일하오.",
+      "en": "I serve at {liege}'s court."
+    },
+    {
+      "ko": "궁에서 이런저런 일을 맡고 있소.",
+      "en": "I handle this and that at court."
+    }
+  ]
+}

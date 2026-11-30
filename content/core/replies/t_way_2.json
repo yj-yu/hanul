@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_way_2",
+  "on": [
+    "way"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "새벽마다 창을 천 번 찌르오. 하루도 빠짐없이.",
+      "en": "A thousand spear thrusts every dawn. Not a day missed."
+    }
+  ]
+}

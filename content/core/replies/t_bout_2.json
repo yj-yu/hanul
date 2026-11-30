@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/t_bout_2",
+  "on": [
+    "bout"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "저, 저는 사양하겠소.",
+      "en": "I-I'll pass."
+    }
+  ]
+}

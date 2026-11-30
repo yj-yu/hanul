@@ -1,0 +1,44 @@
+{
+  "id": "core:topic/past",
+  "names": {
+    "ko": "지난 일",
+    "en": "Old times"
+  },
+  "examples": {
+    "ko": [
+      "우리 예전 일 기억나오?",
+      "그때 기억나?",
+      "지난번 일 말이오",
+      "우리가 함께한 일",
+      "옛날 생각 나오?",
+      "그때 기억나?",
+      "우리 처음 만났을 때",
+      "옛날 얘기 하자"
+    ],
+    "en": [
+      "do you remember that time",
+      "remember what we did",
+      "about last time",
+      "the old days",
+      "remember me",
+      "remember when",
+      "the first time we met",
+      "let's talk about old times"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "기억",
+      "그때",
+      "예전",
+      "옛날",
+      "지난번"
+    ],
+    "en": [
+      "remember",
+      "old times",
+      "last time",
+      "back then"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_weather_2",
+  "on": [
+    "weather"
+  ],
+  "when": [
+    "spring"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "꽃 피는 철이오. 마음까지 들뜨는구려.",
+      "en": "Blossom season. Even my heart's fluttering."
+    }
+  ]
+}

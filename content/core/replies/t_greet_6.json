@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/t_greet_6",
+  "on": [
+    "greet"
+  ],
+  "when": [
+    "young"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아, 안녕하세요! 저 아세요?",
+      "en": "Oh, hello! Do you know me?"
+    }
+  ]
+}

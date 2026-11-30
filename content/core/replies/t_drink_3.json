@@ -1,0 +1,14 @@
+{
+  "id": "core:reply/t_drink_3",
+  "on": [
+    "drink"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "…한 잔만이오.",
+      "en": "...Just the one."
+    }
+  ]
+}
