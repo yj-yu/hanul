@@ -17,6 +17,7 @@
     "acacia",
     "baobab"
   ],
+  "wallShape": "round",
   "ambience": {
     "grade": "#ffb060",
     "strength": 12,
