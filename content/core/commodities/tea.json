@@ -15,5 +15,7 @@
   "good": "core:good/tea",
   "seasons": {
     "winter": 25
-  }
+  },
+  "hard": -20,
+  "holy": 20
 }

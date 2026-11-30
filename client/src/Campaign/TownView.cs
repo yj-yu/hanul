@@ -571,7 +571,7 @@ public partial class TownView : Node2D
         }
 
         float hour = Hour;
-        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : Daylight.MapTint(hour).Lerp(Daylight.Tint(hour), 0.6f) * _grade;
+        _world!.Modulate = Inside ? Colors.White.Lerp(Daylight.MapTint(hour), 0.35f) : TownTint(hour) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
         _world.Position = at;
         _world.Scale = new Vector2(_zoom, _zoom);
@@ -790,7 +790,10 @@ public partial class TownView : Node2D
 
         ContentId culture = world.Factions[owner].Culture;
         var field = new Color(_run.Content.GetCulture(culture).Palette.Base);
-        ImageTexture cloth = Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
+        // A governor of a house that rules no realm flies their own arms, the realm's colour at the hoist.
+        ImageTexture cloth = world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
+            ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
+            : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
         const int pole = 20;
         Heraldry.DrawPole(canvas, flag.Foot, pole);
         Heraldry.DrawFlying(canvas, cloth, flag.Foot + new Vector2(flag.ToLeft ? -1 : 1, -pole + 1), _time + flag.Foot.X * 0.05f, 1.2f, flag.ToLeft);
@@ -1952,6 +1955,11 @@ public partial class TownView : Node2D
                 float radius = (6f + light.Z * 5f) * flicker;
                 var color = new Color(1f, 0.72f, 0.38f, 0.32f * strength * Math.Min(1.6f, 0.6f + light.Z * 0.25f));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(at - new Vector2(radius, radius), new Vector2(radius * 2, radius * 2)), false, color);
+            }
+
+            if (placed.Sprite.Lights.Count == 0)
+            {
+                PaintWindows(canvas, placed, hour, strength);
             }
 
             if (placed.Lamp)
