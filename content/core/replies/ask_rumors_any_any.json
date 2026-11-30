@@ -1,0 +1,40 @@
+{
+  "id": "core:reply/ask_rumors_any_any",
+  "on": [
+    "ask_rumors"
+  ],
+  "lines": [
+    {
+      "ko": "{region} 쪽 길에 산적이 다시 나온답디다.",
+      "en": "They say the bandits are back on the roads around {region}."
+    },
+    {
+      "ko": "관아에서 세금을 또 올린다는 소문이 있소.",
+      "en": "Word is the magistrate is raising taxes again."
+    },
+    {
+      "ko": "{court} 군주가 요즘 잠을 못 이룬다지.",
+      "en": "They say the ruler of {court} can't sleep these days."
+    },
+    {
+      "ko": "어젯밤 산 너머에서 불빛이 보였다는 사람이 있소.",
+      "en": "Someone swears they saw lights beyond the ridge last night."
+    },
+    {
+      "ko": "장터 소금값이 오르면 전쟁이 난다던데… 요즘 올랐소.",
+      "en": "They say salt goes up before a war... and it's gone up."
+    },
+    {
+      "ko": "우물가 아낙들 말로는 그 집 며느리가 도망을 갔대요.",
+      "en": "The women at the well say that family's daughter-in-law ran off."
+    },
+    {
+      "ko": "북쪽에서 온 상인들 낯빛이 어둡더군.",
+      "en": "The merchants up from the north looked grim."
+    },
+    {
+      "ko": "옛 절터에 뭔가 묻혀 있다는 이야기, 들어 봤소?",
+      "en": "Heard the tale of something buried at the old temple site?"
+    }
+  ]
+}

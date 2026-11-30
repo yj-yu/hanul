@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_terse_soldier_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "한 잔. 그 이상은 안 하오. 내일 행군이라.",
+      "en": "One. No more. We march tomorrow."
+    },
+    {
+      "ko": "고맙소.",
+      "en": "Thanks."
+    }
+  ]
+}

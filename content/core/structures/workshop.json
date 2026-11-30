@@ -31,5 +31,31 @@
     "core:workshop/incense_house",
     "core:workshop/apothecary",
     "core:workshop/mint"
+  ],
+  "harmony": [
+    {
+      "with": "craft",
+      "points": 2
+    },
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "noble",
+      "points": -2
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    }
   ]
 }

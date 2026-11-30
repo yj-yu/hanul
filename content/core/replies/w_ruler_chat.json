@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_ruler_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "ruler"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "나라를 짊어진다는 건 잠을 내주는 일이오.",
+      "en": "Carrying a realm means giving up your sleep."
+    },
+    {
+      "ko": "왕좌에선 친구가 귀하오. 자주 오시오.",
+      "en": "Friends are rare on a throne. Come often."
+    },
+    {
+      "ko": "{court}의 일이 산더미요. 짧게 하시오.",
+      "en": "{court}'s business is piled high. Be brief."
+    }
+  ]
+}

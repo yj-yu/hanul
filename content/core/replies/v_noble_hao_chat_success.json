@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_noble_hao_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대와의 담소, 실로 유쾌하였소.",
+      "en": "A most agreeable conversation, I must say."
+    },
+    {
+      "ko": "과연, 견문이 넓구려.",
+      "en": "You are well travelled, I see."
+    },
+    {
+      "ko": "다음에는 내 집에서 차를 대접하겠소.",
+      "en": "Next time you shall take tea at my house."
+    }
+  ]
+}

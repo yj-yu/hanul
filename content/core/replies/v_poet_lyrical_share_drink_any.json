@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_poet_lyrical_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "잔에 달이 떴소. 마시면 달도 내 것이겠지.",
+      "en": "There's a moon in my cup. Drink, and it's mine."
+    },
+    {
+      "ko": "술 한 잔에 시 한 수. 들어 보시겠소?",
+      "en": "A verse for every cup. Will you hear one?"
+    }
+  ]
+}

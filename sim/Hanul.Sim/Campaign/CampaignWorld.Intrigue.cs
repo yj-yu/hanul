@@ -744,6 +744,7 @@ public sealed partial class CampaignWorld
         CourtEventsDaily();
         ReignDaily();
         AmbitionsDaily();
+        LifestylesDaily();
         if (yearTurn)
         {
             LegaciesYearly();

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_poet_moon",
+  "tone": "banter",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘 달은 누가 떨어뜨린 은전 같구려.",
+        "en": "Tonight's moon is like a silver coin someone dropped."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "줍고 싶소?",
+        "en": "Want to pick it up?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "줍는 순간 시가 사라지지.",
+        "en": "The moment you do, the poem's gone."
+      }
+    }
+  ]
+}

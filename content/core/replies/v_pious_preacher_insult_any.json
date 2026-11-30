@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_pious_preacher_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "pious_preacher"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대의 업이 그대를 무겁게 하는군요. 용서하겠습니다.",
+      "en": "Your deeds weigh on you. I forgive you."
+    }
+  ]
+}

@@ -595,6 +595,8 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(army.Employer);
             hasher.Add(army.ContractUntil);
             hasher.Add(army.Loot);
+            hasher.Add(army.Plundered);
+            hasher.Add(army.PlunderCarry);
             hasher.Add(army.Ships);
         }
 
@@ -638,6 +640,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteTreasureHash(hasher);
         WriteHallChallengeHash(hasher);
         WriteCockfightHash(hasher);
+        WriteCampGameHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -709,6 +712,8 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteInt32(army.Employer);
             writer.WriteInt32(army.ContractUntil);
             writer.WriteInt32(army.Loot);
+            writer.WriteInt32(army.Plundered);
+            writer.WriteInt32(army.PlunderCarry);
             writer.WriteInt32(army.Ships);
         }
 
@@ -752,6 +757,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveTreasures(writer);
         SaveHallChallenges(writer);
         SaveCockfights(writer);
+        SaveCampGames(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -837,6 +843,8 @@ public sealed partial class CampaignWorld : SimWorld
             army.Employer = reader.ReadInt32();
             army.ContractUntil = reader.ReadInt32();
             army.Loot = reader.ReadInt32();
+            army.Plundered = reader.ReadInt32();
+            army.PlunderCarry = reader.ReadInt32();
             army.Ships = reader.ReadInt32();
             _armies.Add(army);
         }
@@ -877,6 +885,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadTreasures(reader);
         LoadHallChallenges(reader);
         LoadCockfights(reader);
+        LoadCampGames(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -960,6 +969,10 @@ public sealed partial class CampaignWorld : SimWorld
                 Chase(army);
                 break;
             }
+
+            case ChooseLifestyleCommand lifestyle:
+                ChooseLifestyle(lifestyle);
+                break;
 
             case DelegateArmyCommand handover:
             {
@@ -1373,6 +1386,10 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case HoldCampGameCommand campGame:
+                HoldCampGameCommanded(campGame);
+                break;
+
             case CallOfficerCommand officer:
                 CallOfficer(officer);
                 break;
@@ -1641,6 +1658,11 @@ public sealed partial class CampaignWorld : SimWorld
                 int taken = Math.Clamp(Math.Min(need, _regions[larder].Food), 0, MaxFoodDays);
                 _regions[larder].Food -= taken;
                 army.Food += Fix64.FromInt(taken);
+            }
+            else
+            {
+                // Abroad, the court buys grain at its nearest own town's market and carts it to the camp.
+                SupplyFromTown(army);
             }
 
             army.Food -= ration;
@@ -2189,6 +2211,7 @@ public sealed partial class CampaignWorld : SimWorld
             army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + RaidMoralePerHour);
         }
 
+        PlunderMarket(army);
         if (army.Outlaw && ValidFaction(region.Owner))
         {
             // Outlaws rob the holder's purse as well as the granary and carry the silver with them.

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/ask_loan_success_any",
+  "on": [
+    "ask_loan"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "갚을 수 있을 때 갚아.",
+      "en": "Pay me back when you can."
+    },
+    {
+      "ko": "돈 문제로 사이 틀어지는 건 싫으니, 잊지만 마.",
+      "en": "I'd hate for silver to come between us, so just don't forget."
+    },
+    {
+      "ko": "이자는 술 한 잔이면 돼.",
+      "en": "The interest is one drink."
+    }
+  ]
+}

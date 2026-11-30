@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/f_brave_chat",
+  "on": [
+    "chat"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "겁쟁이들 이야기는 지겹소. 칼 맞대 볼 일은 없소?",
+      "en": "I'm sick of cowards' talk. Any blades need crossing?"
+    },
+    {
+      "ko": "두려움? 그건 아침밥 먹듯 삼키는 거요.",
+      "en": "Fear? You swallow it like breakfast."
+    }
+  ]
+}

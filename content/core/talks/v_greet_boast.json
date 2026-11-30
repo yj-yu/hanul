@@ -1,0 +1,37 @@
+{
+  "id": "core:talk/v_greet_boast",
+  "tone": "greeting",
+  "voices": [
+    "boastful_loud"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b}! 이 몸이 돌아왔다! 소식 들었지?",
+        "en": "{b}! I'm back! You heard, surely?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "무슨 소식?",
+        "en": "Heard what?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내가 {region} 고개에서 호랑이를 맨손으로…",
+        "en": "Me, bare-handed, on the {region} pass, against a tiger..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "지난번엔 곰이라더니.",
+        "en": "Last time it was a bear."
+      }
+    }
+  ]
+}

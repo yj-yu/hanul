@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/f_pious_chat",
+  "on": [
+    "chat"
+  ],
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오늘 아침에도 사당에 들렀소. 마음이 맑아지지.",
+      "en": "I stopped at the shrine again this morning. Clears the heart."
+    }
+  ]
+}

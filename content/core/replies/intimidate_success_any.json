@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/intimidate_success_any",
+  "on": [
+    "intimidate"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "가, 가져가! 목숨만은…",
+      "en": "T-take it! Just spare me..."
+    },
+    {
+      "ko": "이 원한, 잊지 않겠소.",
+      "en": "I won't forget this."
+    },
+    {
+      "ko": "…세상 참 더럽군.",
+      "en": "...What a filthy world."
+    }
+  ]
+}

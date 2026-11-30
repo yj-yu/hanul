@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/sword_dance",
+  "names": {
+    "ko": "카람사르 칼춤",
+    "en": "Karamsar Blade Dance"
+  },
+  "description": {
+    "ko": "모닥불 둘레에서 굽은 칼이 번쩍인다. 대상들의 노래가 따라붙는다.",
+    "en": "Curved blades flash around the fire, and caravan songs follow."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "ability": "charm",
+  "morale": 13,
+  "fatigue": 8,
+  "cost": 20
+}

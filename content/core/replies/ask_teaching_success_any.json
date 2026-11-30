@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/ask_teaching_success_any",
+  "on": [
+    "ask_teaching"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "손목에 힘을 빼. 그래, 그렇게.",
+      "en": "Loosen your wrist. Yes, like that."
+    },
+    {
+      "ko": "내 스승이 내게 해 준 말을 그대로 해 주지.",
+      "en": "I'll tell you exactly what my teacher told me."
+    },
+    {
+      "ko": "오늘 배운 건 사흘 안에 몸에 익혀야 해.",
+      "en": "What you learned today has to be in your bones in three days."
+    }
+  ]
+}

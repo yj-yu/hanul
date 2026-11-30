@@ -210,6 +210,18 @@ public sealed record TalkDef
     /// <summary>For a taste talk: the liked things (quirk tags) that call it up when both speakers love one of them.</summary>
     public IReadOnlyList<string> Likes { get; init; } = Array.Empty<string>();
 
+    /// <summary>Voice names (the name part of their ids): when set, only an opener with one of these voices says it, and prefers it.</summary>
+    public IReadOnlyList<string> Voices { get; init; } = Array.Empty<string>();
+
+    /// <summary>Bounds on the opener's temperament.</summary>
+    public IReadOnlyList<FacetCondition> Facets { get; init; } = Array.Empty<FacetCondition>();
+
+    /// <summary>The least the opener's opinion of the other may be.</summary>
+    public int? MinRelation { get; init; }
+
+    /// <summary>The most the opener's opinion of the other may be.</summary>
+    public int? MaxRelation { get; init; }
+
     public required IReadOnlyList<TalkLine> Lines { get; init; }
 }
 

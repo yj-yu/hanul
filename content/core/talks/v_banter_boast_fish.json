@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_boast_fish",
+  "tone": "banter",
+  "voices": [
+    "boastful_loud"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어제 잡은 물고기가 이만했다니까!",
+        "en": "The fish I caught yesterday was this big!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 팔 길이면 고래인데.",
+        "en": "With your arms spread like that, it's a whale."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "고래 비슷했지!",
+        "en": "Near enough a whale!"
+      }
+    }
+  ]
+}

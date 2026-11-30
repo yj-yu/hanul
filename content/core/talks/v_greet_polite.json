@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_polite",
+  "tone": "greeting",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b} 님, 안녕하세요! 오랜만이에요.",
+        "en": "Hello, {b}! It's been a while."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그러게요. 잘 지내셨어요?",
+        "en": "It has. Have you been well?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "덕분에요. {region} 날씨가 좋아서 다행이에요.",
+        "en": "I have, thanks. Lucky the weather's been kind in {region}."
+      }
+    }
+  ]
+}

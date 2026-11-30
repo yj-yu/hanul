@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_pious_preacher_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "pious_preacher"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "마음이 어지러우면 말도 어지럽지요. 기도해 보시오.",
+      "en": "A troubled heart makes troubled words. Try praying."
+    }
+  ]
+}

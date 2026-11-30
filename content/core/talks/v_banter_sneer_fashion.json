@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_sneer_fashion",
+  "tone": "banter",
+  "voices": [
+    "cold_sneer"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 옷, 어디서 주웠지?",
+        "en": "That coat. Where did you find it?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "{region} 장터에서 샀소.",
+        "en": "Bought it at the {region} market."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "속았군.",
+        "en": "You were cheated."
+      }
+    }
+  ]
+}

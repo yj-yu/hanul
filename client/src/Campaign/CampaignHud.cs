@@ -23,6 +23,7 @@ public sealed partial class CampaignHud : Control
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (PanelContainer Chip, HBoxContainer Row)> _tallies = new(StringComparer.Ordinal);
     private readonly List<Label> _logLabels = new();
     private readonly List<(TextureRect Icon, Label Value)> _stats = new();
     private Label? _infoTitle;
@@ -212,11 +213,60 @@ public sealed partial class CampaignHud : Control
             chip.Text.Text = text;
         }
 
-        chip.Icon.Texture = UiKit.Icon(icon);
+        UiKit.SetIcon(chip.Icon, icon);
         if (tooltip is not null)
         {
             chip.Chip.MouseFilter = MouseFilterEnum.Pass;
             chip.Chip.TooltipText = tooltip;
+        }
+    }
+
+    /// <summary>
+    /// A chip of painted resource icons with their numbers (silver 116, renown 11 ...), each with its own tooltip; an
+    /// empty list hides it.
+    /// </summary>
+    public void Tally(string key, IReadOnlyList<(string Icon, string Value, string Tip)> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (!_tallies.TryGetValue(key, out var tally))
+        {
+            PanelContainer box = Widgets.Chip("chip");
+            var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 7);
+            box.AddChild(row);
+            _bar.AddChild(box);
+            tally = (box, row);
+            _tallies[key] = tally;
+            UiFx.PopIn(box);
+        }
+
+        tally.Chip.Visible = items.Count > 0;
+        while (tally.Row.GetChildCount() > items.Count)
+        {
+            Node last = tally.Row.GetChild(tally.Row.GetChildCount() - 1);
+            tally.Row.RemoveChild(last);
+            last.QueueFree();
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (i >= tally.Row.GetChildCount())
+            {
+                HBoxContainer cell = Widgets.IconText(items[i].Icon, items[i].Value, TextStyle.Small, UiPalette.Cream);
+                cell.AddThemeConstantOverride("separation", 2);
+                cell.MouseFilter = MouseFilterEnum.Pass;
+                tally.Row.AddChild(cell);
+            }
+
+            var item = tally.Row.GetChild<HBoxContainer>(i);
+            UiKit.SetIcon(item.GetChild<TextureRect>(0), items[i].Icon);
+            Label value = item.GetChild<Label>(1);
+            if (value.Text != items[i].Value)
+            {
+                value.Text = items[i].Value;
+            }
+
+            item.TooltipText = items[i].Tip;
         }
     }
 
@@ -240,7 +290,7 @@ public sealed partial class CampaignHud : Control
             _stats[i].Icon.GetParent<Control>().Visible = shown;
             if (shown)
             {
-                _stats[i].Icon.Texture = UiKit.Icon(stats[i].Icon);
+                UiKit.SetIcon(_stats[i].Icon, stats[i].Icon);
                 _stats[i].Value.Text = stats[i].Value;
                 Control cell = _stats[i].Icon.GetParent<Control>();
                 cell.MouseFilter = MouseFilterEnum.Pass;

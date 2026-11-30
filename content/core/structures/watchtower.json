@@ -10,5 +10,27 @@
   "depth": 2,
   "cost": 60,
   "development": 3,
-  "storeys": 3
+  "storeys": 3,
+  "harmony": [
+    {
+      "with": "wall",
+      "points": 6
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "noble",
+      "points": -1
+    }
+  ]
 }

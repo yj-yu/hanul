@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/war_young",
+  "topic": "war",
+  "roles": [
+    "youth"
+  ],
+  "lines": [
+    {
+      "ko": "나도 창 들고 나가고 싶은데, 엄마가 안 된대요.",
+      "en": "I want to take up a spear too, but Mum says no."
+    }
+  ]
+}

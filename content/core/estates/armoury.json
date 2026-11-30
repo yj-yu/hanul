@@ -27,5 +27,23 @@
   "days": 3,
   "storeArms": 60,
   "steward": 7,
-  "art": "armoury"
+  "art": "armoury",
+  "harmony": [
+    {
+      "with": "food",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": 1
+    },
+    {
+      "with": "storage",
+      "points": 1
+    },
+    {
+      "with": "core:estate/barracks",
+      "points": 2
+    }
+  ]
 }

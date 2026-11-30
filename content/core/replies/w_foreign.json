@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_foreign",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "foreign"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "말씨를 들으니 먼 데서 왔구려.",
+      "en": "By your speech, you've come a long way."
+    },
+    {
+      "ko": "그쪽 고장에선 이럴 때 어떻게 하오?",
+      "en": "What do they do in your country at a time like this?"
+    },
+    {
+      "ko": "우리 풍속이 낯설지는 않소?",
+      "en": "Do our ways seem strange to you?"
+    }
+  ]
+}

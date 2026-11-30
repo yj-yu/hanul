@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/v_romance_close_shy",
+  "tone": "romance",
+  "voices": [
+    "shy_stammer"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "저, 저기… 이거, 직접 만든 거예요.",
+        "en": "U-um... I made this myself."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나한테? 고마워. 예쁘다.",
+        "en": "For me? Thank you. It's lovely."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "…다, 당신만큼은 아니에요.",
+        "en": "...N-not as lovely as you."
+      }
+    }
+  ]
+}

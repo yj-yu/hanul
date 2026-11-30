@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/trade_watch",
+  "topic": "trade",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "밤새 고을을 돌면 아침에 발이 퉁퉁 붓소.",
+      "en": "Walk the town all night and your feet are swollen by morning."
+    }
+  ]
+}

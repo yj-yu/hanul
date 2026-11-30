@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_shy_stammer_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저, 저기… 오늘 이야기, 재, 재미있었어요.",
+      "en": "I-I, um... I liked talking today."
+    },
+    {
+      "ko": "이렇게 말을 많이 한 건 처음이에요…",
+      "en": "I've never talked this much before..."
+    }
+  ]
+}

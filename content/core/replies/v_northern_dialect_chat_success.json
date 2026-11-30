@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_northern_dialect_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "야, 동무 말 참 잘하누만. 재미있었슴메.",
+      "en": "Ha, you've a way with words. That was good talk, aye."
+    },
+    {
+      "ko": "우리 고장에선 이런 말 하는 사람 귀하오다.",
+      "en": "Not many folk talk like that where I'm from."
+    }
+  ]
+}

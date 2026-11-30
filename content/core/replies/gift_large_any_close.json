@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/gift_large_any_close",
+  "on": [
+    "gift_large"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "넌 정말… 말이 안 나온다.",
+      "en": "You really... I don't know what to say."
+    },
+    {
+      "ko": "너 같은 사람을 만난 게 내 평생 복이야.",
+      "en": "Meeting you is the luckiest thing that's ever happened to me."
+    }
+  ]
+}

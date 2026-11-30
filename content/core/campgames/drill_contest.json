@@ -1,0 +1,15 @@
+{
+  "id": "core:campgame/drill_contest",
+  "names": {
+    "ko": "진법 겨루기",
+    "en": "Drill Contest"
+  },
+  "description": {
+    "ko": "두 부대가 깃발 신호에 맞춰 진을 바꾼다. 빠르고 바른 쪽이 상을 받는다.",
+    "en": "Two companies change formation at the flag signals; the quickest and cleanest win the prize."
+  },
+  "ability": "command",
+  "morale": 9,
+  "fatigue": 0,
+  "cost": 16
+}

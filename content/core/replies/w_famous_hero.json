@@ -1,0 +1,28 @@
+{
+  "id": "core:reply/w_famous_hero",
+  "on": [
+    "chat",
+    "flatter",
+    "share_drink"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "when": [
+    "hero_famous"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "{hero}! 당신 이야기는 장터 아이들도 다 안다오.",
+      "en": "{hero}! Even the market children know your tales."
+    },
+    {
+      "ko": "그 유명한 분과 술을 다 마셔 보는군.",
+      "en": "Fancy sharing a cup with someone so famous."
+    },
+    {
+      "ko": "이름값을 하시는구려.",
+      "en": "You live up to your name."
+    }
+  ]
+}

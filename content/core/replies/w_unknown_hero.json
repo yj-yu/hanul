@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/w_unknown_hero",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "hero_unknown"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "처음 보는 얼굴이구려. 어디서 왔소?",
+      "en": "Haven't seen you before. Where are you from?"
+    },
+    {
+      "ko": "이름이 뭐라 했지? 기억해 두리다.",
+      "en": "What was your name again? I'll remember it."
+    }
+  ]
+}

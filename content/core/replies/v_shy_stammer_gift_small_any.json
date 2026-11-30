@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_shy_stammer_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저, 저한테요? 이, 이걸… 고, 고맙습니다!",
+      "en": "F-for me? This... th-thank you!"
+    }
+  ]
+}

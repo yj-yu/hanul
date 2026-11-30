@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/court_romance_success_any",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "…나도 같은 마음이었어.",
+      "en": "...I felt the same."
+    },
+    {
+      "ko": "그런 말을 그렇게 쉽게 하면… 반칙이야.",
+      "en": "Saying it that easily... that's not fair."
+    },
+    {
+      "ko": "오늘 밤 달이 유난히 밝네.",
+      "en": "The moon's so bright tonight."
+    },
+    {
+      "ko": "기다렸어. 네가 먼저 말해 주길.",
+      "en": "I was waiting. For you to say it first."
+    }
+  ]
+}

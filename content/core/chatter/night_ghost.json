@@ -1,0 +1,18 @@
+{
+  "id": "core:chatter/night_ghost",
+  "topic": "night",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "이 시간엔 저 골목에 귀신 나온대요. 진짜로요.",
+      "en": "They say a ghost walks that alley at this hour. Really."
+    },
+    {
+      "ko": "…저는 안 무서워요. 그냥 집에 가는 거예요.",
+      "en": "...I'm not scared. I'm just going home."
+    }
+  ]
+}

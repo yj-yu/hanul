@@ -1,0 +1,29 @@
+{
+  "id": "core:talk/v_rivalry_cold_market",
+  "tone": "rivalry",
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 장터 자리, 내가 먼저 맡았소.",
+        "en": "That pitch at the {region} market was mine first."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "먼저 온 사람이 임자지.",
+        "en": "First come, first served."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 내일은 닭 울기 전에 오겠소.",
+        "en": "Then tomorrow I'll be here before the cock crows."
+      }
+    }
+  ]
+}

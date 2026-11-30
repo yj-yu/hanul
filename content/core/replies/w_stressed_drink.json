@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/w_stressed_drink",
+  "on": [
+    "share_drink"
+  ],
+  "when": [
+    "stressed"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이거라도 마셔야 버티지.",
+      "en": "I need this just to keep going."
+    },
+    {
+      "ko": "한 잔 더… 아니, 병째 주시오.",
+      "en": "Another... no, give me the bottle."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/ask_advice_any_cold",
+  "on": [
+    "ask_advice"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "내가 말해도 듣지 않겠지만… 서두르지 마시오.",
+      "en": "You won't listen, but... don't rush."
+    },
+    {
+      "ko": "남의 말보다 그대 발밑을 보시오.",
+      "en": "Look at the ground under your own feet, not at other men's words."
+    }
+  ]
+}

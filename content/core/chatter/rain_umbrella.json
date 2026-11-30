@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/rain_umbrella",
+  "topic": "rain",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "삿갓 사세요! 비 올 때 사야 제값이지!",
+      "en": "Rain hats! Buy them while it's raining!"
+    }
+  ]
+}

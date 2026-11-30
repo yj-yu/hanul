@@ -1,0 +1,12 @@
+{
+ "model": "gpt_image_2_6",
+ "settings": {"quality": "medium", "resolution": "1k", "aspect_ratio": "1:1", "background": "transparent"},
+ "jobs": {
+  "sheet_a": "686dad7c-7647-4f08-8965-545da4e5d37f",
+  "sheet_b": "45151662-7e10-4bcc-a59f-16eda5b706b8"
+ },
+ "prompts": {
+  "sheet_a": "A sprite sheet of 16 pixel-art game UI resource icons on a transparent background, strict 4x4 grid, polished 16-bit fantasy RPG inventory icons, East Asian fantasy flavour: silver coins, gold ingot, laurel star, crown / lotus, rice bowl, crescent moon, food bundle / balance scale, seal stamp, crossed swords, house with sprout / cracked heart, flame banner, coin pouch, red flag.",
+  "sheet_b": "Pixel art icon set, 16 icons in a 4x4 grid, chunky modern indie HUD style: the same sixteen subjects (torch for morale, coin purse for tax)."
+ }
+}

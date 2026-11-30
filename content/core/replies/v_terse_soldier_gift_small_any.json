@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_terse_soldier_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "필요한 데 쓰겠소.",
+      "en": "It'll go where it's needed."
+    }
+  ]
+}

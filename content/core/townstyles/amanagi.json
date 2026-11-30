@@ -17,5 +17,20 @@
     "cherry",
     "pine",
     "bamboo"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ffd8e6",
+    "strength": 10,
+    "drift": "petals",
+    "props": [
+      "st_lantern_stone",
+      "st_spout",
+      "st_incense"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_tea",
+      "ok_veg"
+    ]
+  }
 }

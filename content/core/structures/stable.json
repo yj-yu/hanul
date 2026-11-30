@@ -17,5 +17,35 @@
   ],
   "workshops": [
     "core:workshop/stud"
+  ],
+  "harmony": [
+    {
+      "with": "wall",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 3
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "noble",
+      "points": -1
+    },
+    {
+      "with": "core:structure/barracks",
+      "points": 2
+    },
+    {
+      "with": "residential",
+      "points": -1
+    }
   ]
 }

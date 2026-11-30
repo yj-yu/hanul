@@ -1148,7 +1148,7 @@ public partial class FieldView : Control
             order.Add((p.Feet.Y, () =>
             {
                 Rect2 dest = p.Destination;
-                DrawTextureRectRegion(_ground!.Decor, new Rect2(dest.Position + o, dest.Size), p.Source);
+                DrawTextureRectRegion(_ground!.SheetOf(p), new Rect2(dest.Position + o, dest.Size), p.Source);
             }));
         }
 

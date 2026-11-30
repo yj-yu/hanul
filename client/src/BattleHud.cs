@@ -97,6 +97,12 @@ public partial class BattleHud : Control
 
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
+            if (card.LastAlive < 0)
+            {
+                // The card cuts long names short; the tooltip carries the whole one.
+                card.Panel.TooltipText = card.Name.Text + " · " + Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
+            }
+
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
             {
@@ -177,6 +183,12 @@ public partial class BattleHud : Control
             int total = squads.Sum(s => s.SoldierCount);
             ((Label)card.Key.GetChild(0)).Text = "x" + squads.Count(s => s.IsFighting).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
+            if (card.LastAlive < 0)
+            {
+                // The card cuts long names short; the tooltip carries the whole one.
+                card.Panel.TooltipText = card.Name.Text + " · " + Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
+            }
+
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {

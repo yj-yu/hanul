@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/f_curious_chat",
+  "on": [
+    "chat",
+    "ask_rumors"
+  ],
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "바다 건너엔 뭐가 있을까? 늘 궁금하오.",
+      "en": "What lies across the sea? I always wonder."
+    },
+    {
+      "ko": "어디까지 가 봤소? 지도에 없는 데도?",
+      "en": "How far have you been? Anywhere not on the maps?"
+    }
+  ]
+}

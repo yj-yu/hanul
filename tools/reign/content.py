@@ -401,6 +401,121 @@ def write_ambitions(content, pack):
     return len(AMBITIONS)
 
 
+# ---------------------------------------------------------------- lifestyles (CK3's lifestyles, our own paths)
+# A grown person walks one path at a time; experience comes with the days (more for the able), and each step unlocks
+# the next perk in order. Perk effects: ability (raised once), realm (a ruler's realm stat), calm (stress lifted each
+# month), renown (fame each month), dread (feared once more).
+def perk(key, ko, en, dko, den, *effects):
+    return {"key": key, "names": t(ko, en), "description": t(dko, den), "effects": list(effects)}
+
+
+def ab(name, n=1):
+    return {"kind": "ability", "ability": name, "amount": n}
+
+
+def rs(stat, n):
+    return {"kind": "realm", "stat": stat, "amount": n}
+
+
+def kind(k, n):
+    return {"kind": k, "amount": n}
+
+
+LIFESTYLES = [
+    ("martial", "command", "병법의 길", "The Way of War", "군을 읽고 싸움을 짠다.", "Reading armies and planning battles.",
+     {"courage": 3, "ambition": 1},
+     [perk("formations", "진법 공부", "Study of formations", "옛 진법을 외고 또 외운다.", "Old formations, learned by heart.", ab("command")),
+      perk("drillyard", "연병장", "The drill yard", "날마다 군사를 조련한다.", "Soldiers drilled every day.", rs("recruits", 5)),
+      perk("blade", "칼끝의 단련", "The edge of the blade", "장수도 칼을 놓지 않는다.", "A general never lays down the sword.", ab("valour")),
+      perk("iron_will", "강철 같은 뜻", "A will of iron", "패배 앞에서도 눈빛이 흔들리지 않는다.", "Defeat does not shake that gaze.", kind("calm", 2)),
+      perk("famed_general", "이름난 장수", "A famed general", "적진에서도 그 이름을 안다.", "Even the enemy camp knows the name.", kind("renown", 2), ab("command")),
+      perk("warlord", "만인의 적", "Bane of ten thousand", "그 깃발만 보아도 적이 물러선다.", "The enemy falls back at the sight of that banner.", kind("dread", 10), rs("rest", 2))]),
+    ("stewardship", "governance", "치국의 길", "The Way of Rule", "곳간과 장부, 고을과 길을 돌본다.", "Granaries and ledgers, counties and roads.",
+     {"temperance": 3, "honor": 1},
+     [perk("ledgers", "장부 정리", "Clean ledgers", "새는 은을 막는다.", "No silver leaks away.", rs("income", 5)),
+      perk("granaries", "곳간 관리", "Keeper of granaries", "흉년을 대비한다.", "Ready for the lean years.", rs("food", 10)),
+      perk("good_minister", "어진 재상", "A wise minister", "다스림의 이치를 깨친다.", "Grasps the art of governing.", ab("governance")),
+      perk("waterworks", "치수", "Waterworks", "물길을 다스려 들을 넓힌다.", "Tames the rivers and widens the fields.", rs("growth", 1)),
+      perk("rule_by_virtue", "덕치", "Rule by virtue", "백성이 스스로 따른다.", "The people follow of their own accord.", rs("order", 2)),
+      perk("sage_ruler", "성군의 길", "The sage ruler's road", "다스림이 몸에 배었다.", "Rule has become second nature.", ab("governance"), kind("calm", 2))]),
+    ("diplomacy", "charm", "교제의 길", "The Way of Company", "사람을 얻고 말로 일을 이룬다.", "Winning people, getting things done with words.",
+     {"sociability": 4, "compassion": 1},
+     [perk("silver_tongue", "은빛 혀", "A silver tongue", "말 한마디가 천 냥 빚을 갚는다.", "A single word settles a thousand debts.", ab("charm")),
+      perk("host", "연회의 주인", "Master of the feast", "잔치가 마음을 푼다.", "Feasts loosen every heart.", kind("calm", 2)),
+      perk("known_face", "아는 얼굴", "A known face", "어느 고을에 가도 아는 이가 있다.", "Someone knows them in every town.", kind("renown", 1)),
+      perk("peacemaker", "화해의 손", "The peacemaker's hand", "다툼을 말로 푼다.", "Quarrels end in words, not blood.", rs("order", 1)),
+      perk("charisma", "사람을 끄는 힘", "Magnetism", "모두가 곁에 있고 싶어 한다.", "Everyone wants to be near them.", ab("charm")),
+      perk("beloved", "사랑받는 이", "Beloved", "그 이름에 사람들이 웃는다.", "People smile at the name.", kind("renown", 2), kind("calm", 1))]),
+    ("intrigue", "wisdom", "모략의 길", "The Way of Shadows", "비밀을 모으고 사람을 꿰뚫는다.", "Gathering secrets, seeing through people.",
+     {"ambition": 2, "honor": -2, "curiosity": 1},
+     [perk("listening", "엿듣는 귀", "Listening ears", "벽에도 귀가 있다.", "The walls have ears, and they are theirs.", ab("wisdom")),
+      perk("cold_eyes", "차가운 눈", "Cold eyes", "그 눈빛 앞에서 거짓말이 어렵다.", "It is hard to lie under that gaze.", kind("dread", 5)),
+      perk("web", "거미줄", "The web", "궁궐 곳곳에 사람을 심는다.", "People planted in every corner of the palace.", rs("order", 1)),
+      perk("poise", "흔들리지 않는 얼굴", "An unreadable face", "속내를 내보이지 않는다.", "Never shows a thing.", kind("calm", 2)),
+      perk("schemer", "모사꾼", "The schemer", "한 수 앞을 본다.", "Always a move ahead.", ab("wisdom")),
+      perk("feared", "두려움의 그림자", "A shadow of fear", "이름만 들어도 몸을 사린다.", "Folk flinch at the name.", kind("dread", 10))]),
+    ("learning", "wisdom", "학문의 길", "The Way of Learning", "책과 별과 사람의 이치를 묻는다.", "Questioning books, stars and the ways of people.",
+     {"curiosity": 4, "temperance": 1},
+     [perk("classics", "경전 공부", "The classics", "옛 성현의 말을 읽는다.", "Reads the words of the old sages.", ab("wisdom")),
+      perk("academy", "학당", "The academy", "젊은 선비를 길러 낸다.", "Raises young scholars.", rs("learning", 2)),
+      perk("meditation", "명상", "Meditation", "마음을 고요히 한다.", "Stills the mind.", kind("calm", 3)),
+      perk("physician", "의술", "Medicine", "몸의 이치를 안다.", "Knows the body's ways.", kind("calm", 1), rs("growth", 1)),
+      perk("scholar", "대학자", "Great scholar", "천하의 선비가 찾아온다.", "Scholars come from all over the world.", ab("wisdom"), kind("renown", 1)),
+      perk("sage", "현자", "The sage", "그 말이 곧 책이 된다.", "Their words become books.", rs("learning", 2), kind("renown", 2))]),
+    ("mysticism", "wisdom", "도술의 길", "The Way of the Mystic", "기를 다스리고 하늘과 땅의 소리를 듣는다.", "Mastering the breath and listening to heaven and earth.",
+     {"piety": 4, "curiosity": 2},
+     [perk("breath", "기 수련", "Breathwork", "숨을 고르면 마음이 따른다.", "Steady the breath and the mind follows.", kind("calm", 3)),
+      perk("talismans", "부적", "Talismans", "문마다 붙은 부적이 사람들을 안심시킨다.", "Talismans on every door put folk at ease.", rs("order", 1)),
+      perk("star_reading", "별 읽기", "Reading the stars", "별자리로 때를 안다.", "Knows the season by the stars.", rs("food", 5), ab("wisdom")),
+      perk("iron_body", "금강신", "Body of iron", "기가 몸을 단단하게 한다.", "Breath hardens the body.", ab("valour")),
+      perk("exorcist", "축귀", "The exorcist", "귀신도 그 앞에서 물러난다.", "Even ghosts give way before them.", kind("dread", 5), kind("renown", 1)),
+      perk("immortal_path", "선인의 길", "The immortal's path", "세속의 근심이 닿지 않는다.", "Worldly cares no longer reach them.", kind("calm", 4), kind("renown", 1))]),
+]
+
+
+def write_lifestyles(content, pack):
+    folder = os.path.join(content, pack, "lifestyles")
+    os.makedirs(folder, exist_ok=True)
+    for old in glob.glob(os.path.join(folder, "*.json")):
+        os.remove(old)
+    for order, (name, ability, ko, en, dko, den, leans, perks) in enumerate(LIFESTYLES):
+        data = {"id": f"{pack}:lifestyle/{name}", "names": t(ko, en), "description": t(dko, den), "order": order,
+                "ability": ability, "leans": [{"facet": k, "weight": v} for k, v in leans.items()], "perks": perks}
+        with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+
+    localized = {"type": "object", "required": ["ko", "en"], "additionalProperties": False,
+                 "properties": {"ko": {"type": "string", "minLength": 1}, "en": {"type": "string", "minLength": 1}}}
+    facet = {"enum": ["courage", "compassion", "ambition", "honor", "curiosity", "temperance", "sociability", "piety"]}
+    schema = {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Hanul lifestyle",
+        "description": "A path a grown person walks for years (CK3-style lifestyle): experience comes with the days and unlocks its perks in order. Generated by tools/reign/content.py.",
+        "type": "object", "required": ["id", "names", "ability", "perks"], "additionalProperties": False,
+        "properties": {
+            "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:lifestyle/[a-z][a-z0-9_-]*$"},
+            "names": localized, "description": localized, "order": {"type": "integer"},
+            "ability": {"enum": ["valour", "wisdom", "command", "governance", "charm"]},
+            "leans": {"type": "array", "items": {"type": "object", "required": ["facet", "weight"], "additionalProperties": False,
+                                                  "properties": {"facet": facet, "weight": {"type": "integer", "minimum": -10, "maximum": 10}}}},
+            "perks": {"type": "array", "minItems": 1, "maxItems": 16, "items": {
+                "type": "object", "required": ["key", "names", "effects"], "additionalProperties": False,
+                "properties": {
+                    "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}, "names": localized, "description": localized,
+                    "effects": {"type": "array", "items": {"type": "object", "required": ["kind", "amount"], "additionalProperties": False, "properties": {
+                        "kind": {"enum": ["ability", "realm", "calm", "renown", "dread"]},
+                        "ability": {"enum": ["valour", "wisdom", "command", "governance", "charm"]},
+                        "stat": {"enum": ["income", "silver", "order", "growth", "learning", "recruits", "food", "walls", "rest"]},
+                        "amount": {"type": "integer", "minimum": -20, "maximum": 20}}}}}}},
+        },
+    }
+    with open(os.path.join(content, "schema", "lifestyle.schema.json"), "w", encoding="utf-8") as fh:
+        json.dump(schema, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    return len(LIFESTYLES)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--content", default="content")
@@ -438,7 +553,8 @@ def main():
             fh.write("\n")
 
     count = write_ambitions(args.content, args.pack)
-    print(f"reign: wrote {len(DILEMMAS)} dilemmas and {count} ambitions")
+    paths = write_lifestyles(args.content, args.pack)
+    print(f"reign: wrote {len(DILEMMAS)} dilemmas, {count} ambitions and {paths} lifestyles")
 
 
 if __name__ == "__main__":

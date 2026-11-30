@@ -1,0 +1,16 @@
+{
+  "id": "core:campgame/camp_cockfight",
+  "names": {
+    "ko": "진중 투계",
+    "en": "Camp Cockfight"
+  },
+  "description": {
+    "ko": "장군의 싸움닭이 병사들 닭과 붙는다. 장군 닭이 이기면 함성이 진영을 흔든다.",
+    "en": "The general's cock meets the soldiers' birds. When the general's bird wins, the cheer shakes the camp."
+  },
+  "ability": "charm",
+  "morale": 12,
+  "fatigue": 4,
+  "cost": 10,
+  "rooster": true
+}
