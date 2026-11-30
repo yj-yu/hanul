@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/cheonwon_merit_roll",
+  "names": {
+    "ko": "천원 공적부",
+    "en": "Cheonwon Merit Roll"
+  },
+  "text": {
+    "ko": "서기가 공을 하나하나 적어 상을 내린다. 장수는 정해진 몫을 받는다.",
+    "en": "Clerks record every deed and grant rewards; the general takes the fixed due."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "keep": 30,
+  "morale": 9,
+  "fatigue": 3
+}

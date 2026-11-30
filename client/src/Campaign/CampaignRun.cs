@@ -821,6 +821,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void ShareSpoils(int revel)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ShareSpoilsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Revel = revel });
+        }
+    }
+
     public void Proclaim(int proclamation)
     {
         if (HeroMode)
@@ -1200,6 +1208,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
+            CampaignEventKind.SpoilsTaken => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep

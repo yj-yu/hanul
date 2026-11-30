@@ -296,6 +296,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} / {1} · F3 얼굴 무작위,{0} / {1} · F3 random face
 {0} / {1}개,{0} / {1}
 {0} {1} '{2}' 지도 조각을 샀다 ({3}장째),{0} {1} bought a piece of the map to '{2}' ({3} held)
+"{0} {1} '{2}' 풍습으로 전리품을 나누었다 (장수 몫 은 {3}, 사기 {4})","{0} {1} shares the spoils by '{2}' (the general keeps {3} silver, morale {4})"
 {0} {1} {2} {3}에 내주고 전쟁을 끝냈다,{0} {1} ceded {2} to {3} and ended the war
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
@@ -391,6 +392,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 세상을 떠났다,{0} {1} died at {2}
 {0} {1} {2}에서 숙적 {3} 끝내 꺾었다,{0} {1} at last beat their nemesis {3} at {2}
 {0} {1} {2}에서 의문의 죽음을 맞았다,{0} {1} died a mysterious death at {2}
+{0} {1} {2}에서 이기고 전리품 은 {3}을 거두었다,{0} {1} wins at {2} and takes {3} silver of spoils
 {0} {1} {2}에서 지쳐 쓰러져 잠들었다,{0} {1} collapsed from exhaustion in {2}
 {0} {1} {2}에서 한데 잠을 잤다,{0} {1} slept rough in {2}
 {0} {1} {2}에서 해산해 징집병이 되었다,{0} {1} disbanded at {2} and went back to the levy
@@ -819,6 +821,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
+{0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4},{0}{1} · general's share {2}% · morale {3} · fatigue -{4}
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
 {0}×{1}칸 · {2}{3},{0}×{1} tiles · {2}{3}
 {0}×{1}칸 · 은 {2},{0}×{1} tiles · {2} silver
@@ -1210,6 +1213,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
+고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
 고를 용병단이 없다,No band to choose
 고리가 닫혔다 ({0}) · 고을 성벽 +{1},The ring is closed ({0}) · region walls +{1}
 고리가 열려 있다 · 목책과 성문으로 대청을 둘러싼다,The ring is open · surround the hall with palisades and a gate
@@ -1482,6 +1486,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나: {0},Me: {0}
 나가기,Quit
 나그네,the traveller
+나눌 전리품이 없다 (싸움에서 이기면 생긴다),There are no spoils to share (win a battle first)
 나는 기혼,you are married
 나는 이 사람 앞에서 움츠러든다,I shrink before them
 나는 이 사람이 몹시 두렵다,I am terrified of them
@@ -2381,6 +2386,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 승리의 길 · 정복 {0}% · 번영 {1} · 대업 {2}일,Paths to victory · conquest {0}% · prosperity {1} · wonder {2} days
 승부,Result
 승전 소식,News of victory
+승전 잔치,Victory feast
 승지,Royal secretary
 시,h
 시 읊기,Recite a poem
@@ -2432,6 +2438,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
+싸우는 중에는 잔치를 열 수 없다,You cannot hold a feast in the middle of battle
 싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번),"See the proclamations a general of a court at war may read, with their morale and volunteers, and change the chosen one (once every {0} days)"
 싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
 싸움닭 사기,Buy a fighting cock
@@ -2810,6 +2817,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
 이교,Heathen
+이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
 이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
@@ -3038,6 +3046,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
+전리품,Spoils
+전리품 은 {0} · {1}일 안에 나눠야 한다 · 군사 사기 {2},Spoils {0} silver · share within {1} days · army morale {2}
 전멸,Wiped out
 전사,fallen
 전사 소식,News of a death in battle
@@ -3179,6 +3189,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
 지금은 저장할 수 없다,Cannot save right now
+지금은 전리품을 나눌 수 없다,You cannot share the spoils now
 지금은 점괘를 들을 수 없다,You cannot hear a fortune now
 "지금은 조정에 올라온 나랏일이 없다. 고을의 질서와 계절, 전쟁과 곳간에 따라 일이 생긴다.","No affairs await the court. They arise from the towns' order, the seasons, war and the treasury."
 지금은 지도 조각을 살 수 없다,Cannot buy a map piece now

@@ -2868,6 +2868,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
+            _hudView.AddAction(Loc.T("전리품"), "silver", Loc.F("이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다", CampaignWorld.SpoilsDays), ShowSpoils, MenuGroup.War);
+            _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기·자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
             _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
@@ -3864,6 +3866,77 @@ public partial class CampaignScene : Node2D
             "used" => Loc.T("이 시제로는 이미 시를 읊었다"),
             "theme" => Loc.T("이 궁정이 내건 시제가 아니다"),
             _ => Loc.T("지금은 시를 읊을 수 없다"),
+        });
+    }
+
+    private int _revelPick = -1;
+
+    /// <summary>The bar's 전리품 shows the army's unshared spoils and the customs, marking the picked one and moving the pick on.</summary>
+    private void ShowSpoils()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.ArmyLedBy(hero.Id) is not { } army)
+        {
+            run.Note(Loc.T("이끄는 군사가 없다"));
+            return;
+        }
+
+        SpoilsPool? pool = World.SpoilsOf(army.Id);
+        run.Note(pool is null
+            ? Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)")
+            : Loc.F("전리품 은 {0} · {1}일 안에 나눠야 한다 · 군사 사기 {2}", pool.Silver, CampaignWorld.SpoilsDays - (World.Day - pool.Day), army.Morale.FloorToInt()));
+        IReadOnlyList<int> customs = World.RevelsFor(army);
+        if (customs.Count == 0)
+        {
+            return;
+        }
+
+        _revelPick = (_revelPick + 1) % customs.Count;
+        for (int i = 0; i < customs.Count; i++)
+        {
+            RevelDef def = World.RevelDefs[customs[i]];
+            string mark = i == _revelPick ? "▶ " : "  ";
+            run.Note(Loc.F("{0}{1} · 장수 몫 {2}% · 사기 {3} · 피로 -{4}", mark, def.Names.Local(), def.Keep, def.Morale >= 0 ? "+" + def.Morale : def.Morale.ToString(), def.Fatigue));
+        }
+    }
+
+    /// <summary>The bar's 승전 잔치 shares the spoils by the picked custom, or says why not.</summary>
+    private void ShareSpoilsNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int custom = -1;
+        if (World.ArmyLedBy(hero.Id) is { } army)
+        {
+            IReadOnlyList<int> customs = World.RevelsFor(army);
+            if (customs.Count > 0)
+            {
+                custom = customs[Math.Clamp(_revelPick, 0, customs.Count - 1)];
+            }
+        }
+
+        string? why = World.ShareSpoilsObstacle(hero, custom);
+        if (why is null)
+        {
+            run.ShareSpoils(custom);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "army" => Loc.T("이끄는 군사가 없다"),
+            "battle" => Loc.T("싸우는 중에는 잔치를 열 수 없다"),
+            "spoils" => Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)"),
+            _ => Loc.T("지금은 전리품을 나눌 수 없다"),
         });
     }
 

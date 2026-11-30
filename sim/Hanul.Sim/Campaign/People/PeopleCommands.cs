@@ -335,6 +335,12 @@ public sealed record ComposePoemCommand : SimCommand
     public int Poem { get; init; }
 }
 
+/// <summary>The played hero shares the spoils of the army they lead by custom Revel (an index into the customs).</summary>
+public sealed record ShareSpoilsCommand : SimCommand
+{
+    public int Revel { get; init; }
+}
+
 /// <summary>The played hero, leading an army while their court is at war, reads war proclamation Proclamation (an index into the proclamations).</summary>
 public sealed record ProclaimCommand : SimCommand
 {

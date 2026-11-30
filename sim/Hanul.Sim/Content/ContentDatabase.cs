@@ -52,6 +52,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, PoemDef> _poems = new();
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, ProclamationDef> _proclamations = new();
+    private readonly SortedDictionary<ContentId, RevelDef> _revels = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -212,6 +213,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>War proclamations generals read to their armies, in id order.</summary>
     public IEnumerable<ProclamationDef> Proclamations => _proclamations.Values;
+
+    /// <summary>Customs for sharing the spoils of a won battle, in id order.</summary>
+    public IEnumerable<RevelDef> Revels => _revels.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -591,6 +595,23 @@ public sealed partial class ContentDatabase
                     if (!db._poems.TryAdd(poem.Id, poem))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "revels":
+                {
+                    RevelDef revel = Parse<RevelDef>(file);
+                    CheckId(file, revel.Id, pack.Namespace, "revel", fileName);
+                    if (revel.Keep is < 0 or > 100 || revel.Morale is < -10 or > 20 || revel.Fatigue is < 0 or > 15)
+                    {
+                        throw new ContentException(file.RelativePath, "a spoils custom needs keep 0 to 100, morale -10 to 20 and fatigue 0 to 15.");
+                    }
+
+                    if (!db._revels.TryAdd(revel.Id, revel))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate spoils custom id {revel.Id}.");
                     }
 
                     break;
@@ -1039,6 +1060,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (RevelDef revel in _revels.Values)
+        {
+            foreach (ContentId culture in revel.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(revel.Id.Value, $"is kept by the armies of unknown culture {culture}.");
                 }
             }
         }

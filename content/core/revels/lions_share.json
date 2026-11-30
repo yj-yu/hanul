@@ -1,0 +1,14 @@
+{
+  "id": "core:revel/lions_share",
+  "names": {
+    "ko": "사자의 몫",
+    "en": "The Lion's Share"
+  },
+  "text": {
+    "ko": "장수가 거의 다 챙긴다. 병사들이 수군거린다.",
+    "en": "The general keeps nearly all of it. The soldiers mutter."
+  },
+  "keep": 90,
+  "morale": -8,
+  "fatigue": 0
+}

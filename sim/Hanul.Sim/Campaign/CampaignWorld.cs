@@ -525,6 +525,7 @@ public sealed partial class CampaignWorld : SimWorld
         if (winner is not null && loser is not null)
         {
             LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+            SpoilsAfterBattle(winner, loser, battle.Region);
         }
 
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
@@ -651,6 +652,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCockfightHash(hasher);
         WriteWrestlingHash(hasher);
         WriteProclamationHash(hasher);
+        WriteSpoilsHash(hasher);
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
@@ -776,6 +778,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCockfights(writer);
         SaveWrestling(writer);
         SaveProclamations(writer);
+        SaveSpoils(writer);
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
@@ -912,6 +915,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCockfights(reader);
         LoadWrestling(reader);
         LoadProclamations(reader);
+        LoadSpoils(reader);
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
@@ -1457,6 +1461,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case ShareSpoilsCommand share:
+                ShareSpoilsCommanded(share);
+                break;
             case ProclaimCommand proclaim:
                 ProclaimCommanded(proclaim);
                 break;

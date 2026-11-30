@@ -1106,6 +1106,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>Army ArmyA (led by CharacterA) beat ArmyB in Region and took Amount silver of spoils.</summary>
+    SpoilsTaken,
+
+    /// <summary>Hero CharacterA shared army ArmyA's spoils by custom Value: ArmyB silver kept, Amount morale change.</summary>
+    SpoilsShared,
 }
 
 /// <summary>Why a band's contract ended.</summary>
