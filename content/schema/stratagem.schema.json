@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/stratagem.schema.json",
+  "title": "Stratagem",
+  "description": "A stratagem (계책): a rumour ploy planted at once or a covert plot (암계) that ripens over days; its kind, words, silver cost, days, the cunning it asks and, for a ploy, how far its rumour runs.",
+  "type": "object",
+  "required": ["id", "kind", "names", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:stratagem/[a-z][a-z0-9_-]*$" },
+    "kind": { "type": "string", "enum": ["slander", "praise", "provoke", "unrest", "discord", "defect", "sabotage", "false_orders", "ambush"] },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
+    "days": { "type": "integer", "minimum": 0, "maximum": 60 },
+    "cunning": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "reach": { "type": "integer", "minimum": 0, "maximum": 8 }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "ko": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

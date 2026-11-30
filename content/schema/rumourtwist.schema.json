@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/rumourtwist.schema.json",
+  "title": "Rumour twist",
+  "description": "What a teller adds to a rumour that has swollen on its way: how far it has swollen (1 to 3) and whether it suits good news, bad news or any.",
+  "type": "object",
+  "required": ["id", "level", "tone", "text"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:rumourtwist/[a-z][a-z0-9_-]*$" },
+    "level": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "tone": { "type": "string", "enum": ["good", "bad", "any"] },
+    "text": { "$ref": "#/$defs/localized" }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": {
+        "ko": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

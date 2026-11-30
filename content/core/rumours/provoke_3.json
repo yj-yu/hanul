@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/provoke_3",
+  "kind": "provoke",
+  "weight": 1,
+  "text": {
+    "ko": "{faction} 사람들이 {b}의 선왕 무덤에 침을 뱉었다지 뭐야.",
+    "en": "They say folk of {faction} spat on the grave of {b}'s forebears."
+  }
+}

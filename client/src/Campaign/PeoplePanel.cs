@@ -246,7 +246,7 @@ public partial class PeoplePanel : Control
                 RumourKind.Stranger or RumourKind.Landfall or RumourKind.Wandered => UiPalette.Sky,
                 _ => UiPalette.Cream,
             };
-            Add($"「{SoulText.Rumour(_run!, rumour)}」", color, wrap: true);
+            Add($"「{SoulText.RumourAt(_run!, rumour, here)}」", color, wrap: true);
             Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)} · {from}", UiPalette.Muted);
         }
     }

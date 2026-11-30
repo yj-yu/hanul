@@ -1,0 +1,16 @@
+{
+  "id": "core:stratagem/provoke",
+  "kind": "provoke",
+  "names": {
+    "ko": "전쟁 부추기기",
+    "en": "Stir Up War"
+  },
+  "description": {
+    "ko": "한 나라의 군주가 다른 나라를 모욕했다는 거짓말을 퍼뜨린다. 소문이 그 나라 땅을 돌수록 두 조정 사이가 틀어진다.",
+    "en": "Spread the lie that one realm's ruler has insulted another. The further it runs through the insulted realm, the worse the two courts get on, and wars have started over less."
+  },
+  "cost": 40,
+  "days": 0,
+  "cunning": 40,
+  "reach": 4
+}

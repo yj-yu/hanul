@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/burned_1",
+  "kind": "burned",
+  "weight": 1,
+  "text": {
+    "ko": "{region}에서 {a}의 군량 수레가 불길에 휩싸였대.",
+    "en": "{a}'s supply wagons went up in flames at {region}."
+  }
+}

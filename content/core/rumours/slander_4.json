@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/slander_4",
+  "kind": "slander",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 제 부하의 공을 가로챘다는 말이 돌아.",
+    "en": "Word is {a} took the credit for their own soldiers' deeds."
+  }
+}

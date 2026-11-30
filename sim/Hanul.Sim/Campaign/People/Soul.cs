@@ -246,11 +246,51 @@ public sealed class Rumour
     /// <summary>Index into the campaign's rumour lines, or -1 when the content has none of this kind.</summary>
     public int Line { get; }
 
-    /// <summary>Regions away from the origin it has reached.</summary>
+    /// <summary>Regions away from the origin it has reached: at most <see cref="MaxReach"/>, or one more where a traveller carried it.</summary>
     public int Reach { get; set; }
 
     /// <summary>How far it will go before it dies down: farther for greater news.</summary>
     public int MaxReach { get; }
+
+    /// <summary>
+    /// The regions where it is told, ascending. It reaches the regions next to them along the roads (and, less surely,
+    /// over open country and sea), and travellers and marching armies carry it ahead of them.
+    /// </summary>
+    public List<int> Regions { get; } = new();
+
+    /// <summary>Who planted it (a 계책), or -1 for talk that started by itself.</summary>
+    public int Planter { get; internal set; } = -1;
+
+    /// <summary>How readily it swells in the telling, 0 to 100: the farther from its origin, the more it is twisted.</summary>
+    public int Swell { get; internal set; }
+
+    /// <summary>The court a planted rumour works on (the one it sours or unsettles), or -1.</summary>
+    public int Target { get; internal set; } = -1;
+
+    /// <summary>How much a planted rumour has done so far; each ploy stops at its own bound.</summary>
+    public int Effect { get; set; }
+
+    /// <summary>Found out for a lie somewhere on its way: it dies at the end of the day.</summary>
+    public bool Debunked { get; set; }
+
+    /// <summary>Planted by someone rather than started by events.</summary>
+    public bool Planted => Planter >= 0;
+
+    /// <summary>Whether it is told in the region.</summary>
+    public bool Knows(int region) => Regions.BinarySearch(region) >= 0;
+
+    /// <summary>Starts telling it in the region; false when it was told there already.</summary>
+    internal bool Tell(int region)
+    {
+        int at = Regions.BinarySearch(region);
+        if (at >= 0)
+        {
+            return false;
+        }
+
+        Regions.Insert(~at, region);
+        return true;
+    }
 }
 
 /// <summary>One reason a person thinks well or ill of another, as the relations screen lists them.</summary>

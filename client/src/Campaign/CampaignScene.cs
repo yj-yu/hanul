@@ -506,6 +506,10 @@ public partial class CampaignScene : Node2D
             {
                 _openTreasury = int.Parse(arg["--treasury=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--stratagems=", StringComparison.Ordinal))
+            {
+                _openStratagems = int.Parse(arg["--stratagems=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--fire-event=", StringComparison.Ordinal))
             {
                 _fireEvent = arg["--fire-event=".Length..];
@@ -1196,6 +1200,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_stratagems is { Visible: true } stratagems && stratagems.HandleKey(key))
+        {
+            return;
+        }
+
         if (_heroScreen is { Visible: true } screen && screen.HandleKey(key))
         {
             return;
@@ -1384,6 +1393,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.treasury":
                 OpenTreasury();
+                break;
+            case "map.stratagems":
+                OpenStratagems();
                 break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
@@ -5061,6 +5073,7 @@ public partial class CampaignScene : Node2D
         Part(spirit.Home, Loc.T("본토"));
         Part(spirit.Nerve, Loc.T("담력"));
         Part(spirit.Grudge, Loc.T("숙적"));
+        Part(spirit.Wiles, Loc.T("계책"));
         string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
         return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
     }

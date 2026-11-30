@@ -206,6 +206,50 @@ R = {
         ("{region}에 처음 보는 얼굴이 하나 나타났다더군.", "A face nobody knows has turned up in {region}."),
         ("젊은 떠돌이 {a:이} {region} 고갯길을 넘어왔대.", "A youngster called {a} came over the pass into {region}."),
     ],
+    "slander": [
+        ("{a:이} 뒤로 뇌물을 받아 챙긴다더라.", "They say {a} takes bribes on the quiet."),
+        ("{a:은} 싸움터에서 제일 먼저 등을 보였다지.", "They say {a} was the first to turn and run on the field."),
+        ("{a}의 집안 꼴이 말이 아니래. 술독에 빠져 산다던걸.", "{a}'s house is a shambles, I hear. Drinks from dawn to dusk."),
+        ("{a:이} 제 부하의 공을 가로챘다는 말이 돌아.", "Word is {a} took the credit for their own soldiers' deeds."),
+    ],
+    "praise": [
+        ("{a:이} 혼자서 도적 백 명을 물리쳤다지 뭔가.", "They say {a} drove off a hundred bandits single-handed."),
+        ("{a:은} 굶는 마을에 곳간을 열어 줬대. 그런 사람 드물지.", "{a} opened their own granary to a starving village. Rare sort, that."),
+        ("{region} 사람들은 {a} 이야기만 나오면 눈을 반짝인다네.", "Mention {a} in {region} and watch their eyes light up."),
+        ("{a}의 칼 솜씨는 하늘이 내린 거라더라.", "They say {a}'s swordsmanship is a gift from heaven."),
+    ],
+    "provoke": [
+        ("{faction}의 {a:이} 잔치 자리에서 {b:을} 두고 촌뜨기라 비웃었대.", "At a feast, {a} of {faction} laughed {b} off as a country bumpkin."),
+        ("{a:이} {b}에게 보낸 사신을 문전에서 쫓아냈다더군.", "{a} had {b}'s envoy thrown out at the gate."),
+        ("{faction} 사람들이 {b}의 선왕 무덤에 침을 뱉었다지 뭐야.", "They say folk of {faction} spat on the grave of {b}'s forebears."),
+        ("{a:이} {b}의 땅을 곧 제 것으로 만들겠다고 큰소리쳤대.", "{a} boasted that {b}'s lands would soon be theirs."),
+    ],
+    "unrest": [
+        ("{faction}에서 세금을 두 배로 올린다는구먼.", "They say {faction} is doubling the taxes."),
+        ("{faction}의 곳간이 텅 비었대. 겨울을 못 넘길 거라던데.", "The granaries of {faction} are empty, they say. They won't last the winter."),
+        ("{a:이} 백성은 안중에도 없고 궁궐만 짓는다더라.", "{a} cares nothing for the people and builds palaces instead."),
+        ("{faction} 관리들이 집집마다 쌀을 거둬 간다지.", "They say the officials of {faction} are taking rice from every house."),
+    ],
+    "discord": [
+        ("{a:와} {b} 사이가 예전 같지 않대. 술자리에서 크게 다퉜다나.", "{a} and {b} are not what they were. They had words over the wine, I hear."),
+        ("{b:이} {a:을} 의심한다는 말이 돌아.", "Word is {b} has stopped trusting {a}."),
+    ],
+    "defected": [
+        ("{a:이} 밤사이 {faction:으로} 넘어갔대.", "{a} went over to {faction} in the night."),
+        ("{a:이} 옛 주군을 버리고 {faction}의 깃발 아래 섰다더군.", "{a} left their old lord and now stands under the banner of {faction}."),
+    ],
+    "burned": [
+        ("{region}에서 {a}의 군량 수레가 불길에 휩싸였대.", "{a}'s supply wagons went up in flames at {region}."),
+        ("{a}의 군사들이 굶주린다더라. 누가 군량에 불을 놨다지.", "{a}'s soldiers are going hungry. Someone fired their supplies."),
+    ],
+    "misled": [
+        ("{a:이} 가짜 명령서에 속아 {region}에서 꼼짝도 못 한대.", "Fooled by forged orders, {a} sits stuck at {region}."),
+        ("{a}의 군대가 오지도 않을 명령을 기다리고 있다더군.", "{a}'s army is waiting on orders that will never come."),
+    ],
+    "ambushed": [
+        ("{a:이} {region} 길목에서 {b}의 복병에 걸렸대.", "{a} ran into {b}'s ambush on the road at {region}."),
+        ("{region} 숲에서 함성이 터지더니 {a}의 군대가 무너졌다지.", "A war cry burst from the woods at {region}, and {a}'s army broke."),
+    ],
     "feud": [
         ("{a:와} {b}, 둘이 만나면 피를 본다던데.", "When {a} and {b} meet, blood will flow."),
         ("{a:이} {b:을} 원수로 여긴대. {region}에서 크게 다퉜다지.", "{a} counts {b} a foe; they fought bitterly at {region}."),

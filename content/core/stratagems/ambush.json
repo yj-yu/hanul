@@ -1,0 +1,15 @@
+{
+  "id": "core:stratagem/ambush",
+  "kind": "ambush",
+  "names": {
+    "ko": "매복계",
+    "en": "Lay an Ambush"
+  },
+  "description": {
+    "ko": "우리 군이 있는 고을이나 그 옆 고을 길목에 군사를 숨겨 둔다. 그곳에서 벌어지는 다음 싸움에서 적은 기습을 당한다. 숲과 언덕에서 더 잘 먹힌다.",
+    "en": "Hide soldiers along the road in a region where our army stands, or the next one over. The next battle fought there catches the enemy by surprise. Woods and hills suit it best."
+  },
+  "cost": 20,
+  "days": 3,
+  "cunning": 25
+}

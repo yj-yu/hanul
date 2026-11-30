@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/misled_2",
+  "kind": "misled",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 군대가 오지도 않을 명령을 기다리고 있다더군.",
+    "en": "{a}'s army is waiting on orders that will never come."
+  }
+}

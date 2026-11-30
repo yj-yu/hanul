@@ -27,7 +27,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>
     /// The parts of an army's spirit as it faces the given court in the given region; with <paramref name="foe"/> the
-    /// army across the field, whose general may be this general's nemesis.
+    /// army across the field, whose general may be this general's nemesis and whose wits are weighed against this general's.
     /// </summary>
     public WarSpirit SpiritOf(Army army, int enemy, int region, Army? foe = null)
     {
@@ -61,7 +61,7 @@ public sealed partial class CampaignWorld
 
         int faith = HolyWarZeal(army.Faction, enemy);
         int home = region >= 0 && region < _regions.Length && _regions[region].Owner == army.Faction ? 1 : 0;
-        return new WarSpirit(march, leader, faith, relic, home, nerve, grudge);
+        return new WarSpirit(march, leader, faith, relic, home, nerve, grudge, WilesSpirit(army, enemy, region, foe));
     }
 
     /// <summary>Zeal of a court in a holy war against the other: two for the one who called it, one for the faithful defending.</summary>
@@ -91,9 +91,12 @@ public sealed partial class CampaignWorld
     }
 }
 
-/// <summary>The parts of the morale an army brings to a battle; <see cref="Total"/> is what its squads start with on top of their own.</summary>
-public sealed record WarSpirit(int March, int Leader, int Faith, int Relic, int Home, int Nerve = 0, int Grudge = 0)
+/// <summary>
+/// The parts of the morale an army brings to a battle; <see cref="Total"/> is what its squads start with on top of their
+/// own. <see cref="Wiles"/> is what stratagems add: an ambush laid or walked into, a sharper general.
+/// </summary>
+public sealed record WarSpirit(int March, int Leader, int Faith, int Relic, int Home, int Nerve = 0, int Grudge = 0, int Wiles = 0)
 {
     /// <summary>The whole shift, held between <see cref="CampaignWorld.MinSpirit"/> and <see cref="CampaignWorld.MaxSpirit"/>.</summary>
-    public int Total => Math.Clamp(March + Leader + Faith + Relic + Home + Nerve + Grudge, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit);
+    public int Total => Math.Clamp(March + Leader + Faith + Relic + Home + Nerve + Grudge + Wiles, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit);
 }

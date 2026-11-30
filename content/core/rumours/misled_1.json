@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/misled_1",
+  "kind": "misled",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 가짜 명령서에 속아 {region}에서 꼼짝도 못 한대.",
+    "en": "Fooled by forged orders, {a} sits stuck at {region}."
+  }
+}

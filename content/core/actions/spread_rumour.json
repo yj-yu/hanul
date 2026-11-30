@@ -1,0 +1,15 @@
+{
+  "id": "core:action/spread_rumour",
+  "category": "talk",
+  "names": {
+    "ko": "소문 퍼뜨리기",
+    "en": "Spread a rumour"
+  },
+  "text": {
+    "ko": "은을 풀어 누군가를 헐뜯거나 이름을 높이고, 두 나라를 이간하거나 민심을 흔드는 소문을 낸다.",
+    "en": "Pay to have talk spread: slander someone or sing their praises, set two realms at odds, or unsettle a realm's towns."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.stratagems"
+}
