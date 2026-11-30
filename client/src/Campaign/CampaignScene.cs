@@ -423,6 +423,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--chronicle")
+            {
+                _openChronicle = true;
+            }
             else if (arg == "--next-up")
             {
                 _openNextUp = true;
@@ -1018,8 +1022,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            return;
+        }
+
+        if (ChronicleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1307,6 +1317,9 @@ public partial class CampaignScene : Node2D
                     ClampCamera();
                 }
 
+                break;
+            case "map.chronicle":
+                ToggleChronicle();
                 break;
             case "map.next_up":
                 _hudView?.NextUp?.Toggle();
@@ -2699,6 +2712,8 @@ public partial class CampaignScene : Node2D
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
+        _hudView.CommandsApply(CommandApplies);
+        HookChronicle();
         if (_run.HeroMode)
         {
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
@@ -2900,7 +2915,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
-        _hudView.Chronicle(run.Chronicle, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
+        _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 
     /// <summary>

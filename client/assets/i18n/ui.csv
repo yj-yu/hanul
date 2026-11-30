@@ -276,6 +276,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 버리고 {3}에 돌아섰다,{0} {1} abandoned {2} and went over to {3}
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
+"{0} {1} {2} 약탈했다 (시장의 {3}%, 은 {4})","{0} {1} sacked {2} ({3}% of its market, {4} silver)"
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
 {0} {1} {2} 자리에 앉혔다,{0} {1} seated {2}
 {0} {1} {2} 자리에서 물렸다,{0} {1} dismissed {2}
@@ -294,6 +295,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
+{0} {1} {2}에 가게를 열었다,{0} {1} opened a shop in {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
 {0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
 {0} {1} {2}에 대한 수배를 거두었다,{0} {1} takes down its notice on {2}
@@ -343,6 +345,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 무예 대회를 연다고 알렸다 (상금 은 {3}),{0} {1} announced a tournament at {2} (purse {3} silver)
 {0} {1} {2}에서 배가 모자라 출항하지 못했다 (필요 {3}척),{0} {1} could not sail from {2} for want of ships (needs {3})
 {0} {1} {2}에서 배불리 먹었다 (은 {3}),{0} {1} ate a full meal in {2} ({3} silver)
+"{0} {1} {2}에서 붙잡혔다 (벌금 은 {3}, 옥살이 {4}일)","{0} {1} was arrested in {2} (fined {3} silver, {4} days in the lockup)"
 {0} {1} {2}에서 사라졌다,{0} {1} was destroyed at {2}
 {0} {1} {2}에서 새 군대를 일으켰다 ({3}명),{0} {1} raised a new army at {2} ({3} men)
 {0} {1} {2}에서 새 재주를 얻었다: {3},{0} {1} gained a new gift on {2}: {3}
@@ -464,6 +467,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
 {0} {1} 패한 {2}에게서 {3} 빼앗았다,{0} {1} took {3} from the defeated {2}
 {0} {1} 한데서 자다가 은 {2}을 털렸다,{0} {1} was robbed of {2} silver while sleeping rough
+{0} {1} 합칠 수 있다,{0} can merge with {1}
 "{0} {1} 해전: {2} {3} 꺾었다 (이긴 쪽 {4}명, 진 쪽 {5}명 수장)","{0} Sea battle at {1}: {2} beat {3} (victors lost {4}, the beaten {5} drowned)"
 {0} {1}군,{0} Army {1}
 {0} {1}단,{0} {1}
@@ -474,6 +478,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에 {2}이(가) 있다는 소문을 들었다,{0} Heard of {2} in {1}
 {0} {1}에 도적 {2}명이 모여들었다{3},{0} {2} outlaws gathered at {1}{3}
 {0} {1}에 들렀다,{0} Visited {1}
+{0} {1}에 새 상단이 섰다,{0} A new merchant house opened in {1}
 {0} {1}에게 아무것도 팔지 않는다,The {0} will sell nothing to {1}
 {0} {1}에게 청혼했다,{0} proposed to {1}
 {0} {1}에서 {2} {3} 낳았다,{0} {2} gave birth to {3} at {1}
@@ -482,6 +487,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4},"{0} in {1}, {2} beat {3} in a duel{4}"
 {0} {1}에서 {2} 공사를 시작했다 (은 {3}),{0} Work on {2} began at {1} ({3} silver)
 {0} {1}에서 {2} 폭풍을 만나 {3}명을 잃었다,{0} {2} met a storm at {1} and lost {3} men
+{0} {1}에서 {2}(으)로 가던 배들이 해적에게 털렸다 (은 {3}),{0} Pirates took the ships sailing from {1} to {2} ({3} silver of goods)
 {0} {1}에서 {2}가 들고일어났다: {3},{0} The {2} rose up in {1}: {3}
 {0} {1}에서 {2}을(를) 찾았다,{0} Found {2} in {1}
 {0} {1}에서 {2}을(를) 찾았다 (이름 +{3}),{0} Found {2} in {1} (renown +{3})
@@ -489,6 +495,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 조우: {2} 대 {3},{0} Clash at {1}: {2} vs {3}
 {0} {1}을(를) 뒤져 {2}곳을 찾았다,{0} Searched {1} and found {2} places
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
+{0} {1}의 {2} 가게가 문을 닫았다,{0} {1}'s shop in {2} closed
 {0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
 {0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음),{0} {1}'s {2} fighting cock lost at the cockpit in {3} (lost {4} silver)
 {0} {1}의 {2} 싸움닭이 {3} 투계판의 우두머리 닭을 꺾었다 (은 {4} 땀),{0} {1}'s {2} fighting cock beat the champion of the cockpit in {3} (won {4} silver)
@@ -502,6 +509,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 개발도가 {2}에 이르렀다,{0} {1} reached development {2}
 "{0} {1}의 건배사가 싸늘하게 식었다: ""{2}""","{0} {1}'s toast fell flat: ""{2}"""
 "{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
+{0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다,{0} The governor of {1} seized {2} grain a merchant house was hoarding
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
 {0} {1}의 마구간에서 {2} 혈통의 망아지가 태어났다 (값어치 {3}),{0} A foal of the {2} line is born in {1}'s stable (worth {3})
@@ -516,6 +524,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3}),{0} {1}'s band left {2}'s contract ({3})
 {0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
 {0} {1}의 비밀이 세상에 드러났다: {2},{0} {1}'s secret came out: {2}
+{0} {1}의 상단 하나가 문을 닫았다,{0} A merchant house in {1} went under
+{0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다,{0} A merchant house in {1} put {2} hoarded grain back on the market
 {0} {1}의 숙적 {2} 죽어 원한이 끝났다,{0} {1}'s nemesis {2} is dead; the feud is over
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
@@ -768,6 +778,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 은 {1}을 부과한다,Levy {1} silver on {0}
 {0}에 입조한다,Swear to {0}
 {0}에 장원을 세운다 (은 {1}),Founding a manor in {0} ({1} silver)
+{0}에 장원을 세울 수 있다,You can found a manor at {0}
 {0}에 저장했다,Saved to {0}
 {0}에 전쟁을 선포했다{1},Declared war on {0}{1}
 {0}에 처음 발을 디뎠다,First steps in {0}
@@ -810,6 +821,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 배움을 얻었다,studied in {0}
 {0}에서 부대를 일으켰다,raised a band at {0}
 {0}에서 빠져나왔다,escaped from {0}
+{0}에서 사람들이 이야기를 나눴다,People in {0} talked among themselves
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
 {0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다),Training at {0}: {1} days left (leaving town breaks it)
 {0}에서 실려 나왔다,Carried out of {0}
@@ -867,6 +879,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 성지를 보았다,saw the holy place of {0}
 {0}의 옥좌에서 밀려났다,Was driven from the throne of {0}
 {0}의 의뢰 · {1}일 남음,Contract with {0} · {1} days left
+{0}의 의뢰를 맡을 수 있다,You can take a contract from {0}
 {0}의 의뢰를 받았다,took a contract from {0}
 {0}의 의뢰를 접는다,Ending the contract with {0}
 {0}의 일과를 시작한다,The plan for {0} begins
@@ -975,6 +988,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 갈래,Branch
 갈무리 (Galmuri) · SIL Open Font License 1.1,Galmuri · SIL Open Font License 1.1
 갑옷,Armour
+갑옷을 뚫는 화살,armour-piercing shots
 값,Price
 값 은 {0},worth {0} silver
 "값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다",Prices follow stock against demand; merchants carry goods from cheap towns to dear ones
@@ -1102,6 +1116,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공격 (좌클릭도),Attack (left click too)
 공격 → {0}개 부대,Attack → {0} squads
 공격!,Attack!
+공격하면 {0} · 우리 힘 {1}%,Attack: {0} · our strength {1}%
 공금 횡령,embezzlement
 공략,Conquest
 공방,Workshops
@@ -1164,7 +1179,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
 군대는 {0}개까지 (고을 셋마다 하나 더),At most {0} armies (one more for every three towns)
 군대를 일으킨다 · 은 {0},Raise an army · silver {0}
+군량,Food
 군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다,Food: days of supply left · when it runs out morale collapses and men desert
+군량: 며칠 버틸지. 바닥나면 사기가 무너진다,"Food: how many days the army lasts. When it runs out, morale collapses"
 군사,Military
 군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
@@ -1350,6 +1367,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
 내력,Wins
 내용,What
+내정,Realm
 내정 (N),Realm (N)
 내정·경영,Realm
 냉담,Cold
@@ -1385,6 +1403,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
 눌러서 도감에서 읽기,Click to read it in the codex
+눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
 느리게 (x0.5),Slow (x0.5)
 느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
@@ -1484,6 +1503,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 덫을 비켜 갔다,avoided a trap
 덫이 튀었다! 상처를 입었다.,A trap sprang! You are wounded.
 도감,Codex
+도감에 새 이야기가 쌓였다 (마지막: {0}),New stories in the codex (latest: {0})
 도감에 적힌 이야기: {0},Written in the codex: {0}
 도감에서 보기,Read in codex
 도움말,Help
@@ -1505,8 +1525,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 도전,Challenge
 독실,Pious
 돌,stone
+돌격,Charge
+돌격: 기병이 달려와 처음 부딪칠 때의 덤 피해. 창병과 방진이 반으로 꺾는다,Charge: extra damage when riders first crash in. Spearmen and squares halve it
 돌격에 밀리지 않지만 화살은 늘 맞는다,"Never pushed back by a charge, but arrows always find it"
 돌격의 충격을 받지 않고 언덕에서 더 세게 친다,Takes no charge shock and hits harder on hills
+돌격의 힘,charge
 돌려보내기,Send home
 돌려보냄,sent home
 돌려줄 군대가 여기 없다,No army here to hand back
@@ -1735,6 +1758,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "방원진 (측후방 없음, 돌격 반감, 느림)","Ring (no flank or rear, halves charges, slow)"
 방을 잡아 두었다 ({0}일까지),A room is kept (until day {0})
 방진,Square
+"방진: 사방을 본다 · 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다","Square: faces every way · no flank or rear and halves charges, but moves at half speed and takes more arrows"
 방침,Focus
 방침 {0}: {1},Focus {0}: {1}
 방침 없음 (F로 정하기),No focus (F to set)
@@ -1751,6 +1775,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 백성 {0}/{1} · 기분 {2}(→{3}) · 양식 {4} ({5}일) · 은 {6} · 병사 {7}/{8} · 성벽 {9},People {0}/{1} · mood {2}(→{3}) · food {4} ({5} days) · silver {6} · soldiers {7}/{8} · walls {9}
 백성 {0}명 · 일꾼 {1} · 병사 {2} · 쉬는 이 {3}\n재주가 {4} 넘는 이는 관직에 올려 새 가문을 연다.,{0} people · workers {1} · soldiers {2} · idle {3}\nAnyone with a talent over {4} can be raised into the court to found a house.
 백전노장,Veteran
+백중,Even
 뱃길 단속,Sea policing
 번 돈,Earned
 번영,Prosperity
@@ -1824,6 +1849,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 불러오기,Load
 불러오지 못했다,Could not load
 불러오지 못했다: {0},Could not load: {0}
+불리,Unfavourable
 불만,Discontent
 불만: ,Discontent: 
 불화살,Fire arrows
@@ -1854,8 +1880,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 뼈대 세우기,Framing
 사관 · 갓 섬긴 이,Retainer · newly sworn
 사교,Sociability
+사기,Morale
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: the higher it is, the longer they hold · rises with victories, falls with hunger and defeat"
+사기: 버티는 마음. 40 아래면 흔들리고 20 아래면 무너져 달아난다,Morale: the will to stand. Below 40 a squad wavers; below 20 it breaks and runs
 사냥 소식,Hunts
 사냥감,quarry
 사다리 넘어뜨림!,Ladder thrown down!
@@ -1893,6 +1921,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 산,Mountain
 산개,Open order
 "산개 (화살에 강함, 백병전 약함)","Loose (good against arrows, weak in melee)"
+산개: 두 배로 벌려 선다 · 화살을 3분의 2만 맞지만 맞붙으면 피해 +1,"Loose: double spacing · takes two thirds of the arrows, but +1 damage taken in melee"
 산다,Buy
 산물,Goods
 산물 ,Goods 
@@ -2025,6 +2054,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 솜씨,Skills
 솜씨가 모자라다,not skilled enough
 솜씨는 일을 할수록 오른다 · 단이 오르면 같은 일의 가망이 커지고 새 일이 열린다 · Tab 다음 쪽 · T/Esc 닫기,Skills grow with work · a higher tier raises the odds of the same work and opens new work · Tab next page · T/Esc close
+수가 두 배,twice their number
+수가 절반,half their number
 수도,Capital
 수도: 잃으면 나라가 크게 흔들린다,Capital: losing it shakes the whole realm
 수레,Carts
@@ -2159,6 +2190,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 알려지지 않은 이야기다.,This tale is not known yet.
 아직 어리다,Still too young
 아직 적은 것이 없다.,Nothing written yet.
+아직 적힌 일이 없다,Nothing written yet
 아직 지도에 남긴 표시가 없다.,No marks on your map yet.
 아직 찾지 못한 곳이다,Not found yet
 아침,morning
@@ -2203,6 +2235,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 어디에도 서 있지 않다,Not standing anywhere
 어린,Wedge
 "어린진 (돌격 1.5배·정면 돌파, 옆구리 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
+"어린진: 뾰족한 쐐기 · 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다","Wedge: a point that widens · charge x1.5 and +1 frontal damage, but its slanted sides are easy to hit"
 어림,too young
 어제 벌이,Last profit
 언어,Language (언어)
@@ -2309,8 +2342,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 용병대장,Mercenary captain
 우리 군 모두에 진군·추격·약탈을 명한다,"order every army of ours to march, pursue or raid"
 우리 땅이 아니다,Not our land
+우리 일,Ours
 우리 쪽 호감,Our regard
 우리 편,Your side
+우리가 흔들린다,we waver
 우리를 위하여!,To us!
 우울,melancholy
 우정,Friendship
@@ -2322,6 +2357,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유랑,Drifter
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
+유리,Favourable
 유세를 시작한다,Begin the campaign
 유인 역습,Feigned retreat
 유인 역습!,The feint turns!
@@ -2496,6 +2532,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일꾼,Worker
 일꾼 {0}/{1},workers {0}/{1}
 일꾼 {0}/{1}: {2},Workers {0}/{1}: {2}
+일상 소식 {0}건 접음 (Z),{0} routine items folded (Z)
+일상 소식 {0}건 펼치기,Show {0} routine items
+일상 소식 접기,Hide routine news
 일손 모자람,short of hands
 일이 끝났다.,Done.
 일정,Due
@@ -2609,6 +2648,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 적대,Hostile
 적의 땅에 부대를 머물게 해 성을 빼앗는다,Keep an army in enemy land to take its walls
 적이 보이지 않는다,No enemy in sight
+적이 흔들린다,they waver
 전군 돌격,All charge
 전군 돌격!,All charge!
 전군에 내리는 작전 네 가지를 펼친다,Show the four stratagems for the whole army
@@ -2673,10 +2713,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조정 회의,Council
 조정: {0},Council: {0}
 조정·국법,Council & laws
+조정·외교,Court
 조정을 움직이는 것은 군주의 일이다,Only the ruler commands the council
 조합,Guild
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
+종대: 네 명씩 길게 · 10% 빠르게 걷지만 맞으면 피해 +1,"Column: four abreast · 10% faster, but +1 damage taken"
 종류,Kind
 좋은 이웃,Good neighbour
 좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝,Left-click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lay lanes · F best-fitting spot · Z wide view · B done
@@ -2711,6 +2753,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 처지로는 할 수 없다,not in your present state
 지금 추천,Suggested now
 지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다,No story is waiting. {0} companions who trust you may tell theirs one day
+지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
 지금은 급한 일이 없다 · 시간을 흘려보내도 된다,Nothing pressing · let time run
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
@@ -2737,6 +2780,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 지도 조각을 살 수 없다,Cannot buy a map piece now
 지금은 청혼할 수 없다,Cannot propose now
 지금은 할 수 없다,Not now
+지난 기록,Earlier records
 지난 달 결산 · 일과 {0}번 했고 {1}번 걸렀다,"Last month · {0} done, {1} skipped"
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
@@ -2823,6 +2867,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 창 모드,Windowed
 창 크기 · {0}×{1},Window size · {0}×{1}
 창고,Stores
+창끝으로 돌격한다,charging onto pikes
+창병,Spearmen
+"창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
+창이 말을 막는다,pikes stop horse
 찾기,Search
 찾아갈 사람이 없다,Nobody to call on
 책략,Intrigue
@@ -2889,8 +2937,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 취향 이야기,Shared tastes
 취향이 어긋남: {0},Tastes clash: {0}
 취향이 통함: {0},Tastes meet: {0}
+측면,Flank
 측면 공격,Flank attacks
 측면 공격!,Flank attack!
+"측면: 정면 60도 밖. 옆을 치면 +2, 등 뒤를 치면 +4 피해","Flank: outside 60 degrees of the front. Side blows deal +2, rear blows +4"
 치국,Civic
 치세,Stewardship
 칙령,Edicts
@@ -2907,6 +2957,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 큰 도성,great city
 큰 세력을 좇는다,Drawn to great powers
 클릭해 고른다 · Ctrl+클릭으로 더한다,Click to select · Ctrl+click to add
+"클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기","Click to select · Ctrl+click to add · top bar: men, bottom bar: morale"
 클릭해서 {0} 짓는다 (은 {1}),Click to build the {0} ({1} silver)
 키울 수 있다,can grow
 타는 말,ridden
@@ -2993,6 +3044,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 피로 -15 · 시름 -3,Fatigue -15 · stress -3
 피로 {0},Fatigue {0}
 피로 · 높을수록 지친다. 잠을 자면 풀린다,"Fatigue · the higher, the more worn out you are. Sleep clears it"
+피로: 오래 움직이면 쌓이고 멈춰 쉬면 풀린다,Fatigue: builds with long marches and wears off with rest
 피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다,Fatigue: builds on long marches · rest to recover
 피부색,Skin
 "하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter","Type what you want to do (e.g. I need money, a drink, I want to marry) · Enter"
@@ -3012,6 +3064,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 학문{0},learning {0}
 학익,Crane wing
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
+학익진: 날개를 앞으로 굽힌다 · 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다,"Crane's wings: wings bent forward · the tips strike the enemy's flanks, but the centre is thin and it moves a little slower"
 한,Mid
 한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4},Per level: {1} {0} · in: {2} · out: {3} · upkeep {4}
 한 번에 한 단계씩만 고칠 수 있다,Laws change one rung at a time
@@ -3069,6 +3122,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화면 조각과 효과음,Interface pieces and sounds
 화면 흔들림 · {0},Screen shake · {0}
 화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
+화살,Arrows
+화살: 멀리서 쏜다. 산개는 덜 맞고 방진은 더 맞는다,"Arrows: shot from afar. Loose order takes fewer, squares take more"
 화살이 3분의 1만큼 덜 맞는다,Arrows hit a third less often
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
@@ -3078,6 +3133,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 회유,sway
 회유 가능,Can be won
 횡대,Line
+"횡대: 넓고 얕은 세 줄 · 기본 싸움꼴, 장단점 없음","Line: three wide, shallow ranks · the standard shape, no strengths or weaknesses"
 효과,Effects
 효과 {0} · 세력 {1} · {2}일{3},Effects {0} · Estates {1} · {2} days{3}
 효과: {0},Effects: {0}

@@ -59,6 +59,8 @@ public partial class CampaignScene
         {
             Seats(f);
         }
+
+        Openings(run);
     }
 
     private void Hero(CampaignRun run, int day)
