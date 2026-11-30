@@ -81,6 +81,11 @@ public sealed partial class BattleAi
         {
             if (world.IsSiege)
             {
+                if (_side == 0)
+                {
+                    PlanAssaultEngines(world, tick, commands);
+                }
+
                 PlanSiege(world);
             }
 

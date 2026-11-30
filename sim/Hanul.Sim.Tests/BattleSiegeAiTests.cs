@@ -36,6 +36,29 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void SiegeTowerReroutesFromAConcentratedGarrisonUsingAnOrdinaryDeployOrder()
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 3, 4, 4);
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 32, FixVec2.FromInts(92, 86), Fix64.Zero) });
+        var defenders = new ArmySetup(1, Cheonwon, new[] { new SquadSetup(Guard, 90, FixVec2.FromInts(142, 76), Fix64.Pi) });
+        var setup = new BattleSetup(Content.Value, 10, attackers, defenders, field: field) { Kit = new SiegeKit(0, 2, 0) };
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine north = world.Engines[0];
+        int guardedRow = north.Dock.Y.FloorToInt();
+        var ai = new BattleAi(0, 0, 9);
+        List<SimCommand> orders = ai.Think(world);
+
+        SiegeEngineOrderCommand deploy = Assert.Single(orders.OfType<SiegeEngineOrderCommand>(), o => o.EngineId == north.Id);
+        Assert.Equal(SiegeEngineOrderKind.Deploy, deploy.Order);
+        Assert.InRange(Math.Abs(deploy.Row - guardedRow), 6, 24);
+        Assert.True(world.TryEngineDock(north, deploy.Row, out FixVec2 expected));
+        world.Advance(orders);
+
+        Assert.Equal(expected, north.Dock);
+        Assert.True(Math.Abs(north.Dock.Y.FloorToInt() - world.Engines[1].Dock.Y.FloorToInt()) > 2 * SiegeRules.TowerReach);
+    }
+
+    [Fact]
     public void TheReserveShiftsInsideTheWallAndKeepsOneGuardAtTheGate()
     {
         BattleWorld world = Arena(60000, new SiegeKit(0, 0, 1), FixVec2.FromInts(123, 88));
