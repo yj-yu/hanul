@@ -912,6 +912,12 @@ public enum CampaignEventKind
 
     /// <summary>A hero left a course unfinished: Value the hall.</summary>
     TrainingAbandoned,
+
+    /// <summary>Hero CharacterA came by a piece of treasure map Value; Amount the pieces they now hold (ArmyA 1 when bought).</summary>
+    MapPieceFound,
+
+    /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
+    TreasureDug,
 }
 
 /// <summary>Why a band's contract ended.</summary>

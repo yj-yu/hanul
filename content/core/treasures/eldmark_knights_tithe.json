@@ -1,0 +1,18 @@
+{
+  "id": "core:treasure/eldmark_knights_tithe",
+  "names": {
+    "ko": "기사단의 십일조",
+    "en": "The Knights' Tithe"
+  },
+  "text": {
+    "ko": "엘드마르크 기사단이 해산될 때 성당 지하에 남긴 십일조 은.",
+    "en": "The tithe silver an Eldmark knightly order left beneath a chapel when it was disbanded."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/seorihol"
+  ],
+  "pieces": 4,
+  "silver": 400,
+  "item": "core:item/black_iron_plate"
+}
