@@ -30,6 +30,7 @@ python3 tools/sense/distill.py --content content                               #
 python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
+python3 tools/faith/content.py --content content                                # regenerate faith families, faiths (doctrines, holy sites, heresies) and tenets
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
 cd tools/story && python3 gen.py ../../content/core                               # regenerate the codex lore, saga beats, story chains, eras and prologues
@@ -76,6 +77,11 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   with authority), and the estates of the realm (blocs) come from `tools/state/content.py`; the sim side is
   `CampaignWorld.State.cs` (its modifiers feed `FactionStat`, so they reach every realm number), the AI
   `CampaignAi.State.cs`, the screen `CouncilScreen` (Shift+C). Edit the generator, not the JSON.
+- Faith is data: faith families, faiths (head, stance, clergy, pilgrimage, virtues and sins, holy sites drawn from their
+  cultures' regions, heresies) and tenets come from `tools/faith/content.py`; the sim side is `CampaignWorld.Faith.cs`
+  (piety and renown levels, conversion, fervour and heresy, heads of faith, excommunication, pilgrimages, holy wars as
+  `ClaimKind.Holy` claim wars; tenet effects feed `FaithStat`), the AI `CampaignAi.Faith.cs`, the screen `FaithScreen`
+  (Shift+F). Faith code draws from its own per-day random stream so it never shifts the main sequence.
 - Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
   the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
   moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.

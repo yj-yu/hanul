@@ -813,6 +813,7 @@ public partial class RealmPanel : Panel
                 Add(parts, Loc.T("세율"), o.Tax);
                 Add(parts, Loc.T("건물·교리·칙령"), o.Works);
                 Add(parts, Loc.T("산물"), o.Goods);
+                Add(parts, Loc.T("신앙"), o.Faith);
                 Add(parts, Loc.T("전쟁 피로"), o.Weariness);
                 Add(parts, Loc.T("정복의 상처"), o.Conquest);
                 Add(parts, Loc.T("약탈"), o.Raids);
@@ -1067,6 +1068,9 @@ public partial class RealmPanel : Panel
             RealmStat.Reform => Loc.F("개혁 속도{0}%", v),
             RealmStat.ForeignOrder => Loc.F("이속 질서{0}", v),
             RealmStat.Sprawl => Loc.F("영토 한도{0}", v),
+            RealmStat.Conversion => Loc.F("포교{0}/일", v),
+            RealmStat.Piety => Loc.F("신앙심{0}/열흘", v),
+            RealmStat.Tolerance => Loc.F("관용{0}%", v),
             _ => m.Stat.ToString(),
         };
         return text + (m.Terrain is { } t ? $"({TerrainName(t)})" : string.Empty) + (m.Seat ? Loc.T("(도읍)") : string.Empty);
@@ -1095,6 +1099,7 @@ public partial class RealmPanel : Panel
             Add(Loc.T("명망"), x.Prestige);
             Add(Loc.T("전쟁 피로"), x.Weariness);
             Add(Loc.T("권위"), x.Authority);
+            Add(Loc.T("신앙심"), x.Piety);
             foreach (BlocShift shift in x.Blocs)
             {
                 int bloc = world.BlocIndexOf(shift.Bloc);

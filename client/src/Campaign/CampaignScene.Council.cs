@@ -38,6 +38,7 @@ public partial class CampaignScene
             return;
         }
 
+        _faith?.Close();
         _court?.Close();
         _realm?.Close();
         _manorView?.Close();

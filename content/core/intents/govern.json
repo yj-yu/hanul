@@ -28,7 +28,8 @@
   "links": {
     "actions": [
       "core:action/realm",
-      "core:action/council"
+      "core:action/council",
+      "core:action/faith"
     ],
     "venues": [
       "office"
