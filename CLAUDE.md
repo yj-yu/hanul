@@ -17,6 +17,7 @@ python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv wi
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
+python3 tools/higgsfield/sheet.py --atlas terrain                              # cut the Higgsfield terrain pieces (trees of every climate, stones, ruins) into client/assets/ground/hf/decor.png; they win over the painted decorations by name
 python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
 python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet

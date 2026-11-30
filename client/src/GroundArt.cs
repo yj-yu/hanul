@@ -84,11 +84,48 @@ public sealed class GroundArt
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
     private Shader? _fieldShader;
 
+    private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
+
     private GroundArt(Manifest manifest, ImageTexture decor)
     {
         _manifest = manifest;
         Decor = decor;
+        LoadDrawn();
     }
+
+    /// <summary>The Higgsfield terrain pieces (hf/decor.png, cut by tools/higgsfield/sheet.py --atlas terrain); they win by name.</summary>
+    private void LoadDrawn()
+    {
+        string json = Godot.FileAccess.FileExists(Root + "hf/decor.json") ? Godot.FileAccess.GetFileAsString(Root + "hf/decor.json") : string.Empty;
+        ImageTexture? sheet = string.IsNullOrEmpty(json) ? null : LoadPng(Root + "hf/decor.png");
+        if (sheet is null)
+        {
+            return;
+        }
+
+        foreach ((Variant key, Variant value) in Json.ParseString(json).AsGodotDictionary()["pieces"].AsGodotDictionary())
+        {
+            var p = value.AsGodotDictionary();
+            int h = p["h"].AsInt32();
+            _drawn[key.AsString()] = (sheet, new DecorCell(p["x"].AsInt32(), p["y"].AsInt32(), p["w"].AsInt32(), h, h - 1));
+        }
+    }
+
+    /// <summary>A decoration's cell by name: the drawn sheet's first, then the painted one's.</summary>
+    private bool Cell(string name, out Texture2D? sheet, out DecorCell? cell)
+    {
+        if (_drawn.TryGetValue(name, out var drawn))
+        {
+            (sheet, cell) = drawn;
+            return true;
+        }
+
+        sheet = null;
+        return _manifest.Decor.TryGetValue(name, out cell);
+    }
+
+    /// <summary>The texture a decoration is cut from.</summary>
+    public Texture2D SheetOf(Decoration piece) => piece.Sheet ?? Decor;
 
     /// <summary>The decoration sheet; <see cref="Decoration.Source"/> cuts one piece out of it.</summary>
     public ImageTexture Decor { get; }
@@ -203,7 +240,7 @@ public sealed class GroundArt
                 }
 
                 string piece = pieces[rng.Next(pieces.Length)];
-                if (!_manifest.Decor.TryGetValue(piece, out DecorCell? cell))
+                if (!Cell(piece, out Texture2D? sheet, out DecorCell? cell))
                 {
                     continue;
                 }
@@ -211,7 +248,7 @@ public sealed class GroundArt
                 var feet = new Vector2(
                     (float)Math.Round((x + rng.NextDouble()) * pixelsPerTile),
                     (float)Math.Round((y + rng.NextDouble()) * pixelsPerTile));
-                list.Add(new Decoration(feet, new Rect2(cell.X, cell.Y, cell.W, cell.H), cell.Feet));
+                list.Add(new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet));
             }
         }
 
@@ -225,7 +262,7 @@ public sealed class GroundArt
 
     /// <summary>One decoration of the sheet by name, standing with its feet at the point; null when the sheet has none.</summary>
     public Decoration? Piece(string name, Vector2 feet) =>
-        _manifest.Decor.TryGetValue(name, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell.X, cell.Y, cell.W, cell.H), cell.Feet) : null;
+        Cell(name, out Texture2D? sheet, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) : null;
 
     private static bool BesideWater(Battlefield field, int x, int y) =>
         field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
@@ -296,7 +333,7 @@ public sealed class GroundArt
     }
 
     /// <summary>One scattered piece: where its feet stand and which part of the sheet it is.</summary>
-    public readonly record struct Decoration(Vector2 Feet, Rect2 Source, int FeetOffset)
+    public readonly record struct Decoration(Vector2 Feet, Rect2 Source, int FeetOffset, Texture2D? Sheet = null)
     {
         public Rect2 Destination => new(Feet.X - Source.Size.X / 2, Feet.Y - FeetOffset, Source.Size.X, Source.Size.Y);
     }

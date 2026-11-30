@@ -117,7 +117,11 @@
         "oak",
         "rock",
         "flowers",
-        "bush"
+        "bush",
+        "berry_bush",
+        "tall_grass",
+        "maple",
+        "standing_stones"
       ],
       "perThousandTiles": 14
     },
@@ -125,10 +129,12 @@
       "pieces": [
         "reeds",
         "reeds",
-        "oak",
+        "willow",
         "bush",
         "flowers",
-        "rock"
+        "rock",
+        "oak",
+        "mossy_log"
       ],
       "perThousandTiles": 16
     },
@@ -138,7 +144,9 @@
         "reeds",
         "bush",
         "pine",
-        "rock"
+        "rock",
+        "dry_bush",
+        "boulder"
       ],
       "perThousandTiles": 12
     },
@@ -147,8 +155,11 @@
         "bush",
         "rock",
         "flowers",
-        "stump",
-        "bush"
+        "tall_grass",
+        "tall_grass",
+        "cairn",
+        "skull",
+        "dry_bush"
       ],
       "perThousandTiles": 10
     },
@@ -158,7 +169,11 @@
         "rock",
         "boulder",
         "cactus",
-        "scree"
+        "scree",
+        "cactus_flower",
+        "dry_bush",
+        "skull",
+        "ruined_pillar"
       ],
       "perThousandTiles": 9
     },
@@ -167,10 +182,13 @@
         "oak",
         "pine",
         "oak",
-        "bush",
+        "birch",
         "stump",
         "pine",
-        "oak"
+        "maple",
+        "mushrooms",
+        "mossy_log",
+        "berry_bush"
       ],
       "perThousandTiles": 26
     },
@@ -178,10 +196,12 @@
       "pieces": [
         "palm",
         "palm",
-        "bush",
-        "oak",
+        "giant_fern",
+        "bamboo",
         "flowers",
-        "palm"
+        "mangrove",
+        "termite_mound",
+        "thicket"
       ],
       "perThousandTiles": 24
     },
@@ -192,7 +212,9 @@
         "boulder",
         "pine",
         "scree",
-        "bush"
+        "birch",
+        "standing_stones",
+        "statue_head"
       ],
       "perThousandTiles": 14
     },
@@ -202,8 +224,10 @@
         "scree",
         "rock",
         "pine",
-        "scree",
-        "rock"
+        "fir_snow",
+        "ice_rock",
+        "crystal",
+        "cairn"
       ],
       "perThousandTiles": 16
     }
@@ -216,49 +240,58 @@
           "oak",
           "pine",
           "oak",
-          "bush",
+          "birch",
           "oak",
-          "stump"
+          "stump",
+          "maple",
+          "cherry",
+          "thicket"
         ],
         "jungle": [
           "palm",
           "thicket",
           "palm",
-          "oak",
-          "thicket",
+          "giant_fern",
+          "bamboo",
+          "mangrove",
           "palm"
         ],
         "mountain": [
           "pine",
+          "fir_snow",
           "pine",
-          "oak",
-          "pine",
-          "rock"
+          "birch",
+          "rock",
+          "dead_tree"
         ],
         "hills": [
           "pine",
           "oak",
-          "oak",
+          "birch",
           "pine",
-          "bush"
+          "bush",
+          "maple"
         ],
         "desert": [
           "palm",
           "palm",
-          "bush",
-          "palm"
+          "acacia",
+          "baobab",
+          "dead_tree"
         ],
         "coast": [
           "pine",
           "oak",
           "bush",
-          "pine"
+          "pine",
+          "willow"
         ],
         "steppe": [
-          "oak",
+          "acacia",
           "bush",
-          "oak",
-          "stump"
+          "birch",
+          "stump",
+          "dead_tree"
         ]
       }
     },
@@ -270,7 +303,9 @@
           "lily",
           "reeds",
           "reeds",
-          "lily"
+          "lily",
+          "willow",
+          "mangrove"
         ]
       }
     },
@@ -281,7 +316,8 @@
           "reeds",
           "rock",
           "reeds",
-          "reeds"
+          "reeds",
+          "willow"
         ],
         "desert": [
           "palm",

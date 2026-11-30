@@ -39,17 +39,17 @@ FEATURE_DECOR = {
     "woods": {
         "perHundred": 34,
         "pieces": {
-            "default": ["oak", "pine", "oak", "bush", "oak", "stump"],
-            "jungle": ["palm", "thicket", "palm", "oak", "thicket", "palm"],
-            "mountain": ["pine", "pine", "oak", "pine", "rock"],
-            "hills": ["pine", "oak", "oak", "pine", "bush"],
-            "desert": ["palm", "palm", "bush", "palm"],
-            "coast": ["pine", "oak", "bush", "pine"],
-            "steppe": ["oak", "bush", "oak", "stump"],
+            "default": ["oak", "pine", "oak", "birch", "oak", "stump", "maple", "cherry", "thicket"],
+            "jungle": ["palm", "thicket", "palm", "giant_fern", "bamboo", "mangrove", "palm"],
+            "mountain": ["pine", "fir_snow", "pine", "birch", "rock", "dead_tree"],
+            "hills": ["pine", "oak", "birch", "pine", "bush", "maple"],
+            "desert": ["palm", "palm", "acacia", "baobab", "dead_tree"],
+            "coast": ["pine", "oak", "bush", "pine", "willow"],
+            "steppe": ["acacia", "bush", "birch", "stump", "dead_tree"],
         },
     },
-    "marsh": {"perHundred": 16, "pieces": {"default": ["reeds", "lily", "reeds", "reeds", "lily"]}},
-    "shore": {"perHundred": 22, "pieces": {"default": ["reeds", "rock", "reeds", "reeds"], "desert": ["palm", "rock", "reeds"]}},
+    "marsh": {"perHundred": 16, "pieces": {"default": ["reeds", "lily", "reeds", "reeds", "lily", "willow", "mangrove"]}},
+    "shore": {"perHundred": 22, "pieces": {"default": ["reeds", "rock", "reeds", "reeds", "willow"], "desert": ["palm", "rock", "reeds"]}},
     "hill": {"perHundred": 3, "pieces": {"default": ["rock", "bush", "rock", "scree"]}},
 }
 
@@ -193,15 +193,17 @@ oDdDDDDdDo
 }
 
 TERRAIN_DECOR = {
-    "plain": (["bush", "flowers", "oak", "rock", "flowers", "bush"], 14),
-    "river": (["reeds", "reeds", "oak", "bush", "flowers", "rock"], 16),
-    "coast": (["rock", "reeds", "bush", "pine", "rock"], 12),
-    "steppe": (["bush", "rock", "flowers", "stump", "bush"], 10),
-    "desert": (["cactus", "rock", "boulder", "cactus", "scree"], 9),
-    "forest": (["oak", "pine", "oak", "bush", "stump", "pine", "oak"], 26),
-    "jungle": (["palm", "palm", "bush", "oak", "flowers", "palm"], 24),
-    "hills": (["rock", "bush", "boulder", "pine", "scree", "bush"], 14),
-    "mountain": (["boulder", "scree", "rock", "pine", "scree", "rock"], 16),
+    # Pieces named here but missing from the painted sheet come from the Higgsfield terrain sheets
+    # (client/assets/ground/hf/decor.png, tools/higgsfield/sheet.py --atlas terrain), which also win by name.
+    "plain": (["bush", "flowers", "oak", "rock", "flowers", "bush", "berry_bush", "tall_grass", "maple", "standing_stones"], 14),
+    "river": (["reeds", "reeds", "willow", "bush", "flowers", "rock", "oak", "mossy_log"], 16),
+    "coast": (["rock", "reeds", "bush", "pine", "rock", "dry_bush", "boulder"], 12),
+    "steppe": (["bush", "rock", "flowers", "tall_grass", "tall_grass", "cairn", "skull", "dry_bush"], 10),
+    "desert": (["cactus", "rock", "boulder", "cactus", "scree", "cactus_flower", "dry_bush", "skull", "ruined_pillar"], 9),
+    "forest": (["oak", "pine", "oak", "birch", "stump", "pine", "maple", "mushrooms", "mossy_log", "berry_bush"], 26),
+    "jungle": (["palm", "palm", "giant_fern", "bamboo", "flowers", "mangrove", "termite_mound", "thicket"], 24),
+    "hills": (["rock", "bush", "boulder", "pine", "scree", "birch", "standing_stones", "statue_head"], 14),
+    "mountain": (["boulder", "scree", "rock", "pine", "fir_snow", "ice_rock", "crystal", "cairn"], 16),
 }
 
 SCALE = 2

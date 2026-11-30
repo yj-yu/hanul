@@ -446,7 +446,7 @@ public partial class ManorField : Control
             {
                 Rect2 dest = piece.Destination;
                 DrawRect(new Rect2(feet.X - dest.Size.X * 0.3f, feet.Y - 2, dest.Size.X * 0.6f, 3), Shadow);
-                DrawTextureRectRegion(_groundArt.Decor, new Rect2(dest.Position + new Vector2(sway, 0), dest.Size), piece.Source, tint);
+                DrawTextureRectRegion(_groundArt.SheetOf(piece), new Rect2(dest.Position + new Vector2(sway, 0), dest.Size), piece.Source, tint);
             }));
         }
     }

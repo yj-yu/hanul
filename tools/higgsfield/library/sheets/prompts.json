@@ -189,6 +189,32 @@
     "use_unlim": false,
     "prompt": "Sprite sheet of 20 separate small town street props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Props for the streets of several invented fantasy towns that resemble no single real-world nation. Row 1 left to right: a campfire ring of stones with a small fire and a cooking pot; a small arch made of huge pale bones and horns; a hide drying frame stretched with an animal skin; a war drum on a wooden stand; a cairn of stacked flat stones with a prayer flag. Row 2 left to right: a snowy wooden sled with furs; an ice-blue crystal growing out of a rock; a stone forge brazier glowing orange with an anvil; a heap of black volcanic rocks with glowing cracks; a wooden water well with a little roof. Row 3 left to right: a wooden stand with a theatre mask and folded fans; a puppet show booth with a striped curtain; a fruit stall with a parasol; a wooden tub of floating lotus flowers; a rack of drying dyed cloth in purple, gold and red. Row 4 left to right: a stone obelisk with a bronze sun disc on top; a lamp post with a violet glowing orb wrapped in mist; a big hollow log with ferns and a little door; a tall palm in a carved pot; a stone statue of a cheerful fox spirit with a red bib. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the lamp post), same light from the upper left. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
    }
+  },
+  {
+   "index": 15,
+   "name": "terrain_plants",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate trees and plants for a fantasy strategy game's battlefield and wilderness, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles under them except a tiny tuft at the base. Row 1 left to right: a round broad green oak; a tall dark green pine; a white-barked birch with yellow-green leaves; a fir tree dusted with snow; a maple with red autumn leaves. Row 2 left to right: a pink blossoming cherry tree; a drooping willow; a coconut palm; a fat baobab; a flat-topped acacia. Row 3 left to right: a mangrove on arching roots; a clump of tall bamboo; a giant prehistoric fern; a bare dead grey tree; a dense dark thicket of shrubs. Row 4 left to right: a small round green bush; a bush with red berries; a patch of wild flowers in white, yellow and violet; a clump of tall golden grass; a clump of green reeds with cattails. Every piece is seen from the same 3/4 top-down front view, same scale (the oak is about three times the height of a person), same light from the upper left. Cute modern indie pixel art in the style of a beautiful contemporary pixel strategy game: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette with warm highlights and cool shadows, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 16,
+   "name": "terrain_stones",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small terrain features for a fantasy strategy game's battlefield and wilderness, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles under them except a tiny tuft at the base. Row 1 left to right: a grey rock with moss; a large flat boulder; a scatter of loose scree stones; an old tree stump with a mushroom; a tall saguaro-like cactus. Row 2 left to right: a round desert cactus with a pink flower; two water lily pads with a white flower; a fallen mossy log; a ring of three ancient standing stones; a broken ruined marble pillar with ivy. Row 3 left to right: a toppled weathered stone statue head; sun-bleached horned skull and bones; a tall red termite mound; a cluster of red and brown forest mushrooms; a pale blue crystal outcrop. Row 4 left to right: an icy blue rock with snow on top; a dry desert bush; a small stone cairn; a smoking cracked volcanic vent; a weathered wooden signpost leaning in the grass. Every piece is seen from the same 3/4 top-down front view, same scale (the boulder is about as tall as a person's knee, the pillar as tall as a person), same light from the upper left. Cute modern indie pixel art in the style of a beautiful contemporary pixel strategy game: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette with warm highlights and cool shadows, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -367,6 +393,50 @@
    "st_hollow_log",
    "st_palm_pot",
    "st_fox_statue"
+  ],
+  "terrain_plants": [
+   "oak",
+   "pine",
+   "birch",
+   "fir_snow",
+   "maple",
+   "cherry",
+   "willow",
+   "palm",
+   "baobab",
+   "acacia",
+   "mangrove",
+   "bamboo",
+   "giant_fern",
+   "dead_tree",
+   "thicket",
+   "bush",
+   "berry_bush",
+   "flowers",
+   "tall_grass",
+   "reeds"
+  ],
+  "terrain_stones": [
+   "rock",
+   "boulder",
+   "scree",
+   "stump",
+   "cactus",
+   "cactus_flower",
+   "lily",
+   "mossy_log",
+   "standing_stones",
+   "ruined_pillar",
+   "statue_head",
+   "skull",
+   "termite_mound",
+   "mushrooms",
+   "crystal",
+   "ice_rock",
+   "dry_bush",
+   "cairn",
+   "lava_vent",
+   "old_signpost"
   ]
  }
 }

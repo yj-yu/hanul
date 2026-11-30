@@ -1014,6 +1014,275 @@
      "rise": 0
     }
    }
+  },
+  "terrain": {
+   "format": "manor",
+   "png": "client/assets/ground/hf/decor.png",
+   "json": "client/assets/ground/hf/decor.json",
+   "colours": 32,
+   "width": 512,
+   "sheets": [
+    {
+     "source": "terrain_plants",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "oak",
+      "pine",
+      "birch",
+      "fir_snow",
+      "maple",
+      "cherry",
+      "willow",
+      "palm",
+      "baobab",
+      "acacia",
+      "mangrove",
+      "bamboo",
+      "giant_fern",
+      "dead_tree",
+      "thicket",
+      "bush",
+      "berry_bush",
+      "flowers",
+      "tall_grass",
+      "reeds"
+     ]
+    },
+    {
+     "source": "terrain_stones",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "rock",
+      "boulder",
+      "scree",
+      "stump",
+      "cactus",
+      "cactus_flower",
+      "lily",
+      "mossy_log",
+      "standing_stones",
+      "ruined_pillar",
+      "statue_head",
+      "skull",
+      "termite_mound",
+      "mushrooms",
+      "crystal",
+      "ice_rock",
+      "dry_bush",
+      "cairn",
+      "lava_vent",
+      "old_signpost"
+     ]
+    }
+   ],
+   "pieces": {
+    "oak": {
+     "w": 28,
+     "h": 30,
+     "rise": 0
+    },
+    "pine": {
+     "w": 20,
+     "h": 30,
+     "rise": 0
+    },
+    "birch": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "fir_snow": {
+     "w": 20,
+     "h": 30,
+     "rise": 0
+    },
+    "maple": {
+     "w": 26,
+     "h": 28,
+     "rise": 0
+    },
+    "cherry": {
+     "w": 28,
+     "h": 28,
+     "rise": 0
+    },
+    "willow": {
+     "w": 26,
+     "h": 30,
+     "rise": 0
+    },
+    "palm": {
+     "w": 22,
+     "h": 30,
+     "rise": 0
+    },
+    "baobab": {
+     "w": 26,
+     "h": 30,
+     "rise": 0
+    },
+    "acacia": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "mangrove": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "bamboo": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "giant_fern": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "dead_tree": {
+     "w": 24,
+     "h": 28,
+     "rise": 0
+    },
+    "thicket": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bush": {
+     "w": 16,
+     "h": 12,
+     "rise": 0
+    },
+    "berry_bush": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "flowers": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "tall_grass": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "reeds": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "rock": {
+     "w": 18,
+     "h": 13,
+     "rise": 0
+    },
+    "boulder": {
+     "w": 28,
+     "h": 16,
+     "rise": 0
+    },
+    "scree": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "stump": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "cactus": {
+     "w": 12,
+     "h": 20,
+     "rise": 0
+    },
+    "cactus_flower": {
+     "w": 14,
+     "h": 14,
+     "rise": 0
+    },
+    "lily": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "mossy_log": {
+     "w": 26,
+     "h": 12,
+     "rise": 0
+    },
+    "standing_stones": {
+     "w": 24,
+     "h": 18,
+     "rise": 0
+    },
+    "ruined_pillar": {
+     "w": 14,
+     "h": 24,
+     "rise": 0
+    },
+    "statue_head": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "skull": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "termite_mound": {
+     "w": 14,
+     "h": 22,
+     "rise": 0
+    },
+    "mushrooms": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "crystal": {
+     "w": 18,
+     "h": 18,
+     "rise": 0
+    },
+    "ice_rock": {
+     "w": 20,
+     "h": 14,
+     "rise": 0
+    },
+    "dry_bush": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "cairn": {
+     "w": 12,
+     "h": 18,
+     "rise": 0
+    },
+    "lava_vent": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "old_signpost": {
+     "w": 16,
+     "h": 18,
+     "rise": 0
+    }
+   }
   }
  },
  "town_pieces": {
