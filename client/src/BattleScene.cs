@@ -317,7 +317,9 @@ public partial class BattleScene : Node2D
         _camera.MakeCurrent();
         _light = new CanvasModulate { Color = Daylight.FieldTint(_hour) };
         AddChild(_light);
-        _postFx = PostFx.Attach(this);
+        _lights = new BattleLights();
+        AddChild(_lights);
+        _postFx = PostFx.Attach(this, bloom: 0.5f);
 
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
@@ -433,6 +435,7 @@ public partial class BattleScene : Node2D
 
         _fx.Update(delta);
         UpdateSky(delta);
+        UpdateLights();
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
         Vector2 target = _commandMode ? _commandCam : _lookAt ?? (LocalGeneralId >= 0
@@ -1085,9 +1088,59 @@ public partial class BattleScene : Node2D
         return run.World.ArmyById(armyId) is { General: >= 0 } army ? _sprites?.Commanders.Of(run.World, army.General) : null;
     }
 
+    /// <summary>
+    /// Lights the field for this frame: burning woods flicker orange, a skill going off flares in its culture's colour,
+    /// and after dark every general carries a torch. Brighter the darker the hour, faint at noon.
+    /// </summary>
+    private void UpdateLights()
+    {
+        if (_lights is null || World is null)
+        {
+            return;
+        }
+
+        Color day = Daylight.FieldTint(_hour);
+        float dark = Mathf.Clamp(1f - (day.R + day.G + day.B) / 3f, 0f, 1f);
+        float strength = 0.25f + 1.2f * dark;
+        float seconds = (float)Time.GetTicksMsec() / 1000f;
+        float alpha = _session!.TickFraction;
+        _lights.Begin();
+        BattleFire fires = World.Fires;
+        int size = fires.Size;
+        int step = Math.Max(1, fires.Burning.Count / 8);
+        for (int k = 0; k < fires.Burning.Count; k += step)
+        {
+            int cell = fires.Burning[k];
+            var at = new Vector2((cell % size + 0.5f) * PixelsPerTile, (cell / size + 0.5f) * PixelsPerTile);
+            float flicker = 0.85f + 0.15f * MathF.Sin(seconds * 11f + cell) * MathF.Sin(seconds * 7.3f + cell * 0.7f);
+            _lights.Add(at, new Color(1f, 0.55f, 0.22f), strength * 1.1f * flicker, 2.2f);
+        }
+
+        foreach ((Vector2 at, Color colour, float through) in _fx.SkillLights(alpha))
+        {
+            float swell = MathF.Sin(Mathf.Clamp(through, 0f, 1f) * MathF.PI);
+            _lights.Add(at, colour.Lightened(0.2f), (0.15f + 0.25f * strength) * swell, 1.8f);
+        }
+
+        if (Daylight.IsNight(_hour))
+        {
+            for (int i = 0; i < World.Generals.Count; i++)
+            {
+                if (World.Generals[i].IsAlive)
+                {
+                    float flicker = 0.9f + 0.1f * MathF.Sin(seconds * 9f + i * 2.1f);
+                    _lights.Add(_fx.GeneralAt(i, alpha) + new Vector2(4, -12), new Color(1f, 0.72f, 0.4f), strength * 0.8f * flicker, 1.5f);
+                }
+            }
+        }
+
+        _lights.End();
+    }
+
     private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
+    private BattleLights? _lights;
 
     /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
     private ImageTexture FootShadow(int side, bool mounted)
