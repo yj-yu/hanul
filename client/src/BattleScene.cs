@@ -266,6 +266,7 @@ public partial class BattleScene : Node2D
         _fxArt = FxArt.Load();
         _fx.Art = _fxArt;
         _fx.Skills = FxArt.Load("skills");
+        _bannerArt = FxArt.Load("banners");
         _fx.SideTint = side => _sideAccent.TryGetValue(side, out Color accent) ? accent : Colors.White;
         _walls.Engines = FxArt.Load("siege");
         _walls.Fx = _fxArt;
@@ -661,6 +662,9 @@ public partial class BattleScene : Node2D
 
         _walls.Draw(this, World, _camera!);
         DrawFires();
+
+        // The men first, then the squads' banners, bars and orders over them, so a flag stands above its own ranks.
+        DrawUnits(_session.TickFraction);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Alive == 0 || Unseen(squad))
@@ -675,8 +679,25 @@ public partial class BattleScene : Node2D
             float grow = Mathf.Max(1f, 0.9f / _zoom);
             DrawSetTransform(anchor, 0f, new Vector2(grow, grow));
             anchor = Vector2.Zero;
-            DrawLine(anchor, anchor + new Vector2(0, -16), Outline, 2);
-            DrawRect(new Rect2(anchor.X, anchor.Y - 16, 7, 5), color);
+            if (_bannerArt is { } banner)
+            {
+                // A war flag on its pole, flapping on the squad's own beat: the cloth in the culture's colour, the flame
+                // trim blue for our side and red for theirs, like the rings the soldiers stand on.
+                float beat = (float)Time.GetTicksMsec() / 1000f + squad.Id * 0.37f;
+                int frame = banner.FrameAt("banner_cloth", beat, loop: true);
+                Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
+                Color shown = squad.State == SquadState.Routing ? new Color(1, 1, 1, 0.55f) : Colors.White;
+                banner.DrawStanding(this, "banner_pole", 0, new Vector2(0, 2), shown);
+                banner.DrawStanding(this, "banner_cloth", frame, new Vector2(0, 2), color * shown);
+                banner.DrawStanding(this, "banner_trim", frame, new Vector2(0, 2), trim * shown);
+                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -16 * grow), 0f, new Vector2(grow, grow));
+            }
+            else
+            {
+                DrawLine(anchor, anchor + new Vector2(0, -16), Outline, 2);
+                DrawRect(new Rect2(anchor.X, anchor.Y - 16, 7, 5), color);
+            }
+
             float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
             float morale = Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, World.UnitTypeOf(squad).Stats.Morale), 0f, 1f);
             DrawRect(new Rect2(anchor.X - 8, anchor.Y - 21, 17, 5), new Color(0f, 0f, 0f, 0.6f));
@@ -692,7 +713,6 @@ public partial class BattleScene : Node2D
             }
         }
 
-        DrawUnits(_session.TickFraction);
         DrawCommandOverlay();
     }
 
@@ -1063,6 +1083,7 @@ public partial class BattleScene : Node2D
 
     private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
     private FootLayer? _feet;
+    private FxArt? _bannerArt;
 
     /// <summary>A pixel ellipse of shadow with a friend-or-foe rim, wider under a horse.</summary>
     private ImageTexture FootShadow(int side, bool mounted)
