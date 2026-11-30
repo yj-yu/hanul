@@ -662,13 +662,13 @@ public sealed partial class CampaignWorld
     public const int SoldierGrain = 100;
 
     /// <summary>
-    /// A court's army in the field next to its own land is fed from there: the court buys grain at the nearest own
+    /// A court's army camped in the field next to its own land is fed from there (carts reach a camp, not a column on the march): the court buys grain at the nearest own
     /// town's market (the lowest region id among equals), leaving the town a quarter of what it wants, and pays for
     /// it with the garrisons' wants at the settling. A town with an enemy in its lands sends nothing out.
     /// </summary>
     internal void SupplyFromTown(Army army)
     {
-        if (_cityRules is null || army.Outlaw || army.Faction < 0 || army.State == ArmyState.InBattle || RegionOf(army) < 0 || army.Strength <= 0)
+        if (_cityRules is null || army.Outlaw || army.Faction < 0 || army.State != ArmyState.Idle || army.Node < 0 || army.Strength <= 0)
         {
             return;
         }
@@ -772,13 +772,18 @@ public sealed partial class CampaignWorld
 
         _cityDirty = true;
         army.Plundered += silver;
-        if (army.Outlaw || army.Faction < 0)
+        if (army.Outlaw)
         {
             army.Loot += silver;
         }
-        else
+        else if (army.Faction >= 0)
         {
             _factions[army.Faction].Silver += silver;
+        }
+        else if (CharacterById(army.General) is { IsAlive: true } captain)
+        {
+            // A free band's take goes into its captain's purse.
+            captain.Silver += silver;
         }
     }
 

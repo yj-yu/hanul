@@ -2803,7 +2803,7 @@ public partial class CampaignScene : Node2D
                 info.Append(Loc.F("장터에서 털어 온 은 {0}", army.Plundered)).Append('\n');
             }
 
-            if (army.Faction >= 0 && !army.Outlaw && army.Node >= 0 && World.Regions[army.Node].Owner != army.Faction && World.SupplyDepotOf(army) is { } depot)
+            if (army.Faction >= 0 && !army.Outlaw && army.Node >= 0 && army.State == ArmyState.Idle && World.Regions[army.Node].Owner != army.Faction && World.SupplyDepotOf(army) is { } depot)
             {
                 info.Append(Loc.F("보급선: {0} 장터에서 군량을 사 나른다", run.RegionName(depot.Region))).Append('\n');
             }
