@@ -639,6 +639,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteDojoHash(hasher);
         WriteTreasureHash(hasher);
         WriteHallChallengeHash(hasher);
+        WriteCockfightHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -754,6 +755,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveDojos(writer);
         SaveTreasures(writer);
         SaveHallChallenges(writer);
+        SaveCockfights(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -880,6 +882,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadDojos(reader);
         LoadTreasures(reader);
         LoadHallChallenges(reader);
+        LoadCockfights(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -965,6 +968,10 @@ public sealed partial class CampaignWorld : SimWorld
                 Chase(army);
                 break;
             }
+
+            case ChooseLifestyleCommand lifestyle:
+                ChooseLifestyle(lifestyle);
+                break;
 
             case DelegateArmyCommand handover:
             {
@@ -1387,6 +1394,18 @@ public sealed partial class CampaignWorld : SimWorld
                 ChallengeHallCommanded(challenge);
                 break;
 
+            case BuyRoosterCommand buyRooster:
+                BuyRoosterCommanded(buyRooster);
+                break;
+
+            case FeedRoosterCommand feed:
+                FeedRoosterCommanded(feed);
+                break;
+
+            case FightRoosterCommand fight:
+                FightRoosterCommanded(fight);
+                break;
+
             case CallOfficerCommand officer:
                 CallOfficer(officer);
                 break;
@@ -1712,6 +1731,7 @@ public sealed partial class CampaignWorld : SimWorld
         FeastsDaily(Day);
         HuntsDaily(Day);
         DojosDaily();
+        DropDeadOwnersRoosters();
         MonstersDaily(Day);
         WantedDaily();
         HorsesDaily();

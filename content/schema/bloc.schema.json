@@ -76,6 +76,37 @@
       "type": "integer",
       "minimum": 0,
       "description": "Approval per renown level of the ruler above the first."
+    },
+    "facets": {
+      "type": "array",
+      "description": "Approval per 50 points of the ruler's facet (CK3-style personality opinion).",
+      "items": {
+        "type": "object",
+        "required": [
+          "facet",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "facet": {
+            "enum": [
+              "courage",
+              "compassion",
+              "ambition",
+              "honor",
+              "curiosity",
+              "temperance",
+              "sociability",
+              "piety"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 5
+          }
+        }
+      }
     }
   },
   "$defs": {

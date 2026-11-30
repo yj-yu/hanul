@@ -1,0 +1,22 @@
+{
+  "id": "core:story/performer_mask_maker",
+  "names": {
+    "ko": "탈 깎는 노인",
+    "en": "The Mask Carver"
+  },
+  "text": {
+    "ko": "어릴 적 쓰던 탈을 깎아 준 노인이 눈이 멀었다는 소식이다. 노인의 마지막 탈놀이를 한 번 더 무대에 올려 주고 싶다.",
+    "en": "The old man who carved the masks of their childhood has gone blind. They want to stage his masked play one last time."
+  },
+  "backgrounds": [
+    "core:background/street_performer"
+  ],
+  "scene": "lantern_market",
+  "ability": "charm",
+  "difficulty": 60,
+  "cost": 20,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

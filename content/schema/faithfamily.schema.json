@@ -77,9 +77,10 @@
             "hoarding",
             "conversion",
             "piety",
-            "tolerance"
+            "tolerance",
+            "acceptance"
           ],
-          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; the rest are flat numbers a day or levels."
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels."
         },
         "value": {
           "type": "integer"

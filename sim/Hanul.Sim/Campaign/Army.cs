@@ -946,6 +946,36 @@ public enum CampaignEventKind
     /// <summary>Faction took the region's town and sacked it: Value per mille of its market carried off, Amount silver from its coffer.</summary>
     CitySacked,
 
+    /// <summary>Ruler CharacterA of Faction vowed ambition Value (an index of the ambitions), against court Amount (-1 for none).</summary>
+    AmbitionVowed,
+
+    /// <summary>Ruler CharacterA of Faction kept ambition Value.</summary>
+    AmbitionKept,
+
+    /// <summary>Ruler CharacterA of Faction let ambition Value fail.</summary>
+    AmbitionFailed,
+
+    /// <summary>Played hero CharacterA spent the evening at home with Amount of their family.</summary>
+    FamilyEvening,
+
+    /// <summary>Hero CharacterA's spouse CharacterB moved into the house bought in the region.</summary>
+    FamilyMovedIn,
+
+    /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
+    RoosterBought,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) beat the cockpit's champion: Amount the silver won, ArmyB the champion's score.</summary>
+    CockfightWon,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) lost to the cockpit's champion: Amount the stake lost, ArmyB the champion's score.</summary>
+    CockfightLost,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) died of its wounds after a fight; Amount its wins.</summary>
+    RoosterDied,
+
+    /// <summary>CharacterA of Faction won perk Amount of lifestyle Value.</summary>
+    PerkWon,
+
     /// <summary>The court's priests won the region over to faith Value from faith Amount.</summary>
     RegionConverted,
 

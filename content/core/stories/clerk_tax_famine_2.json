@@ -1,0 +1,23 @@
+{
+  "id": "core:story/clerk_tax_famine_2",
+  "names": {
+    "ko": "곳간 열쇠",
+    "en": "The Granary Key"
+  },
+  "text": {
+    "ko": "쌀을 보내다 알았다. 그해 걷은 세곡이 관아 곳간에 그대로 썩고 있다. 곳간 열쇠를 쥔 자를 설득하든, 장부로 몰아붙이든 해야 한다.",
+    "en": "Sending the rice, they learned that year's tax grain still rots in the magistrate's granary. Whoever holds the key must be talked round, or cornered with the books."
+  },
+  "follows": "core:story/clerk_tax_famine",
+  "backgrounds": [
+    "core:background/ruined_clerk"
+  ],
+  "scene": "throne_hall",
+  "ability": "charm",
+  "difficulty": 78,
+  "cost": 20,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 6,
+  "refusal": 30
+}

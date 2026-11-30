@@ -45,5 +45,19 @@
     }
   ],
   "piety": 4,
-  "renown": 0
+  "renown": 0,
+  "facets": [
+    {
+      "facet": "piety",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    },
+    {
+      "facet": "ambition",
+      "value": -1
+    }
+  ]
 }

@@ -120,4 +120,7 @@ public sealed record BlocDef
 
     /// <summary>Approval per renown level of the ruler above the first.</summary>
     public int Renown { get; init; }
+
+    /// <summary>What the estate likes in a ruler's nature: approval by value per 50 points of the ruler's facet.</summary>
+    public IReadOnlyList<FacetValue> Facets { get; init; } = Array.Empty<FacetValue>();
 }

@@ -38,5 +38,19 @@
     }
   ],
   "piety": 0,
-  "renown": 3
+  "renown": 3,
+  "facets": [
+    {
+      "facet": "courage",
+      "value": 4
+    },
+    {
+      "facet": "ambition",
+      "value": 1
+    },
+    {
+      "facet": "compassion",
+      "value": -1
+    }
+  ]
 }

@@ -45,7 +45,7 @@ public partial class CourtPanel
                 CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
                 _intrigue.Add(new IntrigueRow(IntrigueRowKind.CourtEvent, pending.Id, new[]
                 {
-                    Loc.T("궁정 사건"), Trim(def.Names.Local(), 16), Trim(_run.PersonName(pending.Subject), 12), Loc.F("{0}일 남음", Math.Max(0, pending.ExpiresDay - world.Day)), Loc.F("1~{0} 선택", def.Options.Count),
+                    def.Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"), Trim(def.Names.Local(), 16), Trim(_run.PersonName(pending.Subject), 12), Loc.F("{0}일 남음", Math.Max(0, pending.ExpiresDay - world.Day)), Loc.F("1~{0} 선택", def.Options.Count),
                 }));
             }
         }

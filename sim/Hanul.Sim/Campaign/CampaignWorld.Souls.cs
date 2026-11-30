@@ -2415,6 +2415,9 @@ public sealed partial class CampaignWorld
         }
 
         WriteTemperHash(hasher);
+        WriteReignHash(hasher);
+        WriteAmbitionHash(hasher);
+        WriteLifestyleHash(hasher);
         hasher.Add(_nextRumourId);
         hasher.Add(_roadTarget);
         RandomState state = _soulRandom.State;
@@ -2498,6 +2501,9 @@ public sealed partial class CampaignWorld
         }
 
         SaveTemper(writer);
+        SaveReign(writer);
+        SaveAmbitions(writer);
+        SaveLifestyles(writer);
         writer.WriteInt32(_nextRumourId);
         writer.WriteInt32(_roadTarget);
         writer.WriteUInt64(_soulSeed);
@@ -2584,6 +2590,9 @@ public sealed partial class CampaignWorld
         }
 
         LoadTemper(reader);
+        LoadReign(reader);
+        LoadAmbitions(reader);
+        LoadLifestyles(reader);
         _nextRumourId = reader.ReadInt32();
         _roadTarget = reader.ReadInt32();
         _soulSeed = reader.ReadUInt64();

@@ -320,6 +320,26 @@ public sealed record BetOnRaceCommand : SimCommand
     public int Stake { get; init; }
 }
 
+/// <summary>The played hero buys a fighting cock at the cockpit where they stand: of line Fowl (an index into the lines), or with -1 the best they can afford.</summary>
+public sealed record BuyRoosterCommand : SimCommand
+{
+    public int Fowl { get; init; } = -1;
+}
+
+/// <summary>The played hero feeds their bird Rooster (its id) to make it stronger.</summary>
+public sealed record FeedRoosterCommand : SimCommand
+{
+    public int Rooster { get; init; }
+}
+
+/// <summary>The played hero sets their bird Rooster against the cockpit's champion on market day, staking Stake silver.</summary>
+public sealed record FightRoosterCommand : SimCommand
+{
+    public int Rooster { get; init; }
+
+    public int Stake { get; init; }
+}
+
 /// <summary>The played hero challenges the master of training hall Dojo (an index into the world's halls) in the town where they stand.</summary>
 public sealed record ChallengeHallCommand : SimCommand
 {

@@ -36,6 +36,10 @@ public partial class CampaignScene
         };
 
 
+        _storyCard = new CompanionStoryCard();
+        layer.AddChild(_storyCard);
+        _storyCard.Closed += ResumeAfterStory;
+
         _prologue = new ProloguePlayer { Visible = false };
         layer.AddChild(_prologue);
         _prologue.Finished += ResumeAfterStory;
@@ -44,6 +48,7 @@ public partial class CampaignScene
         {
             // The AI's war tells no cards; the codex still keeps everything.
             SagaCard.Catchup(run);
+            run.StoriesShown = World.Stories.Count;
         }
 
     }
@@ -133,6 +138,19 @@ public partial class CampaignScene
             OpenCodexFor(open);
         }
 
+        if (_openStoryCard is { } told && _storyCard is not null && run.HeroMode)
+        {
+            // Screenshot tooling: a story the first companion (or anyone) tells, shown without entering the war.
+            _openStoryCard = null;
+            var company = new List<Hanul.Sim.Campaign.People.Character>();
+            World.CompanionsOf(run.HeroId, company);
+            int teller = company.Count > 0 ? company[0].Id : run.HeroId;
+            if (World.StoryIndexOf(ContentId.Parse(told)) >= 0)
+            {
+                _storyCard.Show(run, new CompanionStory { Person = teller, Hero = run.HeroId, Story = ContentId.Parse(told), ToldDay = World.Day, Status = StoryStatus.Told });
+            }
+        }
+
         if (_sagaCard is null || _prologue is { Playing: true } || _codex is { Visible: true })
         {
             return;
@@ -141,6 +159,7 @@ public partial class CampaignScene
         if ((run.Autoplay || _screenshotPath is not null) && !_showSaga)
         {
             SagaCard.Catchup(run);
+            run.StoriesShown = World.Stories.Count;
             return;
         }
 
@@ -161,6 +180,30 @@ public partial class CampaignScene
         if (_sagaCard.Watch(run))
         {
             PauseForStory();
+            return;
+        }
+
+        WatchCompanionStories(run);
+    }
+
+    /// <summary>Opens the card for a past the hero's companion has just told, once the saga cards are read.</summary>
+    private void WatchCompanionStories(CampaignRun run)
+    {
+        IReadOnlyList<CompanionStory> stories = World.Stories;
+        if (_storyCard is null || _sagaCard is { Visible: true } || _storyCard.Visible || !run.HeroMode)
+        {
+            run.StoriesShown = Math.Min(run.StoriesShown, stories.Count);
+            return;
+        }
+
+        while (run.StoriesShown < stories.Count)
+        {
+            CompanionStory story = stories[run.StoriesShown++];
+            if (story.Hero == run.HeroId && story.Status == StoryStatus.Told && _storyCard.Show(run, story))
+            {
+                PauseForStory();
+                return;
+            }
         }
     }
 
@@ -198,7 +241,7 @@ public partial class CampaignScene
 
     private void ResumeAfterStory()
     {
-        if (_prologue is { Playing: true } || _codex is { Visible: true } || _sagaCard is { Visible: true })
+        if (_prologue is { Playing: true } || _codex is { Visible: true } || _sagaCard is { Visible: true } || _storyCard is { Visible: true })
         {
             return;
         }

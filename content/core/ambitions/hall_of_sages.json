@@ -1,0 +1,29 @@
+{
+  "id": "core:ambition/hall_of_sages",
+  "names": {
+    "ko": "현인의 전당",
+    "en": "A hall of sages"
+  },
+  "vow": {
+    "ko": "{ruler:이} 천하의 학자들을 불러 모아 새 학문을 세우겠다고 했다.",
+    "en": "{ruler} will gather the scholars of the world and found new learning."
+  },
+  "kind": "learning",
+  "amount": 1,
+  "days": 960,
+  "weight": 3,
+  "leans": [
+    {
+      "facet": "curiosity",
+      "weight": 5
+    },
+    {
+      "facet": "temperance",
+      "weight": 1
+    }
+  ],
+  "prestige": 30,
+  "fame": 5,
+  "authority": 20,
+  "stress": 15
+}

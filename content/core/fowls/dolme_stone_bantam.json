@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/dolme_stone_bantam",
+  "names": {
+    "ko": "돌메 돌병아리",
+    "en": "Dolme Stone Bantam"
+  },
+  "description": {
+    "ko": "작지만 바위처럼 단단하다. 돌메 사람들은 이 새로 내기를 즐긴다.",
+    "en": "Small but hard as rock. The Dolme love a wager on it."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "power": 24,
+  "growth": 34,
+  "price": 30
+}

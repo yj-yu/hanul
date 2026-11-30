@@ -1,0 +1,23 @@
+{
+  "id": "core:story/scholar_burned_library_3",
+  "names": {
+    "ko": "없애려던 한 권",
+    "en": "The One Book"
+  },
+  "text": {
+    "ko": "없애려던 책은 어느 왕가의 족보 사본이었다. 거기 적힌 이름 하나가 지금의 왕좌를 흔들 수 있다. 세상에 내놓을지, 다시 묻어 둘지.",
+    "en": "The book they wanted burned was a copy of a royal line's genealogy, and one name in it could shake a throne today. Bring it to light, or bury it again?"
+  },
+  "follows": "core:story/scholar_burned_library_2",
+  "backgrounds": [
+    "core:background/wandering_scholar"
+  ],
+  "scene": "inn_lamp",
+  "ability": "charm",
+  "difficulty": 90,
+  "cost": 30,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 8,
+  "refusal": 30
+}

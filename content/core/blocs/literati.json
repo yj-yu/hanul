@@ -37,5 +37,19 @@
     }
   ],
   "piety": 1,
-  "renown": 1
+  "renown": 1,
+  "facets": [
+    {
+      "facet": "curiosity",
+      "value": 3
+    },
+    {
+      "facet": "piety",
+      "value": 2
+    },
+    {
+      "facet": "temperance",
+      "value": 1
+    }
+  ]
 }

@@ -294,7 +294,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sum + StateStat(faction, stat) + CultureStat(faction, stat, terrain, seat);
+        return sum + StateStat(faction, stat) + CultureStat(faction, stat, terrain, seat) + EthosStat(faction, stat) + LifestyleStat(faction, stat);
 
         int Sum(IReadOnlyList<RealmModifier> effects)
         {

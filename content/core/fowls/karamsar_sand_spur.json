@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/karamsar_sand_spur",
+  "names": {
+    "ko": "카람사르 모래발톱",
+    "en": "Karamsar Sand-Spur"
+  },
+  "description": {
+    "ko": "사막 대상들이 길러 낸 마른 싸움닭. 발톱이 칼처럼 휜다.",
+    "en": "A lean fighter bred by desert caravans, its spurs curved like blades."
+  },
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "power": 38,
+  "growth": 16,
+  "price": 52
+}

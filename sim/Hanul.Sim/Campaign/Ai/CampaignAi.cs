@@ -652,8 +652,9 @@ public sealed partial class CampaignAi
             int theirs = world.Strength(g);
             int days = world.Day - world.WarSince(Faction, g);
             bool losing = mine * 10 < theirs * 6;
-            // The bold and the vengeful hold on longer; a clear head sues for peace sooner.
-            int tired = 50 + (nature.Boldness + nature.Vengefulness - nature.Rationality) / 6;
+            // The bold and the vengeful hold on longer; a clear head sues for peace sooner, and so does a ruler whose vow
+            // is kept at home; one sworn to take land or to pay back this very court holds on.
+            int tired = 50 + (nature.Boldness + nature.Vengefulness - nature.Rationality) / 6 + VowWar(world, g) * 10;
             if ((weary >= tired || losing || (days > world.DaysPerYear && weary >= tired / 2)) && world.Day % 4 == Faction % 4 && !Pending(world, Faction, g, DiplomaticAction.OfferPeace))
             {
                 commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.OfferPeace, Silver = losing ? Math.Min(silver / 4, 150) : 0 });
@@ -674,8 +675,11 @@ public sealed partial class CampaignAi
                     continue;
                 }
 
-                int opinion = world.OpinionOf(Faction, g);
-                if (opinion < worst && world.Strength(g) * 10 <= mine * bold)
+                // The ruler's vow moves the reckoning: sworn to conquer, a smaller grudge and a closer match will do; sworn
+                // against this court, it is the target; sworn to peaceful works, only an easy war is worth it.
+                int vow = VowWar(world, g);
+                int opinion = world.OpinionOf(Faction, g) - vow * 25;
+                if (opinion < worst && world.Strength(g) * 10 <= mine * Math.Clamp(bold + vow * 2, 5, 14))
                 {
                     worst = opinion;
                     target = g;
@@ -713,6 +717,15 @@ public sealed partial class CampaignAi
             }
         }
     }
+
+    /// <summary>How the ruler's vow bears on a war with this court: 2 sworn against it, 1 sworn to conquest, -1 sworn to works of peace, else 0.</summary>
+    private int VowWar(CampaignWorld world, int other) => world.AmbitionOf(Faction) is not { } vow ? 0 : world.AmbitionDefs[vow.Ambition].Kind switch
+    {
+        AmbitionKind.Vengeance => vow.Target == other ? 2 : 0,
+        AmbitionKind.Conquest => 1,
+        AmbitionKind.Wealth or AmbitionKind.Order or AmbitionKind.Harmony or AmbitionKind.Learning => -1,
+        _ => 0,
+    };
 
     private static bool Pending(CampaignWorld world, int from, int to, DiplomaticAction action)
     {

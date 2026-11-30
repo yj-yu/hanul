@@ -8,6 +8,7 @@
     "ko": "도망쳐 나온 군영의 대장이 아직도 자신을 쫓고 있다. 이번에 마주하면 끝을 내고 싶다.",
     "en": "The captain of the camp they fled still hunts them. Next time they meet, they want it settled."
   },
+  "scene": "duel_dusk",
   "backgrounds": [
     "core:background/deserter"
   ],

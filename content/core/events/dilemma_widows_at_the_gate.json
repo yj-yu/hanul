@@ -1,0 +1,110 @@
+{
+  "id": "core:event/dilemma_widows_at_the_gate",
+  "names": {
+    "ko": "성문 앞의 과부들",
+    "en": "Widows at the gate"
+  },
+  "text": {
+    "ko": "전사한 군사들의 아내들이 성문 앞에 모였습니다. 그들은 싸움을 끝내 달라고 외칩니다.",
+    "en": "The widows of the fallen have gathered at the gate, crying for the war to end."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "at_war"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "싸움은 계속된다",
+        "en": "The war goes on"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 6
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -8
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 2
+        },
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 2
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "compassion",
+          "min": 50
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "과부들에게 녹을 내린다",
+        "en": "Grant the widows a pension"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -120
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 10
+        },
+        {
+          "kind": "order",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

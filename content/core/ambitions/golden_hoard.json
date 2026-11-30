@@ -1,0 +1,34 @@
+{
+  "id": "core:ambition/golden_hoard",
+  "names": {
+    "ko": "황금의 나라",
+    "en": "A realm of gold"
+  },
+  "vow": {
+    "ko": "{ruler:이} 온 천하가 부러워할 금고를 쌓겠다고 했다.",
+    "en": "{ruler} means to build a treasury the whole world will envy."
+  },
+  "kind": "wealth",
+  "amount": 1500,
+  "days": 1440,
+  "weight": 2,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 3
+    },
+    {
+      "facet": "temperance",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": -1
+    }
+  ],
+  "prestige": 40,
+  "fame": 5,
+  "authority": 20,
+  "stress": 20,
+  "minRegions": 3
+}
