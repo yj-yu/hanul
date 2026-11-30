@@ -78,7 +78,7 @@ public sealed class ArmyTokens
         ulong now = Time.GetTicksMsec();
         float dir = facingLeft ? -1f : 1f;
         int figures = afloat ? 0 : Math.Clamp(1 + army.Strength / 40, 2, Ranks.Length);
-        var company = new List<(Vector2 Feet, ImageTexture Sheet, int Frame)>();
+        var company = new List<(Vector2 Feet, ImageTexture Sheet, int Frame, int Look)>();
         if (figures > 0)
         {
             ContentId[] units = Companies(army, figures);
@@ -91,7 +91,7 @@ public sealed class ArmyTokens
 
                 int frame = marching ? 1 + (int)((now / 150 + (ulong)(army.Id * 3 + i * 2)) % 4) : 0;
                 var place = new Vector2(Ranks[i].X * dir, Ranks[i].Y);
-                company.Add((at + place, sheet, frame));
+                company.Add((at + place, sheet, frame, i));
             }
 
             canvas.DrawRect(new Rect2(at.X + (facingLeft ? -2 : -54), at.Y + 1, 56, 4), Ground);
@@ -109,9 +109,9 @@ public sealed class ArmyTokens
         canvas.DrawRect(new Rect2(flag.Position.X + (ripple ? 3 : 5), flag.Position.Y, 2, 7), banner.Lightened(0.18f));
 
         company.Sort((a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
-        foreach ((Vector2 feet, ImageTexture sheet, int frame) in company)
+        foreach ((Vector2 feet, ImageTexture sheet, int frame, int k) in company)
         {
-            Blit(canvas, sheet, _sprites.FrameRect(frame), feet, size, facingLeft, new Color(0.92f, 0.92f, 0.92f));
+            Blit(canvas, sheet, _sprites.FrameRect(frame, sheet, army.Id * 7 + k), feet, size, facingLeft, new Color(0.92f, 0.92f, 0.92f));
         }
 
         if (army.Militia)
