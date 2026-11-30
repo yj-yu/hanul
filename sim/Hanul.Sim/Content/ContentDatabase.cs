@@ -40,6 +40,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
     private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
+    private readonly SortedDictionary<ContentId, LegendDef> _legends = new();
     private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
     private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
@@ -194,6 +195,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Companions' pasts that surface once they trust the hero, in id order.</summary>
     public IEnumerable<StoryDef> Stories => _stories.Values;
+
+    /// <summary>Kinds of legend people may have told about themselves, in id order.</summary>
+    public IEnumerable<LegendDef> Legends => _legends.Values;
 
     /// <summary>Feasts courts throw, in id order.</summary>
     public IEnumerable<FeastDef> Feasts => _feasts.Values;
@@ -611,6 +615,29 @@ public sealed partial class ContentDatabase
                     if (!db._cardRivals.TryAdd(rival.Id, rival))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate card player id {rival.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "legends":
+                {
+                    LegendDef legend = Parse<LegendDef>(file);
+                    CheckId(file, legend.Id, pack.Namespace, "legend", fileName);
+                    if (legend.Ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, $"legend grows with unknown ability {legend.Ability}.");
+                    }
+
+                    if (legend.Cost < 0 || legend.MinFame < 0 || legend.Strength < 0 || legend.SpreadDays < 1 || legend.Regions < 2
+                        || legend.FameEvery < 0 || legend.PrestigeEvery < 0 || legend.CompleteFame < 0 || legend.CompletePrestige < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a legend's numbers are never negative, it spreads at least every day and reaches at least two towns.");
+                    }
+
+                    if (!db._legends.TryAdd(legend.Id, legend))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate legend id {legend.Id}.");
                     }
 
                     break;

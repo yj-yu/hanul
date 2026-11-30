@@ -469,10 +469,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 {2} 공사를 시작했다 (은 {3}),{0} Work on {2} began at {1} ({3} silver)
 {0} {1}에서 {2} 폭풍을 만나 {3}명을 잃었다,{0} {2} met a storm at {1} and lost {3} men
 {0} {1}에서 {2}가 들고일어났다: {3},{0} The {2} rose up in {1}: {3}
+{0} {1}에서 {2}에 관한 전설 '{3}'이(가) 돌기 시작했다,"{0} In {1}, a legend of {2} began to be told: '{3}'"
 {0} {1}에서 {2}을(를) 찾았다,{0} Found {2} in {1}
 {0} {1}에서 {2}을(를) 찾았다 (이름 +{3}),{0} Found {2} in {1} (renown +{3})
 {0} {1}에서 길잡이를 샀다 (은 {2}),{0} Hired a guide in {1} ({2} silver)
 {0} {1}에서 조우: {2} 대 {3},{0} Clash at {1}: {2} vs {3}
+{0} {1}에서는 이제 {2}의 '{3}'을(를) 이야기한다 ({4}의 '{5}'은(는) 잊혔다),{0} {1} now tells {2}'s '{3}' ({4}'s '{5}' is forgotten there)
 {0} {1}을(를) 뒤져 {2}곳을 찾았다,{0} Searched {1} and found {2} places
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
 {0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
@@ -503,11 +505,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
 {0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
+{0} {1}의 전설 '{2}'이(가) {3}고을에 다 퍼졌다,{0} {1}'s legend '{2}' has spread through {3} towns
 {0} {1}의 점쟁이가 {2}에게 '{3}' 점괘를 읽어 주었다 ({4}일),{0} A teller at {1} reads {2} the fortune '{3}' ({4} days)
 {0} {1}의 총독으로,{0} to governor of {1}
 {0} {1}일,{0} {1}d
 {0} {1}일 {2},"{0} day {1}, {2}"
 {0} · {1} · {2} · 곁에 {3}명 · 은 {4}{5}{6},{0} · {1} · {2} · {3} nearby · silver {4}{5}{6}
+{0} · {1} · {2}고을{3},{0} · {1} · {2} towns{3}
 {0} · {1} · {2}명 · 곳간 은 {3},{0} · {1} · {2} people · coffer {3} silver
 {0} · {1} · {2}에 은 {3} · {4}일 남음,{0} · {1} · {3} silver from {2} · {4} days left
 {0} · {1} · {2}일 남음,{0} · {1} · {2} days left
@@ -519,6 +523,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · {1}에서 명령을 기다린다,{0} · idle at {1}
 {0} · {1}의 땅,{0} · land of {1}
 {0} · {1}일 남음,{0} · {1} days left
+{0} · {1}일마다 한 고을 · 세기 {2},{0} · a town every {1} days · strength {2}
 {0} · 공적 {1}{2}{3},{0} · Merit {1}{2}{3}
 {0} · 군량 {1}일,{0} · {1} days of food
 {0} · 둘러볼 곳,{0} · a place to see
@@ -530,6 +535,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 싸움 {1}번에 {2}번 이김,{0} · won {2} of {1} battles
 {0} · 열 수 없는 기록,{0} · unreadable save
 {0} · 영토 {1}/{2},{0} · Lands {1}/{2}
+{0} · 은 {1} · {2}고을,{0} · {1} silver · {2} towns
 {0} · 은 {1} · 명망 {2},{0} · Silver {1} · Fame {2}
 {0} · 이야기 {1}/{2},{0} · tales {1}/{2}
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
@@ -684,6 +690,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}(으)로 배를 띄웠다,Set sail for {0}
+{0}/{1}고을,{0}/{1} towns
 "{0}/{1}번째 방 · 상처 {2}/{3} · 짐: 은 {4}, 물건 {5}","Room {0}/{1} · wounds {2}/{3} · haul: {4} silver, {5} items"
 {0}/일,{0}/day
 {0}: {1}\n효과 {2} · 하루 은 {3} · 거두면 {4}일 뒤에 다시,{0}: {1}\nEffects {2} · {3} silver a day · re-enact {4} days after revoking
@@ -932,7 +939,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 가문에 {0} 유산을 세웠다,Established the {0} legacy for the house
 "가문은 식구의 승리·자리·혼인으로 명망을 쌓는다 · 궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전 · ↑↓ 고르기 · Tab 다음 쪽 · C/Esc 닫기","Houses gain prestige from their members' victories, posts and marriages · Name an heir with N on the Court page; a marriage with another court brings a two-year truce · ↑↓ Select · Tab Next page · C/Esc Close"
 가문을 세웠다,founded a house
+가문의 기원,House origin
 "가문의 음모 +8, 음모 방어 +8/단계","house plotting +8, plot defence +8 per tier"
+가문이 있어야 한다,Needs a house
 가벼운 세,Light tax
 가벼운 세 {0} · 무거운 세 {1} · 전쟁 중 {2},Light tax {0} · Heavy tax {1} · At war {2}
 가벼움,light
@@ -1051,6 +1060,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고을 평판 {0} 이하,Town repute {0} or less
 고을 평판 {0}+,Town repute {0}+
 고을에 닿으면 Enter로 들어가 거리를 걷는다,"When you reach a town, press Enter to walk its streets"
+고을에 있어야 한다,Must be in a town
 고을에 있지 않다,not in a town
 고을에 하나만 둘 수 있다,Only one in a town
 고을의 은인,Benefactor of the town
@@ -1294,6 +1304,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내 장수,My hero
 내 장원,My manor
 내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0}),You have no manor · Shift+P in a region buys land for one ({0} silver)
+"내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다","See how far your legend has spread and which legends the land tells, and pay to have a new one told"
 내 패 {0} 대 판 {1},my card {0} vs the house {1}
 내가 맡은 고을의 살림,the business of the town you hold
 내가 맡은 임무가 아니다,This is not your errand
@@ -1310,6 +1321,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 냉담,Cold
 너무 지쳤다,Too worn out
 넉넉히,plenty
+널리 퍼진 전설,Widest legends
 넓은 영토,wide lands
 노름,Gamble
 노름꾼,a card player
@@ -1352,6 +1364,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다 쓰지 못했다 ({0}) · 디스크 공간을 확인하세요,Could not finish writing ({0}) · check your free disk space
 다 자란 수말과 새끼 배지 않은 암말이 한 마리씩 있어야 한다,You need a grown stallion and a grown mare not already in foal
 다 키움,maxed
+다 퍼졌다,Fully spread
 다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9},Visited {0} · known {1}/{2} · lands {3} · places {4}/{5} · delves {6} · voyages {7} · feats {8}/{9}
 다른 곳,elsewhere
 다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다.,"Set out from elsewhere and reach that land before the deadline. Alone, right-click the map to travel town by town. Travellers may take it."
@@ -1579,6 +1592,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "명분이 있는 땅을 치면 세상의 비난이 덜하고, 그 땅을 빼앗는 순간 전쟁이 끝난다. 신하의 명분이면 그 땅이 그의 봉토가 된다.","Attacking a land you have a claim on draws less blame, and the war ends the moment you take it. If the claim is a vassal's, the land becomes their fief."
 명성,Fame
 명성 {0},fame {0}
+명성 {0} 이상이어야 믿어 준다,Needs fame {0} before anyone believes it
 명성 {0}+,fame {0}+
 명소,Landmarks
 명예,Honour
@@ -1615,6 +1629,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무예 대회 소식,News of a tournament
 무용,Valour
 무용 계승,Strongest
+무용담,Deed of arms
 무장한 백성이 없다 · 병영과 무기를 갖추고 병사를 세운다,"No armed commoners · build barracks, stock arms and appoint soldiers"
 무주,Unclaimed
 무품,Unranked
@@ -1641,6 +1656,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물뭍,Amphibious
 미움받는 이,Disliked
 미혼,Unmarried
+민담,Folk tale
 민심,Mood
 민심: {0},Mood: {0}
 밀림,Jungle
@@ -1921,6 +1937,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 세계관,The World
 세금,Tax
 세금 {0},Levy: {0}
+세기 {0},strength {0}
 세력,Realm
 세력 {0}% · 불만 {1},power {0}% · discontent {1}
 세상에 이미 섰다,already stands in the world
@@ -2071,6 +2088,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아전에게 맡기던 일을 직접 챙긴다,You take the town back from the clerks
 아전이 고을 일을 맡아 비면 사람을 들이고 모자란 것을 짓는다.,The clerks run the town: they fill empty seats and build what it lacks.
 아주 위험,Very dangerous
+아직 고을마다 도는 전설이 없다,No legend is told in the towns yet
+"아직 그대를 두고 도는 전설은 없다.\n\n은을 내고 이야기꾼과 장돌뱅이에게 전설을 지어 풀면, 고을에서 고을로 번지며 다달이 명성과 가문의 명망을 가져온다. 더 센 전설은 약한 전설의 고을을 빼앗는다.","No legend is told about you yet.\n\nPay storytellers and peddlers to spread one and it travels from town to town, bringing fame and house prestige every month. A stronger legend takes towns from a weaker one."
 아직 깊은 인연이 없다.,No close bonds yet.
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
@@ -2119,6 +2138,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 양식 {0}/{1} · 물자 {2}/{3} · 무기 {4}/{5}\n어제 먹은 양식 {6}/{7},Food {0}/{1} · goods {2}/{3} · arms {4}/{5}\nEaten yesterday {6}/{7}
 양익 포위,Envelop
 양익 포위!,Envelop the flanks!
+어느 고을,some town
 어느 기록을 열까,Choose a save to load
 어느 쪽도 전장을 지키지 못했다,Neither side held the field
 어느 칸에 저장할까,Choose a slot to save to
@@ -2254,6 +2274,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 은 {0}을 들여 공사를 서두른다 · 내일 끝난다,Paying {0} silver to rush the work · done tomorrow
 "은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.","Starts as a drifter with {0} silver. Buy meals and beds at the tavern, earn silver and skill with work in the streets, gather men into a band or enter a court."
 은 {0}을 찾아 짐에 넣었다.,Found {0} silver and packed it.
+은 {0}이(가) 든다,Costs {0} silver
 은 갈취,extort silver
 "은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)","Stake a treasure-map piece instead of silver (a win takes the player's piece, a loss gives up a piece of your thinnest map)"
 은 부족,Short of silver
@@ -2366,6 +2387,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 이 사람에게 뒤를 맡겼다,Already named to carry on your story
 이미 이 직업이다,Already your calling
 이미 있다,already built
+이미 퍼지고 있는 전설이 있다,A legend of yours is already spreading
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
 이번 판에서 펼쳐지는 이야기다.,This tale plays in this game.
@@ -2517,6 +2539,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전사,fallen
 전사 소식,News of a death in battle
 전설,Legends
+전설 '{0}'을(를) 짓게 했다. 이제 고을에서 고을로 번진다,You had the legend '{0}' told. It will now spread from town to town
 전설 소식,News of a legend
 전술 일시정지,Tactical pause
 전우,Comrade
@@ -2653,6 +2676,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지명,Chosen
 지우기,Clear
 "지을 것을 고르고 왼쪽 땅을 클릭한다. 집이 있어야 백성이 오고, 밭과 곳간이 있어야 먹고 산다. 성벽으로 고리를 닫으면 고을의 성벽이 높아진다.","Pick a building and click the ground on the left. Houses bring people, fields and granaries feed them. Close a ring of walls to raise the region's walls."
+지을 수 있는 전설,Legends to commission
 지을 수 있다,Can build
 지을 수 있음,can build
 지쳤다 (피로 {0}) · 쉴 곳을 찾는다,Worn out (fatigue {0}) · find somewhere to rest
@@ -2662,6 +2686,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지키던 것을 물리쳤다. 은 {0}이 있었다.,You beat the guardian. It kept {0} silver.
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
+지혜담,Tale of wisdom
 지휘 모드,Command mode
 지휘 모드: 부관이 장수를 맡는다 · 마우스로 부대를 부려라,Command mode: your lieutenant fights as the general · lead the squads with the mouse
 직무 전환 → {0},Change duty → {0}
@@ -2838,6 +2863,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 패물,Trinket
 패배,Defeat
 패주,Routing
+퍼지는 전설,Spreading Legends
 펴는 중,In force
 편드는 성품: {0},Ministers who speak for them: {0}
 편의,Comfort

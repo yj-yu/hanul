@@ -645,6 +645,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
         WriteStateHash(hasher);
+        WriteLegendSpreadHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -760,6 +761,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveSouls(writer);
         SaveSagaState(writer);
         SaveState(writer);
+        SaveLegendSpread(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -884,6 +886,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadSouls(reader);
         LoadSagaState(reader);
         LoadState(reader);
+        LoadLegendSpread(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1322,6 +1325,10 @@ public sealed partial class CampaignWorld : SimWorld
                 AnswerStory(answer);
                 break;
 
+            case TellLegendCommand legend:
+                TellLegend(legend);
+                break;
+
             case PlayCardsCommand cards:
                 PlayCardsCommanded(cards);
                 break;
@@ -1666,6 +1673,7 @@ public sealed partial class CampaignWorld : SimWorld
         ServiceDaily();
         CompanionsDaily();
         StoriesDaily();
+        LegendsDaily();
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();

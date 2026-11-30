@@ -40,6 +40,9 @@ public partial class CampaignScene
         layer.AddChild(_storyCard);
         _storyCard.Closed += ResumeAfterStory;
 
+        _legendPanel = new LegendPanel();
+        layer.AddChild(_legendPanel);
+
         _prologue = new ProloguePlayer { Visible = false };
         layer.AddChild(_prologue);
         _prologue.Finished += ResumeAfterStory;
@@ -136,6 +139,12 @@ public partial class CampaignScene
             // Screenshot tooling: the codex opens on the first frame, after any fast-forward.
             _openCodex = null;
             OpenCodexFor(open);
+        }
+
+        if (_openLegends && _legendPanel is not null)
+        {
+            _openLegends = false;
+            _legendPanel.Open(run);
         }
 
         if (_openStoryCard is { } told && _storyCard is not null && run.HeroMode)
@@ -252,5 +261,71 @@ public partial class CampaignScene
         }
 
         _storyPaused = 0;
+    }
+
+    private void ToggleLegends()
+    {
+        if (_legendPanel is null || _run is null)
+        {
+            return;
+        }
+
+        if (_legendPanel.Visible)
+        {
+            _legendPanel.Close();
+            return;
+        }
+
+        _legendPanel.Open(_run);
+    }
+
+    /// <summary>The towns where legends are told: the viewer's own always, everyone's while the legends panel is open.</summary>
+    private void DrawLegends(CanvasItem canvas)
+    {
+        CampaignRun run = _run!;
+        bool all = _legendPanel is { Visible: true };
+        int own = run.LegendPatron?.Id ?? -1;
+        if (!all && own < 0)
+        {
+            return;
+        }
+
+        float pulse = 0.75f + 0.25f * Mathf.Sin((float)Time.GetTicksMsec() / 380f);
+        foreach (SpreadLegend legend in World.SpreadLegends)
+        {
+            bool mine = legend.Subject == own;
+            if (!mine && !all)
+            {
+                continue;
+            }
+
+            Color colour = mine ? new Color(1f, 0.82f, 0.35f, 0.9f * pulse) : LegendColour(legend.Subject);
+            foreach (int region in legend.Regions)
+            {
+                if (region >= _regionPixels.Length)
+                {
+                    continue;
+                }
+
+                Vector2 p = Screen(_regionPixels[region]) + new Vector2(0, -9);
+                if (!MapFrame.HasPoint(p))
+                {
+                    continue;
+                }
+
+                canvas.DrawCircle(p, mine ? 3.2f : 2.4f, Ink);
+                canvas.DrawCircle(p, mine ? 2.4f : 1.7f, colour);
+                if (region == legend.Origin)
+                {
+                    canvas.DrawArc(p, 4.6f, 0f, Mathf.Tau, 12, colour, 1f);
+                }
+            }
+        }
+    }
+
+    private static Color LegendColour(int subject)
+    {
+        float hue = ((subject * 47) % 360) / 360f;
+        return Color.FromHsv(hue, 0.45f, 0.95f, 0.85f);
     }
 }

@@ -1,0 +1,20 @@
+{
+  "id": "core:legend/star_fallen_cradle",
+  "names": {
+    "ko": "요람에 떨어진 별",
+    "en": "The Star in the Cradle"
+  },
+  "text": {
+    "ko": "{house} 가문의 첫 아이가 태어난 밤, 별 하나가 요람 곁에 떨어졌다. 그 별돌은 아직 가문 사당에 있다고 한다.",
+    "en": "The night the first child of House {house} was born, a star fell beside the cradle. They say the star-stone still sits in the house shrine."
+  },
+  "theme": "lineage",
+  "cost": 200,
+  "minFame": 0,
+  "strength": 28,
+  "ability": "charm",
+  "spreadDays": 10,
+  "regions": 12,
+  "prestigeEvery": 2,
+  "completePrestige": 40
+}
