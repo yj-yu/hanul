@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_solbaram_greatwood_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뿌리 깊은 나무는 바람을 탓하지 않소.",
+      "en": "A deep-rooted tree doesn't blame the wind."
+    }
+  ]
+}

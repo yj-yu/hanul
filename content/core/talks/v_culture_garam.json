@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_garam",
+  "tone": "advice",
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "급할수록 강가에 앉아 물을 보시오.",
+        "en": "The more you're in a hurry, the more you should sit by the river and watch."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그러다 일을 놓치면?",
+        "en": "And if I miss my chance?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "강은 다음 물결을 또 보내오.",
+        "en": "The river always sends another wave."
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_byeotnuri_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "해가 지기 전에 한 잔, 왕의 가면을 위하여!",
+      "en": "One before sunset, to the king's mask!"
+    }
+  ]
+}

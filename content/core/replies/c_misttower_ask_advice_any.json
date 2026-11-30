@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_misttower_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "안개가 짙을 땐 등불 하나만 보고 걸으시오.",
+      "en": "When the mist is thick, walk toward one lantern and nothing else."
+    }
+  ]
+}

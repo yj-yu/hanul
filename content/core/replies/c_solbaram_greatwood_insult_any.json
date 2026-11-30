@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_solbaram_greatwood_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "숲에선 그런 말이 메아리로 돌아오오. 조심하시오.",
+      "en": "In the forest, words like that come back as echoes. Careful."
+    }
+  ]
+}

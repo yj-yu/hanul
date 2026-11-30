@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_cheonwon_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "예를 갖추어 잔을 올리겠소. 천원의 이름으로.",
+      "en": "I raise my cup with proper form. In Cheonwon's name."
+    }
+  ]
+}

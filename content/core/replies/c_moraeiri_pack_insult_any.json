@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_moraeiri_pack_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이빨을 보여 줘야 알아듣겠나?",
+      "en": "Do I have to bare my teeth before you understand?"
+    }
+  ]
+}

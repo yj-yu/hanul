@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_karamsar_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "사막에선 물 있는 곳을 아는 자가 왕이오.",
+      "en": "In the desert, whoever knows the wells is king."
+    },
+    {
+      "ko": "값은 별을 보고 매기시오. 오늘 비싼 건 내일 싸오.",
+      "en": "Price by the stars. What's dear today is cheap tomorrow."
+    }
+  ]
+}

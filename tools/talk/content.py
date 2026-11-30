@@ -14,7 +14,7 @@ import glob
 import json
 import os
 
-from replies import GENERIC, VOICED, SITUATIONS, TEMPERED, REMEMBERED
+from replies import GENERIC, VOICED, SITUATIONS, TEMPERED, REMEMBERED, CULTURED
 from talks import TALKS
 
 
@@ -42,7 +42,7 @@ def cues(recalls):
     return [{"kind": k, **({"with": True} if w else {}), "days": d} for k, w, d in recalls]
 
 
-def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=()):
+def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=(), cultures=()):
     data = {"id": f"{pack}:reply/{name}"}
     if on:
         data["on"] = list(on)
@@ -61,6 +61,8 @@ def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="a
         data["when"] = list(when)
     if recalls:
         data["recalls"] = cues(recalls)
+    if cultures:
+        data["cultures"] = list(cultures)
     if weight != 1:
         data["weight"] = weight
     data["lines"] = [t(ko, en) for ko, en in lines]
@@ -82,6 +84,11 @@ def build_replies(pack):
         out.append(reply(pack, f"f_{key}", lines, on=on.split("+") if on else (), outcome=outcome, facets=facets, weight=2))
     for key, (on, outcome, recalls, band, lines) in REMEMBERED.items():
         out.append(reply(pack, f"m_{key}", lines, on=on.split("+") if on else (), outcome=outcome, recalls=recalls, band=band, weight=4))
+    for culture, rows in CULTURED.items():
+        for on, outcome, lines in rows:
+            ons = on.split("+")
+            out.append(reply(pack, f"c_{culture}_{ons[0]}_{outcome}", lines, on=ons, outcome=outcome,
+                             cultures=[f"{pack}:culture/{culture}"], weight=2))
     return out
 
 
@@ -147,6 +154,8 @@ def write_talks(content, pack):
             data["facets"] = spec["facets"]
         if spec.get("recalls"):
             data["recalls"] = cues(spec["recalls"])
+        if spec.get("cultures"):
+            data["cultures"] = [f"{pack}:culture/{c}" for c in spec["cultures"]]
         lo, hi = BANDS[spec.get("band", "any")]
         if lo is not None:
             data["minRelation"] = lo

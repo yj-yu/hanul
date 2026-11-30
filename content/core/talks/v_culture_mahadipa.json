@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_mahadipa",
+  "tone": "advice",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "화내지 마시오. 그 화가 다음 바퀴에서 그대에게 돌아오오.",
+        "en": "Don't rage. That anger comes back to you on the next turn of the wheel."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "이번 바퀴에서 갚아 주면 안 되오?",
+        "en": "Can't I pay it back on this turn?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그러면 바퀴가 두 번 돌지요.",
+        "en": "Then the wheel turns twice."
+      }
+    }
+  ]
+}

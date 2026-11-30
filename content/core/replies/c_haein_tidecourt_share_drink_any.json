@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_haein_tidecourt_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "조수가 들어올 때 마시는 술이 가장 달지요.",
+      "en": "Wine is sweetest when the tide comes in."
+    }
+  ]
+}

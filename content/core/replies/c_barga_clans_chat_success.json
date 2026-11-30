@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_barga_clans_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "불가에 앉으시오! 바르가의 불은 손님을 가리지 않소.",
+      "en": "Sit by the fire! A Barga fire turns no guest away."
+    }
+  ]
+}

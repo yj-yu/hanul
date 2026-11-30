@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_amanagi_insult_any",
+  "on": [
+    "insult",
+    "duel"
+  ],
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그 말, 칼로 거두어 가겠소.",
+      "en": "I will take those words back with my blade."
+    }
+  ]
+}

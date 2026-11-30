@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_eldmark_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "빛이 길을 열면 쇠가 따른다 했소. 먼저 옳은 길을 찾으시오.",
+      "en": "Light opens the road; iron follows. Find the right road first."
+    }
+  ]
+}

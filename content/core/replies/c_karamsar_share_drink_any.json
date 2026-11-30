@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_karamsar_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오아시스의 대추야자술이오. 사막에선 물 다음으로 귀하지.",
+      "en": "Date wine from the oasis. In the desert, it's second only to water."
+    }
+  ]
+}
