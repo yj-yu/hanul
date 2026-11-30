@@ -11,6 +11,7 @@ public partial class FieldView
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
+    private readonly HashSet<int> _spatialLandmarkIds = new();
     private bool _spatialDirty = true;
     private bool SpatialActive => _spatial is { Visible: true };
 
@@ -82,6 +83,7 @@ public partial class FieldView
 
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
+        _spatialLandmarkIds.Clear();
         FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, TerrainClearance);
         Vector2 towardShore = !_sea && biome == Terrain.Coast && _seas.Count > 0
             ? _seas.MaxBy(bay => bay.Radii.LengthSquared()).Centre - size * 0.5f
@@ -156,13 +158,14 @@ public partial class FieldView
         }
         foreach (FieldSite site in _sites)
         {
-            if (site.Cave)
+            Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
+                : site.Cascade ? spatial.AddCascadeLandmark(site.Feet, _waterTile)
+                : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
+                    TownGround.Hash(site.Id, _region, world.Seed));
+            if (model is not null)
             {
-                _spatialLandmarks.Add((site, spatial.AddFieldCave(site.Feet, CaveFacingRoad(site.Feet), keepMouthInView: true)));
-            }
-            else if (site.Cascade)
-            {
-                _spatialLandmarks.Add((site, spatial.AddCascadeLandmark(site.Feet, _waterTile)));
+                _spatialLandmarks.Add((site, model));
+                _spatialLandmarkIds.Add(site.Id);
             }
         }
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
@@ -172,7 +175,7 @@ public partial class FieldView
         spatial.AddTerrainDetails(biome, _decor);
     }
 
-    private Vector2 CaveFacingRoad(Vector2 feet)
+    private Vector2 SiteFacingRoad(Vector2 feet)
     {
         float nearest = 160f * 160f;
         Vector2 outward = Vector2.Down;
