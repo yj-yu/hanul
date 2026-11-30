@@ -185,7 +185,7 @@ Enter 귀의: 신앙심 {0},Enter to convert: {0} piety
 Enter 선포,Enter to declare
 Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만,Enter enact/repeal · ←→ change tax rate · one policy per group
 "Enter 열기 / 키우기 · X 팔기 (값의 절반) · 사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다 · Tab 다음 쪽","Enter open / grow · X sell (half the price) · a business earns silver every day, and on your death your spouse or eldest takes it over · Tab next page"
-"Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽","Enter study this doctrine · every culture has three branches of its own doctrines, and the last one unlocks the Heavenspire wonder · Tab next page"
+Enter 이 교리에 학문 모으기 · 교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T) · 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽,Enter study this doctrine · enough doctrines open a new cultural age with room for more traditions (Shift+T) · the last one unlocks the Heavenspire wonder · Tab next page
 "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험 · X 그만두기 · 단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다 · Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours · X give it up · each rank brings a title, a wage, work only it can do and better odds in its skill · Tab next page"
 Enter 주막 안으로 · Esc 닫기,Enter into the tavern · Esc close
 "Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다",Enter build · X stop work · districts grow with the town; workshops take slots inside districts
@@ -719,6 +719,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}(으)로 가는 길 · {1}시간 남음,On the road to {0} · {1} h left
 {0}(으)로 길을 잡는다 · {1}시간,Setting out for {0} · {1} h
 {0}(으)로 배를 띄웠다,Set sail for {0}
+"{0}, 다음 시대까지 교리 {1}개","{0}, {1} doctrines to the next age"
 {0}/{1} · 약 {2}일 뒤 돌아선다,{0}/{1} · turns in about {2} days
 "{0}/{1}번째 방 · 상처 {2}/{3} · 짐: 은 {4}, 물건 {5}","Room {0}/{1} · wounds {2}/{3} · haul: {4} silver, {5} items"
 {0}/일,{0}/day

@@ -543,7 +543,7 @@ public partial class RealmPanel : Panel
                 break;
             case Page.Doctrines:
                 CollectDoctrines(world, f);
-                _title!.Text = Loc.F("{0} 교리 · 학문 {1} (+{2}/일) · 세운 교리 {3}", court, realm.Learning, world.LearningPerDay(f), realm.Doctrines.Count);
+                _title!.Text = Loc.F("{0} 교리 · 학문 {1} (+{2}/일) · 세운 교리 {3}", court, realm.Learning, world.LearningPerDay(f), realm.Doctrines.Count) + AgeNote(world, f, realm.Doctrines.Count);
                 break;
             case Page.Edicts:
                 CollectEdicts(world, f);
@@ -577,7 +577,7 @@ public partial class RealmPanel : Panel
         {
             Page.Lands => Loc.T("↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기"),
             Page.Works => Loc.T("↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽"),
-            Page.Doctrines => Loc.T("Enter 이 교리에 학문 모으기 · 문화마다 세 갈래 고유 교리가 있고, 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽"),
+            Page.Doctrines => Loc.T("Enter 이 교리에 학문 모으기 · 교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T) · 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽"),
             Page.Edicts => Loc.T("Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽"),
             Page.Affairs => Loc.T("↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽"),
             _ => Loc.T("정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기"),
@@ -590,6 +590,20 @@ public partial class RealmPanel : Panel
         }
 
         PaintTabs();
+    }
+
+    /// <summary>The cultural age the doctrines have brought, and how many more open the next (Shift+T shows the rest).</summary>
+    private static string AgeNote(CampaignWorld world, int f, int known)
+    {
+        if (world.AgeList.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        int age = world.CultureAgeOf(f);
+        return age + 1 < world.AgeList.Count
+            ? " · " + Loc.F("{0}, 다음 시대까지 교리 {1}개", world.AgeList[age].Names.Local(), Math.Max(0, world.AgeList[age + 1].Doctrines - known))
+            : " · " + world.AgeList[age].Names.Local();
     }
 
     private string EmptyText() => _page switch
