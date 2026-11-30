@@ -1,0 +1,22 @@
+{
+  "id": "core:story/herbalist_poison_garden",
+  "names": {
+    "ko": "독초 밭",
+    "en": "The Poison Garden"
+  },
+  "text": {
+    "ko": "스승은 약초와 함께 독초도 길렀다. 스승이 죽은 뒤 그 밭의 씨앗이 사라졌다. 누군가 그 씨로 사람을 해치기 전에 찾아야 한다.",
+    "en": "Their teacher grew poisons beside the herbs. After the teacher died, the seeds of that bed vanished. They must be found before someone uses them on people."
+  },
+  "backgrounds": [
+    "core:background/herbalist"
+  ],
+  "scene": "snow_hut",
+  "ability": "wisdom",
+  "difficulty": 72,
+  "cost": 10,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

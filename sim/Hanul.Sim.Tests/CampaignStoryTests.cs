@@ -143,6 +143,55 @@ public sealed class CampaignStoryTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Fact]
+    public void EveryFirstChapterHasANextChapterForTheSameBackgrounds()
+    {
+        CampaignWorld world = Border(158).World;
+        foreach (StoryDef def in world.StoryDefs.Where(d => d.Follows is null))
+        {
+            StoryDef? next = world.StoryDefs.FirstOrDefault(d => d.Follows == def.Id);
+            Assert.True(next is not null, $"{def.Id} has no second chapter");
+            Assert.Equal(def.Backgrounds.OrderBy(b => b.Value), next!.Backgrounds.OrderBy(b => b.Value));
+            Assert.Equal(2, world.ChapterOf(next));
+        }
+
+        Assert.Contains(world.StoryDefs, d => world.ChapterOf(d) == 3);
+    }
+
+    [Fact]
+    public void AStorySeenThroughLeadsToItsNextChapterAfterTheGapAndASpurnedOneDoesNot()
+    {
+        var simulation = Border(159);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        hero.Silver = 5000;
+        Character kept = Recruit(world, hero, loyalty: 95);
+        SetAll(hero, Character.MaxAbility);
+        SetAll(kept, Character.MaxAbility);
+        CompanionStory first = world.TellStory(kept, hero)!;
+        Assert.True(world.HelpWithStory(hero, first));
+        Assert.Null(world.TellStory(kept, hero));
+
+        StepDays(simulation, CampaignWorld.StoryChapterGap + 1);
+        CompanionStory? second = world.StoryOf(kept.Id) is { } latest && latest.Story != first.Story ? latest : world.TellStory(kept, hero);
+        Assert.NotNull(second);
+        StoryDef next = world.StoryDefOf(second!);
+        Assert.Equal(first.Story, next.Follows);
+        Assert.Equal(2, world.ChapterOf(next));
+        Assert.Same(world.StoryOf(kept.Id, first.Story), first);
+        if (second!.Status == StoryStatus.Told)
+        {
+            simulation.Submit(new AnswerStoryCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 9, Help = false });
+            simulation.Step();
+        }
+
+        Assert.Equal(StoryStatus.Spurned, second.Status);
+        StepDays(simulation, CampaignWorld.StoryChapterGap + 1);
+        Assert.Null(world.TellStory(kept, hero));
+        Assert.Equal(second, world.StoryOf(kept.Id));
+        WorldInvariants.Check(world, world.Day);
+    }
+
     private static void SetAll(Character person, int value)
     {
         foreach (Ability ability in Enum.GetValues<Ability>())

@@ -1,0 +1,23 @@
+{
+  "id": "core:story/peddler_debt_2",
+  "names": {
+    "ko": "빚문서의 진짜 주인",
+    "en": "Who Holds the Note"
+  },
+  "text": {
+    "ko": "빚은 갚았는데 사채업자가 빚문서를 내주지 않는다. 문서를 쥔 자는 따로 있고, 그는 장터 상인들 절반의 빚문서를 모아 두었다고 한다.",
+    "en": "The debt is paid, yet the lender will not hand back the note. Someone else holds it, and he is said to hold the notes of half the market's traders."
+  },
+  "follows": "core:story/peddler_debt",
+  "backgrounds": [
+    "core:background/peddler"
+  ],
+  "scene": "lantern_market",
+  "ability": "wisdom",
+  "difficulty": 74,
+  "cost": 20,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

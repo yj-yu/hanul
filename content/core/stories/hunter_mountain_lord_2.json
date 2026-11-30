@@ -1,0 +1,23 @@
+{
+  "id": "core:story/hunter_mountain_lord_2",
+  "names": {
+    "ko": "늙은 범",
+    "en": "The Old Tiger"
+  },
+  "text": {
+    "ko": "산신당 뒤 굴에서 늙고 다친 범을 찾았다. 사냥꾼들이 몰려오고 있다. 빚을 갚을 때가 왔다.",
+    "en": "In a cave behind the shrine they found the tiger, old and wounded, and hunters are closing in. The time to repay has come."
+  },
+  "follows": "core:story/hunter_mountain_lord",
+  "backgrounds": [
+    "core:background/hunter"
+  ],
+  "scene": "moon_pass",
+  "ability": "command",
+  "difficulty": 80,
+  "cost": 0,
+  "loyalty": 24,
+  "growth": 3,
+  "fame": 5,
+  "refusal": 30
+}

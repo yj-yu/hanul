@@ -135,6 +135,7 @@ public sealed partial class CampaignRun
         // A loaded war has told its story so far already: no prologue, and no cards for the beats behind it.
         run.PrologueShown = true;
         run.SagaShown = world.SagaLog.Count;
+        run.StoriesShown = world.Stories.Count;
         return run;
     }
 

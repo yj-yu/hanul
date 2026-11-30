@@ -1,0 +1,23 @@
+{
+  "id": "core:story/peddler_debt_3",
+  "names": {
+    "ko": "빚문서를 태우는 밤",
+    "en": "The Night the Notes Burn"
+  },
+  "text": {
+    "ko": "빚문서를 모은 자의 창고를 찾았다. 그날 밤 문서를 모두 태우면 장터가 숨을 쉰다. 다만 그 뒤에 올 앙갚음을 함께 막아 주어야 한다.",
+    "en": "They found the warehouse of the man who hoards the notes. Burn them all one night and the market can breathe, but someone must stand with them against what comes after."
+  },
+  "follows": "core:story/peddler_debt_2",
+  "backgrounds": [
+    "core:background/peddler"
+  ],
+  "scene": "lantern_market",
+  "ability": "valour",
+  "difficulty": 86,
+  "cost": 10,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 7,
+  "refusal": 30
+}

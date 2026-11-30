@@ -1,0 +1,23 @@
+{
+  "id": "core:story/clerk_false_ledger_2",
+  "names": {
+    "ko": "장부를 꾸민 손",
+    "en": "The Hand That Forged It"
+  },
+  "text": {
+    "ko": "진짜 장부에는 꾸민 자의 필체가 남아 있었다. 그 필체는 지금 고을 원님의 서기로 일하는 옛 동문의 것이다. 관아 앞에서 그와 맞서고 싶다.",
+    "en": "The true ledger kept the forger's hand, and the hand belongs to an old classmate who now clerks for the district magistrate. They want to face him before the hall."
+  },
+  "follows": "core:story/clerk_false_ledger",
+  "backgrounds": [
+    "core:background/ruined_clerk"
+  ],
+  "scene": "throne_hall",
+  "ability": "charm",
+  "difficulty": 78,
+  "cost": 15,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

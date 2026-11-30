@@ -110,11 +110,13 @@ public partial class CampaignScene : Node2D
     private ProloguePlayer? _prologue;
     private CodexPanel? _codex;
     private SagaCard? _sagaCard;
+    private CompanionStoryCard? _storyCard;
     private LoreToast? _loreToast;
     private int _storyPaused;
     private int _prologueFrom = -1;
     private string? _openCodex;
     private bool _showSaga;
+    private string? _openStoryCard;
     private int _openTown = -1;
     private TownView? _townView;
     private FieldView? _fieldView;
@@ -311,6 +313,11 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: open the codex on a lore id, a category name or "chronicle".
                 _openCodex = arg["--codex=".Length..];
+            }
+            else if (arg.StartsWith("--story-card=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: open a companion story's card (a story id) on the first frame of a hero's war.
+                _openStoryCard = arg["--story-card=".Length..];
             }
             else if (arg == "--saga-card" || arg == "--saga-card=last")
             {
@@ -1004,6 +1011,11 @@ public partial class CampaignScene : Node2D
         }
 
         if (_sagaCard is { Visible: true } sagaCard && sagaCard.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_storyCard is { Visible: true } storyCard && storyCard.HandleKey(key))
         {
             return;
         }
@@ -3792,7 +3804,7 @@ public partial class CampaignScene : Node2D
         {
             var company = new List<Character>();
             World.CompanionsOf(hero.Id, company);
-            int ready = company.Count(c => c.Loyalty >= CampaignWorld.StoryTrust && World.StoryOf(c.Id) is null);
+            int ready = company.Count(c => c.Loyalty >= CampaignWorld.StoryTrust && World.NextStoryFor(c, hero.Id) >= 0);
             run.Note(company.Count == 0
                 ? Loc.T("함께하는 동료가 없다")
                 : Loc.F("지금 털어놓은 사연은 없다. 마음을 연 동료 {0}명이 언젠가 사연을 꺼낼 것이다", ready));

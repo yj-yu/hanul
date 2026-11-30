@@ -1,0 +1,20 @@
+{
+  "id": "core:story/lost_child_letter_2",
+  "names": {
+    "ko": "다 자란 아이",
+    "en": "The Child Grown"
+  },
+  "text": {
+    "ko": "그 아이는 다 자라서 남의 성을 쓰고 산다. 편지는 받아 주었지만 아직 아버지라 부르지 못한다. 이번 명절에 한 번 더 찾아가고 싶다.",
+    "en": "The child has grown and lives under another family's name. The letter was taken, but not the word for parent. They want to visit once more at the festival."
+  },
+  "follows": "core:story/lost_child_letter",
+  "scene": "inn_lamp",
+  "ability": "charm",
+  "difficulty": 62,
+  "cost": 25,
+  "loyalty": 20,
+  "growth": 3,
+  "fame": 3,
+  "refusal": 30
+}

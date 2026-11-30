@@ -1,0 +1,23 @@
+{
+  "id": "core:story/sellsword_wrong_side_2",
+  "names": {
+    "ko": "훈장의 부탁",
+    "en": "The Teacher's Request"
+  },
+  "text": {
+    "ko": "훈장은 사죄 대신 부탁을 했다. 그때 짓밟힌 고을이 또 도적 떼에 시달린다. 이번에는 옳은 편에 서 달라고.",
+    "en": "Instead of forgiveness the teacher made a request: the trampled town suffers bandits again. Stand on the right side this time."
+  },
+  "follows": "core:story/sellsword_wrong_side",
+  "backgrounds": [
+    "core:background/old_sellsword"
+  ],
+  "scene": "gathering_fire",
+  "ability": "command",
+  "difficulty": 82,
+  "cost": 10,
+  "loyalty": 26,
+  "growth": 4,
+  "fame": 6,
+  "refusal": 30
+}
