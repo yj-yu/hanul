@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_foe_gone_talk",
+  "tone": "banter",
+  "recalls": [
+    {
+      "kind": "outlived_foe",
+      "days": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "들었소? 내 오랜 원수가 죽었다오.",
+        "en": "Heard? My old enemy is dead."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "축하해야 하나, 위로해야 하나?",
+        "en": "Should I congratulate you or console you?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나도 모르겠소. 술이나 한잔 합시다.",
+        "en": "I don't know myself. Let's just have a drink."
+      }
+    }
+  ]
+}

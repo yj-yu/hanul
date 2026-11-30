@@ -1,0 +1,26 @@
+{
+  "id": "core:talk/v_grief_vow",
+  "tone": "oath",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 사람 몫까지 살아 보겠소. 그게 내가 할 수 있는 전부요.",
+        "en": "I'll live for the both of us. It's all I can do now."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 뜻, 하늘도 들었을 거요.",
+        "en": "Heaven heard that, I'm sure."
+      }
+    }
+  ]
+}

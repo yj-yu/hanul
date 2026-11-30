@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_vow",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": 7,
+  "text": {
+    "ko": "\"{b}, 그대와 한 약속은 내가 끝까지 지키겠소.\"",
+    "en": "\"{b}, I will keep the promises we made, to the end.\""
+  }
+}

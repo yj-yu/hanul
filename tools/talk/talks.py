@@ -436,3 +436,31 @@ TALKS.update({
         ("a", "그럼 서쪽으로 돌아서 동쪽으로 가시오.", "Then go west and come round to the east."),
     ]),
 })
+
+# Grief and outliving a foe: the opener lost someone not long ago.
+TALKS.update({
+    "grief_comfort": {"tone": "friendly", "recalls": [("mourned", False, 40)], "lines": [
+        ("a", "요즘 잠을 못 자오. 눈을 감으면 그 사람 얼굴이 떠올라서.", "I can't sleep these days. I close my eyes and see their face."),
+        ("b", "슬픔은 서두르지 않소. 천천히 보내 주시오.", "Grief won't be hurried. Let them go slowly."),
+        ("a", "...고맙소. 그 말이 위로가 되오.", "...Thank you. That helps."),
+    ]},
+    "grief_memories": {"tone": "friendly", "recalls": [("mourned", False, 40)], "lines": [
+        ("a", "그 사람은 늘 내 술잔이 비기 전에 채워 줬소.", "They always filled my cup before it was empty."),
+        ("b", "좋은 사람이었구려.", "Sounds like a good soul."),
+        ("a", "좋은 사람이었지. 그래서 더 아프오.", "They were. That's why it hurts."),
+    ]},
+    "grief_anger": {"tone": "grudge", "recalls": [("mourned", False, 40)], "lines": [
+        ("a", "하늘은 왜 좋은 사람부터 데려가는 거요!", "Why does heaven always take the good ones first!"),
+        ("b", "목소리 낮추시오. 다들 보고 있소.", "Keep your voice down. People are watching."),
+        ("a", "보라지. 울 자격도 없단 말이오?", "Let them. Am I not even allowed to grieve?"),
+    ]},
+    "grief_vow": {"tone": "oath", "recalls": [("mourned", False, 60)], "lines": [
+        ("a", "그 사람 몫까지 살아 보겠소. 그게 내가 할 수 있는 전부요.", "I'll live for the both of us. It's all I can do now."),
+        ("b", "그 뜻, 하늘도 들었을 거요.", "Heaven heard that, I'm sure."),
+    ]},
+    "foe_gone_talk": {"tone": "banter", "recalls": [("outlived_foe", False, 60)], "lines": [
+        ("a", "들었소? 내 오랜 원수가 죽었다오.", "Heard? My old enemy is dead."),
+        ("b", "축하해야 하나, 위로해야 하나?", "Should I congratulate you or console you?"),
+        ("a", "나도 모르겠소. 술이나 한잔 합시다.", "I don't know myself. Let's just have a drink."),
+    ]},
+})
