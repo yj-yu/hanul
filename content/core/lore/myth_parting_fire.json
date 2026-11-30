@@ -19,6 +19,9 @@
     "en": "The Book of First Light, scripture of Eldmark's Order. Karamsar's Word of the Flame says almost the same, but for a single word. The forty years of the War of Light and Fire were fought over that word."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/firstfire"
+  ],
   "cultures": [
     "core:culture/eldmark",
     "core:culture/karamsar",

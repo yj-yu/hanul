@@ -19,6 +19,9 @@
     "en": "A torn leaflet said to come from the Black Moon. Nobody knows who wrote it. The magistrates arrest anyone who carries one, which is why ever more of them go round."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/unlit"
+  ],
   "regions": [
     "core:region/black_vale",
     "core:region/kurosaki"

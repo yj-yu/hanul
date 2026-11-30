@@ -14,6 +14,9 @@
     "en": "Gilson is a god with no home on any side. It stays neither in the sky nor on the ground nor in the sea, but always walks the space between. Gilson lies, to gods and to people alike. Yet merchants say more knots have been untied by Gilson's lies than by anyone's truths.\n\nOne tale: when Geumeum was about to swallow the sun, Gilson offered it a wager. It would walk to the end of the sky and back, and until then Geumeum must not swallow the sun. Geumeum took the bet. Gilson has not come back yet, so Geumeum still waits, unable to swallow the sun. On the shortest day of each year, when people hang lanterns out along the roads, they pretend to light Gilson's way home. In truth they are stretching the road, so it walks a little farther.\n\nThe Yeoubi honour Gilson like an ancestor. The mischievous spirits living in every lantern of their markets are Gilson's children, they say."
   },
   "order": 21,
+  "faithFamilies": [
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/yeoubi_markets",
     "core:culture/black_sails",

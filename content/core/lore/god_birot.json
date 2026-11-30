@@ -14,6 +14,9 @@
     "en": "The name Birot means \"the beginning\". More is said about what Birot was than about any other god. To the Sky-Vein it is the first wrong. To the First Fire it is the saviour who burned its own body. To the Spirit Ways it is the spark struck as lovers let go, and to the Wheel it is the ember that catches again at every turn.\n\nAll agree on one thing: Birot is not here now. Some say it burned itself away entirely; others say Hanul bound it deep beneath the ground. If it is bound below, the Maek is warm because Birot's body is still burning. Smiths love this story, and call Birot's name as they work the bellows.\n\nWhen they teach a child to light a fire, Eldmark folk say, \"Fire is a gift.\" Karamsar folk say, \"Fire was stolen, so guard it.\" It is the same spark, and the children grow up differently."
   },
   "order": 13,
+  "faithFamilies": [
+    "core:faithfamily/firstfire"
+  ],
   "cultures": [
     "core:culture/eldmark",
     "core:culture/karamsar",

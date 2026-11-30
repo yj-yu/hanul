@@ -14,6 +14,9 @@
     "en": "Geumeum is the name of the moonless night. Most temples do not count Geumeum among the gods. It is not a god, they say, but the place where there are none: where light does not reach, and where what was never born waits.\n\nYet the old folk of the markets light one lamp fewer on moonless nights, for they say Geumeum, passing by, peers into a house that is too bright. Children do not call names aloud on a moonless night. A name called, they say, is a name Geumeum takes away.\n\nIn the Black Moon, Geumeum is the eldest and the only god. The cult does not worship it; Geumeum accepts no worship. They only refuse what Geumeum refused: becoming one again. Whoever remembers that the moon rose black on the night Heavenspire broke can guess what that refusal means."
   },
   "order": 14,
+  "faithFamilies": [
+    "core:faithfamily/unlit"
+  ],
   "regions": [
     "core:region/black_vale"
   ]

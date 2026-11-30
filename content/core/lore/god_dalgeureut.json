@@ -14,6 +14,10 @@
     "en": "The moon is a bowl. Each night it takes in a little of everyone's dreams, and when it is full it pours them out. The night the Moon Bowl is full is the full moon; the night it has emptied is the dark of the moon. Where do the poured-out dreams go? To the dead, it is said. The dead live on the dreams of the living.\n\nSo when the dead appear in your dreams, the Moon Bowl has spilt some dreams the wrong way. That morning people set out a bowl of water and ask it to gather them back. The Moraeiri howl together at every full moon to call their scattered pack home on the night the bowl brims, and on that night the dead and the living alike can hear the sound.\n\nThe black moon is not the Moon Bowl. An emptied moon fills again; the black moon is full of something, yet does not shine. Of everyone who dreamed on the night Heavenspire broke, not one has been able to remember what that bowl held."
   },
   "order": 22,
+  "faithFamilies": [
+    "core:faithfamily/oldroots",
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/moraeiri_pack",
     "core:culture/amanagi"

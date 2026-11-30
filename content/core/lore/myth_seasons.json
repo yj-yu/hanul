@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/myth_seasons",
+  "names": {
+    "ko": "신들의 편 가르기",
+    "en": "How the gods took sides"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "계절이 바뀌는 것은 신들이 해마다 하늘 편과 땅 편을 바꾸기 때문이라 한다.",
+    "en": "The seasons turn, they say, because every year the gods change sides between sky and ground."
+  },
+  "text": {
+    "ko": "갈라짐 뒤에 신들은 편을 갈랐다. 바람지기와 볕은 하늘 편에, 뫼어미와 잎새는 땅 편에, 물마루는 어느 편도 들지 않고 둘 사이에 누웠다. 수레는 심판을 맡았고, 벼리는 두 편 사이에 줄을 맸으며, 길손은 양쪽을 오가며 거짓말을 했다.\n\n봄에는 잎새가 하늘 쪽으로 넘어가 싹이 하늘을 향해 오른다. 여름에는 볕이 땅으로 내려와 들판을 데운다. 가을에는 바람지기가 땅의 열매를 하늘로 날려 보내려다 떨어뜨리고, 겨울에는 모두가 제자리로 돌아가 서로를 노려본다. 그래서 겨울이 춥다.\n\n전쟁이 겨울에 멎고 봄에 다시 일어나는 것도 이 때문이라고 늙은 병사들은 말한다. 신들이 서로 노려보는 동안에는 사람도 숨을 죽인다. 신들이 편을 바꾸기 시작하면 사람도 깃발을 든다.",
+    "en": "After the parting the gods took sides. Baramjigi and Byeot stood with the sky, Moe-eomi and Ipsae with the ground, and Mulmaru took no side but lay down between them. Sure kept the score, Byeori tied a cord between the two sides, and Gilson went back and forth telling lies to both.\n\nIn spring Ipsae crosses over to the sky's side, and the shoots climb skywards. In summer Byeot comes down to the ground and warms the fields. In autumn Baramjigi tries to blow the ground's fruit up into the sky and drops it, and in winter everyone goes back to their places and glares at one another. That is why winter is cold.\n\nThat, say old soldiers, is also why wars stop in winter and start again in spring. While the gods glare at one another, people hold their breath too. When the gods begin to change sides, people take up their banners."
+  },
+  "order": 33,
+  "known": true
+}

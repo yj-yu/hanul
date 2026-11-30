@@ -14,6 +14,10 @@
     "en": "Baramjigi is the only god that kept going between sky and ground after their quarrel, carrying the sky's words to the ground and the ground's to the sky. But it changes the words a little each time. That, say the spirit songs, is why sky and ground have still not made up.\n\nBaramjigi is the god of rumour. When word spreads fast in a market, folk say the Wind-Keeper has passed through. Envoys pray to it before they set out, asking it not to change their words. Spies pray to the same god for the opposite.\n\nTo the Jargai, Baramjigi is the nearest god. The steppe wind, they believe, is how the sky speaks to them. Their sky-shamans read the weather three days off, and the wars ten days off, in the smell of the wind."
   },
   "order": 16,
+  "faithFamilies": [
+    "core:faithfamily/skyvein",
+    "core:faithfamily/spiritways"
+  ],
   "cultures": [
     "core:culture/jargai",
     "core:culture/hanmoe",

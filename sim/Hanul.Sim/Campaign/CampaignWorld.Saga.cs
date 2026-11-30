@@ -182,6 +182,16 @@ public sealed partial class CampaignWorld
             return true;
         }
 
+        if (court >= 0 && TellsOwnFaith(_loreDefs[lore], FaithOfFaction(court)))
+        {
+            return true;
+        }
+
+        if (hero >= 0 && CharacterById(hero) is { } believer && TellsOwnFaith(_loreDefs[lore], FaithOf(believer)))
+        {
+            return true;
+        }
+
         if (hero < 0)
         {
             return false;
@@ -812,11 +822,39 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>Whether a faith (an index of FaithList, or -1) belongs to one of the families that tell the lore.</summary>
+    private bool TellsOwnFaith(LoreDef lore, int faith) =>
+        faith >= 0 && lore.FaithFamilies.Count > 0 && lore.FaithFamilies.Contains(_faithDefs[faith].Family);
+
     /// <summary>The region where the court or hero finds the lore today, or -1.</summary>
     private int FoundAt(int lore, int key, int heroAt)
     {
         int[] regions = _loreRegions[lore];
         int people = _lorePeople[lore];
+        LoreDef def = _loreDefs[lore];
+        int ownFaith = key >= HeroKeeperBase ? (CharacterById(key - HeroKeeperBase) is { } person ? FaithOf(person) : -1) : FaithOfFaction(key);
+        if (def.FaithFamilies.Count > 0 && !TellsOwnFaith(def, ownFaith))
+        {
+            // Other believers' tales are heard by living among them: a hero where they stand, a court in the regions it rules.
+            if (key >= HeroKeeperBase)
+            {
+                if (heroAt >= 0 && TellsOwnFaith(def, FaithOfRegion(heroAt)))
+                {
+                    return heroAt;
+                }
+            }
+            else
+            {
+                for (int r = 0; r < _regions.Length; r++)
+                {
+                    if (_regions[r].Owner == key && TellsOwnFaith(def, FaithOfRegion(r)))
+                    {
+                        return r;
+                    }
+                }
+            }
+        }
+
         if (regions.Length == 0 && people < 0)
         {
             return -1;

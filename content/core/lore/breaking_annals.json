@@ -19,6 +19,9 @@
     "en": "The Cheonwon Annals, the realm's official record kept by the imperial chroniclers. Since the Strife, whichever of the three houses holds Taegyeong appoints the chroniclers."
   },
   "accountOf": "core:lore/night_scattered",
+  "faithFamilies": [
+    "core:faithfamily/skyvein"
+  ],
   "cultures": [
     "core:culture/cheonwon"
   ]

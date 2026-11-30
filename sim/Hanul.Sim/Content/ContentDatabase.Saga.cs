@@ -121,6 +121,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(lore.Id.Value, $"names unknown people {people}.");
             }
 
+            foreach (ContentId family in lore.FaithFamilies)
+            {
+                if (!_faithFamilies.ContainsKey(family))
+                {
+                    throw new ContentException(lore.Id.Value, $"is told by unknown faith family {family}.");
+                }
+            }
+
             if (lore.AccountOf is { } of && (of == lore.Id || !_lore.TryGetValue(of, out LoreDef? told) || told.AccountOf is not null))
             {
                 throw new ContentException(lore.Id.Value, $"is an account of {of}, which must be another entry that is not itself an account.");

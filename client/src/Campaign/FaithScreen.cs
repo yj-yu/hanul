@@ -32,6 +32,9 @@ public partial class FaithScreen : Panel
     }
 
     private CampaignRun? _run;
+
+    /// <summary>Raised with a lore index when the player asks to read the faith's tale in the codex.</summary>
+    public event Action<int>? LoreWanted;
     private Page _page;
     private int _site;
     private int _faith = -1;
@@ -747,6 +750,21 @@ public partial class FaithScreen : Panel
 
     // ---------------------------------------------------------------- your faith
 
+    /// <summary>The codex entry in which this faith's family tells the creation, or -1.</summary>
+    private static int CreationOf(CampaignWorld world, FaithDef def)
+    {
+        for (int i = 0; i < world.LoreDefs.Count; i++)
+        {
+            LoreDef lore = world.LoreDefs[i];
+            if (lore.AccountOf?.ToString() == "core:lore/myth_parting" && lore.FaithFamilies.Contains(def.Family))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     private void DrawMine(CampaignWorld world, Character me, int faith)
     {
         FaithDef def = world.FaithList[faith];
@@ -757,6 +775,26 @@ public partial class FaithScreen : Panel
         _body!.AddChild(card);
         card.AddChild(new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(3, 84), Color = tint, MouseFilter = MouseFilterEnum.Ignore });
         Text(def.Names.Local(), TextStyle.Heading, new Vector2(10, 2), new Vector2(276, 14), tint, parent: card);
+        if (CreationOf(world, def) is var creation and >= 0)
+        {
+            // The faith's own telling of the creation, one click away in the codex.
+            var read = new Button
+            {
+                Text = Loc.T("창세 이야기 ›"),
+                Position = new Vector2(196, 1),
+                Size = new Vector2(92, 15),
+                Flat = true,
+                FocusMode = FocusModeEnum.None,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                TooltipText = world.LoreDefs[creation].Names.Local(),
+            };
+            read.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+            read.AddThemeColorOverride("font_color", UiPalette.Jade);
+            read.AddThemeColorOverride("font_hover_color", UiPalette.GoldHi);
+            read.Pressed += () => LoreWanted?.Invoke(creation);
+            card.AddChild(read);
+        }
+
         Text(FamilyName(world, def) + (def.HeresyOf is { } parent ? " · " + Loc.F("{0}에서 갈라짐", world.FaithList[world.FaithIndexOf(parent)].Names.Local()) : string.Empty),
             TextStyle.Muted, new Vector2(10, 16), new Vector2(276, 10), parent: card);
         Wrapped(def.Description?.Local() ?? string.Empty, TextStyle.Small, new Vector2(10, 27), new Vector2(276, 36), UiPalette.Cream, card);

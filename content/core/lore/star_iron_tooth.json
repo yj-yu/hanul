@@ -1,0 +1,32 @@
+{
+  "id": "core:lore/star_iron_tooth",
+  "names": {
+    "ko": "별쇠: 맏이의 이빨",
+    "en": "The star-iron: an Eldest's tooth"
+  },
+  "category": "myth",
+  "summary": {
+    "ko": "돌메는 별쇠가 하늘에서 떨어진 것이 아니라 땅속에서 파낸 것이라 한다.",
+    "en": "The Dolme say the star-iron did not fall from the sky; it was dug out of the ground."
+  },
+  "text": {
+    "ko": "돌메의 새김은 짧다. \"기 현은 하늘을 올려다보지 않았다. 땅을 팠다.\" 돌메에 따르면 별쇠는 떨어진 별이 아니라 깊이 잠든 맏이의 이빨이다. 맏이들이 위로 파 올라오던 시절에 빠진 이빨이 흙 속에 남아 쇠처럼 굳었다.\n\n천원의 기록도 기 현이 쇳덩이를 '캐냈다'고 적는다. 하늘에서 떨어진 것을 왜 캐야 했는가. 돌메 노인들은 이 대목을 짚으며 웃는다. 그리고 천추가 깨진 밤 대륙이 흔들린 것은, 이빨을 빼앗긴 맏이가 그 자리를 혀로 더듬었기 때문이라고 한다.\n\n돌메가 맥짐승에게 길을 비키는 것과 같은 까닭으로, 돌메는 별조각을 탐내지 않는다. 남의 이빨을 목에 걸고 다니는 겨레는 없다.",
+    "en": "The Dolme carving is brief: \"Gi Hyeon did not look up at the sky. He dug.\" By the Dolme account the star-iron was no fallen star but the tooth of an Eldest sunk deep in sleep, lost back when the Eldest dug their way upwards, and left in the soil to harden like iron.\n\nCheonwon's own records say Gi Hyeon \"dug up\" the lump of iron. Why dig for something that fell from the sky? Old Dolme point at that line and laugh. And the continent shook on the night Heavenspire broke, they say, because an Eldest robbed of a tooth was feeling the gap with its tongue.\n\nFor the same reason they step aside for vein-beasts, the Dolme do not covet the shards. No people goes about with someone else's tooth on a string round its neck."
+  },
+  "order": 52,
+  "source": {
+    "ko": "돌메 깊은 굴의 벽 새김. 가장 오래된 줄은 사람의 손이 아니라 짐승의 발톱으로 판 것처럼 보인다. 돌메는 그것이 조상의 손이라고 한다.",
+    "en": "The carvings on the walls of the Dolme deephalls. The oldest lines look as if they were scratched by claws, not cut by hands. The Dolme say those were their ancestors' hands."
+  },
+  "accountOf": "core:lore/founding",
+  "faithFamilies": [
+    "core:faithfamily/oldroots"
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold",
+    "core:culture/barga_clans",
+    "core:culture/moraeiri_pack",
+    "core:culture/untamed"
+  ],
+  "people": "core:people/dolme"
+}

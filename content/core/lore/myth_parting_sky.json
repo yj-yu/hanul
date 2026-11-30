@@ -19,6 +19,9 @@
     "en": "The Testament of the Heavens, rewritten by generation after generation of Cheonwon's astronomers. With every rewriting, the passage on the throne inheriting the sky's will grew a little longer."
   },
   "accountOf": "core:lore/myth_parting",
+  "faithFamilies": [
+    "core:faithfamily/skyvein"
+  ],
   "cultures": [
     "core:culture/cheonwon",
     "core:culture/hanmoe",

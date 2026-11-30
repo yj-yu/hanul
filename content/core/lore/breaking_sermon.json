@@ -19,6 +19,9 @@
     "en": "A sermon copied and passed round the back lanes of Loengard Cathedral. The Order does not own it as its teaching."
   },
   "accountOf": "core:lore/night_scattered",
+  "faithFamilies": [
+    "core:faithfamily/firstfire"
+  ],
   "cultures": [
     "core:culture/eldmark",
     "core:culture/karamsar"

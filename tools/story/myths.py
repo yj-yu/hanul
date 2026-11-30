@@ -64,7 +64,7 @@ To stitch the wound, Hanul threw nine stars down to the ground. The stars are ne
 Heavenspire, then, was a needle: the last stitch that would join sky and ground again. The earthquakes stopped when it rose because the wound had nearly healed. When it broke and the vein-beasts came, it was because the thread had snapped and the wound had opened again.
 
 Cheonwon children hear this story from the cradle. That is why they fold their hands when they see a shooting star: they believe another thread is coming down.
-""", cultures=SKY, source=SRC_SKY, account_of="myth_parting")
+""", cultures=SKY, faiths=["skyvein"], source=SRC_SKY, account_of="myth_parting")
 
 L("myth_parting_fire", "myth", 2, "갈라짐: 첫불의 기록", "The Parting, as the First Fire tells it",
   "온은 감옥이었다. 비롯이 그것을 태워 열었고, 세상은 그 불빛 속에서 처음 눈을 떴다.",
@@ -84,7 +84,7 @@ Birot was the first fire ever lit in that midnight. When it blazed, On broke ope
 Hanul resented the parting and longed to be On again. According to the Book of First Light, Heavenspire was a chain the sky let down to seize the ground once more. The night it broke was therefore a second dawn. The Order once meant to keep that night as a feast, then thought better of it for fear of Cheonwon.
 
 Karamsar's Word of the Flame tells the same story, but where it says "Birot gave the fire", the Word reads "Birot stole the fire". If it was given, the fire belongs to everyone. If it was stolen, only those who carry the theft may keep it. Eldmark believes the first, Karamsar the second, and over that one word the fortresses burned for forty years.
-""", cultures=FIRE, source=SRC_FIRE, account_of="myth_parting")
+""", cultures=FIRE, faiths=["firstfire"], source=SRC_FIRE, account_of="myth_parting")
 
 L("myth_parting_spirit", "myth", 3, "갈라짐: 정령의 노래", "The Parting, as the Spirit Ways sing it",
   "하늘과 땅은 다툰 연인이다. 비는 편지이고, 정령은 둘 사이에 남은 아이들이다.",
@@ -104,7 +104,7 @@ The quarrel has not ended. Rain is the sky's letter, and mist is the ground's re
 The children born between them are the spirits. A child lives in every blade, every sail, every lantern and every stone. The children do not wish their parents to be one again, for if the two became one body, there would be nowhere left for the children to stand. That is why the Haein grieved quietly when Heavenspire rose. The songs call those three hundred years "the time the children held their breath".
 
 In these songs Birot is neither sky nor ground. It is the spark struck when the two first drew apart, "the spark that flies when lovers let go of each other's hands", as an old Amanagi shrine-keeper puts it.
-""", cultures=SPIRIT, source=SRC_SPIRIT, account_of="myth_parting")
+""", cultures=SPIRIT, faiths=["spiritways"], source=SRC_SPIRIT, account_of="myth_parting")
 
 L("myth_parting_wheel", "myth", 4, "갈라짐: 바퀴의 기록", "The Parting, as the Wheel tells it",
   "세상은 여러 번 갈라졌고 여러 번 다시 붙었다. 이번이 처음이 아니다.",
@@ -124,7 +124,7 @@ In the teaching of the Wheel the world turns like a wheel. On parts, a world gro
 Heavenspire, then, was neither wrong nor chain. It was a sign that the time had come for sky and ground to come together again. When it rose, the temple quietly wrote that the end of the turn was near. When it broke, the temple wrote: "The wheel has turned before its time. Someone laid a hand on it."
 
 Those who keep the Wheel are in no hurry. A debt run up in this world can be paid in the next. But they badly want to know who laid a hand on the wheel. For a wheel that can be turned by hand is no wheel at all.
-""", cultures=WHEEL, source=SRC_WHEEL, account_of="myth_parting")
+""", cultures=WHEEL, faiths=["wheel"], source=SRC_WHEEL, account_of="myth_parting")
 
 L("myth_parting_roots", "myth", 5, "갈라짐: 옛길의 새김", "The Parting, as the Old Roots carve it",
   "위에는 하늘이 없었다. 조상들은 어둠 속에서 위로 파 올라왔다.",
@@ -144,7 +144,7 @@ So the sky is no half that split away. It is simply the empty place. Rain does n
 The Barga and the Moraeiri tell something like it. The Barga bury their dead in snow barrows to send them back beside the Eldest. The Moraeiri call the moon their mother because it was the first light the Eldest ever saw.
 
 By these carvings, Heavenspire was an iron nail driven through the chest of one of the Eldest. The continent shook on the night it broke because the nail came out and the Eldest gasped for breath. Old Dolme do not chase vein-beasts. They step aside for them, taking each one for the first breath of someone who had held it far too long.
-""", cultures=ROOTS, people="dolme", source=SRC_ROOTS, account_of="myth_parting")
+""", cultures=ROOTS, faiths=["oldroots"], people="dolme", source=SRC_ROOTS, account_of="myth_parting")
 
 L("myth_parting_unlit", "myth", 6, "갈라짐: 그늘의 쪽지", "The Parting, as the Unlit whisper it",
   "온보다 먼저 어둠이 있었다. 온은 그 어둠에서 잘라낸 덩어리였을 뿐이다.",
@@ -164,7 +164,7 @@ Geumeum is the place without light, where nothing has ever been born. By the lea
 The most frightening passage comes next. On longs to be one body again. If it becomes one, everything that lives in the gap, people and beasts, grass and spirits, will be crushed out of being. Hanul does not love people. It only wants to be whole again. All through the three hundred years of Heavenspire, the leaflet says, the sky sank a hand's breadth lower every year. And so someone let Heavenspire go.
 
 The leaflet does not say "broke". It says "let go". Anyone who has heard that the shards in the Heavenspire Hall were smooth, as if released rather than broken, will stop at that word for a long while.
-""", regions=["black_vale", "kurosaki"], source=SRC_UNLIT, account_of="myth_parting")
+""", regions=["black_vale", "kurosaki"], faiths=["unlit"], source=SRC_UNLIT, account_of="myth_parting")
 
 # ---------------------------------------------------------------- the gods
 
@@ -230,7 +230,7 @@ In the Sky-Vein, Nuri is a mother waiting for Hanul to come back. In the Old Roo
 All agree on one thing: Birot is not here now. Some say it burned itself away entirely; others say Hanul bound it deep beneath the ground. If it is bound below, the Maek is warm because Birot's body is still burning. Smiths love this story, and call Birot's name as they work the bellows.
 
 When they teach a child to light a fire, Eldmark folk say, "Fire is a gift." Karamsar folk say, "Fire was stolen, so guard it." It is the same spark, and the children grow up differently.
-""", dict(cultures=FIRE)),
+""", dict(faiths=["firstfire"], cultures=FIRE)),
  ("geumeum", 14, "그믐", "Geumeum, the Unlit", "태어나기를 거절한 신. 검은 달이 뜨는 밤에만 이름을 부른다.",
   "The god that refused to be born. Its name is spoken only under the black moon.",
   """그믐은 달이 없는 밤의 이름이다. 대부분의 사당은 그믐을 신으로 세지 않는다. 신이 아니라 신이 없는 곳이라고 한다. 빛이 닿지 않는 곳, 태어나지 않은 것이 머무는 곳.
@@ -244,7 +244,7 @@ When they teach a child to light a fire, Eldmark folk say, "Fire is a gift." Kar
 Yet the old folk of the markets light one lamp fewer on moonless nights, for they say Geumeum, passing by, peers into a house that is too bright. Children do not call names aloud on a moonless night. A name called, they say, is a name Geumeum takes away.
 
 In the Black Moon, Geumeum is the eldest and the only god. The cult does not worship it; Geumeum accepts no worship. They only refuse what Geumeum refused: becoming one again. Whoever remembers that the moon rose black on the night Heavenspire broke can guess what that refusal means.
-""", dict(regions=["black_vale"])),
+""", dict(faiths=["unlit"], regions=["black_vale"])),
  ("mulmaru", 15, "물마루", "Mulmaru, the Tide-Crest", "갈라짐 때 고인 물. 하늘도 땅도 아닌 것들의 신.",
   "The water that pooled at the parting: god of all that is neither sky nor ground.",
   """물마루는 물결이 가장 높이 솟은 자리라는 뜻이다. 갈라짐 때 하늘과 땅 사이로 흘러내린 것이 고여 바다가 되었고, 그 바다의 마음이 물마루다. 하늘을 비추지만 하늘이 아니고, 땅을 덮지만 땅이 아니다.
@@ -258,7 +258,7 @@ In the Black Moon, Geumeum is the eldest and the only god. The cult does not wor
 The Haein call Mulmaru "the Tide-Lord" and sing to it at every flood and ebb. Sailors toss it a coin before they board. Those who never come home were taken by Mulmaru, and those it takes live on in its palace, so they say.
 
 On the night Heavenspire broke, the Haein songs say, the sea drew back all night long, as if Mulmaru had caught its breath. What it saw to make it do so, not even the songs will say.
-""", dict(cultures=["haein_tidecourt", "amanagi", "black_sails"], people="haein")),
+""", dict(faiths=["spiritways"], cultures=["haein_tidecourt", "amanagi", "black_sails"], people="haein")),
  ("baramjigi", 16, "바람지기", "Baramjigi, the Wind-Keeper", "하늘과 땅 사이를 오가는 심부름꾼. 소문의 신이기도 하다.",
   "The messenger between sky and ground, and god of rumour besides.",
   """바람지기는 하늘과 땅이 다툰 뒤에도 둘 사이를 오간 유일한 신이다. 하늘의 말을 땅에, 땅의 말을 하늘에 전한다. 그런데 전할 때마다 조금씩 말을 바꾼다. 그래서 하늘과 땅은 아직도 화해하지 못했다고 정령의 노래는 말한다.
@@ -272,7 +272,7 @@ On the night Heavenspire broke, the Haein songs say, the sea drew back all night
 Baramjigi is the god of rumour. When word spreads fast in a market, folk say the Wind-Keeper has passed through. Envoys pray to it before they set out, asking it not to change their words. Spies pray to the same god for the opposite.
 
 To the Jargai, Baramjigi is the nearest god. The steppe wind, they believe, is how the sky speaks to them. Their sky-shamans read the weather three days off, and the wars ten days off, in the smell of the wind.
-""", dict(cultures=["jargai", "hanmoe", "yeoubi_markets"])),
+""", dict(faiths=["skyvein", "spiritways"], cultures=["jargai", "hanmoe", "yeoubi_markets"])),
  ("moeeomi", 17, "뫼어미", "Moe-eomi, the Mountain Mother", "하늘을 받치려고 일어선 신. 산은 그 어깨다.",
   "The god who stood up to hold the sky aloft. The mountains are her shoulders.",
   """한울이 멀어지자 누리는 무서워졌다. 하늘이 다시 무너져 내릴까 봐. 그때 누리의 딸 하나가 일어서서 두 팔로 하늘을 받쳤다. 그가 뫼어미다. 산은 뫼어미의 어깨이고, 봉우리는 그 손끝이다.
@@ -286,7 +286,7 @@ To the Jargai, Baramjigi is the nearest god. The steppe wind, they believe, is h
 Hanmoe's shamans call her by a different name on every mountain. If you are lost on a mountain, they teach, she is too busy holding up the sky to see you, so call out loud. When a shaman stands a long while with both arms raised at a mountain rite, she is imitating Moe-eomi.
 
 The Sky-Vein temples take pains not to see her as a god who stood against the sky. How holding the sky up differs from holding it off, Cheonwon's scholars still argue.
-""", dict(cultures=["hanmoe", "dolme_deephold", "barga_clans"])),
+""", dict(faiths=["skyvein", "oldroots"], cultures=["hanmoe", "dolme_deephold", "barga_clans"])),
  ("ipsae", 18, "잎새", "Ipsae, the Green", "틈에서 처음 자란 것. 모든 푸른 것의 신.",
   "The first thing to grow in the gap: god of all green things.",
   """잎새는 갈라진 틈에 처음 돋아난 풀잎이다. 잎새는 한울도 누리도 편들지 않았다. 다만 둘 사이로 자랐다. 뿌리는 땅으로, 잎은 하늘로. 그래서 잎새는 하늘과 땅이 아직 함께하는 유일한 곳이라고 솔바람은 노래한다.
@@ -300,7 +300,7 @@ The Sky-Vein temples take pains not to see her as a god who stood against the sk
 The Greenwood Song of the Solbaram is Ipsae's song. The whole Greatwood is one tune Ipsae sings, and when a tree falls a bar drops out of it. So the Solbaram sing before they fell a tree, to fill the missing bar.
 
 To farmers, Ipsae is so close it is less a god than a neighbour. When the first shoots come up in spring they set a bowl of water at the edge of the field, so Ipsae will not go thirsty.
-""", dict(cultures=["solbaram_greatwood", "seorihol"], people="solbaram")),
+""", dict(faiths=["spiritways"], cultures=["solbaram_greatwood", "seorihol"], people="solbaram")),
  ("sure", 19, "수레", "Sure, the Turner", "시간을 굴리는 신. 바퀴를 믿는 이들의 으뜸.",
   "The god who turns time, chief of those who keep the Wheel.",
   """온 속에서는 시간이 흐르지 않았다. 갈라짐 뒤에 처음 굴러가기 시작한 것이 시간이고, 그것을 굴리는 신이 수레다. 수레는 앞으로만 간다. 뒤를 돌아보지 않는다. 그래서 수레에게는 아무리 빌어도 지난 일을 되돌릴 수 없다.
@@ -314,7 +314,7 @@ To farmers, Ipsae is so close it is less a god than a neighbour. When the first 
 For those who keep the Wheel, Sure is the chief of the gods. The bronze wheel that turns without wind at the top of Mahadipa's temple is modelled on Sure's. The Garam kings believe that when the great river runs to the sea, rises into the sky and comes down the mountains again, it is Sure rolling the river round.
 
 Cheonwon's calendar opens with Sure's name. Yet in the year Heavenspire broke, Cheonwon's astronomers had to begin the calendar anew: year one of Strife. More than a few believe time itself broke that night, and was joined again.
-""", dict(cultures=WHEEL, people="garam")),
+""", dict(faiths=["wheel"], cultures=WHEEL, people="garam")),
  ("byeori", 20, "벼리", "Byeori, the Headrope", "맹세와 법을 묶는 신. 그물의 벼리처럼, 당기면 모든 코가 따라온다.",
   "God of oaths and law: like the headrope of a net, pull it and every mesh follows.",
   """벼리는 그물의 맨 윗줄이다. 벼리를 당기면 그물의 모든 코가 따라 올라온다. 신들이 처음 서로 다투었을 때, 다툼이 끝없이 번지지 않도록 그들 사이에 줄을 맨 신이 벼리다. 그날부터 맹세는 벼리에게 한다.
@@ -328,7 +328,7 @@ Cheonwon's calendar opens with Sure's name. Yet in the year Heavenspire broke, C
 In Cheonwon, Byeori is the god of the Mandate. King and minister, parent and child, every rank is a mesh of Byeori's net, Cheonwon's scholars teach. The heretics of the People's Mandate read the same god differently: must the hand that pulls the headrope be the king's?
 
 Byeori does not rage at an oath-breaker. When one mesh comes loose, the whole net slackens a little, that is all. Old chroniclers write that this slackening is why a house that broke its oath falls a few generations later.
-""", dict(cultures=["cheonwon", "eldmark"])),
+""", dict(faiths=["skyvein"], cultures=["cheonwon", "eldmark"])),
  ("gilson", 21, "길손", "Gilson, the Wayfarer", "길 위의 신. 장난꾼이고, 거짓말쟁이이고, 나그네의 친구다.",
   "God of the road: a trickster, a liar, and the traveller's friend.",
   """길손은 어느 쪽에도 집이 없는 신이다. 하늘에도 땅에도 바다에도 머물지 않고 늘 그 사이를 걸어 다닌다. 길손은 거짓말을 한다. 신들에게도 사람들에게도. 그러나 길손의 거짓말 덕분에 일이 풀린 적이 진짜 말 덕분에 풀린 적보다 많다고 장사꾼들은 말한다.
@@ -342,7 +342,7 @@ Byeori does not rage at an oath-breaker. When one mesh comes loose, the whole ne
 One tale: when Geumeum was about to swallow the sun, Gilson offered it a wager. It would walk to the end of the sky and back, and until then Geumeum must not swallow the sun. Geumeum took the bet. Gilson has not come back yet, so Geumeum still waits, unable to swallow the sun. On the shortest day of each year, when people hang lanterns out along the roads, they pretend to light Gilson's way home. In truth they are stretching the road, so it walks a little farther.
 
 The Yeoubi honour Gilson like an ancestor. The mischievous spirits living in every lantern of their markets are Gilson's children, they say.
-""", dict(cultures=["yeoubi_markets", "black_sails", "untamed"], people="yeoubi")),
+""", dict(faiths=["spiritways"], cultures=["yeoubi_markets", "black_sails", "untamed"], people="yeoubi")),
  ("dalgeureut", 22, "달그릇", "Dalgeureut, the Moon Bowl", "꿈과 죽은 이를 담는 그릇. 차고 비우기를 되풀이한다.",
   "The bowl that holds dreams and the dead, filling and emptying again and again.",
   """달은 그릇이다. 밤마다 사람들의 꿈을 조금씩 받아 담고, 다 차면 비운다. 달그릇이 가득 찬 밤이 보름이고, 다 비운 밤이 그믐이다. 비운 꿈은 어디로 가는가. 죽은 이에게 간다고 한다. 죽은 이들은 산 사람의 꿈을 먹고 산다.
@@ -356,7 +356,7 @@ The Yeoubi honour Gilson like an ancestor. The mischievous spirits living in eve
 So when the dead appear in your dreams, the Moon Bowl has spilt some dreams the wrong way. That morning people set out a bowl of water and ask it to gather them back. The Moraeiri howl together at every full moon to call their scattered pack home on the night the bowl brims, and on that night the dead and the living alike can hear the sound.
 
 The black moon is not the Moon Bowl. An emptied moon fills again; the black moon is full of something, yet does not shine. Of everyone who dreamed on the night Heavenspire broke, not one has been able to remember what that bowl held.
-""", dict(cultures=["moraeiri_pack", "amanagi"], people="moraeiri")),
+""", dict(faiths=["oldroots", "spiritways"], cultures=["moraeiri_pack", "amanagi"], people="moraeiri")),
  ("byeot", 23, "볕", "Byeot, the Sunlight", "들판을 데우는 신. 해 그 자체가 아니라 해가 닿은 자리다.",
   "God who warms the fields: not the sun itself, but the places it touches.",
   """볕은 해가 아니다. 해는 너무 멀고 너무 뜨거워서 아무도 섬길 수 없다. 볕은 해가 땅에 닿은 자리, 겨울 아침 처마 밑의 따뜻한 한 뼘이다. 농사꾼과 늙은이와 고양이가 볕을 가장 잘 안다.
@@ -370,7 +370,7 @@ The black moon is not the Moon Bowl. An emptied moon fills again; the black moon
 The kingdom of Byeotnuri takes its very name from it: the land of sunlight. Its king, as Regent of the Dawn, greets the first light every morning. Byeotnuri folk believe Byeot is the last spark of Birot. When Birot had burned its whole body away, the warmth that was left caught on the sun. That is why they keep the faith of the First Fire.
 
 Byeot's name is common in Cheonwon's old farming manuals, yet it is hardly ever spoken in Cheonwon's temples. It is awkward, Byeotnuri folk say with a little scorn, to raise up a god so close to Birot.
-""", dict(cultures=["byeotnuri", "cheonwon"])),
+""", dict(faiths=["firstfire"], cultures=["byeotnuri", "cheonwon"])),
 ]
 for name, order, ko, en, sko, sen, tko, ten, kw in GODS:
     L(f"god_{name}", "myth", order, ko, en, sko, sen, tko, ten, **kw)
@@ -437,7 +437,7 @@ L("breaking_annals", "myth", 40, "깨진 밤: 천원 실록", "The breaking, in 
 Over the next ten years the annals change their traitors several times: first the Black Moon, then Karamsar's spies, then whichever two of the three great houses were not the ones writing the annals. Every time the house holding the brush changed, so did the traitors.
 
 One old Cheonwon chronicler, on retiring, is said to have remarked: "Those three blank pages are the most honest in the annals."
-""", cultures=["cheonwon"], account_of="night_scattered",
+""", cultures=["cheonwon"], faiths=["skyvein"], account_of="night_scattered",
   source=("『천원 실록』. 천원 황실 사관이 쓰는 나라의 공식 기록. 난세 뒤로는 세 가문 가운데 태경을 쥔 가문이 사관을 둔다.",
           "The Cheonwon Annals, the realm's official record kept by the imperial chroniclers. Since the Strife, whichever of the three houses holds Taegyeong appoints the chroniclers."))
 
@@ -455,7 +455,7 @@ L("breaking_sermon", "myth", 41, "깨진 밤: 두 번째 새벽", "The breaking,
 The elders of the Order dislike this sermon, partly because of the old pact with Cheonwon, and partly because if it is true, raising Heavenspire again would be going against god. Yet the Order still calls for an eastern crusade to gather the shards. Why the side that cut the chain should gather up its links, the elders cannot explain.
 
 Karamsar's fire-priests preach the very opposite about the same night: "the night the stolen fire went back to the thief". Who the thief is always depends on who is preaching.
-""", cultures=["eldmark", "karamsar"], account_of="night_scattered",
+""", cultures=["eldmark", "karamsar"], faiths=["firstfire"], account_of="night_scattered",
   source=("로엔가르드 대성당 뒷골목에서 베껴 돌리는 설교문. 교단은 이것을 공식 가르침이라 인정하지 않는다.",
           "A sermon copied and passed round the back lanes of Loengard Cathedral. The Order does not own it as its teaching."))
 
@@ -473,7 +473,7 @@ L("breaking_logs", "myth", 42, "깨진 밤: 별의 학당 관측 일지", "The b
 By the logs, the hum began to fall about forty years before Strife, by a hair's breadth each year. In the last year before the breaking it could barely be heard. The Academy told Cheonwon three times and never had an answer. After the night of the breaking, an envoy from Cheonwon came and carried the logs away under seal.
 
 Students whisper that a copy made before the sealing survives somewhere in the Academy. By that copy, Heavenspire was dying before anyone broke it. If so, was what happened that night a death, or did someone let go of something already dying?
-""", cultures=["misttower", "karamsar"], regions=["mirzavan"], account_of="night_scattered",
+""", cultures=["misttower", "karamsar"], regions=["mirzavan"], faiths=["wheel"], account_of="night_scattered",
   source=("별의 학당 관측 일지의 사본이라는 것. 진짜인지 아무도 확인하지 못했다. 학당은 사본이 있다는 것조차 부인한다.",
           "What is said to be a copy of the Star Academy's observation logs. Nobody has confirmed it is genuine; the Academy denies a copy even exists."))
 
@@ -491,7 +491,7 @@ L("breaking_tide", "myth", 43, "깨진 밤: 물님 노래", "The breaking, in th
 "The moon shut its eye. The Tide-Lord caught its breath. Back went the sea, and back, and the flats lay wide as the sky. Out of the end of the flats someone came walking. The footprints went inland, and never came back."
 
 The Haein lower their voices when they sing it. Ask who came walking and every singer answers differently: one of the dead from the Tide-Lord's palace, one of the Eldest long asleep, or simply Gilson. But all of them say one thing alike: the footprints led towards Taegyeong.
-""", people="haein", account_of="night_scattered", source=SRC_SPIRIT)
+""", people="haein", faiths=["spiritways"], account_of="night_scattered", source=SRC_SPIRIT)
 
 L("breaking_wheel", "myth", 44, "깨진 밤: 바퀴가 일찍 돌았다", "The breaking: the wheel turned early",
   "『굴림경』의 여백에 한 줄이 더해졌다. '누군가 손을 댔다.'",
@@ -507,4 +507,104 @@ L("breaking_wheel", "myth", 44, "깨진 밤: 바퀴가 일찍 돌았다", "The b
 The temple's old masters read this to mean that the end of the turn has been brought forward: the day sky and ground press together again is coming before its time. In which case, would raising Heavenspire again bring that day nearer, or hold it off? Even inside the temple, the answers are split.
 
 The temple is sure of one thing: a wheel cannot be turned by hand. Yet someone turned it. The temple is looking for that hand now. Whether to worship it or punish it once found, it has not decided.
-""", cultures=WHEEL, regions=["tarapura"], account_of="night_scattered", source=SRC_WHEEL)
+""", cultures=WHEEL, faiths=["wheel"], regions=["tarapura"], account_of="night_scattered", source=SRC_WHEEL)
+
+# ---------------------------------------------------------------- the star-iron of Heavenspire: whose body was it?
+
+L("star_iron_needle", "myth", 50, "별쇠: 한울의 바늘", "The star-iron: Hanul's needle",
+  "천맥은 별쇠를 한울이 마지막 땀을 뜨라고 내려보낸 바늘이라 한다.",
+  "The Sky-Vein holds the star-iron was the needle Hanul sent down for the last stitch.",
+  """『천문유기』는 기 현이 캐낸 쇳덩이를 '하늘이 내린 바늘'이라 부른다. 아홉 별은 상처를 꿰맨 바늘이었고, 그 가운데 하나가 끝내 땅에 박힌 채 남아 있다가 천명을 받을 사람을 기다렸다는 것이다. 기 현이 그 쇠를 찾은 것은 우연이 아니라 하늘이 그를 고른 증거라고, 천원의 사관들은 적는다.
+
+그래서 천원에서 별쇠는 신성하다. 별쇠로 만든 것은 무엇이든 황실의 것이다. 대장장이가 별쇠 조각을 몰래 녹이면 목이 달아났다. 천추가 깨진 뒤에 별조각을 쥔 나라들을 천원이 '바늘 도둑'이라 부르는 것도 이 때문이다.
+""",
+  """The Testament of the Heavens calls the lump of iron Gi Hyeon dug up "the needle the sky let down". The nine stars were needles that stitched the wound, and one of them stayed lodged in the ground, waiting for the one who would be given the Mandate. That Gi Hyeon found it was no accident, Cheonwon's chroniclers write, but proof the sky had chosen him.
+
+So in Cheonwon star-iron is holy. Anything made of it belongs to the throne, and a smith caught melting a scrap of it in secret lost his head. It is also why Cheonwon calls the realms that took up the shards after the breaking "needle thieves".
+""", cultures=SKY, faiths=["skyvein"], account_of="founding", source=SRC_SKY)
+
+L("star_iron_bone", "myth", 51, "별쇠: 비롯의 뼈", "The star-iron: Birot's bone",
+  "첫불의 이단 설교자들은 별쇠가 제 몸을 태운 비롯의 남은 뼈라고 한다.",
+  "Heretic preachers of the First Fire say the star-iron was what was left of Birot's bones.",
+  """첫불 교단이 공식으로 가르치지 않는 이야기가 있다. 비롯이 제 몸을 다 태웠을 때 타지 않고 남은 것이 있었다. 뼈였다. 뼈는 너무 뜨거워서 땅에 떨어진 뒤에도 천 년 동안 식지 않았고, 식은 다음에는 세상에서 가장 단단한 쇠가 되었다.
+
+이 이야기가 옳다면 천추는 해방자의 뼈로 만든 사슬이었다. 하늘을 다시 땅에 묶으려고 비롯의 뼈를 벼린 것이다. 이단 설교자들은 이것을 '가장 큰 모독'이라 부르며, 천추가 깨진 것은 뼈가 스스로 사슬이기를 거부했기 때문이라고 한다.
+
+교단은 이 이야기를 금했다. 그러나 엘드마르크의 대장장이 길드는 지금도 별쇠를 다루기 전에 불 앞에서 고개를 숙인다. 무엇에게 숙이는지는 묻지 않는 것이 예의다.
+""",
+  """There is a tale the Order of the First Fire does not teach. When Birot had burned its whole body away, something was left unburned: bone. It was so hot that it lay a thousand years on the ground without cooling, and when at last it cooled it had become the hardest iron in the world.
+
+If that is true, Heavenspire was a chain forged from the liberator's own bones, made to bind the sky to the ground again. The heretic preachers call this "the greatest blasphemy", and say Heavenspire broke because the bone itself refused to be a chain.
+
+The Order has forbidden the tale. Yet the smiths' guild of Eldmark still bows before the fire before it works star-iron. To what, it is polite not to ask.
+""", cultures=FIRE, faiths=["firstfire"], account_of="founding", source=SRC_FIRE)
+
+L("star_iron_tooth", "myth", 52, "별쇠: 맏이의 이빨", "The star-iron: an Eldest's tooth",
+  "돌메는 별쇠가 하늘에서 떨어진 것이 아니라 땅속에서 파낸 것이라 한다.",
+  "The Dolme say the star-iron did not fall from the sky; it was dug out of the ground.",
+  """돌메의 새김은 짧다. "기 현은 하늘을 올려다보지 않았다. 땅을 팠다." 돌메에 따르면 별쇠는 떨어진 별이 아니라 깊이 잠든 맏이의 이빨이다. 맏이들이 위로 파 올라오던 시절에 빠진 이빨이 흙 속에 남아 쇠처럼 굳었다.
+
+천원의 기록도 기 현이 쇳덩이를 '캐냈다'고 적는다. 하늘에서 떨어진 것을 왜 캐야 했는가. 돌메 노인들은 이 대목을 짚으며 웃는다. 그리고 천추가 깨진 밤 대륙이 흔들린 것은, 이빨을 빼앗긴 맏이가 그 자리를 혀로 더듬었기 때문이라고 한다.
+
+돌메가 맥짐승에게 길을 비키는 것과 같은 까닭으로, 돌메는 별조각을 탐내지 않는다. 남의 이빨을 목에 걸고 다니는 겨레는 없다.
+""",
+  """The Dolme carving is brief: "Gi Hyeon did not look up at the sky. He dug." By the Dolme account the star-iron was no fallen star but the tooth of an Eldest sunk deep in sleep, lost back when the Eldest dug their way upwards, and left in the soil to harden like iron.
+
+Cheonwon's own records say Gi Hyeon "dug up" the lump of iron. Why dig for something that fell from the sky? Old Dolme point at that line and laugh. And the continent shook on the night Heavenspire broke, they say, because an Eldest robbed of a tooth was feeling the gap with its tongue.
+
+For the same reason they step aside for vein-beasts, the Dolme do not covet the shards. No people goes about with someone else's tooth on a string round its neck.
+""", cultures=ROOTS, people="dolme", faiths=["oldroots"], account_of="founding", source=SRC_ROOTS)
+
+L("star_iron_dark", "myth", 53, "별쇠: 쇠가 아닌 것", "The star-iron: not iron at all",
+  "그늘의 쪽지는 별쇠가 빛을 붙잡아 두는 그믐의 한 조각이었다고 한다.",
+  "The Unlit leaflet says the star-iron was a sliver of Geumeum that holds light fast.",
+  """쪽지는 묻는다. 별쇠는 왜 어둠 속에서 빛나지 않는가. 맥정은 숨 쉬듯 빛나는데, 별쇠는 맥을 수천 해 품고도 검다. 쪽지의 답은 이렇다. 별쇠는 쇠가 아니다. 그믐의 한 조각이다. 빛을 내보내지 않고 붙잡아 두는 어둠이다.
+
+그러므로 천추는 대륙의 맥을 한 줄로 묶은 것이 아니라, 대륙의 맥을 삼키고 있었다. 지진이 멎은 것은 땅이 잠잠해져서가 아니라 땅이 숨을 빼앗겨서였다. 삼백 년 동안 하늘이 한 치씩 내려앉은 것은 그 어둠이 무거워졌기 때문이다.
+
+쪽지의 이 대목은 앞뒤가 맞지 않는다고 학자들은 말한다. 그믐을 섬긴다는 교단이 그믐의 조각을 놓아 버렸다는 것이니까. 쪽지는 그 물음에도 답한다. "우리는 그믐을 섬기지 않는다. 그믐이 거절한 것을 함께 거절할 뿐이다. 하나가 되는 것, 그것이 그믐의 조각이라 해도."
+""",
+  """The leaflet asks: why does star-iron not glow in the dark? Veinstone glows as if breathing, yet star-iron stays black though it has held the Maek for thousands of years. Its answer: star-iron is not iron. It is a sliver of Geumeum, a dark that does not let light out but holds it fast.
+
+Heavenspire, then, did not bind the continent's Maek into one line. It was swallowing it. The earthquakes stopped not because the ground grew calm but because the ground had its breath taken. For three hundred years the sky sank a hand's breadth lower each year because that dark was growing heavy.
+
+Scholars say this passage does not hold together: a cult said to serve Geumeum let go of a piece of Geumeum. The leaflet answers that too. "We do not serve Geumeum. We only refuse, with it, what it refused: becoming one. Even when the one is a piece of Geumeum."
+""", regions=["black_vale"], faiths=["unlit"], account_of="founding", source=SRC_UNLIT)
+
+# ---------------------------------------------------------------- death and the seasons
+
+L("myth_first_death", "myth", 32, "첫 죽음", "The first death",
+  "처음에는 아무도 죽지 않았다. 누가 죽음을 들여왔는지, 믿음마다 범인이 다르다.",
+  "At first nobody died. Every faith names a different culprit for bringing death in.",
+  """처음 사람들은 죽지 않았다. 늙지도 않았다. 그런데 세상이 좁아졌다. 하늘과 땅 사이의 틈은 넓지 않았고, 사람은 자꾸 늘었다. 그때 처음으로 누군가가 죽었다. 그가 누구였는지는 아무도 기억하지 못하고, 누가 그를 데려갔는지는 믿음마다 다르게 말한다.
+
+천맥은 벼리가 데려갔다고 한다. 그물이 너무 무거워져서 코 하나를 풀었다고. 그래서 천원의 장례에서는 그물을 한 코 끊는다. 첫불은 비롯의 불티가 제 집으로 돌아가고 싶어 했다고 한다. 정령의 노래는 사람이 스스로 원했다고 한다. 다시 정령이 되어 좋아하던 물건에 깃들고 싶어서. 바퀴는 죽음이 처음부터 있었고 사람들이 잊고 있었을 뿐이라 한다. 옛길은 맏이들이 외로워서 불렀다고 한다.
+
+검은 달의 쪽지만은 다르게 말한다. 첫 죽음은 그믐이 준 선물이라고. 죽음이 없으면 틈은 가득 차고, 가득 찬 틈은 다시 온이 된다. 죽는 자가 있어야 세상이 하나로 닫히지 않는다.
+
+어느 이야기를 믿든 장례에서 하는 말은 같다. "먼저 가서 자리를 봐 두게."
+""",
+  """At first people did not die, nor did they grow old. But the world grew crowded. The gap between sky and ground was never wide, and people kept increasing. Then, for the first time, someone died. Nobody remembers who it was, and every faith tells a different tale of who took them.
+
+The Sky-Vein says Byeori took them: the net had grown too heavy, so it untied one mesh. That is why a Cheonwon funeral cuts one mesh of a net. The First Fire says Birot's spark longed to go home. The spirit songs say people wished it themselves, to become spirits again and settle into the things they loved. The Wheel says death was always there and people had simply forgotten it. The Old Roots say the Eldest were lonely and called them down.
+
+Only the Black Moon's leaflet tells it otherwise. The first death was Geumeum's gift. Without death the gap fills up, and a gap filled up becomes On again. Someone must die, or the world closes into one.
+
+Whichever tale they believe, the words said at a funeral are the same: "Go on ahead and keep a place for us."
+""", known=True)
+
+L("myth_seasons", "myth", 33, "신들의 편 가르기", "How the gods took sides",
+  "계절이 바뀌는 것은 신들이 해마다 하늘 편과 땅 편을 바꾸기 때문이라 한다.",
+  "The seasons turn, they say, because every year the gods change sides between sky and ground.",
+  """갈라짐 뒤에 신들은 편을 갈랐다. 바람지기와 볕은 하늘 편에, 뫼어미와 잎새는 땅 편에, 물마루는 어느 편도 들지 않고 둘 사이에 누웠다. 수레는 심판을 맡았고, 벼리는 두 편 사이에 줄을 맸으며, 길손은 양쪽을 오가며 거짓말을 했다.
+
+봄에는 잎새가 하늘 쪽으로 넘어가 싹이 하늘을 향해 오른다. 여름에는 볕이 땅으로 내려와 들판을 데운다. 가을에는 바람지기가 땅의 열매를 하늘로 날려 보내려다 떨어뜨리고, 겨울에는 모두가 제자리로 돌아가 서로를 노려본다. 그래서 겨울이 춥다.
+
+전쟁이 겨울에 멎고 봄에 다시 일어나는 것도 이 때문이라고 늙은 병사들은 말한다. 신들이 서로 노려보는 동안에는 사람도 숨을 죽인다. 신들이 편을 바꾸기 시작하면 사람도 깃발을 든다.
+""",
+  """After the parting the gods took sides. Baramjigi and Byeot stood with the sky, Moe-eomi and Ipsae with the ground, and Mulmaru took no side but lay down between them. Sure kept the score, Byeori tied a cord between the two sides, and Gilson went back and forth telling lies to both.
+
+In spring Ipsae crosses over to the sky's side, and the shoots climb skywards. In summer Byeot comes down to the ground and warms the fields. In autumn Baramjigi tries to blow the ground's fruit up into the sky and drops it, and in winter everyone goes back to their places and glares at one another. That is why winter is cold.
+
+That, say old soldiers, is also why wars stop in winter and start again in spring. While the gods glare at one another, people hold their breath too. When the gods begin to change sides, people take up their banners.
+""", known=True)

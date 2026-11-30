@@ -14,6 +14,9 @@
     "en": "Byeori is the headrope, the top line of a net: pull it and every mesh comes up behind it. When the gods first quarrelled, Byeori tied a cord between them so the quarrel would not spread without end. Since that day, oaths are sworn to Byeori.\n\nIn Cheonwon, Byeori is the god of the Mandate. King and minister, parent and child, every rank is a mesh of Byeori's net, Cheonwon's scholars teach. The heretics of the People's Mandate read the same god differently: must the hand that pulls the headrope be the king's?\n\nByeori does not rage at an oath-breaker. When one mesh comes loose, the whole net slackens a little, that is all. Old chroniclers write that this slackening is why a house that broke its oath falls a few generations later."
   },
   "order": 20,
+  "faithFamilies": [
+    "core:faithfamily/skyvein"
+  ],
   "cultures": [
     "core:culture/cheonwon",
     "core:culture/eldmark"
