@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_barga_clans_insult_any",
+  "on": [
+    "insult"
+  ],
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "눈 속에 묻어 주마. 봄에나 찾게 될 거다.",
+      "en": "I'll bury you in the snow. They'll find you in spring."
+    }
+  ]
+}

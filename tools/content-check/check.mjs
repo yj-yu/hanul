@@ -1310,9 +1310,11 @@ for (const [id, { file, scenario }] of scenarios) {
     for (const { file, reply } of replies.values()) {
       for (const v of reply.voices ?? []) if (!voiceNames.has(v)) errors.push(`${file}: unknown voice ${v}`);
       for (const o of reply.on ?? []) if (!interactionNames.has(o)) errors.push(`${file}: answers unknown interaction ${o}`);
+      for (const c of reply.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: unknown culture ${c}`);
     }
     for (const { file, talk } of talks.values()) {
       for (const v of talk.voices ?? []) if (!voiceNames.has(v)) errors.push(`${file}: unknown voice ${v}`);
+      for (const c of talk.cultures ?? []) if (!cultures.has(c)) errors.push(`${file}: unknown culture ${c}`);
     }
     for (const { file, talk } of talks.values()) {
       if ((talk.tone === "taste") !== ((talk.likes ?? []).length > 0)) errors.push(`${file}: a taste talk names what is liked, and only a taste talk does`);

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_seorihol_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "맹세는 얼음에 새기고, 원한은 물에 새기시오.",
+      "en": "Carve oaths in ice and grudges in water."
+    },
+    {
+      "ko": "폭풍 앞에선 노를 더 세게 저으시오. 돌아갈 곳은 없으니.",
+      "en": "Before a storm, row harder. There's no going back."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_mahadipa_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오늘 뿌린 것을 다음 바퀴에서 거둔다오.",
+      "en": "What you sow this turn, you reap the next."
+    },
+    {
+      "ko": "코끼리처럼 천천히, 그러나 멈추지 마시오.",
+      "en": "Slow as an elephant, but never stop."
+    }
+  ]
+}

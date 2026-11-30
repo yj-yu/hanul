@@ -2310,14 +2310,14 @@ public sealed partial class CampaignWorld
         }
 
         int weight = talk.Weight;
-        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null || talk.Recalls.Count > 0)
+        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null || talk.Recalls.Count > 0 || talk.Cultures.Count > 0)
         {
             if (!TalkFitsMind(talk, speaker, listener))
             {
                 return 0;
             }
 
-            weight *= talk.Recalls.Count > 0 ? 6 : talk.Voices.Count > 0 ? 4 : 2;
+            weight *= talk.Recalls.Count > 0 ? 6 : talk.Voices.Count > 0 || talk.Cultures.Count > 0 ? 4 : 2;
         }
 
         if (talk.Traits.Count == 0)
@@ -2340,6 +2340,20 @@ public sealed partial class CampaignWorld
     private bool TalkFitsMind(TalkDef talk, Character speaker, Character listener)
     {
         Soul? soul = SoulOf(speaker.Id);
+        if (talk.Cultures.Count > 0)
+        {
+            bool ours = false;
+            for (int c = 0; c < talk.Cultures.Count && !ours; c++)
+            {
+                ours = talk.Cultures[c] == speaker.Culture;
+            }
+
+            if (!ours)
+            {
+                return false;
+            }
+        }
+
         if (talk.Voices.Count > 0)
         {
             if (soul is not { Voice: >= 0 } || soul.Voice >= _voiceDefs.Length)

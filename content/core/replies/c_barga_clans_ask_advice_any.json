@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_barga_clans_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/barga_clans"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "겨울을 두려워 마시오. 불을 나눌 사람이 없는 걸 두려워하시오.",
+      "en": "Don't fear the winter. Fear having no one to share a fire with."
+    }
+  ]
+}

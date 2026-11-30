@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_cheonwon_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나라를 얻는 건 말 위에서지만, 다스리는 건 말 위에서가 아니오.",
+      "en": "You win a realm on horseback, but you can't rule it from there."
+    },
+    {
+      "ko": "예가 무너지면 나라가 무너지오.",
+      "en": "When propriety falls, the realm falls."
+    }
+  ]
+}

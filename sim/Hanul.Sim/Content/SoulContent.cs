@@ -225,6 +225,9 @@ public sealed record TalkDef
     /// <summary>Memories of the opener's that call this talk up (any one of them); lines may then name {them} and {where} from it.</summary>
     public IReadOnlyList<MemoryCue> Recalls { get; init; } = Array.Empty<MemoryCue>();
 
+    /// <summary>Cultures the opener must belong to; empty for any.</summary>
+    public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();
+
     public required IReadOnlyList<TalkLine> Lines { get; init; }
 }
 

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_seorihol_insult_any",
+  "on": [
+    "insult",
+    "duel"
+  ],
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "서리홀에선 그런 말이 나오면 도끼가 대답하오.",
+      "en": "In Frosthall, words like that are answered by an axe."
+    }
+  ]
+}

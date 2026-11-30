@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_solbaram_greatwood_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "솔잎 술이오. 숲의 숨결을 마신다고 하지요.",
+      "en": "Pine-needle wine. They say you drink the forest's breath."
+    }
+  ]
+}

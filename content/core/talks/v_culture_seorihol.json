@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_seorihol",
+  "tone": "oath",
+  "cultures": [
+    "core:culture/seorihol"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "얼음에 그대 이름과 내 이름을 나란히 새기겠소.",
+        "en": "I'll carve your name beside mine in the ice."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "봄이 오면 녹지 않소?",
+        "en": "Won't it melt come spring?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "서리홀의 얼음은 녹지 않소. 맹세도 그렇고.",
+        "en": "Frosthall ice doesn't melt. Nor do our oaths."
+      }
+    }
+  ]
+}

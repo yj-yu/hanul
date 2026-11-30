@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_hornwind_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "바람이 길을 내 준다. 오늘 바람은 너에게 불었다.",
+      "en": "The wind makes the road. Today it blew your way."
+    }
+  ]
+}

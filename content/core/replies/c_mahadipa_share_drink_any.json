@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_mahadipa_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "향신료 넣은 따뜻한 술이오. 마하디파의 맛이지요.",
+      "en": "Warm spiced wine. The taste of Mahadipa."
+    }
+  ]
+}

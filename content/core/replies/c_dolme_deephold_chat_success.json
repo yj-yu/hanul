@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_dolme_deephold_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "돌은 잊지 않소. 오늘 이야기도 내 마음에 새기겠소.",
+      "en": "Stone doesn't forget. I'll carve today's talk into my heart."
+    }
+  ]
+}

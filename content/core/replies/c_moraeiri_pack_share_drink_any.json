@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_moraeiri_pack_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "무리와 함께 마시는 술이 진짜 술이다.",
+      "en": "Wine drunk with the pack is the only real wine."
+    }
+  ]
+}

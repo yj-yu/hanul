@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_jargai_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "하늘은 넓고 말은 지치지 않지. 너도 초원을 아는 눈이다.",
+      "en": "The sky is wide and the horses don't tire. You've a steppe-born eye."
+    }
+  ]
+}

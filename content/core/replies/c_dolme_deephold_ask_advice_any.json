@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/c_dolme_deephold_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "약속은 돌에 새기듯 하시오. 쉽게 하지 말고, 깨지도 말고.",
+      "en": "Make promises as if carving stone: not lightly, and never broken."
+    },
+    {
+      "ko": "기초가 나쁜 탑은 높을수록 빨리 무너지오.",
+      "en": "A tower on a bad footing falls faster the higher it goes."
+    }
+  ]
+}

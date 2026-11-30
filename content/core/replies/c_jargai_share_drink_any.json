@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_jargai_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "마유주다! 하늘에 한 방울, 땅에 한 방울, 나머지는 우리 거다!",
+      "en": "Mare's milk wine! A drop for the sky, a drop for the earth, the rest is ours!"
+    }
+  ]
+}

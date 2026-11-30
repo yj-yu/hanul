@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_black_sails_insult_any",
+  "on": [
+    "insult",
+    "intimidate"
+  ],
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "상어 밥이 되고 싶은 모양이군.",
+      "en": "Looking to feed the sharks, are we?"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/c_amanagi_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "칼집 속의 칼이 가장 날카로운 법이오. 그대와의 대화가 그랬소.",
+      "en": "The sharpest blade is the one still sheathed. So was our talk."
+    },
+    {
+      "ko": "파도 소리 들으며 차 한 잔, 섬사람의 낙이오.",
+      "en": "A cup of tea to the sound of waves: an islander's joy."
+    }
+  ]
+}

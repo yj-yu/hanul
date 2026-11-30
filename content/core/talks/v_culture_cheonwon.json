@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_cheonwon",
+  "tone": "advice",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "조정에서 살아남으려면 웃는 얼굴에 칼을 숨겨야 하오.",
+        "en": "To survive at court you hide a knife behind a smile."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽도 그렇소?",
+        "en": "Do you?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나는 웃지 않소. 그래서 아직 말단이오.",
+        "en": "I don't smile. That's why I'm still a clerk."
+      }
+    }
+  ]
+}
