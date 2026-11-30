@@ -9,5 +9,6 @@
     "en": "Those who believe heaven must never again be made whole. No faith will suffer them."
   },
   "order": 6,
-  "colour": "#5a3f6e"
+  "colour": "#5a3f6e",
+  "myth": "core:lore/myth_parting_unlit"
 }

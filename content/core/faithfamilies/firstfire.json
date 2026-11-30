@@ -9,5 +9,6 @@
     "en": "Faiths sworn to the spark that first lit the world. Sprung from one root, they hate each other most of all."
   },
   "order": 2,
-  "colour": "#e0913a"
+  "colour": "#e0913a",
+  "myth": "core:lore/myth_parting_fire"
 }
