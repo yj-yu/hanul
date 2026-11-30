@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sword_blossom",
+  "names": {
+    "ko": "벚꽃 검",
+    "en": "Blossom Sword"
+  },
+  "description": {
+    "ko": "칼날에 꽃잎 무늬가 번진 아마나기의 검.",
+    "en": "An Amanagi sword whose steel blooms with a petal pattern."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "abilities": {
+    "valour": 1
+  },
+  "attackPercent": 10,
+  "speedPercent": 3,
+  "value": 260
+}

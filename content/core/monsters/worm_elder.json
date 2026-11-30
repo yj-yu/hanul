@@ -1,0 +1,19 @@
+{
+  "id": "core:monster/worm_elder",
+  "names": {
+    "ko": "늙은 모래 벌레",
+    "en": "Elder Sandworm"
+  },
+  "description": {
+    "ko": "모래 벌레들의 어미. 대상이 통째로 사라진다.",
+    "en": "The mother of the sandworms; whole caravans vanish."
+  },
+  "terrains": [
+    "desert"
+  ],
+  "might": 95,
+  "ravage": 4,
+  "bounty": 110,
+  "fame": 14,
+  "days": 110
+}

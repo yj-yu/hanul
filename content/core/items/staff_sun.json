@@ -1,0 +1,20 @@
+{
+  "id": "core:item/staff_sun",
+  "names": {
+    "ko": "태양 지팡이",
+    "en": "Sun Staff"
+  },
+  "description": {
+    "ko": "불새의 깃이 감긴 지팡이. 밤에도 따뜻한 빛이 난다.",
+    "en": "A staff bound with a firebird's feather; it glows warm even at night."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "wisdom": 4,
+    "charm": 2
+  },
+  "attackPercent": 8,
+  "value": 980,
+  "unique": true
+}

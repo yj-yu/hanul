@@ -1,0 +1,19 @@
+{
+  "id": "core:item/axe_taiji",
+  "names": {
+    "ko": "음양 도끼",
+    "en": "Yin-Yang Axe"
+  },
+  "description": {
+    "ko": "음양을 새긴 양날 도끼. 무관들이 수련에 쓴다.",
+    "en": "A double axe carved with yin and yang; officers train with it."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 11,
+  "value": 270
+}

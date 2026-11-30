@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/toad_giant",
+  "names": {
+    "ko": "두꺼비 대왕",
+    "en": "Great Toad"
+  },
+  "description": {
+    "ko": "논 한 마지기를 깔고 앉은 두꺼비. 밤마다 우는 소리에 사람이 잠을 못 이룬다.",
+    "en": "A toad the size of a rice paddy; its croaking keeps the whole valley awake."
+  },
+  "terrains": [
+    "river",
+    "jungle",
+    "plain"
+  ],
+  "might": 50,
+  "ravage": 3,
+  "bounty": 55,
+  "fame": 6,
+  "days": 70
+}

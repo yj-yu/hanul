@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/demon_general",
+  "names": {
+    "ko": "마장",
+    "en": "Demon General"
+  },
+  "description": {
+    "ko": "지옥문이 열린 자리에서 나온 장수. 홀로 한 군대를 상대한다.",
+    "en": "A general stepped out of a broken hell-gate; alone, it stands against an army."
+  },
+  "terrains": [
+    "plain",
+    "steppe",
+    "hills"
+  ],
+  "might": 150,
+  "ravage": 5,
+  "bounty": 240,
+  "fame": 28,
+  "trophy": "core:item/dao_flame",
+  "days": 120
+}

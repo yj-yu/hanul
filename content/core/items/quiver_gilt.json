@@ -1,0 +1,17 @@
+{
+  "id": "core:item/quiver_gilt",
+  "names": {
+    "ko": "금장 화살통",
+    "en": "Gilt Quiver"
+  },
+  "description": {
+    "ko": "자르가이 칸의 활잡이가 차는 금장 화살통. 화살이 마르지 않는다.",
+    "en": "The gilded quiver of a Jargai khan's bowmen; it never seems to run dry."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/jargai",
+  "attackPercent": 6,
+  "speedPercent": 5,
+  "value": 220
+}

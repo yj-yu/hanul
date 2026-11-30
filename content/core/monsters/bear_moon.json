@@ -1,0 +1,21 @@
+{
+  "id": "core:monster/bear_moon",
+  "names": {
+    "ko": "반달곰 대왕",
+    "en": "Moon Bear King"
+  },
+  "description": {
+    "ko": "가슴에 흰 반달을 단 집채만 한 곰. 벌통과 소를 가리지 않는다.",
+    "en": "A bear as big as a house with a white crescent on its chest; it takes hives and cattle alike."
+  },
+  "terrains": [
+    "forest",
+    "hills",
+    "mountain"
+  ],
+  "might": 60,
+  "ravage": 3,
+  "bounty": 65,
+  "fame": 8,
+  "days": 80
+}

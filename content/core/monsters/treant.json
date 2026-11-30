@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/treant",
+  "names": {
+    "ko": "고목 거인",
+    "en": "Treant"
+  },
+  "description": {
+    "ko": "천 년 묵은 나무가 도끼질에 화가 나 걸어 나왔다.",
+    "en": "A thousand-year tree, angered by the axe, has walked out of the wood."
+  },
+  "terrains": [
+    "forest",
+    "jungle"
+  ],
+  "might": 70,
+  "ravage": 1,
+  "bounty": 70,
+  "fame": 9,
+  "days": 110
+}

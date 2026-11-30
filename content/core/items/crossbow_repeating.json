@@ -1,0 +1,20 @@
+{
+  "id": "core:item/crossbow_repeating",
+  "names": {
+    "ko": "연노",
+    "en": "Repeating Crossbow"
+  },
+  "description": {
+    "ko": "한 번 당겨 열 발을 쏘는 천원의 연발 쇠뇌.",
+    "en": "Cheonwon's repeating crossbow: one draw, ten bolts."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "command": 1
+  },
+  "attackPercent": 11,
+  "speedPercent": -3,
+  "value": 270
+}

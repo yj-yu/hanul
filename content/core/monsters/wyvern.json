@@ -1,0 +1,22 @@
+{
+  "id": "core:monster/wyvern",
+  "names": {
+    "ko": "비룡",
+    "en": "Wyvern"
+  },
+  "description": {
+    "ko": "독 꼬리를 가진 비룡. 양 떼가 하룻밤에 사라진다.",
+    "en": "A wyvern with a venomous tail; a flock of sheep is gone in a night."
+  },
+  "terrains": [
+    "hills",
+    "mountain",
+    "forest"
+  ],
+  "might": 85,
+  "ravage": 3,
+  "bounty": 100,
+  "fame": 12,
+  "trophy": "core:item/bow_dragon",
+  "days": 100
+}

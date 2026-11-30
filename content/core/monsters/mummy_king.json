@@ -1,0 +1,19 @@
+{
+  "id": "core:monster/mummy_king",
+  "names": {
+    "ko": "미라 왕",
+    "en": "Mummy King"
+  },
+  "description": {
+    "ko": "모래에 묻힌 옛 왕이 깨어나 자기 땅을 돌려 달라 한다.",
+    "en": "An ancient king woken under the sand, demanding his lands back."
+  },
+  "terrains": [
+    "desert"
+  ],
+  "might": 80,
+  "ravage": 2,
+  "bounty": 100,
+  "fame": 12,
+  "days": 100
+}

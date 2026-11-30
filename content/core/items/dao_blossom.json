@@ -1,0 +1,17 @@
+{
+  "id": "core:item/dao_blossom",
+  "names": {
+    "ko": "꽃무늬 외날도",
+    "en": "Blossom Saber"
+  },
+  "description": {
+    "ko": "아마나기 무사의 외날도. 꽃이 지듯 단숨에 벤다.",
+    "en": "An Amanagi warrior's single-edged blade; it cuts the way a blossom falls, all at once."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "attackPercent": 11,
+  "speedPercent": 4,
+  "value": 270
+}

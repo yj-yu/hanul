@@ -1,0 +1,18 @@
+{
+  "id": "core:item/halberd_iron",
+  "names": {
+    "ko": "무쇠 도끼창",
+    "en": "Iron Halberd"
+  },
+  "description": {
+    "ko": "엘드마르크 성벽 수비대가 드는 도끼창. 말 탄 자를 끌어내린다.",
+    "en": "The halberd of Eldmark's wall wardens; it drags riders from the saddle."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/eldmark",
+  "attackPercent": 6,
+  "defense": 1,
+  "speedPercent": -5,
+  "value": 100
+}

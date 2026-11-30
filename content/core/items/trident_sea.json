@@ -1,0 +1,17 @@
+{
+  "id": "core:item/trident_sea",
+  "names": {
+    "ko": "바다 삼지창",
+    "en": "Sea Trident"
+  },
+  "description": {
+    "ko": "산호를 감은 삼지창. 바닷사람들은 이것으로 파도를 가른다고 한다.",
+    "en": "A trident wound with coral; sea folk say it parts the waves."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/amanagi",
+  "attackPercent": 10,
+  "defense": 2,
+  "value": 260
+}

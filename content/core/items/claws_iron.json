@@ -1,0 +1,17 @@
+{
+  "id": "core:item/claws_iron",
+  "names": {
+    "ko": "쇠 손톱",
+    "en": "Iron Claws"
+  },
+  "description": {
+    "ko": "자르가이 씨름꾼이 주먹에 끼우는 쇠 손톱.",
+    "en": "Iron claws a Jargai wrestler slips over the fist."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/jargai",
+  "attackPercent": 4,
+  "speedPercent": 6,
+  "value": 80
+}

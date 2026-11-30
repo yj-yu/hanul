@@ -1,0 +1,20 @@
+{
+  "id": "core:item/axe_gilt",
+  "names": {
+    "ko": "금장 도끼",
+    "en": "Gilt Axe"
+  },
+  "description": {
+    "ko": "엘드마르크 백작이 사냥에서 드는 금장 도끼.",
+    "en": "The gilded axe an Eldmark count carries to the hunt."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/eldmark",
+  "abilities": {
+    "charm": 1
+  },
+  "attackPercent": 12,
+  "speedPercent": -3,
+  "value": 280
+}

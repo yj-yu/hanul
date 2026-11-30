@@ -1,0 +1,20 @@
+{
+  "id": "core:item/glaive_dragon",
+  "names": {
+    "ko": "해룡 언월도",
+    "en": "Sea Dragon Glaive"
+  },
+  "description": {
+    "ko": "바다용의 비늘을 날에 입힌 언월도.",
+    "en": "A crescent glaive edged with the scales of the sea dragon."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "command": 2
+  },
+  "attackPercent": 16,
+  "defense": 2,
+  "value": 1060,
+  "unique": true
+}

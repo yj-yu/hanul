@@ -1,0 +1,20 @@
+{
+  "id": "core:item/sword_amber",
+  "names": {
+    "ko": "호박 자루 검",
+    "en": "Amber-Pommel Sword"
+  },
+  "description": {
+    "ko": "자루 끝에 호박을 박은 카람사르 대상의 검. 길잃은 이를 오아시스로 이끈다고 믿는다.",
+    "en": "A Karamsar caravan sword with amber in its pommel, believed to lead the lost to water."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/karamsar",
+  "abilities": {
+    "wisdom": 1
+  },
+  "attackPercent": 9,
+  "speedPercent": 3,
+  "value": 250
+}

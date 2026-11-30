@@ -1,0 +1,20 @@
+{
+  "id": "core:item/staff_gilt",
+  "names": {
+    "ko": "금장 홀장",
+    "en": "Gilt Rod"
+  },
+  "description": {
+    "ko": "카람사르 대상단장의 금장 홀장. 사막에서 이것을 보면 길을 비킨다.",
+    "en": "The gilded rod of a Karamsar caravan master; in the desert, men step aside for it."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/karamsar",
+  "abilities": {
+    "command": 2,
+    "governance": 1
+  },
+  "attackPercent": 5,
+  "value": 210
+}

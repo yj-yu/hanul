@@ -1,0 +1,17 @@
+{
+  "id": "core:item/flail_iron",
+  "names": {
+    "ko": "쇠사슬 도리깨",
+    "en": "Iron Flail"
+  },
+  "description": {
+    "ko": "카람사르 낙타병의 도리깨. 방패 너머로 휘어 들어간다.",
+    "en": "The flail of Karamsar's camel riders; it curls over a shield's rim."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/karamsar",
+  "attackPercent": 6,
+  "speedPercent": -3,
+  "value": 100
+}

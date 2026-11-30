@@ -1,0 +1,19 @@
+{
+  "id": "core:item/dao_jade",
+  "names": {
+    "ko": "비취 대도",
+    "en": "Jade Broadsword"
+  },
+  "description": {
+    "ko": "비취 고리를 단 대도. 휘두르면 고리가 서로 부딪혀 운다.",
+    "en": "A broadsword hung with jade rings that chime against each other as it swings."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "valour": 2
+  },
+  "attackPercent": 10,
+  "value": 260
+}

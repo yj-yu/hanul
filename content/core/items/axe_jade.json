@@ -1,0 +1,20 @@
+{
+  "id": "core:item/axe_jade",
+  "names": {
+    "ko": "옥도끼",
+    "en": "Jade Axe"
+  },
+  "description": {
+    "ko": "옥돌을 갈아 만든 의식용 도끼. 실제로도 잘 든다.",
+    "en": "A ceremonial axe ground from jadestone; it cuts in earnest too."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/hanmoe",
+  "abilities": {
+    "valour": 1,
+    "wisdom": 1
+  },
+  "attackPercent": 11,
+  "value": 270
+}

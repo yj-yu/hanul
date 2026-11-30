@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/yeti",
+  "names": {
+    "ko": "설인",
+    "en": "Yeti"
+  },
+  "description": {
+    "ko": "눈 덮인 고개에 사는 털북숭이 거인. 고개를 넘는 이가 돌아오지 않는다.",
+    "en": "A shaggy giant of the snowy passes; those who cross do not come back."
+  },
+  "terrains": [
+    "mountain"
+  ],
+  "might": 70,
+  "ravage": 2,
+  "bounty": 80,
+  "fame": 10,
+  "trophy": "core:item/spear_glacier",
+  "days": 90
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:item/mace_lotus",
+  "names": {
+    "ko": "연꽃 철퇴",
+    "en": "Lotus Mace"
+  },
+  "description": {
+    "ko": "연꽃 봉오리 모양의 철퇴. 사원 수호자의 무기.",
+    "en": "A mace shaped like a lotus bud; the weapon of temple guardians."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "wisdom": 1
+  },
+  "attackPercent": 11,
+  "speedPercent": -3,
+  "value": 270
+}

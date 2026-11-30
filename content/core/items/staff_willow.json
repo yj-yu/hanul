@@ -1,0 +1,19 @@
+{
+  "id": "core:item/staff_willow",
+  "names": {
+    "ko": "버들 지팡이",
+    "en": "Willow Staff"
+  },
+  "description": {
+    "ko": "떠돌이 수행자의 지팡이. 길에서 개도 쫓고 도적도 쫓는다.",
+    "en": "A wandering ascetic's staff; it sees off dogs and robbers alike."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "abilities": {
+    "wisdom": 1
+  },
+  "attackPercent": 3,
+  "defense": 1,
+  "value": 70
+}

@@ -1,0 +1,19 @@
+{
+  "id": "core:item/bell_temple",
+  "names": {
+    "ko": "사원 방울",
+    "en": "Temple Bell"
+  },
+  "description": {
+    "ko": "사원에서 내린 놋방울. 흔들면 마음이 가라앉는다.",
+    "en": "A bronze bell given by a temple; shaken, it stills the heart."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2,
+    "charm": 1
+  },
+  "hpPercent": 5,
+  "value": 160
+}

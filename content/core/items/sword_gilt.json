@@ -1,0 +1,19 @@
+{
+  "id": "core:item/sword_gilt",
+  "names": {
+    "ko": "금박 검",
+    "en": "Gilt Sword"
+  },
+  "description": {
+    "ko": "마하디파 왕궁 근위대의 금박 입힌 검.",
+    "en": "The gilded sword of Mahadipa's palace guard."
+  },
+  "slot": "weapon",
+  "tier": 2,
+  "culture": "core:culture/mahadipa",
+  "abilities": {
+    "charm": 2
+  },
+  "attackPercent": 9,
+  "value": 250
+}

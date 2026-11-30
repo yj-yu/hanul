@@ -1,0 +1,17 @@
+{
+  "id": "core:item/axe_iron",
+  "names": {
+    "ko": "무쇠 도끼",
+    "en": "Iron Axe"
+  },
+  "description": {
+    "ko": "한뫼 나무꾼의 도끼. 전쟁이 나면 날을 한 번 더 간다.",
+    "en": "A Hanmoe woodcutter's axe; when war comes, the edge gets one more pass on the stone."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "culture": "core:culture/hanmoe",
+  "attackPercent": 6,
+  "speedPercent": -3,
+  "value": 100
+}

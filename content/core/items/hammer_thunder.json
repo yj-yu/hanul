@@ -1,0 +1,20 @@
+{
+  "id": "core:item/hammer_thunder",
+  "names": {
+    "ko": "벼락 망치",
+    "en": "Thunder Hammer"
+  },
+  "description": {
+    "ko": "뇌조가 떨어뜨린 벼락을 두들겨 만들었다는 망치.",
+    "en": "A hammer said to be beaten from a thunderbolt the thunderbird let fall."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 3
+  },
+  "attackPercent": 18,
+  "speedPercent": -4,
+  "value": 1080,
+  "unique": true
+}

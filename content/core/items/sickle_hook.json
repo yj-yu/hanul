@@ -1,0 +1,16 @@
+{
+  "id": "core:item/sickle_hook",
+  "names": {
+    "ko": "갈고리 낫",
+    "en": "Hook Sickle"
+  },
+  "description": {
+    "ko": "들판의 낫을 벼려 만든 무기. 백성의 난에 늘 먼저 든다.",
+    "en": "A field sickle beaten into a weapon; the first thing raised in every peasant rising."
+  },
+  "slot": "weapon",
+  "tier": 1,
+  "attackPercent": 4,
+  "speedPercent": 3,
+  "value": 80
+}

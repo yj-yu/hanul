@@ -31,9 +31,9 @@ public sealed class Bestiary
     /// <summary>A creature piece by its name in the sheet ("tiger", "wolf_grey"), or null.</summary>
     public ImageTexture? Creature(string name) => Piece("monster:" + name);
 
-    /// <summary>The picture of a monster kind (core:monster/boar_tyrant), or null.</summary>
+    /// <summary>The picture of a monster kind (core:monster/boar_tyrant): the piece its table names, else the piece of its own name (core:monster/kraken), or null.</summary>
     public ImageTexture? Monster(ContentId kind) =>
-        _monsters.TryGetValue(kind.Name, out string? piece) ? Creature(piece) : null;
+        _monsters.TryGetValue(kind.Name, out string? piece) ? Creature(piece) : Creature(kind.Name);
 
     /// <summary>A sell-sword piece by its name in the sheet, or null.</summary>
     public ImageTexture? Merc(string name) => Piece("merc:" + name);

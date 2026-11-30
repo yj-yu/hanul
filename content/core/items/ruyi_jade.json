@@ -1,0 +1,19 @@
+{
+  "id": "core:item/ruyi_jade",
+  "names": {
+    "ko": "옥 여의",
+    "en": "Jade Ruyi"
+  },
+  "description": {
+    "ko": "뜻대로 되라는 옥 여의. 조정에서 들면 말에 무게가 실린다.",
+    "en": "A jade ruyi, 'as you wish'; held at court, it lends weight to every word."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "culture": "core:culture/cheonwon",
+  "abilities": {
+    "governance": 2,
+    "charm": 3
+  },
+  "value": 160
+}
