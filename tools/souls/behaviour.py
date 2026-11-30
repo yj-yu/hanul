@@ -108,6 +108,21 @@ REACTIONS = [
     ("leftCourt", "left_guilty", {"honor": ">=40"}, 8, "\"떠나는 발걸음이 이리도 무거울 줄이야.\"", "\"I never knew leaving could weigh so much.\""),
     ("leftCourt", "left_free", {"honor": "<=-40"}, -4, "\"홀가분하다! 더 나은 주인을 찾으면 그만.\"", "\"Free at last! There are better masters than that one.\""),
     ("leftCourt", "left_plain", {}, 2, "\"이제 내 길을 간다.\"", "\"Now I go my own way.\""),
+    # mourned someone dear ({b} is the dead)
+    ("mourned", "mourn_weep", {"compassion": ">=40"}, 10, "\"{b}... 어찌 나를 두고 먼저 갔소.\"", "\"{b}... how could you go before me?\""),
+    ("mourned", "mourn_pray", {"piety": ">=40"}, 6, "\"{b}의 넋이 조상님 곁에서 편히 쉬기를.\"", "\"May {b} rest easy beside the ancestors.\""),
+    ("mourned", "mourn_drink", {"temperance": "<=-40"}, 9, "\"술을 가져와라. 오늘은 {b}의 몫까지 마시겠다.\"", "\"Bring wine. Tonight I drink {b}'s share too.\""),
+    ("mourned", "mourn_vow", {"honor": ">=40"}, 7, "\"{b}, 그대와 한 약속은 내가 끝까지 지키겠소.\"", "\"{b}, I will keep the promises we made, to the end.\""),
+    ("mourned", "mourn_stone", {"compassion": "<=-40"}, 3, "\"죽은 자는 죽은 자다. 갈 길이나 가자.\"", "\"The dead are dead. Let's be on our way.\""),
+    ("mourned", "mourn_alone", {"sociability": "<=-40"}, 8, "\"...한동안 아무도 들이지 마라.\"", "\"...Let no one in for a while.\""),
+    ("mourned", "mourn_fear", {"courage": "<=-40"}, 9, "\"{b}도 가는데, 다음은 누구 차례란 말이오.\"", "\"If even {b} could go, whose turn is next?\""),
+    ("mourned", "mourn_plain", {}, 7, "\"{b}... 편히 가시오.\"", "\"Go in peace, {b}.\""),
+    # outlived a nemesis or rival
+    ("outlivedFoe", "foe_gloat", {"compassion": "<=-40"}, -6, "\"{b:이} 죽었다고? 하하, 하늘도 내 편이구나!\"", "\"{b} is dead? Ha! Even heaven is on my side!\""),
+    ("outlivedFoe", "foe_respect", {"honor": ">=40"}, -1, "\"적이었으나 대단한 자였다. {b}, 잘 가라.\"", "\"An enemy, but a great one. Farewell, {b}.\""),
+    ("outlivedFoe", "foe_pity", {"compassion": ">=40"}, 2, "\"이렇게 끝날 줄 알았다면 먼저 손을 내밀 것을.\"", "\"Had I known it would end like this, I'd have offered my hand first.\""),
+    ("outlivedFoe", "foe_cheated", {"ambition": ">=40"}, 3, "\"내 손으로 끝내고 싶었거늘. {b}, 끝까지 얄밉구나.\"", "\"I wanted to finish it myself. Galling to the last, {b}.\""),
+    ("outlivedFoe", "foe_plain", {}, -3, "\"{b:이} 갔구나. 묵은 체증이 내려가는 것 같군.\"", "\"So {b} is gone. Feels like an old weight lifted.\""),
 ]
 
 # ---------------------------------------------------------------- habits

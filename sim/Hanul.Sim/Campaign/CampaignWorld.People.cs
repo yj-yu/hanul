@@ -879,6 +879,7 @@ public sealed partial class CampaignWorld
     {
         int where = LocationOf(person);
         int heir = IsHero(person.Id) ? HeirOf(person) : -1;
+        Mourn(person, where);
         person.DeathDay = day;
         Unseat(person);
         person.Follows = -1;
@@ -1490,6 +1491,22 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (SubmitsToConqueror(governor, region, captor))
+        {
+            int old = governor.Faction;
+            Unseat(governor);
+            ResetService(governor, FiefLoss.Left);
+            LeaveCourtFaction(governor.Id);
+            governor.Faction = captor;
+            governor.Post = CharacterPost.Governor;
+            governor.Governs = region;
+            governor.Region = region;
+            governor.Loyalty = SubmittedLoyalty;
+            Record(governor, DeedKind.Recruited, captor);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.GovernorSubmitted, region, -1, -1, captor, governor.Id, RulerOf(captor)?.Id ?? -1, Value: old));
+            return;
+        }
+
         Unseat(governor);
         int home = CapitalOf(governor.Faction);
         if (home >= 0)
@@ -1502,6 +1519,29 @@ public sealed partial class CampaignWorld
         {
             Leave(governor, Day);
         }
+    }
+
+    /// <summary>Loyalty below which a native governing for a foreign court may submit to whoever takes their land.</summary>
+    public const int SubmitBelowLoyalty = 60;
+
+    /// <summary>Loyalty a governor who submitted starts with under the new lord.</summary>
+    public const int SubmittedLoyalty = 45;
+
+    /// <summary>
+    /// A governor born to the land they govern, serving a court of another culture and not of its ruling house, would rather
+    /// keep their seat than flee: when the land falls they bow to the conqueror (unless taken, or bound by loyalty).
+    /// </summary>
+    public bool SubmitsToConqueror(Character governor, int region, int captor)
+    {
+        int previous = governor.Faction;
+        if (!ValidFaction(captor) || !ValidFaction(previous) || IsHero(governor.Id) || governor.Post != CharacterPost.Governor
+            || governor.Loyalty >= SubmitBelowLoyalty || governor.Culture != _regionData[region].Culture || _factions[previous].Culture == governor.Culture)
+        {
+            return false;
+        }
+
+        Character? ruler = RulerOf(previous);
+        return ruler is null || (HouseOf(ruler) is not { } house || HouseOf(governor) != house) && governor.Spouse != ruler.Id;
     }
 
     // ---------------------------------------------------------------- commands

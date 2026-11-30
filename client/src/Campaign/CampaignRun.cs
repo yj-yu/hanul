@@ -287,7 +287,7 @@ public sealed partial class CampaignRun
             summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
         }
 
-        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3);
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3, region: e.Region);
     }
 
     /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>
@@ -1687,6 +1687,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.CharacterFell => Loc.F("{0} {1} {2}에서 {3} 이끌다 전사했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(ArmyName(e.ArmyA))),
             CampaignEventKind.CharacterCaptured => Loc.F("{0} {1} {2}에서 {3} 사로잡았다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.CharacterEscaped => Loc.F("{0} {1} {2}(으)로 몸을 피했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.GovernorSubmitted => Loc.F("{0} {1} 태수 {2} 새 주인 {3}에게 고개를 숙이고 고을을 계속 다스린다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
             CampaignEventKind.CharacterReleased => Loc.F("{0} {1} {2} 풀어주었다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.CharacterExecuted => Loc.F("{0} {1} {2}에서 {3} 처형했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.RulerSucceeded => Loc.F("{0} {1} {2}의 새 군주가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),

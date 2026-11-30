@@ -1,0 +1,114 @@
+{
+  "id": "core:encounter/fair_cheat",
+  "names": {
+    "ko": "대목장 야바위",
+    "en": "The shell game at the fair"
+  },
+  "venues": [
+    "market",
+    "alley"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/great_fair"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "대목장 구석에서 야바위꾼이 사발 셋을 돌린다. 시골 노인이 노잣돈을 다 걸려 한다.",
+        "en": "In a corner of the great fair a man spins three bowls. An old countryman is about to bet his whole purse."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "수법을 폭로한다",
+            "en": "Expose the trick"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/gambling"
+          },
+          "effects": [],
+          "next": "caught",
+          "failNext": "slip"
+        },
+        {
+          "names": {
+            "ko": "직접 걸어 본다",
+            "en": "Try your own luck"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": -10,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "역시 빈 사발이다.",
+            "en": "Empty bowl, of course."
+          }
+        },
+        {
+          "names": {
+            "ko": "지나간다",
+            "en": "Walk on"
+          },
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "caught",
+      "text": {
+        "ko": "사발 밑 손재주를 짚어내자 구경꾼들이 야바위꾼을 둘러싼다.",
+        "en": "You call out the sleight of hand and the crowd closes on the cheat."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "노인 돈을 돌려받아 준다",
+            "en": "Get the old man's money back"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "노인이 연신 고개를 숙인다.",
+            "en": "The old man bows again and again."
+          }
+        }
+      ]
+    },
+    {
+      "id": "slip",
+      "text": {
+        "ko": "야바위꾼이 판을 걷고 사라졌다.",
+        "en": "The cheat packs up and vanishes."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "노인을 달랜다",
+            "en": "Comfort the old man"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

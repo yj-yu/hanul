@@ -190,6 +190,8 @@ public static class SoulText
             MemoryKind.LeftCourt => Loc.F("{0}의 조정을 떠났다", run.FactionName(memory.Value)),
             MemoryKind.FoughtBeside => memory.Value == 1 ? Loc.F("{0}에서 {1} 나란히 싸워 이겼다", where, PeopleText.With(other)) : Loc.F("{0}에서 {1} 함께 싸웠으나 졌다", where, PeopleText.With(other)),
             MemoryKind.RodeWith => Loc.F("{0} 함께 전장으로 나섰다", PeopleText.With(other)),
+            MemoryKind.Mourned => Loc.F("{0} 잃고 슬퍼했다", PeopleText.Object(other)),
+            MemoryKind.OutlivedFoe => Loc.F("숙적 {0} 먼저 세상을 떴다", PeopleText.Subject(other)),
             _ => string.Empty,
         };
     }

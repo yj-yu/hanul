@@ -355,6 +355,11 @@ public partial class CampaignScene : Node2D
             {
                 ParseActFlag(arg);
             }
+            else if (arg.StartsWith("--town-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: dress the walkable town in a season (winter, summer...) whatever the calendar says.
+                TownView.SeasonOverride = arg["--town-season=".Length..];
+            }
             else if (arg.StartsWith("--walk=", StringComparison.Ordinal))
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
@@ -443,6 +448,11 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--march-preview=", StringComparison.Ordinal))
             {
                 _forcedPreview = int.Parse(arg["--march-preview=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--ping=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: look at a region as a click on a chronicle line does.
+                _pingOnStart = int.Parse(arg["--ping=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--chronicle")
             {
@@ -779,6 +789,11 @@ public partial class CampaignScene : Node2D
             {
                 _fieldView.OpenFirstCard();
             }
+        }
+
+        if (_pingOnStart >= 0)
+        {
+            LookAtRegion(_pingOnStart);
         }
 
         if (_openPeople >= 0)
@@ -1635,6 +1650,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapFrame;
         DrawSelectedPath(canvas);
         DrawMarchPreview(canvas);
+        DrawPing(canvas);
         _marks?.DrawGround(canvas, Screen, _regionPixels, view, unit);
         _marks?.DrawTowns(canvas, Screen, _regionPixels, view, unit);
         DrawRegions(canvas);
@@ -2434,6 +2450,8 @@ public partial class CampaignScene : Node2D
 
     private static readonly Color HardshipColor = new("#e0a040");
 
+    private static readonly Color BoonColor = new("#9fd36a");
+
     /// <summary>Hard times over the regions they strike: a small pennant of their names under the town, stacked when several.</summary>
     private void DrawHardships(CanvasItem canvas)
     {
@@ -2448,9 +2466,10 @@ public partial class CampaignScene : Node2D
             shown.TryGetValue(hard.Region, out int stacked);
             shown[hard.Region] = stacked + 1;
             Vector2 p = Screen(_regionPixels[hard.Region]) + new Vector2(0, 22 + stacked * 10);
-            string text = World.HardshipList[hard.Def].Names.Local();
-            canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, HardshipColor);
-            canvas.DrawString(PixelFont.Small, p + new Vector2(-20, 0), text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, HardshipColor);
+            HardshipDef def = World.HardshipList[hard.Def];
+            Color tint = def.Boon ? BoonColor : HardshipColor;
+            canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, tint);
+            canvas.DrawString(PixelFont.Small, p + new Vector2(-20, 0), def.Names.Local(), HorizontalAlignment.Left, -1, PixelFont.SmallSize, tint);
         }
     }
 
@@ -3020,6 +3039,7 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
             stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
+            info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
             if (army.Pursuing >= 0)
             {
                 info.Append(Loc.T("추격: ")).Append(run.ArmyName(army.Pursuing)).Append('\n');
@@ -4944,6 +4964,27 @@ public partial class CampaignScene : Node2D
         Terrain.Jungle => Loc.T("밀림"),
         _ => terrain.ToString(),
     };
+
+    /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
+    private static string SpiritLine(WarSpirit spirit)
+    {
+        var parts = new List<string>();
+        void Part(int value, string name)
+        {
+            if (value != 0)
+            {
+                parts.Add($"{name} {value:+0;-0}");
+            }
+        }
+
+        Part(spirit.March, Loc.T("행군"));
+        Part(spirit.Leader, Loc.T("명성"));
+        Part(spirit.Faith, Loc.T("성전"));
+        Part(spirit.Relic, Loc.T("유물"));
+        Part(spirit.Home, Loc.T("본토"));
+        string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
+        return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
+    }
 
     private static string StateName(ArmyState state) => state switch
     {

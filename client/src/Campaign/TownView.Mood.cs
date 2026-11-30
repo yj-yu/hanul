@@ -74,7 +74,8 @@ public sealed partial class TownView
         }
 
         float hour = Hour;
-        _townWeather.Update(delta, Inside ? null : world.CurrentSeason?.Id, hour, new Rect2(0, 13, Width, Height - 27));
+        _townWeather.Update(delta, Inside ? null : SeasonOverride ?? world.CurrentSeason?.Id, hour, new Rect2(0, 13, Width, Height - 27));
+        UpdateSeasonGround(delta);
         UpdateFireworks((float)delta, hour);
         _sky!.QueueRedraw();
     }

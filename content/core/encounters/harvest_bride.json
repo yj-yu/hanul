@@ -1,0 +1,126 @@
+{
+  "id": "core:encounter/harvest_bride",
+  "names": {
+    "ko": "풍년 혼례",
+    "en": "A harvest wedding"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/bumper_harvest"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "풍년 든 고을에 혼례가 열렸다. 신랑 아비가 지나가던 너를 붙잡는다. \"이런 날 손님을 그냥 보내면 복이 달아난다오!\"",
+        "en": "In the good-harvest town a wedding is under way. The groom's father catches you as you pass. \"Let a guest go by on a day like this and the luck runs off!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "축하주를 받는다",
+            "en": "Take a cup to the couple"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            },
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "잔칫상이 끝이 없다.",
+            "en": "The feast never ends."
+          }
+        },
+        {
+          "names": {
+            "ko": "축가를 부른다",
+            "en": "Sing for the couple"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "charm",
+            "skill": "core:skill/performance"
+          },
+          "effects": [],
+          "next": "song",
+          "failNext": "flat"
+        },
+        {
+          "names": {
+            "ko": "바쁘다며 사양한다",
+            "en": "Beg off, busy"
+          },
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "song",
+      "text": {
+        "ko": "네 노래에 온 마을이 따라 부른다.",
+        "en": "The whole village sings along."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 곡 더",
+            "en": "One more"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "silver",
+              "amount": 2,
+              "max": 6
+            }
+          ],
+          "text": {
+            "ko": "신부 어미가 노잣돈을 쥐여 준다.",
+            "en": "The bride's mother presses travel money on you."
+          }
+        }
+      ]
+    },
+    {
+      "id": "flat",
+      "text": {
+        "ko": "음이 엇나갔다. 아이들이 깔깔댄다.",
+        "en": "You hit a wrong note and the children giggle."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "같이 웃는다",
+            "en": "Laugh along"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -3
+            },
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

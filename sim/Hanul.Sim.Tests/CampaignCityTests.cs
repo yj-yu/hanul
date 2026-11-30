@@ -668,7 +668,7 @@ public sealed class CampaignCityTests
         Simulation<CampaignWorld> simulation = Border(5);
         CampaignWorld world = simulation.World;
         City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner >= 0);
-        world.BreakOut(town.Region, 0);
+        world.BreakOut(town.Region, FamineIndex(world));
         Days(simulation, 1);
         Assert.True(town.Hard > 0);
         int[] sites = Enumerable.Range(0, world.FaithList.Count).SelectMany(f => world.HolySitesOf(f)).Where(r => world.CityAt(r) is not null).ToArray();
@@ -683,7 +683,7 @@ public sealed class CampaignCityTests
         CampaignWorld world = simulation.World;
         Days(simulation, 1);
         City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner == 0);
-        world.BreakOut(town.Region, 0);
+        world.BreakOut(town.Region, FamineIndex(world));
         int rice = CommodityOf(world, "rice");
         int medicine = CommodityOf(world, "medicine");
         town.Stock[rice] = town.Desired[rice] * 4 + 1_000_000;
@@ -992,5 +992,19 @@ public sealed class CampaignCityTests
         house.LentTo = 0;
         house.Lent = 50_000;
         Assert.Equal(-15, world.BlocBreakdownOf(0, merchants).Market);
+    }
+
+    /// <summary>The famine's place in the world's list of hard and good times (index 0 may be a good time).</summary>
+    private static int FamineIndex(CampaignWorld world)
+    {
+        for (int i = 0; i < world.HardshipList.Count; i++)
+        {
+            if (world.HardshipList[i].Id.Value == "core:hardship/famine")
+            {
+                return i;
+            }
+        }
+
+        throw new KeyNotFoundException("core:hardship/famine");
     }
 }

@@ -638,7 +638,8 @@ public partial class TownPanel : Panel
         int repute = world.ReputeIn(hero.Id, where);
         string head = Loc.F("{0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6}", _run.RegionName(where) + title, hero.Silver, hero.Fame, hero.Stress, heat, (heat >= CampaignWorld.WantedHeat ? Loc.T("(수배)") : string.Empty), state)
             + Loc.F(" · 평판 {0} ({1:+0;-0;0})", LifeText.ReputeWord(repute), repute)
-            + (LifeText.HardshipsOf(world, where) is { Length: > 0 } hard ? Loc.F(" · 재해: {0}", hard) : string.Empty);
+            + (LifeText.HardshipsOf(world, where, boons: false) is { Length: > 0 } hard ? Loc.F(" · 재해: {0}", hard) : string.Empty)
+            + (LifeText.HardshipsOf(world, where, boons: true) is { Length: > 0 } good ? Loc.F(" · 경사: {0}", good) : string.Empty);
         switch (_page)
         {
             case Page.Deeds:

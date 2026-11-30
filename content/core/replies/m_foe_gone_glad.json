@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_foe_gone_glad",
+  "on": [
+    "share_drink",
+    "gamble_with"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "outlived_foe",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "오늘은 내가 사겠소! {them:이} 드디어 갔으니.",
+      "en": "Drinks are on me! {them} is finally gone."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_alone",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "sociability",
+      "max": -40
+    }
+  ],
+  "stress": 8,
+  "text": {
+    "ko": "\"...한동안 아무도 들이지 마라.\"",
+    "en": "\"...Let no one in for a while.\""
+  }
+}
