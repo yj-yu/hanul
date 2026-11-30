@@ -12,7 +12,7 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 /// <summary>
 /// Living portraits with no extra art: one shader over the bust that breathes (the whole bust rises a pixel as one
 /// piece), blinks (the eye band found by <see cref="PortraitEyes"/> is closed with the lid skin above it, now and then
-/// twice), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
+/// twice), parts the lips now and then (and as it speaks), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
 /// dissolves in when it first appears.
@@ -25,6 +25,8 @@ public static class PortraitLife
         uniform vec4 region = vec4(0.0, 0.0, 1.0, 1.0);
         uniform vec2 px = vec2(64.0, 80.0);
         uniform vec4 eyes = vec4(0.0);
+        uniform vec4 mouth = vec4(0.0);
+        uniform float talk = 0.0;
         uniform vec3 skin = vec3(0.9, 0.75, 0.6);
         uniform vec3 hair = vec3(0.2, 0.15, 0.12);
         uniform float seed = 0.0;
@@ -109,6 +111,20 @@ public static class PortraitLife
                     // No lid skin above or below (hair or a hat brim at the band's end): leave the pixel open.
                     if (lid.r >= 0.0) {
                         c.rgb = bottom && !halfway ? mix(lid, vec3(0.16, 0.1, 0.12), 0.55) : lid;
+                    }
+                }
+            }
+
+            // The mouth: while speaking the lips part on an uneven beat of syllables; at rest they part a moment now
+            // and then. Only the row under the lips' line opens (between its ends on a wide mouth), where it is skin.
+            bool inMouth = mouth.z <= 3.0 ? p.x >= mouth.x && p.x < mouth.x + mouth.z : p.x > mouth.x && p.x < mouth.x + mouth.z - 1.0;
+            if (life > 0.0 && mouth.z > 0.0 && p.y == mouth.y + 1.0 && inMouth) {
+                float beat = sin(TIME * 11.0 + seed) * sin(TIME * 4.3 + seed * 2.0);
+                float rest = mod(t * 0.8, 11.0 + fract(seed * 0.29) * 6.0);
+                if ((talk > 0.0 && beat > 0.12) || rest < 0.3) {
+                    vec4 lip = AT(vec2(p.x, mouth.y));
+                    if (lip.a > 0.5 && !near(lip.rgb, skin, 0.04) && near(c.rgb, skin, 0.06)) {
+                        c.rgb = mix(lip.rgb, vec3(0.28, 0.07, 0.1), 0.45);
                     }
                 }
             }
@@ -275,6 +291,10 @@ public static class PortraitLife
             Vector2 offset = picture is AtlasTexture crop && MetaOf(crop.Atlas) is not null ? crop.Region.Position : Vector2.Zero;
             material.SetShaderParameter("eyes", new Vector4(eyes.X - offset.X, eyes.Y - offset.Y, eyes.W, eyes.H));
             material.SetShaderParameter("skin", new Vector3(eyes.Skin.R / 255f, eyes.Skin.G / 255f, eyes.Skin.B / 255f));
+            if (eyes.MouthW > 0)
+            {
+                material.SetShaderParameter("mouth", new Vector4(eyes.MouthX - offset.X, eyes.MouthY - offset.Y, eyes.MouthW, 0f));
+            }
         }
 
         material.SetShaderParameter("hair", new Vector3(meta.Hair.R, meta.Hair.G, meta.Hair.B));
@@ -324,6 +344,18 @@ public static class PortraitLife
         material.SetShaderParameter("joy", joy);
         material.SetShaderParameter("anger", anger);
         material.SetShaderParameter("sorrow", sorrow);
+    }
+
+    /// <summary>Moves a living portrait's lips as if speaking for a while (a line of dialogue).</summary>
+    public static void Speak(ShaderMaterial? material, Node owner, double seconds)
+    {
+        if (material is null)
+        {
+            return;
+        }
+
+        material.SetShaderParameter("talk", 1f);
+        owner.CreateTween().TweenCallback(Callable.From(() => material.SetShaderParameter("talk", 0f))).SetDelay(seconds);
     }
 
     /// <summary>Dims a living portrait (the one not speaking) or brings it back up.</summary>

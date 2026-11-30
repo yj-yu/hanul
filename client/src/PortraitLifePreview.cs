@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 /// <summary>
 /// A developer screen for the living portraits (--portrait-life=&lt;folder&gt;): a few banked busts held still at set
-/// moments (as painted, eyes shut, breathing in, joy, anger, sorrow, aged 50 and 72), saved as stills.png in the folder,
+/// moments (as painted, eyes shut, lips parted, joy, anger, sorrow, aged 50 and 72), saved as stills.png in the folder,
 /// then 60 frames of them alive (live000.png …).
 /// </summary>
 public partial class PortraitLifePreview : Node
@@ -50,7 +50,7 @@ public partial class PortraitLifePreview : Node
                 var frame = new AtlasTexture { Atlas = atlas, Region = new Rect2(piece.X, piece.Y, piece.W, piece.H) };
                 int seed = slot * 7919 + 13;
                 EyeBand? eyes = PortraitLife.EyesOf(frame, piece.Skin);
-                // Columns: as painted, eyes shut, breathing in, joy, anger, sorrow, at 50, at 72.
+                // Columns: as painted, eyes shut, speaking, joy, anger, sorrow, at 50, at 72.
                 for (int column = 0; column < 8; column++)
                 {
                     int age = column == 6 ? 50 : column == 7 ? 72 : 20;
@@ -73,8 +73,12 @@ public partial class PortraitLifePreview : Node
                     float s = seed % 997;
                     float period = 3.6f + (s * 0.618f - MathF.Floor(s * 0.618f)) * 2.8f;
                     float shut = period * MathF.Ceiling(s * 7.31f / period + 1f) - s * 7.31f + 0.06f;
-                    float breath = MathF.PI * 0.5f / 1.05f - s * 7.31f + MathF.Tau / 1.05f * 60f;
-                    material?.SetShaderParameter("clock", column == 1 ? shut : column == 2 ? breath : 1.7f);
+                    material?.SetShaderParameter("clock", column == 1 ? shut : 1.7f);
+                    if (column == 2)
+                    {
+                        // Held open: the resting part of the lips' cycle.
+                        material?.SetShaderParameter("clock", -s * 7.31f + 0.1f + (11f + (s * 0.29f - MathF.Floor(s * 0.29f)) * 6f) / 0.8f * 30f);
+                    }
                     material?.SetShaderParameter("appear", 1f);
                     PortraitLife.SetMood(material, column == 3 ? 0.9f : 0f, column == 4 ? 0.7f : 0f, column == 5 ? 0.8f : 0f);
                 }

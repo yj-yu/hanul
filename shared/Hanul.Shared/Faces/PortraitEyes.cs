@@ -6,7 +6,17 @@ namespace Hanul.Shared.Faces;
 /// <param name="W">Width of the band, across both eyes.</param>
 /// <param name="H">Height of the band (1 to 3 rows).</param>
 /// <param name="Skin">The bust's own skin colour, as painted.</param>
-public readonly record struct EyeBand(int X, int Y, int W, int H, Rgb Skin);
+public readonly record struct EyeBand(int X, int Y, int W, int H, Rgb Skin)
+{
+    /// <summary>Left end of the mouth's line (its lips meeting), in the bust's pixels.</summary>
+    public int MouthX { get; init; }
+
+    /// <summary>The row of the mouth's line.</summary>
+    public int MouthY { get; init; }
+
+    /// <summary>Length of the mouth's line; 0 when no mouth was found.</summary>
+    public int MouthW { get; init; }
+}
 
 /// <summary>
 /// Finds the eyes of a painted or composed bust so a portrait can blink and age without extra art: the skin is the
@@ -181,7 +191,51 @@ public static class PortraitEyes
         // that have lid skin above or cheek below, so hair at its ends stays as it is.
         int x0 = Math.Max(0, band.Min(s => s.X0) - 5);
         int x1 = Math.Min(width - 1, band.Max(s => s.X1) + 5);
-        return new EyeBand(x0, y0, x1 - x0 + 1, y1 - y0 + 1, skin);
+
+        // The mouth: a few rows under the eyes, the row of the face with the most dark pixels that have skin right above
+        // and right below them and skin close on both sides (lips meeting), under the eye band.
+        int mouthRow = -1;
+        int mouthFirst = 0;
+        int mouthLast = -1;
+        int mouthHoles = 1;
+        for (int y = y1 + 4; y <= Math.Min(bottom - 1, y1 + 14); y++)
+        {
+            int holes = 0;
+            int first = int.MaxValue;
+            int last = -1;
+            for (int x = x0 + 2; x <= x1 - 2; x++)
+            {
+                int i = (y * width + x) * 4;
+                // Lips are darker than the skin or redder than it.
+                bool lip = Lum(rgba[i], rgba[i + 1], rgba[i + 2]) < skinLum * 0.9f || Chroma(rgba[i], rgba[i + 1], rgba[i + 2]).R > sr + 0.025f;
+                if (rgba[i + 3] < 128 || !lip)
+                {
+                    continue;
+                }
+
+                if ((Skin(x, y - 1) || Skin(x, y - 2)) && (Skin(x, y + 1) || Skin(x, y + 2)) && SkinNear(x, y, -1) && SkinNear(x, y, 1))
+                {
+                    holes++;
+                    first = Math.Min(first, x);
+                    last = Math.Max(last, x);
+                }
+            }
+
+            if (holes > mouthHoles && last - first <= 8)
+            {
+                mouthHoles = holes;
+                mouthRow = y;
+                mouthFirst = first;
+                mouthLast = last;
+            }
+        }
+
+        return new EyeBand(x0, y0, x1 - x0 + 1, y1 - y0 + 1, skin)
+        {
+            MouthX = mouthFirst,
+            MouthY = Math.Max(0, mouthRow),
+            MouthW = mouthRow < 0 ? 0 : mouthLast - mouthFirst + 1,
+        };
     }
 
     private static readonly (int, int)[] Steps = { (1, 0), (-1, 0), (0, 1), (0, -1) };

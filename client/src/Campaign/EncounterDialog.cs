@@ -253,7 +253,9 @@ public partial class EncounterDialog : Panel
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
             _face = Widgets.Portrait(picture, 64, trim, new Vector2(DialogWidth - 8 - 74, 30));
             AddChild(_face);
-            PortraitLife.MaterialOf(_face)?.SetShaderParameter("motes", 1f);
+            ShaderMaterial? alive = PortraitLife.MaterialOf(_face);
+            alive?.SetShaderParameter("motes", 1f);
+            PortraitLife.Speak(alive, this, 2.6);
             textWidth -= 78;
         }
 
