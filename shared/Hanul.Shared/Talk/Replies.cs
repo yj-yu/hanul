@@ -1,0 +1,180 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Shared.Talk;
+
+/// <summary>
+/// Picks what a person says back to the hero after an interaction, from the replies of the content: the ones that fit
+/// the interaction, its outcome, the speaker's voice and temperament, the speaker's opinion of the hero and the
+/// circumstances. A reply bound to the speaker's voice or the moment is preferred by its weight. The pick is stable for
+/// the same speaker, interaction and day, and reads the world without touching it, so it is presentation only.
+/// </summary>
+public static class Replies
+{
+    /// <summary>Whether a circumstance holds for the speaker and the hero now.</summary>
+    public static bool Holds(CampaignWorld world, ReplyWhen when, Character speaker, Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(speaker);
+        ArgumentNullException.ThrowIfNull(hero);
+        int age = speaker.AgeAt(world.Day, world.DaysPerYear);
+        return when switch
+        {
+            ReplyWhen.AtWar => speaker.Faction >= 0 && world.AtWarWithAnyone(speaker.Faction),
+            ReplyWhen.AtPeace => speaker.Faction < 0 || !world.AtWarWithAnyone(speaker.Faction),
+            ReplyWhen.Spring => SeasonIs(world, "spring"),
+            ReplyWhen.Summer => SeasonIs(world, "summer"),
+            ReplyWhen.Autumn => SeasonIs(world, "autumn"),
+            ReplyWhen.Winter => SeasonIs(world, "winter"),
+            ReplyWhen.Stressed => speaker.Stress >= 50,
+            ReplyWhen.Calm => speaker.Stress < 20,
+            ReplyWhen.HeroRich => hero.Silver >= 300,
+            ReplyWhen.HeroPoor => hero.Silver < 20,
+            ReplyWhen.HeroFamous => hero.Fame >= 150,
+            ReplyWhen.HeroUnknown => hero.Fame < 20,
+            ReplyWhen.SameCulture => speaker.Culture == hero.Culture,
+            ReplyWhen.Foreign => speaker.Culture != hero.Culture,
+            ReplyWhen.Elder => age >= 55,
+            ReplyWhen.Young => age < 25,
+            ReplyWhen.Spouse => hero.Spouse == speaker.Id,
+            ReplyWhen.Kin => Kin(speaker, hero),
+            ReplyWhen.Ruler => speaker.Post == CharacterPost.Ruler,
+            ReplyWhen.General => speaker.Post == CharacterPost.General,
+            ReplyWhen.Wounded => speaker.Scars != 0,
+            _ => false,
+        };
+    }
+
+    /// <summary>Whether a reply fits this speaker answering this interaction of the hero's.</summary>
+    public static bool Fits(CampaignWorld world, ReplyDef reply, string interaction, bool success, Character speaker, Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(reply);
+        if ((reply.Outcome == ReplyOutcome.Success && !success) || (reply.Outcome == ReplyOutcome.Failure && success))
+        {
+            return false;
+        }
+
+        if (reply.On.Count > 0 && !Contains(reply.On, interaction))
+        {
+            return false;
+        }
+
+        if (reply.Cultures.Count > 0 && !reply.Cultures.Contains(speaker.Culture))
+        {
+            return false;
+        }
+
+        Soul? soul = world.SoulOf(speaker.Id);
+        if (reply.Voices.Count > 0)
+        {
+            if (soul is not { Voice: >= 0 } || soul.Voice >= world.VoiceList.Count || !Contains(reply.Voices, world.VoiceList[soul.Voice].Id.Name))
+            {
+                return false;
+            }
+        }
+
+        foreach (FacetCondition facet in reply.Facets)
+        {
+            if (soul is null || !facet.Holds(soul.FacetOf(facet.Facet)))
+            {
+                return false;
+            }
+        }
+
+        if (reply.MinRelation is not null || reply.MaxRelation is not null)
+        {
+            int opinion = world.OpinionOf(speaker, hero);
+            if ((reply.MinRelation is { } min && opinion < min) || (reply.MaxRelation is { } max && opinion > max))
+            {
+                return false;
+            }
+        }
+
+        foreach (ReplyWhen when in reply.When)
+        {
+            if (!Holds(world, when, speaker, hero))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>What the speaker says back, or null when nothing fits; <paramref name="salt"/> varies the pick (the hour, say).</summary>
+    public static LocalizedText? Pick(CampaignWorld world, string interaction, bool success, Character speaker, Character hero, int salt = 0)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(interaction);
+        var fits = new List<ReplyDef>();
+        int total = 0;
+        foreach (ReplyDef reply in world.Content.Replies)
+        {
+            if (Fits(world, reply, interaction, success, speaker, hero))
+            {
+                fits.Add(reply);
+                total += reply.Weight * reply.Lines.Count;
+            }
+        }
+
+        if (total == 0)
+        {
+            return null;
+        }
+
+        uint roll = Mix((uint)world.Day, (uint)speaker.Id, (uint)hero.Id, Fnv(interaction) ^ (uint)salt) % (uint)total;
+        foreach (ReplyDef reply in fits)
+        {
+            uint span = (uint)(reply.Weight * reply.Lines.Count);
+            if (roll < span)
+            {
+                return reply.Lines[(int)(roll / (uint)reply.Weight)];
+            }
+
+            roll -= span;
+        }
+
+        return fits[^1].Lines[^1];
+    }
+
+    private static bool SeasonIs(CampaignWorld world, string id) => world.CurrentSeason is { } season && string.Equals(season.Id, id, StringComparison.Ordinal);
+
+    private static bool Kin(Character a, Character b) =>
+        a.Father == b.Id || a.Mother == b.Id || b.Father == a.Id || b.Mother == a.Id
+        || (a.Father >= 0 && a.Father == b.Father) || (a.Mother >= 0 && a.Mother == b.Mother);
+
+    private static bool Contains(IReadOnlyList<string> list, string value)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i], value, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static uint Fnv(string text)
+    {
+        uint hash = 2166136261;
+        foreach (char c in text)
+        {
+            hash = (hash ^ c) * 16777619;
+        }
+
+        return hash;
+    }
+
+    private static uint Mix(uint a, uint b, uint c, uint d)
+    {
+        uint h = (a * 0x9E3779B1u) ^ (b * 0x85EBCA77u) ^ (c * 0xC2B2AE3Du) ^ (d * 0x27D4EB2Fu);
+        h ^= h >> 15;
+        h *= 0x2C1B3C6Du;
+        h ^= h >> 12;
+        return h;
+    }
+}

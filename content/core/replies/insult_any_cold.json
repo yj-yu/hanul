@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/insult_any_cold",
+  "on": [
+    "insult"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "…지금 뭐라고 했소?",
+      "en": "...What did you just say?"
+    },
+    {
+      "ko": "말을 가려서 하시오.",
+      "en": "Choose your words more carefully."
+    },
+    {
+      "ko": "그대가 어떤 사람인지 이제 알겠군.",
+      "en": "Now I know what sort you are."
+    }
+  ]
+}

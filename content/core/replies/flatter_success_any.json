@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/flatter_success_any",
+  "on": [
+    "flatter"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "허허, 그렇게까지야.",
+      "en": "Oh, hardly as much as all that."
+    },
+    {
+      "ko": "보는 눈이 있군!",
+      "en": "You've a good eye!"
+    },
+    {
+      "ko": "누가 그렇게 말해 준 건 처음이오.",
+      "en": "No one's ever said that to me before."
+    },
+    {
+      "ko": "그 말, 오래 기억하겠소.",
+      "en": "I'll remember you said that."
+    }
+  ]
+}

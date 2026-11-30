@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_farmwife",
+  "topic": "trade",
+  "roles": [
+    "farmwife"
+  ],
+  "lines": [
+    {
+      "ko": "장에 내다 팔 나물을 새벽부터 뜯었어요.",
+      "en": "I've been picking greens to sell since dawn."
+    }
+  ]
+}

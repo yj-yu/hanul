@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/w_young",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "young"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "나도 언젠간 이름을 떨칠 거예요. 두고 보세요!",
+      "en": "One day my name will ring out too. Just you watch!"
+    },
+    {
+      "ko": "어른들은 맨날 기다리래요. 언제까지요?",
+      "en": "The grown-ups always say wait. Until when?"
+    }
+  ]
+}

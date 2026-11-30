@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_kin_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "kin"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "피는 못 속인다더니, 너 웃는 게 아버님 똑같다.",
+      "en": "Blood will out. You laugh just like Father."
+    },
+    {
+      "ko": "집안 어른들이 너 걱정 많이 하신다.",
+      "en": "The elders of the family worry about you a lot."
+    },
+    {
+      "ko": "우리 집안 이름에 먹칠만 하지 마라.",
+      "en": "Just don't shame our family's name."
+    }
+  ]
+}

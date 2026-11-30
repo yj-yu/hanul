@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/spar_any_any",
+  "on": [
+    "spar",
+    "duel"
+  ],
+  "lines": [
+    {
+      "ko": "좋아, 덤벼라!",
+      "en": "Good. Come on, then!"
+    },
+    {
+      "ko": "칼끝에 사정은 없다.",
+      "en": "There's no mercy on the edge of a blade."
+    },
+    {
+      "ko": "한 수 배우겠소.",
+      "en": "Teach me something, then."
+    }
+  ]
+}

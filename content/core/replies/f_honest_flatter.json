@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/f_honest_flatter",
+  "on": [
+    "flatter"
+  ],
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "칭찬보다 바른말이 더 고맙소.",
+      "en": "I'd rather have honest words than praise."
+    }
+  ]
+}

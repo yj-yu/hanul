@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_shy_stammer_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저, 술은 잘 못 하는데… 한 모금만요.",
+      "en": "I-I'm not much of a drinker... just a sip."
+    }
+  ]
+}

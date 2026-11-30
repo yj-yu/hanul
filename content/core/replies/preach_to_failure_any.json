@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/preach_to_failure_any",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "하늘이 그렇게 착하면 세상이 이 꼴이겠소?",
+      "en": "If heaven were that kind, would the world look like this?"
+    },
+    {
+      "ko": "나는 내 손으로 산다.",
+      "en": "I live by my own hands."
+    },
+    {
+      "ko": "설교는 됐소.",
+      "en": "Spare me the sermon."
+    }
+  ]
+}

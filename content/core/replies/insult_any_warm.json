@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/insult_any_warm",
+  "on": [
+    "insult"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "너한테 그런 말을 들을 줄은 몰랐다.",
+      "en": "I never thought I'd hear that from you."
+    },
+    {
+      "ko": "농담이지? …농담이라고 해.",
+      "en": "You're joking? ...Tell me you're joking."
+    },
+    {
+      "ko": "그래, 그렇게 생각했구나.",
+      "en": "So that's what you really think."
+    }
+  ]
+}

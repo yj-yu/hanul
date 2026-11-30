@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_merchant_chatter_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고, 장사꾼한테 은을 주시면 이자가 붙어 돌아갑니다!",
+      "en": "Ah, give silver to a merchant and it comes back with interest!"
+    },
+    {
+      "ko": "이 은혜는 장부에 적어 둘게요. 꼭 갚습니다.",
+      "en": "I'm writing this in my ledger. I'll repay it, mark me."
+    }
+  ]
+}

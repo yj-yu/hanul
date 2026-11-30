@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/f_loner_chat",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "facets": [
+    {
+      "facet": "sociability",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나는 혼자가 편하오. 오늘은 이쯤 합시다.",
+      "en": "I'm better on my own. Let's leave it there for today."
+    }
+  ]
+}

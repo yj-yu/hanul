@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/chat_failure_cold",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "…그렇군요.",
+      "en": "...I see."
+    },
+    {
+      "ko": "바빠서요. 다음에.",
+      "en": "I'm busy. Some other time."
+    },
+    {
+      "ko": "음. 날씨가 그렇네.",
+      "en": "Hm. Weather, isn't it."
+    },
+    {
+      "ko": "무슨 말을 하려는 건지 모르겠군.",
+      "en": "I've no idea what you're driving at."
+    }
+  ]
+}

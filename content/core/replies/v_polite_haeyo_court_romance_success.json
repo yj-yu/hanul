@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_polite_haeyo_court_romance_success",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저도… 사실 오래전부터요.",
+      "en": "Me too... for a long time, actually."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/spar_success_any",
+  "on": [
+    "spar"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "하, 졌다! 그 발놀림 어디서 배웠냐?",
+      "en": "Ha, you've got me! Where'd you learn that footwork?"
+    },
+    {
+      "ko": "다음엔 안 진다.",
+      "en": "Next time I won't lose."
+    },
+    {
+      "ko": "땀 흘리니 개운하군.",
+      "en": "Feels good to sweat."
+    }
+  ]
+}

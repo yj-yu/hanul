@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_cold_sneer_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뭘 바라고 주는 거지? 세상에 공짜는 없다.",
+      "en": "What do you want for it? Nothing is free."
+    },
+    {
+      "ko": "받아 두지. 고맙다고는 안 했다.",
+      "en": "I'll keep it. I didn't say thank you."
+    }
+  ]
+}

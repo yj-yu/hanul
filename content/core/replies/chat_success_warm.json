@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/chat_success_warm",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "하하, 그 이야기는 몇 번을 들어도 웃기네.",
+      "en": "Ha, that story never gets old."
+    },
+    {
+      "ko": "자네랑 있으면 하루가 짧아.",
+      "en": "The day runs short when you're around."
+    },
+    {
+      "ko": "또 와. 할 이야기가 산더미야.",
+      "en": "Come back soon. I've a mountain of things to tell you."
+    },
+    {
+      "ko": "요즘 {region} 돌아가는 꼴 하며, 말도 마.",
+      "en": "And the way things are going in {region} lately, don't get me started."
+    }
+  ]
+}

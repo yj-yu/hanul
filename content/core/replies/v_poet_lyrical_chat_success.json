@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_poet_lyrical_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그대와의 이야기는 봄비 같구려. 젖는 줄도 모르고 젖었소.",
+      "en": "Talking with you is like spring rain: soaked before I knew it."
+    },
+    {
+      "ko": "달이 기울도록 이야기하고 싶은 밤이오.",
+      "en": "A night for talking until the moon goes down."
+    }
+  ]
+}

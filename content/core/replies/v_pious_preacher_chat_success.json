@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_pious_preacher_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "pious_preacher"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오늘의 만남도 하늘의 뜻이겠지요.",
+      "en": "Today's meeting, too, must be heaven's will."
+    },
+    {
+      "ko": "그대의 말에서 맑은 기운이 느껴지는군요.",
+      "en": "I feel a clear spirit in your words."
+    }
+  ]
+}

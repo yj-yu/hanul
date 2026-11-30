@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/ask_loan_failure_any",
+  "on": [
+    "ask_loan"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "나도 빈털터리라오.",
+      "en": "I'm as broke as you are."
+    },
+    {
+      "ko": "미안하오. 지난번에 빌려준 돈도 아직이라.",
+      "en": "Sorry. I'm still waiting on the last loan I gave someone."
+    },
+    {
+      "ko": "돈 빌려주고 친구 잃는 게 세상 이치라.",
+      "en": "Lend a friend money and you lose both, as they say."
+    }
+  ]
+}

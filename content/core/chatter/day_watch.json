@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/day_watch",
+  "topic": "day",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "요즘 소매치기가 늘었소. 전대는 앞으로 차시오.",
+      "en": "Pickpockets are on the rise. Wear your purse at the front."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/w_wounded",
+  "on": [
+    "chat",
+    "treat"
+  ],
+  "when": [
+    "wounded"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "상처가 욱신거리는군. 오래 서 있기 힘드오.",
+      "en": "The wound throbs. I can't stand long."
+    },
+    {
+      "ko": "이번엔 정말 죽는 줄 알았소.",
+      "en": "I really thought I was done for this time."
+    }
+  ]
+}

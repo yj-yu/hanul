@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_shy_stammer_court_romance_success",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "success",
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "저, 저도… 저도요.",
+      "en": "I— me too. Me too."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/ask_advice_any_close",
+  "on": [
+    "ask_advice"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "네가 원하는 게 뭔지 먼저 알아. 그다음은 쉬워.",
+      "en": "Know what you truly want first. The rest comes easy."
+    },
+    {
+      "ko": "너무 많은 걸 혼자 지지 마. 내가 있잖아.",
+      "en": "Don't carry everything alone. I'm here."
+    },
+    {
+      "ko": "넌 생각보다 강해. 그걸 잊지 마.",
+      "en": "You're stronger than you think. Don't forget that."
+    }
+  ]
+}

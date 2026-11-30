@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_rough_banmal_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "캬! 이 맛에 산다. 더 따라 봐!",
+      "en": "Hah! This is what I live for. Pour another!"
+    },
+    {
+      "ko": "술 사는 놈치고 나쁜 놈 없지.",
+      "en": "Never met a bad man who buys the round."
+    }
+  ]
+}

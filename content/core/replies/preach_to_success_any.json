@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/preach_to_success_any",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "오랜만에 마음이 고요하군.",
+      "en": "My heart is quiet for the first time in a while."
+    },
+    {
+      "ko": "그 말씀, 오늘 밤 되새겨 보겠습니다.",
+      "en": "I'll turn those words over tonight."
+    }
+  ]
+}

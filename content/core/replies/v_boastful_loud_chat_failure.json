@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_boastful_loud_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "흥, 내 이야기를 들을 그릇이 아니군.",
+      "en": "Hmph. You're not big enough to take in my stories."
+    }
+  ]
+}

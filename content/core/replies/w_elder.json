@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/w_elder",
+  "on": [
+    "chat",
+    "ask_advice"
+  ],
+  "when": [
+    "elder"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이 나이가 되면 하루하루가 덤이라네.",
+      "en": "At my age, every day is a gift."
+    },
+    {
+      "ko": "허리가 쑤시는 걸 보니 비가 오려나 보네.",
+      "en": "My back's aching. Rain's coming."
+    },
+    {
+      "ko": "내 친구들은 다 먼저 갔네. 자네는 오래 살게.",
+      "en": "My friends have all gone ahead. Live long, you."
+    }
+  ]
+}

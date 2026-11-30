@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_poet_lyrical_play_music_success",
+  "on": [
+    "play_music"
+  ],
+  "outcome": "success",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그 가락에 내 시를 얹고 싶구려.",
+      "en": "I'd like to set my verses to that melody."
+    }
+  ]
+}

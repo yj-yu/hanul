@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_elder_hage_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 늙은이한테 뭘 이런 걸 다. 손주 엿이나 사 줘야겠네.",
+      "en": "For an old man like me? I'll buy my grandchildren some taffy."
+    }
+  ]
+}

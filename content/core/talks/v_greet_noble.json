@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/v_greet_noble",
+  "tone": "greeting",
+  "voices": [
+    "noble_hao"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b} 공, 강녕하셨소?",
+        "en": "Lord {b}, I trust you are well?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "덕택에. 그대도 무고하시구려.",
+        "en": "Quite, thank you. And you look in good health."
+      }
+    }
+  ]
+}

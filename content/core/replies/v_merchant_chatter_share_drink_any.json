@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_merchant_chatter_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "술 한 잔에 거래 하나! 농담이에요, 반만.",
+      "en": "One drink, one deal! Joking. Half joking."
+    },
+    {
+      "ko": "이 술 어디서 사셨어요? 나라면 반값에 구해 드리는데.",
+      "en": "Where'd you buy this? I could've got it for half."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_rough",
+  "tone": "greeting",
+  "voices": [
+    "rough_banmal"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어이, {b}! 아직 안 뒈졌냐?",
+        "en": "Oi, {b}! Not dead yet?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "덕분에. 너야말로 멀쩡하네.",
+        "en": "Thanks to you. You look all in one piece yourself."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나야 뭐, 질긴 놈이니까.",
+        "en": "Me? I'm too tough to kill."
+      }
+    }
+  ]
+}

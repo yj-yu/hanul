@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/morning_market",
+  "topic": "morning",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "장 섰소! 장 섰어!",
+      "en": "Market's open! Market's open!"
+    }
+  ]
+}

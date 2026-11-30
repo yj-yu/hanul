@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_noble_hao_flatter_any",
+  "on": [
+    "flatter"
+  ],
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "과찬이오. 허나 싫지는 않구려.",
+      "en": "You flatter me. I can't say I mind."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/w_spouse_gift",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "when": [
+    "spouse"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이런 거 안 사 와도 돼요. 당신만 무사하면.",
+      "en": "You don't need to bring me things. Just come home safe."
+    }
+  ]
+}

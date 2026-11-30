@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_boastful_loud_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나처럼 하면 돼! 크게 외치고 먼저 달려들어!",
+      "en": "Just do what I do! Shout loud and charge first!"
+    }
+  ]
+}

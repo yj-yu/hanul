@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_boastful_loud_flatter_any",
+  "on": [
+    "flatter"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "하하하! 그래, 그래! 더 말해 보게!",
+      "en": "Ha ha ha! Yes, yes! Go on!"
+    }
+  ]
+}

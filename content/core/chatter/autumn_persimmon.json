@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/autumn_persimmon",
+  "topic": "autumn",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "감 떨어진다! 줍자!",
+      "en": "Persimmons falling! Grab them!"
+    }
+  ]
+}
