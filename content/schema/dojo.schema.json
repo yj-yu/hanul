@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/dojo.schema.json",
+  "title": "Training hall",
+  "description": "A famous training hall where a hero studies one ability: the master, their words, the cultures whose towns keep it, the beginner's fee and days, the points a course adds and the cap beyond which nothing more is taught.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "master",
+    "text",
+    "ability"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:dojo/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "master": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    },
+    "fee": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+    },
+    "gain": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "cap": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 100
+    },
+    "stress": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

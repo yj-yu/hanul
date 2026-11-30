@@ -670,6 +670,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero enrols at training hall <paramref name="dojo"/> in the town where they stand.</summary>
+    public void TrainAtDojo(int dojo)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TrainAtDojoCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Dojo = dojo });
+        }
+    }
+
     /// <summary>The hero pays the teller where they stand for a fortune.</summary>
     public void AskFortune()
     {

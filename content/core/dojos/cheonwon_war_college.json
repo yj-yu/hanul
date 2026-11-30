@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/cheonwon_war_college",
+  "names": {
+    "ko": "천원 병법원",
+    "en": "Cheonwon School of War"
+  },
+  "master": {
+    "ko": "노장 진수",
+    "en": "Old General Jinsu"
+  },
+  "text": {
+    "ko": "군사는 칼이 아니라 깃발로 싸운다. 깃발 읽는 법부터 배워라.",
+    "en": "Soldiers fight with banners, not blades. Learn to read the banners first."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/misttower"
+  ],
+  "ability": "command",
+  "fee": 32,
+  "days": 8,
+  "gain": 3,
+  "cap": 88,
+  "stress": 4
+}

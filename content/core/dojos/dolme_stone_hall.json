@@ -1,0 +1,24 @@
+{
+  "id": "core:dojo/dolme_stone_hall",
+  "names": {
+    "ko": "돌메 돌기둥 회당",
+    "en": "Dolme Pillar Hall"
+  },
+  "master": {
+    "ko": "기둥지기 우르막",
+    "en": "Pillarwarden Urmak"
+  },
+  "text": {
+    "ko": "굴 하나를 파는 데 백 년, 무너뜨리는 데 하루. 다스림도 그렇다.",
+    "en": "A hundred years to dig a hall, a day to bring it down. So it is with ruling."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "ability": "governance",
+  "fee": 34,
+  "days": 8,
+  "gain": 3,
+  "cap": 90,
+  "stress": 3
+}

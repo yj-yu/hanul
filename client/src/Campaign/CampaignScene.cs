@@ -2539,6 +2539,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
             _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
+            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -3261,6 +3263,73 @@ public partial class CampaignScene : Node2D
         {
             run.Note(Loc.F("내 사냥 솜씨(무력): {0}, 그날의 운 0~{1}", World.EffectiveAbility(hero, Ability.Valour), CampaignWorld.RideOutLuck));
         }
+    }
+
+    private int _dojoPick;
+
+    /// <summary>The bar's 도장 lists the halls of the town where the hero stands, marks the picked one and moves the pick on.</summary>
+    private void ShowDojos()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        if (World.CourseOf(hero.Id) is { } course)
+        {
+            int at = World.DojoIndexOf(course.Dojo);
+            string name = at >= 0 ? World.DojoDefs[at].Names.Local() : Loc.T("도장");
+            run.Note(Loc.F("{0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다)", name, Math.Max(0, course.DueDay - World.Day)));
+        }
+
+        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
+        if (halls.Count == 0)
+        {
+            run.Note(Loc.T("이 고을에는 도장이 없다"));
+            return;
+        }
+
+        _dojoPick = (_dojoPick + 1) % halls.Count;
+        for (int i = 0; i < halls.Count; i++)
+        {
+            DojoDef def = World.DojoDefs[halls[i]];
+            int gain = CampaignWorld.DojoGain(hero, def);
+            string mark = i == _dojoPick ? "▶ " : "  ";
+            run.Note(gain > 0
+                ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
+                : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
+        }
+    }
+
+    /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>
+    private void TrainAtDojo()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
+        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
+        string? why = World.DojoObstacle(hero, dojo);
+        if (why is null)
+        {
+            DojoDef def = World.DojoDefs[dojo];
+            run.Note(Loc.F("{0}의 {1}: \"{2}\"", def.Names.Local(), def.Master.Local(), def.Text.Local()));
+            run.TrainAtDojo(dojo);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 도장이 없다"),
+            "busy" => Loc.T("이미 수련 중이다"),
+            "taught" => Loc.T("이 사범에게서는 더 배울 것이 없다"),
+            "silver" => Loc.F("수련비 은 {0}이 모자란다", CampaignWorld.DojoFee(hero, World.DojoDefs[dojo])),
+            _ => Loc.T("지금은 수련할 수 없다"),
+        });
     }
 
     private const int RaceBetStake = 20;

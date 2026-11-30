@@ -33,6 +33,7 @@ const schemas = {
   breed: readJson(path.join(schemaDir, "breed.schema.json")),
   omen: readJson(path.join(schemaDir, "omen.schema.json")),
   quarry: readJson(path.join(schemaDir, "quarry.schema.json")),
+  dojo: readJson(path.join(schemaDir, "dojo.schema.json")),
   incident: readJson(path.join(schemaDir, "feast_incident.schema.json")),
   continent: readJson(path.join(schemaDir, "continent.schema.json")),
   good: readJson(path.join(schemaDir, "good.schema.json")),
@@ -102,6 +103,7 @@ const wanted = new Map();
 const breeds = new Map();
 const omens = new Map();
 const quarries = new Map();
+const dojos = new Map();
 const incidents = new Map();
 // Achievements name CampaignEventKind members; read them from the sim so the two cannot drift.
 const eventKinds = (() => {
@@ -228,6 +230,13 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     if (wanted.has(notice.id)) errors.push(`${file}: duplicate wanted notice id ${notice.id}`);
     if (!notice.text.ko.includes("{name}") || !notice.text.en.includes("{name}")) errors.push(`${file}: wanted notice ${notice.id} must name the chief with {name} in both languages`);
     wanted.set(notice.id, { file, notice });
+  }
+  for (const file of listJson(path.join(dir, "dojos"))) {
+    const dojo = validateFile(file, schemas.dojo);
+    if (!dojo) continue;
+    checkId(file, dojo.id, ns, "dojo");
+    if (dojos.has(dojo.id)) errors.push(`${file}: duplicate training hall id ${dojo.id}`);
+    dojos.set(dojo.id, { file, dojo });
   }
   for (const file of listJson(path.join(dir, "quarries"))) {
     const quarry = validateFile(file, schemas.quarry);
@@ -737,6 +746,13 @@ for (const [id, { file, monster }] of monsters) {
   if (monster.trophy && !items.has(monster.trophy)) errors.push(`${file}: monster ${id} leaves unknown trophy ${monster.trophy}`);
 }
 
+// Training halls stand in the towns of cultures that exist.
+for (const [id, { file, dojo }] of dojos) {
+  for (const culture of dojo.cultures ?? []) {
+    if (!cultures.has(culture)) errors.push(`${file}: training hall ${id} stands in unknown culture ${culture}`);
+  }
+}
+
 // Quarries are hunted by cultures that exist.
 for (const [id, { file, quarry }] of quarries) {
   for (const culture of quarry.cultures ?? []) {
@@ -979,7 +995,7 @@ if (errors.length > 0) {
   for (const e of errors) console.error("  - " + e);
   process.exit(1);
 }
-console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues)`);
+console.log(`content-check: ok (${fileCount} files, ${cultures.size} cultures, ${peoples.size} peoples, ${units.size} units, ${regions.size} regions, ${scenarios.size} scenarios, ${calendars.size} calendars, ${items.size} items, ${itemSets.size} item sets, ${backgrounds.size} backgrounds, ${aims.size} aims, ${rumours.size} rumour lines, ${talks.size} talks, ${oaths.size} oaths, ${achievements.size} achievements, ${festivals.size} festivals, ${feasts.size} feasts, ${stories.size} companion stories, ${rivals.size} card players, ${wanted.size} wanted notices, ${breeds.size} horse lines, ${omens.size} fortunes, ${quarries.size} quarries, ${dojos.size} training halls, ${incidents.size} feast incidents, ${monsters.size} monsters, ${continents.size} continents, ${goods.size} goods, ${events.size} court events, ${bloods.size} blood traits, ${quests.size} quests, ${life.skill.size} skills, ${life.activity.size} activities, ${life.encounter.size} encounters, ${life.interaction.size} interactions, ${life.venture.size} ventures, ${explore.sitekind.size} site kinds, ${explore.landmark.size} landmarks, ${explore.feat.size} feats, ${manor.ware.size} wares, ${manor.estate.size} estate buildings, ${city.commodity.size} commodities, ${city.class.size} classes, ${city.district.size} districts, ${city.workshop.size} workshops, ${city.office.size} offices, ${city.policy.size} policies, ${city.guild.size} guilds, ${city.tax.size} taxes, ${city.tier.size} tiers, ${city.specialty.size} specialties, ${town.structure.size} structures, ${town.townstyle.size} town styles, ${menu.intent.size} intents, ${menu.action.size} menu actions, ${story.lore.size} lore, ${story.saga.size} saga beats, ${story.prologue.size} prologues)`);
 
 function listJson(dir) {
   if (!fs.existsSync(dir)) return [];

@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/restless_student",
+  "names": {
+    "ko": "엉덩이가 가벼운 제자",
+    "en": "A Restless Student"
+  },
+  "description": {
+    "ko": "수련을 끝마치지 못하고 도장을 떠났다.",
+    "en": "Leave a training hall before the course was done."
+  },
+  "event": "TrainingAbandoned",
+  "subject": "hero",
+  "count": 1,
+  "silver": 5,
+  "hidden": true
+}
