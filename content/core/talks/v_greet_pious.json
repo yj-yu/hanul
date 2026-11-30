@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_pious",
+  "tone": "greeting",
+  "voices": [
+    "pious_preacher"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "하늘의 가호가 함께하길, {b}.",
+        "en": "Heaven's blessing on you, {b}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽도요. 오늘도 사당에 다녀오시오?",
+        "en": "And on you. Back from the shrine again?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "마음을 닦는 데 하루도 쉬면 안 되지요.",
+        "en": "You can't let a day go by without tending the heart."
+      }
+    }
+  ]
+}

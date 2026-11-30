@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/w_ruler_flatter",
+  "on": [
+    "flatter"
+  ],
+  "outcome": "failure",
+  "when": [
+    "ruler"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "궁에서 매일 듣는 소리요. 새로운 걸 가져오시오.",
+      "en": "I hear that at court every day. Bring me something new."
+    }
+  ]
+}

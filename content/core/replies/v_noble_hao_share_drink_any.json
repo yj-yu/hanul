@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_noble_hao_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "술은 사람을 드러내는 법. 그대는 맑구려.",
+      "en": "Wine shows a person as they are. You are clear water."
+    },
+    {
+      "ko": "좋은 술이오. 사양하지 않겠소.",
+      "en": "A fine vintage. I shan't refuse it."
+    }
+  ]
+}

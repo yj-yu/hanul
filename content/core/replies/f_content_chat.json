@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/f_content_chat",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "facets": [
+    {
+      "facet": "ambition",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나는 이대로가 좋소. 밭 조금, 술 조금, 벗 조금.",
+      "en": "I'm happy as I am. A little field, a little wine, a few friends."
+    }
+  ]
+}

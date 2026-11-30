@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/tuho",
+  "names": {
+    "ko": "투호 놀이",
+    "en": "Pitch-Pot"
+  },
+  "description": {
+    "ko": "항아리에 화살을 던져 넣는 점잖은 놀이. 장수들이 먼저 하면 병사들이 따라 웃는다.",
+    "en": "A courtly game of tossing arrows into a jar. When the officers try first, the ranks laugh along."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "ability": "wisdom",
+  "morale": 10,
+  "fatigue": 10,
+  "cost": 12
+}

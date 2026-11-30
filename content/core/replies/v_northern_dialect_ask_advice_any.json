@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_northern_dialect_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "겨울 준비는 여름에 하는 거요. 그게 다요.",
+      "en": "You get ready for winter in summer. That's all there is."
+    }
+  ]
+}

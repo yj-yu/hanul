@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_northern_dialect_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "일 없슴다. 가 보오.",
+      "en": "Never mind. On your way."
+    }
+  ]
+}

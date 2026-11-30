@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/treat_any_any",
+  "on": [
+    "treat"
+  ],
+  "lines": [
+    {
+      "ko": "한결 가볍군. 고맙소.",
+      "en": "That's much lighter. Thank you."
+    },
+    {
+      "ko": "약값은 어떻게 갚아야 하나.",
+      "en": "How do I repay you for the medicine?"
+    },
+    {
+      "ko": "의원보다 낫구려.",
+      "en": "You're better than the physician."
+    },
+    {
+      "ko": "쓰다… 그래도 낫겠지.",
+      "en": "Bitter... but I suppose it'll work."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_boastful_loud_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "하하하! 이 몸 이야기 좀 들어 보게. 산적 열 놈을 혼자서 말이야!",
+      "en": "Ha ha! Listen to this: ten bandits, and me all alone!"
+    },
+    {
+      "ko": "내 이름 정도는 알고 있겠지? 하하!",
+      "en": "You've heard my name, surely? Ha!"
+    },
+    {
+      "ko": "자네도 제법이군. 이 몸 다음으로!",
+      "en": "You're not bad yourself. Second only to me!"
+    }
+  ]
+}

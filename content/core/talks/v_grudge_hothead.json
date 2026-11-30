@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_grudge_hothead",
+  "tone": "grudge",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "네 얼굴만 보면 피가 끓는다.",
+        "en": "My blood boils just looking at you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 보지 마시오.",
+        "en": "Then don't look."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 자식이…!",
+        "en": "Why, you...!"
+      }
+    }
+  ]
+}

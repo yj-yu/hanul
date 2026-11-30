@@ -69,6 +69,34 @@ CHARMS = {
         "elder": ["a wise old sage", "a weathered old admiral", "a scarred grim old veteran", "a pious old temple guardian"],
     },
 }
+# A third set (--set 3) walks new kinds of people, so the hand-picked gallery of the hero setup keeps surprising.
+CHARMS3 = {
+    "f": {
+        "young": ["a cheerful street-food cook with rolled sleeves", "a stern young magistrate with an official cap",
+                  "a dreamy stargazer holding a brass astrolabe", "a cocky mercenary captain with a grin",
+                  "a quiet archivist with ink-stained fingers", "a bold falconer with a hawk on her glove",
+                  "a sharp-witted gambler shuffling cards", "a graceful spear dancer with ribbons",
+                  "a fiery blacksmith's apprentice with soot on her cheek", "a calm herb-gatherer with a basket",
+                  "a sleepy-eyed alchemist with goggles on her head", "a proud horse-breaker with a riding crop",
+                  "a gentle lantern-maker with paper lanterns", "a dashing courier in a travelling cloak",
+                  "a solemn oath-keeper knight in light armour", "a laughing pearl diver with wet hair"],
+        "mature": ["a formidable guild mistress", "a weary but kind field surgeon",
+                   "a cunning tea-house owner", "a battle-hardened siege engineer"],
+        "elder": ["a sharp-eyed old cartographer", "a serene old abbess", "a fearsome old pirate queen",
+                  "a gentle old storyteller"],
+    },
+    "m": {
+        "young": ["a cheerful wandering musician with a lute", "a serious young engineer with a slide rule",
+                  "a dashing highwayman with a feathered hat", "a shy apprentice mage with a glowing charm",
+                  "a proud falconer prince", "a grinning river ferryman", "a cool-headed fencing master",
+                  "a wild-haired storm caller", "a polite scholar-swordsman", "a broad-shouldered smith with a hammer",
+                  "a sly fox-eyed fixer", "a solemn young executioner in black", "a sunny farm boy turned soldier",
+                  "a haughty young admiral", "a scarred pit fighter with taped hands", "a quiet bowyer with a longbow"],
+        "mature": ["a gruff quartermaster", "a smiling silk merchant", "a weathered border ranger",
+                   "a calm court astrologer"],
+        "elder": ["a fierce old warlord", "a mild old schoolmaster", "a one-eyed old pirate", "a stately old chancellor"],
+    },
+}
 AGES = {"young": "in their twenties", "mature": "in their late thirties", "elder": "in their sixties"}
 # per sex: 24 cells, sixteen young, four mature, four elders, spread over both sheets
 AGE_PLAN = ["young", "young", "young", "young", "mature", "elder"] * 4
@@ -101,7 +129,7 @@ def main() -> None:
     parser.add_argument("--only", help="one culture key (e.g. cheonwon) for a trial")
     parser.add_argument("--quality", default="low")
     parser.add_argument("--batch", default="bank-2026-11-30")
-    parser.add_argument("--set", type=int, default=1, help="1: the first 48 per culture; 2: 48 more, each with its own charm")
+    parser.add_argument("--set", type=int, default=1, help="1: the first 48 per culture; 2: 48 more, each with its own charm; 3: 48 more new kinds of people")
     args = parser.parse_args()
 
     faces = json.loads((pathlib.Path(args.content) / "core" / "sprites" / "faces.json").read_text(encoding="utf-8"))
@@ -135,7 +163,7 @@ def main() -> None:
                 head = HAIR_WORDS.get(hair, hair) if hair == "bald" else f"{shade} hair worn as {HAIR_WORDS.get(hair, hair)}"
                 words = f"{who}, {head}, {tone(skins[skin_index])} skin"
                 if args.set > 1:
-                    band = CHARMS[sex][age]
+                    band = (CHARMS3 if args.set >= 3 else CHARMS)[sex][age]
                     charm = band[(AGE_PLAN[:i % 24].count(age) + len(key)) % len(band)]
                     tags["charm"] = charm
                     words = f"{charm}, {who[2:] if who.startswith('a ') else who}, {head}, {tone(skins[skin_index])} skin"

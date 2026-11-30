@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/reconcile_success_any",
+  "on": [
+    "reconcile"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "나도 잘한 건 없지. 털어 버리자.",
+      "en": "I wasn't blameless either. Let's shake it off."
+    },
+    {
+      "ko": "그 말 한마디 듣자고 오래 기다렸다.",
+      "en": "I've waited a long time to hear that."
+    },
+    {
+      "ko": "좋아. 다시 시작하지.",
+      "en": "All right. We start again."
+    }
+  ]
+}

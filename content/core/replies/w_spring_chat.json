@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_spring_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "spring"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "모내기 철이라 손이 열 개라도 모자라.",
+      "en": "It's planting season. Ten hands wouldn't be enough."
+    },
+    {
+      "ko": "꽃 피는 거 봤소? 저 언덕에 진달래가 한창이오.",
+      "en": "Seen the blossoms? The azaleas are out on that hill."
+    },
+    {
+      "ko": "봄바람이 부니 괜히 어디론가 떠나고 싶네.",
+      "en": "Spring wind always makes me want to wander off somewhere."
+    }
+  ]
+}

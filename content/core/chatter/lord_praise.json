@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/lord_praise",
+  "topic": "lord",
+  "roles": [
+    "elder",
+    "monk"
+  ],
+  "lines": [
+    {
+      "ko": "{lord}께서 지난 흉년에 곳간을 여셨지. 그 은혜는 잊지 못하오.",
+      "en": "{lord} opened the granaries in the last lean year. We won't forget that."
+    }
+  ]
+}

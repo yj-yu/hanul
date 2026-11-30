@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/winter_hungry",
+  "topic": "winter",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "겨울엔 일거리가 없어 굶는 집이 많소.",
+      "en": "There's no work in winter. Many houses go hungry."
+    }
+  ]
+}

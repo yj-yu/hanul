@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/v_greet_sneer",
+  "tone": "greeting",
+  "voices": [
+    "cold_sneer"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아직도 {region}에 있었나. 갈 데가 없는 모양이군.",
+        "en": "Still in {region}? Nowhere else will have you, I suppose."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "반가워서 하는 소리로 듣겠소.",
+        "en": "I'll take that as a warm welcome."
+      }
+    }
+  ]
+}

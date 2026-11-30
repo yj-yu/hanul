@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/v_greet_north",
+  "tone": "greeting",
+  "voices": [
+    "northern_dialect"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b} 동무, 오랜만이오다. 밥은 먹었슴메?",
+        "en": "{b}, it's been a long time. Have you eaten, aye?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "먹었소. 그쪽은 여전하구려.",
+        "en": "I have. You haven't changed."
+      }
+    }
+  ]
+}

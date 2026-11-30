@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_polite_haeyo_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "고마워요. 그런데 저는… 죄송해요.",
+      "en": "Thank you. But I... I'm sorry."
+    }
+  ]
+}

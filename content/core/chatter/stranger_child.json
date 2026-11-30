@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/stranger_child",
+  "topic": "stranger",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "저 사람 누구야? 엄청 멀리서 왔나 봐.",
+      "en": "Who's that? Must've come from really far."
+    }
+  ]
+}

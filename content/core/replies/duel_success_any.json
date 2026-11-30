@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/duel_success_any",
+  "on": [
+    "duel"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "…졌소. 그대의 이름을 기억하겠소.",
+      "en": "...I yield. I'll remember your name."
+    },
+    {
+      "ko": "명예롭게 졌으니 부끄럽지 않다.",
+      "en": "I lost with honour. There's no shame in it."
+    }
+  ]
+}

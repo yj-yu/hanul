@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/lord_fear",
+  "topic": "lord",
+  "roles": [
+    "lady",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "{lord} 쪽 사람들이 요즘 관아를 자주 드나드오. 무슨 일이 있으려나.",
+      "en": "{lord}'s people have been in and out of the magistrate's a lot. Something's brewing."
+    }
+  ]
+}

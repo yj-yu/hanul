@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/winter_fire",
+  "topic": "winter",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "아궁이 불 꺼뜨리지 마라!",
+      "en": "Don't let the hearth go out!"
+    }
+  ]
+}

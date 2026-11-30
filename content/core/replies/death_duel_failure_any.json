@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/death_duel_failure_any",
+  "on": [
+    "death_duel"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "하늘이 내 편이었다.",
+      "en": "Heaven was on my side."
+    }
+  ]
+}

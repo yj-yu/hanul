@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_rough_banmal_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "rough_banmal"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "고민은 무슨. 일단 부딪쳐 봐.",
+      "en": "Quit fretting. Just go at it."
+    },
+    {
+      "ko": "아픈 건 아픈 거고, 밥은 먹어야지.",
+      "en": "Hurts or not, you still gotta eat."
+    }
+  ]
+}

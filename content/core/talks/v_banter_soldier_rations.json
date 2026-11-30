@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_soldier_rations",
+  "tone": "banter",
+  "voices": [
+    "terse_soldier"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "건량이 또 눅었소.",
+        "en": "The dry rations are damp again."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "먹을 순 있소?",
+        "en": "Edible?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "살 수는 있소.",
+        "en": "Survivable."
+      }
+    }
+  ]
+}

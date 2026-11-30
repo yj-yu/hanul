@@ -163,8 +163,9 @@ public sealed class CampaignHeroTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RaidBegun && e.ArmyA == outlaws.Id);
         Assert.True(outlaws.Loot > 0, "outlaws took no silver");
         Assert.True(world.Regions[region].Food < food, "the granary was not touched");
-        // What the lord lost is what the band carries plus what its chief, if it has one, has banked.
-        Assert.Equal(treasury - outlaws.Loot - ((chief?.Silver ?? 0) - hoard) + net, world.Factions[owner].Silver);
+        // What the lord lost is what the band carries plus what its chief, if it has one, has banked, less what
+        // it took from the town's stalls rather than the lord's purse.
+        Assert.Equal(treasury - outlaws.Loot - ((chief?.Silver ?? 0) - hoard) + outlaws.Plundered + net, world.Factions[owner].Silver);
         Assert.Equal(-1, world.Regions[region].CapturingFaction);
         WorldInvariants.Check(world, world.Day);
     }
@@ -238,7 +239,7 @@ public sealed class CampaignHeroTests
         }
 
         int treasury = world.Factions[0].Silver;
-        int pay = CampaignWorld.ContractPay(band);
+        int pay = world.ContractPayFor(band, 0);
         int net = StepDaysCounting(simulation, 1, 0);
         Assert.Equal(treasury + net - pay, world.Factions[0].Silver);
         Assert.True(hero.Silver > 50 - CampaignWorld.WagesOf(band), "the captain was not paid");

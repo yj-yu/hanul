@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_southern_dialect_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "southern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "사람 사는 거 다 똑같심더. 밥 묵고 힘내이소.",
+      "en": "Life's the same for everyone. Eat something and keep your chin up."
+    }
+  ]
+}

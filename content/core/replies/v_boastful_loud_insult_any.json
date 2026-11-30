@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_boastful_loud_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "뭐라? 이 몸이 누군 줄 알고! 칼을 들어라!",
+      "en": "What?! Do you know who I am? Pick up your sword!"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/spar_failure_any",
+  "on": [
+    "spar"
+  ],
+  "outcome": "failure",
+  "lines": [
+    {
+      "ko": "어깨가 열렸어. 그걸 고쳐.",
+      "en": "Your shoulder opened up. Fix that."
+    },
+    {
+      "ko": "나쁘지 않아. 석 달만 더 굴러.",
+      "en": "Not bad. Give it three more months of bruises."
+    },
+    {
+      "ko": "괜찮냐? 손이 좀 매웠지.",
+      "en": "You all right? I hit a bit hard."
+    }
+  ]
+}

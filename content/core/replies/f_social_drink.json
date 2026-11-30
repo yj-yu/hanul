@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/f_social_drink",
+  "on": [
+    "share_drink",
+    "chat"
+  ],
+  "outcome": "success",
+  "facets": [
+    {
+      "facet": "sociability",
+      "min": 50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "사람 많은 데가 좋아! 다 같이 마십시다!",
+      "en": "The more the merrier! Everyone, drink!"
+    }
+  ]
+}

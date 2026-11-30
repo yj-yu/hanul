@@ -1,0 +1,19 @@
+{
+  "id": "core:campgame/archery_match",
+  "names": {
+    "ko": "활쏘기 겨루기",
+    "en": "Archery Match"
+  },
+  "description": {
+    "ko": "과녁을 세우고 다섯 발씩 쏜다. 관중이 맞힐 때마다 북을 친다.",
+    "en": "Set up butts and loose five arrows each; the drum beats at every hit."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/jargai"
+  ],
+  "ability": "command",
+  "morale": 16,
+  "fatigue": 4,
+  "cost": 24
+}

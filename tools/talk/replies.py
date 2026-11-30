@@ -1,0 +1,869 @@
+"""The lines of the replies, by case. Korean first, then English that should read as if written in English.
+
+GENERIC: (interaction[+interaction...], outcome, relation band) -> lines, said by anyone.
+VOICED: voice -> (interaction, outcome) -> lines in that voice's register (preferred when the speaker has the voice).
+SITUATIONS: key -> (interaction or "", outcome, circumstances, band, lines): the world and the moment speaking.
+TEMPERED: key -> (interaction or "", outcome, facet bounds, lines): the speaker's temperament speaking.
+"""
+
+GENERIC = {
+    # ------------------------------------------------------------------ chat
+    ("chat", "success", "hostile"): [
+        ("…말은 섞어 주지. 오늘만이다.", "...Fine, I'll talk. Today only."),
+        ("네가 싫은 건 여전한데, 이야기는 재미있군.", "I still can't stand you. The talk was good, though."),
+        ("이상하군. 너와 웃게 될 줄은 몰랐다.", "Strange. I never thought I'd laugh with you."),
+    ],
+    ("chat", "success", "cold"): [
+        ("그래, 그런 일도 있었지.", "Aye, that did happen."),
+        ("생각보다 말이 통하는군.", "You're easier to talk to than I thought."),
+        ("다음에 또 보면 인사나 합시다.", "Next time we cross paths, let's at least nod."),
+        ("시간 가는 줄 몰랐네.", "I lost track of the time."),
+    ],
+    ("chat", "success", "warm"): [
+        ("하하, 그 이야기는 몇 번을 들어도 웃기네.", "Ha, that story never gets old."),
+        ("자네랑 있으면 하루가 짧아.", "The day runs short when you're around."),
+        ("또 와. 할 이야기가 산더미야.", "Come back soon. I've a mountain of things to tell you."),
+        ("요즘 {region} 돌아가는 꼴 하며, 말도 마.", "And the way things are going in {region} lately, don't get me started."),
+    ],
+    ("chat", "success", "close"): [
+        ("너 아니면 누구한테 이런 말을 하겠어.", "Who else could I say this to, if not you?"),
+        ("우리 처음 만났을 때 기억나? 그때 넌 참…", "Remember when we first met? You were such a..."),
+        ("오늘 같은 날이 오래 갔으면 좋겠다.", "I wish days like this would last."),
+        ("네 얼굴 보니 살 것 같다.", "Seeing your face, I can breathe again."),
+    ],
+    ("chat", "failure", "hostile"): [
+        ("할 말 없으면 꺼져.", "If you've nothing to say, get lost."),
+        ("너하고 나눌 이야기는 없다.", "There's nothing between us worth saying."),
+        ("등 뒤를 조심해라. 그게 내 대답이다.", "Watch your back. That's my answer."),
+    ],
+    ("chat", "failure", "cold"): [
+        ("…그렇군요.", "...I see."),
+        ("바빠서요. 다음에.", "I'm busy. Some other time."),
+        ("음. 날씨가 그렇네.", "Hm. Weather, isn't it."),
+        ("무슨 말을 하려는 건지 모르겠군.", "I've no idea what you're driving at."),
+    ],
+    ("chat", "failure", "warm"): [
+        ("미안, 오늘은 머리가 딴 데 가 있어.", "Sorry, my head's somewhere else today."),
+        ("우리 오늘 영 박자가 안 맞네.", "We're just not in step today, are we."),
+        ("다음에 술 한잔하면서 다시 이야기하자.", "Let's try again over a drink sometime."),
+    ],
+    ("chat", "failure", "close"): [
+        ("너한테까지 짜증 내서 미안해. 그냥… 힘든 날이야.", "Sorry for snapping at you of all people. It's just... a hard day."),
+        ("오늘은 그냥 옆에 있어 줘. 말은 안 해도 돼.", "Just sit with me today. No need to talk."),
+    ],
+    # ------------------------------------------------------------------ share a drink
+    ("share_drink", "any", "hostile"): [
+        ("공짜 술은 마시지. 그렇다고 친구가 되는 건 아니다.", "I'll drink your free wine. That doesn't make us friends."),
+        ("독은 안 탔겠지? …농이다. 반쯤은.", "You didn't poison it? ...A joke. Half of one."),
+    ],
+    ("share_drink", "any", "cold"): [
+        ("한 잔만이오.", "Just the one."),
+        ("술맛은 괜찮군.", "Decent wine."),
+        ("이런 걸로 내 마음을 살 수 있을 거라 생각했소?", "Did you think a jug would buy you my good will?"),
+        ("…한 잔 더.", "...One more."),
+    ],
+    ("share_drink", "any", "warm"): [
+        ("캬, 이 맛이지! 한 잔 더 받아.", "Ahh, that's the stuff! Here, have another."),
+        ("이런 밤엔 술이 달다니까.", "Wine always tastes sweeter on a night like this."),
+        ("자, 우리 앞날에!", "To the road ahead!"),
+        ("{region} 술은 역시 순해.", "They brew it gentle in {region}."),
+    ],
+    ("share_drink", "any", "close"): [
+        ("너랑 마시는 술이 제일 맛있어.", "Nothing tastes better than wine with you."),
+        ("취했나 봐. 너 같은 친구가 있어서 다행이란 말이 막 나와.", "I must be drunk. I keep wanting to say how glad I am to have you."),
+        ("오늘은 내가 업고 갈게. 마셔.", "I'll carry you home tonight. Drink up."),
+    ],
+    # ------------------------------------------------------------------ gifts
+    ("gift_small", "any", "hostile"): [
+        ("이걸로 뭘 바라는 거지?", "And what do you want for this?"),
+        ("받긴 받겠다. 잊진 않겠지만.", "I'll take it. I won't forget, mind."),
+    ],
+    ("gift_small", "any", "cold"): [
+        ("이런 걸 왜… 고맙소.", "Why would you... thank you."),
+        ("뜻밖이군. 마음은 받겠소.", "Unexpected. I'll take it in the spirit it's given."),
+        ("빚진 셈 치겠소.", "Consider me in your debt."),
+    ],
+    ("gift_small", "any", "warm"): [
+        ("아이, 뭘 이런 걸 다.", "Oh, you didn't have to."),
+        ("마침 필요했는데! 어떻게 알았어?", "I needed exactly this! How did you know?"),
+        ("다음엔 내가 한턱낼게.", "Next round's on me."),
+    ],
+    ("gift_small", "any", "close"): [
+        ("너는 늘 이렇게 챙겨 주더라.", "You always look after me like this."),
+        ("돈보다 네 마음이 더 고마워.", "It's the thought I'm grateful for, more than the silver."),
+    ],
+    ("gift_large", "any", "hostile"): [
+        ("…이만한 걸 받고도 미워하긴 어렵군.", "...Hard to hate someone who gives this much."),
+        ("무슨 속셈이냐. 그래도 돈은 돈이지.", "What's your game? Still, silver is silver."),
+    ],
+    ("gift_large", "any", "cold"): [
+        ("이, 이렇게 많이? 받아도 되는 겁니까?", "S-so much? Are you sure I can take this?"),
+        ("그대를 다시 봐야겠군.", "I may have to think again about you."),
+        ("이 은혜는 잊지 않겠소.", "I won't forget this kindness."),
+    ],
+    ("gift_large", "any", "warm"): [
+        ("이건 너무 과해! …고마워, 정말로.", "This is far too much! ...Thank you. Truly."),
+        ("이걸로 식구들 겨울은 나겠어.", "This will see my family through the winter."),
+        ("언젠가 꼭 갚을게. 약속해.", "I'll pay you back one day. I promise."),
+    ],
+    ("gift_large", "any", "close"): [
+        ("넌 정말… 말이 안 나온다.", "You really... I don't know what to say."),
+        ("너 같은 사람을 만난 게 내 평생 복이야.", "Meeting you is the luckiest thing that's ever happened to me."),
+    ],
+    # ------------------------------------------------------------------ flattery
+    ("flatter", "success", "any"): [
+        ("허허, 그렇게까지야.", "Oh, hardly as much as all that."),
+        ("보는 눈이 있군!", "You've a good eye!"),
+        ("누가 그렇게 말해 준 건 처음이오.", "No one's ever said that to me before."),
+        ("그 말, 오래 기억하겠소.", "I'll remember you said that."),
+    ],
+    ("flatter", "failure", "any"): [
+        ("입에 꿀을 발랐군. 원하는 게 뭐요?", "Honey on your tongue. What is it you want?"),
+        ("칭찬이 너무 헤프면 값이 없는 법이오.", "Praise handed out that freely isn't worth much."),
+        ("나를 바보로 아는가?", "Do you take me for a fool?"),
+        ("그런 말은 장터 약장수한테나 하시오.", "Save that for the medicine pedlars at the market."),
+    ],
+    # ------------------------------------------------------------------ insults
+    ("insult", "any", "hostile"): [
+        ("말 다 했냐? 칼을 뽑기 전에 꺼져라.", "Done talking? Get out before I draw."),
+        ("그 입, 언젠가 내가 꿰매 주마.", "One day I'll sew that mouth shut."),
+        ("기다려라. 오늘 일은 갚는다.", "Mark me. I'll repay today."),
+    ],
+    ("insult", "any", "cold"): [
+        ("…지금 뭐라고 했소?", "...What did you just say?"),
+        ("말을 가려서 하시오.", "Choose your words more carefully."),
+        ("그대가 어떤 사람인지 이제 알겠군.", "Now I know what sort you are."),
+    ],
+    ("insult", "any", "warm"): [
+        ("너한테 그런 말을 들을 줄은 몰랐다.", "I never thought I'd hear that from you."),
+        ("농담이지? …농담이라고 해.", "You're joking? ...Tell me you're joking."),
+        ("그래, 그렇게 생각했구나.", "So that's what you really think."),
+    ],
+    ("insult", "any", "close"): [
+        ("…너까지 이러는구나.", "...Even you, then."),
+        ("오늘 무슨 일 있었어? 이건 너답지 않아.", "Did something happen today? This isn't like you."),
+    ],
+    # ------------------------------------------------------------------ intimidation
+    ("intimidate", "success", "any"): [
+        ("가, 가져가! 목숨만은…", "T-take it! Just spare me..."),
+        ("이 원한, 잊지 않겠소.", "I won't forget this."),
+        ("…세상 참 더럽군.", "...What a filthy world."),
+    ],
+    ("intimidate", "failure", "any"): [
+        ("주먹이 그것뿐이냐?", "Is that all your fists have got?"),
+        ("다음엔 상대를 보고 덤벼라.", "Next time, look before you pick a fight."),
+        ("이 동네에서 나를 건드리다니, 겁도 없군.", "Laying hands on me in this town? You've no sense at all."),
+    ],
+    # ------------------------------------------------------------------ advice, rumours, loans, teaching
+    ("ask_advice", "any", "cold"): [
+        ("내가 말해도 듣지 않겠지만… 서두르지 마시오.", "You won't listen, but... don't rush."),
+        ("남의 말보다 그대 발밑을 보시오.", "Look at the ground under your own feet, not at other men's words."),
+    ],
+    ("ask_advice", "any", "warm"): [
+        ("길이 둘이면 사람이 더 많이 다닌 쪽을 피해 봐.", "When the road forks, try the one fewer people take."),
+        ("은은 모으고, 사람은 더 모아.", "Gather silver, but gather people more."),
+        ("싸움은 피할 수 있으면 피해. 이긴 싸움도 상처는 남아.", "Avoid the fight if you can. Even the ones you win leave scars."),
+        ("하룻밤 자고 다시 생각해. 대개는 그게 맞아.", "Sleep on it and think again. That's usually right."),
+    ],
+    ("ask_advice", "any", "close"): [
+        ("네가 원하는 게 뭔지 먼저 알아. 그다음은 쉬워.", "Know what you truly want first. The rest comes easy."),
+        ("너무 많은 걸 혼자 지지 마. 내가 있잖아.", "Don't carry everything alone. I'm here."),
+        ("넌 생각보다 강해. 그걸 잊지 마.", "You're stronger than you think. Don't forget that."),
+    ],
+    ("ask_rumors", "any", "any"): [
+        ("{region} 쪽 길에 산적이 다시 나온답디다.", "They say the bandits are back on the roads around {region}."),
+        ("관아에서 세금을 또 올린다는 소문이 있소.", "Word is the magistrate is raising taxes again."),
+        ("{court} 군주가 요즘 잠을 못 이룬다지.", "They say the ruler of {court} can't sleep these days."),
+        ("어젯밤 산 너머에서 불빛이 보였다는 사람이 있소.", "Someone swears they saw lights beyond the ridge last night."),
+        ("장터 소금값이 오르면 전쟁이 난다던데… 요즘 올랐소.", "They say salt goes up before a war... and it's gone up."),
+        ("우물가 아낙들 말로는 그 집 며느리가 도망을 갔대요.", "The women at the well say that family's daughter-in-law ran off."),
+        ("북쪽에서 온 상인들 낯빛이 어둡더군.", "The merchants up from the north looked grim."),
+        ("옛 절터에 뭔가 묻혀 있다는 이야기, 들어 봤소?", "Heard the tale of something buried at the old temple site?"),
+    ],
+    ("ask_loan", "success", "any"): [
+        ("갚을 수 있을 때 갚아.", "Pay me back when you can."),
+        ("돈 문제로 사이 틀어지는 건 싫으니, 잊지만 마.", "I'd hate for silver to come between us, so just don't forget."),
+        ("이자는 술 한 잔이면 돼.", "The interest is one drink."),
+    ],
+    ("ask_loan", "failure", "any"): [
+        ("나도 빈털터리라오.", "I'm as broke as you are."),
+        ("미안하오. 지난번에 빌려준 돈도 아직이라.", "Sorry. I'm still waiting on the last loan I gave someone."),
+        ("돈 빌려주고 친구 잃는 게 세상 이치라.", "Lend a friend money and you lose both, as they say."),
+    ],
+    ("ask_teaching", "success", "any"): [
+        ("손목에 힘을 빼. 그래, 그렇게.", "Loosen your wrist. Yes, like that."),
+        ("내 스승이 내게 해 준 말을 그대로 해 주지.", "I'll tell you exactly what my teacher told me."),
+        ("오늘 배운 건 사흘 안에 몸에 익혀야 해.", "What you learned today has to be in your bones in three days."),
+    ],
+    ("ask_teaching", "failure", "any"): [
+        ("아직은 이르다.", "It's too soon."),
+        ("가르침은 그냥 주는 게 아니야. 먼저 보여 줘.", "Teaching isn't handed out. Show me something first."),
+    ],
+    # ------------------------------------------------------------------ romance
+    ("court_romance", "success", "any"): [
+        ("…나도 같은 마음이었어.", "...I felt the same."),
+        ("그런 말을 그렇게 쉽게 하면… 반칙이야.", "Saying it that easily... that's not fair."),
+        ("오늘 밤 달이 유난히 밝네.", "The moon's so bright tonight."),
+        ("기다렸어. 네가 먼저 말해 주길.", "I was waiting. For you to say it first."),
+    ],
+    ("court_romance", "failure", "any"): [
+        ("미안해. 그런 마음은 아니야.", "I'm sorry. I don't feel that way."),
+        ("우린 지금 이대로가 좋지 않을까?", "Aren't we better just as we are?"),
+        ("…갑자기 그러면 어떡해.", "...You can't just spring that on me."),
+        ("마음은 고마워. 그런데 내 마음엔 다른 사람이 있어.", "Thank you. But there's someone else in my heart."),
+    ],
+    # ------------------------------------------------------------------ reconciliation
+    ("reconcile", "success", "any"): [
+        ("나도 잘한 건 없지. 털어 버리자.", "I wasn't blameless either. Let's shake it off."),
+        ("그 말 한마디 듣자고 오래 기다렸다.", "I've waited a long time to hear that."),
+        ("좋아. 다시 시작하지.", "All right. We start again."),
+    ],
+    ("reconcile", "failure", "any"): [
+        ("말로 덮을 수 있는 일이 아니다.", "Words can't cover what you did."),
+        ("사과는 받겠다. 용서는 아직이다.", "I accept the apology. Forgiveness is another matter."),
+        ("시간이 더 필요하다.", "I need more time."),
+    ],
+    # ------------------------------------------------------------------ fights
+    ("spar+duel", "any", "any"): [
+        ("좋아, 덤벼라!", "Good. Come on, then!"),
+        ("칼끝에 사정은 없다.", "There's no mercy on the edge of a blade."),
+        ("한 수 배우겠소.", "Teach me something, then."),
+    ],
+    ("spar", "success", "any"): [
+        ("하, 졌다! 그 발놀림 어디서 배웠냐?", "Ha, you've got me! Where'd you learn that footwork?"),
+        ("다음엔 안 진다.", "Next time I won't lose."),
+        ("땀 흘리니 개운하군.", "Feels good to sweat."),
+    ],
+    ("spar", "failure", "any"): [
+        ("어깨가 열렸어. 그걸 고쳐.", "Your shoulder opened up. Fix that."),
+        ("나쁘지 않아. 석 달만 더 굴러.", "Not bad. Give it three more months of bruises."),
+        ("괜찮냐? 손이 좀 매웠지.", "You all right? I hit a bit hard."),
+    ],
+    ("duel", "success", "any"): [
+        ("…졌소. 그대의 이름을 기억하겠소.", "...I yield. I'll remember your name."),
+        ("명예롭게 졌으니 부끄럽지 않다.", "I lost with honour. There's no shame in it."),
+    ],
+    ("duel", "failure", "any"): [
+        ("일어나라. 오늘은 목숨까지는 안 받는다.", "Get up. I won't take your life today."),
+        ("다음엔 이름값을 하고 와라.", "Next time, come living up to your name."),
+    ],
+    ("death_duel", "failure", "any"): [
+        ("하늘이 내 편이었다.", "Heaven was on my side."),
+    ],
+    # ------------------------------------------------------------------ the rest
+    ("gamble_with", "success", "any"): [
+        ("오늘 운이 네 편이구나.", "Luck's riding with you tonight."),
+        ("한 판 더! 이대로는 못 끝내.", "Another hand! I can't stop here."),
+        ("손이 빠른 건지 운이 좋은 건지.", "Quick hands, or just lucky?"),
+    ],
+    ("gamble_with", "failure", "any"): [
+        ("하하, 잘 먹겠습니다!", "Ha! Thanks for the silver!"),
+        ("패를 너무 오래 쥐고 있더군.", "You held your cards too long."),
+        ("다음에 또 털리러 와.", "Come back and lose some more."),
+    ],
+    ("pick_pocket", "failure", "any"): [
+        ("이 도둑놈이! 순라꾼! 순라꾼!", "Thief! Watch! Watch!"),
+        ("손모가지를 부러뜨리기 전에 놔라.", "Let go before I break that wrist."),
+        ("내 주머니에 손을 대? 간이 배 밖에 나왔구나.", "Your hand in my purse? You've got some nerve."),
+    ],
+    ("play_music", "success", "any"): [
+        ("고향 생각이 나는군.", "It makes me think of home."),
+        ("한 곡만 더… 부탁이오.", "Just one more... please."),
+        ("손끝에서 바람 소리가 나는구려.", "There's wind in your fingertips."),
+    ],
+    ("play_music", "failure", "any"): [
+        ("…연습을 좀 더 하시오.", "...Practise a bit more."),
+        ("줄이 끊어진 게 차라리 다행이오.", "Honestly, the snapped string was a mercy."),
+    ],
+    ("preach_to", "success", "any"): [
+        ("오랜만에 마음이 고요하군.", "My heart is quiet for the first time in a while."),
+        ("그 말씀, 오늘 밤 되새겨 보겠습니다.", "I'll turn those words over tonight."),
+    ],
+    ("preach_to", "failure", "any"): [
+        ("하늘이 그렇게 착하면 세상이 이 꼴이겠소?", "If heaven were that kind, would the world look like this?"),
+        ("나는 내 손으로 산다.", "I live by my own hands."),
+        ("설교는 됐소.", "Spare me the sermon."),
+    ],
+    ("treat", "any", "any"): [
+        ("한결 가볍군. 고맙소.", "That's much lighter. Thank you."),
+        ("약값은 어떻게 갚아야 하나.", "How do I repay you for the medicine?"),
+        ("의원보다 낫구려.", "You're better than the physician."),
+        ("쓰다… 그래도 낫겠지.", "Bitter... but I suppose it'll work."),
+    ],
+    ("fortune", "success", "any"): [
+        ("정말이오? 큰 복이 온다고?", "Truly? Great fortune's coming?"),
+        ("믿지는 않지만… 기분은 좋군.", "I don't believe it, but... it's nice to hear."),
+    ],
+    ("fortune", "failure", "any"): [
+        ("재수 없는 소리 마시오.", "Don't say such ill-starred things."),
+        ("내 운명은 내가 정하오.", "I decide my own fate."),
+    ],
+}
+
+# Voice registers. Keys are the voice names of content/core/voices.
+VOICED = {
+    "rough_banmal": {
+        ("chat", "success"): [
+            ("야, 너 생각보다 괜찮은 놈이네.", "Huh. You're not half bad, you know that?"),
+            ("하하! 그 녀석 표정 봤어야 했는데, 젠장.", "Ha! Damn, you should've seen his face."),
+            ("말 좀 통하네. 술이나 한잔하러 가자.", "You talk sense. Let's go get a drink."),
+        ],
+        ("chat", "failure"): [
+            ("뭔 소리야. 할 일 없으면 가.", "What're you on about? Go on, beat it."),
+            ("귀찮게 하지 마라, 이놈아.", "Don't pester me, you lump."),
+        ],
+        ("share_drink", "any"): [
+            ("캬! 이 맛에 산다. 더 따라 봐!", "Hah! This is what I live for. Pour another!"),
+            ("술 사는 놈치고 나쁜 놈 없지.", "Never met a bad man who buys the round."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("오, 뭐야 이거? 웬일이냐?", "Oh? What's this? What's got into you?"),
+            ("고맙다. …뭐, 쳐다보지 마. 고맙다고.", "Thanks. ...Don't stare. I said thanks."),
+        ],
+        ("insult", "any"): [
+            ("뭐? 너 지금 뭐라 그랬냐? 다시 말해 봐.", "What? What'd you just say? Say it again."),
+            ("이 자식이 죽고 싶어 환장했나.", "You itching to die or what?"),
+        ],
+        ("flatter", "any"): [
+            ("뭘 원하는데. 돌려 말하지 말고.", "What d'you want? Spit it out."),
+            ("하, 그래 내가 좀 잘났지.", "Ha, well, I am pretty great."),
+        ],
+        ("ask_advice", "any"): [
+            ("고민은 무슨. 일단 부딪쳐 봐.", "Quit fretting. Just go at it."),
+            ("아픈 건 아픈 거고, 밥은 먹어야지.", "Hurts or not, you still gotta eat."),
+        ],
+        ("court_romance", "success"): [
+            ("…야, 너 그런 말 진심이냐? 나, 나도.", "...You mean that? Me— me too, damn it."),
+        ],
+        ("court_romance", "failure"): [
+            ("미쳤냐? 술 깨고 다시 와.", "You out of your mind? Sober up and try again."),
+        ],
+    },
+    "polite_haeyo": {
+        ("chat", "success"): [
+            ("말씀 나누니까 정말 즐거워요.", "I really enjoyed talking with you."),
+            ("어머, 그런 일이 있었어요? 더 들려주세요.", "Oh, did that really happen? Tell me more."),
+            ("오늘 만나서 다행이에요.", "I'm glad we met today."),
+        ],
+        ("chat", "failure"): [
+            ("죄송해요, 제가 지금 좀 정신이 없어서요.", "I'm sorry, I'm a little scattered right now."),
+            ("아, 네… 그렇군요.", "Ah, yes... I see."),
+        ],
+        ("share_drink", "any"): [
+            ("한 잔만 받을게요. 고마워요.", "I'll take just one. Thank you."),
+            ("이런 자리는 오랜만이네요.", "It's been a long time since I sat like this."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("어머, 이걸 저한테요? 정말 감사해요.", "Oh, this is for me? Thank you so much."),
+            ("마음 써 주셔서 고마워요. 잘 쓸게요.", "Thank you for thinking of me. I'll put it to good use."),
+        ],
+        ("insult", "any"): [
+            ("…그런 말씀은 좀 서운하네요.", "...That hurts a little, you know."),
+            ("제가 뭘 잘못했나요?", "Have I done something wrong?"),
+        ],
+        ("ask_advice", "any"): [
+            ("너무 서두르지 마세요. 다 때가 있어요.", "Don't rush. Everything has its time."),
+            ("저라면 일단 사람부터 믿어 볼 것 같아요.", "If it were me, I'd start by trusting people."),
+        ],
+        ("court_romance", "success"): [
+            ("저도… 사실 오래전부터요.", "Me too... for a long time, actually."),
+        ],
+        ("court_romance", "failure"): [
+            ("고마워요. 그런데 저는… 죄송해요.", "Thank you. But I... I'm sorry."),
+        ],
+    },
+    "noble_hao": {
+        ("chat", "success"): [
+            ("그대와의 담소, 실로 유쾌하였소.", "A most agreeable conversation, I must say."),
+            ("과연, 견문이 넓구려.", "You are well travelled, I see."),
+            ("다음에는 내 집에서 차를 대접하겠소.", "Next time you shall take tea at my house."),
+        ],
+        ("chat", "failure"): [
+            ("흠. 그 이야기는 이쯤 해 두는 것이 좋겠소.", "Hm. I believe we may leave that subject there."),
+            ("내 시간을 그리 가볍게 여기지 마시오.", "Do not treat my time so lightly."),
+        ],
+        ("share_drink", "any"): [
+            ("술은 사람을 드러내는 법. 그대는 맑구려.", "Wine shows a person as they are. You are clear water."),
+            ("좋은 술이오. 사양하지 않겠소.", "A fine vintage. I shan't refuse it."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("귀한 마음을 받았소. 예로써 갚으리다.", "I accept your kindness, and shall answer it in kind."),
+            ("이러지 않아도 되었거늘… 고맙소.", "You needn't have... but you have my thanks."),
+        ],
+        ("insult", "any"): [
+            ("말이 지나치구려. 가문의 이름을 걸고 묻겠소, 진심이오?", "You go too far. On my house's name I ask: do you mean it?"),
+            ("천한 말은 입을 더럽힐 뿐이오.", "Base words only soil the mouth that speaks them."),
+        ],
+        ("flatter", "any"): [
+            ("과찬이오. 허나 싫지는 않구려.", "You flatter me. I can't say I mind."),
+        ],
+        ("ask_advice", "any"): [
+            ("근본을 잊지 마시오. 사람은 근본에서 무너지오.", "Never forget your roots. People fall from the root up."),
+            ("이름은 하루에 쌓이지 않으나 하루에 무너지오.", "A name is not built in a day, but it can fall in one."),
+        ],
+        ("court_romance", "success"): [
+            ("…그대의 마음, 내 가슴에 새기겠소.", "...I shall keep your heart as I keep my own."),
+        ],
+        ("court_romance", "failure"): [
+            ("그대의 뜻은 고마우나, 받을 수 없소.", "I am grateful for the sentiment, but I cannot accept it."),
+        ],
+    },
+    "elder_hage": {
+        ("chat", "success"): [
+            ("허허, 자네 말을 들으니 젊을 적 생각이 나네.", "Heh heh, listening to you takes me back to my young days."),
+            ("내가 자네 나이 때는 말일세…", "When I was your age, you know..."),
+            ("요즘 젊은이 같지 않구먼. 마음에 드네.", "You're not like the young ones these days. I like you."),
+        ],
+        ("chat", "failure"): [
+            ("허, 늙은이는 이만 쉬어야겠네.", "Well, this old man had best go and rest."),
+            ("자네는 아직 귀가 덜 열렸구먼.", "Your ears haven't quite opened yet, young one."),
+        ],
+        ("share_drink", "any"): [
+            ("한 잔은 약이요, 두 잔은 벗이요, 석 잔은 화근이라네.", "One cup is medicine, two are a friend, three are trouble."),
+            ("어허, 늙은이 술을 다 챙기고. 고맙네.", "Well now, looking after an old man's cup. Thank you."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("이 늙은이한테 뭘 이런 걸 다. 손주 엿이나 사 줘야겠네.", "For an old man like me? I'll buy my grandchildren some taffy."),
+        ],
+        ("insult", "any"): [
+            ("허허, 자네 부모가 들으면 울겠네.", "Heh. Your parents would weep to hear you."),
+            ("나이 먹은 사람한테 그 무슨 말버릇인가.", "Is that any way to speak to your elders?"),
+        ],
+        ("ask_advice", "any"): [
+            ("급할수록 돌아가게. 늙은이 말 틀린 적 없네.", "The more you hurry, the longer the way round. Old men are seldom wrong."),
+            ("사람은 세 번 보고 믿게. 한 번은 웃을 때, 한 번은 화날 때, 한 번은 취했을 때.", "Look at a person three times before you trust them: laughing, angry, and drunk."),
+            ("밥 잘 먹고 잠 잘 자게. 나머지는 그다음 일이야.", "Eat well and sleep well. Everything else comes after."),
+        ],
+        ("ask_teaching", "success"): [
+            ("잘 보게. 이건 내 스승의 스승께서 남기신 거라네.", "Watch closely. This came down from my teacher's teacher."),
+        ],
+    },
+    "terse_soldier": {
+        ("chat", "success"): [
+            ("좋은 이야기였소.", "Good talk."),
+            ("다음 싸움에서 보세.", "See you at the next fight."),
+            ("믿을 만하군.", "You'll do."),
+        ],
+        ("chat", "failure"): [
+            ("용건만.", "Get to the point."),
+            ("할 말 끝났으면 가 보시오.", "If you're done, move along."),
+        ],
+        ("share_drink", "any"): [
+            ("한 잔. 그 이상은 안 하오. 내일 행군이라.", "One. No more. We march tomorrow."),
+            ("고맙소.", "Thanks."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("필요한 데 쓰겠소.", "It'll go where it's needed."),
+        ],
+        ("insult", "any"): [
+            ("물러서시오. 경고는 한 번이오.", "Step back. I warn you once."),
+        ],
+        ("ask_advice", "any"): [
+            ("높은 곳을 잡으시오. 물은 등 뒤에 두지 말고.", "Take the high ground. Never fight with water at your back."),
+            ("잘 먹고, 장비 닦고, 잠은 틈날 때.", "Eat, clean your kit, sleep when you can."),
+        ],
+        ("spar+duel", "any"): [
+            ("자세 잡으시오.", "On guard."),
+        ],
+    },
+    "shy_stammer": {
+        ("chat", "success"): [
+            ("저, 저기… 오늘 이야기, 재, 재미있었어요.", "I-I, um... I liked talking today."),
+            ("이렇게 말을 많이 한 건 처음이에요…", "I've never talked this much before..."),
+        ],
+        ("chat", "failure"): [
+            ("아, 저, 그게… 죄, 죄송해요.", "Ah, I, um... s-sorry."),
+            ("…….", "......"),
+        ],
+        ("share_drink", "any"): [
+            ("저, 술은 잘 못 하는데… 한 모금만요.", "I-I'm not much of a drinker... just a sip."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("저, 저한테요? 이, 이걸… 고, 고맙습니다!", "F-for me? This... th-thank you!"),
+        ],
+        ("insult", "any"): [
+            ("…….(고개를 푹 숙인다)", "......(they hang their head)"),
+            ("왜, 왜 그런 말을…", "W-why would you say that..."),
+        ],
+        ("flatter", "any"): [
+            ("제, 제가요? 아니에요…", "M-me? No, I'm not..."),
+        ],
+        ("court_romance", "success"): [
+            ("저, 저도… 저도요.", "I— me too. Me too."),
+        ],
+        ("court_romance", "failure"): [
+            ("저, 저는 그런… 죄송해요!", "I-I don't... I'm sorry!"),
+        ],
+    },
+    "boastful_loud": {
+        ("chat", "success"): [
+            ("하하하! 이 몸 이야기 좀 들어 보게. 산적 열 놈을 혼자서 말이야!", "Ha ha! Listen to this: ten bandits, and me all alone!"),
+            ("내 이름 정도는 알고 있겠지? 하하!", "You've heard my name, surely? Ha!"),
+            ("자네도 제법이군. 이 몸 다음으로!", "You're not bad yourself. Second only to me!"),
+        ],
+        ("chat", "failure"): [
+            ("흥, 내 이야기를 들을 그릇이 아니군.", "Hmph. You're not big enough to take in my stories."),
+        ],
+        ("share_drink", "any"): [
+            ("술독째 가져와라! 오늘은 내가 다 마셔 주지!", "Bring the whole jar! I'll drink it dry tonight!"),
+            ("이 정도로는 취하지도 않아! 하하하!", "This won't even get me tipsy! Ha ha!"),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("영웅을 알아보는군! 받아 두지!", "You know a hero when you see one! I'll take it!"),
+        ],
+        ("insult", "any"): [
+            ("뭐라? 이 몸이 누군 줄 알고! 칼을 들어라!", "What?! Do you know who I am? Pick up your sword!"),
+        ],
+        ("flatter", "any"): [
+            ("하하하! 그래, 그래! 더 말해 보게!", "Ha ha ha! Yes, yes! Go on!"),
+        ],
+        ("spar+duel", "any"): [
+            ("세 합이면 끝이다! 각오해라!", "Three passes and it's over! Brace yourself!"),
+        ],
+        ("ask_advice", "any"): [
+            ("나처럼 하면 돼! 크게 외치고 먼저 달려들어!", "Just do what I do! Shout loud and charge first!"),
+        ],
+    },
+    "cold_sneer": {
+        ("chat", "success"): [
+            ("흥. 생각보다 머리가 비진 않았군.", "Hm. Not as empty-headed as I'd assumed."),
+            ("나쁘지 않은 시간 낭비였다.", "As wastes of time go, not the worst."),
+        ],
+        ("chat", "failure"): [
+            ("그래서? 그 이야기를 내가 왜 들어야 하지?", "And? Why should I care?"),
+            ("하품이 나는군.", "I'm yawning."),
+        ],
+        ("share_drink", "any"): [
+            ("싸구려 술이군. …마시긴 하지.", "Cheap wine. ...I'll drink it anyway."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("뭘 바라고 주는 거지? 세상에 공짜는 없다.", "What do you want for it? Nothing is free."),
+            ("받아 두지. 고맙다고는 안 했다.", "I'll keep it. I didn't say thank you."),
+        ],
+        ("insult", "any"): [
+            ("그게 다인가? 실망이군.", "Is that all? How disappointing."),
+            ("개가 짖는다고 달이 흔들리나.", "The moon doesn't tremble when a dog barks."),
+        ],
+        ("flatter", "any"): [
+            ("아첨은 더 잘하는 놈들한테 많이 들어 봤다.", "I've heard better flattery from better liars."),
+        ],
+        ("ask_advice", "any"): [
+            ("남을 믿지 마라. 그게 내 조언이다. 나도 포함해서.", "Trust no one. That's my advice. Myself included."),
+        ],
+        ("court_romance", "failure"): [
+            ("…농담이지? 웃기지도 않는군.", "...You're joking? Not even funny."),
+        ],
+    },
+    "merchant_chatter": {
+        ("chat", "success"): [
+            ("아이고 손님, 말씀 한번 시원하게 하시네! 요즘 비단값이 말이죠…", "Oh, friend, you speak my language! Now, silk prices lately..."),
+            ("세상 돌아가는 걸 아시는 분이네. 이런 분이랑 장사를 해야 하는데!", "You know how the world turns. You're the sort I should be doing business with!"),
+            ("다음에 오시면 싸게 해 드릴게요. 진짜로!", "Come back and I'll give you a good price. Honestly!"),
+        ],
+        ("chat", "failure"): [
+            ("아이고, 그런 이야기로는 쌀 한 됫박도 안 나와요.", "Oh dear, that kind of talk won't buy a cup of rice."),
+            ("바쁘다, 바빠! 손님 오셨네, 이따 봬요!", "Busy, busy! A customer, see you later!"),
+        ],
+        ("share_drink", "any"): [
+            ("술 한 잔에 거래 하나! 농담이에요, 반만.", "One drink, one deal! Joking. Half joking."),
+            ("이 술 어디서 사셨어요? 나라면 반값에 구해 드리는데.", "Where'd you buy this? I could've got it for half."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("아이고, 장사꾼한테 은을 주시면 이자가 붙어 돌아갑니다!", "Ah, give silver to a merchant and it comes back with interest!"),
+            ("이 은혜는 장부에 적어 둘게요. 꼭 갚습니다.", "I'm writing this in my ledger. I'll repay it, mark me."),
+        ],
+        ("insult", "any"): [
+            ("아이고, 손님 잃는 소리. 장사 망하겠네.", "Ouch. That's the sound of a customer walking away."),
+        ],
+        ("ask_rumors", "any"): [
+            ("{region} 쌀값이 오른다니 지금 사 두세요. 제가 말했다고는 하지 말고요.", "Rice is going up in {region}. Buy now. Don't say I told you."),
+            ("북쪽 길이 막혔다더라고요. 소금 장수들이 죄다 발이 묶였대요.", "The north road's closed, they say. The salt traders are all stuck."),
+        ],
+        ("ask_advice", "any"): [
+            ("싸게 사서 비싸게 파세요. 그게 다예요, 손님.", "Buy cheap, sell dear. That's the whole secret, friend."),
+            ("사람이 재산이에요. 아는 얼굴 하나가 은 백 냥이에요.", "People are wealth. One friendly face is worth a hundred silver."),
+        ],
+    },
+    "pious_preacher": {
+        ("chat", "success"): [
+            ("오늘의 만남도 하늘의 뜻이겠지요.", "Today's meeting, too, must be heaven's will."),
+            ("그대의 말에서 맑은 기운이 느껴지는군요.", "I feel a clear spirit in your words."),
+        ],
+        ("chat", "failure"): [
+            ("마음이 어지러우면 말도 어지럽지요. 기도해 보시오.", "A troubled heart makes troubled words. Try praying."),
+        ],
+        ("share_drink", "any"): [
+            ("술은 마음을 흐린다 하였으나… 오늘은 한 잔만.", "They say wine clouds the heart... but just one, today."),
+            ("저는 차로 대신하겠습니다. 마음만은 함께요.", "I'll take tea instead. My heart is in the cup with yours."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("이 은은 굶는 이들에게 나누겠습니다. 복 받으실 겁니다.", "I'll share this with those who go hungry. Blessings on you."),
+        ],
+        ("insult", "any"): [
+            ("그대의 업이 그대를 무겁게 하는군요. 용서하겠습니다.", "Your deeds weigh on you. I forgive you."),
+        ],
+        ("ask_advice", "any"): [
+            ("남에게 베푼 것은 언젠가 돌아옵니다. 해친 것도요.", "What you give returns one day. So does what you take."),
+            ("두려움은 마음의 그림자입니다. 등불을 드세요.", "Fear is the heart's shadow. Lift a lamp."),
+        ],
+        ("preach_to", "success"): [
+            ("같은 길을 걷는 이를 만나니 기쁩니다.", "What joy, to meet someone on the same path."),
+        ],
+    },
+    "poet_lyrical": {
+        ("chat", "success"): [
+            ("그대와의 이야기는 봄비 같구려. 젖는 줄도 모르고 젖었소.", "Talking with you is like spring rain: soaked before I knew it."),
+            ("달이 기울도록 이야기하고 싶은 밤이오.", "A night for talking until the moon goes down."),
+        ],
+        ("chat", "failure"): [
+            ("말은 바람과 같아, 오늘은 닿지 않는구려.", "Words are like the wind; today they don't reach."),
+        ],
+        ("share_drink", "any"): [
+            ("잔에 달이 떴소. 마시면 달도 내 것이겠지.", "There's a moon in my cup. Drink, and it's mine."),
+            ("술 한 잔에 시 한 수. 들어 보시겠소?", "A verse for every cup. Will you hear one?"),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("이 은빛이 강물 같구려. 고맙소, 벗이여.", "This silver shines like a river. Thank you, friend."),
+        ],
+        ("insult", "any"): [
+            ("가시 돋친 말도 꽃의 일부라 하더이다. 오늘은 아프구려.", "They say thorns are part of the flower. Today they sting."),
+        ],
+        ("court_romance", "success"): [
+            ("그대 말 한마디에 겨울이 녹는구려.", "One word from you and winter melts."),
+        ],
+        ("court_romance", "failure"): [
+            ("지는 꽃도 아름다운 법이지요. 오늘의 이 마음처럼.", "Falling petals are lovely too. Like this heart, today."),
+        ],
+        ("play_music", "success"): [
+            ("그 가락에 내 시를 얹고 싶구려.", "I'd like to set my verses to that melody."),
+        ],
+    },
+    "northern_dialect": {
+        ("chat", "success"): [
+            ("야, 동무 말 참 잘하누만. 재미있었슴메.", "Ha, you've a way with words. That was good talk, aye."),
+            ("우리 고장에선 이런 말 하는 사람 귀하오다.", "Not many folk talk like that where I'm from."),
+        ],
+        ("chat", "failure"): [
+            ("일 없슴다. 가 보오.", "Never mind. On your way."),
+        ],
+        ("share_drink", "any"): [
+            ("이 술 독하오다. 북쪽 술보다는 덜하지만.", "Strong stuff. Not as strong as ours up north, mind."),
+            ("고맙슴다. 한 잔 받으오.", "Thank you kindly. Here, take one from me."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("이걸 내게? 일 없는데… 고맙슴다.", "For me? There was no need... thank you kindly."),
+        ],
+        ("insult", "any"): [
+            ("말 다 했슴메? 주먹으로 대답하겠소.", "Finished, have you? My fists'll answer."),
+        ],
+        ("ask_advice", "any"): [
+            ("겨울 준비는 여름에 하는 거요. 그게 다요.", "You get ready for winter in summer. That's all there is."),
+        ],
+    },
+    "southern_dialect": {
+        ("chat", "success"): [
+            ("아이고, 말 참 맛깔나게 하네예. 또 오이소.", "Oh, you do tell it well. Come back soon, y'hear."),
+            ("그라믄 그렇지! 내 말이 그 말 아입니꺼.", "That's what I'm saying! Isn't that just it?"),
+        ],
+        ("chat", "failure"): [
+            ("머라카노. 내는 모르겠다.", "What're you on about? Beats me."),
+        ],
+        ("share_drink", "any"): [
+            ("자, 한잔 받으이소! 오늘 마 끝까지 가 봅시데이.", "Here, have one! Let's see this night through to the end."),
+            ("캬, 술이 달다 달아.", "Ooh, that's sweet stuff."),
+        ],
+        ("gift_small+gift_large", "any"): [
+            ("아이고 마, 이런 거 안 줘도 되는데예. 고맙심더.", "Oh, go on, there was no need. Thank you kindly."),
+        ],
+        ("insult", "any"): [
+            ("니 지금 내한테 시비 거나?", "You picking a fight with me?"),
+        ],
+        ("ask_advice", "any"): [
+            ("사람 사는 거 다 똑같심더. 밥 묵고 힘내이소.", "Life's the same for everyone. Eat something and keep your chin up."),
+        ],
+    },
+}
+
+# The world and the moment: weight 3, so a fitting circumstance tends to win over a generic line.
+SITUATIONS = {
+    "war_chat": ("chat", "any", ["at_war"], "any", [
+        ("전쟁 통에 이렇게 웃는 것도 사치지.", "Laughing like this in wartime feels like a luxury."),
+        ("아들놈이 징집됐소. 무사해야 할 텐데.", "My boy was taken for the levy. I pray he's safe."),
+        ("{court} 군대가 지나간 마을은 닭 한 마리 안 남았다더군.", "They say not a hen was left in the villages {court}'s army passed through."),
+        ("싸움이 언제 끝날지, 하늘만 알겠지.", "Only heaven knows when the fighting will end."),
+    ]),
+    "peace_chat": ("chat", "success", ["at_peace"], "any", [
+        ("요즘처럼만 조용하면 살 만하지.", "If it stays quiet like this, life's good."),
+        ("전쟁 없는 해가 몇 해째더라. 고마운 일이야.", "How many years without war now? Something to be grateful for."),
+    ]),
+    "spring_chat": ("chat", "any", ["spring"], "any", [
+        ("모내기 철이라 손이 열 개라도 모자라.", "It's planting season. Ten hands wouldn't be enough."),
+        ("꽃 피는 거 봤소? 저 언덕에 진달래가 한창이오.", "Seen the blossoms? The azaleas are out on that hill."),
+        ("봄바람이 부니 괜히 어디론가 떠나고 싶네.", "Spring wind always makes me want to wander off somewhere."),
+    ]),
+    "summer_chat": ("chat", "any", ["summer"], "any", [
+        ("덥다, 더워. 냇가에 발 담그고 싶구먼.", "Hot, so hot. I want my feet in the stream."),
+        ("장마가 길면 올해 농사 걱정이오.", "If the rains drag on, I fear for the harvest."),
+        ("모기 때문에 밤에 잠을 못 자겠어.", "The mosquitoes won't let me sleep."),
+    ]),
+    "autumn_chat": ("chat", "any", ["autumn"], "any", [
+        ("올 가을은 볏단이 묵직하오. 풍년이야.", "The sheaves are heavy this autumn. A good year."),
+        ("단풍 구경은 다녀왔소?", "Been out to see the autumn leaves?"),
+        ("추수 끝나면 세금 걷으러 오겠지. 에휴.", "Once the harvest's in, the tax men will come. Sigh."),
+    ]),
+    "winter_chat": ("chat", "any", ["winter"], "any", [
+        ("이 추위에 어디를 그리 다니오? 손 좀 녹이고 가시오.", "Where are you off to in this cold? Warm your hands first."),
+        ("장작이 벌써 바닥나 간다오.", "The firewood's already running low."),
+        ("눈 덮인 길은 산적보다 무섭지.", "A snowed-in road is worse than bandits."),
+    ]),
+    "winter_drink": ("share_drink", "any", ["winter"], "any", [
+        ("이런 날엔 뜨끈한 술이 최고지.", "Nothing beats warm wine on a day like this."),
+    ]),
+    "stressed_chat": ("chat", "any", ["stressed"], "any", [
+        ("미안하오. 요즘 잠을 통 못 자서.", "Sorry. I've hardly slept lately."),
+        ("머리가 터질 것 같소. 말이 귀에 안 들어오는군.", "My head's splitting. I can't take anything in."),
+        ("다 내려놓고 어디 멀리 가 버리고 싶다.", "I want to drop everything and go somewhere far away."),
+    ]),
+    "stressed_drink": ("share_drink", "any", ["stressed"], "any", [
+        ("이거라도 마셔야 버티지.", "I need this just to keep going."),
+        ("한 잔 더… 아니, 병째 주시오.", "Another... no, give me the bottle."),
+    ]),
+    "calm_chat": ("chat", "success", ["calm"], "any", [
+        ("요즘 마음이 편하오. 이런 날도 있구먼.", "My heart's at ease lately. Who'd have thought."),
+    ]),
+    "rich_hero": ("chat+share_drink", "any", ["hero_rich"], "any", [
+        ("주머니가 두둑해 보이시오. 조심하시오, 눈들이 많소.", "Your purse looks heavy. Careful, there are eyes about."),
+        ("돈 냄새가 나는구려. 한 수 가르쳐 주시오.", "I smell silver on you. Teach me your trick."),
+    ]),
+    "poor_hero": ("chat", "any", ["hero_poor"], "any", [
+        ("행색이 말이 아니구려. 밥은 먹었소?", "You look rough. Have you eaten?"),
+        ("빈 주머니로 길을 나서는 건 용기요, 무모함이오?", "Setting out with an empty purse: courage or folly?"),
+    ]),
+    "poor_hero_gift": ("gift_small", "any", ["hero_poor"], "any", [
+        ("당신도 빠듯할 텐데… 이걸 받아도 되나.", "You can hardly spare it... should I really take this?"),
+    ]),
+    "famous_hero": ("chat+flatter+share_drink", "any", ["hero_famous"], "warm", [
+        ("{hero}! 당신 이야기는 장터 아이들도 다 안다오.", "{hero}! Even the market children know your tales."),
+        ("그 유명한 분과 술을 다 마셔 보는군.", "Fancy sharing a cup with someone so famous."),
+        ("이름값을 하시는구려.", "You live up to your name."),
+    ]),
+    "famous_cold": ("chat", "any", ["hero_famous"], "cold", [
+        ("유명하다고 다 좋은 사람은 아니더군.", "Famous doesn't always mean good, I've found."),
+        ("소문만큼 대단한지는 두고 보겠소.", "We'll see if you're as great as they say."),
+    ]),
+    "unknown_hero": ("chat", "any", ["hero_unknown"], "any", [
+        ("처음 보는 얼굴이구려. 어디서 왔소?", "Haven't seen you before. Where are you from?"),
+        ("이름이 뭐라 했지? 기억해 두리다.", "What was your name again? I'll remember it."),
+    ]),
+    "foreign": ("chat", "any", ["foreign"], "any", [
+        ("말씨를 들으니 먼 데서 왔구려.", "By your speech, you've come a long way."),
+        ("그쪽 고장에선 이럴 때 어떻게 하오?", "What do they do in your country at a time like this?"),
+        ("우리 풍속이 낯설지는 않소?", "Do our ways seem strange to you?"),
+    ]),
+    "foreign_cold": ("chat", "failure", ["foreign"], "cold", [
+        ("이방인은 이방인끼리 놀아라.", "Outsiders should stick with outsiders."),
+        ("여기 사람이 아니면 말을 아끼시오.", "If you're not from here, mind your tongue."),
+    ]),
+    "same_culture": ("chat", "success", ["same_culture"], "warm", [
+        ("고향 사람을 만나니 반갑구먼.", "Good to meet someone from home."),
+        ("우리 쪽 사람은 역시 말이 통해.", "Our own folk always understand each other."),
+    ]),
+    "elder": ("chat+ask_advice", "any", ["elder"], "any", [
+        ("이 나이가 되면 하루하루가 덤이라네.", "At my age, every day is a gift."),
+        ("허리가 쑤시는 걸 보니 비가 오려나 보네.", "My back's aching. Rain's coming."),
+        ("내 친구들은 다 먼저 갔네. 자네는 오래 살게.", "My friends have all gone ahead. Live long, you."),
+    ]),
+    "young": ("chat", "any", ["young"], "any", [
+        ("나도 언젠간 이름을 떨칠 거예요. 두고 보세요!", "One day my name will ring out too. Just you watch!"),
+        ("어른들은 맨날 기다리래요. 언제까지요?", "The grown-ups always say wait. Until when?"),
+    ]),
+    "spouse_chat": ("chat+share_drink", "any", ["spouse"], "any", [
+        ("오늘은 일찍 들어와요. 국 끓여 놓을게.", "Come home early today. I'll have soup on."),
+        ("당신 얼굴 보니 하루 피로가 풀리네.", "Seeing your face, the day's weariness melts away."),
+        ("애들이 당신만 찾아요.", "The children keep asking for you."),
+        ("무리하지 마요. 당신 없으면 우린 어떡하라고.", "Don't push yourself. What would we do without you?"),
+    ]),
+    "spouse_gift": ("gift_small+gift_large", "any", ["spouse"], "any", [
+        ("이런 거 안 사 와도 돼요. 당신만 무사하면.", "You don't need to bring me things. Just come home safe."),
+    ]),
+    "kin_chat": ("chat", "any", ["kin"], "any", [
+        ("피는 못 속인다더니, 너 웃는 게 아버님 똑같다.", "Blood will out. You laugh just like Father."),
+        ("집안 어른들이 너 걱정 많이 하신다.", "The elders of the family worry about you a lot."),
+        ("우리 집안 이름에 먹칠만 하지 마라.", "Just don't shame our family's name."),
+    ]),
+    "ruler_chat": ("chat", "any", ["ruler"], "any", [
+        ("나라를 짊어진다는 건 잠을 내주는 일이오.", "Carrying a realm means giving up your sleep."),
+        ("왕좌에선 친구가 귀하오. 자주 오시오.", "Friends are rare on a throne. Come often."),
+        ("{court}의 일이 산더미요. 짧게 하시오.", "{court}'s business is piled high. Be brief."),
+    ]),
+    "ruler_flatter": ("flatter", "failure", ["ruler"], "any", [
+        ("궁에서 매일 듣는 소리요. 새로운 걸 가져오시오.", "I hear that at court every day. Bring me something new."),
+    ]),
+    "general_chat": ("chat", "any", ["general"], "any", [
+        ("병사들이 지쳤소. 보급이 늦어서.", "The men are worn out. The supplies came late."),
+        ("다음 싸움은 {region} 근처일 거요. 지형이 고약해.", "The next fight will be near {region}. Nasty ground."),
+        ("장수는 칼보다 입이 무거워야 하오.", "A general's tongue must be heavier than his sword."),
+    ]),
+    "wounded": ("chat+treat", "any", ["wounded"], "any", [
+        ("상처가 욱신거리는군. 오래 서 있기 힘드오.", "The wound throbs. I can't stand long."),
+        ("이번엔 정말 죽는 줄 알았소.", "I really thought I was done for this time."),
+    ]),
+    "hostile_war": ("chat+insult", "any", ["at_war"], "hostile", [
+        ("전장에서 만나면 사정 두지 않겠다.", "If we meet on the field, expect no mercy."),
+    ]),
+}
+
+# Temperament: weight 2. Facet bounds as in content/core/facets (-100..100).
+TEMPERED = {
+    "brave_chat": ("chat", "any", [{"facet": "courage", "min": 50}], [
+        ("겁쟁이들 이야기는 지겹소. 칼 맞대 볼 일은 없소?", "I'm sick of cowards' talk. Any blades need crossing?"),
+        ("두려움? 그건 아침밥 먹듯 삼키는 거요.", "Fear? You swallow it like breakfast."),
+    ]),
+    "timid_chat": ("chat", "any", [{"facet": "courage", "max": -50}], [
+        ("요즘 밤길이 무서워서 해 지면 안 나가요.", "The roads frighten me at night. I don't go out after dark."),
+        ("싸움 이야기는 하지 말아 주시오. 듣기만 해도 떨리오.", "Please, no war stories. I shake just hearing them."),
+    ]),
+    "kind_gift": ("gift_small+gift_large", "any", [{"facet": "compassion", "min": 50}], [
+        ("이건 저 아래 굶는 집에 나눠 줘도 되겠소?", "Would you mind if I shared this with the hungry family down the lane?"),
+    ]),
+    "cruel_insult": ("insult", "any", [{"facet": "compassion", "max": -50}], [
+        ("재미있군. 네 혀를 잘라 걸어 두면 더 재미있겠지.", "Amusing. It'd be more amusing with your tongue on a nail."),
+    ]),
+    "ambitious_chat": ("chat+ask_advice", "any", [{"facet": "ambition", "min": 50}], [
+        ("이 고을은 내게 작소. 언젠간 {court}의 궁에 설 거요.", "This town's too small for me. One day I'll stand in {court}'s palace."),
+        ("기회는 한 번 오오. 그걸 잡느냐 마느냐지.", "Opportunity comes once. You grab it or you don't."),
+    ]),
+    "content_chat": ("chat", "success", [{"facet": "ambition", "max": -50}], [
+        ("나는 이대로가 좋소. 밭 조금, 술 조금, 벗 조금.", "I'm happy as I am. A little field, a little wine, a few friends."),
+    ]),
+    "honest_flatter": ("flatter", "any", [{"facet": "honor", "min": 50}], [
+        ("칭찬보다 바른말이 더 고맙소.", "I'd rather have honest words than praise."),
+    ]),
+    "sly_chat": ("chat+ask_rumors", "any", [{"facet": "honor", "max": -50}], [
+        ("세상은 속이는 놈과 속는 놈뿐이오. 어느 쪽이오?", "The world has two kinds: the cheats and the cheated. Which are you?"),
+        ("좋은 이야기 하나 해 주지. 공짜는 아니고.", "I've a juicy tale for you. Not for free, though."),
+    ]),
+    "curious_chat": ("chat+ask_rumors", "any", [{"facet": "curiosity", "min": 50}], [
+        ("바다 건너엔 뭐가 있을까? 늘 궁금하오.", "What lies across the sea? I always wonder."),
+        ("어디까지 가 봤소? 지도에 없는 데도?", "How far have you been? Anywhere not on the maps?"),
+    ]),
+    "hothead_insult": ("insult+chat", "failure", [{"facet": "temperance", "max": -50}], [
+        ("한 번만 더 그래 봐라!", "Try that one more time!"),
+        ("확 그냥…! 참는다, 참아.", "I swear I'll...! Breathe. Breathe."),
+    ]),
+    "patient_insult": ("insult", "any", [{"facet": "temperance", "min": 50}], [
+        ("화낼 가치도 없는 말이군.", "Not worth getting angry over."),
+    ]),
+    "loner_chat": ("chat+share_drink", "any", [{"facet": "sociability", "max": -50}], [
+        ("나는 혼자가 편하오. 오늘은 이쯤 합시다.", "I'm better on my own. Let's leave it there for today."),
+    ]),
+    "social_drink": ("share_drink+chat", "success", [{"facet": "sociability", "min": 50}], [
+        ("사람 많은 데가 좋아! 다 같이 마십시다!", "The more the merrier! Everyone, drink!"),
+    ]),
+    "pious_chat": ("chat", "any", [{"facet": "piety", "min": 50}], [
+        ("오늘 아침에도 사당에 들렀소. 마음이 맑아지지.", "I stopped at the shrine again this morning. Clears the heart."),
+    ]),
+    "godless_preach": ("preach_to", "failure", [{"facet": "piety", "max": -40}], [
+        ("하늘? 하늘은 비나 내리지.", "Heaven? Heaven makes rain, that's all."),
+    ]),
+}

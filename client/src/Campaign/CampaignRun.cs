@@ -734,6 +734,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void HoldCampGame(int game)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HoldCampGameCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Game = game });
+        }
+    }
+
     /// <summary>The hero buys a fighting cock of line <paramref name="fowl"/> (-1 for the best they can afford) at the town's cockpit.</summary>
     public void BuyRooster(int fowl = -1)
     {
