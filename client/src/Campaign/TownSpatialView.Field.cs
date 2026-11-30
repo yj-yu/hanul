@@ -25,6 +25,7 @@ internal sealed partial class TownSpatialView
         uniform bool ground_detail;
         uniform bool relief;
         uniform bool mountain_pass;
+        uniform bool carved_banks;
         varying float rock_slope;
         varying float altitude;
         varying vec3 rock_position;
@@ -94,6 +95,24 @@ internal sealed partial class TownSpatialView
                 color = mix(color, vec3(0.26, 0.39, 0.45), mist);
                 EMISSION = (vec3(0.020, 0.024, 0.021) * cliff + vec3(0.056, 0.076, 0.088) * mist) * daylight.rgb;
             }
+            if (carved_banks && altitude < 0.05) {
+                float exposed = smoothstep(0.04, 0.35, rock_slope);
+                float waterline = 1.0 - smoothstep(-9.0, -5.0, altitude);
+                float strata = sin((altitude + sin(at.y * 0.19) * 0.7) * 2.4) * 0.5;
+                vec3 stone = vec3(0.215, 0.23, 0.18);
+                if (painted_cliff) {
+                    vec3 axis = abs(rock_normal);
+                    axis *= axis;
+                    axis /= max(0.001, axis.x + axis.y + axis.z);
+                    vec3 weathered = texture(cliff_albedo, rock_position.zy / 37.0).rgb * axis.x
+                        + texture(cliff_albedo, rock_position.xz / 37.0).rgb * axis.y
+                        + texture(cliff_albedo, rock_position.xy / 37.0).rgb * axis.z;
+                    stone = mix(stone, weathered, 0.59);
+                }
+                float bedding = 0.89 + strata * 0.24;
+                stone *= bedding * mix(1.0, 0.56, waterline);
+                color = mix(color, stone, max(exposed, waterline) * 0.92);
+            }
             ALBEDO = color * daylight.rgb;
         }
         """;
@@ -138,6 +157,7 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _fieldBridgeSpans.Clear();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _fieldDaylight = default;
@@ -181,7 +201,8 @@ internal sealed partial class TownSpatialView
             {
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
-                if (relief.MountainPass && FieldRockAlbedo() is { } rock)
+                shader.SetShaderParameter("carved_banks", relief.River is not null);
+                if ((relief.MountainPass || relief.River is not null) && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
                     shader.SetShaderParameter("painted_cliff", true);
@@ -337,30 +358,25 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void AddFieldRiver(IReadOnlyList<Vector2> points, float width, Color color, Func<Vector2, bool> canPlaceBank)
+    internal void AddFieldRiver(IReadOnlyList<Vector2> points, FieldRiverChannel channel, Color color, Func<Vector2, bool> canPlaceBank)
     {
-        var bank = FieldSurface();
         var stream = FieldSurface();
+        float height = FieldRiverChannel.WaterLevel + 0.15f;
+        // The extra lip is covered by the slope. It closes seams between the riverbed and the water surface.
+
         for (int i = 1; i < points.Count; i++)
         {
-            RiverStrip(bank, width + 4.5f, 0.12f, 0.76f);
-            RiverStrip(stream, width, 0.22f, 0.61f);
-
-            void RiverStrip(SurfaceTool surface, float half, float height, float margin)
-            {
-                Vector2 side = new(half, 0f);
-                Segment(-1f, -margin, 0f, 1f);
-                Segment(-margin, margin, 1f, 1f);
-                Segment(margin, 1f, 1f, 0f);
-
-                void Segment(float left, float right, float leftCover, float rightCover) =>
-                    FieldBand(surface, points[i - 1] + side * left, points[i - 1] + side * right,
-                        points[i] + side * left, points[i] + side * right, leftCover, rightCover, height);
-            }
+            Vector2 a = points[i - 1];
+            Vector2 b = points[i];
+            Vector2 aw = Vector2.Right * (channel.HalfWidthAt(a.Y) + 1.5f);
+            Vector2 bw = Vector2.Right * (channel.HalfWidthAt(b.Y) + 1.5f);
+            FieldBand(stream, a - aw, a - aw * 0.54f, b - bw, b - bw * 0.54f, 0f, 1f, height);
+            FieldBand(stream, a - aw * 0.54f, a + aw * 0.54f, b - bw * 0.54f, b + bw * 0.54f, 1f, 1f, height);
+            FieldBand(stream, a + aw * 0.54f, a + aw, b + bw * 0.54f, b + bw, 1f, 0f, height);
         }
-        AddFieldSurface(bank, RoadMaterial("#777661", TerrainMaterial.Silt, 0.38f, feathered: true));
-        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.06f), hasShore: true));
-        AddRiverBanks(points, width, canPlaceBank);
+
+        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true));
+        AddRiverBanks(points, channel, canPlaceBank);
     }
 
     internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
@@ -442,22 +458,36 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void AddFieldBridge(Vector2 at)
+    internal void AddFieldBridge(Rect2 footprint)
     {
-        var stone = RoadMaterial("#8f847a", TerrainMaterial.Paving, 0.8f);
-        var side = FieldMaterial(new Color("#7f725f"));
-        var timber = FieldMaterial(new Color("#6c5041"));
+        var stone = RoadMaterial("#8f847a", TerrainMaterial.Paving, 0.69f);
+        var timber = FieldMaterial(new Color("#66533e"));
+        var plinth = RoadMaterial("#635d4b", TerrainMaterial.Granite, 0.62f);
+        float reach = footprint.Size.X * 0.5f;
+        float halfDeck = footprint.Size.Y * 0.5f;
+        Vector2 at = footprint.GetCenter();
+        _fieldBridgeSpans.Add(footprint);
         var deck = FieldSurface();
-        FieldQuad(deck, at + new Vector2(-16f, -8f), at + new Vector2(16f, -8f),
-            at + new Vector2(-16f, 8f), at + new Vector2(16f, 8f), 0.68f);
+        FieldQuad(deck, at + new Vector2(-reach, -halfDeck), at + new Vector2(reach, -halfDeck),
+            at + new Vector2(-reach, halfDeck), at + new Vector2(reach, halfDeck), FieldBridgeDeckHeight);
         AddFieldSurface(deck, stone);
-        foreach (float edge in new[] { -8f, 8f })
+
+        var piers = new Node3D { Position = Spatial(at) };
+        _fortifications.AddChild(piers);
+        for (int side = -1; side <= 1; side += 2)
         {
-            Vector2 rail = at + new Vector2(0f, edge);
-            GatePiece(rail, 3f, new Vector3(30f, 1.7f, 2f), timber);
-            foreach (float x in new[] { -14f, 0f, 14f })
+            float x = (reach - 15f) * 0.76f * side;
+            AddPiece(piers, new Vector3(x, -4.6f, 0f), new Vector3(6.5f, 8.8f, halfDeck * DepthScale * 2f), plinth);
+            AddPiece(piers, new Vector3(x, -0.4f, 0f), new Vector3(7.5f, 1.3f, halfDeck * DepthScale * 2f + 0.7f), stone);
+        }
+        foreach (float edge in new[] { -halfDeck, halfDeck })
+        {
+            Vector2 seam = at + new Vector2(0f, edge);
+            AddPiece(piers, new Vector3(0f, -0.33f, edge * DepthScale), new Vector3(reach * 2f, 1.35f, 1.75f), timber);
+            GatePiece(seam, 3f, new Vector3(reach * 2f - 2f, 1.7f, 2f), timber);
+            foreach (float post in new[] { -0.92f, -0.46f, 0f, 0.46f, 0.92f })
             {
-                GatePiece(rail + new Vector2(x, 0f), 2f, new Vector3(2.8f, 5f, 3f), side);
+                GatePiece(seam + new Vector2(post * reach, 0f), 2f, new Vector3(2.2f, 5f, 2.5f), timber);
             }
         }
     }

@@ -184,11 +184,12 @@ internal sealed partial class TownSpatialView
         return tuft.Commit();
     }
 
-    internal void AddFieldCascade(Vector2 lower, Vector2 flow, float height, float width, Node3D? parent = null)
+    internal void AddFieldCascade(Vector2 lower, Vector2 flow, float height, float width, Node3D? parent = null,
+        float? waterLevel = null)
     {
         Vector2 across = flow.Orthogonal();
         Vector2 crest = lower - flow * 17f;
-        float basin = GroundSpatial(lower).Y;
+        float basin = waterLevel ?? GroundSpatial(lower).Y;
         ArrayMesh stone = CliffRock("#565a66");
         var boulders = new List<Transform3D>();
         for (int i = -2; i <= 2; i++)
