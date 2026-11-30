@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/rs3_kneel",
+  "names": {
+    "ko": "무릎을 꿇는 날",
+    "en": "The day of kneeling"
+  },
+  "text": {
+    "ko": "{court}의 대전에서 {hero}가 처음으로 무릎을 꿇는다. {ruler}가 내려다보며 묻는다. \"그대는 무엇을 위해 내 깃발 아래 서는가?\" 대전의 신하들이 숨을 죽인다. 이 대답은 오래 기억될 것이다.",
+    "en": "In the great hall of {court}, {hero} kneels for the first time. {ruler} looks down and asks: \"For what do you stand under my banner?\" The ministers hold their breath. This answer will be remembered a long time."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs1_road_name"
+    ],
+    "posts": [
+      "courtier",
+      "general"
+    ],
+    "fame": 55
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "\"주군을 위해서입니다\"",
+        "en": "\"For you, my lord\""
+      },
+      "text": {
+        "ko": "{ruler}가 고개를 끄덕였다. 대전의 늙은 장수 하나가 {hero}를 오래 바라보았다. 충신은 귀하고, 충신의 끝은 대개 쓸쓸하다.",
+        "en": "{ruler} nodded. An old general in the hall watched {hero} a long while. Loyal servants are rare, and their ends are usually lonely."
+      },
+      "fame": 4
+    },
+    {
+      "names": {
+        "ko": "\"백성을 위해서입니다\"",
+        "en": "\"For the people\""
+      },
+      "text": {
+        "ko": "몇몇 신하가 얼굴을 찌푸렸다. {ruler}는 웃었지만 눈은 웃지 않았다. 그날 밤 젊은 관리 셋이 {hero}의 숙소를 찾아왔다.",
+        "en": "Some ministers frowned. {ruler} smiled, but not with the eyes. That night three young officials came to {hero}'s lodging."
+      },
+      "fame": 6,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "\"제 이름을 위해서입니다\"",
+        "en": "\"For my own name\""
+      },
+      "text": {
+        "ko": "대전이 웅성거렸다. {ruler}는 오히려 크게 웃었다. \"정직한 자로군. 정직한 야심가는 거짓 충신보다 쓸모 있다.\"",
+        "en": "The hall murmured. {ruler} laughed aloud instead: \"An honest one. An honest schemer is worth more than a false loyalist.\""
+      },
+      "fame": 8,
+      "stress": 3
+    }
+  ],
+  "wait": 8,
+  "scene": "throne_hall"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/morning_field",
+  "topic": "morning",
+  "roles": [
+    "farmer"
+  ],
+  "lines": [
+    {
+      "ko": "해 뜨기 전에 논에 물을 대고 왔지. 이제야 한숨 돌리오.",
+      "en": "Watered the paddies before sunrise. Only now can I breathe."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/treasure_hunter",
+  "names": {
+    "ko": "보물 사냥꾼",
+    "en": "Treasure Hunter"
+  },
+  "description": {
+    "ko": "보물을 세 번 캐냈다.",
+    "en": "Dig up three treasures."
+  },
+  "event": "TreasureDug",
+  "subject": "hero",
+  "count": 3,
+  "silver": 50,
+  "hidden": true
+}

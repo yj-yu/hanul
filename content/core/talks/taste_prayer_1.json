@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_prayer_1",
+  "tone": "taste",
+  "likes": [
+    "prayer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "새벽 기도를 같이 올리시겠소?",
+        "en": "Will you join me for dawn prayer?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "기꺼이. 함께 비는 소원은 하늘에 더 잘 닿는다 하지요.",
+        "en": "Gladly. Wishes made together reach heaven better."
+      }
+    }
+  ]
+}

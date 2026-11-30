@@ -197,6 +197,9 @@ public enum LifeEffectKind : byte
     /// <summary>The person's good name in the town where they stand (a negative amount sullies it).</summary>
     Repute,
 
+    /// <summary>Hears a tale of the codex (<see cref="LifeEffect.Lore"/>), which the hero then knows.</summary>
+    Lore,
+
     /// <summary>Hands for the venture in question (the business the scene is about, else the person's own in the town where they stand); never past its cap or below none.</summary>
     VentureMembers,
 
@@ -224,6 +227,9 @@ public sealed record LifeEffect
     public ContentId? Item { get; init; }
 
     public ContentId? Encounter { get; init; }
+
+    /// <summary>The codex entry a <see cref="LifeEffectKind.Lore"/> effect tells.</summary>
+    public ContentId? Lore { get; init; }
 }
 
 /// <summary>

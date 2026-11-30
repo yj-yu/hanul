@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_porter",
+  "topic": "trade",
+  "roles": [
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "내 등에 실린 소금 가마니가 저 성벽 돌보다 많을 거요.",
+      "en": "My back has carried more sacks of salt than there are stones in that wall."
+    }
+  ]
+}

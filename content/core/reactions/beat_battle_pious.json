@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beat_battle_pious",
+  "memory": "beat_in_battle",
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 40
+    }
+  ],
+  "stress": -4,
+  "text": {
+    "ko": "\"하늘이 우리 편에 섰도다.\"",
+    "en": "\"Heaven stood with us.\""
+  }
+}

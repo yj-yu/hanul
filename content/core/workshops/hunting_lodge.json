@@ -27,5 +27,16 @@
   "seed": true,
   "goods": [
     "core:good/furs"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 10
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 6
+    }
+  ],
+  "labour": 50
 }

@@ -60,6 +60,15 @@ public sealed class CityProject
 
     /// <summary>Silver paid, half of which a cancellation returns.</summary>
     public int Paid { get; init; }
+
+    /// <summary>Days the work takes at full pace, for the share of its materials each day uses.</summary>
+    public int Days { get; init; } = 1;
+
+    /// <summary>Thousandths of a day of work done toward the next whole day.</summary>
+    public long Done { get; set; }
+
+    /// <summary>What slowed it last: -1 nothing, -2 hands, else the commodity it ran short of.</summary>
+    public int Lacking { get; set; } = -1;
 }
 
 /// <summary>
@@ -164,6 +173,24 @@ public sealed class City
 
     /// <summary>The year the harvest was drawn for; a new year draws a new one.</summary>
     public int HarvestYear { get; set; } = -1;
+
+    /// <summary>The market shock striking the town now (an index into the shock list), or -1.</summary>
+    public int Shock { get; set; } = -1;
+
+    /// <summary>The day the shock's want ends.</summary>
+    public int ShockUntil { get; set; }
+
+    /// <summary>Soldiers of the holder's own armies standing in the region today; they buy at the market.</summary>
+    public int Garrison { get; set; }
+
+    /// <summary>Per mille of what the garrison wanted that the market had for it at the last reckoning.</summary>
+    public int Provisioned { get; set; } = 1000;
+
+    /// <summary>푼 the garrison has bought and its court has not yet paid the town.</summary>
+    public long ArmyBought { get; set; }
+
+    /// <summary>Silver the court paid the town for its garrison's wants at the last settling.</summary>
+    public int LastArmyPaid { get; set; }
 
     /// <summary>Per specialty, whether the town is famed for it now.</summary>
     public bool[] Famed { get; }

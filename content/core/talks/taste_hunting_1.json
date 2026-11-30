@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_hunting_1",
+  "tone": "taste",
+  "likes": [
+    "hunting"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 산에 큰 멧돼지가 산다더이다.",
+        "en": "They say a great boar lives on this mountain."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "내일 같이 몰아 봅시다. 활은 내가 쏘리다.",
+        "en": "Let's drive it together tomorrow. I'll take the bow."
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/night_late",
+  "topic": "night",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "이 밤에 왜 아직 안 자고…",
+      "en": "Why still awake at this hour…"
+    }
+  ]
+}

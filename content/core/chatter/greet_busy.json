@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/greet_busy",
+  "topic": "greeting",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "바쁘니 짧게 하시오. 해 지기 전에 일을 끝내야 하니.",
+      "en": "Keep it short. I have to finish before the sun goes down."
+    }
+  ]
+}

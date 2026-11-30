@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/moon_watcher",
+  "quirk": "core:quirk/moon_watcher",
+  "text": {
+    "ko": "달을 보며 홀로 잔을 들었다",
+    "en": "raised a cup alone to the moon"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

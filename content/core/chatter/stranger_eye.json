@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/stranger_eye",
+  "topic": "stranger",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "못 보던 얼굴인데…",
+      "en": "Never seen that face before…"
+    }
+  ]
+}

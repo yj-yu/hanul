@@ -11,6 +11,14 @@ public sealed record ArmyMoveCommand : SimCommand
     public required ContentId Target { get; init; }
 }
 
+/// <summary>Hand an army to the court's own AI to command (위임), or take it back; the player's orders still win while it is theirs.</summary>
+public sealed record DelegateArmyCommand : SimCommand
+{
+    public required int ArmyId { get; init; }
+
+    public required bool Delegated { get; init; }
+}
+
 /// <summary>Stop an army where it is, or at the next region if it is on a link; it also ends a chase or a raid.</summary>
 public sealed record ArmyHaltCommand : SimCommand
 {

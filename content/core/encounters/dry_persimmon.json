@@ -1,0 +1,95 @@
+{
+  "id": "core:encounter/dry_persimmon",
+  "names": {
+    "ko": "외딴집 창밖",
+    "en": "Outside the lonely house"
+  },
+  "venues": [
+    "wilds",
+    "road"
+  ],
+  "weight": 2,
+  "requires": {
+    "terrains": [
+      "mountain",
+      "hills",
+      "forest"
+    ],
+    "hourFrom": 20,
+    "hourTo": 4
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "산길 외딴집에 묵는다. 밤새 아기가 울고, 창밖 어둠 속에서 무언가 커다란 것이 숨을 고른다.",
+        "en": "You lodge at a lonely house on the mountain road. A baby cries all night, and in the dark outside the window something large is breathing."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "곶감을 꺼내 아기에게 준다",
+            "en": "Give the baby a dried persimmon"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/tiger_persimmon"
+            }
+          ],
+          "text": {
+            "ko": "아기가 울음을 뚝 그친다. 창밖의 숨소리가 허겁지겁 멀어진다. 아기 엄마가 웃으며 옛이야기를 들려준다.",
+            "en": "The baby hushes at once. The breathing outside scrambles away. The mother laughs and tells you the old tale."
+          }
+        },
+        {
+          "names": {
+            "ko": "활을 들고 나가 본다",
+            "en": "Take your bow and go out"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 3
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/hunting"
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/tiger_persimmon"
+            }
+          ],
+          "text": {
+            "ko": "범 한 마리가 수수밭으로 달아난다. 마을 사람들이 그 범을 쫓아낸 이를 칭송한다.",
+            "en": "A tiger bolts into the sorghum. The villagers praise whoever drove it off."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 12
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/tiger_persimmon"
+            }
+          ],
+          "failText": {
+            "ko": "어둠 속에서 범의 눈과 마주쳤다. 범이 먼저 돌아섰지만 다리가 후들거린다.",
+            "en": "You met the tiger's eyes in the dark. It turned first, but your legs are shaking."
+          }
+        }
+      ]
+    }
+  ]
+}

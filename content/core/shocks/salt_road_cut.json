@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/salt_road_cut",
+  "names": {
+    "ko": "소금길 막힘",
+    "en": "Salt road cut"
+  },
+  "description": {
+    "ko": "소금 짐바리가 산적에게 털려 장에 소금이 바닥났다.",
+    "en": "Bandits took the salt train; the market's salt ran out."
+  },
+  "days": 1,
+  "weight": 2,
+  "commodity": "core:commodity/salt",
+  "stock": -50
+}

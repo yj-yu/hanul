@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/flirt",
+  "quirk": "core:quirk/flirt",
+  "text": {
+    "ko": "주막 여각 아가씨에게 꽃을 건넸다",
+    "en": "handed a flower to someone at the inn"
+  },
+  "stress": -3,
+  "silver": 1,
+  "place": "inn"
+}

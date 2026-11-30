@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_battle_1",
+  "tone": "taste",
+  "likes": [
+    "battle"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "평화도 좋지만, 솔직히 북소리가 그립지 않소?",
+        "en": "Peace is fine, but don't you miss the drums?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그립다마다. 칼이 녹스는 소리가 들리는 것 같소.",
+        "en": "Miss them? I can hear my blade rusting."
+      }
+    }
+  ]
+}

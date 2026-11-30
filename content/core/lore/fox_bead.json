@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/fox_bead",
+  "names": {
+    "ko": "여우 구슬",
+    "en": "The fox bead"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "서당 가는 길의 고운 아이가 입맞춤으로 소년의 기운을 빨았다. 구슬을 삼키면 하늘과 땅을 안다.",
+    "en": "A lovely girl on the way to school drew a boy's strength with a kiss. Swallow her bead and you know heaven and earth."
+  },
+  "text": {
+    "ko": "여우비 장터의 서당 소년이 날마다 고갯길에서 고운 아이를 만났다. 아이는 입을 맞추며 입속의 구슬을 소년 입에 넣었다 도로 가져갔고, 소년은 날로 야위었다. 훈장이 말했다. '다음에는 그 구슬을 삼키고, 삼키거든 하늘부터 보아라. 그러면 하늘의 일을 다 알 것이다.'\n\n소년은 구슬을 삼켰다. 아이는 꼬리 아홉 달린 여우가 되어 달아났다. 그런데 소년은 너무 놀라 하늘 대신 땅을 보았다. 그래서 그는 하늘의 이치는 모르고 땅의 일만 훤히 알았다. 그는 훗날 이 땅에서 가장 이름난 풍수가 되었다고 한다. 여우비 상인들은 이 이야기를 하며 웃는다. '그래서 장사꾼은 땅만 보고 사는 거지.' 여우 겨레는 이 이야기를 좋아하지 않는다.",
+    "en": "A schoolboy of the Yeoubi markets met a lovely girl on the hill road every day. She kissed him, slipped the bead in her mouth into his and took it back, and he wasted day by day. His teacher said: 'Next time swallow the bead, and when you do, look first at the sky. Then you will know all the matters of heaven.'\n\nThe boy swallowed it and the girl fled as a nine-tailed fox. But in his fright he looked at the ground instead of the sky, so he never knew the ways of heaven, only the matters of the earth, and became, they say, the most famous geomancer in the land. Yeoubi merchants laugh as they tell it: 'That's why traders live looking at the ground.' The fox people do not care for this story."
+  },
+  "order": 45,
+  "regions": [
+    "core:region/foxmarket",
+    "core:region/moonlane",
+    "core:region/foxquay"
+  ]
+}

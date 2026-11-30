@@ -445,6 +445,8 @@ public sealed partial class CampaignWorld
     {
         EnsureSouls();
         TemperDaily();
+        HabitsDaily();
+        DreadDaily();
         OfficersDaily();
         SpreadRumours();
 
@@ -1784,6 +1786,10 @@ public sealed partial class CampaignWorld
         {
             tone = TalkTone.Rivalry;
         }
+        else if ((Day + a.Id + b.Id) % 2 == 0 && HaveTasteTalk(a, b))
+        {
+            tone = TalkTone.Taste;
+        }
         else if (Math.Abs(a.AgeAt(Day, DaysPerYear) - b.AgeAt(Day, DaysPerYear)) >= 20 && Math.Max(a.Wisdom, b.Wisdom) >= 50 && _soulRandom.NextInt(2) == 0)
         {
             tone = TalkTone.Advice;
@@ -2275,7 +2281,7 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int i = 0; i < _talkDefs.Length; i++)
         {
-            total += TalkWeight(_talkDefs[i], tone, speaker, aim);
+            total += TalkWeight(_talkDefs[i], tone, speaker, listener, aim);
         }
 
         if (total == 0)
@@ -2286,7 +2292,7 @@ public sealed partial class CampaignWorld
         int roll = _soulRandom.NextInt(total);
         for (int i = 0; i < _talkDefs.Length; i++)
         {
-            roll -= TalkWeight(_talkDefs[i], tone, speaker, aim);
+            roll -= TalkWeight(_talkDefs[i], tone, speaker, listener, aim);
             if (roll < 0)
             {
                 return i;
@@ -2296,9 +2302,9 @@ public sealed partial class CampaignWorld
         return -1;
     }
 
-    private static int TalkWeight(TalkDef talk, TalkTone tone, Character speaker, AimKind? aim)
+    private int TalkWeight(TalkDef talk, TalkTone tone, Character speaker, Character listener, AimKind? aim)
     {
-        if (talk.Tone != tone || (talk.Aim is { } wanted && wanted != aim))
+        if (talk.Tone != tone || (talk.Aim is { } wanted && wanted != aim) || (talk.Likes.Count > 0 && !BothLove(talk, speaker, listener)))
         {
             return 0;
         }
@@ -2355,6 +2361,9 @@ public sealed partial class CampaignWorld
             hasher.Add(soul.Tempered ? 1 : 0);
             hasher.Add(soul.Voice);
             hasher.Add(soul.Fresh);
+            hasher.Add(soul.Habit);
+            hasher.Add(soul.HabitDay);
+            hasher.Add(soul.Dread);
             for (int f = 0; f < Soul.FacetCount; f++)
             {
                 hasher.Add((int)soul.Facets[f]);
@@ -2405,6 +2414,7 @@ public sealed partial class CampaignWorld
             hasher.Add(talk.Talk);
         }
 
+        WriteTemperHash(hasher);
         hasher.Add(_nextRumourId);
         hasher.Add(_roadTarget);
         RandomState state = _soulRandom.State;
@@ -2434,6 +2444,9 @@ public sealed partial class CampaignWorld
             writer.WriteBool(soul.Tempered);
             writer.WriteInt32(soul.Voice);
             writer.WriteInt32(soul.Fresh);
+            writer.WriteInt32(soul.Habit);
+            writer.WriteInt32(soul.HabitDay);
+            writer.WriteInt32(soul.Dread);
             for (int f = 0; f < Soul.FacetCount; f++)
             {
                 writer.WriteInt32(soul.Facets[f]);
@@ -2484,6 +2497,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(talk.Talk);
         }
 
+        SaveTemper(writer);
         writer.WriteInt32(_nextRumourId);
         writer.WriteInt32(_roadTarget);
         writer.WriteUInt64(_soulSeed);
@@ -2521,6 +2535,9 @@ public sealed partial class CampaignWorld
                 Tempered = reader.ReadBool(),
                 Voice = reader.ReadInt32(),
                 Fresh = reader.ReadInt32(),
+                Habit = reader.ReadInt32(),
+                HabitDay = reader.ReadInt32(),
+                Dread = reader.ReadInt32(),
             };
             for (int f = 0; f < Soul.FacetCount; f++)
             {
@@ -2566,6 +2583,7 @@ public sealed partial class CampaignWorld
             _talks.Add(new Conversation(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
         }
 
+        LoadTemper(reader);
         _nextRumourId = reader.ReadInt32();
         _roadTarget = reader.ReadInt32();
         _soulSeed = reader.ReadUInt64();

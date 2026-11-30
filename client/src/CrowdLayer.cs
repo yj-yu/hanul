@@ -1,0 +1,189 @@
+using Godot;
+
+namespace Hanul.Client;
+
+/// <summary>
+/// Draws a great host of soldiers in a handful of draw calls: one multimesh per sprite sheet, each soldier an
+/// instance carrying its place, facing, tint and the frame of the sheet to show. The battle switches to it when the
+/// field is zoomed out or crowded, which is what lets thousands of men march on a modest machine. It sits behind
+/// the battle scene's own drawing, so banners, bars and orders stay on top.
+/// </summary>
+public sealed partial class CrowdLayer : Node2D
+{
+    // Each instance: a 2D transform (8 floats), a colour (4) and custom data (4: frame column, row, columns, rows).
+    private const int Stride = 16;
+
+    private const string ShaderCode = @"
+shader_type canvas_item;
+varying vec4 cell;
+varying vec4 tint;
+void vertex() {
+    cell = INSTANCE_CUSTOM;
+    tint = COLOR;
+}
+void fragment() {
+    vec2 uv = (cell.xy + UV) / max(cell.zw, vec2(1.0));
+    COLOR = texture(TEXTURE, uv) * tint;
+}";
+
+    private readonly Dictionary<Texture2D, Batch> _batches = new();
+    private readonly List<Texture2D> _order = new();
+    private ArrayMesh? _quad;
+    private int _frameSize;
+
+    /// <summary>Instances drawn last frame, for the HUD's count and the tests of the switch.</summary>
+    public int Drawn { get; private set; }
+
+    public override void _Ready()
+    {
+        Material = new ShaderMaterial { Shader = new Shader { Code = ShaderCode } };
+        TextureFilter = TextureFilterEnum.Nearest;
+    }
+
+    /// <summary>Starts a frame: every sheet's list is emptied, nothing is drawn until <see cref="Commit"/>.</summary>
+    public void Begin(int frameSize)
+    {
+        if (_quad is null || frameSize != _frameSize)
+        {
+            _frameSize = frameSize;
+            _quad = BuildQuad(frameSize);
+        }
+
+        foreach (Batch batch in _batches.Values)
+        {
+            batch.Count = 0;
+        }
+    }
+
+    /// <summary>Adds one soldier: feet at <paramref name="feet"/>, the frame at column/row of the sheet.</summary>
+    public void Add(Texture2D sheet, Vector2 feet, int column, int row, bool faceRight, Color tint)
+    {
+        if (!_batches.TryGetValue(sheet, out Batch? batch))
+        {
+            batch = new Batch(sheet, _quad!);
+            _batches[sheet] = batch;
+            _order.Add(sheet);
+        }
+
+        int at = batch.Count * Stride;
+        if (at + Stride > batch.Data.Length)
+        {
+            // Grow the instance store and its buffer together: the buffer must always match the instance count.
+            int capacity = batch.Mesh.InstanceCount * 2;
+            batch.Mesh.InstanceCount = capacity;
+            Array.Resize(ref batch.Data, capacity * Stride);
+        }
+
+        float[] d = batch.Data;
+        float columns = sheet.GetWidth() / (float)_frameSize;
+        float rows = sheet.GetHeight() / (float)_frameSize;
+        d[at] = faceRight ? 1f : -1f;
+        d[at + 1] = 0f;
+        d[at + 2] = 0f;
+        d[at + 3] = feet.X;
+        d[at + 4] = 0f;
+        d[at + 5] = 1f;
+        d[at + 6] = 0f;
+        d[at + 7] = feet.Y;
+        d[at + 8] = tint.R;
+        d[at + 9] = tint.G;
+        d[at + 10] = tint.B;
+        d[at + 11] = tint.A;
+        d[at + 12] = column;
+        d[at + 13] = row;
+        d[at + 14] = columns;
+        d[at + 15] = rows;
+        batch.Count++;
+    }
+
+    /// <summary>Uploads every sheet's instances in one buffer each and redraws.</summary>
+    public void Commit()
+    {
+        int drawn = 0;
+        foreach (Texture2D sheet in _order)
+        {
+            Batch batch = _batches[sheet];
+            drawn += batch.Count;
+            if (batch.Count > 0)
+            {
+                // The whole store goes up in one call; the tail beyond the visible count is never drawn.
+                batch.Mesh.Buffer = batch.Data;
+            }
+
+            batch.Mesh.VisibleInstanceCount = batch.Count;
+        }
+
+        Drawn = drawn;
+        QueueRedraw();
+    }
+
+    /// <summary>Draws nothing next frame (the battle went back to single sprites).</summary>
+    public void Clear()
+    {
+        foreach (Batch batch in _batches.Values)
+        {
+            batch.Count = 0;
+            batch.Mesh.VisibleInstanceCount = 0;
+        }
+
+        Drawn = 0;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        foreach (Texture2D sheet in _order)
+        {
+            Batch batch = _batches[sheet];
+            if (batch.Count > 0)
+            {
+                DrawMultimesh(batch.Mesh, sheet);
+            }
+        }
+    }
+
+    /// <summary>A frame-sized quad with its feet on the origin: x from -size/2 to size/2, y from -size+1 to 1.</summary>
+    private static ArrayMesh BuildQuad(int size)
+    {
+        float half = size / 2f;
+        var vertices = new Vector2[]
+        {
+            new(-half, -size + 1), new(half, -size + 1), new(half, 1), new(-half, 1),
+        };
+        var uvs = new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) };
+        var indices = new int[] { 0, 1, 2, 0, 2, 3 };
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    private sealed class Batch
+    {
+        public Batch(Texture2D sheet, Mesh quad)
+        {
+            Sheet = sheet;
+            Mesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform2D,
+                UseColors = true,
+                UseCustomData = true,
+                Mesh = quad,
+                InstanceCount = 256,
+                VisibleInstanceCount = 0,
+            };
+        }
+
+        public Texture2D Sheet { get; }
+
+        public MultiMesh Mesh { get; }
+
+        public float[] Data = new float[Stride * 256];
+
+        public int Count;
+    }
+}

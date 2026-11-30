@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/blade_collector",
+  "quirk": "core:quirk/blade_collector",
+  "text": {
+    "ko": "대장간에서 이름난 칼을 들여다본다",
+    "en": "is admiring a famous blade at the smithy"
+  },
+  "stress": -2,
+  "silver": 2,
+  "place": "market"
+}

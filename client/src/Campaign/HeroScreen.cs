@@ -107,11 +107,12 @@ public sealed partial class HeroScreen : Panel
         BuildMonth();
         BuildRoad();
 
-        _guide = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, H - 44), new Vector2(W - 20, 12), UiPalette.Jade);
+        _guide = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, H - 60), new Vector2(W - 20, 12), UiPalette.Jade);
         _guide.ClipText = true;
         AddChild(_guide);
-        _actions = PanelChrome.ActionBar(W, H);
+        _actions = PanelChrome.ActionBar(W, H, 0);
         AddChild(_actions);
+        PanelChrome.MakeDraggable(this, "hero");
         AddChild(PanelChrome.CloseButton(W, "Q / Esc", () =>
         {
             Close();
@@ -917,6 +918,12 @@ public sealed partial class HeroScreen : Panel
         if (world.ServiceOf(hero) is var court && court >= 0 && world.RulerOf(court) is { } ruler && ruler.Id != hero.Id)
         {
             Tie(ruler.Id, Loc.T("주군"), 1000);
+        }
+
+        int heir = world.HeirOf(hero);
+        if (heir >= 0)
+        {
+            Tie(heir, world.NamedSuccessorOf(hero.Id) == heir ? Loc.T("뒤를 이을 이(지명)") : Loc.T("뒤를 이을 이(관습)"), 950);
         }
 
         Tie(hero.Spouse, Loc.T("배우자"), 900);

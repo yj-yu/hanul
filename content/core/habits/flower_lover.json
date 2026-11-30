@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/flower_lover",
+  "quirk": "core:quirk/flower_lover",
+  "text": {
+    "ko": "창가 화분에 물을 준다",
+    "en": "waters the pot of flowers at the window"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "home"
+}

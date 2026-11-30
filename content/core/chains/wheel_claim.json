@@ -9,5 +9,6 @@
     "en": "Whether to roll Suryasena's wheel; Taradevi's ledger blocks the way."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "mahadipa_temple"
 }

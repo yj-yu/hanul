@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_sea_1",
+  "tone": "taste",
+  "likes": [
+    "sea"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "바다 냄새가 나니 살 것 같소.",
+        "en": "The smell of the sea and I come alive."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "파도 소리 없이는 잠이 안 오지.",
+        "en": "No sleep without the sound of waves."
+      }
+    }
+  ]
+}

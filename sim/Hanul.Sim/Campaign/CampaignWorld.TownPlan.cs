@@ -1736,6 +1736,7 @@ public sealed partial class CampaignWorld
 
     private void WriteTownHash(StateHasher hasher)
     {
+        WriteTownSearchHash(hasher);
         for (int r = 0; r < _townPlans.Length; r++)
         {
             TownPlan? plan = _townPlans[r];
@@ -1771,6 +1772,7 @@ public sealed partial class CampaignWorld
 
     private void SaveTowns(SimWriter writer)
     {
+        SaveTownSearches(writer);
         int kept = 0;
         foreach (TownPlan? plan in _townPlans)
         {
@@ -1815,6 +1817,7 @@ public sealed partial class CampaignWorld
 
     private void LoadTowns(SimReader reader)
     {
+        LoadTownSearches(reader);
         _townPlans = new TownPlan?[_regions.Length];
         int kept = reader.ReadInt32();
         for (int k = 0; k < kept; k++)

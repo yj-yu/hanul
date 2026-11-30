@@ -53,6 +53,12 @@ public enum RealmStat
 
     /// <summary>Regions the court may hold before its sprawl costs order (realm only).</summary>
     Sprawl,
+
+    /// <summary>Percent added to what a region's town merchants carry on its roads (its town trade).</summary>
+    Commerce,
+
+    /// <summary>Percent added to how eagerly a region's merchant houses buy up grain in a lean year.</summary>
+    Hoarding,
 }
 
 /// <summary>One number a building, doctrine, edict or affair adds to a realm; <see cref="Terrain"/> limits it to regions of that ground.</summary>

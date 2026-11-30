@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/solbaram_grove_school",
+  "names": {
+    "ko": "솔바람 숲 학당",
+    "en": "Solbaram Grove School"
+  },
+  "master": {
+    "ko": "숲지기 사르나",
+    "en": "Grovekeeper Sarna"
+  },
+  "text": {
+    "ko": "나무는 서두르지 않는다. 그래도 천 년을 선다.",
+    "en": "Trees never hurry, and still they stand a thousand years."
+  },
+  "cultures": [
+    "core:culture/solbaram_greatwood",
+    "core:culture/byeotnuri"
+  ],
+  "ability": "wisdom",
+  "fee": 28,
+  "days": 9,
+  "gain": 3,
+  "cap": 88,
+  "stress": -5
+}

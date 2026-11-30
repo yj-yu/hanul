@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/lazy",
+  "quirk": "core:quirk/lazy",
+  "text": {
+    "ko": "해가 중천인데 아직 이불 속이다",
+    "en": "is still under the blanket at noon"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "home"
+}

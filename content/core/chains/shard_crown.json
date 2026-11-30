@@ -9,5 +9,6 @@
     "en": "Whether to move the cathedral's star shard into the royal treasury."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "throne_hall"
 }

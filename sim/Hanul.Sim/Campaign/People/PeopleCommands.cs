@@ -317,6 +317,27 @@ public sealed record BetOnRaceCommand : SimCommand
     public int Stake { get; init; }
 }
 
+/// <summary>The played hero challenges the master of training hall Dojo (an index into the world's halls) in the town where they stand.</summary>
+public sealed record ChallengeHallCommand : SimCommand
+{
+    public int Dojo { get; init; }
+}
+
+/// <summary>The played hero buys a torn treasure-map piece from the peddler of the town where they stand.</summary>
+public sealed record BuyMapPieceCommand : SimCommand;
+
+/// <summary>The played hero digs at the spot where they stand for treasure Treasure (an index into the world's treasures) of a whole map.</summary>
+public sealed record DigTreasureCommand : SimCommand
+{
+    public int Treasure { get; init; }
+}
+
+/// <summary>The played hero enrols at training hall Dojo (an index into the world's halls) in the town where they stand.</summary>
+public sealed record TrainAtDojoCommand : SimCommand
+{
+    public int Dojo { get; init; }
+}
+
 /// <summary>The played hero pays the teller where they stand to hear a fortune.</summary>
 public sealed record AskFortuneCommand : SimCommand;
 

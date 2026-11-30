@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/direct_place",
+  "topic": "directions",
+  "lines": [
+    {
+      "ko": "{place:을} 찾으시오? {way:으로} 가 보시오.",
+      "en": "Looking for the {place}? Head {way}."
+    }
+  ]
+}

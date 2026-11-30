@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_justice_1",
+  "tone": "taste",
+  "likes": [
+    "justice"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어제 관아에서 억울한 판결을 봤소. 피가 끓더이다.",
+        "en": "Saw an unjust verdict at the office yesterday. My blood boiled."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그냥 둘 수 없지. 함께 가서 따져 봅시다.",
+        "en": "We cannot let it lie. Let's go and challenge it together."
+      }
+    }
+  ]
+}

@@ -35,6 +35,7 @@
           "harbour",
           "wilds",
           "road",
+          "hidden",
           "venture"
         ]
       }
@@ -398,6 +399,7 @@
             "chart",
             "sell_wares",
             "repute",
+            "lore",
             "venture_members",
             "venture_level",
             "venture_fame"
@@ -434,6 +436,11 @@
         "encounter": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:encounter/[a-z][a-z0-9_-]*$"
+        },
+        "lore": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$",
+          "description": "The codex entry a lore effect tells the hero."
         }
       }
     },

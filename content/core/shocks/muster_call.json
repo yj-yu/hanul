@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/muster_call",
+  "names": {
+    "ko": "징발령 소문",
+    "en": "Rumours of a levy"
+  },
+  "description": {
+    "ko": "곧 징발이 있다는 소문에 병장기와 말 값이 뛴다.",
+    "en": "Word of a coming levy sends the price of arms and horses up."
+  },
+  "days": 20,
+  "weight": 2,
+  "kind": "arms",
+  "demand": 200
+}

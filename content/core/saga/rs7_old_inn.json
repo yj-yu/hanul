@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/rs7_old_inn",
+  "names": {
+    "ko": "옛 주막으로",
+    "en": "Back to the old inn"
+  },
+  "text": {
+    "ko": "왕이 된 {hero}가 미복을 하고 처음 이름이 났던 장터의 주막을 찾는다. 주인은 늙었고, 장터 아이들은 이제 {hero}의 이름이 아니라 {hero}의 군대 이름을 부르며 논다. 주인이 {hero}를 알아보고 묻는다. \"그때 어디로 간다 했었지요?\"",
+    "en": "Now a king, {hero} goes in plain clothes to the market inn where the name was first spoken. The innkeeper has grown old, and the market children now play shouting the name of {hero}'s army, not {hero}'s own. The innkeeper recognises {hero}: \"Where was it you said you were going, back then?\""
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs1_road_name"
+    ],
+    "posts": [
+      "ruler"
+    ],
+    "fame": 120,
+    "minDay": 200
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "\"여기까지 오려고 했지요\"",
+        "en": "\"I meant to come this far\""
+      },
+      "text": {
+        "ko": "주인은 웃으며 그때처럼 국밥을 말아 주었다. 값은 그때와 같았다.",
+        "en": "The innkeeper laughed and served soup and rice as before. The price was the same as back then."
+      },
+      "stress": -12
+    },
+    {
+      "names": {
+        "ko": "\"아직 가는 중입니다\"",
+        "en": "\"I am still on the way\""
+      },
+      "text": {
+        "ko": "주인은 고개를 끄덕이고 술 한 병을 싸 주었다. \"길 위의 사람한테는 이게 필요하지.\"",
+        "en": "The innkeeper nodded and wrapped up a bottle: \"Someone still on the road needs this.\""
+      },
+      "fame": 5,
+      "stress": -6
+    }
+  ],
+  "wait": 10,
+  "scene": "road_inn"
+}

@@ -31,5 +31,16 @@
       "value": 4,
       "class": "core:class/scholar"
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 12
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 7
+    }
+  ],
+  "labour": 60
 }

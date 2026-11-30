@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/evening_home",
+  "topic": "evening",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "해 넘어간다, 들어가자.",
+      "en": "Sun's going down. Let's head in."
+    }
+  ]
+}

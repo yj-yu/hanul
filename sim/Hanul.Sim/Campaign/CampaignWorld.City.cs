@@ -2,6 +2,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -48,6 +49,7 @@ public sealed partial class CampaignWorld
     private TaxDef[] _taxDefs = Array.Empty<TaxDef>();
     private CityTierDef[] _tierDefs = Array.Empty<CityTierDef>();
     private SpecialtyDef[] _specialtyDefs = Array.Empty<SpecialtyDef>();
+    private ShockDef[] _shockDefs = Array.Empty<ShockDef>();
     private CityRules? _cityRules;
     private City?[] _cities = Array.Empty<City?>();
     private readonly List<TradeRoute> _routes = new();
@@ -81,6 +83,8 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<CityTierDef> TierList => _tierDefs;
 
     public IReadOnlyList<SpecialtyDef> SpecialtyList => _specialtyDefs;
+
+    public IReadOnlyList<ShockDef> ShockList => _shockDefs;
 
     /// <summary>The merchant houses of the world in id order.</summary>
     public IReadOnlyList<MerchantHouse> MerchantHouses => _merchantHouses;
@@ -225,6 +229,7 @@ public sealed partial class CampaignWorld
         _taxDefs = _content.Taxes.ToArray();
         _tierDefs = _content.Tiers.ToArray();
         _specialtyDefs = _content.Specialties.ToArray();
+        _shockDefs = _content.Shocks.ToArray();
         _merchantHouses.Clear();
         _nextMerchantHouseId = 0;
         _cities = new City?[_regions.Length];
@@ -559,6 +564,7 @@ public sealed partial class CampaignWorld
             days.Add(new CityDay(Day, Tick, DaysPerYear, _regionRealm.Length > r ? _regionRealm[r].Order : 50, Math.Max(0, governance[r]), _regions[r].Owner, attended[r]));
         }
 
+        CountGarrisons();
         CityRules rules = _cityRules;
         if (CityThreads > 1 && due.Count >= 16)
         {
@@ -580,6 +586,7 @@ public sealed partial class CampaignWorld
         _cityDirty = true;
         TradeDaily(attended);
         HousesDaily();
+        ProvisionedArmies();
         for (int r = 0; r < _cities.Length; r++)
         {
             if (_cities[r] is City city)
@@ -594,6 +601,43 @@ public sealed partial class CampaignWorld
             for (int e = 0; e < news.Count; e++)
             {
                 _events.Add(news[e]);
+            }
+        }
+    }
+
+    /// <summary>Morale a garrison gains a day in a town that kept it well supplied.</summary>
+    private static readonly Fix64 ProvisionedMorale = Fix64.FromInt(2);
+
+    /// <summary>Counts the soldiers of each holder's own idle armies in its towns, for the market's army wants.</summary>
+    private void CountGarrisons()
+    {
+        for (int r = 0; r < _cities.Length; r++)
+        {
+            if (_cities[r] is City city)
+            {
+                city.Garrison = 0;
+            }
+        }
+
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && !army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City city)
+            {
+                city.Garrison += army.Strength;
+            }
+        }
+    }
+
+    /// <summary>Armies quartered in a town that kept them in salt, wine, cloth and arms rest in better heart.</summary>
+    private void ProvisionedArmies()
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && !army.Outlaw && army.State == ArmyState.Idle && AtHome(army) && _cities[army.Node] is City { Garrison: > 0, Provisioned: >= 800 })
+            {
+                army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + ProvisionedMorale);
             }
         }
     }
@@ -622,6 +666,22 @@ public sealed partial class CampaignWorld
         {
             city.Coffer += city.Owing;
             city.Owing = 0;
+        }
+
+        // The court pays the town for what its garrison bought, as far as the treasury goes; the rest is taken.
+        city.LastArmyPaid = 0;
+        if (city.ArmyBought >= 100)
+        {
+            int silver = (int)Math.Min(int.MaxValue / 4, city.ArmyBought / 100);
+            int paid = owner >= 0 ? Math.Clamp(Math.Min(silver, _factions[owner].Silver), 0, silver) : 0;
+            city.ArmyBought -= silver * 100L;
+            if (paid > 0)
+            {
+                _factions[owner].Silver -= paid;
+                _citySilver[owner] -= paid;
+                city.Coffer += paid * 100L;
+                city.LastArmyPaid = paid;
+            }
         }
 
         for (int o = 0; o < city.Offices.Length; o++)
@@ -737,6 +797,9 @@ public sealed partial class CampaignWorld
                 hasher.Add(c.Projects[i].Target);
                 hasher.Add(c.Projects[i].DaysLeft);
                 hasher.Add(c.Projects[i].Paid);
+                hasher.Add(c.Projects[i].Days);
+                hasher.Add(c.Projects[i].Done);
+                hasher.Add(c.Projects[i].Lacking);
             }
 
             for (int i = 0; i < c.Offices.Length; i++)
@@ -862,6 +925,9 @@ public sealed partial class CampaignWorld
                 writer.WriteInt32(c.Projects[i].Target);
                 writer.WriteInt32(c.Projects[i].DaysLeft);
                 writer.WriteInt32(c.Projects[i].Paid);
+                writer.WriteInt32(c.Projects[i].Days);
+                writer.WriteInt64(c.Projects[i].Done);
+                writer.WriteInt32(c.Projects[i].Lacking);
             }
 
             for (int i = 0; i < c.Offices.Length; i++)
@@ -991,7 +1057,10 @@ public sealed partial class CampaignWorld
                 int target = reader.ReadInt32();
                 int left = reader.ReadInt32();
                 int paid = reader.ReadInt32();
-                c.Projects.Add(new CityProject { Kind = kind, Def = def, Target = target, DaysLeft = left, Paid = paid });
+                int days = reader.ReadInt32();
+                long done = reader.ReadInt64();
+                int lacking = reader.ReadInt32();
+                c.Projects.Add(new CityProject { Kind = kind, Def = def, Target = target, DaysLeft = left, Paid = paid, Days = days, Done = done, Lacking = lacking });
             }
 
             for (int i = 0; i < c.Offices.Length; i++)

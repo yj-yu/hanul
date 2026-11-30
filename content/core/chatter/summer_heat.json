@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/summer_heat",
+  "topic": "summer",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "아이고 더워라.",
+      "en": "Oof, the heat."
+    }
+  ]
+}

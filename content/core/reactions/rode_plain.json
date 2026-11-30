@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/rode_plain",
+  "memory": "rode_with",
+  "facets": [],
+  "stress": 0,
+  "text": {
+    "ko": "\"갑옷 끈을 다시 매자.\"",
+    "en": "\"Tighten the armour straps.\""
+  }
+}

@@ -52,6 +52,12 @@ public sealed partial class CampaignRun
             }
         }
 
+        if (PlayerFaction >= 0 && !Autoplay)
+        {
+            // The armies the player hands over (위임) are run by the court's own AI, the rest wait for orders.
+            _commanders.Add(CampaignAi.ForDelegated(PlayerFaction, PlayerFaction));
+        }
+
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         if (HeroId >= 0)
         {
@@ -75,6 +81,12 @@ public sealed partial class CampaignRun
             {
                 _commanders.Add(new CampaignAi(f, playerId: f));
             }
+        }
+
+        if (PlayerFaction >= 0 && !Autoplay)
+        {
+            // The armies the player hands over (위임) are run by the court's own AI, the rest wait for orders.
+            _commanders.Add(CampaignAi.ForDelegated(PlayerFaction, PlayerFaction));
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
@@ -454,6 +466,55 @@ public sealed partial class CampaignRun
         _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
     }
 
+    /// <summary>The court whose armies the player's words command: their own, or the one their hero rules; -1 for none.</summary>
+    public int OrderFaction => !HeroMode ? PlayerFaction : Hero is { Post: CharacterPost.Ruler, Faction: >= 0 } hero ? hero.Faction : -1;
+
+    /// <summary>Hands an army to the court's AI (위임), or takes it back.</summary>
+    public void Delegate(int armyId, bool delegated)
+    {
+        _simulation.Submit(new DelegateArmyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Delegated = delegated });
+    }
+
+    /// <summary>Reads a sentence as orders for the player's armies and gives them; returns what was ordered, or null when it was no order.</summary>
+    public string? GiveOrders(string text)
+    {
+        int faction = OrderFaction;
+        if (faction < 0)
+        {
+            return null;
+        }
+
+        List<Hanul.Shared.Orders.Order> orders = Hanul.Shared.Orders.OrderParser.Parse(World, faction, text,
+            r => new[] { World.RegionData(r).Names.Ko, World.RegionData(r).Names.En },
+            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>());
+        if (orders.Count == 0)
+        {
+            return null;
+        }
+
+        var lines = new List<string>();
+        foreach (Hanul.Shared.Orders.Order order in orders)
+        {
+            foreach (SimCommand command in Hanul.Shared.Orders.OrderParser.Commands(World, order, PlayerId, ref _sequence))
+            {
+                _simulation.Submit(command);
+            }
+
+            Army? army = World.Armies.FirstOrDefault(a => a.Id == order.ArmyId);
+            string who = army is null ? Loc.T("군") : PersonName(army.General);
+            lines.Add(order.Verb switch
+            {
+                Hanul.Shared.Orders.OrderVerb.March => Loc.F("{0} → {1} 진군", who, RegionName(order.Region)),
+                Hanul.Shared.Orders.OrderVerb.Halt => Loc.F("{0} 멈춤", who),
+                Hanul.Shared.Orders.OrderVerb.Raid => Loc.F("{0} 약탈", who),
+                Hanul.Shared.Orders.OrderVerb.Delegate => Loc.F("{0}에게 군을 맡김", who),
+                _ => Loc.F("{0}의 군을 직접 지휘", who),
+            });
+        }
+
+        return string.Join(" · ", lines);
+    }
+
     public void Halt(int armyId)
     {
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
@@ -670,6 +731,42 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero challenges the master of training hall <paramref name="dojo"/> where they stand.</summary>
+    public void ChallengeHall(int dojo)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ChallengeHallCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Dojo = dojo });
+        }
+    }
+
+    /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
+    public void BuyMapPiece()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyMapPieceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero digs for treasure <paramref name="treasure"/> where they stand.</summary>
+    public void DigTreasure(int treasure)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DigTreasureCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Treasure = treasure });
+        }
+    }
+
+    /// <summary>The hero enrols at training hall <paramref name="dojo"/> in the town where they stand.</summary>
+    public void TrainAtDojo(int dojo)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new TrainAtDojoCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Dojo = dojo });
+        }
+    }
+
     /// <summary>The hero pays the teller where they stand for a fortune.</summary>
     public void AskFortune()
     {
@@ -812,6 +909,15 @@ public sealed partial class CampaignRun
         else if (e.Kind == CampaignEventKind.HeroLineEnded && e.CharacterA == HeroId)
         {
             LineEnded = true;
+        }
+    }
+
+    /// <summary>The hero names a kinsman or companion to take up their story after them.</summary>
+    public void NameSuccessor(int characterId)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new NameSuccessorCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, CharacterId = characterId });
         }
     }
 
@@ -1386,6 +1492,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.HeirSucceeded => e.Amount > 0
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.SuccessorNamed => Loc.F("{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),

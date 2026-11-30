@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_omens_1",
+  "tone": "taste",
+  "likes": [
+    "omens"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘 아침에 까치가 세 번 울었소.",
+        "en": "A magpie called three times this morning."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "반가운 손님이 온다는 징조지! 그게 나였나 보오.",
+        "en": "A sign of a welcome guest! It must be me."
+      }
+    }
+  ]
+}

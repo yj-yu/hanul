@@ -32,5 +32,16 @@
       "value": 2,
       "class": "core:class/gentry"
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 75
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 100
+    }
+  ],
+  "labour": 600
 }

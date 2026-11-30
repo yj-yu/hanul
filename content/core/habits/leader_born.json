@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/leader_born",
+  "quirk": "core:quirk/leader_born",
+  "text": {
+    "ko": "장정들을 모아 다리를 고쳤다",
+    "en": "gathered the young men and fixed the bridge"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "outdoors"
+}

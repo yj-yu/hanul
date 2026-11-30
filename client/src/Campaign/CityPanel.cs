@@ -62,6 +62,7 @@ public partial class CityPanel : Panel
     private Page _page;
     private int _selected;
     private int _scroll;
+    private LineEdit? _filter;
     private int _region = -1;
     private Label? _title;
     private Label? _detail;
@@ -131,6 +132,14 @@ public partial class CityPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "city");
         AddChild(PanelChrome.CloseButton(PanelWidth, "Shift+N / Esc", () =>
         {
             Close();
@@ -237,6 +246,11 @@ public partial class CityPanel : Panel
         if (_run is null || !Visible)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -675,6 +689,11 @@ public partial class CityPanel : Panel
 
     private void Row(int id, Color tint, params string[] cells)
     {
+        if (!PanelChrome.Matches(_filter?.Text, cells))
+        {
+            return;
+        }
+
         _rows.Add(id);
         _text.Add(cells);
         _tint.Add(tint);
@@ -719,7 +738,9 @@ public partial class CityPanel : Panel
                 name += Loc.T(" 늘리기");
             }
 
-            Row(RowProject * Stride + i, UiPalette.Gold, "▶ " + name, Loc.T("공사 중"), work.Paid.ToString(), work.DaysLeft.ToString(), string.Empty, Loc.F("{0}일 남음", work.DaysLeft));
+            string stage = i > 0 ? Loc.T("기다림") : CityText.Stage(work);
+            string slow = i > 0 || work.Lacking == -1 ? string.Empty : work.Lacking == -2 ? Loc.T("일손 모자람") : Loc.F("{0} 모자람", world.CommodityList[work.Lacking].Names.Local());
+            Row(RowProject * Stride + i, slow.Length > 0 ? UiPalette.Vermilion : UiPalette.Gold, "▶ " + name, stage, work.Paid.ToString(), work.DaysLeft.ToString(), CityText.Materials(world, city, work), slow.Length > 0 ? slow : Loc.F("{0}일 남음", work.DaysLeft));
         }
 
         for (int d = 0; d < world.DistrictList.Count; d++)
@@ -875,6 +896,16 @@ public partial class CityPanel : Panel
             harvest += " · " + Loc.F("명품: {0}", famed);
         }
 
+        if (city.Shock >= 0 && city.ShockUntil > world.Day)
+        {
+            harvest += " · " + Loc.F("장터 파동: {0} ({1}일 남음)", world.ShockList[city.Shock].Names.Local(), city.ShockUntil - world.Day);
+        }
+
+        if (city.Garrison > 0)
+        {
+            harvest += " · " + Loc.F("주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2}", city.Garrison.ToString("N0"), city.Provisioned / 10, city.LastArmyPaid);
+        }
+
         return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
     }
 
@@ -888,6 +919,7 @@ public partial class CityPanel : Panel
                 string spoil = def.Spoil > 0 ? Loc.F(" · 날마다 {0}‰ 상한다", def.Spoil) : string.Empty;
                 return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("{0} · 등급 {1}부터 · 평소 값 {2}푼{3}", CityText.KindName(def.Kind), def.Tier, def.Price, spoil)
                     + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays)
+                    + (def.Army > 0 ? "\n" + Loc.F("군사 1천 명이 하루 {0}씩 산다.", def.Army) : string.Empty)
                     + (city.Premium[row] > 0 ? "\n" + Loc.F("★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.", city.Premium[row]) : string.Empty);
             }
 
@@ -898,7 +930,8 @@ public partial class CityPanel : Panel
                 if (kind == RowDistrict)
                 {
                     DistrictDef d = world.DistrictList[index];
-                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0} · 효과: {1}", d.Slots, CityText.Effects(world, d.Effects));
+                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0} · 효과: {1}", d.Slots, CityText.Effects(world, d.Effects))
+                        + "\n" + Loc.F("자재: {0} · 일손 품팔이 {1}명", CityText.Amounts(world, d.Materials), d.Labour);
                 }
 
                 int def = kind == RowWorkshop ? city.Workshops[index].Def : kind == RowWorkshopDef ? index : city.Projects[index].Def;
@@ -911,7 +944,8 @@ public partial class CityPanel : Panel
                 string cls = world.ClassIndexOf(w.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() : "-";
                 return (w.Description?.Local() ?? w.Names.Local()) + "\n"
                     + Loc.F("한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4}", cls, w.Workers, CityText.Amounts(world, w.Inputs), CityText.Amounts(world, w.Outputs), w.Upkeep)
-                    + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(" · 최대 {0}단", w.MaxLevel) : string.Empty);
+                    + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(" · 최대 {0}단", w.MaxLevel) : string.Empty)
+                    + " · " + Loc.F("자재: {0} · 일손 품팔이 {1}명", CityText.Amounts(world, w.Materials), w.Labour);
             }
 
             case Page.Offices:
@@ -1011,6 +1045,15 @@ public partial class CityPanel : Panel
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;

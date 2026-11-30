@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beaten_vow",
+  "memory": "beaten_in_battle",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": 6,
+  "text": {
+    "ko": "\"쓰러진 이들의 이름을 잊지 않겠다.\"",
+    "en": "\"I will not forget the names of the fallen.\""
+  }
+}

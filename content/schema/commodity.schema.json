@@ -53,6 +53,17 @@
     "good": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:good/[a-z][a-z0-9_-]*$"
+    },
+    "army": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "wares": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:ware/[a-z][a-z0-9_-]*$"
+      }
     }
   },
   "$defs": {
@@ -97,7 +108,8 @@
             "promotion",
             "corruption",
             "build",
-            "speculation"
+            "speculation",
+            "piracy"
           ]
         },
         "value": {

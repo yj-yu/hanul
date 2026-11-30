@@ -20,6 +20,7 @@ public sealed partial class GameMenu : CanvasLayer
         Load,
         Options,
         Keys,
+        Pad,
         DemoEnd,
     }
 
@@ -303,7 +304,30 @@ public sealed partial class GameMenu : CanvasLayer
                     Show(Page.Keys);
                     Toast(Loc.T("기본 키로 돌렸다"));
                 }, small: true);
+                AddEntry(Loc.T("게임패드 배치 보기"), null, () => Show(Page.Pad), small: true);
                 AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Options), small: true);
+                break;
+            case Page.Pad:
+                // The pad speaks the keyboard and mouse (GamepadBridge), so its layout follows the keys above.
+                _heading.Text = Loc.T("게임패드");
+                _footnote.Text = Loc.T("Xbox 배치 기준 · 장수의 키를 바꾸면 패드도 따라간다");
+                foreach (string row in new[]
+                {
+                    Loc.T("왼쪽 스틱 · 이동"),
+                    Loc.T("오른쪽 스틱 · 커서"),
+                    Loc.T("RT · 클릭 (공격)"),
+                    Loc.T("LT · 오른쪽 클릭 (막기)"),
+                    Loc.T("A · 결정   B, Start · 취소"),
+                    Loc.T("십자키 · 메뉴 고르기"),
+                    Loc.T("X · 집결   Y · 돌진"),
+                    Loc.T("LB, RB · 문화 기술"),
+                    Loc.T("R3 · 일기토   Back · 다음 부대"),
+                })
+                {
+                    AddEntry(row, null, () => { }, small: true);
+                }
+
+                AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Keys), small: true);
                 break;
             case Page.Save:
             case Page.Load:
@@ -407,7 +431,7 @@ public sealed partial class GameMenu : CanvasLayer
         GetTree().Paused = false;
         Campaign.CampaignHandoff.Abandon();
         Campaign.CampaignHandoff.Run = null;
-        GetTree().ChangeSceneToFile(Main.TitleScenePath);
+        SceneFade.Go(GetTree(), Main.TitleScenePath);
     }
 
     /// <summary>A settings row: its label comes from <paramref name="text"/>, a click or → steps forward, ← back; each change is applied and saved.</summary>
@@ -508,6 +532,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         Button button = Widgets.Button(text, Vector2.Zero, new Vector2(PanelWidth - 32, small ? 22 : 26), primary, icon, small);
         button.CustomMinimumSize = button.Size;
+        button.ClipText = true; // a long row (or its English) must not widen the list past the panel
         button.ClipText = true;
         button.SizeFlagsHorizontal = Control.SizeFlags.Fill;
         button.Disabled = disabled;

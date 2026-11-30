@@ -19,6 +19,9 @@ public sealed class BattleFx
     private static readonly Color BloodDark = new(0.52f, 0.07f, 0.08f);
     private static readonly Color BloodBright = new(0.80f, 0.14f, 0.12f);
     private static readonly Color Dust = new(0.66f, 0.58f, 0.42f);
+    private static readonly Color Earth = new(0.42f, 0.32f, 0.22f);
+    private static readonly Color Splinter = new(0.72f, 0.52f, 0.3f);
+    private static readonly Color Stone = new(0.62f, 0.6f, 0.58f);
     private static readonly Color RoutColor = new("#ff6b5a");
     private static readonly Color RallyColor = new("#ffd27a");
     private static readonly Color BrokenColor = new("#c9c9c9");
@@ -114,6 +117,14 @@ public sealed class BattleFx
     private SiegeEngineState[] _engineStates = Array.Empty<SiegeEngineState>();
     private int _fires;
     private float _shake;
+    private float _shakeTime;
+    private Vector2 _shakeLean;
+    private float _hitStop;
+    private readonly List<Vector2> _diedAt = new();
+
+    /// <summary>Floats a word over the field (an order acknowledged, a plan begun) the way the battle's own shouts do.</summary>
+    public void Call(Vector2 at, string text, Color color, float seconds = CalloutSeconds * 1.4f) =>
+        _callouts.Add(new Callout { P = at, Text = text, Life = seconds, C = color });
 
     /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
     public bool Bound => _world is not null;
@@ -169,11 +180,22 @@ public sealed class BattleFx
     public Func<int, Color>? SideTint { get; set; }
 
     /// <summary>Adds to the camera shake, in pixels of amplitude.</summary>
-    public void Kick(float amount) => _shake = Math.Min(7f, _shake + amount);
+    public void Kick(float amount)
+    {
+        _shake = Math.Min(7f, _shake + amount);
+        _shakeLean = Vector2.Zero;
+    }
 
     /// <summary>Moves particles and fades flashes, slashes, callouts and the shake.</summary>
     public void Update(double delta)
     {
+        if (_hitStop > 0f)
+        {
+            // Everything holds still through a hit-stop: particles, flashes, the shake.
+            _hitStop -= (float)delta;
+            return;
+        }
+
         float dt = (float)Math.Min(delta, 0.1);
         for (int i = _particles.Count - 1; i >= 0; i--)
         {
@@ -273,15 +295,45 @@ public sealed class BattleFx
             _gFlash[i] = Math.Max(0, _gFlash[i] - dt);
         }
 
-        _shake *= MathF.Exp(-9f * dt);
-        if (_shake < 0.15f)
+        // Shake after the "trauma" rule: blows add trauma, the offset grows with its square (small knocks stay small,
+        // big ones land hard) and follows smooth noise rather than a fresh random jump each frame; it leans the way the
+        // last heavy blow pushed and decays fast.
+        _shakeTime += dt;
+        _shake = Math.Max(0f, _shake - 9f * dt);
+        if (_shake <= 0f || ShakeScale <= 0f)
         {
             _shake = 0;
             ShakeOffset = Vector2.Zero;
         }
         else
         {
-            ShakeOffset = new Vector2(Jitter() * _shake, Jitter() * _shake);
+            float trauma = Math.Min(1f, _shake / 7f);
+            float amp = 7f * trauma * trauma * ShakeScale;
+            float nx = MathF.Sin(_shakeTime * 47f) * 0.6f + MathF.Sin(_shakeTime * 83f + 1.3f) * 0.4f;
+            float ny = MathF.Sin(_shakeTime * 53f + 2.1f) * 0.6f + MathF.Sin(_shakeTime * 71f + 0.4f) * 0.4f;
+            ShakeOffset = new Vector2(nx, ny) * amp + _shakeLean * amp * 0.6f;
+        }
+    }
+
+    /// <summary>How strong the camera shake is, 0 to 1 (the player can turn it down in the options).</summary>
+    public float ShakeScale { get; set; } = 1f;
+
+    /// <summary>
+    /// Freezes the picture for a few hundredths of a second when a heavy blow lands, the way fighting games sell an
+    /// impact. The simulation keeps running; only the drawing holds.
+    /// </summary>
+    public void HitStop(float seconds) => _hitStop = Math.Max(_hitStop, Math.Min(seconds, 0.12f));
+
+    /// <summary>True while a hit-stop holds the picture.</summary>
+    public bool Frozen => _hitStop > 0f;
+
+    /// <summary>Adds shake that leans one way: the direction the blow pushed, in screen space.</summary>
+    public void Kick(float amount, Vector2 push)
+    {
+        Kick(amount);
+        if (push.LengthSquared() > 0.0001f)
+        {
+            _shakeLean = push.Normalized();
         }
     }
 
@@ -319,10 +371,7 @@ public sealed class BattleFx
         for (int i = 0; i < _slashes.Count; i++)
         {
             Slash s = _slashes[i];
-            float t = s.Life / SlashSeconds;
-            float sweep = 0.9f;
-            canvas.DrawArc(s.P, 13f, s.Angle - sweep, s.Angle + sweep * (2f * t - 1f) + sweep, 12, new Color(s.C, 0.85f * t), 2f);
-            canvas.DrawArc(s.P, 9f, s.Angle - sweep * 0.6f, s.Angle + sweep * 0.6f, 8, new Color(1f, 1f, 1f, 0.6f * t), 1f);
+            DrawTrail(canvas, s.P, s.Angle, s.Life / SlashSeconds, s.C);
         }
 
         for (int i = 0; i < _callouts.Count; i++)
@@ -333,6 +382,52 @@ public sealed class BattleFx
             var at = new Vector2(MathF.Round(c.P.X - 20f), MathF.Round(c.P.Y));
             canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
             canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, new Color(c.C, alpha));
+        }
+    }
+
+    /// <summary>
+    /// A blade's trail as a crescent, the way action games draw a swing: thick and white-hot at the blade's head,
+    /// tapering to nothing at the tail, the coloured edge outside the core, sweeping round as the blow goes through.
+    /// </summary>
+    private static void DrawTrail(CanvasItem canvas, Vector2 at, float angle, float life, Color edge)
+    {
+        const int Steps = 10;
+        const float Sweep = 1.9f;
+        float head = angle - Sweep / 2 + Sweep * Math.Clamp(1.25f - life, 0f, 1f);
+        float tail = head - Sweep * 0.85f;
+        var outer = new Vector2[(Steps + 1) * 2];
+        var colours = new Color[outer.Length];
+        var core = new Vector2[(Steps + 1) * 2];
+        var coreColours = new Color[core.Length];
+        for (int k = 0; k <= Steps; k++)
+        {
+            float f = k / (float)Steps;
+            float a = tail + (head - tail) * f;
+            var dir = new Vector2(MathF.Cos(a), MathF.Sin(a) * 0.7f);
+            float thick = 1f + 4f * f * f;
+            outer[k] = at + dir * (14f + thick * 0.5f);
+            outer[outer.Length - 1 - k] = at + dir * (14f - thick);
+            Color c = new(edge, 0.9f * life * f);
+            colours[k] = c;
+            colours[outer.Length - 1 - k] = c;
+            core[k] = at + dir * (14f);
+            core[core.Length - 1 - k] = at + dir * (14f - thick * 0.5f);
+            Color w = new(1f, 1f, 1f, life * f);
+            coreColours[k] = w;
+            coreColours[core.Length - 1 - k] = w;
+        }
+
+        canvas.DrawPolygon(outer, colours);
+        canvas.DrawPolygon(core, coreColours);
+    }
+
+    /// <summary>Where generals' skills are going off now, with their colour and how far through they are (0 to 1).</summary>
+    public IEnumerable<(Vector2 At, Color Colour, float Through)> SkillLights(float alpha)
+    {
+        foreach (SkillBurst b in _skillBursts)
+        {
+            float length = Skills?.Duration(b.Name) ?? 1f;
+            yield return (GeneralAt(b.General, alpha), b.Tint, length > 0 ? b.Age / length : 1f);
         }
     }
 
@@ -410,6 +505,7 @@ public sealed class BattleFx
     {
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
         int fallen = 0;
+        _diedAt.Clear();
         for (int i = 0; i < soldiers.Length; i++)
         {
             ref readonly Soldier s = ref soldiers[i];
@@ -420,9 +516,11 @@ public sealed class BattleFx
             {
                 fallen++;
                 _sinceDeath[i] = 0f;
+                _diedAt.Add(_currPos[i]);
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
                 Burst(_currPos[i], 3, blood: false);
                 Play("dust", _currPos[i] + new Vector2(0, 2));
+                Debris(_currPos[i], 2, Earth, 50f);
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
@@ -441,6 +539,15 @@ public sealed class BattleFx
                 {
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
                 }
+
+                if (unit.Sprite.Mount is not null && (world.Tick + s.Id) % 9 == 0)
+                {
+                    // Horses at speed throw up a painted dust cloud behind them and a clod or two of earth.
+                    Vector2 back = _currPos[i] - _prevPos[i];
+                    back = back.LengthSquared() > 0.01f ? -back.Normalized() * 6f : Vector2.Zero;
+                    Play("dust", _currPos[i] + back + new Vector2(0, 1));
+                    Debris(_currPos[i] + back, 1, Earth, 40f);
+                }
             }
 
             _prevHp[i] = s.Hp;
@@ -458,6 +565,13 @@ public sealed class BattleFx
             General g = world.Generals[i];
             _gPrev[i] = _gCurr[i];
             _gCurr[i] = Pixels(g.Position);
+            if (!g.IsAlive && _gHp[i] > 0)
+            {
+                // A general falls: the longest hold of the battle and a hard knock.
+                HitStop(0.12f);
+                Kick(5f);
+            }
+
             if (g.IsAlive && g.Hp < _gHp[i])
             {
                 _gFlash[i] = FlashSeconds;
@@ -471,7 +585,26 @@ public sealed class BattleFx
             if (g.IsAlive && g.AttackCooldown == BattleWorld.SwingCooldownTicks && _gSwing[i] != BattleWorld.SwingCooldownTicks)
             {
                 float angle = (float)g.Facing.ToDouble();
-                _slashes.Add(new Slash { P = _gCurr[i] + new Vector2(0, -10), Angle = angle, Life = SlashSeconds, C = new Color(1f, 0.95f, 0.8f) });
+                _slashes.Add(new Slash { P = _gCurr[i] + new Vector2(0, -10), Angle = angle, Life = SlashSeconds, C = SideTint?.Invoke(g.Side) ?? new Color(1f, 0.95f, 0.8f) });
+                if (i == localGeneral)
+                {
+                    // The player's own blow: a beat of hit-stop when it connects, a longer one and a push of the camera
+                    // when it fells a man.
+                    int felled = 0;
+                    foreach (Vector2 dead in _diedAt)
+                    {
+                        if (dead.DistanceTo(_gCurr[i]) < 30f)
+                        {
+                            felled++;
+                        }
+                    }
+
+                    if (felled > 0)
+                    {
+                        HitStop(0.06f + 0.02f * Math.Min(felled, 3));
+                        Kick(1.5f + felled, new Vector2(MathF.Cos(angle), MathF.Sin(angle)));
+                    }
+                }
             }
 
             for (int k = 0; k < g.Stats.Skills.Count && k < General.MaxSkills; k++)
@@ -655,6 +788,7 @@ public sealed class BattleFx
         if (world.GateHp < _gateHp && world.GateHp > 0 && (world.Tick % 4) == 0)
         {
             Burst(gate + new Vector2(Jitter() * 12f, -8 + Jitter() * 20f), 2, blood: false);
+            Debris(gate + new Vector2(-10 + Jitter() * 4f, -6 + Jitter() * 18f), 3, Splinter, 70f);
             Play("spark", gate + new Vector2(-12 + Jitter() * 4f, Jitter() * 20f));
             Kick(0.4f);
         }
@@ -664,6 +798,8 @@ public sealed class BattleFx
             _callouts.Add(new Callout { P = gate + new Vector2(0, -60), Text = Loc.T("성문 함락!"), Life = CalloutSeconds * 2.5f, C = RearColor });
             Kick(6f);
             Burst(gate, 30, blood: false);
+            Debris(gate, 24, Splinter, 110f);
+            Debris(gate, 12, Stone, 90f);
             for (int k = 0; k < 6; k++)
             {
                 Play("smoke", gate + new Vector2(Jitter() * 14f, 10 + Jitter() * 26f));
@@ -710,6 +846,7 @@ public sealed class BattleFx
                 _callouts.Add(new Callout { P = at + new Vector2(0, -50), Text = text, Life = CalloutSeconds * 1.6f, C = RearColor });
                 Kick(engine.Kind == SiegeEngineKind.Ladder ? 0.8f : 3f);
                 Burst(at, engine.Kind == SiegeEngineKind.Ladder ? 6 : 22, blood: false);
+                Debris(at + new Vector2(0, -10), engine.Kind == SiegeEngineKind.Ladder ? 6 : 26, Splinter, engine.Kind == SiegeEngineKind.Ladder ? 60f : 100f);
             }
             else if (engine.Stands && engine.Hp * 2 < SiegeRules.MaxHp(engine.Kind) && engine.Kind != SiegeEngineKind.Ladder && world.Tick % 6 == i % 6)
             {
@@ -795,6 +932,32 @@ public sealed class BattleFx
                 C = blood ? BloodDark.Lerp(BloodBright, (float)_random.NextDouble()) : new Color(Dust, 0.55f),
                 Gravity = blood ? 190f : 0f,
                 Grows = !blood,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Chips thrown up by a blow (earth, wood splinters, stone): they fly, fall under gravity, land and lie a moment,
+    /// one or two pixels each in a ramp of their material.
+    /// </summary>
+    private void Debris(Vector2 at, int count, Color material, float force)
+    {
+        for (int i = 0; i < count && _particles.Count < MaxParticles; i++)
+        {
+            float angle = -MathF.PI / 2 + Jitter() * 1.2f;
+            float speed = force * (0.4f + 0.6f * (float)_random.NextDouble());
+            float life = 0.6f + 0.5f * (float)_random.NextDouble();
+            float shade = (float)_random.NextDouble();
+            _particles.Add(new Particle
+            {
+                P = at + new Vector2(Jitter() * 3f, -2),
+                V = new Vector2(MathF.Cos(angle) * speed * 0.8f, MathF.Sin(angle) * speed),
+                Life = life,
+                MaxLife = life,
+                Size = _random.Next(3) == 0 ? 2f : 1f,
+                C = material.Darkened(shade * 0.35f),
+                Gravity = 240f,
+                Grows = false,
             });
         }
     }

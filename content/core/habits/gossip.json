@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/gossip",
+  "quirk": "core:quirk/gossip",
+  "text": {
+    "ko": "우물가에서 남의 집 이야기를 주워듣는다",
+    "en": "is picking up other people's business at the well"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "market"
+}

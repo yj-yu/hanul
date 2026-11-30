@@ -49,6 +49,40 @@ COMMODITIES = [
     ("arms", "병장기", "Arms", "arms", 3, 50, 0, None, "병기창에서 만든 창과 칼.", "Spears and blades from the arsenal."),
 ]
 
+# Market shocks (장터 파동): now and then a town's market is struck. id, ko, en, commodity or kind:<k>, percent of the stock
+# lost (negative) or found (positive) at once, percent added to what the town wants while it lasts, days, weight, port only.
+SHOCKS = [
+    ("granary_fire", "곳간 불", "Granary fire", "kind:staple", -40, 0, 1, 3, False,
+     "고을 곳간에 불이 나 쌓아 둔 곡식이 탔다.", "Fire in the town granary: the stored grain burned."),
+    ("plague_rumour", "역병 소문", "Plague rumours", "medicine", 0, 300, 30, 3, False,
+     "역병이 돈다는 소문에 사람들이 약을 사재기한다.", "Word of plague sends everyone buying medicine."),
+    ("salt_road_cut", "소금길 막힘", "Salt road cut", "salt", -50, 0, 1, 2, False,
+     "소금 짐바리가 산적에게 털려 장에 소금이 바닥났다.", "Bandits took the salt train; the market's salt ran out."),
+    ("great_fair", "큰 장", "Great fair", "kind:luxury", 0, 150, 15, 3, False,
+     "먼 곳 장사치까지 모이는 큰 장이 서서 귀한 물건을 찾는 이가 몰린다.", "A great fair draws traders from afar, and buyers of fine goods with them."),
+    ("silk_craze", "비단 바람", "Silk craze", "silk", 0, 200, 40, 2, False,
+     "비단옷 바람이 불어 너도나도 비단을 찾는다.", "A craze for silk: everyone wants it."),
+    ("timber_blight", "솔잎혹파리", "Timber blight", "timber", -35, 0, 1, 2, False,
+     "벌레가 숲을 갉아 목재가 모자라다.", "A blight eats the woods; timber runs short."),
+    ("muster_call", "징발령 소문", "Rumours of a levy", "kind:arms", 0, 200, 20, 2, False,
+     "곧 징발이 있다는 소문에 병장기와 말 값이 뛴다.", "Word of a coming levy sends the price of arms and horses up."),
+    ("shipwreck_salvage", "난파선 건짐", "Shipwreck salvage", "kind:luxury", 30, 0, 1, 2, True,
+     "포구 앞바다에 난파한 배의 짐이 떠밀려 와 장에 풀렸다.", "Cargo from a wreck washed up off the harbour and came to market."),
+    ("bumper_catch", "고기떼", "Shoals in the bay", "fish", 80, 0, 1, 3, True,
+     "고기떼가 몰려와 생선이 넘친다.", "Shoals came into the bay; fish everywhere."),
+    ("wedding_season", "혼례철", "Wedding season", "kind:cloth", 0, 120, 20, 3, False,
+     "혼례가 몰려 옷감과 술을 찾는 이가 많다.", "Many weddings at once: cloth and wine are wanted."),
+]
+
+# What a thousand soldiers quartered in a town buy at its market a day, on top of the grain the region's larder
+# feeds them: salt, wine, cloth to mend, arms worn out, medicine, remounts. The army's court pays for it.
+ARMY = {"salt": 2, "wine": 2, "hemp": 2, "arms": 1, "medicine": 1, "horses": 1}
+
+# Which manor wares are the same thing as a town commodity: what a manor sells comes onto the town's market,
+# what it buys comes off it, and the town's price sets what it fetches.
+WARES = {"rice": ["grain"], "fish": ["fish"], "meat": ["meat"], "wine": ["wine"], "timber": ["wood"], "stone": ["stone"],
+         "ore": ["ore"], "iron": ["iron"], "arms": ["spears", "blades", "bows", "armour"]}
+
 # id, ko, en, rank, start share (per mille), idle, rises to, needs [(commodity or kind:<k>, per 1000 a day, level)], desc
 CLASSES = [
     ("labourer", "품팔이", "Labourers", 0, 150, False, "farmer",
@@ -239,7 +273,9 @@ POLICIES = [
     ("forbid_hoarding", "매점 금지", "Ban on hoarding", "grain", 1, 100, False, [("speculation", -100), ("trade", -10)], [("labourer", 4), ("farmer", 2), ("merchant", -6)], "곡식을 사 쌓아 두고 값을 올리는 짓을 금한다.", "Buying up grain to hold back for a higher price is forbidden."),
     ("grain_exchange", "미곡 객주 허가", "Licensed grain brokers", "grain", 2, 0, False, [("speculation", 50), ("trade", 30), ("tax", 5)], [("merchant", 6), ("labourer", -4)], "곡식 거간을 허가하고 세를 받는다.", "Grain brokers licensed and taxed."),
     ("open_ports", "개항", "Open ports", "port", 3, 0, True, [("trade", 100)], [("merchant", 5)], "먼 나라 배를 받아들인다.", "Foreign ships made welcome."),
-    ("closed_ports", "해금", "Closed seas", "port", 1, 0, True, [("trade", -50), ("order", 3)], [("merchant", -6)], "바다를 막아 바깥 배를 들이지 않는다.", "The sea shut to foreign ships."),
+    ("closed_ports", "해금", "Closed seas", "port", 1, 0, True, [("trade", -50), ("order", 3), ("piracy", -40)], [("merchant", -6)], "바다를 막아 바깥 배를 들이지 않는다.", "The sea shut to foreign ships."),
+    ("sea_patrol", "수군 순라", "Sea patrols", "navy", 2, 80, True, [("piracy", -70)], [("merchant", 4)], "수군 배가 뱃길을 돌며 해적을 쫓는다.", "Navy boats ride the sea roads and drive off pirates."),
+    ("letters_of_marque", "사략 허가", "Letters of marque", "navy", 2, 0, True, [("piracy", 60), ("tax", 8)], [("merchant", -8), ("labourer", 2)], "뱃사람에게 남의 배를 털 허가장을 팔고 몫을 받는다.", "Sells sailors leave to rob others' ships, for a share."),
 ]
 
 # id, ko, en, class, workshops, min people, min levels, effects, charter effects, wants policy, desc
@@ -322,6 +358,15 @@ def amounts(items):
     return [{"commodity": f"{NS}:commodity/{c}", "amount": a} for c, a in items]
 
 
+def materials(cost, timber, stone, iron):
+    """What a work uses up in all (a workshop's first level; later levels scale like the silver): timber and stone, iron from tier 2."""
+    out = [{"commodity": f"{NS}:commodity/timber", "amount": max(1, cost // timber)},
+           {"commodity": f"{NS}:commodity/stone", "amount": max(1, cost // stone)}]
+    if iron:
+        out.append({"commodity": f"{NS}:commodity/iron", "amount": max(1, cost // iron)})
+    return out
+
+
 def write(folder, name, data, root):
     path = os.path.join(root, NS, folder)
     os.makedirs(path, exist_ok=True)
@@ -335,7 +380,7 @@ def main():
     parser.add_argument("--content", default="content")
     args = parser.parse_args()
     root = args.content
-    for folder in ["commodities", "classes", "districts", "workshops", "offices", "policies", "guilds", "taxes", "tiers", "specialties"]:
+    for folder in ["commodities", "classes", "districts", "workshops", "offices", "policies", "guilds", "taxes", "tiers", "specialties", "shocks"]:
         shutil.rmtree(os.path.join(root, NS, folder), ignore_errors=True)
 
     for (id, ko, en, kind, tier, price, spoil, good, dko, den) in COMMODITIES:
@@ -344,6 +389,10 @@ def main():
             d["spoil"] = spoil
         if good:
             d["good"] = f"{NS}:good/{good}"
+        if id in ARMY:
+            d["army"] = ARMY[id]
+        if id in WARES:
+            d["wares"] = [f"{NS}:ware/{w}" for w in WARES[id]]
         write("commodities", id, d, root)
 
     for (id, ko, en, rank, share, idle, rises, needs, dko, den) in CLASSES:
@@ -358,6 +407,8 @@ def main():
         d = {"id": f"{NS}:class/{id}", "names": loc(ko, en), "description": loc(dko, den), "rank": rank, "share": share, "needs": n}
         if idle:
             d["idle"] = True
+        if id == "labourer":
+            d["builds"] = True
         if id == "merchant":
             d["trades"] = True
         if rises:
@@ -375,6 +426,8 @@ def main():
             d["terrain"] = terrain
         if effects:
             d["effects"] = [mod(e) for e in effects]
+        d["materials"] = materials(cost, 4, 3, 0)
+        d["labour"] = cost * 2
         write("districts", id, d, root)
 
     for w in W:
@@ -399,6 +452,8 @@ def main():
             d["port"] = True
         if w["effects"]:
             d["effects"] = [mod(e) for e in w["effects"]]
+        d["materials"] = materials(w["cost"], 5, 8, 20 if w["tier"] >= 2 else 0)
+        d["labour"] = w["cost"]
         write("workshops", w["id"], d, root)
 
     for (id, ko, en, ability, tier, salary, effects, dko, den) in OFFICES:
@@ -451,7 +506,21 @@ def main():
             d["goods"] = [f"{NS}:good/{g}" for g in goods]
         write("specialties", id, d, root)
 
-    print(f"{len(SPECIALTIES)} specialties, {len(COMMODITIES)} commodities, {len(CLASSES)} classes, {len(DISTRICTS)} districts, {len(W)} workshops, "
+    for (id, ko, en, target, stock, demand, days, weight, port, dko, den) in SHOCKS:
+        d = {"id": f"{NS}:shock/{id}", "names": loc(ko, en), "description": loc(dko, den), "days": days, "weight": weight}
+        if target.startswith("kind:"):
+            d["kind"] = target[5:]
+        else:
+            d["commodity"] = f"{NS}:commodity/{target}"
+        if stock:
+            d["stock"] = stock
+        if demand:
+            d["demand"] = demand
+        if port:
+            d["port"] = True
+        write("shocks", id, d, root)
+
+    print(f"{len(SHOCKS)} shocks, {len(SPECIALTIES)} specialties, {len(COMMODITIES)} commodities, {len(CLASSES)} classes, {len(DISTRICTS)} districts, {len(W)} workshops, "
           f"{len(OFFICES)} offices, {len(POLICIES)} policies, {len(GUILDS)} guilds, {len(TAXES)} taxes, {len(TIERS)} tiers")
 
 

@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/jargai_khans_saddlebag",
+  "names": {
+    "ko": "칸의 안장 주머니",
+    "en": "The Khan's Saddlebags"
+  },
+  "text": {
+    "ko": "자르가이 옛 칸이 원정길에 초원 무덤가에 묻은 안장 주머니.",
+    "en": "Saddlebags an old Jargai khan buried by a steppe barrow on campaign."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/moraeiri_pack"
+  ],
+  "pieces": 3,
+  "silver": 320,
+  "item": "core:item/hawk_feather_bow"
+}

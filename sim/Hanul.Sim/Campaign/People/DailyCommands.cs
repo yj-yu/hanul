@@ -25,3 +25,9 @@ public sealed record PackCommand : SimCommand
 
 /// <summary>The hero buys a house in the town they stand in: a free bed there from now on, in place of any home they had.</summary>
 public sealed record BuyHomeCommand : SimCommand;
+
+/// <summary>The hero names a kinsman or companion to take up their story when they die, ahead of the custom's choice.</summary>
+public sealed record NameSuccessorCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+}

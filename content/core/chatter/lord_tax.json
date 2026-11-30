@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/lord_tax",
+  "topic": "lord",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "{lord:은} 세금은 잘 걷는데 다리는 언제 고쳐 주려나.",
+      "en": "{lord} collects taxes well enough. When will the bridge get fixed?"
+    }
+  ]
+}

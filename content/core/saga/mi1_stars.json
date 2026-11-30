@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/mi1_stars",
+  "names": {
+    "ko": "별을 읽는 길잡이",
+    "en": "The star-reading guide"
+  },
+  "text": {
+    "ko": "{region}에서 모래이리 길잡이가 {hero}에게 밤길을 안내하겠다고 한다. 값은 은이 아니라 이야기 하나다. 모래이리는 길을 걸으며 들은 이야기로 다음 길잡이에게 길을 가르친다.",
+    "en": "At {region}, a Moraeiri guide offers to lead {hero} by night. The price is not silver but a story: the Moraeiri teach the next guide the road with stories heard while walking it."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/moraeiri_guide",
+  "when": {
+    "reach": [
+      "core:region/drywarren",
+      "core:region/drywell",
+      "core:region/jackalwarren",
+      "core:region/ketwell",
+      "core:region/redwell",
+      "core:region/sandcairn",
+      "core:region/ketwarren",
+      "core:region/nightcairn",
+      "core:region/redwarren",
+      "core:region/saltwell"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "살아온 이야기를 한다",
+        "en": "Tell your own story"
+      },
+      "text": {
+        "ko": "길잡이는 끝까지 듣고 말했다. \"이 길에 당신 이야기가 하나 남았소.\" 새벽에 오아시스가 보였다.",
+        "en": "The guide listened to the end: \"Your story now lies along this road.\" At dawn an oasis came in sight."
+      },
+      "fame": 3,
+      "stress": -6,
+      "lore": [
+        "core:lore/people_moraeiri"
+      ]
+    },
+    {
+      "names": {
+        "ko": "들은 설화를 들려준다",
+        "en": "Tell a folktale you heard"
+      },
+      "text": {
+        "ko": "길잡이가 웃었다. \"그 이야기는 이 길에 벌써 세 번 있소. 그래도 당신 목소리로는 처음이오.\"",
+        "en": "The guide laughed: \"That one is on this road three times already. But never in your voice.\""
+      },
+      "stress": -4
+    }
+  ],
+  "wait": 8
+}

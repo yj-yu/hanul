@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/left_guilty",
+  "memory": "left_court",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": 8,
+  "text": {
+    "ko": "\"떠나는 발걸음이 이리도 무거울 줄이야.\"",
+    "en": "\"I never knew leaving could weigh so much.\""
+  }
+}

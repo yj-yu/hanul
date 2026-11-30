@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/timber_blight",
+  "names": {
+    "ko": "솔잎혹파리",
+    "en": "Timber blight"
+  },
+  "description": {
+    "ko": "벌레가 숲을 갉아 목재가 모자라다.",
+    "en": "A blight eats the woods; timber runs short."
+  },
+  "days": 1,
+  "weight": 2,
+  "commodity": "core:commodity/timber",
+  "stock": -35
+}

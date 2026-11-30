@@ -24,5 +24,16 @@
   "seed": true,
   "goods": [
     "core:good/tea"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 12
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 7
+    }
+  ],
+  "labour": 60
 }

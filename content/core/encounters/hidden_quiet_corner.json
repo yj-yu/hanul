@@ -1,0 +1,64 @@
+{
+  "id": "core:encounter/hidden_quiet_corner",
+  "names": {
+    "ko": "고요한 구석",
+    "en": "A quiet corner"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 10,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "아무도 오지 않는 담 모퉁이. 바람 소리와 멀리서 들리는 장터 소리뿐이다.",
+        "en": "A corner nobody comes to: only the wind and the far-off noise of the market."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "잠시 쉬어 간다",
+            "en": "Rest a moment"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -6
+            }
+          ],
+          "text": {
+            "ko": "숨을 고르니 마음이 맑아진다.",
+            "en": "Catching your breath, your mind clears."
+          }
+        },
+        {
+          "names": {
+            "ko": "구석구석 더 뒤진다",
+            "en": "Search every nook"
+          },
+          "check": {
+            "ability": "wisdom",
+            "skill": "core:skill/thievery",
+            "difficulty": 25
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 1,
+              "max": 6
+            }
+          ],
+          "text": {
+            "ko": "먼지 속에서 엽전 몇 닢이 나왔다.",
+            "en": "A few coins turn up in the dust."
+          },
+          "failText": {
+            "ko": "먼지만 뒤집어썼다.",
+            "en": "Only dust for your trouble."
+          }
+        }
+      ]
+    }
+  ]
+}

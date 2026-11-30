@@ -12,5 +12,6 @@
   "tier": 3,
   "price": 120,
   "spoil": 1,
-  "good": "core:good/horses"
+  "good": "core:good/horses",
+  "army": 1
 }

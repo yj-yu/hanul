@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/crested_ibis",
+  "names": {
+    "ko": "붉은따오기",
+    "en": "Crested Ibis"
+  },
+  "description": {
+    "ko": "논 위를 붉게 물들이며 나는 따오기 떼. 쫓기보다 기다려야 잡힌다.",
+    "en": "Flocks of ibis that turn the paddies red as they fly; wait rather than chase."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/cheonwon",
+    "core:culture/garam_thrones"
+  ],
+  "difficulty": 45,
+  "fame": 2,
+  "silver": 24,
+  "danger": 0
+}

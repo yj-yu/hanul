@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/sentimental",
+  "quirk": "core:quirk/sentimental",
+  "text": {
+    "ko": "옛 노래를 듣고 눈시울을 붉혔다",
+    "en": "teared up at an old song"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "inn"
+}

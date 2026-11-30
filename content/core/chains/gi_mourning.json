@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/gi_mourning",
+  "names": {
+    "ko": "삼년상",
+    "en": "Three years of mourning"
+  },
+  "summary": {
+    "ko": "선황의 상을 삼 년 치를지, 전쟁 중에 상복을 벗을지. 천원의 예법이 황가를 묶는다.",
+    "en": "Whether to mourn the late emperor three full years or put off mourning in wartime. Cheonwon's rites bind the house."
+  },
+  "kind": "realm",
+  "scope": "court",
+  "scene": "gate_rain"
+}

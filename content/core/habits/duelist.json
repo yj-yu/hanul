@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/duelist",
+  "quirk": "core:quirk/duelist",
+  "text": {
+    "ko": "길에서 만난 무사에게 겨루기를 청했다",
+    "en": "asked a swordsman on the road for a bout"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

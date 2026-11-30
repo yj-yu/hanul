@@ -77,6 +77,7 @@ public partial class HeroSetupScene : Node2D
     private Control? _portrait;
     private Panel? _highlight;
     private readonly List<Label> _rowLabels = new();
+    private readonly List<ColorRect> _abilityFills = new();
     private readonly List<Label> _rowValues = new();
     private readonly List<List<Label>> _pickRows = new();
     private static readonly float[] ColumnX = { 10, 100, 160, 240, 300, 330, 440, 530, 570 };
@@ -228,7 +229,7 @@ public partial class HeroSetupScene : Node2D
         switch (key.Keycode)
         {
             case Key.Escape:
-                GetTree().ChangeSceneToFile(Main.TitleScenePath);
+                SceneFade.Go(GetTree(), Main.TitleScenePath);
                 break;
             case Key.Tab:
                 _tab = 1 - _tab;
@@ -597,7 +598,7 @@ public partial class HeroSetupScene : Node2D
         CampaignHandoff.Seed = _seed;
         CampaignHandoff.Run = null;
         GameAudio.Play("confirmation_001", -8f, 100);
-        GetTree().ChangeSceneToFile(Main.CampaignScenePath);
+        SceneFade.Go(GetTree(), Main.CampaignScenePath);
     }
 
     private void Notice(string text)
@@ -651,6 +652,14 @@ public partial class HeroSetupScene : Node2D
             _createPanel.AddChild(value);
             _rowLabels.Add(name);
             _rowValues.Add(value);
+        }
+
+        // Ability rows draw a real bar beside the number: the track spans 0-100, the gold fill is the value.
+        for (int i = 0; i < 5; i++)
+        {
+            (Panel track, ColorRect fill) = Widgets.Bar(new Vector2(212, 17 + (7 + i) * RowHeight), new Vector2(AbilityBarWidth, 7), UiPalette.Gold);
+            _createPanel.AddChild(track);
+            _abilityFills.Add(fill);
         }
 
         _budget = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 86), new Vector2(84, 60), UiPalette.Gold);
@@ -745,6 +754,19 @@ public partial class HeroSetupScene : Node2D
             _rowValues[i].AddThemeColorOverride("font_color", selected ? UiPalette.GoldHi : UiPalette.Cream);
         }
 
+        for (int i = 0; i < _abilityFills.Count; i++)
+        {
+            float share = Math.Clamp(_abilities[i] / 100f, 0f, 1f);
+            ColorRect fill = _abilityFills[i];
+            float target = (AbilityBarWidth - 2) * share;
+            if (!Mathf.IsEqualApprox(fill.Size.X, target))
+            {
+                fill.CreateTween().TweenProperty(fill, "size:x", target, UiTheme.Quick);
+            }
+
+            fill.Color = _abilities[i] >= 70 ? UiPalette.GoldHi : UiPalette.Gold;
+        }
+
         _highlight!.Position = new Vector2(100, 10 + (int)_row * RowHeight);
         int left = HeroSetup.PointBudget - Points;
         _budget!.Text = Loc.F("남은 점수 {0}\n(합 {1}/{2}, 한 능력 {3}~{4})", left, Points, HeroSetup.PointBudget, HeroSetup.MinStart, HeroSetup.MaxStart);
@@ -780,11 +802,9 @@ public partial class HeroSetupScene : Node2D
         _summary!.Text = text.ToString();
     }
 
-    private static string Bar(int value)
-    {
-        int filled = Math.Clamp(value / 5, 0, 20);
-        return $"{value,3} " + new string('█', filled) + new string('░', 17 - Math.Min(17, filled));
-    }
+    private const float AbilityBarWidth = 160f;
+
+    private static string Bar(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private string StrengthText()
     {

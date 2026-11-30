@@ -51,6 +51,12 @@ public sealed record CommodityDef
 
     /// <summary>The world good (strategic resource) this commodity is the market face of, if any.</summary>
     public ContentId? Good { get; init; }
+
+    /// <summary>Units a thousand soldiers quartered in the town buy of it a day.</summary>
+    public int Army { get; init; }
+
+    /// <summary>Manor wares that are this commodity: manors in the region sell onto and buy from the town's market.</summary>
+    public IReadOnlyList<ContentId> Wares { get; init; } = Array.Empty<ContentId>();
 }
 
 /// <summary>How much a need matters: going without the basic ones starves people, the others only sour them.</summary>
@@ -93,6 +99,9 @@ public sealed record ClassDef
 
     /// <summary>The class carries trade: its numbers set how much merchants can move on a town's roads.</summary>
     public bool Trades { get; init; }
+
+    /// <summary>The class hires out to the town's building works: its numbers set how fast they go.</summary>
+    public bool Builds { get; init; }
 
     /// <summary>The class those who prosper here rise into.</summary>
     public ContentId? RisesTo { get; init; }
@@ -144,6 +153,9 @@ public enum CityStat
 
     /// <summary>Percent added to how much grain the merchant houses buy up and hold back in a lean year; -100 forbids it.</summary>
     Speculation,
+
+    /// <summary>Percent added to the pirates' chance on the town's sea roads (sea patrols cut it).</summary>
+    Piracy,
 }
 
 /// <summary>One number a district, workshop, office, policy or guild adds to a town, optionally only for one class or commodity kind.</summary>
@@ -205,6 +217,12 @@ public sealed record DistrictDef
     public IReadOnlyList<Terrain> Terrain { get; init; } = Array.Empty<Terrain>();
 
     public IReadOnlyList<CityModifier> Effects { get; init; } = Array.Empty<CityModifier>();
+
+    /// <summary>Timber, stone and iron the work uses up in all, drawn from the market as it goes.</summary>
+    public IReadOnlyList<CommodityAmount> Materials { get; init; } = Array.Empty<CommodityAmount>();
+
+    /// <summary>Hands of the building class the work wants at full pace.</summary>
+    public int Labour { get; init; }
 }
 
 /// <summary>
@@ -254,6 +272,12 @@ public sealed record WorkshopDef
     public bool Port { get; init; }
 
     public IReadOnlyList<CityModifier> Effects { get; init; } = Array.Empty<CityModifier>();
+
+    /// <summary>Timber, stone and iron the work uses up in all, drawn from the market as it goes.</summary>
+    public IReadOnlyList<CommodityAmount> Materials { get; init; } = Array.Empty<CommodityAmount>();
+
+    /// <summary>Hands of the building class the work wants at full pace.</summary>
+    public int Labour { get; init; }
 }
 
 /// <summary>A seat at the town office (이방, 호방, 예방…): the ability it calls for and what a holder of ability 100 brings.</summary>
@@ -428,4 +452,35 @@ public sealed record SpecialtyDef
 
     /// <summary>Percent over the market price it fetches in other towns.</summary>
     public int Premium { get; init; }
+}
+
+/// <summary>
+/// A market shock (장터 파동), loaded from <c>content/&lt;pack&gt;/shocks/</c>: now and then one strikes a town, losing or
+/// bringing a share of one commodity's (or one kind's) stock at once and raising what the town wants of it for some days.
+/// </summary>
+public sealed record ShockDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public LocalizedText? Description { get; init; }
+
+    public ContentId? Commodity { get; init; }
+
+    public CommodityKind? Kind { get; init; }
+
+    /// <summary>Percent of the stock lost (negative) or found (positive) when it strikes.</summary>
+    public int Stock { get; init; }
+
+    /// <summary>Percent added to what the town wants of it while it lasts.</summary>
+    public int Demand { get; init; }
+
+    public required int Days { get; init; }
+
+    /// <summary>How likely it is to be the one that strikes, against the others.</summary>
+    public required int Weight { get; init; }
+
+    /// <summary>Only in towns with a harbour.</summary>
+    public bool Port { get; init; }
 }
