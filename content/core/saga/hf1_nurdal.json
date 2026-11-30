@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/hf1_nurdal",
+  "names": {
+    "ko": "앉아서 자는 장수",
+    "en": "The captain who sleeps sitting up"
+  },
+  "text": {
+    "ko": "누르달 에쉬 사피르가 맹서병 천 명을 이끌고 궁 앞에 섰다. \"서쪽의 불이 우리를 부릅니다. 칼을 허락하소서.\" 그 뒤에서 상인 가문들의 사자들이 어음 꾸러미를 들고 줄을 섰다. 전쟁은 장사를 망친다.",
+    "en": "Nurdal esh Safir stood before the palace with a thousand oathsworn riders: \"The fire in the west calls us. Grant us the sword.\" Behind them the merchant houses' envoys queued with bundles of bills. War ruins trade."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/holy_flame",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/nurdal",
+    "core:lore/mirzad"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "성전을 허락한다",
+        "en": "Grant the holy war"
+      },
+      "text": {
+        "ko": "맹서병의 함성이 미르자반의 성벽을 흔들었다. 상인들은 장부를 덮고, 낙타를 동쪽으로 돌렸다.",
+        "en": "The oathsworn's cry shook the walls of Mirzavan. The merchants closed their ledgers and turned their camels east."
+      },
+      "fame": 15,
+      "silver": -100
+    },
+    {
+      "names": {
+        "ko": "금으로 평화를 산다",
+        "en": "Buy peace with gold"
+      },
+      "text": {
+        "ko": "엘드마르크로 금 상자가 떠났다. 누르달은 앉은 채로 그 행렬을 끝까지 지켜보았다. 그는 아무 말도 하지 않았다.",
+        "en": "Chests of gold left for Eldmark. Nurdal watched the procession to its end, sitting. He said nothing."
+      },
+      "silver": -40,
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

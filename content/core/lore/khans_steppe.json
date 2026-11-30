@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/khans_steppe",
+  "names": {
+    "ko": "모임불의 칸들",
+    "en": "The khans of the Gathering Fire"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "칸은 태어나지 않는다. 모임불에서 뽑힌다. 그리고 대부분 겨울을 넘기지 못한다.",
+    "en": "A khan is not born but chosen at the Gathering Fire, and most do not outlast a winter."
+  },
+  "text": {
+    "ko": "자르가이의 칸은 부족장들이 모임불 앞에서 뽑는다. 칸이 될 사람은 불 앞에서 사흘 동안 말을 하지 않고 앉아 있어야 하고, 넷째 날 아침 처음 하는 말이 그의 첫 명령이 된다. 첫 대칸 테무겐의 첫 말은 '남쪽'이었다.\n\n테무겐 이후 칸은 쉰한 명이었다. 그 가운데 서른 명은 첫 겨울을 넘기지 못했다. 부족장들이 칸을 뽑는 이유는 대개 한 해의 전쟁을 위해서였고, 전쟁이 끝나면 칸도 끝났다. 바르추는 칸이 된 지 두 해째다. 그의 첫 말은 '모두'였다.",
+    "en": "A khan of Jargai is chosen by the chiefs before the Gathering Fire. Whoever is to be khan must sit three days before the fire without speaking, and the first words he says on the fourth morning are his first command. The first great khan Temugen's first word was 'south'.\n\nThere have been fifty-one khans since. Thirty did not outlast their first winter. The chiefs usually chose a khan for a single year's war, and when the war ended, so did the khan. Barchu is in his second year. His first word was 'all'."
+  },
+  "order": 65,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake",
+    "core:region/white_barrow"
+  ]
+}

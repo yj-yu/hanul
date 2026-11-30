@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/returned_blade",
+  "names": {
+    "ko": "돌려받은 칼",
+    "en": "The returned blade"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "결투에서 진 자의 칼을 돌려준 섬주와, 그 칼로 돌아온 자.",
+    "en": "An island lord who returned a beaten man's blade, and the man who came back with it."
+  },
+  "text": {
+    "ko": "옛날 시로사키 섬에 칼을 백 번 이긴 섬주가 있었다. 그는 진 자의 칼을 빼앗아 성벽에 걸었다. 백한 번째 상대는 열네 살 소년이었고, 섬주는 소년을 이긴 뒤 처음으로 칼을 돌려주었다. '네 칼은 아직 아무것도 베지 않았구나.'\n\n열 해 뒤 소년이 그 칼을 들고 돌아왔다. 섬주는 늙었고, 소년은 이겼다. 소년은 섬주의 칼을 빼앗지 않고 돌려주었다. 성벽에 걸린 백 자루의 칼은 그날 모두 주인에게 돌아갔다. 아마나기에서 결투에서 진 자의 칼을 돌려주는 법은 그날 생겼다고 한다. 쿠로카와 렌지는 이 이야기를 가장 좋아한다.",
+    "en": "Long ago on Shirosaki isle there was a lord who had won a hundred duels. He took each loser's blade and hung it on his wall. His hundred and first opponent was a boy of fourteen, and having beaten him, the lord for the first time gave a blade back: 'Your sword has not yet cut anything.'\n\nTen years later the boy came back with that blade. The lord had grown old, and the boy won. He did not take the lord's sword; he handed it back. That day all hundred swords on the wall returned to their owners. The custom of returning a beaten duellist's blade began then, they say. It is Kurokawa Renji's favourite story."
+  },
+  "order": 35,
+  "cultures": [
+    "core:culture/amanagi"
+  ]
+}

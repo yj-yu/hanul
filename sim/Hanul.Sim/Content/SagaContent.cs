@@ -26,6 +26,15 @@ public enum LoreCategory : byte
 
     /// <summary>What seers have said will come.</summary>
     Prophecy,
+
+    /// <summary>The timeline of the world, age by age, from the nine stars to the present year.</summary>
+    Era,
+
+    /// <summary>The ruling houses and the chronicles of their reigns.</summary>
+    Dynasty,
+
+    /// <summary>Tales the world tells: oaths, betrayals, rivals, lost heirs, loyal deaths.</summary>
+    Legend,
 }
 
 /// <summary>
@@ -123,6 +132,17 @@ public sealed record SagaCondition
 
     /// <summary>The standing with <see cref="People"/> that is needed.</summary>
     public int Standing { get; init; } = 40;
+
+    /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
+    public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
+}
+
+/// <summary>A beat and the option chosen at it, for a beat that follows one branch of a story.</summary>
+public sealed record SagaChoiceRef
+{
+    public required ContentId Beat { get; init; }
+
+    public int Option { get; init; }
 }
 
 /// <summary>
@@ -160,6 +180,84 @@ public sealed record SagaBeatDef
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
+
+    /// <summary>The story this beat belongs to; a story switched off at the world's setting never plays. Part of no story when null.</summary>
+    public ContentId? Chain { get; init; }
+
+    /// <summary>
+    /// The choices the beat puts to its court or hero, if any. The beat waits for the answer; one left unanswered for
+    /// <see cref="Wait"/> days takes the <see cref="Ai"/> option.
+    /// </summary>
+    public IReadOnlyList<SagaOption> Options { get; init; } = Array.Empty<SagaOption>();
+
+    /// <summary>The option taken when nobody answers (and by courts and heroes no player leads).</summary>
+    public int Ai { get; init; }
+
+    /// <summary>Days the choice waits before the default is taken.</summary>
+    public int Wait { get; init; } = 10;
+}
+
+/// <summary>One answer to a beat of the saga: its words, what follows, and what it costs or brings.</summary>
+public sealed record SagaOption
+{
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>What happens when it is chosen, for the chronicle.</summary>
+    public required LocalizedText Text { get; init; }
+
+    /// <summary>Renown for the hero (hero beats) or the ruler (court beats).</summary>
+    public int Fame { get; init; }
+
+    /// <summary>Silver for the hero, or for the court's treasury.</summary>
+    public int Silver { get; init; }
+
+    /// <summary>Stress for the hero or the ruler; negative eases it.</summary>
+    public int Stress { get; init; }
+
+    /// <summary>Lore the choice reveals to whoever made it.</summary>
+    public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+}
+
+/// <summary>A story of the saga (a chain of beats) that the world's setting may switch on or off before a game.</summary>
+public sealed record SagaChainDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    /// <summary>A line for the setting screen.</summary>
+    public required LocalizedText Summary { get; init; }
+
+    /// <summary>The kind of tale, shown as a tag (oath, betrayal, rival, heir …).</summary>
+    public string Kind { get; init; } = "tale";
+
+    /// <summary>Whose story it is.</summary>
+    public SagaScope Scope { get; init; } = SagaScope.Hero;
+
+    /// <summary>Played unless switched off.</summary>
+    public bool Default { get; init; } = true;
+}
+
+/// <summary>An age a new game may begin in: the year of Strife it opens on and the lore everyone already knows by then.</summary>
+public sealed record SagaEraDef
+{
+    public required ContentId Id { get; init; }
+
+    public required LocalizedText Names { get; init; }
+
+    public required LocalizedText Summary { get; init; }
+
+    /// <summary>The year of Strife on the first day.</summary>
+    public int Year { get; init; } = 24;
+
+    /// <summary>Lore known to everyone from the first day in this age.</summary>
+    public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Stories this age switches off (the setting can switch them back on).</summary>
+    public IReadOnlyList<ContentId> Quiet { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>Order on the setting screen.</summary>
+    public int Order { get; init; } = 100;
 }
 
 /// <summary>Whose opening a prologue is.</summary>

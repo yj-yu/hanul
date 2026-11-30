@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/heron_fog",
+  "names": {
+    "ko": "왜가리가 날지 않은 아침",
+    "en": "The morning the herons did not fly"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "늪가의 싸움에서, 한 젊은 책사는 안개가 올 날을 왜가리에게 물었다.",
+    "en": "In a battle by the marsh, a young strategist asked the herons when the fog would come."
+  },
+  "text": {
+    "ko": "창강 하류 갈대늪 건너편에 북쪽 왕의 기병 삼만이 진을 쳤다. 남쪽에는 보병 오천뿐이었다. 남쪽의 젊은 책사는 열흘 동안 늪가에 앉아 왜가리만 세었다. 장수들은 그를 새 세는 서생이라 불렀다.\n\n열하루째 아침, 늪의 왜가리가 한 마리도 날지 않았다. 책사는 북을 쳤다. 그날 정오까지 늪에는 한 치 앞도 보이지 않는 안개가 깔렸고, 오천 보병은 갈대 사이 좁은 둑길로 기병의 등 뒤에 닿았다. 늙은 책사는 훗날 말했다. '나는 하늘을 읽은 것이 아니다. 늪에서 평생 산 새를 믿었을 뿐이다.'",
+    "en": "Across the reed marsh of the lower Changgang, the northern king's thirty thousand horse made camp. The south had five thousand foot. For ten days the south's young strategist sat by the marsh counting herons, and the generals called him the bird-counting scholar.\n\nOn the eleventh morning not one heron rose from the marsh. The strategist beat the drum. By noon a fog lay over the marsh so thick no one could see an arm's length, and the five thousand came along a narrow dyke through the reeds to the riders' backs. Years later the old strategist said: 'I did not read the sky. I only trusted birds that had lived their whole lives in that marsh.'"
+  },
+  "order": 20,
+  "known": true,
+  "regions": [
+    "core:region/changgangjin"
+  ]
+}

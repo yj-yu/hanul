@@ -48,3 +48,11 @@ frames, in the culture's colours and with the head its soldiers wear; on a fox o
 way to the ears the culture's general wears. The atlas lists the looks under `folk`. The walkable town dresses its
 courtiers, drifters and street crowd from these sheets; lords and captains keep the general's war gear.
 
+
+## Commanders
+
+`commanders_<culture>.png` holds every general's chibi: eight looks from the general's kit (rows 0-7), then for human
+cultures one bare-headed row per portrait hair style (`hair_*` parts, rows from 8; the atlas lists them under
+`commanders.hairRows`, and `commanders.hairOf` maps a portrait hair style to its part). The client's `CommanderArt`
+picks the row that matches the person's portrait and repaints skin, hair and the main cloth colour (`recolour`) with
+the portrait's own, so a general's figure on the map, the battlefield and in town matches their face.

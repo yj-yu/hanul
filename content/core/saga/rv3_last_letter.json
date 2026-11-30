@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/rv3_last_letter",
+  "names": {
+    "ko": "남은 하나",
+    "en": "The one that remains"
+  },
+  "text": {
+    "ko": "맞수의 마지막 편지가 왔다. 병이 깊었다. 편지 끝에는 풀지 못한 문제 하나가 적혀 있었다. '남은 하나는 그대가 풀라.' 함께 온 보따리에는 그가 평생 쓴 붓과, {hero}를 이겼던 그날의 바둑돌 한 알이 들어 있었다.",
+    "en": "The rival's last letter came. The illness had gone deep. At the end of the letter was one unsolved problem: 'The one that remains, you must solve.' In the bundle that came with it were the brush he had used all his life and a single baduk stone from the day he first beat {hero}."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/rival",
+  "when": {
+    "after": [
+      "core:saga/rv1_contest"
+    ],
+    "minDay": 420,
+    "fame": 80
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "그 문제를 평생 붙든다",
+        "en": "Hold to the problem for life"
+      },
+      "text": {
+        "ko": "{hero}는 문제를 벽에 걸었다. 날마다 한 번 그 앞에 섰다. 풀지 못해도 좋았다. 맞수와 계속 이야기하는 것 같았다.",
+        "en": "{hero} hung the problem on the wall and stood before it once a day. Not solving it was fine; it was like still talking with the rival."
+      },
+      "fame": 10,
+      "lore": [
+        "core:lore/rival_geniuses"
+      ]
+    },
+    {
+      "names": {
+        "ko": "붓을 꺾어 무덤에 보낸다",
+        "en": "Break the brush and send it to the grave"
+      },
+      "text": {
+        "ko": "{hero}는 붓을 꺾어 맞수의 무덤에 보냈다. 맞수가 없는 판은 더 이상 판이 아니다.",
+        "en": "{hero} broke the brush and sent it to the rival's grave. A board without the rival is no longer a board."
+      },
+      "stress": -20
+    }
+  ],
+  "ai": 1,
+  "wait": 14
+}

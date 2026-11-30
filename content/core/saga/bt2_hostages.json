@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/bt2_hostages",
+  "names": {
+    "ko": "볼모를 구하러",
+    "en": "To free the hostages"
+  },
+  "text": {
+    "ko": "동무의 가족은 {region} 너머 산채에 붙잡혀 있다. 동무는 혼자 가겠다고 했다. {hero}는 이미 말에 안장을 얹고 있었다.",
+    "en": "The companion's family is held in a mountain fort beyond {region}. The companion meant to go alone. {hero} was already saddling a horse."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/betrayal",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/bt1_letter",
+        "option": 0
+      }
+    ],
+    "minDay": 120
+  },
+  "fame": 12
+}

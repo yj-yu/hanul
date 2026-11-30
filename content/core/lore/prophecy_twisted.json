@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/prophecy_twisted",
+  "names": {
+    "ko": "말 위에서 죽지 않을 칸",
+    "en": "The khan who would not die in the saddle"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "무당은 칸이 말 위에서 죽지 않으리라 했다. 칸은 말에서 내리지 않았다.",
+    "en": "A shaman foretold the khan would not die in the saddle; the khan never dismounted."
+  },
+  "text": {
+    "ko": "옛 칸 하나가 무당에게 자기 죽음을 물었다. 무당은 말했다. '칸께서는 말 위에서 죽지 않으십니다.' 칸은 기뻐하며 그날부터 말에서 내리지 않았다. 말 위에서 먹고, 말 위에서 자고, 말 위에서 혼인했다. 그는 서른 해 동안 싸움마다 맨 앞에 섰고, 화살은 그를 비켜 갔다.\n\n그가 늙어 처음으로 말에서 내린 날, 그는 땅에 발을 딛자마자 쓰러져 죽었다. 무당의 말은 맞았다. 초원 사람들은 예언을 들으면 이 이야기를 떠올린다. 예언은 늘 맞는다. 다만 사람이 생각한 쪽으로 맞지 않을 뿐이다.",
+    "en": "An old khan asked a shaman how he would die. The shaman said: 'My khan will not die in the saddle.' Delighted, the khan never dismounted again. He ate in the saddle, slept in the saddle, married in the saddle. For thirty years he rode at the front of every fight, and arrows passed him by.\n\nThe day he grew old and first stepped down, he collapsed and died the moment his foot touched the ground. The shaman had been right. The steppe remembers this tale whenever it hears a prophecy: prophecies always come true, only never the way people think."
+  },
+  "order": 95,
+  "known": true
+}

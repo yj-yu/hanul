@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/thirteenth_chair",
+  "names": {
+    "ko": "열세째 의자",
+    "en": "The thirteenth chair"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "숯검정 여왕의 기사 열둘 가운데 쌍둥이 기사가 교단과 왕관 사이에서 갈라섰다.",
+    "en": "Of the soot queen's twelve knights, a pair of twins split between the Order and the crown."
+  },
+  "text": {
+    "ko": "숯검정 여왕은 긴 탁자 대신 열세 개의 의자를 둥글게 놓았다. 열두 자리에는 기사가 앉았고, 열세째 자리는 '아직 오지 않은 사람'의 것이었다. 열두 기사 가운데 가장 뛰어난 이는 쌍둥이 형제 오스발트와 오스윈이었다.\n\n여왕이 교단의 땅에 세금을 매기던 해, 형은 왕관 편에, 아우는 교단 편에 섰다. 둘은 서로를 베지 못했다. 마지막 싸움에서 둘은 서로의 방패를 들고 나타났고, 그날 싸움은 아무도 이기지 못한 채 끝났다. 로엔가르드 대성당 지하에는 열세 개의 의자가 지금도 둥글게 놓여 있다. 열세째 의자에는 아직 아무도 앉지 않았다.",
+    "en": "Instead of a long table, the soot queen set thirteen chairs in a circle. Twelve were for her knights; the thirteenth belonged to 'one who has not yet come'. The finest of the twelve were the twin brothers Oswald and Oswin.\n\nIn the year the queen taxed the Order's lands, the elder stood with the crown and the younger with the Order. Neither could strike the other. At the last battle each appeared carrying the other's shield, and the fight ended with no victor. Beneath Loengard cathedral the thirteen chairs still stand in a circle. No one has yet sat in the thirteenth."
+  },
+  "order": 60,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard"
+  ]
+}

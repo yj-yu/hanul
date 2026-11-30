@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/dan_mo",
+  "names": {
+    "ko": "단 모, 섭정",
+    "en": "Dan Mo, the regent"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "냉철하고 실용적이다. 잔인하지는 않다. 천명을 자기 손으로 다시 세우려 한다.",
+    "en": "Cold and practical, not cruel. He means to raise the Mandate again with his own hands."
+  },
+  "text": {
+    "ko": "단 모는 쉰두 살이고, 스물네 해 동안 한 번도 잠을 여섯 시진 넘게 잔 적이 없다고 한다. 그는 세 가문의 해에 피를 가장 적게 흘린 사람이었다. 대신 그는 곳간 열쇠와 관리 명부를 먼저 쥐었다. 지금 천원의 세금과 징집이 빠른 것은 그의 덕이고, 천원의 누구도 그를 사랑하지 않는 것도 그의 탓이다.\n\n그는 천추각에 남은 가장 큰 조각을 품에 지니고 다닌다. 사람들은 그가 황제가 되려 한다고 말한다. 단 모는 그 말을 들을 때마다 웃는다. '황제는 아이도 할 수 있다. 섭정은 아무나 못 한다.'",
+    "en": "Dan Mo is fifty-two, and in twenty-four years, they say, he has never slept more than six watches in a night. In the year of three gates he shed the least blood of anyone. Instead he took the granary keys and the rolls of officials first. Cheonwon's swift taxes and levies are his doing, and so is the fact that nobody in Cheonwon loves him.\n\nHe carries the largest shard left in the Heavenspire Hall on his person. People say he means to become emperor. Whenever he hears it, Dan Mo laughs: 'A child can be emperor. Not just anyone can be regent.'"
+  },
+  "order": 62,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/taegyeong"
+  ]
+}

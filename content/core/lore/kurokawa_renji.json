@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/kurokawa_renji",
+  "names": {
+    "ko": "쿠로카와 렌지",
+    "en": "Kurokawa Renji"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "가장 강한 섬주이자 비할 데 없는 결투사. 야심이 크고 예의가 바르다.",
+    "en": "The strongest island lord and a peerless duellist: vast ambition, flawless manners."
+  },
+  "text": {
+    "ko": "렌지는 서른여덟 해 동안 결투에서 진 적이 없다. 그는 이긴 상대의 칼을 빼앗지 않고, 칼집에 넣어 돌려준다. 패자들 가운데 셋이 그의 가신이 되었고, 하나는 그의 처남이 되었다. 쿠로사키 곶의 그의 성에는 칼이 백 자루 걸려 있는데, 모두 주인에게 돌려줬다가 주인이 다시 바친 것이다.\n\n그는 본토를 '더 큰 도장'이라 부른다. 렌지가 원하는 것은 땅이 아니라, 대륙의 모든 칼이 그에게 고개를 숙이는 날이다. 하늘무녀 아마네는 그 날이 오면 열도의 모든 아들이 바다를 건너 죽을 거라고 말한다.",
+    "en": "Renji has not lost a duel in thirty-eight years. He never takes a beaten opponent's blade; he sheathes it and hands it back. Three of the defeated became his retainers and one his brother-in-law. A hundred swords hang in his castle on Kurosaki cape, each returned to its owner and then offered back.\n\nHe calls the mainland 'a larger training hall'. What Renji wants is not land but the day every blade of the continent bows to him. The shrine maiden Amane says that when that day comes, every son of the isles will cross the sea and die."
+  },
+  "order": 70,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kurosaki",
+    "core:region/kasumino"
+  ]
+}

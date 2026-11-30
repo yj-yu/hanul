@@ -111,6 +111,28 @@
           "type": "integer",
           "minimum": -100,
           "maximum": 100
+        },
+        "chose": {
+          "type": "array",
+          "description": "Earlier answers this beat follows.",
+          "items": {
+            "type": "object",
+            "required": [
+              "beat",
+              "option"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "beat": {
+                "$ref": "#/$defs/id"
+              },
+              "option": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            }
+          }
         }
       }
     },
@@ -128,6 +150,63 @@
       "type": "integer",
       "minimum": -50,
       "maximum": 50
+    },
+    "chain": {
+      "$ref": "#/$defs/id",
+      "description": "The story chain this beat belongs to; a chain switched off at the world setting skips its beats."
+    },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "description": "Answers the keeper chooses between (court and hero beats only). Later beats may follow one answer through when.chose.",
+      "items": {
+        "type": "object",
+        "required": [
+          "names",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "$ref": "#/$defs/localized"
+          },
+          "text": {
+            "$ref": "#/$defs/localized",
+            "description": "What happens once this answer is given."
+          },
+          "fame": {
+            "type": "integer",
+            "minimum": -50,
+            "maximum": 50
+          },
+          "silver": {
+            "type": "integer",
+            "minimum": -500,
+            "maximum": 500
+          },
+          "stress": {
+            "type": "integer",
+            "minimum": -50,
+            "maximum": 50
+          },
+          "lore": {
+            "$ref": "#/$defs/idList"
+          }
+        }
+      }
+    },
+    "ai": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "The answer an AI keeper gives, and the one taken when nobody answers in time."
+    },
+    "wait": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Days the beat waits for an answer."
     }
   },
   "$defs": {

@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/gatekeeper_seol",
+  "names": {
+    "ko": "서서 죽은 문지기",
+    "en": "The gatekeeper who died standing"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "설씨의 시조는 문 안쪽에 등을 대고 아침까지 버텼다.",
+    "en": "The Seol founder held the inside of the gate with his back until morning."
+  },
+  "text": {
+    "ko": "그 밤 성 안의 병사는 쉰 명이었다. 성 밖에는 삼천. 문이 부서지기 시작하자 설 하는 병사들에게 둑 쪽으로 물러서라고 했다. 그리고 혼자 문 안쪽에 등을 대고 섰다. 망치 소리가 그의 등뼈를 울렸다.\n\n아침에 기 현의 구원군이 왔을 때, 문은 열리지 않았다. 구원군은 성벽을 넘어 들어가서야 알았다. 문을 막고 있던 것은 빗장이 아니라 사람이었다. 설 하는 서서 죽어 있었고, 그의 발은 땅에 한 치 박혀 있었다. 지금도 천원의 문지기들은 교대할 때 문에 등을 한 번 대고 선다.",
+    "en": "That night there were fifty soldiers inside the castle and three thousand outside. As the gate began to give, Seol Ha told the soldiers to fall back toward the dyke, and stood alone with his back against the inside of the gate. The blows of the ram rang through his spine.\n\nWhen Gi Hyeon's relief came at dawn, the gate would not open. Only after climbing the walls did they understand: what held the gate was not the bar but a man. Seol Ha was dead on his feet, his heels driven an inch into the ground. Cheonwon's gatekeepers still lean their backs once against the gate when they change the watch."
+  },
+  "order": 25,
+  "cultures": [
+    "core:culture/cheonwon"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/pr2_cherished",
+  "names": {
+    "ko": "가장 아끼는 것",
+    "en": "What is cherished most"
+  },
+  "text": {
+    "ko": "싸움마다 앞에 섰지만 칼은 {hero}를 비켜 갔다. 사람들은 {hero}를 하늘이 지키는 사람이라 불렀다. 그런데 요즘 {hero}의 말이 자꾸 다리를 전다. 함께 길을 걸어온 그 말이. 무당의 말이 귓가에서 떠나지 않는다.",
+    "en": "{hero} led every fight, yet blades passed {hero} by; people called {hero} sky-guarded. But lately {hero}'s horse, the one that has walked the whole road alongside, keeps going lame. The shaman's words will not leave {hero}'s ear."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/prophecy",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/pr1_seer",
+        "option": 0
+      }
+    ],
+    "minDay": 200
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "말을 놓아준다",
+        "en": "Set the horse free"
+      },
+      "text": {
+        "ko": "{hero}는 말을 초원에 놓아주었다. 말은 몇 번 뒤를 돌아보더니 달려갔다. 예언을 피한 것인지, 예언을 따른 것인지 {hero}는 알 수 없었다.",
+        "en": "{hero} released the horse onto the grassland. It looked back a few times, then ran. Whether that escaped the prophecy or fulfilled it, {hero} could not tell."
+      },
+      "stress": -5
+    },
+    {
+      "names": {
+        "ko": "끝까지 함께 간다",
+        "en": "Keep it to the end"
+      },
+      "text": {
+        "ko": "\"아끼는 것에 죽는다면, 그것도 좋은 죽음이다.\" {hero}는 말의 갈기를 쓰다듬었다. 그날부터 {hero}는 무당의 말을 무서워하지 않았다.",
+        "en": "\"If I die by what I cherish, that is a good death.\" {hero} stroked the horse's mane, and from that day no longer feared the shaman's words."
+      },
+      "fame": 8,
+      "stress": -15
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

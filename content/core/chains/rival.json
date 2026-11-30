@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/rival",
+  "names": {
+    "ko": "해와 달",
+    "en": "Sun and moon"
+  },
+  "summary": {
+    "ko": "한 해에 태어난 맞수. 이기려 할지, 함께 갈지.",
+    "en": "A rival born in the same year: whether to beat them, or walk with them."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

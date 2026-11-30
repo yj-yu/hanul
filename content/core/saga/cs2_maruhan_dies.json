@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/cs2_maruhan_dies",
+  "names": {
+    "ko": "마루한이 내려오다",
+    "en": "Maruhan steps down"
+  },
+  "text": {
+    "ko": "마루한이 대성주의 자리에서 내려와 흰뫼로 올라갔다. 그는 떠나기 전 {ruler}에게만 말했다. \"아라결은 바람이다. 바람은 막으면 꺾이고, 놓으면 산을 넘는다. 어느 쪽이 좋은지는 나도 모른다.\"",
+    "en": "Maruhan stepped down as great castellan and climbed Huinmoe. Before leaving he told only {ruler}: \"Aragyeol is the wind. Hold the wind back and it breaks; let it go and it crosses the mountains. Which is better, even I don't know.\""
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/castellan",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "after": [
+      "core:saga/cs1_council"
+    ],
+    "minDay": 200
+  },
+  "lore": [
+    "core:lore/league_hanmoe"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "아라결을 대성주로 세운다",
+        "en": "Raise Aragyeol as great castellan"
+      },
+      "text": {
+        "ko": "바람재의 활이 하늘못 가에서 대성주의 띠를 받았다. 산성들의 문이 처음으로 바깥을 향해 열렸다.",
+        "en": "The Bow of Baramjae took the great castellan's sash by the Sky Pond. For the first time the fortresses' gates opened outward."
+      },
+      "fame": 15
+    },
+    {
+      "names": {
+        "ko": "늙은 성주 가운데서 고른다",
+        "en": "Choose among the old castellans"
+      },
+      "text": {
+        "ko": "한뫼는 서른세 번째 대성주를 맞았다. 백발이었고, 신중했다. 아라결은 바람재로 돌아가 문을 닫았다.",
+        "en": "Hanmoe welcomed its thirty-third great castellan, white-haired and careful. Aragyeol went back to Baramjae and shut her gate."
+      },
+      "silver": 30,
+      "stress": 10
+    }
+  ],
+  "wait": 12
+}

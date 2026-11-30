@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/chain.schema.json",
+  "title": "Chain",
+  "description": "A story chain: an arc of saga beats whose later scenes follow the answers given earlier. Chains can be switched on or off when a new game is set up.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:chain/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "summary": {
+      "$ref": "#/$defs/localized"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "tale",
+        "realm",
+        "world"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "world",
+        "court",
+        "hero"
+      ]
+    },
+    "default": {
+      "type": "boolean",
+      "description": "Plays unless switched off (true when left out)."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[a-z_]+/[a-z][a-z0-9_-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

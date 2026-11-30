@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/barchu",
+  "names": {
+    "ko": "바르추, 모임불의 칸",
+    "en": "Barchu, khan of the Gathering Fire"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "매혹적이고 가차 없다. 약속은 지킨다. 하늘 아래 모든 울타리를 하나로 묶으려 한다.",
+    "en": "Charming and merciless, and he keeps his word. He means to make every fence under the sky one."
+  },
+  "text": {
+    "ko": "바르추는 스물여섯이다. 그는 늑대부의 셋째 아들로 태어나 열두 살에 아버지를 잃고, 열네 살에 형들을 잃었으며, 열여섯 살에 늑대부를 가졌다. 그 사이 무슨 일이 있었는지 아는 사람들은 그 이야기를 하지 않는다.\n\n그가 남긴 말 가운데 초원에서 가장 많이 되풀이되는 것은 이것이다. '나를 따르면 겨울에 아이가 굶지 않는다. 나를 막으면 겨울을 보지 못한다.' 그는 두 약속을 모두 지켰다. 그의 마차 제단에는 별조각이 실려 있고, 그는 그것을 '하늘의 이빨'이라 부른다.",
+    "en": "Barchu is twenty-six. Born the third son of the Wolf clan, he lost his father at twelve, his brothers at fourteen, and had the Wolf clan at sixteen. Those who know what happened in between do not tell it.\n\nOf all his sayings, the steppe repeats this one most: 'Follow me and no child starves in winter. Stand against me and you will not see the winter.' He has kept both promises. His altar wagon carries a star shard, which he calls 'the sky's tooth'."
+  },
+  "order": 80,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake",
+    "core:region/wolf_hill"
+  ]
+}

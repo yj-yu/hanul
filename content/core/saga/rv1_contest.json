@@ -1,0 +1,48 @@
+{
+  "id": "core:saga/rv1_contest",
+  "names": {
+    "ko": "한 수 차이",
+    "en": "By a single move"
+  },
+  "text": {
+    "ko": "{region}의 큰 장터에서 무예와 바둑을 겨루는 판이 열렸다. {hero}는 결승까지 올랐고, 마지막 상대는 같은 해에 태어났다는 젊은이였다. 한 수 차이였다. 그 젊은이는 {hero}에게 손을 내밀며 웃었다. \"다음에는 그대가 이기겠지. 그래야 재미있으니까.\"",
+    "en": "A great contest of arms and baduk was held in the market at {region}. {hero} reached the final, against a youth said to have been born in the same year. It came down to one move. The youth held out a hand to {hero} and smiled: \"Next time you'll win. That's what will make it fun.\""
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/rival",
+  "when": {
+    "fame": 40,
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/rival_geniuses"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "다음 판을 약속한다",
+        "en": "Promise a rematch"
+      },
+      "text": {
+        "ko": "\"해마다 이날, 이 자리에서.\" 두 사람은 손을 맞잡았다. 그날부터 {hero}의 새벽은 조금 더 일찍 시작되었다.",
+        "en": "\"Every year, this day, this place.\" They clasped hands. From that day {hero}'s mornings began a little earlier."
+      },
+      "fame": 4,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "벗이 되자고 한다",
+        "en": "Offer friendship"
+      },
+      "text": {
+        "ko": "\"이기고 지는 것보다 그대와 이야기하는 것이 더 재미있겠소.\" 젊은이는 잠시 놀라더니 술을 샀다.",
+        "en": "\"Talking with you would be more fun than winning or losing.\" The youth looked startled for a moment, then bought the wine."
+      },
+      "stress": -5
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

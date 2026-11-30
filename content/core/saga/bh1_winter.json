@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/bh1_winter",
+  "names": {
+    "ko": "굶주리는 겨울",
+    "en": "The hungry winter"
+  },
+  "text": {
+    "ko": "검은말부의 겨울 목초지에 눈이 무릎까지 쌓였다. 추르간의 사자가 왔다. 무릎을 꿇겠다는 말은 없었다. 대신 아이들에게 먹일 양 천 마리를 빌려 달라고 했다. 바르추의 장수들은 지금이 검은말부를 끝낼 때라고 했다.",
+    "en": "Snow lay knee-deep on the Black Horse's winter pastures. Churgan's envoy came, with no word of kneeling; instead he asked to borrow a thousand sheep to feed the children. Barchu's captains said now was the time to finish the Black Horse."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/black_horse",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/churgan",
+    "core:lore/barchu"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "양 천 마리를 보낸다",
+        "en": "Send the thousand sheep"
+      },
+      "text": {
+        "ko": "양 떼가 눈길을 따라 북쪽으로 갔다. 봄이 오자 추르간이 혼자 말을 타고 모임불 앞에 왔다. 무릎은 꿇지 않았지만, 고개를 숙였다.",
+        "en": "The flocks went north along the snowy trail. When spring came Churgan rode alone to the Gathering Fire. He did not kneel, but he bowed his head."
+      },
+      "fame": 12,
+      "silver": -60
+    },
+    {
+      "names": {
+        "ko": "눈이 녹기 전에 친다",
+        "en": "Strike before the thaw"
+      },
+      "text": {
+        "ko": "기마군이 눈 속으로 달려갔다. 검은말부의 천막은 쓰러졌지만, 추르간은 잡히지 않았다. 초원의 노래꾼들은 그 겨울을 오래 노래하지 않았다.",
+        "en": "The riders charged into the snow. The Black Horse's tents fell, but Churgan was not caught. The steppe's singers did not sing of that winter for a long time."
+      },
+      "fame": 8,
+      "stress": 15
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

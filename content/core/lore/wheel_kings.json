@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/wheel_kings",
+  "names": {
+    "ko": "수레바퀴 왕들의 연대",
+    "en": "Chronicle of the Wheel Kings"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "바퀴를 굴려 천하를 돌았다고 전하는 왕은 셋. 그 밖의 왕들은 바퀴를 굴리다 멈췄다.",
+    "en": "Three kings are said to have rolled the wheel round the world; the rest stopped partway."
+  },
+  "text": {
+    "ko": "마하디파의 경전에는 수레바퀴 왕이 셋 있다. 첫째는 강의 왕 라비팔라로, 바퀴를 굴려 계절풍의 땅 여섯 왕국을 돌았다. 둘째는 사원의 왕 찬드라바르마로, 바퀴를 굴려 바다 건너 섬들까지 돌았다. 셋째는 이름이 지워졌다. 경전은 그가 바퀴를 굴려 '하늘의 문 앞까지' 갔다고만 적는다.\n\n그 밖의 왕들은 바퀴를 굴리다 멈췄다. 어떤 왕은 강 앞에서, 어떤 왕은 다른 왕의 코끼리 앞에서. 수르야세나는 자기가 넷째라고 말한다. 사제들은 넷째 바퀴가 구르면 일곱째 바퀴의 시대가 끝난다고 경고한다.",
+    "en": "Mahadipa's scriptures name three Wheel Kings. The first, Ravipala the river king, rolled the wheel round the six kingdoms of the monsoon lands. The second, Chandravarma the temple king, rolled it across the sea to the islands. The third's name has been scraped away; the scriptures say only that he rolled the wheel 'to the very gate of the sky'.\n\nThe other kings stopped partway, one at a river, another before a rival's elephants. Suryasena says he is the fourth. The priests warn that when the fourth wheel rolls, the age of the seventh wheel will end."
+  },
+  "order": 70,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/tarapura",
+    "core:region/suryanagara"
+  ]
+}

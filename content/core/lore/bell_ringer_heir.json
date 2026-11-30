@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/bell_ringer_heir",
+  "names": {
+    "ko": "종지기 아이의 노래",
+    "en": "The bell-ringer's song"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "멸문의 밤, 유모는 갓난 후계자를 산사의 종지기에게 맡기고 자장가 하나만 가르쳤다.",
+    "en": "On the night a house fell, the nurse left the infant heir with a mountain temple's bell-ringer and taught one lullaby."
+  },
+  "text": {
+    "ko": "백 왕의 시대, 한 왕가가 하룻밤에 멸문을 당했다. 유모 단비는 갓난 후계자를 등에 업고 산을 넘어 산사의 종지기에게 맡겼다. 그녀가 남긴 것은 그 집안에서만 부르던 자장가 하나였다. 아이는 종지기로 자라, 새벽마다 종을 치며 그 자장가를 흥얼거렸다.\n\n스무 해 뒤, 원수의 늙은 집사가 그 산사에 들렀다가 종소리 사이의 노래를 들었다. 집사는 그 자리에 주저앉아 울었다. 그는 멸문의 밤 그 집 부엌에서 그 노래를 들었던 사람이었다. 이야기는 여기서 둘로 갈린다. 종을 내려놓고 산을 내려간 후계자와, 끝까지 종을 친 후계자. 천원의 극단은 두 끝을 번갈아 올린다.",
+    "en": "In the age of a hundred kings, a royal house was wiped out in a single night. The nurse Danbi carried the infant heir on her back over the mountains and left him with a temple bell-ringer. All she left with him was a lullaby sung only in that house. The child grew up a bell-ringer and hummed that lullaby every dawn as he rang the bell.\n\nTwenty years later the enemy's old steward stopped at that temple and heard the song between the strokes of the bell. He sank down where he stood and wept: he had heard that song in that house's kitchen on the night it fell. Here the tale divides: the heir who set down the bell rope and went down the mountain, and the heir who rang on to the end. Cheonwon's theatres stage the two endings by turns."
+  },
+  "order": 85,
+  "known": true
+}
