@@ -1,3 +1,5 @@
+using Hanul.Sim.Content;
+
 namespace Hanul.Sim.Campaign;
 
 /// <summary>
@@ -167,6 +169,40 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>Per mille a day that pirates take a sea road's ships: more seas crossed, more risk; the ports' patrols or letters of marque move it.</summary>
+    public int PiracyOf(TradeRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (!route.BySea || _cities[route.A] is not City a || _cities[route.B] is not City b)
+        {
+            return 0;
+        }
+
+        int stat = (CityStatOf(a, CityStat.Piracy) + CityStatOf(b, CityStat.Piracy)) / 2;
+        return Math.Max(0, (PiracyBase + PiracyPerSea * route.Seas.Length) * Math.Max(0, 100 + stat) / 100);
+    }
+
+    /// <summary>Per mille a day of a sea road's ships lost before the seas it crosses are counted.</summary>
+    public const int PiracyBase = 6;
+
+    /// <summary>Per mille a day added for each sea a road crosses.</summary>
+    public const int PiracyPerSea = 3;
+
+    private void LoseToPirates(TradeRoute route, int houseCarts, long value)
+    {
+        // Each house of either port that sailed with the convoy loses a boat (keeping at least one).
+        for (int i = 0; i < _merchantHouses.Count && houseCarts > 0; i++)
+        {
+            MerchantHouse house = _merchantHouses[i];
+            if ((house.Home == route.A || house.Home == route.B) && house.Carts > 1)
+            {
+                house.Carts--;
+            }
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SeaRaided, route.A, -1, -1, _regions[route.A].Owner, Value: route.B, Amount: (int)Math.Min(int.MaxValue, value / 100)));
+    }
+
     private void TradeDaily(bool[] attended)
     {
         CityRules rules = _cityRules!;
@@ -217,6 +253,7 @@ public sealed partial class CampaignWorld
             _tradeOffers.Sort((x, y) => x.Margin != y.Margin ? y.Margin.CompareTo(x.Margin) : x.Commodity.CompareTo(y.Commodity));
             long value = 0;
             long profit = 0;
+            bool raided = route.BySea && _tradeOffers.Count > 0 && a.Random.NextInt(1000) < Math.Min(900, PiracyOf(route) * dt);
             for (int o = 0; o < _tradeOffers.Count && capacity > 0; o++)
             {
                 (int c, bool forward, _) = _tradeOffers[o];
@@ -231,14 +268,31 @@ public sealed partial class CampaignWorld
                 }
 
                 from.Stock[c] -= amount;
-                to.Stock[c] += amount;
                 from.Carried[c] -= amount;
-                to.Carried[c] += amount;
                 capacity -= amount;
+                if (raided)
+                {
+                    // Pirates took the ships: the goods are gone and nobody is paid for them.
+                    value += amount * rules.PriceOf(from, c) / 1000;
+                    continue;
+                }
+
+                to.Stock[c] += amount;
+                to.Carried[c] += amount;
                 long bought = amount * rules.PriceOf(from, c) / 1000;
                 long sold = amount * rules.PriceOf(to, c) / 1000 * (100 + from.Premium[c]) / 100 * (1000 - cost) / 1000;
                 value += bought;
                 profit += Math.Max(0, sold - bought);
+            }
+
+            if (raided)
+            {
+                if (value > 0)
+                {
+                    LoseToPirates(route, houseCarts, value);
+                }
+
+                continue;
             }
 
             if (houseCarts > 0 && value > 0)

@@ -30,5 +30,20 @@
   "seed": true,
   "goods": [
     "core:good/horses"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 18
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 11
+    },
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 4
+    }
+  ],
+  "labour": 90
 }

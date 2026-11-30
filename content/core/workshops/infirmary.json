@@ -31,5 +31,20 @@
       "value": 2,
       "class": "core:class/labourer"
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 18
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 11
+    },
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 4
+    }
+  ],
+  "labour": 90
 }

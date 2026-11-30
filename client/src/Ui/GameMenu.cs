@@ -434,7 +434,7 @@ public sealed partial class GameMenu : CanvasLayer
         GetTree().Paused = false;
         Campaign.CampaignHandoff.Abandon();
         Campaign.CampaignHandoff.Run = null;
-        GetTree().ChangeSceneToFile(Main.TitleScenePath);
+        SceneFade.Go(GetTree(), Main.TitleScenePath);
     }
 
     /// <summary>A settings row: its label comes from <paramref name="text"/>, a click or → steps forward, ← back; each change is applied and saved.</summary>

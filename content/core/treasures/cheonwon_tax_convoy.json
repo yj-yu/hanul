@@ -1,0 +1,18 @@
+{
+  "id": "core:treasure/cheonwon_tax_convoy",
+  "names": {
+    "ko": "사라진 세금 수레",
+    "en": "The Lost Tax Convoy"
+  },
+  "text": {
+    "ko": "천원 관아로 가던 세금 수레가 큰비에 길을 잃고 늪가에 짐을 묻었다.",
+    "en": "A tax convoy bound for a Cheonwon office lost its road in the rains and buried its load by a marsh."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/misttower"
+  ],
+  "pieces": 4,
+  "silver": 420,
+  "item": "core:item/bronze_lamellar"
+}

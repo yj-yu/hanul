@@ -841,6 +841,12 @@ public enum CampaignEventKind
     /// <summary>The governor of the region seized the Amount units of grain merchant house Value held back.</summary>
     HoardSeized,
 
+    /// <summary>Pirates took the ships on the sea road from the region's harbour to region Value: Amount silver of goods lost.</summary>
+    SeaRaided,
+
+    /// <summary>Market shock Value (an index into the shock list) struck the region's town.</summary>
+    CityShock,
+
     /// <summary>CharacterA bought horse ArmyA of line Value (an index into the horse lines) for Amount silver.</summary>
     HorseBought,
 
@@ -918,6 +924,12 @@ public enum CampaignEventKind
 
     /// <summary>Played hero CharacterA named CharacterB to take up their story after them.</summary>
     SuccessorNamed,
+
+    /// <summary>Hero CharacterA came by a piece of treasure map Value; Amount the pieces they now hold (ArmyA 1 when bought).</summary>
+    MapPieceFound,
+
+    /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
+    TreasureDug,
 }
 
 /// <summary>Why a band's contract ended.</summary>

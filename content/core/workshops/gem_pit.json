@@ -31,5 +31,20 @@
   "goods": [
     "core:good/gems",
     "core:good/gold"
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 36
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 22
+    },
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 9
+    }
+  ],
+  "labour": 180
 }

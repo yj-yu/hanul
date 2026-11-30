@@ -1,0 +1,59 @@
+{
+  "id": "core:encounter/hidden_old_pouch",
+  "names": {
+    "ko": "돌 밑의 낡은 주머니",
+    "en": "The pouch under the stone"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 12,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "골목 끝 헐거운 돌 밑에 낡은 가죽 주머니가 끼어 있다. 쩔렁, 엽전 소리가 난다.",
+        "en": "Under a loose stone at the end of the lane, an old leather pouch is wedged. It clinks."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "챙긴다",
+            "en": "Keep it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 6,
+              "max": 18
+            }
+          ],
+          "text": {
+            "ko": "주머니가 제법 묵직하다. 누가 숨겨 둔 비상금이었을까.",
+            "en": "It's heavier than it looked. Someone's rainy-day money."
+          }
+        },
+        {
+          "names": {
+            "ko": "주인을 수소문한다",
+            "en": "Ask around for the owner"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "국밥집 노파가 눈물을 글썽이며 고맙다고 했다. 죽은 영감이 숨겨 둔 돈이란다.",
+            "en": "An old woman at the soup house wept her thanks: her late husband's hidden savings."
+          }
+        }
+      ]
+    }
+  ]
+}

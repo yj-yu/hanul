@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/buried_glint",
+  "names": {
+    "ko": "흙 속의 반짝임",
+    "en": "A Glint in the Earth"
+  },
+  "text": {
+    "ko": "흙 속에서 무언가 반짝이는 괘다. 발밑을 잘 살펴라.",
+    "en": "Something glints in the earth: watch where you step."
+  },
+  "days": 10,
+  "cardEdge": 1,
+  "race": 2,
+  "stress": -2
+}

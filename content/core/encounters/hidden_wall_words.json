@@ -1,0 +1,64 @@
+{
+  "id": "core:encounter/hidden_wall_words",
+  "names": {
+    "ko": "성벽에 새긴 글",
+    "en": "Words carved in the wall"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "성벽 아래 이끼를 걷어 내니 오래된 글귀가 드러난다. 성을 쌓다 죽은 사람들의 이름인 듯하다.",
+        "en": "Scraping the moss under the wall bares old words: names, it seems, of those who died building it."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "글을 읽고 넋을 기린다",
+            "en": "Read them and honour the dead"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/tears_wall"
+            },
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/letters"
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "한 여인이 남편을 찾아 울다 성벽이 무너졌다는 옛이야기가 떠오른다.",
+            "en": "You recall the tale of the wife whose tears brought a wall down."
+          }
+        },
+        {
+          "names": {
+            "ko": "탁본을 떠서 판다",
+            "en": "Take a rubbing to sell"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 4,
+              "max": 12
+            }
+          ],
+          "text": {
+            "ko": "호사가가 값을 쳐 주었다.",
+            "en": "A collector paid for it."
+          }
+        }
+      ]
+    }
+  ]
+}

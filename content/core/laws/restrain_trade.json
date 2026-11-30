@@ -20,6 +20,14 @@
     {
       "stat": "order",
       "value": 2
+    },
+    {
+      "stat": "commerce",
+      "value": -30
+    },
+    {
+      "stat": "hoarding",
+      "value": -60
     }
   ],
   "blocs": [

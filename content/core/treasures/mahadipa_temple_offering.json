@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/mahadipa_temple_offering",
+  "names": {
+    "ko": "사원의 숨긴 공양",
+    "en": "The Temple's Hidden Offering"
+  },
+  "text": {
+    "ko": "마하디파 사원이 침입자를 피해 연못 바닥에 가라앉힌 공양물.",
+    "en": "Offerings a Mahadipa temple sank to the bottom of its pond to keep them from raiders."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/garam_thrones",
+    "core:culture/byeotnuri"
+  ],
+  "pieces": 4,
+  "silver": 380,
+  "item": "core:item/rainbow_silk_robe"
+}
