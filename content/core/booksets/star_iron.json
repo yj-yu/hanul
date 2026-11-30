@@ -1,0 +1,27 @@
+{
+  "id": "core:bookset/star_iron",
+  "names": {
+    "ko": "별쇠 네 조각의 논쟁",
+    "en": "The Star-Iron Dispute"
+  },
+  "riddle": {
+    "ko": "네 기록이 모두 같은 무게를 적었다. 별쇠가 하나였다면, 왜 네 믿음이 저마다 달아 보아야 했나?",
+    "en": "All four accounts wrote the same weight. If there was one star-iron, why did four faiths each have to weigh it?"
+  },
+  "answer": {
+    "ko": "넷이 같은 저울을 썼다. 별쇠는 처음부터 네 덩이였고, 믿음마다 제 몫만 보고 그것을 전부라 불렀다. 태조는 넷을 다 모아 천추를 세웠다. 쇠를 읽을 줄 알게 된 손은 이제 별쇠의 결을 안다.",
+    "en": "All four used the same scales. The star-iron was four lumps from the first, and each faith saw only its own and called it the whole. The Founder gathered all four to raise Heavenspire. Hands that have learned to read the metal now know the grain of star-iron."
+  },
+  "books": [
+    "core:book/iron_needle",
+    "core:book/iron_bone",
+    "core:book/iron_tooth",
+    "core:book/iron_dark"
+  ],
+  "abilities": {
+    "valour": 1
+  },
+  "levels": 2,
+  "fame": 8,
+  "skill": "core:skill/smithing"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "core:book/almanac_book",
+  "names": {
+    "ko": "천문관 날력",
+    "en": "The Observatory Almanac"
+  },
+  "author": {
+    "ko": "해마다 찍어 파는 날력. 장날과 제삿날, 그리고 천문관이 믿는 길흉이 적혀 있다.",
+    "en": "A calendar printed and sold every year, with market days, rites and the omens the observatory believes in."
+  },
+  "genre": "ledger",
+  "pages": [
+    {
+      "ko": "올해는 바퀴가 반 바퀴 도는 해다. 씨는 일찍 뿌리고, 혼인은 늦게 하라.\n\n꼬리 둘 달린 혜성이 다시 오지는 않는다. 적어도 천문관은 그렇게 본다.",
+      "en": "This is a year when the Wheel turns by half. Sow early and marry late.\n\nThe two-tailed comet will not return. At least, the observatory does not think so."
+    },
+    {
+      "ko": "검은 달이 뜨는 밤 표시: 없음.\n\n(누군가 펜으로 동그라미 하나를 그려 넣었다. 날짜는 적혀 있지 않다.)",
+      "en": "Nights of the black moon: none.\n\n(Someone has drawn a circle in pen. No date is written beside it.)"
+    }
+  ],
+  "soldAt": [
+    "core:structure/shop",
+    "core:structure/market"
+  ],
+  "price": 4,
+  "teaches": [
+    "core:lore/almanac",
+    "core:lore/two_tailed_comet"
+  ]
+}

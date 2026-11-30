@@ -1,0 +1,26 @@
+{
+  "id": "core:bookset/unlit_leaves",
+  "names": {
+    "ko": "그늘의 쪽지",
+    "en": "The Leaves of the Unlit"
+  },
+  "riddle": {
+    "ko": "쪽지마다 날짜 대신 달의 모양이 적혀 있다. 그 달이 다시 차는 날은 언제인가?",
+    "en": "Each leaf bears a moon's shape where a date should be. On what day will that moon be full again?"
+  },
+  "answer": {
+    "ko": "검은 달은 차지 않는다. 쪽지는 날을 세는 것이 아니라 남은 것을 세고 있었다. 교단도 무엇이 줄어들고 있는지 모른다. 이 비밀을 아는 이는 이제 그늘 속을 걷는 법을 조금 안다.",
+    "en": "The black moon never fills. The leaves were not counting days but what is left, and even the cult does not know what is running out. Whoever holds this secret now knows a little of how to walk in shadow."
+  },
+  "books": [
+    "core:book/unlit_first",
+    "core:book/unlit_scraped",
+    "core:book/unlit_third"
+  ],
+  "abilities": {
+    "charm": 1
+  },
+  "levels": 2,
+  "fame": 8,
+  "skill": "core:skill/thievery"
+}

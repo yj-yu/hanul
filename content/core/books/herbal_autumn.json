@@ -1,0 +1,40 @@
+{
+  "id": "core:book/herbal_autumn",
+  "names": {
+    "ko": "약초꾼의 사계: 가을과 겨울",
+    "en": "The Herbalist's Seasons: Autumn and Winter"
+  },
+  "author": {
+    "ko": "같은 약초꾼의 둘째 권. 첫째 권보다 쓸쓸하다.",
+    "en": "The same herbalist's second volume, lonelier than the first."
+  },
+  "genre": "manual",
+  "pages": [
+    {
+      "ko": "신들이 편을 갈랐을 때 가을은 누리 편에, 봄은 한울 편에 섰다고 한다. 겨울은 아무 편도 들지 않았다.\n\n그래서 겨울 약은 쓰다. 어느 신의 위로도 받지 못했기 때문이다.",
+      "en": "When the gods took sides, they say, autumn stood with Nuri and spring with Hanul. Winter took no side.\n\nThat is why winter medicine is bitter: no god comforted it."
+    },
+    {
+      "ko": "뿌리는 가을에 캐라. 땅이 기억을 내려놓는 철이다.\n\n덧붙임: 맥이 흐르는 혈 곁의 뿌리는 두 배로 듣는다. 다만 맥짐승이 지키고 있으니 혼자 가지 말라.",
+      "en": "Dig roots in autumn, the season when the ground sets its memories down.\n\nAddendum: roots by a well where the Maek flows work twice as strong. But vein beasts guard them; do not go alone."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple"
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "spring",
+    "lair"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/myth_seasons",
+    "core:lore/wild_wells"
+  ],
+  "reveals": [
+    "core:sitekind/vein_beast_den"
+  ]
+}

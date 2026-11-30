@@ -475,6 +475,10 @@ public partial class CampaignScene : Node2D
             {
                 _openDock = arg["--dock=".Length..];
             }
+            else if (arg.StartsWith("--books=", StringComparison.Ordinal))
+            {
+                _openBooks = int.Parse(arg["--books=".Length..], CultureInfo.InvariantCulture);
+            }
             else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
             {
                 _openCulture = int.Parse(arg["--ways=".Length..], CultureInfo.InvariantCulture);
@@ -979,6 +983,7 @@ public partial class CampaignScene : Node2D
         _faith?.Refresh();
         OpenCultureForScreenshot();
         _culture?.Refresh();
+        OpenBooksForScreenshot();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1204,6 +1209,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_books is { Visible: true } books && books.HandleKey(key))
+        {
+            return;
+        }
+
         if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
@@ -1318,6 +1328,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.journal":
                 OpenJournal();
+                break;
+            case "hero.books":
+                OpenBooks();
                 break;
             case "hero.market":
                 if (_town is not null)
@@ -2984,6 +2997,7 @@ public partial class CampaignScene : Node2D
         CreateCouncil(layer);
         CreateFaith(layer);
         CreateCulture(layer);
+        CreateBooks(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();

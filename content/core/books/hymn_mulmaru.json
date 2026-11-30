@@ -1,0 +1,36 @@
+{
+  "id": "core:book/hymn_mulmaru",
+  "names": {
+    "ko": "물마루의 노래",
+    "en": "The Song of Mulmaru"
+  },
+  "author": {
+    "ko": "나룻배 사공들이 물때마다 부르는 노래를 받아 적은 책. 노래꾼마다 가사가 조금씩 다르다.",
+    "en": "The song the ferrymen sing at every tide, written down; no two singers keep the same words."
+  },
+  "genre": "hymn",
+  "pages": [
+    {
+      "ko": "하늘도 아니고 땅도 아닌 이여, 갈라짐 때 고인 이여.\n\n당신은 위에서 떨어진 것도 아래에서 솟은 것도 아니라, 둘이 떨어지며 남긴 눈물이라 한다.",
+      "en": "You who are neither sky nor ground, you who pooled at the Parting.\n\nThey say you neither fell from above nor rose from below: you are the tears the two left as they came apart."
+    },
+    {
+      "ko": "배를 띄우는 이는 셋을 부르고, 그물을 거두는 이는 넷을 부른다.\n\n그러나 물에 빠진 이는 다섯째를 부른다고 한다. 살아 돌아온 이는 그 이름을 말하지 않는다.",
+      "en": "Those who push off call three names; those who haul the nets call four.\n\nBut the drowning, they say, call a fifth. Those who come back alive will not speak it."
+    }
+  ],
+  "readAt": [
+    "core:structure/temple"
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "foundIn": [
+    "spring",
+    "cave"
+  ],
+  "price": 8,
+  "teaches": [
+    "core:lore/god_mulmaru"
+  ]
+}
