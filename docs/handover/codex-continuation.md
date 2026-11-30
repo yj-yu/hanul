@@ -110,3 +110,15 @@ Use case: stylized-concept. Asset type: wide in-game landscape illustration for 
 ```text
 Use case: stylized-concept. Asset type: original game-ready pixel art terrain detail sprite atlas for Hanul. Strict square 12 by 12 matrix, 144 equally sized cells, each sprite centered and isolated, aligned to an exact uniform regular grid with identical gutters, transparent background and negative space around every sprite, no labels or drawn grid lines, no overlap across cells, no ground tiles or shadow spill. Pixel art clustered outlines and colors at low sprite resolution, elevated three-quarter East Asian fantasy landscape. Rows 1–4 slate, lichen boulders, amber larch saplings and alpine grasses. Rows 5–8 ochre reeds, small jade water lilies, mossy river stones and jewel toned ferns. Rows 9–12 chalk shells, salt-tolerant grass, kelp clusters, beach pebbles and sandstone fragments. Readable silhouettes, teal shadows, no characters and no text. One atlas only.
 ```
+
+## 걸을 수 있는 지형과 산길의 절벽
+
+산길은 길의 좌표를 기준으로 고도, 절벽, 골짜기를 연결한 인덱스 메시를 굽는다. 고도와 절벽 경계를 캐릭터 발 위치, 이동 판정, 마우스 지면 투영이 함께 사용한다. 카메라는 절벽 너머 골짜기가 보이도록 산길에서 고도와 시야를 조절한다. 절벽 전망대의 동굴과 계단은 경관이며, 일반 들판의 명소 동굴은 기존 탐험에 연결된다.
+
+고을 주변과 다른 여행로에는 지형별 완만한 고도를 적용한다. 도로, 성문, 강과 해안, 주요 명소 주변을 평탄화하고, 높이 맵은 진입할 때 한 번 계산해 공유한다. 산길의 난간, 골짜기 수목과 절벽 바위는 인스턴싱한다. 시뮬레이션·저장 포맷에는 고도 데이터가 들어가지 않는다.
+
+기본 제공 ImageGen으로 만든 편암 텍스처를 실제 3D 절벽 및 바위 재질에 사용한다. 게임 파일은 `client/assets/travel-vistas/schist-albedo.jpg` (512×512)다.
+
+```text
+Use case: stylized-concept. Asset type: seamless square albedo/diffuse texture for textured 3D rock faces in the original East Asian fantasy game Hanul. A close-up surface texture of elegant muted slate-gray and dusty lavender schist, irregular broken planes and a sparse, understated ochre lichen, with thin discontinuous diagonal cracks and subtle gray blue per-facet value variation. Hand-painted JRPG diorama material, deliberate broad angular shapes and restrained clustered pixel brush marks. Flat diffuse material, no baked cast shadows, no depth perspective or directional light, square edge-to-edge physically tileable with matched edges on all four sides. No horizon, no objects, no frames, no text, no decorative borders, no multiple swatches. Medium-low contrast like a mountain rock face viewed from twenty meters.
+```

@@ -48,10 +48,14 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, specular_disabled;
         uniform vec4 stone : source_color;
+        uniform sampler2D rock_albedo : source_color, filter_linear, repeat_enable;
+        uniform bool textured;
         varying vec3 profile;
+        varying vec3 profile_normal;
 
         void vertex() {
             profile = VERTEX;
+            profile_normal = NORMAL;
         }
 
         void fragment() {
@@ -59,7 +63,17 @@ internal sealed partial class TownSpatialView
             float seam = fract((at.y + sin(at.x * 0.24) * 2.1 + at.z * 0.12) / 7.0);
             float bedding = seam < 0.18 ? 0.66 : (seam > 0.74 ? 1.10 : 0.94);
             float grain = fract(sin(dot(at, vec3(19.7, 45.1, 73.9))) * 918.7);
-            ALBEDO = stone.rgb * bedding * (0.87 + 0.22 * grain);
+            vec3 rock = stone.rgb;
+            if (textured) {
+                vec3 w = abs(profile_normal);
+                w *= w;
+                w /= max(0.001, w.x + w.y + w.z);
+                vec3 texture_tone = texture(rock_albedo, profile.zy + 0.5).rgb * w.x
+                    + texture(rock_albedo, profile.xz + 0.5).rgb * w.y
+                    + texture(rock_albedo, profile.xy + 0.5).rgb * w.z;
+                rock = mix(rock, texture_tone, 0.72);
+            }
+            ALBEDO = rock * mix(1.0, bedding * (0.87 + 0.22 * grain), 0.44);
             ROUGHNESS = 0.93;
         }
         """;
@@ -123,7 +137,7 @@ internal sealed partial class TownSpatialView
                 Texture = _terrainDetails,
                 RegionEnabled = true,
                 RegionRect = new Rect2(cell * cellSize, new Vector2(cellSize, cellSize)),
-                Position = Spatial(near, 4f),
+                Position = GroundSpatial(near, 4f),
                 PixelSize = 0.65f,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
@@ -261,7 +275,7 @@ internal sealed partial class TownSpatialView
 
     internal Node3D AddFieldCave(Vector2 feet)
     {
-        var cave = new Node3D { Position = Spatial(feet), Visible = false };
+        var cave = new Node3D { Position = GroundSpatial(feet), Visible = false };
         _fortifications.AddChild(cave);
 
         ArrayMesh stone = CliffRock("#625b73");
@@ -292,6 +306,11 @@ internal sealed partial class TownSpatialView
         _cliffShader ??= new Shader { Code = CliffShader };
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
+        if (FieldRockAlbedo() is { } albedo)
+        {
+            material.SetShaderParameter("rock_albedo", albedo);
+            material.SetShaderParameter("textured", true);
+        }
         var surface = FieldSurface();
         surface.SetSmoothGroup(uint.MaxValue);
         for (int i = 0; i < edges; i++)
@@ -335,6 +354,10 @@ internal sealed partial class TownSpatialView
         Terrain.Mountain => new Color(0.86f, 0.86f, 1.04f),
         Terrain.River => new Color(0.85f, 1.03f, 0.96f),
         Terrain.Coast => new Color(0.90f, 0.86f, 0.80f),
+        Terrain.Forest => new Color(0.91f, 0.98f, 0.91f),
+        Terrain.Jungle => new Color(0.84f, 0.96f, 0.94f),
+        Terrain.Desert => new Color(0.93f, 0.85f, 0.77f),
+        Terrain.Steppe => new Color(0.94f, 0.90f, 0.81f),
         _ => Colors.White,
     };
 }

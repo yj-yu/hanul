@@ -136,7 +136,7 @@ public partial class FieldView
         _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
 
         // The road: a winding line from the town left behind to the next.
-        var road = new Vector2[48];
+        var road = new Vector2[_wayCliffs ? 121 : 48];
         float phase = (float)rng.NextDouble() * Mathf.Tau;
         for (int i = 0; i < road.Length; i++)
         {
@@ -152,6 +152,14 @@ public partial class FieldView
         }
 
         _wayRoad = road;
+        _mountainRelief = null;
+        if (_wayCliffs)
+        {
+            MapPoint a = world.RegionData(from).Position;
+            MapPoint b = world.RegionData(to).Position;
+            _mountainRelief = new FieldRelief(Terrain.Mountain, road,
+                TownSpatialView.CliffValleySide(new Vector2(b.X - a.X, b.Y - a.Y)));
+        }
         _roads.Add(road);
         _roadIsHighway.Add(CampaignWorld.IsTrodden(data));
         _exits.Add(new Exit(from, road[0] - new Vector2(14, 0), false, true));
@@ -209,7 +217,7 @@ public partial class FieldView
         for (int i = 0; i < count && pieces.Count > 0 && _ground is not null; i++)
         {
             var feet = new Vector2(rng.Next(8, WayWidth - 8), rng.Next(18, WayHeight - 6));
-            if (IsWater(feet) || NearRoad(feet, roadClear) || feet.X < 60 || feet.X > WayWidth - 60)
+            if ((_mountainRelief is not null && !_mountainRelief.OnLedge(feet)) || IsWater(feet) || NearRoad(feet, roadClear) || feet.X < 60 || feet.X > WayWidth - 60)
             {
                 continue;
             }
@@ -357,6 +365,11 @@ public partial class FieldView
             spot = p;
         }
 
+        if (_mountainRelief is not null && !Walkable(spot))
+        {
+            Vector2 road = RoadAt((from + to) * 0.5f);
+            return road + new Vector2(0f, 44f * _mountainRelief.ValleySide);
+        }
         return spot;
     }
 
@@ -440,7 +453,7 @@ public partial class FieldView
 
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
-        _road!.Visible = !halted;
+        _road!.Visible = !halted && !SpatialActive;
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
@@ -1103,6 +1116,10 @@ public partial class FieldView
             DrawRect(field, new Color("#6a9450"));
         }
 
+        if (_mountainRelief is { } relief)
+        {
+            DrawFlatLedge(offset, relief);
+        }
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
@@ -1111,6 +1128,23 @@ public partial class FieldView
             DrawRect(new Rect2(offset, new Vector2(WayWidth, 24)), new Color("#5d5a63"));
             DrawRect(new Rect2(offset + new Vector2(0, 22), new Vector2(WayWidth, 3)), new Color("#403c48"));
             DrawRect(new Rect2(offset + new Vector2(0, WayHeight - 20), new Vector2(WayWidth, 20)), new Color("#4f4c57"));
+        }
+    }
+
+    private void DrawFlatLedge(Vector2 offset, FieldRelief relief)
+    {
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float edge = side > 0f ? WayHeight : 0f;
+            float width = side == relief.ValleySide ? 48f : 51f;
+            var polygon = new Vector2[_wayRoad.Length + 2];
+            polygon[0] = offset + new Vector2(0f, edge);
+            for (int i = 0; i < _wayRoad.Length; i++)
+            {
+                polygon[i + 1] = _wayRoad[i] + offset + new Vector2(0f, side * width);
+            }
+            polygon[^1] = offset + new Vector2(WayWidth, edge);
+            DrawColoredPolygon(polygon, new Color(0.19f, 0.19f, 0.26f, 0.75f));
         }
     }
 
@@ -1235,18 +1269,22 @@ public partial class FieldView
         bool night = _run!.World.IsNight;
         if (_wildArt is not null && _wildArt.Has(def.Key))
         {
-            TownPiece piece = _wildArt.Get(def.Key);
-            Vector2 size = piece.Source.Size;
-            float hop = beast.Moving ? Mathf.Abs(Mathf.Sin(beast.Phase * (beast.Fleeing ? 16f : 9f))) * 2f : 0f;
-            DrawRect(new Rect2(feet.X - size.X * 0.35f, feet.Y - 2, size.X * 0.7f, 3), Shadow);
-            Rect2 src = piece.Source;
-            if (beast.FaceLeft != _wildArt.FacesLeft)
+            if (!SpatialActive)
             {
-                src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
-            }
+                TownPiece piece = _wildArt.Get(def.Key);
+                Vector2 size = piece.Source.Size;
+                float hop = BeastHop(beast);
+                DrawRect(new Rect2(feet.X - size.X * 0.35f, feet.Y - 2, size.X * 0.7f, 3), Shadow);
+                Rect2 src = piece.Source;
+                if (beast.FaceLeft != _wildArt.FacesLeft)
+                {
+                    src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+                }
 
-            Color tint = beast.Spirit ? new Color(1f, 1f, 1f, 0.75f + 0.2f * Mathf.Sin(_time * 2f)) : Colors.White;
-            DrawTextureRectRegion(_wildArt.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet - hop)), size), src, tint);
+                DrawTextureRectRegion(_wildArt.Sheet,
+                    new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet - hop)), size),
+                    src, BeastTint(beast));
+            }
         }
         else
         {
@@ -1269,6 +1307,12 @@ public partial class FieldView
             DrawRect(new Rect2(feet + new Vector2(x, -9), new Vector2(1, 1)), new Color(1f, 0.95f, 0.6f, 0.9f));
         }
     }
+
+    private static float BeastHop(WayBeast beast) =>
+        beast.Moving ? Mathf.Abs(Mathf.Sin(beast.Phase * (beast.Fleeing ? 16f : 9f))) * 2f : 0f;
+
+    private Color BeastTint(WayBeast beast) =>
+        beast.Spirit ? new Color(1f, 1f, 1f, 0.75f + 0.2f * Mathf.Sin(_time * 2f)) : Colors.White;
 
     private void DrawSpiritGlow(Vector2 o)
     {

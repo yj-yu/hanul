@@ -463,6 +463,7 @@ public partial class FieldView : Control
         _spatialDirty = true;
         _exitSteps.Clear();
         _way = -1;
+        _mountainRelief = null;
         _beasts.Clear();
         _nodes.Clear();
         _mud.Clear();
@@ -791,6 +792,11 @@ public partial class FieldView : Control
             return true;
         }
 
+        if (_mountainRelief is not null && !_mountainRelief.OnLedge(p))
+        {
+            return false;
+        }
+
         if (IsWater(p) && !_bridges.Exists(b => b.DistanceTo(p) < 15))
         {
             return false;
@@ -855,7 +861,7 @@ public partial class FieldView : Control
         {
             if (SpatialActive)
             {
-                move = FieldWorld(move) - FieldWorld(Vector2.Zero);
+                move = _spatial!.ViewToGround(move) - _spatial.ViewToGround(Vector2.Zero);
             }
             _walkTo = null;
             _exitSteps.Clear();

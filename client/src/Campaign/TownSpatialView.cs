@@ -263,8 +263,14 @@ internal sealed partial class TownSpatialView : Node2D
     internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour)
     {
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        _camera.Size = TownView.Height / zoom;
-        _camera.Position = Spatial(centre) + _camera.Basis.Z * 420f;
+        bool overlook = _fieldRelief is { MountainPass: true };
+        if (overlook)
+        {
+            centre.Y += _fieldRelief!.ValleySide * 46f;
+        }
+
+        _camera.Size = TownView.Height / zoom * (overlook ? 1.26f : 1f);
+        _camera.Position = GroundSpatial(centre) + _camera.Basis.Z * (overlook ? 650f : 420f);
         bool night = Daylight.IsNight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
@@ -282,7 +288,7 @@ internal sealed partial class TownSpatialView : Node2D
         _contactsUsed = 0;
     }
 
-    internal Vector2 GroundToView(Vector2 world) => _camera.UnprojectPosition(Spatial(world));
+    internal Vector2 GroundToView(Vector2 world) => _camera.UnprojectPosition(GroundSpatial(world));
 
     internal Vector2 ViewToGround(Vector2 view, float height = 0f)
     {
@@ -319,7 +325,7 @@ internal sealed partial class TownSpatialView : Node2D
         drawn.Texture = sheet;
         drawn.RegionRect = source;
         drawn.Offset = new Vector2(offset.X, -offset.Y);
-        drawn.Position = Spatial(feet, 0.15f);
+        drawn.Position = GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
         drawn.FlipH = flip;
         drawn.Modulate = tint;
         drawn.Show();

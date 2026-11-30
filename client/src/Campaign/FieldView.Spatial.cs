@@ -9,6 +9,7 @@ public partial class FieldView
 {
     private readonly Queue<Vector2> _exitSteps = new();
     private TownSpatialView? _spatial;
+    private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
     private bool _spatialDirty = true;
     private bool SpatialActive => _spatial is { Visible: true };
@@ -47,6 +48,7 @@ public partial class FieldView
         Color tint = Daylight.Tint(hour);
         _spatial.BeginFrame(-_camera, 1f, tint, hour);
         StageFieldActors(_spatial, world, tint);
+        StageFieldBeasts(_spatial, world, tint);
         foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
         {
             model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
@@ -67,7 +69,7 @@ public partial class FieldView
             Region from = world.RegionData(_wayFrom);
             Region to = world.RegionData(_wayTo);
             WildDef wild = world.WildOf(world.Ways[_way]);
-            biome = _waySea ? Terrain.Coast : _wayCliffs ? Terrain.Mountain : wild.Ground == "river" ? Terrain.River : Terrain.Plain;
+            biome = Enum.TryParse(wild.Ground, ignoreCase: true, out Terrain terrain) ? terrain : Terrain.Plain;
             riverWay = wild.Id.Name == "river_ford";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
             fromTile = _ground?.Tile(from.Terrain.ToString().ToLowerInvariant());
@@ -76,7 +78,8 @@ public partial class FieldView
 
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
-        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome);
+        FieldRelief? relief = _sea ? null : _mountainRelief ?? new FieldRelief(biome, Array.Empty<Vector2>(), 1f, NeedsLevelGround);
+        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief);
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);
@@ -122,8 +125,7 @@ public partial class FieldView
             spatial.AddFieldRoad(_wayRoad, width, world.IsRoad(_wayFrom, _wayTo), true, span: WayWidth);
             if (_wayCliffs)
             {
-                spatial.AddMountainRidge(new Vector2(-140f, 23f), WayWidth + 280f, foreground: false);
-                spatial.AddMountainRidge(new Vector2(-140f, WayHeight + 4f), WayWidth + 280f, foreground: true);
+                spatial.AddMountainPassScenery(_mountainRelief!, WayWidth);
             }
         }
         else
@@ -154,8 +156,29 @@ public partial class FieldView
                 _spatialLandmarks.Add((site, spatial.AddCascadeLandmark(site.Feet, _waterTile)));
             }
         }
-        spatial.AddFieldNature(_decor);
+        spatial.AddFieldNature(_decor, biome);
         spatial.AddTerrainDetails(biome, _decor);
+    }
+
+    private bool NeedsLevelGround(Vector2 at)
+    {
+        if ((_hasTown && _townAt.DistanceSquaredTo(at) < 173f * 173f)
+            || _sites.Exists(site => site.Feet.DistanceSquaredTo(at) < 55f * 55f))
+        {
+            return true;
+        }
+        if (_river && Mathf.Abs(at.X - RiverX(at.Y)) < RiverHalf + 22f)
+        {
+            return true;
+        }
+        foreach ((Vector2 centre, Vector2 radii) in _seas.Concat(_mud))
+        {
+            if (((at - centre) / (radii + new Vector2(16f, 16f))).LengthSquared() <= 1f)
+            {
+                return true;
+            }
+        }
+        return NearRoad(at, 30f) || _exits.Exists(exit => exit.Point.DistanceSquaredTo(at) < 32f * 32f);
     }
 
     private void AddUpstreamCascade(TownSpatialView spatial)
@@ -255,6 +278,29 @@ public partial class FieldView
         return true;
     }
 
+    private void StageFieldBeasts(TownSpatialView view, CampaignWorld world, Color tint)
+    {
+        if (_way < 0 || _wildArt is null)
+        {
+            return;
+        }
+
+        WildDef kind = world.WildOf(world.Ways[_way]);
+        foreach (WayBeast beast in _beasts)
+        {
+            string key = kind.Creatures[beast.Def].Key;
+            if (beast.Gone || !_wildArt.Has(key) || !InView(beast.Pos, 45f))
+            {
+                continue;
+            }
+
+            TownPiece piece = _wildArt.Get(key);
+            float lift = piece.Source.Size.Y * 0.5f - piece.Feet - BeastHop(beast);
+            view.AddSprite(_wildArt.Sheet, piece.Source, beast.Pos, new Vector2(0f, lift),
+                tint * BeastTint(beast), beast.FaceLeft != _wildArt.FacesLeft);
+        }
+    }
+
     private void StageFieldActors(TownSpatialView view, CampaignWorld world, Color tint)
     {
         if (_run?.Hero is not { } hero || _sprites is null || _sea)
@@ -295,7 +341,7 @@ public partial class FieldView
     }
 
     private float FieldScreenX(Vector2 direction) =>
-        SpatialActive ? _spatial!.GroundToView(direction).X - _spatial.GroundToView(Vector2.Zero).X : direction.X;
+        SpatialActive ? _spatial!.FieldDirectionX(direction) : direction.X;
 
     private Vector2 FieldPoint(Vector2 world, Vector2 offset) =>
         SpatialActive ? _spatial!.GroundToView(world) : world + offset;
@@ -304,5 +350,5 @@ public partial class FieldView
         SpatialActive ? _spatial!.GroundToView(world).Y : world.Y;
 
     private Vector2 FieldWorld(Vector2 screen) =>
-        SpatialActive ? _spatial!.ViewToGround(screen) : screen + _camera;
+        SpatialActive ? _spatial!.FieldPointer(screen) : screen + _camera;
 }
