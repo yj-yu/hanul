@@ -99,6 +99,7 @@ public partial class TownView : Node2D
         AddChild(_world);
         _glow = new TownLayer(PaintGlow) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_glow);
+        BuildMood();
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(180, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
@@ -146,7 +147,12 @@ public partial class TownView : Node2D
         _card!.Visible = false;
         ClearWalk();
         CloseBuilder();
+        _sparks.Clear();
+        _moodDay = run.World.Day;
+        (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
+        LayGarlands();
         PeopleIntoStreets();
+        AddWatch();
         AnimalsIntoStreets();
         _footer!.Text = WalkHint();
         GameAudio.Play("open_001", -10f, 150);
@@ -533,7 +539,8 @@ public partial class TownView : Node2D
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
-        _title!.Text = TitleText();
+        UpdateMood(delta);
+        _title!.Text = TitleText() + MoodTitle();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -601,6 +608,7 @@ public partial class TownView : Node2D
         }
 
         LayOut();
+        _garlandsFor = null;
         if (_sheets is not null)
         {
             _groundArt ??= GroundArt.Load();
@@ -1097,9 +1105,28 @@ public partial class TownView : Node2D
 
     private void MoveNpcs(float delta)
     {
-        bool night = Daylight.IsNight(Hour);
+        bool dark = Daylight.IsNight(Hour);
         foreach (Npc npc in _npcs)
         {
+            bool night = OffDuty(npc, dark);
+
+            // The watch comes out at dusk somewhere in the streets and goes off at dawn.
+            if (npc.Role == NpcRole.Watch)
+            {
+                if (night)
+                {
+                    npc.Indoors = true;
+                    continue;
+                }
+
+                if (npc.Indoors)
+                {
+                    npc.Indoors = false;
+                    npc.Position = RandomStreetPoint();
+                    npc.Path.Clear();
+                }
+            }
+
             // Townsfolk go home at dusk and come back out at dawn; the people with names keep their own hours.
             if (npc.Id < 0 && npc.Home is { } home)
             {
@@ -1144,9 +1171,9 @@ public partial class TownView : Node2D
                 }
 
                 Vector2I from = TileOf(npc.Position);
-                Vector2I to = TileOf(RandomStreetPoint(near: _rng.Next(3) > 0));
+                Vector2I to = NextGoal(npc);
                 npc.Path = PathTo(from, to);
-                npc.Wait = 1f + (float)_rng.NextDouble() * 4f;
+                npc.Wait = npc.Role == NpcRole.Watch ? 0.5f + (float)_rng.NextDouble() : 1f + (float)_rng.NextDouble() * 4f;
                 npc.Jitter = new Vector2(_rng.Next(-5, 6), _rng.Next(-4, 3));
                 if (npc.Path.Count == 0)
                 {
@@ -1499,6 +1526,11 @@ public partial class TownView : Node2D
                     }
 
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look);
+                    if (n.Role == NpcRole.Watch)
+                    {
+                        DrawWatchLantern(canvas, n);
+                    }
+
                     break;
                 case 3:
                     DrawCritter(canvas, _critters[index]);
@@ -1509,6 +1541,7 @@ public partial class TownView : Node2D
             }
         }
 
+        PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
         PaintSigns(canvas, view);
         if (_walkPath.Count > 0 && !InnOpen)
@@ -1703,6 +1736,10 @@ public partial class TownView : Node2D
             }
         }
 
+        PaintGarlandGlow(canvas, view, strength);
+        PaintSparks(canvas, glow: true);
+        PaintSparks(canvas, glow: false);
+
         // The hero carries a little light of their own.
         canvas.DrawTextureRect(_glowTexture, new Rect2(_hero - new Vector2(22, 30), new Vector2(44, 44)), false, new Color(0.9f, 0.75f, 0.5f, 0.12f * strength));
     }
@@ -1780,6 +1817,9 @@ public partial class TownView : Node2D
         public Vector2I? Home { get; set; }
 
         public bool Homeward { get; set; }
+
+        /// <summary>What the walker is out for: an ordinary townsperson, the night watch, or a festival reveller.</summary>
+        public NpcRole Role { get; init; }
 
         /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
         public bool Indoors { get; set; }

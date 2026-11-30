@@ -52,6 +52,7 @@ ko,en
  · 나의 호감 {0}, · my opinion {0}
  · 날마다 {0}‰ 상한다, · spoils {0}‰ a day
  · 내 고을, · my town
+ · 내일 {0}, · {0} tomorrow
  · 동맹을 깨뜨렸다, · alliance broken
  · 뜻대로 되지 않았다, · it went wrong
  · 마지막으로 거른 까닭: {0}, · last skipped because: {0}
@@ -81,6 +82,7 @@ ko,en
  · 쌍둥이 , · twin 
  · 열흘마다 명성 +{0}, · fame +{0} every ten days
  · 열흘마다 악명 +{0}, · notoriety +{0} every ten days
+ · 오늘 {0}, · {0} today
  · 옥중, · in jail
  · 위업 {0}, · renown {0}
  · 유산 , · legacy 
