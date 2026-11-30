@@ -1,0 +1,22 @@
+{
+  "id": "core:structure/market",
+  "names": {
+    "ko": "장터",
+    "en": "Market"
+  },
+  "shape": "market",
+  "district": "market",
+  "width": 5,
+  "depth": 3,
+  "venue": "market",
+  "unique": true,
+  "cost": 110,
+  "buildings": [
+    "core:building/market",
+    "core:building/spice_market",
+    "core:building/guild_hall"
+  ],
+  "workshops": [
+    "core:workshop/market_day"
+  ]
+}

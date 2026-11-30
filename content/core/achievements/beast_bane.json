@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/beast_bane",
+  "names": {
+    "ko": "괴수의 재앙",
+    "en": "Bane of Beasts"
+  },
+  "description": {
+    "ko": "괴수 다섯을 쓰러뜨렸다.",
+    "en": "Slay five monsters."
+  },
+  "event": "MonsterSlain",
+  "subject": "hero",
+  "count": 5,
+  "silver": 40
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/bounty_hunter",
+  "names": {
+    "ko": "현상금 사냥꾼",
+    "en": "Bounty Hunter"
+  },
+  "description": {
+    "ko": "수배된 도적 괴수를 처음으로 쓰러뜨렸다.",
+    "en": "Bring down a wanted outlaw chief for the first time."
+  },
+  "event": "WantedClaimed",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

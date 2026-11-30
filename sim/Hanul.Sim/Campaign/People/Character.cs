@@ -102,6 +102,9 @@ public enum CompanionParting : byte
 
     /// <summary>The hero presented them to a court, which took them in as one of its own.</summary>
     Introduced,
+
+    /// <summary>The hero turned away when they told of their past, and their goodwill ran out.</summary>
+    Spurned,
 }
 
 /// <summary>
@@ -262,6 +265,9 @@ public sealed class Character
     /// <summary>Id of the house the person belongs to: a family name shared is a house shared.</summary>
     public int House { get; set; } = -1;
 
+    /// <summary>Where the person comes from on the road (hunter, deserter, fallen noble), or null; set once and kept.</summary>
+    public ContentId? Background { get; set; }
+
     /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
     public int Follows { get; set; } = -1;
 
@@ -287,6 +293,9 @@ public sealed class Character
 
     /// <summary>The blood traits the person carries, one or two copies each, in ascending trait index order.</summary>
     public List<Gene> Genes { get; } = new();
+
+    /// <summary>용모: the face genome, two alleles of every look gene; the client draws the portrait from what shows.</summary>
+    public Looks Looks { get; } = new();
 
     /// <summary>Copies (0, 1 or 2) of the blood trait at the index.</summary>
     public int CopiesOf(int trait)

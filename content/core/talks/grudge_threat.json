@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/grudge_threat",
+  "tone": "grudge",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "네 얼굴 다시 보면 가만두지 않겠다고 했지.",
+        "en": "I said what I'd do if I saw your face again."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "해 보시든가.",
+        "en": "Go on, then."
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_eldmark_clear",
+  "names": {
+    "ko": "전설 원정: 무덤 길목의 서리 늑대 토벌",
+    "en": "Legend: clearing the frost wolves on the tomb road"
+  },
+  "text": {
+    "ko": "정찰한 길목을 무덤 길목의 서리 늑대가 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The frost wolves on the tomb road bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/eldmark",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_eldmark_stand",
+      "odds": 100
+    }
+  ]
+}

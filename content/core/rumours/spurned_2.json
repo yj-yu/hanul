@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/spurned_2",
+  "kind": "spurned",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}의 군주가 {a:을} 받아 주지 않았다더군.",
+    "en": "The lord of {faction} would not take {a} in."
+  }
+}

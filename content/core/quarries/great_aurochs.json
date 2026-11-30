@@ -1,0 +1,20 @@
+{
+  "id": "core:quarry/great_aurochs",
+  "names": {
+    "ko": "큰 들소",
+    "en": "Great Aurochs"
+  },
+  "description": {
+    "ko": "숲 가장자리를 지키는 거대한 들소. 기사 셋이 덤벼야 쓰러진다.",
+    "en": "A huge aurochs guarding the forest's edge; it takes three knights to fell."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/hornwind",
+    "core:culture/barga_clans"
+  ],
+  "difficulty": 75,
+  "fame": 6,
+  "silver": 45,
+  "danger": 14
+}

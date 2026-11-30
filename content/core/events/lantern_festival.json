@@ -1,0 +1,72 @@
+{
+  "id": "core:event/lantern_festival",
+  "names": {
+    "ko": "등불 축제",
+    "en": "The Lantern Festival"
+  },
+  "text": {
+    "ko": "정월 보름, 궁정 뜰에 등불 수백 개가 걸렸습니다. 사람들은 {subject}에게 소원 등을 하나 띄우라고 권합니다.",
+    "en": "On the first full moon hundreds of lanterns hang in the court garden, and {subject} is urged to float a wishing lantern."
+  },
+  "subject": "courtier",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "소원을 빌며 등을 띄운다",
+        "en": "Make a wish and float it"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        }
+      ],
+      "traits": {
+        "wanderer": 2,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "등불 값을 대어 백성을 기쁘게 한다",
+        "en": "Pay for lanterns for the townsfolk"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "불이 날까 순찰을 돈다",
+        "en": "Walk the rounds in case of fire"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "governance"
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "cautious": 3
+      }
+    }
+  ]
+}

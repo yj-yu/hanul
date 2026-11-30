@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/greet_road",
+  "tone": "greeting",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "먼 길 오셨소? 내 이름은 {a}, 반갑소.",
+        "en": "Come far? The name's {a}."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나는 {b}. {region}에는 처음이라오.",
+        "en": "{b}. First time in {region}."
+      }
+    }
+  ]
+}

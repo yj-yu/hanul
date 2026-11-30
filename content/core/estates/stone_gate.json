@@ -1,0 +1,34 @@
+{
+  "id": "core:estate/stone_gate",
+  "names": {
+    "ko": "돌 성문",
+    "en": "Stone gatehouse"
+  },
+  "description": {
+    "ko": "쇠를 두른 돌 문루. 쉽게 부서지지 않는다.",
+    "en": "An iron-bound stone gatehouse that does not break easily."
+  },
+  "category": "defense",
+  "size": [
+    1,
+    1
+  ],
+  "silver": 20,
+  "wares": [
+    {
+      "ware": "core:ware/stone",
+      "amount": 12
+    },
+    {
+      "ware": "core:ware/iron",
+      "amount": 2
+    }
+  ],
+  "days": 4,
+  "defense": "gate",
+  "strength": 180,
+  "stone": true,
+  "minDevelopment": 3,
+  "steward": 0,
+  "art": "stone_gate"
+}

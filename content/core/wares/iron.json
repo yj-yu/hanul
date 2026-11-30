@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/iron",
+  "names": {
+    "ko": "쇠",
+    "en": "Iron"
+  },
+  "description": {
+    "ko": "제련소에서 녹여 낸 쇠.",
+    "en": "Smelted at the furnace."
+  },
+  "kind": "material",
+  "value": 8
+}

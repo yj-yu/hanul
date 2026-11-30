@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_fortune",
+  "names": {
+    "ko": "첫 점괘",
+    "en": "First Fortune"
+  },
+  "description": {
+    "ko": "점쟁이에게 처음으로 점괘를 들었다.",
+    "en": "Hear your first fortune from a teller."
+  },
+  "event": "FortuneTold",
+  "subject": "hero",
+  "count": 1,
+  "silver": 10
+}

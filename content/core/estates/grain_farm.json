@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/grain_farm",
+  "names": {
+    "ko": "밭",
+    "en": "Grain field"
+  },
+  "description": {
+    "ko": "곡식을 기른다. 가을에 많이, 겨울엔 거의 거두지 못한다.",
+    "en": "Grows grain: rich in autumn, next to nothing in winter."
+  },
+  "category": "food",
+  "size": [
+    4,
+    3
+  ],
+  "silver": 10,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 4
+    }
+  ],
+  "days": 2,
+  "workers": 2,
+  "seasonal": true,
+  "terrainBonus": [
+    "plain",
+    "river"
+  ],
+  "steward": 2,
+  "recipe": {
+    "days": 2,
+    "inputs": [],
+    "outputs": [
+      {
+        "ware": "core:ware/grain",
+        "amount": 10
+      }
+    ]
+  },
+  "art": "grain_farm"
+}

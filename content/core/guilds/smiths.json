@@ -1,0 +1,34 @@
+{
+  "id": "core:guild/smiths",
+  "names": {
+    "ko": "야장계",
+    "en": "Smiths' fellowship"
+  },
+  "description": {
+    "ko": "대장장이와 제련공의 계.",
+    "en": "A fellowship of smiths and smelters."
+  },
+  "class": "core:class/artisan",
+  "workshops": [
+    "core:workshop/smithy",
+    "core:workshop/arsenal",
+    "core:workshop/smelter"
+  ],
+  "people": 150,
+  "levels": 3,
+  "effects": [
+    {
+      "stat": "output",
+      "value": 10,
+      "class": "core:class/artisan"
+    }
+  ],
+  "charter": [
+    {
+      "stat": "output",
+      "value": 15,
+      "class": "core:class/artisan"
+    }
+  ],
+  "wants": "core:policy/encourage_crafts"
+}

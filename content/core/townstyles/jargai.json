@@ -1,0 +1,19 @@
+{
+  "id": "core:townstyle/jargai",
+  "culture": "core:culture/jargai",
+  "layout": "ring",
+  "wall": "wagon",
+  "roof": "felt",
+  "dwelling": "tent",
+  "street": "dirt",
+  "landmark": "great_tent",
+  "colors": {
+    "wall": "#ece6d8",
+    "roof": "#f4f0e4",
+    "trim": "#2f6ab0",
+    "accent": "#d84a3a"
+  },
+  "trees": [
+    "birch"
+  ]
+}

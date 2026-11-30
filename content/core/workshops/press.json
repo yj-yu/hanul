@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/press",
+  "names": {
+    "ko": "책방",
+    "en": "Printing house"
+  },
+  "description": {
+    "ko": "목판으로 책을 찍는다.",
+    "en": "Books printed from woodblocks."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/scholar",
+  "workers": 20,
+  "cost": 150,
+  "days": 25,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/paper",
+      "amount": 6
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/books",
+      "amount": 2
+    }
+  ],
+  "tier": 3
+}

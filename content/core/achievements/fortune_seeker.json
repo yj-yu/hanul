@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/fortune_seeker",
+  "names": {
+    "ko": "운을 좇는 이",
+    "en": "Fortune Seeker"
+  },
+  "description": {
+    "ko": "점괘를 열 번 들었다.",
+    "en": "Hear ten fortunes."
+  },
+  "event": "FortuneTold",
+  "subject": "hero",
+  "count": 10,
+  "silver": 40
+}

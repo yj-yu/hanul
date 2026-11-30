@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/meat",
+  "names": {
+    "ko": "고기",
+    "en": "Meat"
+  },
+  "description": {
+    "ko": "목장에서 기른 돼지와 소.",
+    "en": "Pigs and cattle from the pasture."
+  },
+  "kind": "food",
+  "value": 5
+}

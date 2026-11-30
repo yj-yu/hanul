@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/pottery_kiln",
+  "names": {
+    "ko": "옹기가마",
+    "en": "Pottery kiln"
+  },
+  "description": {
+    "ko": "장독과 그릇을 굽는다.",
+    "en": "Jars and bowls fired in the kiln."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 30,
+  "cost": 50,
+  "days": 12,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/pottery",
+      "amount": 12
+    }
+  ],
+  "seed": true
+}

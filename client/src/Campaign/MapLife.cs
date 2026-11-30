@@ -56,6 +56,9 @@ public sealed class MapLife
 
     /// <param name="world">The campaign, for its links, ports and towns.</param>
     /// <param name="roadBends">Map-unit control point of each painted road's curve, keyed by the two region indices (lower first), so a caravan follows the road drawn on the picture.</param>
+    /// <summary>The painted ships; the traders fall back to plain shapes without them.</summary>
+    public ShipArt? Ships { get; set; }
+
     public MapLife(CampaignWorld world, IReadOnlyDictionary<(int, int), Vector2>? roadBends)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -187,7 +190,26 @@ public sealed class MapLife
                 }
 
                 bool left = (regionFit[b].X - regionFit[a].X) * (s.Back ? -1 : 1) < 0;
-                DrawShip(canvas, p, left, s.Look, night, unit >= 0.3f);
+                if (Ships is not null && unit >= 0.3f)
+                {
+                    // A painted trader of one of the three builds, plain canvas sails, a stern lamp at night.
+                    float seconds = _time + i * 0.41f;
+                    float bob = MathF.Sin(seconds * 2.4f + s.Look) > 0.3f ? -1f : 0f;
+                    for (int w = 1; w <= 3; w++)
+                    {
+                        canvas.DrawRect(new Rect2(p.X - (left ? -1 : 1) * (7 + w * 2), p.Y + (w % 2), 2, 1), new Color(Wake, Wake.A * (1f - w / 4f)));
+                    }
+
+                    Ships.Draw(canvas, "trader", ShipArt.Families[s.Look % ShipArt.Families.Length], p + new Vector2(0, 3 + bob), Sail, left, seconds);
+                    if (night)
+                    {
+                        canvas.DrawRect(new Rect2(p.X + (left ? 6 : -7), p.Y - 2 + bob, 1, 1), new Color(1f, 0.85f, 0.45f));
+                    }
+                }
+                else
+                {
+                    DrawShip(canvas, p, left, s.Look, night, unit >= 0.3f);
+                }
             }
         }
     }

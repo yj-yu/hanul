@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/eldmark",
+  "culture": "core:culture/eldmark",
+  "layout": "organic",
+  "wall": "stone",
+  "roof": "slate",
+  "dwelling": "timber",
+  "street": "cobble",
+  "landmark": "cathedral",
+  "colors": {
+    "wall": "#e6dcc4",
+    "roof": "#4e5a6e",
+    "trim": "#5a3e2a",
+    "accent": "#b8302e"
+  },
+  "trees": [
+    "oak",
+    "maple",
+    "birch"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "core:workshop/paper_mill",
+  "names": {
+    "ko": "한지방",
+    "en": "Paper mill"
+  },
+  "description": {
+    "ko": "닥나무를 두드려 종이를 뜬다.",
+    "en": "Mulberry bark beaten into paper."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 30,
+  "cost": 70,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 4
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/paper",
+      "amount": 6
+    }
+  ],
+  "tier": 1,
+  "seed": true
+}

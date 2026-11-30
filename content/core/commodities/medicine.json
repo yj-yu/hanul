@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/medicine",
+  "names": {
+    "ko": "탕약",
+    "en": "Medicine"
+  },
+  "description": {
+    "ko": "약방에서 달인 약.",
+    "en": "Remedies brewed at the apothecary."
+  },
+  "kind": "remedy",
+  "tier": 2,
+  "price": 25,
+  "spoil": 2
+}

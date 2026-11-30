@@ -1,0 +1,45 @@
+{
+  "id": "core:intent/army",
+  "category": "war",
+  "names": {
+    "ko": "군사 부리기",
+    "en": "Command troops"
+  },
+  "examples": {
+    "ko": [
+      "군사를 모으자",
+      "병사를 모집하고 싶어",
+      "군대를 일으키자",
+      "진군하자",
+      "공격하자",
+      "쳐들어가자",
+      "약탈하자",
+      "전쟁",
+      "성을 치자",
+      "부대를 움직이자",
+      "군대를 멈춰",
+      "합류하자",
+      "병력을 늘리자"
+    ],
+    "en": [
+      "raise an army",
+      "recruit soldiers",
+      "march on them",
+      "attack",
+      "raid the land",
+      "go to war",
+      "halt the army"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/recruit_band",
+      "core:action/raid",
+      "core:action/halt",
+      "core:action/merge",
+      "core:action/next_army",
+      "core:action/follow_army",
+      "core:action/raise_army"
+    ]
+  }
+}

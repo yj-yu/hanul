@@ -1,0 +1,14 @@
+{
+  "id": "core:omen/steady_water",
+  "names": {
+    "ko": "고요한 물",
+    "en": "Still Water"
+  },
+  "text": {
+    "ko": "물이 고요하니 마음도 고요하다. 서두르지 않는 이가 이긴다.",
+    "en": "Still water, still heart: the one who does not hurry wins."
+  },
+  "days": 12,
+  "story": 8,
+  "stress": -6
+}

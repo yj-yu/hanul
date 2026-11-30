@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/learned_court",
+  "names": {
+    "ko": "스승을 찾아",
+    "en": "To Find a Teacher"
+  },
+  "description": {
+    "ko": "지혜로운 군주의 조정에 가서 글과 병법을 배운다.",
+    "en": "Sit at the feet of a wise court and learn letters and war."
+  },
+  "kind": "learning",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "scholarly",
+      "weight": 4
+    },
+    {
+      "trait": "cautious",
+      "weight": 1
+    }
+  ],
+  "days": 70,
+  "fame": 2,
+  "stress": -10,
+  "ability": "wisdom",
+  "gain": 2
+}

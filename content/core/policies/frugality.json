@@ -1,0 +1,28 @@
+{
+  "id": "core:policy/frugality",
+  "names": {
+    "ko": "검약령",
+    "en": "Frugality"
+  },
+  "description": {
+    "ko": "사치를 금하고 씀씀이를 줄인다.",
+    "en": "Luxury forbidden and spending cut."
+  },
+  "group": "spending",
+  "effects": [
+    {
+      "stat": "upkeep",
+      "value": -25
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/gentry",
+      "value": -8
+    },
+    {
+      "class": "core:class/merchant",
+      "value": -4
+    }
+  ]
+}

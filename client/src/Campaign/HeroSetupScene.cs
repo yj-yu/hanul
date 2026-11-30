@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Faces;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -20,7 +21,7 @@ public partial class HeroSetupScene : Node2D
     public const string ScenePath = "res://scenes/HeroSetup.tscn";
     private const int Width = 640;
     private const int Height = 360;
-    private const int RowHeight = 20;
+    private const int RowHeight = 18;
     private const int PickRows = 15;
     private static readonly int TraitCount = Enum.GetValues<CharacterTrait>().Length;
 
@@ -31,6 +32,8 @@ public partial class HeroSetupScene : Node2D
         Culture,
         Sex,
         Age,
+        Look,
+        Shape,
         Valour,
         Wisdom,
         Command,
@@ -44,7 +47,8 @@ public partial class HeroSetupScene : Node2D
     private ContentDatabase? _content;
     private CampaignSetup? _setup;
     private CampaignWorld? _preview;
-    private string _scenario = "border";
+    private System.Threading.Tasks.Task<CampaignWorld>? _previewTask;
+    private string _scenario = CampaignSetup.DefaultScenario.ToString();
     private ulong _seed;
     private int _tab;
     private Row _row = Row.Given;
@@ -60,6 +64,8 @@ public partial class HeroSetupScene : Node2D
     private CharacterTrait _traitA = CharacterTrait.Brave;
     private CharacterTrait _traitB = CharacterTrait.Ambitious;
     private int _origin;
+    private readonly int[] _lookPick = new int[Looks.GeneCount];
+    private int _lookGene = (int)LookGene.Hair;
     private string _given = string.Empty;
     private string _family = string.Empty;
     private Random _names = new();
@@ -118,6 +124,9 @@ public partial class HeroSetupScene : Node2D
         _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
         NameRoman.Use(_content);
         _setup = BuildSetup(_content, _scenario, _seed);
+        // The world's people take a second or two to make on the big maps: start now, off the frame.
+        CampaignSetup preview = _setup;
+        _previewTask = System.Threading.Tasks.Task.Run(() => CampaignWorld.Create(preview));
         foreach (ContentId id in _setup.Regions.Where(r => r.Kind == RegionKind.Land).Select(r => r.Culture).Distinct().OrderBy(c => c.Value, StringComparer.Ordinal))
         {
             _cultures.Add(_content.GetCulture(id));
@@ -130,6 +139,7 @@ public partial class HeroSetupScene : Node2D
         }
 
         RollNames();
+        RollLooks();
         RefreshOrigins();
         Build();
         Refresh();
@@ -139,6 +149,11 @@ public partial class HeroSetupScene : Node2D
     public override void _Process(double delta)
     {
         _time += delta;
+        if (_tab == 1 && _preview is null && PreviewReady)
+        {
+            Refresh();
+        }
+
         if (_tab == 0 && _row is Row.Given or Row.Family && (int)(_time * 2) != (int)((_time - delta) * 2))
         {
             RefreshCreate();
@@ -147,6 +162,7 @@ public partial class HeroSetupScene : Node2D
         if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0 && _notice is not null)
         {
             _notice.Text = string.Empty;
+            _hint!.Visible = true;
         }
 
         if (_screenshotPath is not null && ++_frames > 8)
@@ -251,6 +267,11 @@ public partial class HeroSetupScene : Node2D
                 RandomizeAll();
                 Refresh();
                 break;
+            case Key.F3 when _tab == 0:
+                RollLooks();
+                GameAudio.Play("bookFlip2", -10f, 100);
+                Refresh();
+                break;
             default:
                 return;
         }
@@ -330,6 +351,7 @@ public partial class HeroSetupScene : Node2D
         _traitA = (CharacterTrait)first;
         _traitB = (CharacterTrait)second;
         RollNames();
+        RollLooks();
         RefreshOrigins();
         _origin = _names.Next(_origins.Count);
         GameAudio.Play("bookFlip2", -10f, 100);
@@ -388,6 +410,15 @@ public partial class HeroSetupScene : Node2D
             case Row.Origin:
                 _origin = (_origin + Math.Sign(delta) + _origins.Count) % _origins.Count;
                 break;
+            case Row.Look:
+                _lookGene = (_lookGene + Math.Sign(delta) + Looks.GeneCount) % Looks.GeneCount;
+                break;
+            case Row.Shape:
+            {
+                int count = Math.Max(1, PoolOf((LookGene)_lookGene).Length);
+                _lookPick[_lookGene] = (_lookPick[_lookGene] + Math.Sign(delta) + count) % count;
+                break;
+            }
             default:
                 break;
         }
@@ -419,7 +450,75 @@ public partial class HeroSetupScene : Node2D
         TraitA = _traitA,
         TraitB = _traitB,
         Origin = _origins.Count > 0 ? _origins[_origin].Id : null,
+        Silver = HeroSetup.StartingSilver + Achievements.Ledger(_content!).SilverBonus,
+        Looks = LookVariants(),
     };
+
+    // ---------------------------------------------------------------- the face
+
+    /// <summary>The pool the face parts of a gene are picked from for the culture and sex being made.</summary>
+    private string[] PoolOf(LookGene gene) =>
+        FaceArt.Book is { } book ? FaceComposer.Pool(book.Style(Current.Id.Value), gene, _sex == Sex.Male) : Array.Empty<string>();
+
+    /// <summary>A fresh face: every feature drawn at random from the culture's pools.</summary>
+    private void RollLooks()
+    {
+        for (int g = 0; g < Looks.GeneCount; g++)
+        {
+            _lookPick[g] = _names.Next(Math.Max(1, PoolOf((LookGene)g).Length));
+        }
+    }
+
+    /// <summary>The variant of every gene that shows the picked feature, as the setup hands it to the world.</summary>
+    private int[] LookVariants()
+    {
+        var variants = new int[Looks.GeneCount];
+        for (int g = 0; g < Looks.GeneCount; g++)
+        {
+            int count = PoolOf((LookGene)g).Length;
+            variants[g] = count == 0 ? -1 : FaceComposer.VariantFor((LookGene)g, _lookPick[g] % count, count);
+        }
+
+        return variants;
+    }
+
+    private Texture2D? FacePreview()
+    {
+        var looks = new Looks();
+        int[] variants = LookVariants();
+        for (int g = 0; g < Looks.GeneCount; g++)
+        {
+            looks.SetBoth((LookGene)g, Math.Max(0, variants[g]));
+        }
+
+        return FaceArt.Of(new FaceSubject
+        {
+            Looks = looks,
+            Culture = Current.Id.Value,
+            Palette = FaceSubjects.PaletteOf(Current),
+            Male = _sex == Sex.Male,
+            Age = _age,
+            Plain = true,
+        });
+    }
+
+    private static string GeneName(LookGene gene) => gene switch
+    {
+        LookGene.Skin => Loc.T("피부색"),
+        LookGene.HairColour => Loc.T("머리색"),
+        LookGene.EyeColour => Loc.T("눈동자"),
+        LookGene.Face => Loc.T("얼굴형"),
+        LookGene.Eyes => Loc.T("눈매"),
+        LookGene.Brows => Loc.T("눈썹"),
+        LookGene.Nose => Loc.T("코"),
+        LookGene.Mouth => Loc.T("입"),
+        LookGene.Hair => Loc.T("머리모양"),
+        LookGene.Beard => Loc.T("수염"),
+        LookGene.Mark => Loc.T("점과 주근깨"),
+        _ => Loc.T("장신구"),
+    };
+
+    private bool PreviewReady => _preview is not null || _previewTask is { IsCompletedSuccessfully: true };
 
     private void EnsurePreview()
     {
@@ -428,7 +527,21 @@ public partial class HeroSetupScene : Node2D
             return;
         }
 
-        _preview = CampaignWorld.Create(_setup!);
+        if (_previewTask is { IsFaulted: true } or null)
+        {
+            _previewTask = null;
+            _preview = CampaignWorld.Create(_setup!);
+        }
+        else if (_previewTask.IsCompletedSuccessfully)
+        {
+            _preview = _previewTask.Result;
+            _previewTask = null;
+        }
+        else
+        {
+            return;
+        }
+
         _candidates.Clear();
         foreach (Character person in _preview.People)
         {
@@ -442,7 +555,9 @@ public partial class HeroSetupScene : Node2D
         _pick = 0;
     }
 
-    private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Ruler ? 100 : 0);
+    // The free people come first: a drifter's road is the fullest; a ruler's realm is still run by their court.
+    /// <summary>Order of the pick list: ability and fame, with the free drifters first since the hero's rise begins on the road.</summary>
+    private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Drifter ? 60 : 0);
 
     private void SetOut()
     {
@@ -491,6 +606,7 @@ public partial class HeroSetupScene : Node2D
         {
             _notice.Text = text;
             _noticeLeft = 4;
+            _hint!.Visible = false;
         }
     }
 
@@ -506,9 +622,12 @@ public partial class HeroSetupScene : Node2D
 
         _title = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(16, 8), new Vector2(Width - 32, 18), UiPalette.GoldHi);
         root.AddChild(_title);
-        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 16), new Vector2(Width - 32, 12));
+        // The hint wraps into the strip left of the two buttons; a notice takes its place for a moment.
+        _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(16, Height - 31), new Vector2(Width - 300, 26));
+        _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_hint);
-        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 30), new Vector2(Width - 32, 12), UiPalette.Vermilion);
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, Height - 31), new Vector2(Width - 300, 26), UiPalette.Vermilion);
+        _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_notice);
 
         // The creation sheet: portrait and culture on the left, the rows in the middle, the summary on the right.
@@ -520,7 +639,7 @@ public partial class HeroSetupScene : Node2D
         _createPanel.AddChild(_highlight);
         string[] rowNames =
         {
-            Loc.T("이름"), Loc.T("가문"), Loc.T("문화"), Loc.T("성별"), Loc.T("나이"),
+            Loc.T("이름"), Loc.T("가문"), Loc.T("문화"), Loc.T("성별"), Loc.T("나이"), Loc.T("용모"), Loc.T("생김새"),
             Loc.T("무 (용맹)"), Loc.T("지 (지혜)"), Loc.T("통 (통솔)"), Loc.T("정 (정치)"), Loc.T("매 (매력)"),
             Loc.T("성품 하나"), Loc.T("성품 둘"), Loc.T("출신 고을"),
         };
@@ -588,7 +707,7 @@ public partial class HeroSetupScene : Node2D
         _title!.Text = _tab == 0 ? Loc.F("입지전 · 새 인물을 세운다 · {0} · 씨앗 {1}", scenarioName, _seed) : Loc.F("입지전 · 세상의 인물이 된다 · {0} · 씨앗 {1}", scenarioName, _seed);
         _hint!.Text = _tab == 0
             ? Loc.T("↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc")
-            : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀");
+            : Loc.T("↑↓ 고르기 · PgUp/PgDn 넘기기 · Tab 새 인물 · Enter 이 사람으로 길을 나선다 · Esc 타이틀 · 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다");
         _createPanel!.Visible = _tab == 0;
         _pickPanel!.Visible = _tab == 1;
         if (_tab == 0)
@@ -612,6 +731,8 @@ public partial class HeroSetupScene : Node2D
             culture.Names.Local(),
             _sex == Sex.Male ? Loc.T("남") : Loc.T("여"),
             Loc.F("{0}살", _age),
+            "◀ " + GeneName((LookGene)_lookGene) + " ▶",
+            Loc.F("{0} / {1} · F3 얼굴 무작위", _lookPick[_lookGene] % Math.Max(1, PoolOf((LookGene)_lookGene).Length) + 1, Math.Max(1, PoolOf((LookGene)_lookGene).Length)),
             Bar(_abilities[0]), Bar(_abilities[1]), Bar(_abilities[2]), Bar(_abilities[3]), Bar(_abilities[4]),
             PeopleText.Trait(_traitA), PeopleText.Trait(_traitB),
             _origins.Count > 0 ? _origins[_origin].Names.Local() : "-",
@@ -629,10 +750,18 @@ public partial class HeroSetupScene : Node2D
         _budget!.Text = Loc.F("남은 점수 {0}\n(합 {1}/{2}, 한 능력 {3}~{4})", left, Points, HeroSetup.PointBudget, HeroSetup.MinStart, HeroSetup.MaxStart);
         _budget.AddThemeColorOverride("font_color", left < 0 ? UiPalette.Vermilion : UiPalette.Gold);
 
-        // Portrait of the culture's general stands in for the person until their own face is drawn.
+        // The face the player is putting together, as the world will draw it.
         _createPanel!.RemoveChild(_portrait);
-        _portrait = Widgets.Portrait(PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
+        _portrait?.QueueFree();
+        // The painted hero of the culture leads; the genetic face the world will draw sits in the corner.
+        Texture2D? painted = PortraitArt.Hero(culture.Id.Name, _sex == Sex.Female, 64);
+        Texture2D? face = FacePreview();
+        _portrait = Widgets.Portrait(painted ?? face ?? (Texture2D?)PortraitArt.General(culture.Id, 64), 64, new Color(culture.Palette.Base), new Vector2(14, 12));
         _createPanel.AddChild(_portrait);
+        if (painted is not null && face is not null)
+        {
+            _portrait.AddChild(Widgets.Portrait(face, 24, UiPalette.Gold, new Vector2(44, 44)));
+        }
 
         var text = new StringBuilder();
         string shown = culture.NameRules.FamilyFirst ? _family + culture.NameRules.Separator + _given : _given + culture.NameRules.Separator + _family;
@@ -644,7 +773,7 @@ public partial class HeroSetupScene : Node2D
         }
 
         text.Append('\n');
-        text.Append(Loc.F("은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.", HeroSetup.StartingSilver)).Append('\n').Append('\n');
+        text.Append(Loc.F("은 {0}을 쥐고 떠돌이로 시작한다. 주막에서 끼니와 잠자리를 사고, 저잣거리의 일로 은과 솜씨를 모으고, 사람을 모아 부대를 일으키거나 궁정에 들어간다.", HeroSetup.StartingSilver + Achievements.Ledger(_content!).SilverBonus)).Append('\n').Append('\n');
         text.Append(PeopleText.Trait(_traitA)).Append(": ").Append(TraitText(_traitA)).Append('\n');
         text.Append(PeopleText.Trait(_traitB)).Append(": ").Append(TraitText(_traitB)).Append('\n').Append('\n');
         text.Append(StrengthText());
@@ -713,7 +842,22 @@ public partial class HeroSetupScene : Node2D
             _scroll = _pick - PickRows + 1;
         }
 
-        CampaignWorld world = _preview!;
+        if (_preview is null)
+        {
+            // Still being made: say so on the first row and come back when it is done.
+            for (int i = 1; i <= PickRows; i++)
+            {
+                foreach (Label cell in _pickRows[i])
+                {
+                    cell.Text = string.Empty;
+                }
+            }
+
+            _pickRows[1][0].Text = Loc.T("세상을 짓는 중…");
+            return;
+        }
+
+        CampaignWorld world = _preview;
         for (int i = 0; i < PickRows; i++)
         {
             int at = _scroll + i;

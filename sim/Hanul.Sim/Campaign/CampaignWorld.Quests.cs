@@ -139,7 +139,7 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int i = 0; i < defs.Count; i++)
         {
-            if (!defs[i].SequelOnly && !defs[i].Story && TryFitQuest(f, defs[i], out int region, out int target))
+            if (!defs[i].SequelOnly && !defs[i].Story && CourtMayPost(f, defs[i]) && TryFitQuest(f, defs[i], out int region, out int target))
             {
                 fits.Add((defs[i], region, target));
                 total += Math.Max(1, defs[i].Weight);

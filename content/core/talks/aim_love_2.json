@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_love_2",
+  "tone": "aim",
+  "aim": "love",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "혹시... 이 근처에서 혼자 다니는 좋은 사람 못 봤소? 하하.",
+        "en": "Seen any... good-hearted soul travelling alone hereabouts? Ha."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "중매쟁이가 아니라서.",
+        "en": "I'm no matchmaker."
+      }
+    }
+  ]
+}

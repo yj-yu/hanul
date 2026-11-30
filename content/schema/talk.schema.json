@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/talk.schema.json",
+  "title": "Talk",
+  "description": "A short exchange two people of the world may have when they meet. The meeting picks the tone from how they feel (greeting, banter, friendly, rivalry, grudge, romance, advice, boast, challenge, oath) or, for a person of the road telling a hero what they are after, aim with the kind of aim. Lines are spoken by a (who opens) or b; text takes {a}, {b}, {region} and Korean particle forms such as {a:이}. A talk naming traits is spoken only by someone with one of them.",
+  "type": "object",
+  "required": ["id", "tone", "lines"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:talk/[a-z][a-z0-9_-]*$" },
+    "tone": { "type": "string", "enum": ["greeting", "friendly", "banter", "rivalry", "grudge", "romance", "advice", "boast", "challenge", "oath", "aim"] },
+    "aim": { "type": "string", "enum": ["service", "fortune", "glory", "pilgrimage", "vengeance", "love", "homecoming", "learning", "wander", "duty", "rank"] },
+    "weight": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "traits": { "type": "array", "items": { "type": "string", "enum": ["brave", "cautious", "loyal", "ambitious", "greedy", "scholarly", "charming", "cruel", "pious", "wanderer", "stubborn", "kind"] } },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["speaker", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "speaker": { "type": "string", "enum": ["a", "b"] },
+          "text": { "$ref": "#/$defs/localized" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

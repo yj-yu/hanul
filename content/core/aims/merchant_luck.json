@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/merchant_luck",
+  "names": {
+    "ko": "장삿길 한 번",
+    "en": "One Good Trading Run"
+  },
+  "description": {
+    "ko": "큰 장이 서는 고을까지 가서 한밑천 잡는다.",
+    "en": "Carry goods to a great market town and make a stake."
+  },
+  "kind": "fortune",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "greedy",
+      "weight": 2
+    },
+    {
+      "trait": "charming",
+      "weight": 1
+    }
+  ],
+  "days": 45,
+  "fame": 1,
+  "stress": -5,
+  "ability": "governance",
+  "gain": 1
+}

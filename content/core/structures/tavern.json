@@ -1,0 +1,19 @@
+{
+  "id": "core:structure/tavern",
+  "names": {
+    "ko": "주막",
+    "en": "Tavern"
+  },
+  "shape": "tavern",
+  "district": "market",
+  "width": 4,
+  "depth": 3,
+  "venue": "tavern",
+  "unique": true,
+  "cost": 120,
+  "storeys": 2,
+  "workshops": [
+    "core:workshop/inn",
+    "core:workshop/brewery"
+  ]
+}

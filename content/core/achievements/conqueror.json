@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/conqueror",
+  "names": {
+    "ko": "정복의 길",
+    "en": "Road of Conquest"
+  },
+  "description": {
+    "ko": "궁정이 지역 열 곳을 빼앗았다.",
+    "en": "Your court captures ten regions."
+  },
+  "event": "RegionCaptured",
+  "subject": "court",
+  "count": 10,
+  "silver": 20
+}

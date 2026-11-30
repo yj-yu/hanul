@@ -1,0 +1,22 @@
+{
+  "id": "core:aim/silver_road",
+  "names": {
+    "ko": "은전의 길",
+    "en": "The Silver Road"
+  },
+  "description": {
+    "ko": "부유한 고을과 조정의 일감판을 돌며 돈을 번다.",
+    "en": "Work the rich towns and the courts' errand boards for silver."
+  },
+  "kind": "fortune",
+  "weight": 2,
+  "traits": [
+    {
+      "trait": "greedy",
+      "weight": 4
+    }
+  ],
+  "days": 50,
+  "fame": 1,
+  "stress": -5
+}

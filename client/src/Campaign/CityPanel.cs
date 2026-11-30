@@ -1,0 +1,1055 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The town screen (고을 살림, Shift+N): a town's classes and their mood, its market with stock and prices, the districts and
+/// workshops it can raise, the offices and who sits in them, its policies and taxes, and its guilds. Anyone may look;
+/// the keys that change things work only where the player may govern. Every action becomes a command through
+/// <see cref="CampaignRun"/>.
+/// </summary>
+public partial class CityPanel : Panel
+{
+    private const int PanelWidth = 612;
+    private const int PanelHeight = 318;
+    private const int HeaderHeight = 38;
+    private const int RowHeight = 11;
+    private const int VisibleRows = 15;
+    private const int FundSilver = 50;
+
+    // Row ids on the build page: kind * Stride + index.
+    private const int Stride = 10_000;
+    private const int RowProject = 0;
+    private const int RowDistrict = 1;
+    private const int RowWorkshopDef = 2;
+    private const int RowWorkshop = 3;
+
+    // Row ids on the policy page: policies first, then taxes.
+    private const int RowTax = 1;
+
+    private static string[] PageNames => new[] { Loc.T("개요"), Loc.T("장터"), Loc.T("짓기"), Loc.T("관아"), Loc.T("시책"), Loc.T("조합"), Loc.T("상단") };
+
+    private static (string Title, int X)[][] Columns => new[]
+    {
+        new[] { (Loc.T("계층"), 10), (Loc.T("사람"), 96), (Loc.T("집"), 150), (Loc.T("민심"), 204), (Loc.T("기본"), 246), (Loc.T("편의"), 286), (Loc.T("사치"), 326), (Loc.T("일"), 366), (Loc.T("오르는 곳"), 440) },
+        new[] { (Loc.T("재화"), 10), (Loc.T("갈래"), 96), (Loc.T("쌓임"), 150), (Loc.T("바람"), 206), (Loc.T("값"), 262), (Loc.T("시세"), 306), (Loc.T("만듦"), 350), (Loc.T("씀"), 406), (Loc.T("오감"), 462), (Loc.T("평소 값"), 530) },
+        new[] { (Loc.T("짓기"), 10), (Loc.T("갈래"), 134), (Loc.T("값"), 180), (Loc.T("일"), 216), (Loc.T("만드는 것"), 244), (Loc.T("상태"), 470) },
+        new[] { (Loc.T("관직"), 10), (Loc.T("맡은 이"), 100), (Loc.T("재주"), 210), (Loc.T("녹봉"), 248), (Loc.T("효과"), 284), (Loc.T("상태"), 500) },
+        new[] { (Loc.T("시책"), 10), (Loc.T("갈래"), 110), (Loc.T("유지"), 166), (Loc.T("효과"), 200), (Loc.T("상태"), 500) },
+        new[] { (Loc.T("조합"), 10), (Loc.T("계층"), 110), (Loc.T("세력"), 170), (Loc.T("효과"), 214), (Loc.T("상태"), 500) },
+        new[] { (Loc.T("상단"), 10), (Loc.T("밑천"), 110), (Loc.T("수레"), 176), (Loc.T("어제 벌이"), 216), (Loc.T("모은 벌이"), 280), (Loc.T("쌓은 곡식"), 350), (Loc.T("상태"), 430) },
+    };
+
+    private enum Page
+    {
+        Overview,
+        Market,
+        Build,
+        Offices,
+        Policies,
+        Guilds,
+        Houses,
+    }
+
+    private CampaignRun? _run;
+    private Page _page;
+    private int _selected;
+    private int _scroll;
+    private int _region = -1;
+    private Label? _title;
+    private Label? _detail;
+    private Label? _footer;
+    private HFlowContainer? _actions;
+    private string _actionsFor = string.Empty;
+    private Label? _notice;
+    private Panel? _highlight;
+    private HBoxContainer? _tabs;
+    private Tween? _tween;
+    private readonly List<Label> _cells = new();
+    private readonly List<int> _rows = new();
+    private readonly List<string[]> _text = new();
+    private readonly List<Color> _tint = new();
+    private double _noticeLeft;
+
+    /// <summary>The town on show.</summary>
+    public int Region => _region;
+
+    public override void _Ready()
+    {
+        Position = new Vector2((640 - PanelWidth) / 2f, (360 - PanelHeight) / 2f - 10);
+        Size = new Vector2(PanelWidth, PanelHeight);
+        Widgets.Skin(this, "panel_title");
+        Visible = false;
+        AddChild(Widgets.Panel("well", new Vector2(6, HeaderHeight - RowHeight - 5), new Vector2(PanelWidth - 12, RowHeight + 3)));
+        for (int i = 0; i < VisibleRows; i += 2)
+        {
+            AddChild(new ColorRect { Position = new Vector2(8, HeaderHeight + i * RowHeight - 1), Size = new Vector2(PanelWidth - 16, RowHeight), Color = new Color(1f, 1f, 1f, 0.035f), MouseFilter = MouseFilterEnum.Ignore });
+        }
+
+        AddChild(new ColorRect { Position = new Vector2(8, HeaderHeight + VisibleRows * RowHeight + 2), Size = new Vector2(PanelWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        AddChild(new ColorRect { Position = new Vector2(8, PanelHeight - 29), Size = new Vector2(PanelWidth - 16, 1), Color = new Color(UiPalette.Line, 0.5f), MouseFilter = MouseFilterEnum.Ignore });
+        _highlight = Widgets.Panel("card_selected", Vector2.Zero, new Vector2(PanelWidth - 12, RowHeight + 2));
+        _highlight.Visible = false;
+        AddChild(_highlight);
+
+        _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(PanelWidth - 40 - PageNames.Length * 34, 14), UiPalette.GoldHi);
+        _title.ClipText = true;
+        AddChild(_title);
+        _tabs = new HBoxContainer { Position = new Vector2(PanelWidth - 26 - PageNames.Length * 34, 5), MouseFilter = MouseFilterEnum.Ignore };
+        _tabs.AddThemeConstantOverride("separation", 2);
+        AddChild(_tabs);
+        foreach (string name in PageNames)
+        {
+            var tab = new Label { Text = name, CustomMinimumSize = new Vector2(28, 12), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+            Widgets.Style(tab, TextStyle.Small);
+            var box = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+            box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
+            box.AddChild(tab);
+            int index = _tabs.GetChildCount();
+            PanelChrome.ClickableTab(box, () =>
+            {
+                Turn((Page)index);
+                GameAudio.Play("bookFlip1", -10f, 60);
+                Refresh();
+            });
+            _tabs.AddChild(box);
+        }
+
+        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, HeaderHeight + VisibleRows * RowHeight + 6), new Vector2(PanelWidth - 24, 84));
+        _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        AddChild(_detail);
+        _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
+        _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _footer.Visible = false;
+        AddChild(_footer);
+        _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
+        AddChild(_actions);
+        AddChild(PanelChrome.CloseButton(PanelWidth, "Shift+N / Esc", () =>
+        {
+            Close();
+            GameAudio.Play("bookClose", -8f, 100);
+        }));
+        _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelWidth - 330, 20), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
+        AddChild(_notice);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_noticeLeft > 0)
+        {
+            _noticeLeft -= delta;
+            if (_noticeLeft <= 0 && _notice is not null)
+            {
+                _notice.Text = string.Empty;
+            }
+        }
+    }
+
+    /// <summary>Shows the town of a region, or tells the player there is none.</summary>
+    public void Open(CampaignRun run, int region)
+    {
+        _run = run ?? throw new ArgumentNullException(nameof(run));
+        if (region != _region)
+        {
+            _region = region;
+            Turn(_page);
+        }
+
+        bool wasOpen = Visible && _tween is null;
+        Visible = true;
+        if (!wasOpen && !UiFx.Still)
+        {
+            _tween?.Kill();
+            PivotOffset = Size / 2;
+            Modulate = new Color(1f, 1f, 1f, 0f);
+            Scale = new Vector2(0.94f, 0.94f);
+            _tween = CreateTween().SetParallel();
+            _tween.TweenProperty(this, "modulate:a", 1f, 0.12);
+            _tween.TweenProperty(this, "scale", Vector2.One, 0.18).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
+        }
+
+        Refresh();
+    }
+
+    public void Close()
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        _tween?.Kill();
+        PivotOffset = Size / 2;
+        _tween = CreateTween().SetParallel();
+        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
+        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
+        _tween.Chain().TweenCallback(Callable.From(() =>
+        {
+            Visible = false;
+            Modulate = Colors.White;
+            Scale = Vector2.One;
+            _tween = null;
+        }));
+    }
+
+    /// <summary>Turns to a page by number: 0 overview, 1 market, 2 build, 3 offices, 4 policies, 5 guilds.</summary>
+    public void ShowPage(int page)
+    {
+        Turn((Page)Math.Clamp(page, 0, PageNames.Length - 1));
+        Refresh();
+    }
+
+    private void Turn(Page page)
+    {
+        _page = page;
+        _selected = 0;
+        _scroll = 0;
+    }
+
+    private void Notice(string text)
+    {
+        if (_notice is not null)
+        {
+            _notice.Text = text;
+            _noticeLeft = 3;
+        }
+    }
+
+    private bool Picked(out int row)
+    {
+        row = _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : -1;
+        return row >= 0;
+    }
+
+    // ---------------------------------------------------------------- keys
+
+    /// <summary>Keys while the panel is open; returns true when the key was the panel's.</summary>
+    public bool HandleKey(InputEventKey key)
+    {
+        if (_run is null || !Visible)
+        {
+            return false;
+        }
+
+        CampaignWorld world = _run.World;
+        switch (key.Keycode)
+        {
+            case Key.Escape:
+            case Key.N when key.ShiftPressed:
+                Close();
+                GameAudio.Play("bookClose", -8f, 100);
+                return true;
+            case Key.Tab:
+                Turn((Page)(((int)_page + (key.ShiftPressed ? PageNames.Length - 1 : 1)) % PageNames.Length));
+                GameAudio.Play("bookFlip1", -10f, 60);
+                Refresh();
+                return true;
+            case Key.Up:
+                _selected = Math.Max(0, _selected - 1);
+                Refresh();
+                return true;
+            case Key.Down:
+                _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
+                Refresh();
+                return true;
+            case Key.Comma or Key.Period:
+                StepTown(world, key.Keycode == Key.Period ? 1 : -1);
+                GameAudio.Play("bookFlip1", -10f, 60);
+                Refresh();
+                return true;
+            default:
+                break;
+        }
+
+        if (world.CityAt(_region) is not City city)
+        {
+            return key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3);
+        }
+
+        bool acts = key.Keycode is Key.Enter or Key.KpEnter or Key.X or Key.P or Key.R or Key.S or Key.F or Key.K or Key.L or Key.Left or Key.Right;
+        if (acts && !world.MayGovern(_run.PlayerId, _region))
+        {
+            Notice(Loc.T("이 고을을 다스릴 권한이 없다 (보기만 할 수 있다)"));
+            return true;
+        }
+
+        switch (key.Keycode)
+        {
+            case Key.R:
+            {
+                int remit = Math.Clamp(city.Remit + (key.ShiftPressed ? -10 : 10), 0, 100);
+                _run.CityRun(_region, remit, null);
+                Notice(Loc.F("나라에 올리는 몫: {0}%", remit));
+                return true;
+            }
+
+            case Key.S:
+                _run.CityRun(_region, null, !city.Steward);
+                Notice(city.Steward ? Loc.T("아전에게 맡기던 일을 직접 챙긴다") : Loc.T("고을 일을 아전에게 맡긴다"));
+                return true;
+            case Key.F:
+                _run.CityFund(_region, FundSilver);
+                Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", FundSilver));
+                GameAudio.Play("handleCoins", -6f, 100);
+                return true;
+            default:
+                break;
+        }
+
+        return _page switch
+        {
+            Page.Build => BuildKey(key, world, city),
+            Page.Offices => OfficesKey(key, world, city),
+            Page.Policies => PoliciesKey(key, world, city),
+            Page.Guilds => GuildsKey(key, world, city),
+            Page.Houses => HousesKey(key, world),
+            _ => key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3),
+        };
+    }
+
+    private void StepTown(CampaignWorld world, int step)
+    {
+        var towns = new List<int>();
+        for (int r = 0; r < world.RegionCount; r++)
+        {
+            if (world.CityAt(r) is not null && world.MayGovern(_run!.PlayerId, r))
+            {
+                towns.Add(r);
+            }
+        }
+
+        if (towns.Count == 0)
+        {
+            int f = _run!.ViewFaction;
+            for (int r = 0; r < world.RegionCount; r++)
+            {
+                if (world.CityAt(r) is not null && f >= 0 && world.Regions[r].Owner == f)
+                {
+                    towns.Add(r);
+                }
+            }
+        }
+
+        if (towns.Count == 0)
+        {
+            Notice(Loc.T("다스리는 고을이 없다"));
+            return;
+        }
+
+        int at = towns.IndexOf(_region);
+        _region = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
+        _selected = 0;
+        _scroll = 0;
+    }
+
+    private bool BuildKey(InputEventKey key, CampaignWorld world, City city)
+    {
+        if (!Picked(out int row))
+        {
+            return false;
+        }
+
+        int kind = row / Stride;
+        int index = row % Stride;
+        if (key.Keycode == Key.X && kind == RowProject)
+        {
+            _run!.CityCancel(_region, index);
+            Notice(Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
+            return true;
+        }
+
+        if (key.Keycode is not (Key.Enter or Key.KpEnter))
+        {
+            return false;
+        }
+
+        (CityWorkKind work, int def, int target) = Work(world, city, kind, index);
+        if (kind == RowProject)
+        {
+            Notice(Loc.T("짓고 있는 공사다 · X로 멈춘다"));
+            return true;
+        }
+
+        string? why = world.WorkObstacle(city, work, def, target);
+        if (why is not null)
+        {
+            Notice(CityText.Obstacle(why));
+            return true;
+        }
+
+        ContentId? id = work switch
+        {
+            CityWorkKind.District => world.DistrictList[def].Id,
+            CityWorkKind.Workshop => world.WorkshopList[def].Id,
+            _ => null,
+        };
+        _run!.CityBuild(_region, work, id, target);
+        Notice(Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target)));
+        GameAudio.Play("handleCoins", -6f, 100);
+        return true;
+    }
+
+    private bool OfficesKey(InputEventKey key, CampaignWorld world, City city)
+    {
+        if (!Picked(out int office))
+        {
+            return false;
+        }
+
+        ContentId id = world.OfficeList[office].Id;
+        switch (key.Keycode)
+        {
+            case Key.Enter or Key.KpEnter:
+            {
+                string? why = world.AppointObstacle(city, office, -1);
+                if (why is not null)
+                {
+                    Notice(CityText.Obstacle(why));
+                    return true;
+                }
+
+                _run!.CityAppoint(_region, id, -1, hireClerk: true);
+                Notice(Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
+                return true;
+            }
+
+            case Key.P:
+            {
+                Character? next = NextCandidate(world, city, office);
+                if (next is null)
+                {
+                    Notice(Loc.T("이 자리에 앉힐 조정 사람이 없다"));
+                    return true;
+                }
+
+                _run!.CityAppoint(_region, id, next.Id, hireClerk: false);
+                Notice(Loc.F("{0}에게 {1} 자리를 맡긴다", next.Shown(), world.OfficeList[office].Names.Local()));
+                return true;
+            }
+
+            case Key.X:
+                _run!.CityAppoint(_region, id, -1, hireClerk: false);
+                Notice(Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>The next court person after the one in the seat who could take the office, by id.</summary>
+    private static Character? NextCandidate(CampaignWorld world, City city, int office)
+    {
+        int after = city.Offices[office].Person;
+        Character? first = null;
+        foreach (Character person in world.People)
+        {
+            if (world.AppointObstacle(city, office, person.Id) is not null)
+            {
+                continue;
+            }
+
+            first ??= person;
+            if (person.Id > after)
+            {
+                return person;
+            }
+        }
+
+        return first;
+    }
+
+    private bool PoliciesKey(InputEventKey key, CampaignWorld world, City city)
+    {
+        if (!Picked(out int row))
+        {
+            return false;
+        }
+
+        if (row / Stride == RowTax)
+        {
+            int tax = row % Stride;
+            if (key.Keycode is not (Key.Left or Key.Right or Key.Enter or Key.KpEnter))
+            {
+                return false;
+            }
+
+            TaxDef def = world.TaxList[tax];
+            int levels = def.Levels.Count;
+            int level = key.Keycode == Key.Left ? Math.Max(0, city.TaxLevels[tax] - 1)
+                : key.Keycode == Key.Right ? Math.Min(levels - 1, city.TaxLevels[tax] + 1)
+                : (city.TaxLevels[tax] + 1) % levels;
+            _run!.CityTax(_region, def.Id, level);
+            Notice(Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
+            return true;
+        }
+
+        if (key.Keycode is not (Key.Enter or Key.KpEnter))
+        {
+            return false;
+        }
+
+        bool on = !city.Policies[row];
+        string? why = on ? world.PolicyObstacle(city, row) : null;
+        if (why is not null)
+        {
+            Notice(CityText.Obstacle(why));
+            return true;
+        }
+
+        _run!.CityPolicy(_region, world.PolicyList[row].Id, on);
+        Notice(on ? Loc.F("시책을 편다: {0}", world.PolicyList[row].Names.Local()) : Loc.F("시책을 거둔다: {0}", world.PolicyList[row].Names.Local()));
+        GameAudio.Play("bookFlip1", -8f, 100);
+        return true;
+    }
+
+    private bool GuildsKey(InputEventKey key, CampaignWorld world, City city)
+    {
+        if (!Picked(out int def))
+        {
+            return false;
+        }
+
+        GuildAction? action = key.Keycode switch
+        {
+            Key.Enter or Key.KpEnter => GuildAction.Charter,
+            Key.X => GuildAction.Revoke,
+            Key.K => GuildAction.Suppress,
+            _ => null,
+        };
+        if (action is null)
+        {
+            return false;
+        }
+
+        if (city.GuildOf(def) is null)
+        {
+            Notice(Loc.T("이 고을에는 아직 그 조합이 서지 않았다"));
+            return true;
+        }
+
+        _run!.CityGuild(_region, world.GuildList[def].Id, action.Value);
+        string name = world.GuildList[def].Names.Local();
+        Notice(action switch
+        {
+            GuildAction.Charter => Loc.F("{0}에 특허장을 내린다", name),
+            GuildAction.Revoke => Loc.F("{0}의 특허를 거둔다", name),
+            _ => Loc.F("해산: {0} (한 해 동안 다시 서지 못한다)", name),
+        });
+        return true;
+    }
+
+    private bool HousesKey(InputEventKey key, CampaignWorld world)
+    {
+        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house)
+        {
+            return false;
+        }
+
+        string name = HouseName(house);
+        if (key.Keycode == Key.K)
+        {
+            if (house.Hoarded <= 0)
+            {
+                Notice(Loc.F("{0}에는 쌓아 둔 곡식이 없다", name));
+                return true;
+            }
+
+            _run!.CityHouse(_region, id, HouseAction.Seize);
+            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.Units(house.Hoarded)));
+            GameAudio.Play("bookFlip1", -8f, 100);
+            return true;
+        }
+
+        int wait = house.LastLevyDay + CampaignWorld.LevyDays - world.Day;
+        if (wait > 0)
+        {
+            Notice(Loc.F("{0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시)", name, wait));
+            return true;
+        }
+
+        _run!.CityHouse(_region, id, HouseAction.Levy);
+        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, CityText.Silver(house.Capital / 5)));
+        GameAudio.Play("handleCoins", -6f, 100);
+        return true;
+    }
+
+    private static string HouseName(MerchantHouse house) => Loc.F("{0}씨 상단", house.Shown());
+
+    // ---------------------------------------------------------------- rows
+
+    /// <summary>Rebuilds the page from the world; cheap enough to run every frame while open.</summary>
+    public void Refresh()
+    {
+        if (!Visible || _run is null)
+        {
+            return;
+        }
+
+        CampaignWorld world = _run.World;
+        _rows.Clear();
+        _text.Clear();
+        _tint.Clear();
+        if (world.CityAt(_region) is not City city)
+        {
+            _title!.Text = Loc.T("고을이 없다");
+            _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
+            Lay();
+            return;
+        }
+
+        bool governs = world.MayGovern(_run.PlayerId, _region);
+        string head = Loc.F("{0} · {1} · {2}명 · 곳간 은 {3}", _run.RegionName(_region), CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.Silver(city.Coffer));
+        if (!governs)
+        {
+            head += Loc.T(" · 보기만");
+        }
+
+        switch (_page)
+        {
+            case Page.Overview:
+                CollectClasses(world, city);
+                break;
+            case Page.Market:
+                CollectMarket(world, city);
+                break;
+            case Page.Build:
+                CollectBuild(world, city);
+                head += Loc.F(" · 구역 {0}/{1}", world.DistrictCount(city), world.TierDistricts(city.Tier));
+                break;
+            case Page.Offices:
+                CollectOffices(world, city);
+                break;
+            case Page.Policies:
+                CollectPolicies(world, city);
+                break;
+            case Page.Houses:
+                CollectHouses(world, city);
+                head += Loc.F(" · 상단 {0}/{1}", _rows.Count, CampaignWorld.HousesPerTown);
+                break;
+            default:
+                CollectGuilds(world, city);
+                break;
+        }
+
+        _title!.Text = head;
+        _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
+        if (_selected < _scroll)
+        {
+            _scroll = _selected;
+        }
+        else if (_selected >= _scroll + VisibleRows)
+        {
+            _scroll = _selected - VisibleRows + 1;
+        }
+
+        _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        _detail!.Text = _page == Page.Overview ? Ledger(world, city) : _rows.Count == 0 ? string.Empty : Detail(world, city, _rows[_selected]);
+        string common = Loc.T(" · ,/. 다른 고을 · R/Shift+R 상납 몫 · S 아전에게 맡기기 · F 은 보내기 · Tab 다음 쪽");
+        _footer!.Text = _page switch
+        {
+            Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
+            Page.Market => Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
+            Page.Build => Loc.T("Enter 짓기 · X 공사 멈추기 · 구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
+            Page.Offices => Loc.T("Enter 고을 아전 들이기 · P 조정 사람 앉히기 · X 자리 비우기") + common,
+            Page.Policies => Loc.T("Enter 시책 펴기/거두기 · ←→ 세율 바꾸기 · 같은 갈래의 시책은 하나만") + common,
+            Page.Houses => Loc.T("K 쌓은 곡식 거두기 · L 상단에 부과 (철마다 한 번) · 상단은 상인이 많고 장사가 되는 고을에 스스로 선다") + common,
+            _ => Loc.T("Enter 특허장 · X 특허 거두기 · K 해산 · 조합은 계층이 크고 공방이 많으면 스스로 선다") + common,
+        };
+        Lay();
+        if (_footer.Text != _actionsFor)
+        {
+            _actionsFor = _footer.Text;
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "Esc");
+        }
+
+        PaintTabs();
+    }
+
+    private void Row(int id, Color tint, params string[] cells)
+    {
+        _rows.Add(id);
+        _text.Add(cells);
+        _tint.Add(tint);
+    }
+
+    private static Color Mood(int approval) => approval >= 60 ? UiPalette.Jade : approval >= 35 ? UiPalette.Cream : UiPalette.Vermilion;
+
+    private void CollectClasses(CampaignWorld world, City city)
+    {
+        foreach (int k in Enumerable.Range(0, world.ClassList.Count).OrderByDescending(k => world.ClassList[k].Rank).ThenBy(k => k))
+        {
+            ClassDef def = world.ClassList[k];
+            string rises = def.RisesTo is { } up && world.ClassIndexOf(up) is int u && u >= 0 ? world.ClassList[u].Names.Local() : "-";
+            Row(k, Mood(city.Approval[k]), def.Names.Local(), city.People[k].ToString("N0"), city.Housing[k].ToString("N0"), city.Approval[k].ToString(),
+                CityText.Percent(city.Basic[k]), CityText.Percent(city.Comfort[k]), CityText.Percent(city.Luxury[k]), def.Idle ? Loc.T("놀고먹음") : def.Trades ? Loc.T("장사") : Loc.T("일함"), rises);
+        }
+    }
+
+    private void CollectMarket(CampaignWorld world, City city)
+    {
+        // Dearest first, so what the town lacks is on top.
+        IEnumerable<int> order = Enumerable.Range(0, world.CommodityList.Count).OrderByDescending(c => city.Desired[c] > 0 ? city.Price[c] : -1).ThenBy(c => c);
+        foreach (int c in order)
+        {
+            CommodityDef def = world.CommodityList[c];
+            int index = city.Price[c];
+            Color tint = index >= 160 ? UiPalette.Vermilion : index <= 60 ? UiPalette.Sky : UiPalette.Cream;
+            long moved = city.Moved[c];
+            Row(c, tint, (city.Premium[c] > 0 ? "★ " : string.Empty) + def.Names.Local(), CityText.KindName(def.Kind), CityText.Units(city.Stock[c]), CityText.Units(city.Desired[c]), world.PriceOf(city, c).ToString(),
+                index + "%", CityText.Units(city.Made[c]), CityText.Units(city.Used[c]), (moved > 0 ? "+" : string.Empty) + CityText.Units(moved), def.Price.ToString());
+        }
+    }
+
+    private void CollectBuild(CampaignWorld world, City city)
+    {
+        for (int i = 0; i < city.Projects.Count; i++)
+        {
+            CityProject work = city.Projects[i];
+            string name = work.Kind == CityWorkKind.District ? world.DistrictList[work.Def].Names.Local() : world.WorkshopList[work.Def].Names.Local();
+            if (work.Kind == CityWorkKind.Level)
+            {
+                name += Loc.T(" 늘리기");
+            }
+
+            Row(RowProject * Stride + i, UiPalette.Gold, "▶ " + name, Loc.T("공사 중"), work.Paid.ToString(), work.DaysLeft.ToString(), string.Empty, Loc.F("{0}일 남음", work.DaysLeft));
+        }
+
+        for (int d = 0; d < world.DistrictList.Count; d++)
+        {
+            DistrictDef def = world.DistrictList[d];
+            if (!world.DistrictFits(_region, d))
+            {
+                continue;
+            }
+
+            int have = city.Districts.Count(x => x.Def == d);
+            string? why = world.WorkObstacle(city, CityWorkKind.District, d, -1);
+            string housing = string.Join(" ", def.Housing.Select(h => world.ClassIndexOf(h.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() + " " + h.People : string.Empty));
+            Row(RowDistrict * Stride + d, why is null ? UiPalette.Cream : UiPalette.Muted, "□ " + def.Names.Local() + (have > 0 ? " ×" + have : string.Empty), Loc.T("구역"),
+                world.WorkCost(city, CityWorkKind.District, d, 1).ToString(), world.WorkDays(CityWorkKind.District, d, 1).ToString(), housing.Length > 0 ? Loc.T("집: ") + housing : Loc.F("공방 자리 {0}", def.Slots), why is null ? Loc.T("지을 수 있다") : CityText.Obstacle(why));
+        }
+
+        for (int w = 0; w < world.WorkshopList.Count; w++)
+        {
+            WorkshopDef def = world.WorkshopList[w];
+            if (!world.WorkshopFits(city, w) || def.Tier > city.Tier + 1)
+            {
+                continue;
+            }
+
+            (CityWorkKind work, int d, int target) = Work(world, city, RowWorkshopDef, w);
+            string? why = world.WorkObstacle(city, work, d, target);
+            int levels = city.LevelsOf(w);
+            Row(RowWorkshopDef * Stride + w, why is null ? UiPalette.Cream : UiPalette.Muted, "◇ " + def.Names.Local() + (levels > 0 ? Loc.F(" {0}단", levels) : string.Empty),
+                world.DistrictIndexOf(def.District) is int di && di >= 0 ? world.DistrictList[di].Names.Local() : "-", world.WorkCost(city, CityWorkKind.Workshop, w, 1).ToString(), world.WorkDays(CityWorkKind.Workshop, w, 1).ToString(),
+                CityText.Amounts(world, def.Outputs), why is null ? Loc.T("새로 짓기") : CityText.Obstacle(why));
+        }
+
+        for (int i = 0; i < city.Workshops.Count; i++)
+        {
+            CityWorkshop shop = city.Workshops[i];
+            WorkshopDef def = world.WorkshopList[shop.Def];
+            int next = world.NextLevel(city, i);
+            string? why = world.WorkObstacle(city, CityWorkKind.Level, -1, i);
+            Row(RowWorkshop * Stride + i, why is null ? UiPalette.Jade : UiPalette.Muted, "■ " + def.Names.Local() + Loc.F(" {0}단", shop.Level), Loc.T("늘리기"),
+                world.WorkCost(city, CityWorkKind.Level, shop.Def, next).ToString(), world.WorkDays(CityWorkKind.Level, shop.Def, next).ToString(),
+                Loc.F("돌아감 {0}/{1}", shop.Running, shop.Level), why is null ? Loc.F("{0}단으로", next) : CityText.Obstacle(why));
+        }
+    }
+
+    /// <summary>The work a build-page row stands for: kind, definition and target.</summary>
+    private static (CityWorkKind Kind, int Def, int Target) Work(CampaignWorld world, City city, int kind, int index)
+    {
+        switch (kind)
+        {
+            case RowDistrict:
+                return (CityWorkKind.District, index, -1);
+            case RowWorkshopDef:
+            {
+                int district = world.DistrictIndexOf(world.WorkshopList[index].District);
+                return (CityWorkKind.Workshop, index, district >= 0 ? world.FreeDistrict(city, district) : -1);
+            }
+
+            case RowWorkshop:
+                return (CityWorkKind.Level, -1, index);
+            default:
+                return (city.Projects[index].Kind, city.Projects[index].Def, city.Projects[index].Target);
+        }
+    }
+
+    private static string WorkName(CampaignWorld world, City city, CityWorkKind kind, int def, int target) => kind switch
+    {
+        CityWorkKind.District => world.DistrictList[def].Names.Local(),
+        CityWorkKind.Workshop => world.WorkshopList[def].Names.Local(),
+        _ => world.WorkshopList[city.Workshops[target].Def].Names.Local() + Loc.T(" 늘리기"),
+    };
+
+    private void CollectOffices(CampaignWorld world, City city)
+    {
+        for (int o = 0; o < world.OfficeList.Count; o++)
+        {
+            OfficeDef def = world.OfficeList[o];
+            CityOfficial seat = city.Offices[o];
+            bool open = def.Tier <= city.Tier;
+            Color tint = !open ? UiPalette.Muted : seat.Person >= 0 ? UiPalette.Gold : seat.IsEmpty ? UiPalette.Vermilion : UiPalette.Cream;
+            string state = !open ? CityText.Obstacle(CityObstacle.Tier) : seat.Person >= 0 ? Loc.T("조정 사람") : seat.IsEmpty ? Loc.T("비어 있음") : Loc.F("아전 · 청렴 {0}", seat.Honesty);
+            Row(o, tint, def.Names.Local(), CityText.Holder(world, city, o), open && !seat.IsEmpty ? world.OfficialAbility(city, o).ToString() : "-", def.Salary.ToString(), CityText.Effects(world, def.Effects), state);
+        }
+    }
+
+    private void CollectPolicies(CampaignWorld world, City city)
+    {
+        for (int p = 0; p < world.PolicyList.Count; p++)
+        {
+            PolicyDef def = world.PolicyList[p];
+            bool on = city.Policies[p];
+            string? why = on ? null : world.PolicyObstacle(city, p);
+            Row(p, on ? UiPalette.Jade : why is null ? UiPalette.Cream : UiPalette.Muted, (on ? "● " : "○ ") + def.Names.Local(), CityText.GroupName(def.Group), def.Upkeep.ToString(), CityText.Effects(world, def.Effects),
+                on ? Loc.T("펴는 중") : why is null ? Loc.T("펼 수 있다") : CityText.Obstacle(why));
+        }
+
+        for (int t = 0; t < world.TaxList.Count; t++)
+        {
+            TaxDef def = world.TaxList[t];
+            int level = city.TaxLevels[t];
+            Row(RowTax * Stride + t, level == 0 ? UiPalette.Muted : UiPalette.Gold, "◆ " + def.Names.Local(), CityText.BaseName(def.Base), "-",
+                Loc.F("{0}단 / {1} · 세율 {2} · 민심 {3}", level, def.Levels.Count - 1, Rate(def, level), def.Levels[level].Approval), "← " + Loc.T("세율") + " →");
+        }
+    }
+
+    private static string Rate(TaxDef def, int level) => def.Base == TaxBase.Head ? Loc.F("1천 명당 {0}푼", def.Levels[level].Rate) : (def.Levels[level].Rate / 10.0) + "%";
+
+    private void CollectGuilds(CampaignWorld world, City city)
+    {
+        for (int g = 0; g < world.GuildList.Count; g++)
+        {
+            GuildDef def = world.GuildList[g];
+            CityGuild? guild = city.GuildOf(g);
+            string cls = world.ClassIndexOf(def.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() : "-";
+            bool banned = city.GuildBanUntil[g] > world.Day;
+            string state = guild is null ? banned ? Loc.F("해산됨 · {0}일 뒤까지", city.GuildBanUntil[g] - world.Day) : Loc.F("{0}명·공방 {1}단이면 선다", def.People, def.Levels)
+                : guild.Chartered ? Loc.T("특허 조합") : Loc.T("서 있음");
+            Color tint = guild is null ? UiPalette.Muted : guild.Chartered ? UiPalette.Gold : UiPalette.Cream;
+            Row(g, tint, def.Names.Local(), cls, guild?.Influence.ToString() ?? "-", CityText.Effects(world, guild is { Chartered: true } ? def.Effects.Concat(def.Charter).ToList() : def.Effects), state);
+        }
+    }
+
+    private void CollectHouses(CampaignWorld world, City city)
+    {
+        foreach (MerchantHouse house in world.HousesAt(_region))
+        {
+            bool hoards = house.Hoarded > 0;
+            Color tint = hoards ? UiPalette.Vermilion : house.LastProfit > 0 ? UiPalette.Jade : UiPalette.Cream;
+            string state = hoards ? Loc.T("곡식을 쌓아 두는 중") : house.Capital < 0 ? Loc.T("빚에 몰림") : Loc.F("{0}일째", world.Day - house.FoundedDay);
+            Row(house.Id, tint, HouseName(house), CityText.Silver(house.Capital), house.Carts.ToString(), CityText.Silver(house.LastProfit), CityText.Silver(house.Earned),
+                hoards ? CityText.Units(house.Hoarded) : "-", state);
+        }
+    }
+
+    /// <summary>The famous makes the town holds now, by name.</summary>
+    private static string Specialties(CampaignWorld world, City city) =>
+        string.Join(", ", Enumerable.Range(0, world.SpecialtyList.Count).Where(s => city.Famed[s]).Select(s => world.SpecialtyList[s].Names.Local()));
+
+    // ---------------------------------------------------------------- detail
+
+    private string Ledger(CampaignWorld world, City city)
+    {
+        long next = world.TierPopulation(city.Tier + 1);
+        string tier = Loc.F("다음 등급 {0}: {1}명", CityText.TierName(world, city.Tier + 1), next.ToString("N0"));
+        string money = Loc.F("하루 세수 은 {0} · 유지비 {1} · 새어 나간 돈 {2} · 나라에 올린 은 {3} ({4}%)", CityText.Silver(city.LastTaxes), CityText.Silver(city.LastUpkeep), CityText.Silver(city.LastSkimmed), city.LastRemitted, city.Remit);
+        string trade = Loc.F("교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4}", CityText.Silver(city.TradeValue), city.TradeCapacity, city.OrderBonus >= 0 ? "+" : string.Empty, city.OrderBonus, city.AverageApproval);
+        string steward = city.Steward ? Loc.T("아전이 고을 일을 맡아 비면 사람을 들이고 모자란 것을 짓는다.") : Loc.T("고을 일을 직접 챙긴다.");
+        string owing = city.Owing > 0 ? Loc.F(" 밀린 녹봉 은 {0}.", CityText.Silver(city.Owing)) : string.Empty;
+        string harvest = Loc.F("올해 거둠 {0} ({1}%) · 매점 {2}%", CityText.HarvestName(city.Harvest), city.Harvest, world.SpeculationOf(city));
+        string famed = Specialties(world, city);
+        if (famed.Length > 0)
+        {
+            harvest += " · " + Loc.F("명품: {0}", famed);
+        }
+
+        return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
+    }
+
+    private string Detail(CampaignWorld world, City city, int row)
+    {
+        switch (_page)
+        {
+            case Page.Market:
+            {
+                CommodityDef def = world.CommodityList[row];
+                string spoil = def.Spoil > 0 ? Loc.F(" · 날마다 {0}‰ 상한다", def.Spoil) : string.Empty;
+                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("{0} · 등급 {1}부터 · 평소 값 {2}푼{3}", CityText.KindName(def.Kind), def.Tier, def.Price, spoil)
+                    + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays)
+                    + (city.Premium[row] > 0 ? "\n" + Loc.F("★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.", city.Premium[row]) : string.Empty);
+            }
+
+            case Page.Build:
+            {
+                int kind = row / Stride;
+                int index = row % Stride;
+                if (kind == RowDistrict)
+                {
+                    DistrictDef d = world.DistrictList[index];
+                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0} · 효과: {1}", d.Slots, CityText.Effects(world, d.Effects));
+                }
+
+                int def = kind == RowWorkshop ? city.Workshops[index].Def : kind == RowWorkshopDef ? index : city.Projects[index].Def;
+                if (kind == RowProject && city.Projects[index].Kind == CityWorkKind.District)
+                {
+                    return world.DistrictList[def].Description?.Local() ?? world.DistrictList[def].Names.Local();
+                }
+
+                WorkshopDef w = world.WorkshopList[def];
+                string cls = world.ClassIndexOf(w.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() : "-";
+                return (w.Description?.Local() ?? w.Names.Local()) + "\n"
+                    + Loc.F("한 단에 {0} {1}명 · 들어가는 것: {2} · 나오는 것: {3} · 유지 {4}", cls, w.Workers, CityText.Amounts(world, w.Inputs), CityText.Amounts(world, w.Outputs), w.Upkeep)
+                    + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(" · 최대 {0}단", w.MaxLevel) : string.Empty);
+            }
+
+            case Page.Offices:
+            {
+                OfficeDef def = world.OfficeList[row];
+                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("재주: {0} · 등급 {1}부터 · 녹봉 {2}푼/일", CityText.AbilityName(def.Ability), def.Tier, def.Salary)
+                    + "\n" + Loc.T("조정 사람을 앉히면 그의 재주가 쓰이고, 아전은 값싸지만 청렴이 낮으면 돈이 샌다.");
+            }
+
+            case Page.Policies:
+            {
+                if (row / Stride == RowTax)
+                {
+                    TaxDef tax = world.TaxList[row % Stride];
+                    string levels = string.Join(" / ", tax.Levels.Select((l, i) => Loc.F("{0}단 {1} (민심 {2})", i, Rate(tax, i), l.Approval)));
+                    return (tax.Description?.Local() ?? tax.Names.Local()) + "\n" + levels;
+                }
+
+                PolicyDef def = world.PolicyList[row];
+                string mood = string.Join(", ", def.Approval.Select(a => (a.Class is { } c && world.ClassIndexOf(c) is int k && k >= 0 ? world.ClassList[k].Names.Local() : Loc.T("모두")) + (a.Value >= 0 ? " +" : " ") + a.Value));
+                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects)) + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+            }
+
+            case Page.Houses:
+            {
+                if (world.MerchantHouseById(row) is not MerchantHouse house)
+                {
+                    return string.Empty;
+                }
+
+                string hoard = house.Hoarded > 0 ? Loc.F(" · 곡식 {0}을 은 {1}에 사 쌓아 두었다", CityText.Units(house.Hoarded), CityText.Silver(house.HoardCost)) : string.Empty;
+                return Loc.F("{0}: {1}일에 섰다 · 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard)
+                    + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
+            }
+
+            case Page.Guilds:
+            {
+                GuildDef def = world.GuildList[row];
+                string wants = def.Wants is { } p && world.PolicyIndexOf(p) is int pi && pi >= 0 ? Loc.F(" · 바라는 시책: {0}", world.PolicyList[pi].Names.Local()) : string.Empty;
+                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("특허를 내리면: {0}{1}", CityText.Effects(world, def.Charter), wants);
+            }
+
+            default:
+                return string.Empty;
+        }
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private void Lay()
+    {
+        (string Title, int X)[] columns = Columns[(int)_page];
+        int stride = VisibleRows + 1;
+        while (_cells.Count < Columns.Max(c => c.Length) * stride)
+        {
+            var label = new Label { ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
+            PixelFont.Apply(label, small: true);
+            label.AddThemeColorOverride("font_color", _cells.Count % stride == 0 ? UiPalette.Muted : UiPalette.Cream);
+            AddChild(label);
+            _cells.Add(label);
+        }
+
+        int last = Math.Min(_rows.Count, _scroll + VisibleRows);
+        for (int c = 0; c < _cells.Count / stride; c++)
+        {
+            bool used = c < columns.Length;
+            float x = used ? columns[c].X : 0;
+            float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
+            Label header = _cells[c * stride];
+            header.Visible = used;
+            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
+            header.Size = new Vector2(width, RowHeight);
+            header.Text = used ? columns[c].Title : string.Empty;
+            for (int r = 0; r < VisibleRows; r++)
+            {
+                Label cell = _cells[c * stride + 1 + r];
+                int i = _scroll + r;
+                cell.Visible = used && i < last;
+                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
+                cell.Size = new Vector2(width, RowHeight);
+                if (cell.Visible)
+                {
+                    string text = c < _text[i].Length ? _text[i][c] : string.Empty;
+                    if (cell.Text != text)
+                    {
+                        cell.Text = text;
+                    }
+
+                    cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : _tint[i]);
+                }
+            }
+        }
+
+        _highlight!.Visible = _rows.Count > 0;
+        _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
+            if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + VisibleRows * RowHeight && row >= 0 && row < _rows.Count)
+            {
+                if (row == _selected && click.DoubleClick)
+                {
+                    HotkeyButtons.Send(Key.Enter);
+                }
+
+                _selected = row;
+                GameAudio.Play("tick_001", -12f, 60);
+                Refresh();
+            }
+
+            AcceptEvent();
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            int step = wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
+            _selected = Math.Clamp(_selected + step, 0, Math.Max(0, _rows.Count - 1));
+            Refresh();
+            AcceptEvent();
+        }
+    }
+
+    private void PaintTabs()
+    {
+        if (_tabs is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _tabs.GetChildCount(); i++)
+        {
+            var box = _tabs.GetChild<PanelContainer>(i);
+            bool on = i == (int)_page;
+            box.AddThemeStyleboxOverride("panel", UiKit.Box(on ? "tab_active" : "tab", 1));
+            box.GetChild<Label>(0).AddThemeColorOverride("font_color", on ? UiPalette.OnGold : UiPalette.Muted);
+        }
+    }
+}

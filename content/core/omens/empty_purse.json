@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/empty_purse",
+  "names": {
+    "ko": "빈 주머니",
+    "en": "Empty Purse"
+  },
+  "text": {
+    "ko": "주머니가 비는 괘다. 판돈은 내려놓고 남을 돕는 데 써라.",
+    "en": "The purse runs empty: put the stakes away and help others instead."
+  },
+  "days": 10,
+  "cardEdge": -2,
+  "story": 8,
+  "stress": 2
+}

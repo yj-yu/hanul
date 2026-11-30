@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/hard_luck_punter",
+  "names": {
+    "ko": "운 없는 내기꾼",
+    "en": "Hard-Luck Punter"
+  },
+  "description": {
+    "ko": "말 경주 내기에서 열 번 잃었다.",
+    "en": "Lose ten bets on horse races."
+  },
+  "event": "RaceBetLost",
+  "subject": "hero",
+  "count": 10,
+  "silver": 20,
+  "hidden": true
+}

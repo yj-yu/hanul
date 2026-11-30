@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/make_a_name",
+  "names": {
+    "ko": "이름을 떨치러",
+    "en": "To Make a Name"
+  },
+  "description": {
+    "ko": "무예 대회가 열리는 곳, 도적이 들끓는 곳을 찾아 이름을 떨친다.",
+    "en": "Seek the lists and the outlaw country, wherever a name is made."
+  },
+  "kind": "glory",
+  "weight": 2,
+  "traits": [
+    {
+      "trait": "brave",
+      "weight": 4
+    },
+    {
+      "trait": "ambitious",
+      "weight": 1
+    }
+  ],
+  "days": 60,
+  "fame": 6,
+  "stress": -5,
+  "ability": "valour",
+  "gain": 1
+}

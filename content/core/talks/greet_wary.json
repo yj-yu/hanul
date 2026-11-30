@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/greet_wary",
+  "tone": "greeting",
+  "traits": [
+    "cautious"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "...칼 손잡이에서 손 떼시오. 싸우자는 게 아니오.",
+        "en": "...Hand off the hilt. I'm not here for a fight."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "요즘 길이 험해서 그렇소. 실례했소.",
+        "en": "The roads are rough these days. No offence."
+      }
+    }
+  ]
+}

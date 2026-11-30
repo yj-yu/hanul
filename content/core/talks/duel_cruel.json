@@ -1,0 +1,23 @@
+{
+  "id": "core:talk/duel_cruel",
+  "tone": "challenge",
+  "traits": [
+    "cruel"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "살려 달라고 빌게 해 주마.",
+        "en": "I'll have you begging for your life."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "말이 많구나.",
+        "en": "You talk too much."
+      }
+    }
+  ]
+}

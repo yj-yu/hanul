@@ -17,9 +17,18 @@ python3 tools/i18n/extract.py                # sync client/assets/i18n/ui.csv wi
 dotnet run --project tools/Hanul.SpriteGen -- --content content --out client/assets/sprites   # regenerate sprite sheets (commit the PNGs)
 python3 tools/mappaint/paint.py --content content --out client/assets/maps   # repaint the campaign maps from the regions (commit the PNGs)
 python3 tools/mappaint/ground.py --out client/assets/ground                     # repaint the battlefield ground tiles and decorations
+python3 tools/mappaint/detail.py --out client/assets/maps                       # repaint the campaign map's close-up grain tiles (commit the PNG)
 python3 tools/uipaint/paint.py --out client/assets/ui/hanul                      # repaint the UI kit (panels, buttons, chips, icons; commit the PNGs)
+python3 tools/fxpaint/paint.py --out client/assets/fx                            # repaint the battle effects sheet (flame, smoke, dust, sparks, arrows) and the siege engines sheet
 python3 tools/explorepaint/paint.py --out client/assets/explore                 # repaint the wide-world places (ruins, shrines, caves, milestones; commit the PNGs)
+python3 tools/facepaint/paint.py --content content --out client/assets/faces    # repaint the generals' face parts (commit faces.json)
+dotnet run --project tools/Hanul.SpriteGen -- --content content --face-preview /tmp/faces.png    # contact sheet of composed faces and families
 python3 tools/explore/content.py --content content                             # regenerate site kinds, landmarks, feats, charts, customs, landscapes, road encounters
+python3 tools/sense/content.py --content content                               # regenerate the action menu's intents and built-in actions
+python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)
+python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
+python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
+python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/storypaint/paint.py --out client/assets/story                       # repaint the prologue scenes (commit the PNGs)
 ```
 
@@ -40,9 +49,31 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
 - Content is data: cultures, units, events, regions are JSON under `content/<pack>/`, validated by `content/schema/`.
 - Ids are `namespace:category/name`, lowercase (`core:unit/hanmoe_archer`). Never hard-code an id in sim code paths that content should drive.
 - Numbers that may have a fractional part are decimal strings (`"1.5"`) parsed with `Fix64.Parse`, so no float enters the sim.
-- Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Never hand-edit the PNGs.
-- UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`.
-- Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png`, an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
+- Sprites are generated: parts are text grids in `content/<pack>/sprites/parts/`, units name parts in their `sprite` block, and `tools/Hanul.SpriteGen` composes the sheets under `client/assets/sprites/` (CI checks they are regenerated). Townsfolk looks are listed in
+  `content/<pack>/sprites/folk.json` and composed into one `folk_<culture>.png` per culture. Never hand-edit the PNGs.
+- Faces are genes: every person carries `Character.Looks` (two alleles of twelve look genes, drawn from their own random
+  stream, one from each parent for a child). `tools/facepaint/paint.py` paints children's 32x32 parts (and `bust.py` grown
+  people's 64x80 half-body busts, turned three-quarters) and merges the culture
+  styles of `content/<pack>/sprites/faces.json` into `client/assets/faces/faces.json`; `Hanul.Shared.Faces` picks and
+  composes them; the client draws portraits with `FaceArt`. Never hand-edit faces.json; a new culture only needs a style.
+- Actions are one registry: everything the player can do (activities, interactions, ventures, the built-in verbs of
+  `content/<pack>/actions`) is an entry of `Hanul.Shared.Actions.ActionCatalog`, grouped into six categories and tied to the
+  intents of `content/<pack>/intents`. The interaction menu (`client/src/Ui/ActionMenu.cs`, key `/`), recommendations and
+  the typed search all read it. A new thing to do gets an entry there (or links from an intent), not a new list screen.
+- Keys are registered: every map and battlefield key lives in `client/src/KeyMap/HotkeyTable.cs` (id, scope, key, Korean
+  words, whether it is listed, and on the map which big dock menu it sits under: `MenuGroup` Talk/Work/War/Realm/Travel/
+  Life/System). Handlers switch on `Hotkeys.Match(key, scope…)`, the map's `CommandDock` and the battle bar are built from
+  the table, and `HotkeyTableTests` fails when two commands share a key in one active set or a map command has no menu.
+  Add a row before adding a case.
+- UI is built from the kit: `client/src/Ui` (`Widgets`, `UiKit`, `UiPalette`, `UiFx`) over pieces painted by `tools/uipaint/paint.py`. New screens use these instead of raw `StyleBoxFlat` colours or `UiSkin`; sizes, radii, colours and
+  motion timings come from the tokens in `UiTheme` (which also draws the kit's pieces in the modern flat/glass look).
+  List panels get `PanelChrome.MakeDraggable`, `FilterField` (Ctrl+F) and a right-click `QuickMenu`.
+- Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png` (snapped onto the hue-shifted ramps of `palette.py`), an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), moves the sun with the hour (relight from the elevation plus shadows cast over the heightfield) and lays the grain tiles of `detail.py` over the ground when zoomed in, and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
+- Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
+  the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
+  moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.
+  `TownView` draws it from `client/assets/town/<culture>.png` (painted by `tools/townpaint/culture.py`, pieces named
+  `<structure>:<s|n|e>`) under the Higgsfield pieces in `client/assets/town/hf/`, which win by name for the south view.
 - The player-facing title is 천추 / HEAVENSPIRE (key `천추` in the string table); "Hanul" stays the code name.
 - Every player-facing string is bilingual (Korean default, English in Settings). Client code writes the Korean
   source text inside `Loc.T("…")` / `Loc.F("{0}에서 이겼다", …)` (the Korean is the key), content text through

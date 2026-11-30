@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/dueok_fireisles",
+  "culture": "core:culture/dueok_fireisles",
+  "layout": "scattered",
+  "wall": "lava",
+  "roof": "palm",
+  "dwelling": "round_hut",
+  "street": "sand",
+  "landmark": "volcano_ring",
+  "colors": {
+    "wall": "#4a4042",
+    "roof": "#8a9a4a",
+    "trim": "#c84a2a",
+    "accent": "#f0a030"
+  },
+  "trees": [
+    "palm",
+    "fern"
+  ]
+}

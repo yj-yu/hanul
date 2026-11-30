@@ -153,7 +153,7 @@
    "feet": 16,
    "door": null
   },
-  "ground_grass": {
+  "ground_cobble": {
    "x": 286,
    "y": 52,
    "w": 16,
@@ -161,7 +161,7 @@
    "feet": 16,
    "door": null
   },
-  "ground_dirt": {
+  "ground_grass": {
    "x": 303,
    "y": 52,
    "w": 16,
@@ -169,7 +169,7 @@
    "feet": 16,
    "door": null
   },
-  "ground_path": {
+  "ground_dirt": {
    "x": 320,
    "y": 52,
    "w": 16,
@@ -177,7 +177,7 @@
    "feet": 16,
    "door": null
   },
-  "ground_water": {
+  "ground_path": {
    "x": 337,
    "y": 52,
    "w": 16,
@@ -185,13 +185,29 @@
    "feet": 16,
    "door": null
   },
-  "ground_sand": {
+  "ground_water": {
    "x": 354,
    "y": 52,
    "w": 16,
    "h": 16,
    "feet": 16,
    "door": null
+  },
+  "ground_sand": {
+   "x": 371,
+   "y": 52,
+   "w": 16,
+   "h": 16,
+   "feet": 16,
+   "door": null
+  },
+  "barracks": {
+   "x": 388,
+   "y": 52,
+   "w": 72,
+   "h": 46,
+   "feet": 46,
+   "door": 36
   }
  }
 }

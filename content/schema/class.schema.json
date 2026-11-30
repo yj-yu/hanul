@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul town class",
+  "description": "A stratum of townsfolk: its needs per thousand people a day, its share of a new town, who it rises into.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "needs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "idle": {
+      "type": "boolean"
+    },
+    "trades": {
+      "type": "boolean"
+    },
+    "risesTo": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "commodity": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+          },
+          "kind": {
+            "enum": [
+              "staple",
+              "food",
+              "drink",
+              "cloth",
+              "raw",
+              "material",
+              "tool",
+              "luxury",
+              "learning",
+              "faith",
+              "remedy",
+              "arms"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "comfort",
+              "luxury"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "output",
+            "approval",
+            "growth",
+            "housing",
+            "trade",
+            "storage",
+            "spoil",
+            "tax",
+            "upkeep",
+            "order",
+            "promotion",
+            "corruption",
+            "build",
+            "speculation"
+          ]
+        },
+        "value": {
+          "type": "integer"
+        },
+        "class": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:class/[a-z][a-z0-9_-]*$"
+        },
+        "kind": {
+          "enum": [
+            "staple",
+            "food",
+            "drink",
+            "cloth",
+            "raw",
+            "material",
+            "tool",
+            "luxury",
+            "learning",
+            "faith",
+            "remedy",
+            "arms"
+          ]
+        }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "required": [
+        "commodity",
+        "amount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "commodity": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:commodity/[a-z][a-z0-9_-]*$"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "terrain": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "plain",
+          "river",
+          "coast",
+          "forest",
+          "hills",
+          "mountain",
+          "steppe",
+          "desert",
+          "jungle"
+        ]
+      }
+    },
+    "modifiers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    }
+  }
+}

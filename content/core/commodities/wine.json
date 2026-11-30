@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/wine",
+  "names": {
+    "ko": "술",
+    "en": "Rice wine"
+  },
+  "description": {
+    "ko": "쌀로 빚은 술.",
+    "en": "Wine brewed from rice."
+  },
+  "kind": "drink",
+  "tier": 2,
+  "price": 10,
+  "spoil": 3
+}

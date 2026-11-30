@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/banter_road",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 길로 쭉 가면 어디가 나오오?",
+        "en": "Where does this road come out if you follow it?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "고개 셋 넘으면 큰 장이 서는 고을이오.",
+        "en": "Three passes on, a town with a big market."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "고개 셋이라... 다리야 버텨 다오.",
+        "en": "Three passes... legs, hold out for me."
+      }
+    }
+  ]
+}

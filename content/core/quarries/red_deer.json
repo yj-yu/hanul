@@ -1,0 +1,14 @@
+{
+  "id": "core:quarry/red_deer",
+  "names": {
+    "ko": "붉은 사슴",
+    "en": "Red Deer"
+  },
+  "description": {
+    "ko": "가을 숲을 누비는 큰 뿔 사슴. 쫓기는 어렵지 않으나 놓치기 쉽다.",
+    "en": "A great-antlered deer of the autumn woods: easy to chase, easy to lose."
+  },
+  "difficulty": 45,
+  "fame": 2,
+  "silver": 15
+}

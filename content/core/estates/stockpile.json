@@ -1,0 +1,27 @@
+{
+  "id": "core:estate/stockpile",
+  "names": {
+    "ko": "헛간",
+    "en": "Storehouse"
+  },
+  "description": {
+    "ko": "나무, 돌, 쇠를 쌓아 둔다.",
+    "en": "Stores timber, stone and iron."
+  },
+  "category": "storage",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 12,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 2,
+  "storeGoods": 150,
+  "steward": 4,
+  "art": "stockpile"
+}

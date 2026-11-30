@@ -1,0 +1,39 @@
+{
+  "id": "core:estate/tavern",
+  "names": {
+    "ko": "주막",
+    "en": "Tavern"
+  },
+  "description": {
+    "ko": "막걸리를 내어 백성 서른을 달랜다.",
+    "en": "Pours rice wine for up to thirty and lifts their mood."
+  },
+  "category": "civic",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 25,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 12
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "mood": 8,
+  "serves": 30,
+  "steward": 8,
+  "recipe": {
+    "days": 1,
+    "inputs": [
+      {
+        "ware": "core:ware/wine",
+        "amount": 1
+      }
+    ],
+    "outputs": []
+  },
+  "art": "tavern"
+}

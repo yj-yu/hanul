@@ -1,0 +1,19 @@
+{
+  "id": "core:omen/sand_dice",
+  "names": {
+    "ko": "모래 주사위",
+    "en": "Sand Dice"
+  },
+  "text": {
+    "ko": "모래 위 주사위가 여섯을 보였다. 오늘 판에서는 물러서지 마라.",
+    "en": "The dice in the sand show six: do not back down at the table today."
+  },
+  "cultures": [
+    "core:culture/karamsar",
+    "core:culture/yeoubi_markets",
+    "core:culture/moraeiri_pack"
+  ],
+  "days": 8,
+  "cardEdge": 2,
+  "story": -4
+}

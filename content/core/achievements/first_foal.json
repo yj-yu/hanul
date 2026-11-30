@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_foal",
+  "names": {
+    "ko": "첫 망아지",
+    "en": "First Foal"
+  },
+  "description": {
+    "ko": "제 마구간에서 처음으로 망아지를 받았다.",
+    "en": "Have the first foal born in your own stable."
+  },
+  "event": "FoalBorn",
+  "subject": "hero",
+  "count": 1,
+  "silver": 15
+}

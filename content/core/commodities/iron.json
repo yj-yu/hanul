@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/iron",
+  "names": {
+    "ko": "무쇠",
+    "en": "Iron"
+  },
+  "description": {
+    "ko": "제련소에서 녹인 무쇠.",
+    "en": "Iron smelted from ore."
+  },
+  "kind": "material",
+  "tier": 2,
+  "price": 20
+}

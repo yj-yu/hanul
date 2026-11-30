@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_cheonwon_stand",
+  "names": {
+    "ko": "전설 원정: 천문관의 혼천의를 건 결전",
+    "en": "Legend: the stand for the Astronomer's Armillary"
+  },
+  "text": {
+    "ko": "마지막으로 혼천의를 노리는 비밀 결사가 앞을 막습니다. {region}에서 이기면 천문관의 혼천의는 그대의 것입니다.",
+    "en": "Last of all, the secret society after the armillary stand in the way. Win at {region} and the Astronomer's Armillary is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/cheonwon",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/astronomer_sphere"
+}

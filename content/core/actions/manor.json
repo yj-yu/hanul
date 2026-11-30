@@ -1,0 +1,15 @@
+{
+  "id": "core:action/manor",
+  "category": "rule",
+  "names": {
+    "ko": "장원 보기",
+    "en": "Visit the manor"
+  },
+  "text": {
+    "ko": "장원의 건물과 일꾼, 곳간을 돌본다.",
+    "en": "Tend the manor's buildings, workers and stores."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.manor"
+}

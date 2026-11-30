@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/hanmoe_mountain_horse",
+  "names": {
+    "ko": "한뫼 산말",
+    "en": "Hanmoe Mountain Horse"
+  },
+  "description": {
+    "ko": "가파른 산길을 오르내리며 자란 다리 굵은 말.",
+    "en": "A thick-legged horse raised on steep mountain paths."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/seorihol"
+  ],
+  "speed": 40,
+  "stamina": 64,
+  "price": 90
+}

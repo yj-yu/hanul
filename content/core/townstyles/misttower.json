@@ -1,0 +1,20 @@
+{
+  "id": "core:townstyle/misttower",
+  "culture": "core:culture/misttower",
+  "layout": "terraced",
+  "wall": "stone",
+  "roof": "reed",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "beacon",
+  "colors": {
+    "wall": "#bcb4c4",
+    "roof": "#6a5a7a",
+    "trim": "#4a4458",
+    "accent": "#a080d0"
+  },
+  "trees": [
+    "willow",
+    "fir"
+  ]
+}

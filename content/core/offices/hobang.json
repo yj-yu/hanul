@@ -1,0 +1,24 @@
+{
+  "id": "core:office/hobang",
+  "names": {
+    "ko": "호방",
+    "en": "Census clerk"
+  },
+  "description": {
+    "ko": "호적과 곳간을 맡는다.",
+    "en": "Keeps the census and the storehouses."
+  },
+  "ability": "governance",
+  "salary": 20,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 6
+    },
+    {
+      "stat": "storage",
+      "value": 20
+    }
+  ],
+  "tier": 1
+}

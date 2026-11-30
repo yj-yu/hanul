@@ -1,0 +1,18 @@
+{
+  "id": "core:structure/garden",
+  "names": {
+    "ko": "정원",
+    "en": "Garden"
+  },
+  "shape": "garden",
+  "district": "green",
+  "width": 3,
+  "depth": 3,
+  "decor": true,
+  "cost": 40,
+  "development": 3,
+  "workshops": [
+    "core:workshop/garden",
+    "core:workshop/herb_garden"
+  ]
+}

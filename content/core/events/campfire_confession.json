@@ -1,0 +1,71 @@
+{
+  "id": "core:event/campfire_confession",
+  "names": {
+    "ko": "모닥불 앞의 고백",
+    "en": "A Confession by the Fire"
+  },
+  "text": {
+    "ko": "밤늦게 {subject}의 곁에서 누군가 오래 감춰 온 잘못을 털어놓습니다.",
+    "en": "Late at night someone beside {subject} confesses a wrong long kept hidden."
+  },
+  "subject": "courtier",
+  "tone": "neutral",
+  "weight": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "용서한다",
+        "en": "Forgive them"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -4
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "pious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "군주께 아뢴다",
+        "en": "Report it to the ruler"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 1
+        },
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "loyal": 2,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "못 들은 것으로 한다",
+        "en": "Pretend not to have heard"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "cautious": 2
+      }
+    }
+  ]
+}

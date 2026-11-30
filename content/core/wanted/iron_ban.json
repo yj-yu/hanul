@@ -1,0 +1,17 @@
+{
+  "id": "core:wanted/iron_ban",
+  "names": {
+    "ko": "철의 추방령",
+    "en": "Iron Ban"
+  },
+  "text": {
+    "ko": "법을 저버린 {name}는 이제 보호받지 못한다. 잡거나 쫓는 자에게 보상한다.",
+    "en": "{name} has broken the law and lost its protection; whoever takes or drives them off is paid."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/hornwind"
+  ],
+  "rewardPercent": 210,
+  "days": 80
+}

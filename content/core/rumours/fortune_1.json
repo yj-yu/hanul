@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/fortune_1",
+  "kind": "fortune",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {region}에서 한밑천 잡았다지.",
+    "en": "{a} made a pile in {region}."
+  }
+}

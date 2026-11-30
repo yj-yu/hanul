@@ -1,0 +1,73 @@
+{
+  "id": "core:event/poetry_gathering",
+  "names": {
+    "ko": "시회(詩會)",
+    "en": "A poetry gathering"
+  },
+  "text": {
+    "ko": "{subject}의 벗들이 달 밝은 정자에서 시회를 엽니다. 한 수 읊어 달라는 청이 들어왔습니다.",
+    "en": "Friends of {subject} hold a poetry gathering in a moonlit pavilion and ask for a verse."
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "붓을 든다",
+        "en": "Take up the brush"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -12
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "wisdom"
+        }
+      ],
+      "traits": {
+        "scholarly": 3,
+        "charming": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "술잔만 든다",
+        "en": "Raise only the cup"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "silver",
+          "amount": -5
+        }
+      ],
+      "traits": {
+        "wanderer": 2,
+        "brave": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "바쁘다며 사양한다",
+        "en": "Plead business and decline"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "cautious": 2
+      }
+    }
+  ]
+}

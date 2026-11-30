@@ -1,0 +1,24 @@
+{
+  "id": "core:quest/legend_mahadipa_scout",
+  "names": {
+    "ko": "전설 원정: 천 강이 만난다는 밀림의 사원 정찰",
+    "en": "Legend: scouting the jungle temple where the thousand rivers meet"
+  },
+  "text": {
+    "ko": "{court}의 옛 기록에 천 개의 강의 보주가 천 강이 만난다는 밀림의 사원에 잠들어 있다고 적혀 있습니다. 먼저 {region}까지 가서 길을 살펴야 합니다.",
+    "en": "{court}'s old records say the Jewel of a Thousand Rivers lies in the jungle temple where the thousand rivers meet. First someone must ride to {region} and look over the way."
+  },
+  "kind": "courier",
+  "culture": "core:culture/mahadipa",
+  "weight": 2,
+  "days": 14,
+  "rewardSilver": 30,
+  "rewardFame": 4,
+  "merit": 6,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_mahadipa_clear",
+      "odds": 100
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:workshop/fishery",
+  "names": {
+    "ko": "어장",
+    "en": "Fishery"
+  },
+  "description": {
+    "ko": "그물을 치는 바닷가 어장.",
+    "en": "Nets cast along the shore."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/labourer",
+  "workers": 60,
+  "cost": 45,
+  "days": 15,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/fish",
+      "amount": 24
+    }
+  ],
+  "seed": true,
+  "port": true
+}

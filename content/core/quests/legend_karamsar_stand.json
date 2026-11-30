@@ -1,0 +1,21 @@
+{
+  "id": "core:quest/legend_karamsar_stand",
+  "names": {
+    "ko": "전설 원정: 오아시스의 눈물을 건 결전",
+    "en": "Legend: the stand for the Oasis Tear"
+  },
+  "text": {
+    "ko": "마지막으로 눈물을 숨긴 모래 폭풍의 사원이 앞을 막습니다. {region}에서 이기면 오아시스의 눈물은 그대의 것입니다.",
+    "en": "Last of all, the storm-bound temple hiding the tear stand in the way. Win at {region} and the Oasis Tear is yours."
+  },
+  "kind": "escort",
+  "culture": "core:culture/karamsar",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 22,
+  "needsMen": 40,
+  "rewardSilver": 80,
+  "rewardFame": 12,
+  "merit": 15,
+  "rewardItem": "core:item/oasis_tear"
+}

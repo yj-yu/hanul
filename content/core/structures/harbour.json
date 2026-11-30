@@ -1,0 +1,24 @@
+{
+  "id": "core:structure/harbour",
+  "names": {
+    "ko": "포구",
+    "en": "Harbour"
+  },
+  "shape": "dock",
+  "district": "harbour",
+  "width": 5,
+  "depth": 3,
+  "venue": "harbour",
+  "unique": true,
+  "port": true,
+  "cost": 160,
+  "buildings": [
+    "core:building/harbour_market",
+    "core:building/pearl_divers"
+  ],
+  "workshops": [
+    "core:workshop/wharf",
+    "core:workshop/fishery",
+    "core:workshop/shipyard"
+  ]
+}

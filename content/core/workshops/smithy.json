@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/smithy",
+  "names": {
+    "ko": "대장간",
+    "en": "Smithy"
+  },
+  "description": {
+    "ko": "낫과 호미를 두드린다.",
+    "en": "Sickles and hoes on the anvil."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 30,
+  "cost": 60,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 3
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/tools",
+      "amount": 4
+    }
+  ],
+  "seed": true
+}

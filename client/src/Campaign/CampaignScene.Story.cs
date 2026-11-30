@@ -33,7 +33,6 @@ public partial class CampaignScene
             }
         };
 
-        _hudView!.AddAction(Loc.T("도감"), "book", Loc.T("천추 도감: 알게 된 세계의 이야기와 지금까지의 연대기 (G)"), ToggleCodex);
 
         _prologue = new ProloguePlayer { Visible = false };
         layer.AddChild(_prologue);

@@ -1,0 +1,26 @@
+{
+  "id": "core:quest/legend_hanmoe_clear",
+  "names": {
+    "ko": "전설 원정: 눈 덮인 고개를 지키는 산짐승 떼 토벌",
+    "en": "Legend: clearing the beasts that hold the snowbound pass"
+  },
+  "text": {
+    "ko": "정찰한 길목을 눈 덮인 고개를 지키는 산짐승 떼가 막고 있습니다. 군사를 이끌고 {region}에 가서 길을 여십시오.",
+    "en": "The beasts that hold the snowbound pass bar the way you scouted. Lead men to {region} and open the road."
+  },
+  "kind": "escort",
+  "culture": "core:culture/hanmoe",
+  "sequelOnly": true,
+  "weight": 2,
+  "days": 18,
+  "needsMen": 20,
+  "rewardSilver": 60,
+  "rewardFame": 6,
+  "merit": 10,
+  "followUps": [
+    {
+      "quest": "core:quest/legend_hanmoe_stand",
+      "odds": 100
+    }
+  ]
+}

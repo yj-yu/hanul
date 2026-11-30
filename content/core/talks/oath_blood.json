@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/oath_blood",
+  "tone": "oath",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 술에 피 한 방울. 이제 자네 원수는 내 원수일세.",
+        "en": "A drop of blood in this cup. Your foes are mine now."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "자네 기쁨은 내 기쁨이고.",
+        "en": "And your joys are mine."
+      }
+    }
+  ]
+}

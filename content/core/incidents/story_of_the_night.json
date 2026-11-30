@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/story_of_the_night",
+  "names": {
+    "ko": "그날 밤의 이야기",
+    "en": "The Tale of the Night"
+  },
+  "description": {
+    "ko": "들려준 무용담이 그날 밤의 화제가 되었다.",
+    "en": "Their tale of a fight became the talk of the night."
+  },
+  "fame": 2,
+  "loyalty": 1
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:oath/hundred_battles",
+  "names": {
+    "ko": "백전의 맹세",
+    "en": "Oath of a Hundred Battles"
+  },
+  "description": {
+    "ko": "반년 안에 여섯 번 이기겠다는 큰 맹세. 지키면 이름이 길이 남는다.",
+    "en": "A great vow to win six battles in half a year; kept, the name lives long."
+  },
+  "kind": "victories",
+  "days": 120,
+  "goal": 6,
+  "abilities": {
+    "valour": 2
+  },
+  "reward": {
+    "valour": 3
+  },
+  "rewardFame": 25,
+  "rewardCalm": 20,
+  "breakFame": 15,
+  "breakStress": 25
+}

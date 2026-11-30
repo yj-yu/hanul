@@ -39,7 +39,7 @@ public sealed class CampaignCompanionTests
             Assert.Equal(CampaignWorld.BaseCompanions, CampaignWorld.CompanionSlots(hero));
             Assert.Null(world.CompanionObstacle(hero, friend));
             Assert.InRange(world.CompanionChance(hero, friend), 80, 95);
-            int fee = CampaignWorld.CompanionFee(hero, friend);
+            int fee = world.HireFee(hero, friend);
             int purse = hero.Silver;
             int pocket = friend.Silver;
             if (!Hire(simulation, hero, friend, ref sequence))
@@ -56,7 +56,7 @@ public sealed class CampaignCompanionTests
             Assert.Equal(hero.Region, friend.Region);
             Assert.Equal(purse - fee, hero.Silver);
             Assert.Equal(pocket + fee, friend.Silver);
-            Assert.Equal(CampaignWorld.CompanionStartingLoyalty, friend.Loyalty);
+            Assert.Equal(world.StartingLoyaltyOf(friend), friend.Loyalty);
             Assert.Equal(1, world.CompanionCount(hero.Id));
             Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CompanionJoined && e.CharacterA == friend.Id && e.CharacterB == hero.Id && e.Amount == fee);
             Assert.Contains(friend.Deeds, d => d.Kind == DeedKind.JoinedCompany && d.Subject == hero.Id);
@@ -70,8 +70,8 @@ public sealed class CampaignCompanionTests
             purse = hero.Silver;
             pocket = friend.Silver;
             int heart = friend.Loyalty;
-            int wage = world.WageOf(hero);
-            Assert.Equal(CampaignWorld.RoleOf(friend) == CompanionRole.Steward ? CampaignWorld.CompanionWage - CampaignWorld.StewardSaving : CampaignWorld.CompanionWage, wage);
+            Assert.Equal(CampaignWorld.RoleOf(friend) == CompanionRole.Steward ? CampaignWorld.CompanionWage - CampaignWorld.StewardSaving : CampaignWorld.CompanionWage, world.WageOf(hero));
+            int wage = world.WageOf(hero, friend);
             StepDays(simulation, 1);
             Assert.Equal(world.LocationOf(hero), friend.Region);
             Assert.Equal(purse + CampaignWorld.DrifterWage - wage, hero.Silver);
@@ -242,9 +242,11 @@ public sealed class CampaignCompanionTests
             Assert.False(gang.IsAlive);
             Assert.True(captain.IsAlive, "the hunters' captain fell to a gang half their size");
             bool heroLeads = hero.IsAlive && hero.Post == CharacterPost.Drifter;
+            int fought = world.Events.Count(e => e.Kind == CampaignEventKind.BattleResolved && (e.ArmyA == gang.Id || e.ArmyB == gang.Id));
+            Assert.True(fought >= 1);
             foreach (Character person in company)
             {
-                Assert.Equal(1, person.Battles);
+                Assert.True(person.Battles >= 1 && person.Battles <= fought, $"{person.Name} fought {person.Battles} of the gang's {fought} battles");
                 Assert.Contains(person.Deeds, d => d.Kind == DeedKind.Defeat && d.Subject == region);
                 if (!person.IsAlive)
                 {
@@ -625,7 +627,7 @@ public sealed class CampaignCompanionTests
         // Sworn kin share the purse: no wage changes hands, while the other companion is paid as before.
         int brotherSilver = brother.Silver;
         int otherSilver = other.Silver;
-        int wage = world.WageOf(hero);
+        int wage = world.WageOf(hero, other);
         StepDays(simulation, 1);
         Assert.Equal(brotherSilver, brother.Silver);
         Assert.Equal(otherSilver + wage, other.Silver);

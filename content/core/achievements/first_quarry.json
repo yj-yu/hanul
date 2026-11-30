@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_quarry",
+  "names": {
+    "ko": "첫 사냥감",
+    "en": "First Quarry"
+  },
+  "description": {
+    "ko": "궁정 사냥에서 처음으로 사냥감을 잡았다.",
+    "en": "Take the quarry at a court hunt for the first time."
+  },
+  "event": "HuntQuarryTaken",
+  "subject": "hero",
+  "count": 1,
+  "silver": 15
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/town",
+  "category": "travel",
+  "names": {
+    "ko": "마을 걷기",
+    "en": "Walk the town"
+  },
+  "text": {
+    "ko": "이 고을의 거리를 직접 걷는다.",
+    "en": "Walk this town's streets yourself."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.town"
+}

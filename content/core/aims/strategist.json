@@ -1,0 +1,28 @@
+{
+  "id": "core:aim/strategist",
+  "names": {
+    "ko": "병법을 익히러",
+    "en": "To Learn the Art of War"
+  },
+  "description": {
+    "ko": "이름난 장수가 있는 도성에 가서 진법을 익힌다.",
+    "en": "Go to a seat where a famed general serves and learn the formations."
+  },
+  "kind": "learning",
+  "weight": 1,
+  "traits": [
+    {
+      "trait": "ambitious",
+      "weight": 1
+    },
+    {
+      "trait": "scholarly",
+      "weight": 2
+    }
+  ],
+  "days": 70,
+  "fame": 2,
+  "stress": -8,
+  "ability": "command",
+  "gain": 2
+}

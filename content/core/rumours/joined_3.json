@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/joined_3",
+  "kind": "joined",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 스스로 {faction} 도성을 찾아가 뜻을 밝혔대.",
+    "en": "{a} went to the seat of {faction} and spoke their mind."
+  }
+}

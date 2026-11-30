@@ -97,6 +97,16 @@
       "type": "boolean",
       "description": "Posted only as a follow-up to another quest, never on its own."
     },
+    "culture": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$",
+      "description": "Only courts of this culture post it."
+    },
+    "rewardItem": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$",
+      "description": "An item forged for whoever carries it out (a legendary chain's prize); a unique one already in the world is paid out in silver."
+    },
     "ability": {
       "type": "string",
       "enum": [

@@ -85,7 +85,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return bonus + SetAbilityBonus(person, key);
+        return bonus + SetAbilityBonus(person, key) + OathAbilityBonus(person, key);
     }
 
     /// <summary>The ability as the world feels it: the person's own plus what they wear, within 1..100.</summary>
@@ -126,7 +126,7 @@ public sealed partial class CampaignWorld
         var candidates = new List<ItemDef>();
         foreach (ItemDef def in _content.Items)
         {
-            if (def.Tier < minTier || def.Tier > maxTier || def.Chart is not null || KeptByLandmark(def.Id))
+            if (def.Tier < minTier || def.Tier > maxTier || def.Chart is not null || KeptByLandmark(def.Id) || IsTrophy(def.Id))
             {
                 continue;
             }

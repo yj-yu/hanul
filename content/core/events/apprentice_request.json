@@ -1,0 +1,77 @@
+{
+  "id": "core:event/apprentice_request",
+  "names": {
+    "ko": "제자가 되고 싶은 아이",
+    "en": "A child who wants to learn"
+  },
+  "text": {
+    "ko": "영특한 아이가 {subject}의 집 앞에서 사흘째 제자로 받아 달라며 버티고 있습니다.",
+    "en": "A bright child has waited three days at {subject}'s gate, begging to be taken as a pupil."
+  },
+  "subject": "courtier",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "제자로 받는다",
+        "en": "Take the child in"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -10
+        },
+        {
+          "kind": "silver",
+          "amount": -10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "charm"
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "서원에 추천장을 써 준다",
+        "en": "Write a letter to the academy"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -5
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 1,
+        "scholarly": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "돌려보낸다",
+        "en": "Send the child home"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "stubborn": 2,
+        "cruel": 1
+      }
+    }
+  ]
+}

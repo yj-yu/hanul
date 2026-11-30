@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_pilgrimage_2",
+  "tone": "aim",
+  "aim": "pilgrimage",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "별조각이 떨어진 땅이 있다더이다. 제 눈으로 보고 싶소.",
+        "en": "They say there's ground where a star shard fell. I want to see it with my own eyes."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도 언젠가 가 보고 싶소.",
+        "en": "I'd like to go one day too."
+      }
+    }
+  ]
+}

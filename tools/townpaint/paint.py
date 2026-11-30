@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Paints the town sheet: the buildings of a 저잣거리 (tavern, market, smithy, temple, school, yard, office, harbour,
-alley, homes, gate), ground tiles and small decorations, into client/assets/town/town.png with a town.json atlas.
+alley, homes, gate, barracks), ground tiles and small decorations, into client/assets/town/town.png with a town.json atlas.
 Pixel art in the game's chibi key: dark outline, two tones per surface, 16-px rhythm.
 
     python3 tools/townpaint/paint.py --out client/assets/town
@@ -297,6 +297,40 @@ def paint_signpost(d, x, y, w, h):
     d.line([x + 2, y + 2, x + w - 3, y + 2], fill=(90, 60, 40))
 
 
+def paint_barracks(d, x, y, w, h):
+    """군영: a palisade compound with a gatehouse, a war banner, tents behind the stakes and a war drum."""
+    # tents behind the wall
+    for i, tx in enumerate((x + 4, x + w - 22)):
+        c = (196, 178, 140) if i == 0 else (170, 150, 120)
+        d.polygon([(tx, y + 24), (tx + 9, y + 10), (tx + 18, y + 24)], fill=c, outline=OUTLINE)
+        d.line([tx + 9, y + 11, tx + 9, y + 23], fill=shade(c, 0.7))
+        d.point((tx + 9, y + 9), fill=OUTLINE)
+    # palisade of sharpened stakes
+    for px in range(x, x + w, 4):
+        rect(d, px, y + 22, 4, h - 22, (128, 92, 58), OUTLINE)
+        d.point((px + 1, y + 21), fill=OUTLINE)
+        d.point((px + 2, y + 21), fill=OUTLINE)
+        d.line([px + 1, y + 24, px + 1, y + h - 3], fill=(150, 112, 72))
+    d.line([x, y + 30, x + w - 1, y + 30], fill=(92, 64, 40))
+    # gatehouse: a small tiled roof over a wide door
+    gx = x + w // 2 - 14
+    roof(d, gx - 2, y + 12, 32, 8, (110, 46, 40))
+    wall(d, gx, y + 19, 28, h - 19, (176, 150, 112))
+    door(d, gx + 7, y + h - 15, 14, 13, (90, 56, 36))
+    lantern(d, gx + 2, y + 21)
+    lantern(d, gx + 23, y + 21)
+    # war banner on a tall pole
+    post(d, x + 2, y, h - 2)
+    rect(d, x + 4, y + 1, 10, 13, (190, 46, 40), OUTLINE)
+    d.line([x + 6, y + 4, x + 11, y + 4], fill=(240, 210, 120))
+    d.line([x + 6, y + 7, x + 9, y + 10], fill=(240, 210, 120))
+    # war drum on a stand at the right
+    rect(d, x + w - 12, y + h - 12, 10, 8, (150, 48, 40), OUTLINE)
+    d.line([x + w - 11, y + h - 9, x + w - 4, y + h - 9], fill=(230, 210, 170))
+    post(d, x + w - 11, y + h - 4, 4)
+    post(d, x + w - 5, y + h - 4, 4)
+
+
 def paint_ground(kind):
     def painter(d, x, y, w, h):
         rnd = random.Random(kind)
@@ -314,6 +348,25 @@ def paint_ground(kind):
                 px, py = x + rnd.randrange(w - 4), y + rnd.randrange(h)
                 d.line([px, py, px + 3, py], fill=(120, 170, 200))
     return painter
+
+
+def paint_cobble(d, x, y, w, h):
+    """Seamless paving for the high street of a seat or a rich town: rounded setts in offset rows."""
+    rect(d, x, y, w, h, (112, 104, 92))
+    stones = [(150, 142, 126), (140, 132, 118), (160, 150, 132)]
+    rnd = random.Random("cobble")
+    for row in range(4):
+        oy = y + row * 4
+        shift = 2 if row % 2 else 0
+        for col in range(-1, 4):
+            ox = x + col * 4 + shift + 1
+            c = rnd.choice(stones)
+            for px in range(ox, ox + 3):
+                for py in range(oy + 1, oy + 4):
+                    if x <= px < x + w and y <= py < y + h:
+                        corner = (px == ox or px == ox + 2) and (py == oy + 1 or py == oy + 3)
+                        if not corner:
+                            d.point((px, py), fill=shade(c, 1.12) if py == oy + 1 else c)
 
 
 def main():
@@ -341,8 +394,11 @@ def main():
     s.place("fence", 24, 8, painter=paint_fence)
     s.place("crate", 8, 8, painter=paint_crate)
     s.place("signpost", 10, 16, painter=paint_signpost)
+    s.place("ground_cobble", 16, 16, painter=paint_cobble)
     for kind in ("grass", "dirt", "path", "water", "sand"):
         s.place("ground_" + kind, 16, 16, painter=paint_ground(kind))
+    # Appended last so the pieces above keep their places on the sheet.
+    s.place("barracks", 72, 46, door=36, painter=paint_barracks)
     s.im.save(out / "town.png")
     (out / "town.json").write_text(json.dumps({"version": 1, "pieces": PIECES}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"painted {len(PIECES)} pieces to {out}")

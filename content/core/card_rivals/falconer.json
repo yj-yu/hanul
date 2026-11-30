@@ -1,0 +1,19 @@
+{
+  "id": "core:rival/falconer",
+  "names": {
+    "ko": "궁정 매사냥꾼",
+    "en": "The Court Falconer"
+  },
+  "description": {
+    "ko": "매처럼 기다렸다가 끝에 덮치는 매사냥꾼.",
+    "en": "A falconer who waits like a hawk and strikes at the end."
+  },
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/jargai"
+  ],
+  "habit": "sly",
+  "skill": 2,
+  "stake": 22,
+  "fame": 2
+}

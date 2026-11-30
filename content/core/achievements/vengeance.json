@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/vengeance",
+  "names": {
+    "ko": "갚은 빚",
+    "en": "Debt Repaid"
+  },
+  "description": {
+    "ko": "숙적을 끝내 꺾었다.",
+    "en": "Finally beat your nemesis."
+  },
+  "event": "NemesisAvenged",
+  "subject": "hero",
+  "count": 1,
+  "silver": 30
+}

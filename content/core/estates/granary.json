@@ -1,0 +1,27 @@
+{
+  "id": "core:estate/granary",
+  "names": {
+    "ko": "곳간",
+    "en": "Granary"
+  },
+  "description": {
+    "ko": "먹을거리를 더 쌓아 둔다. 겨울을 나려면 꼭 있어야 한다.",
+    "en": "Holds far more food; no manor sees out the winter without one."
+  },
+  "category": "storage",
+  "size": [
+    3,
+    2
+  ],
+  "silver": 20,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 12
+    }
+  ],
+  "days": 3,
+  "storeFood": 120,
+  "steward": 3,
+  "art": "granary"
+}

@@ -278,3 +278,58 @@ public sealed record MarkMapCommand : SimCommand
 
     public string? Note { get; init; }
 }
+
+/// <summary>A hero swears an oath from content aloud (player id the hero's); one oath at a time.</summary>
+public sealed record SwearOathCommand : SimCommand
+{
+    public required ContentId Oath { get; init; }
+}
+
+/// <summary>The played hero hunts the monster in the region where they stand, with their companions.</summary>
+public sealed record HuntMonsterCommand : SimCommand;
+
+/// <summary>The played hero answers the story a companion told them: help (paying its cost and taking its test) or turn away.</summary>
+public sealed record AnswerStoryCommand : SimCommand
+{
+    public bool Help { get; init; }
+}
+
+/// <summary>The played hero sits down at the card table where they stand and plays the day's player with a tactic.</summary>
+public sealed record PlayCardsCommand : SimCommand
+{
+    public Hanul.Sim.Content.CardTactic Tactic { get; init; }
+}
+
+/// <summary>The played hero buys a grown horse at the fair where they stand: of the line Breed (an index into the lines), or with -1 the best they can afford.</summary>
+public sealed record BuyHorseCommand : SimCommand
+{
+    public int Breed { get; init; } = -1;
+
+    /// <summary>True for a mare, false for a stallion.</summary>
+    public bool Mare { get; init; }
+}
+
+/// <summary>The played hero stakes silver on local runner Runner (an index into the field) of the next race at the court seat where they stand.</summary>
+public sealed record BetOnRaceCommand : SimCommand
+{
+    public int Runner { get; init; }
+
+    public int Stake { get; init; }
+}
+
+/// <summary>The played hero pays the teller where they stand to hear a fortune.</summary>
+public sealed record AskFortuneCommand : SimCommand;
+
+/// <summary>The played hero pairs their best grown stallion and mare for a foal.</summary>
+public sealed record BreedHorsesCommand : SimCommand;
+
+/// <summary>The army's commander (its court, or the played hero who leads it) calls a court member to ride beside the general as an officer, or sends one home.</summary>
+public sealed record CallOfficerCommand : SimCommand
+{
+    public int ArmyId { get; init; }
+
+    public int CharacterId { get; init; }
+
+    /// <summary>True to send the officer away instead.</summary>
+    public bool Dismiss { get; init; }
+}

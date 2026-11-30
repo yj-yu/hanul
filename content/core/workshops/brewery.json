@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/brewery",
+  "names": {
+    "ko": "양조장",
+    "en": "Brewery"
+  },
+  "description": {
+    "ko": "쌀로 술을 빚는다.",
+    "en": "Rice brewed into wine."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 30,
+  "cost": 60,
+  "days": 15,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/rice",
+      "amount": 10
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/wine",
+      "amount": 9
+    }
+  ],
+  "seed": true
+}

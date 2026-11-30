@@ -424,8 +424,9 @@ public sealed class CampaignQuestTests
                 continue;
             }
 
-            Assert.Equal(purse + CampaignWorld.DrifterWage - 3 * (CampaignWorld.CompanionWage - CampaignWorld.StewardSaving), hero.Silver);
-            Assert.Equal(pocket + CampaignWorld.CompanionWage - CampaignWorld.StewardSaving, steward.Silver);
+            // Each is paid the company's wage shifted by where they come from.
+            Assert.Equal(purse + CampaignWorld.DrifterWage - company.Sum(p => world.WageOf(hero, p)), hero.Silver);
+            Assert.Equal(pocket + world.WageOf(hero, steward), steward.Silver);
             int relief = judged % 4 == hero.Id % 4 ? 1 : 0;
             Assert.Equal(40 - 1 - relief, hero.Stress);
 

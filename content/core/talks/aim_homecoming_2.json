@@ -1,0 +1,21 @@
+{
+  "id": "core:talk/aim_homecoming_2",
+  "tone": "aim",
+  "aim": "homecoming",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "나이가 드니 고향 흙냄새가 그리워지오.",
+        "en": "Getting old, I miss the smell of the soil back home."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "가는 길 평안하시오.",
+        "en": "Safe journey."
+      }
+    }
+  ]
+}

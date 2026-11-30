@@ -77,6 +77,7 @@ public partial class CourtPanel : Panel
     private readonly List<House> _houses = new();
     private readonly List<Item> _treasury = new();
     private readonly List<int> _courts = new();
+    private LineEdit? _filter;
     private UnitSprites? _sprites;
     private TextureRect? _sprite;
     private int _spriteOf = -1;
@@ -179,10 +180,16 @@ public partial class CourtPanel : Panel
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _footer.Visible = false;
         AddChild(_footer);
-        _actions = new HFlowContainer { Position = new Vector2(8, PanelHeight - 27), Size = new Vector2(PanelWidth - 16, 26), MouseFilter = MouseFilterEnum.Ignore };
-        _actions.AddThemeConstantOverride("h_separation", 3);
-        _actions.AddThemeConstantOverride("v_separation", 2);
+        _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "court");
 
         Button close = Widgets.Button("✕", new Vector2(PanelWidth - 12, -6), new Vector2(18, 17), small: true);
         close.TooltipText = Loc.T("닫기") + "  [C / Esc]";
@@ -361,6 +368,7 @@ public partial class CourtPanel : Panel
                 break;
         }
 
+        DropUnmatched(world, f);
         int count = RowCount;
         if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
         {
@@ -433,7 +441,7 @@ public partial class CourtPanel : Panel
         if (_footer.Text != _actionsFor)
         {
             _actionsFor = _footer.Text;
-            BuildActions(_footer.Text);
+            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "C/Esc");
         }
 
         if (_noticeFrames > 0 && --_noticeFrames == 0)
@@ -449,6 +457,11 @@ public partial class CourtPanel : Panel
         if (_run is null)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -795,75 +808,17 @@ public partial class CourtPanel : Panel
         Refresh();
     }
 
-    /// <summary>
-    /// Turns the page's command line ("E 등용 · X 처형 · …") into small buttons: each one presses its key, so every
-    /// command is reachable by mouse. Entries that are not a single key stay as a quiet note.
-    /// </summary>
-    private void BuildActions(string footer)
-    {
-        foreach (Node child in _actions!.GetChildren())
-        {
-            child.QueueFree();
-        }
-
-        var notes = new List<string>();
-        foreach (string raw in footer.Split(" · ", StringSplitOptions.RemoveEmptyEntries))
-        {
-            string entry = raw.Trim();
-            int space = entry.IndexOf(' ', StringComparison.Ordinal);
-            string key = space > 0 ? entry[..space] : entry;
-            string words = space > 0 ? entry[(space + 1)..] : string.Empty;
-            if (key is "Tab" or "C/Esc" || words.Length == 0 && key == "Tab")
-            {
-                continue;
-            }
-
-            bool shift = key.StartsWith("Shift+", StringComparison.Ordinal);
-            string bare = shift ? key["Shift+".Length..] : key;
-            if (bare.Length != 1 || !char.IsAsciiLetterOrDigit(bare[0]) || words.Length == 0)
-            {
-                notes.Add(entry);
-                continue;
-            }
-
-            Key code = char.IsAsciiDigit(bare[0]) ? Key.Key0 + (bare[0] - '0') : Key.A + (char.ToUpperInvariant(bare[0]) - 'A');
-            int paren = words.IndexOf('(', StringComparison.Ordinal);
-            string label = paren > 0 ? words[..paren].Trim() : words;
-            Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true);
-            button.CustomMinimumSize = new Vector2(0, 12);
-            foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
-            {
-                if (button.GetThemeStylebox(state)?.Duplicate() is StyleBox box)
-                {
-                    box.ContentMarginLeft = 4;
-                    box.ContentMarginRight = 4;
-                    box.ContentMarginTop = 0;
-                    box.ContentMarginBottom = 2;
-                    button.AddThemeStyleboxOverride(state, box);
-                }
-            }
-
-            button.TooltipText = $"{entry}  [{key}]";
-            button.Pressed += () =>
-            {
-                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
-                Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
-            };
-            _actions.AddChild(button);
-        }
-
-        if (notes.Count > 0)
-        {
-            // The longer rules of the page wait behind a "?" so the bar stays short.
-            Button help = Widgets.Button("?", Vector2.Zero, new Vector2(14, 12), small: true);
-            help.CustomMinimumSize = new Vector2(14, 12);
-            help.TooltipText = string.Join("\n", notes);
-            _actions.AddChild(help);
-        }
-    }
-
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
@@ -1031,7 +986,7 @@ public partial class CourtPanel : Panel
         if (_portraitOf != key || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, house.Head) ?? (Texture2D?)PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = key;
         }
@@ -1271,41 +1226,7 @@ public partial class CourtPanel : Panel
 
         for (int i = _scroll; i < last; i++)
         {
-            string[] cells;
-            if (_page == Page.Mercenaries)
-            {
-                cells = BandCells(world, f, _bands[i]);
-            }
-            else if (_page == Page.House)
-            {
-                cells = HouseCells(world, _houses[i]);
-            }
-            else if (_page == Page.Treasury)
-            {
-                cells = TreasuryCells(world, _treasury[i]);
-            }
-            else if (_page == Page.Diplomacy)
-            {
-                cells = DiplomacyCells(world, f, _courts[i]);
-            }
-            else if (_page == Page.Missions)
-            {
-                cells = MissionCells(world, _missions[i]);
-            }
-            else if (_page == Page.Intrigue)
-            {
-                cells = _intrigue[i].Cells;
-            }
-            else
-            {
-                Character person = _rows[i];
-                cells = _page switch
-                {
-                    Page.Court => CourtCells(world, f, person),
-                    Page.Drifters => RoadView ? RoadCells(world, person) : DrifterCells(world, f, person),
-                    _ => PrisonerCells(world, f, person),
-                };
-            }
+            string[] cells = CellsAt(world, f, i);
 
             for (int c = 0; c < columns.Length; c++)
             {
@@ -1317,6 +1238,49 @@ public partial class CourtPanel : Panel
                 }
 
                 cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : UiPalette.Cream);
+            }
+        }
+    }
+
+    /// <summary>The cells of row <paramref name="i"/> on the current page.</summary>
+    private string[] CellsAt(CampaignWorld world, int f, int i) => _page switch
+    {
+        Page.Mercenaries => BandCells(world, f, _bands[i]),
+        Page.House => HouseCells(world, _houses[i]),
+        Page.Treasury => TreasuryCells(world, _treasury[i]),
+        Page.Diplomacy => DiplomacyCells(world, f, _courts[i]),
+        Page.Missions => MissionCells(world, _missions[i]),
+        Page.Intrigue => _intrigue[i].Cells,
+        Page.Court => CourtCells(world, f, _rows[i]),
+        Page.Drifters => RoadView ? RoadCells(world, _rows[i]) : DrifterCells(world, f, _rows[i]),
+        _ => PrisonerCells(world, f, _rows[i]),
+    };
+
+    /// <summary>Removes the rows the filter field does not match, so every page searches the same way.</summary>
+    private void DropUnmatched(CampaignWorld world, int f)
+    {
+        string? filter = _filter?.Text;
+        if (string.IsNullOrWhiteSpace(filter))
+        {
+            return;
+        }
+
+        for (int i = RowCount - 1; i >= 0; i--)
+        {
+            if (PanelChrome.Matches(filter, CellsAt(world, f, i)))
+            {
+                continue;
+            }
+
+            switch (_page)
+            {
+                case Page.Mercenaries: _bands.RemoveAt(i); break;
+                case Page.House: _houses.RemoveAt(i); break;
+                case Page.Treasury: _treasury.RemoveAt(i); break;
+                case Page.Diplomacy: _courts.RemoveAt(i); break;
+                case Page.Missions: _missions.RemoveAt(i); break;
+                case Page.Intrigue: _intrigue.RemoveAt(i); break;
+                default: _rows.RemoveAt(i); break;
             }
         }
     }
@@ -1490,7 +1454,7 @@ public partial class CourtPanel : Panel
                 "age" => Loc.T("아직 어리다"),
                 "full" => Loc.F("길벗 자리가 다 찼다 ({0}명) · 명망이 오르거나 부대를 이끌면 늘어난다", CampaignWorld.CompanionSlots(hero)),
                 "place" => Loc.T("같은 땅에 서 있어야 길벗으로 삼을 수 있다"),
-                "silver" => Loc.F("길벗으로 맞을 은이 모자란다 (필요 {0})", CampaignWorld.CompanionFee(hero, person)),
+                "silver" => Loc.F("길벗으로 맞을 은이 모자란다 (필요 {0})", world.HireFee(hero, person)),
                 "wait" => Loc.F("거절당한 뒤 열흘은 기다려야 한다 ({0}일)", CampaignWorld.RefusalDays - (world.Day - person.LastApproach)),
                 _ => Loc.T("지금은 길벗으로 삼을 수 없다"),
             });
@@ -1498,7 +1462,7 @@ public partial class CourtPanel : Panel
         }
 
         _run.HireCompanion(person.Id);
-        Notice(Loc.F("{0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3}", PeopleText.Topic(person.Shown()), world.CompanionChance(hero, person), CampaignWorld.CompanionFee(hero, person), CampaignWorld.CompanionWage));
+        Notice(Loc.F("{0} 길벗으로 청했다 · 가망 {1}% · 은 {2} · 하루 은 {3}", PeopleText.Topic(person.Shown()), world.CompanionChance(hero, person), world.HireFee(hero, person), world.WageOf(hero, person)));
         GameAudio.PlayInterface("click", 3, -8f);
         return true;
     }
@@ -1709,7 +1673,7 @@ public partial class CourtPanel : Panel
         if (_portraitOf != person.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(PortraitArt.StoryHero(_run!.World, person, _run.HeroId, PortraitSize, bust: true) ?? FaceArt.Of(_run.World, person) ?? (Texture2D?)PortraitArt.General(person.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = person.Id;
         }
@@ -1734,6 +1698,11 @@ public partial class CourtPanel : Panel
         if (person.Battles > 0)
         {
             text.Append(" · ").Append(Loc.F("{0}전 {1}승", person.Battles, person.Victories));
+        }
+
+        if (world.BackgroundOf(person) is { } background)
+        {
+            text.Append(" · ").Append(Loc.F("출신 {0} (승리로 {1} 성장)", background.Names.Local(), PeopleText.Ability(world.GrowthOf(person))));
         }
 
         if (person.Post == CharacterPost.Companion && person.Follows == _run.HeroId)
@@ -1869,6 +1838,15 @@ public partial class CourtPanel : Panel
         };
     }
 
+    /// <summary>Frame colour for an item tier: plain, jade, gold, vermilion.</summary>
+    private static Color TierColour(int tier) => tier switch
+    {
+        <= 1 => UiPalette.Muted,
+        2 => UiPalette.Jade,
+        3 => UiPalette.Gold,
+        _ => UiPalette.Vermilion,
+    };
+
     private void DescribeTreasury(CampaignWorld world, int f)
     {
         if (_selected < 0 || _selected >= _treasury.Count)
@@ -1881,14 +1859,27 @@ public partial class CourtPanel : Panel
         Item item = _treasury[_selected];
         ItemDef def = world.ItemDefOf(item);
         Character? owner = world.CharacterById(item.Owner);
-        if (owner is null)
+        ImageTexture? icon = ItemIcons.For(def.Id);
+        if (icon is not null)
+        {
+            // The item's own picture, framed in its tier's colour; the key keeps items apart from people.
+            int key = -1000 - item.Id;
+            if (_portraitOf != key || _portrait is null)
+            {
+                RemovePortrait();
+                _portrait = PortraitArt.Framed(icon, PortraitSize, TierColour(def.Tier), new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+                AddChild(_portrait);
+                _portraitOf = key;
+            }
+        }
+        else if (owner is null)
         {
             RemovePortrait();
         }
         else if (_portraitOf != owner.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(PortraitArt.General(owner.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, owner) ?? (Texture2D?)PortraitArt.General(owner.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = owner.Id;
         }
@@ -2212,7 +2203,7 @@ public partial class CourtPanel : Panel
         else if (_portraitOf != lord.Id || _portrait is null)
         {
             RemovePortrait();
-            _portrait = PortraitArt.Framed(PortraitArt.General(lord.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight + 6));
+            _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, lord) ?? (Texture2D?)PortraitArt.General(lord.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = lord.Id;
         }

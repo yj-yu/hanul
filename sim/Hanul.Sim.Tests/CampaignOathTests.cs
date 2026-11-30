@@ -1,0 +1,154 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+/// <summary>
+/// Oaths: a hero swears one at a time, is lifted while it stands, is paid when it is kept, pays when its days run
+/// out, is released when a nemesis dies first, and the vow survives save, load and hashing.
+/// </summary>
+public sealed class CampaignOathTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+
+    [Fact]
+    public void AHeroSwearsByCommandOneOathAtATimeAndIsLiftedWhileItStands()
+    {
+        Simulation<CampaignWorld> simulation = Border(101);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        OathDef renown = Oath(OathKind.Renown);
+        int charm = world.EffectiveAbility(hero, Ability.Charm);
+
+        simulation.Submit(new SwearOathCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 10, Oath = renown.Id });
+        simulation.Step();
+        SwornOath oath = world.OathOf(hero.Id)!;
+        Assert.Equal(renown.Id, oath.Oath);
+        Assert.Equal(world.Day + renown.Days, oath.Until);
+        Assert.Equal(Math.Min(Character.MaxAbility, charm + renown.Abilities["charm"]), world.EffectiveAbility(hero, Ability.Charm));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathSworn && e.CharacterA == hero.Id);
+        Assert.Equal("sworn", world.OathObstacle(hero, Oath(OathKind.Victories)));
+        Assert.Equal("nemesis", world.OathObstacle(Others(world, hero), Oath(OathKind.Vengeance)));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AKeptOathPaysAndABrokenOneCosts()
+    {
+        Simulation<CampaignWorld> simulation = Border(102);
+        CampaignWorld world = simulation.World;
+        Character keeper = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General);
+        // The youngest grown courtier who leads no army, so age or illness is unlikely to take them before the oath runs
+        // out and no victory of the war can keep it for them by chance.
+        Character breaker = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Courtier && p.Army < 0 && p.Id != keeper.Id
+                && p.IsAdultAt(world.Day, world.DaysPerYear) && p.AgeAt(world.Day, world.DaysPerYear) < 40)
+            .OrderByDescending(p => p.BirthDay).ThenBy(p => p.Id).First();
+        OathDef deeds = Oath(OathKind.Victories);
+        world.Swear(keeper, deeds);
+        world.Swear(breaker, deeds);
+        keeper.Victories += deeds.Goal;
+        int fame = keeper.Fame;
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(keeper.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathKept && e.CharacterA == keeper.Id);
+        Assert.True(keeper.Fame >= fame + deeds.RewardFame - 5, "keeping the oath paid no renown");
+
+        breaker.Fame = 50;
+        breaker.Stress = 0;
+        StepDays(simulation, deeds.Days + 1);
+        Assert.Null(world.OathOf(breaker.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathBroken && e.CharacterA == breaker.Id);
+        Assert.True(breaker.Fame < 50 || breaker.Stress > 0);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void APilgrimageNamesAFarRegionAndIsKeptByStandingThere()
+    {
+        Simulation<CampaignWorld> simulation = Border(103);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        SwornOath oath = world.Swear(hero, Oath(OathKind.Pilgrimage));
+        Assert.True(oath.Target >= 0);
+        Assert.NotEqual(world.LocationOf(hero), oath.Target);
+        hero.Region = oath.Target;
+        hero.TravelTo = -1;
+        StepDays(simulation, 1);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathKept && e.CharacterA == hero.Id);
+    }
+
+    [Fact]
+    public void AVengeanceIsReleasedWhenTheNemesisDiesFirst()
+    {
+        Simulation<CampaignWorld> simulation = Border(104);
+        CampaignWorld world = simulation.World;
+        Character avenger = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General && p.Faction == 0);
+        Character foe = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General && p.Faction == 1);
+        avenger.Nemesis = foe.Id;
+        Assert.Null(world.OathObstacle(avenger, Oath(OathKind.Vengeance)));
+        world.Swear(avenger, Oath(OathKind.Vengeance));
+        foe.DeathDay = world.Day;
+        StepDays(simulation, 1);
+        Assert.Null(world.OathOf(avenger.Id));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathReleased && e.CharacterA == avenger.Id && e.CharacterB == foe.Id);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.OathBroken && e.CharacterA == avenger.Id);
+    }
+
+    [Fact]
+    public void AnOathSurvivesSaveLoadAndHashing()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 105, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character general = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General);
+        world.Swear(general, Oath(OathKind.Renown));
+        StepDays(simulation, 1);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.OathOf(general.Id), restored.OathOf(general.Id));
+    }
+
+    private static OathDef Oath(OathKind kind) => Content.Value.Oaths.First(o => o.Kind == kind);
+
+    private static Character Others(CampaignWorld world, Character hero) =>
+        world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.General && world.CharacterById(p.Nemesis) is null);
+
+    private static Character Claim(Simulation<CampaignWorld> simulation)
+    {
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id });
+        simulation.Step();
+        return hero;
+    }
+
+    private static Simulation<CampaignWorld> Border(ulong seed) =>
+        new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+
+    private static void StepDays(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int i = 0; i < days * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        hasher.Add(world.Tick);
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:incident/drunken_boast",
+  "names": {
+    "ko": "술주정",
+    "en": "A Drunken Boast"
+  },
+  "description": {
+    "ko": "취해서 큰소리를 치다 망신을 샀다.",
+    "en": "Boasted too loudly in their cups and was laughed at."
+  },
+  "fame": -1,
+  "stress": 6,
+  "loyalty": -1
+}

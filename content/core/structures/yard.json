@@ -1,0 +1,17 @@
+{
+  "id": "core:structure/yard",
+  "names": {
+    "ko": "연무장",
+    "en": "Training yard"
+  },
+  "shape": "yard",
+  "district": "military",
+  "width": 5,
+  "depth": 4,
+  "venue": "yard",
+  "unique": true,
+  "cost": 80,
+  "buildings": [
+    "core:building/drill_field"
+  ]
+}

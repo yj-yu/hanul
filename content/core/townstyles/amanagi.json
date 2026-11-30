@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/amanagi",
+  "culture": "core:culture/amanagi",
+  "layout": "organic",
+  "wall": "plaster",
+  "roof": "curved_tile",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "keep",
+  "colors": {
+    "wall": "#ece6d6",
+    "roof": "#56657c",
+    "trim": "#b8402e",
+    "accent": "#f2a8c0"
+  },
+  "trees": [
+    "cherry",
+    "pine",
+    "bamboo"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:aim/serve_well",
+  "names": {
+    "ko": "충심으로 섬긴다",
+    "en": "To Serve Faithfully"
+  },
+  "description": {
+    "ko": "섬기는 조정을 위해 맡은 일을 다한다.",
+    "en": "Do one's part for the court one is sworn to."
+  },
+  "kind": "duty",
+  "weight": 3,
+  "traits": [
+    {
+      "trait": "loyal",
+      "weight": 4
+    },
+    {
+      "trait": "pious",
+      "weight": 2
+    }
+  ],
+  "days": 180,
+  "fame": 2,
+  "stress": -10
+}

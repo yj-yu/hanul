@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/legend_1",
+  "kind": "legend",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 전설의 과업을 이루고 보물을 받았다더라.",
+    "en": "{a} finished a quest of legend and was given a treasure."
+  }
+}

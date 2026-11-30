@@ -1,0 +1,42 @@
+{
+  "id": "core:estate/brewery",
+  "names": {
+    "ko": "양조장",
+    "en": "Brewery"
+  },
+  "description": {
+    "ko": "곡식으로 막걸리를 빚는다.",
+    "en": "Brews rice wine from grain."
+  },
+  "category": "food",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 20,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 10
+    }
+  ],
+  "days": 3,
+  "workers": 1,
+  "steward": 8,
+  "recipe": {
+    "days": 2,
+    "inputs": [
+      {
+        "ware": "core:ware/grain",
+        "amount": 3
+      }
+    ],
+    "outputs": [
+      {
+        "ware": "core:ware/wine",
+        "amount": 3
+      }
+    ]
+  },
+  "art": "brewery"
+}

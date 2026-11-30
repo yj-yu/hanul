@@ -1,0 +1,13 @@
+{
+  "id": "core:ware/fruit",
+  "names": {
+    "ko": "과일",
+    "en": "Fruit"
+  },
+  "description": {
+    "ko": "과수원의 감과 배.",
+    "en": "Persimmons and pears from the orchard."
+  },
+  "kind": "food",
+  "value": 3
+}

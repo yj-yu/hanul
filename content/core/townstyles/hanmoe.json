@@ -1,0 +1,21 @@
+{
+  "id": "core:townstyle/hanmoe",
+  "culture": "core:culture/hanmoe",
+  "layout": "terraced",
+  "wall": "stone",
+  "roof": "curved_tile",
+  "dwelling": "house",
+  "street": "flagstone",
+  "landmark": "pagoda",
+  "colors": {
+    "wall": "#ece4d0",
+    "roof": "#3c3e48",
+    "trim": "#8a5a3a",
+    "accent": "#b6442c"
+  },
+  "trees": [
+    "pine",
+    "maple",
+    "bamboo"
+  ]
+}

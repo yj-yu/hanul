@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/lucky_punter",
+  "names": {
+    "ko": "운 좋은 내기꾼",
+    "en": "Lucky Punter"
+  },
+  "description": {
+    "ko": "말 경주 내기에서 처음으로 땄다.",
+    "en": "Win your first bet on a horse race."
+  },
+  "event": "RaceBetWon",
+  "subject": "hero",
+  "count": 1,
+  "silver": 15
+}

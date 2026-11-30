@@ -1,0 +1,16 @@
+{
+  "id": "core:action/gamble_high_low",
+  "category": "life",
+  "names": {
+    "ko": "대소 노름",
+    "en": "High or low"
+  },
+  "text": {
+    "ko": "주사위 두 개가 크게 나올지 작게 나올지 건다.",
+    "en": "Bet on two dice rolling high or low."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "gamble",
+  "arg": "high_low"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/aim_service_1",
+  "tone": "aim",
+  "aim": "service",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이름난 군주를 찾아가는 길이오. 뜻을 펼칠 곳이 필요하오.",
+        "en": "I'm on my way to a lord of renown. I need somewhere to put my gifts to use."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "어느 나라로 가시오?",
+        "en": "Which court?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "소문을 들어 보니 그쪽 도성이 좋겠더이다.",
+        "en": "From what I hear, that seat is the one."
+      }
+    }
+  ]
+}

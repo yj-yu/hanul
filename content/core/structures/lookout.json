@@ -1,0 +1,15 @@
+{
+  "id": "core:structure/lookout",
+  "names": {
+    "ko": "누각",
+    "en": "Pavilion tower"
+  },
+  "shape": "lookout",
+  "district": "civic",
+  "width": 4,
+  "depth": 4,
+  "unique": true,
+  "cost": 180,
+  "development": 3,
+  "storeys": 3
+}

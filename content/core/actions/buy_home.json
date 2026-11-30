@@ -1,0 +1,15 @@
+{
+  "id": "core:action/buy_home",
+  "category": "life",
+  "names": {
+    "ko": "집 사기",
+    "en": "Buy a house"
+  },
+  "text": {
+    "ko": "이 고을에 집을 사서 돌아올 곳을 둔다.",
+    "en": "Buy a house in this town to come home to."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "buy_home"
+}

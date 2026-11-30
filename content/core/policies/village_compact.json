@@ -1,0 +1,30 @@
+{
+  "id": "core:policy/village_compact",
+  "names": {
+    "ko": "향약",
+    "en": "Village compact"
+  },
+  "description": {
+    "ko": "이웃끼리 서로 돕고 다스리는 약속.",
+    "en": "Neighbours pledge to help and police one another."
+  },
+  "group": "local",
+  "tier": 1,
+  "upkeep": 100,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    },
+    {
+      "stat": "corruption",
+      "value": -5
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/farmer",
+      "value": 4
+    }
+  ]
+}

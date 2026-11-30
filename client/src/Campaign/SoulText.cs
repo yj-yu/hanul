@@ -1,0 +1,235 @@
+using System.Text;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>Words for people's own minds: their aims, memories, bonds and opinions, and the talk and rumours of the roads.</summary>
+public static class SoulText
+{
+    /// <summary>Fills a rumour or talk line: {a}, {b}, {region}, {faction}, with Korean particles written {a:이} and the like.</summary>
+    public static string Fill(string template, string a, string b, string region, string faction)
+    {
+        var text = new StringBuilder(template.Length + 32);
+        int i = 0;
+        while (i < template.Length)
+        {
+            int open = template.IndexOf('{', i);
+            if (open < 0)
+            {
+                text.Append(template, i, template.Length - i);
+                break;
+            }
+
+            int close = template.IndexOf('}', open);
+            if (close < 0)
+            {
+                text.Append(template, i, template.Length - i);
+                break;
+            }
+
+            text.Append(template, i, open - i);
+            string token = template.Substring(open + 1, close - open - 1);
+            string[] parts = token.Split(':');
+            string word = parts[0] switch
+            {
+                "a" => a,
+                "b" => b,
+                "region" => region,
+                "faction" => faction,
+                _ => token,
+            };
+            text.Append(word);
+            if (parts.Length > 1 && !Loc.IsEnglish)
+            {
+                text.Append(Particle(word, parts[1]));
+            }
+
+            i = close + 1;
+        }
+
+        return text.ToString();
+    }
+
+    private static string Particle(string word, string written) => written switch
+    {
+        "이" or "가" => PeopleText.Josa(word, "이", "가"),
+        "을" or "를" => PeopleText.Josa(word, "을", "를"),
+        "와" or "과" => PeopleText.Josa(word, "과", "와"),
+        "은" or "는" => PeopleText.Josa(word, "은", "는"),
+        "으로" or "로" => EndsInRieul(word) ? "로" : PeopleText.Josa(word, "으로", "로"),
+        _ => written,
+    };
+
+    private static bool EndsInRieul(string word)
+    {
+        if (string.IsNullOrEmpty(word))
+        {
+            return false;
+        }
+
+        char last = word[^1];
+        return last is >= '가' and <= '힣' && (last - 0xAC00) % 28 == 8;
+    }
+
+    /// <summary>A rumour as someone at the inn would tell it.</summary>
+    public static string Rumour(CampaignRun run, Rumour rumour)
+    {
+        CampaignWorld world = run.World;
+        string a = rumour.Subject >= 0 ? run.PersonName(rumour.Subject) : Loc.T("누군가");
+        string b = rumour.Other >= 0 ? run.PersonName(rumour.Other) : Loc.T("누군가");
+        string line = rumour.Line >= 0 && rumour.Line < world.RumourLines.Count ? world.RumourLines[rumour.Line].Text.Local() : Kind(rumour.Kind);
+        return Fill(line, a, b, run.RegionName(rumour.Region), run.FactionName(rumour.Faction));
+    }
+
+    /// <summary>The lines of a talk, each "name: words".</summary>
+    public static List<string> Talk(CampaignRun run, Conversation talk)
+    {
+        var lines = new List<string>();
+        CampaignWorld world = run.World;
+        if (talk.Talk < 0 || talk.Talk >= world.TalkList.Count)
+        {
+            return lines;
+        }
+
+        string a = run.PersonName(talk.A);
+        string b = run.PersonName(talk.B);
+        string region = run.RegionName(talk.Region);
+        foreach (TalkLine line in world.TalkList[talk.Talk].Lines)
+        {
+            string who = line.Speaker == "a" ? a : b;
+            lines.Add($"{who}: “{Fill(line.Text.Local(), a, b, region, string.Empty)}”");
+        }
+
+        return lines;
+    }
+
+    public static string Tone(TalkTone tone) => tone switch
+    {
+        TalkTone.Greeting => Loc.T("첫인사"),
+        TalkTone.Friendly => Loc.T("정담"),
+        TalkTone.Banter => Loc.T("잡담"),
+        TalkTone.Rivalry => Loc.T("신경전"),
+        TalkTone.Grudge => Loc.T("앙금"),
+        TalkTone.Romance => Loc.T("연정"),
+        TalkTone.Advice => Loc.T("충고"),
+        TalkTone.Boast => Loc.T("자랑"),
+        TalkTone.Challenge => Loc.T("도전"),
+        TalkTone.Oath => Loc.T("맹세"),
+        _ => Loc.T("뜻을 밝힘"),
+    };
+
+    public static string Kind(RumourKind kind) => kind switch
+    {
+        RumourKind.Victory => Loc.T("승전 소식"),
+        RumourKind.Fell => Loc.T("전사 소식"),
+        RumourKind.Captured => Loc.T("포로 소식"),
+        RumourKind.Wed => Loc.T("혼인 소식"),
+        RumourKind.Tournament => Loc.T("무예 대회 소식"),
+        RumourKind.Outlaws => Loc.T("도적 소식"),
+        RumourKind.Legend => Loc.T("전설 소식"),
+        RumourKind.Conquest => Loc.T("함락 소식"),
+        RumourKind.Duel => Loc.T("결투 소식"),
+        _ => Loc.T("떠도는 이야기"),
+    };
+
+    /// <summary>The person's aim and where it takes them, in a line, or an empty string.</summary>
+    public static string Aim(CampaignRun run, Character person)
+    {
+        CampaignWorld world = run.World;
+        if (world.AimOf(person) is not { } aim || world.SoulOf(person.Id) is not { } soul)
+        {
+            return string.Empty;
+        }
+
+        string text = Loc.F("뜻: {0}", aim.Names.Local());
+        if (soul.TargetPerson >= 0 && aim.Kind is AimKind.Vengeance or AimKind.Love)
+        {
+            text += Loc.F(" ({0})", run.PersonName(soul.TargetPerson));
+        }
+
+        if (soul.Target >= 0 && aim.Kind is not (AimKind.Rank or AimKind.Duty))
+        {
+            text += Loc.F(" → {0}", run.RegionName(soul.Target));
+        }
+
+        return text;
+    }
+
+    public static string Memory(CampaignRun run, Memory memory)
+    {
+        string other = memory.Other >= 0 ? run.PersonName(memory.Other) : string.Empty;
+        string where = run.RegionName(memory.Region);
+        return memory.Kind switch
+        {
+            MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
+            MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
+            MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
+            MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
+            MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
+            MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),
+            MemoryKind.Courted => Loc.F("{0}에게 마음을 전했다", other),
+            MemoryKind.Wed => Loc.F("{0} 혼인했다", PeopleText.With(other)),
+            MemoryKind.TakenIn => Loc.F("{0}의 조정에 받아들여졌다", other),
+            MemoryKind.TurnedAway => Loc.F("{0}에게 문전박대를 당했다", other),
+            MemoryKind.BeatInBattle => Loc.F("{0}에서 {1} 무찔렀다", where, PeopleText.Object(other)),
+            MemoryKind.BeatenInBattle => Loc.F("{0}에서 {1}에게 졌다", where, other),
+            MemoryKind.SawWonder => Loc.F("{0}의 성지를 보았다", where),
+            MemoryKind.CameHome => Loc.F("고향 {0}에 돌아왔다", where),
+            MemoryKind.Studied => Loc.F("{0}에서 배움을 얻었다", where),
+            MemoryKind.SawNewLand => Loc.F("{0}까지 가 보았다", where),
+            MemoryKind.MadeFortune => Loc.F("{0}에서 은 {1}을 벌었다", where, memory.Value),
+            MemoryKind.GaveUp => Loc.T("뜻을 접었다"),
+            MemoryKind.MetHero => Loc.F("{0}에게 뜻을 털어놓았다", other),
+            MemoryKind.LeftCourt => Loc.F("{0}의 조정을 떠났다", run.FactionName(memory.Value)),
+            MemoryKind.FoughtBeside => memory.Value == 1 ? Loc.F("{0}에서 {1} 나란히 싸워 이겼다", where, PeopleText.With(other)) : Loc.F("{0}에서 {1} 함께 싸웠으나 졌다", where, PeopleText.With(other)),
+            MemoryKind.RodeWith => Loc.F("{0} 함께 전장으로 나섰다", PeopleText.With(other)),
+            _ => string.Empty,
+        };
+    }
+
+    /// <summary>Why an officer stopped riding with an army.</summary>
+    public static string Parting(OfficerParting why) => why switch
+    {
+        OfficerParting.ArmyGone => Loc.T("군이 흩어짐"),
+        OfficerParting.Lost => Loc.T("쓰러지거나 사로잡힘"),
+        OfficerParting.Called => Loc.T("다른 소임"),
+        OfficerParting.Peace => Loc.T("싸움이 끝남"),
+        _ => Loc.T("돌려보냄"),
+    };
+
+    public static string Bond(BondKind bond) => bond switch
+    {
+        BondKind.Spouse => Loc.T("배우자"),
+        BondKind.Sworn => Loc.T("의형제"),
+        BondKind.Kin => Loc.T("혈육"),
+        BondKind.Lover => Loc.T("연인"),
+        BondKind.Mentor => Loc.T("스승"),
+        BondKind.Comrade => Loc.T("전우"),
+        BondKind.Friend => Loc.T("벗"),
+        BondKind.Nemesis => Loc.T("숙적"),
+        BondKind.Rival => Loc.T("앙숙"),
+        _ => Loc.T("아는 사이"),
+    };
+
+    public static string Reason(OpinionReason reason) => reason switch
+    {
+        OpinionReason.History => Loc.T("함께 겪은 일"),
+        OpinionReason.Nature => Loc.T("성향 궁합"),
+        OpinionReason.Culture => Loc.T("같은 겨레"),
+        OpinionReason.Spouse => Loc.T("부부"),
+        OpinionReason.Kin => Loc.T("혈육"),
+        OpinionReason.Sworn => Loc.T("의형제"),
+        OpinionReason.Nemesis => Loc.T("숙적"),
+        OpinionReason.Friendship => Loc.T("우정"),
+        OpinionReason.Quarrel => Loc.T("다툼"),
+        OpinionReason.Shamed => Loc.T("결투의 치욕"),
+        OpinionReason.Beaten => Loc.T("싸움에서 짐"),
+        OpinionReason.TakenIn => Loc.T("받아 준 은혜"),
+        OpinionReason.TurnedAway => Loc.T("문전박대"),
+        OpinionReason.Taught => Loc.T("가르침"),
+        OpinionReason.Comrades => Loc.T("함께 싸운 정"),
+        _ => Loc.T("주군"),
+    };
+}

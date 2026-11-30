@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/whispered_offer",
+  "names": {
+    "ko": "귓속말 제안",
+    "en": "A Whispered Offer"
+  },
+  "description": {
+    "ko": "다른 궁정에서 온 자가 조용히 더 좋은 자리를 권했다.",
+    "en": "Someone from another court quietly offered a better post."
+  },
+  "loyalty": -4,
+  "stress": 2
+}

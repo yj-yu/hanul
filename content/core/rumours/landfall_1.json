@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/landfall_1",
+  "kind": "landfall",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} 바다 건너 새 땅에 닿았다네.",
+    "en": "{a} has made landfall on a new shore."
+  }
+}

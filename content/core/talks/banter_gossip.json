@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/banter_gossip",
+  "tone": "banter",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "들었소? 도성의 누구누구가 또 귀양 갔다더군.",
+        "en": "Heard? Someone at the capital got exiled again."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "조정 일은 알수록 머리만 아프오.",
+        "en": "The more you know of court business, the worse your head."
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/timber",
+  "names": {
+    "ko": "목재",
+    "en": "Timber"
+  },
+  "description": {
+    "ko": "벌목장과 땔나무 숲의 나무.",
+    "en": "Wood from the lumber camps and woodlots."
+  },
+  "kind": "material",
+  "tier": 1,
+  "price": 6
+}

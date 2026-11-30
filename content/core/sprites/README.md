@@ -24,11 +24,27 @@ when the unit is mounted instead of rising with the rider, for standards planted
 | `e`  | eye                    | `o`/`O` | mount coat / shade       |
 | `E`  | eye highlight (white)  | `p`  | cheek blush (skin + pink)   |
 | `L`  | back leg (base shade)  | `R`  | front leg (base)            |
+| `u`  | undyed linen           | `U`  | linen shade                 |
+| `n`  | hair (culture dark, warmed brown) | `N` | hair highlight     |
+| `g`  | grey hair              | `y`/`Y` | straw / straw shade      |
 
 Proportions are cute: on the usual `@offset 4,4` grid the head fills rows 2-10 and is ten columns wide
 (3-12) with a two-pixel eye at rows 5-6, the torso rows 11-16 with the hands on row 14, and the legs rows
 17-19. A helmet's brim sits on row 4, just above the eyes; a hood's sides run down to row 8. A weapon is
 drawn on the full canvas with its grip at the hand on canvas row 18.
 
-Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, attack 0-1, dead.
+Legs marked `L`/`R` swing in the four walk frames. Frames per sheet: idle, walk 0-3, wind-up, strike, dead, follow-through, flinch, falling (the first eight keep their old order). Swords and clubs turn about the hand, spears and lances thrust, bows and slings recoil.
+Every soldier sheet carries four rows, one look each, so a squad is not a line of twins: other skin tones, the
+accents swapped (plume, sash and shield face change colour), iron instead of bright steel on the last two, and on the
+third row the helmet's `<helmet>_v2` part when one is drawn. The client picks a soldier's row from their id.
 Add a new look by adding a part file and naming it in a unit's `sprite` block; no code changes needed.
+
+## Townsfolk
+
+`folk.json` lists the outfits of ordinary people: each look names a `body`, a `hat` (a `hair_*` part, a hat, or
+`bare`) and a `tool` held in the hand, and who wears it (`male`, `female`, `any`). The generator composes every
+look for every culture into `client/assets/sprites/units/folk_<culture>.png`, one row per look with the usual eight
+frames, in the culture's colours and with the head its soldiers wear; on a fox or jackal head the `hair_*` parts give
+way to the ears the culture's general wears. The atlas lists the looks under `folk`. The walkable town dresses its
+courtiers, drifters and street crowd from these sheets; lords and captains keep the general's war gear.
+

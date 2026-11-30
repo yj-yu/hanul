@@ -1,0 +1,72 @@
+{
+  "id": "core:event/harvest_rites",
+  "names": {
+    "ko": "가을걷이 제사",
+    "en": "Harvest Rites"
+  },
+  "text": {
+    "ko": "가을걷이가 끝나 제사를 지낼 때입니다. 백성들은 {subject}가 첫 잔을 올려 주기를 바랍니다.",
+    "en": "The harvest is in and the rites are due; the people hope {subject} will pour the first cup."
+  },
+  "subject": "ruler",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "정성껏 첫 잔을 올린다",
+        "en": "Pour the first cup with care"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "pious": 3,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "곳간을 열어 잔치를 연다",
+        "en": "Open the granary for a feast"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -25
+        },
+        {
+          "kind": "fame",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "charming": 2,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "제사를 간소히 치른다",
+        "en": "Keep the rites simple"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "scholarly": 1
+      }
+    }
+  ]
+}

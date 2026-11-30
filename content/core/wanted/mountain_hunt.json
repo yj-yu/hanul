@@ -1,0 +1,17 @@
+{
+  "id": "core:wanted/mountain_hunt",
+  "names": {
+    "ko": "산채 토벌령",
+    "en": "Mountain Den Hunt"
+  },
+  "text": {
+    "ko": "산채에 숨은 {name} 무리를 흩는 자에게 은을 내린다. 마을 사람들의 원한을 풀어 다오.",
+    "en": "Silver to whoever scatters the den of {name}; the villages beg it."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/seorihol"
+  ],
+  "rewardPercent": 220,
+  "days": 60
+}

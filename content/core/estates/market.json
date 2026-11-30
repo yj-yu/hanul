@@ -1,0 +1,29 @@
+{
+  "id": "core:estate/market",
+  "names": {
+    "ko": "장터",
+    "en": "Market"
+  },
+  "description": {
+    "ko": "남는 물건을 팔고 모자란 것을 산다. 백성도 즐겁다.",
+    "en": "Sell what is spare, buy what is short; the people enjoy it too."
+  },
+  "category": "civic",
+  "size": [
+    3,
+    3
+  ],
+  "silver": 35,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 14
+    }
+  ],
+  "days": 4,
+  "workers": 1,
+  "market": true,
+  "happiness": 2,
+  "steward": 5,
+  "art": "market"
+}

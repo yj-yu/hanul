@@ -1,0 +1,73 @@
+{
+  "id": "core:event/night_archery",
+  "names": {
+    "ko": "달밤의 활쏘기",
+    "en": "Archery by moonlight"
+  },
+  "text": {
+    "ko": "보름달 아래 궁정 사람들이 활쏘기 내기를 벌입니다. {subject}에게도 활이 건네집니다.",
+    "en": "Under the full moon the court holds an archery wager, and a bow is handed to {subject}."
+  },
+  "subject": "courtier",
+  "tone": "relief",
+  "weight": 5,
+  "options": [
+    {
+      "names": {
+        "ko": "시위를 당긴다",
+        "en": "Draw the string"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        },
+        {
+          "kind": "stress",
+          "amount": -8
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "구경하며 술을 마신다",
+        "en": "Watch and drink"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "silver",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "wanderer": 2,
+        "charming": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "일찍 자리를 뜬다",
+        "en": "Leave early"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "scholarly": 1
+      }
+    }
+  ]
+}

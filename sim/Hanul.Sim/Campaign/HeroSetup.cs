@@ -47,7 +47,10 @@ public sealed record HeroSetup
 
     public int Silver { get; init; } = StartingSilver;
 
-    /// <summary>Why the setup cannot make a person, or null when it can: "name", "family", "culture", "age", "abilities", "points", "traits", "silver".</summary>
+    /// <summary>The face the player picked: a variant (0..63) for each <see cref="LookGene"/>, -1 to leave one to chance; null leaves the whole face to chance.</summary>
+    public IReadOnlyList<int>? Looks { get; init; }
+
+    /// <summary>Why the setup cannot make a person, or null when it can: "name", "family", "culture", "age", "abilities", "points", "traits", "silver", "looks".</summary>
     public string? Validate(ContentDatabase content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -95,6 +98,22 @@ public sealed record HeroSetup
         if (TraitA == TraitB)
         {
             return "traits";
+        }
+
+        if (Looks is not null)
+        {
+            if (Looks.Count != People.Looks.GeneCount)
+            {
+                return "looks";
+            }
+
+            for (int i = 0; i < Looks.Count; i++)
+            {
+                if (Looks[i] < -1 || Looks[i] >= People.Looks.VariantCount)
+                {
+                    return "looks";
+                }
+            }
         }
 
         return Silver < 0 ? "silver" : null;

@@ -1,0 +1,17 @@
+{
+  "id": "core:item/wrestlers_belt",
+  "names": {
+    "ko": "장사의 샅바",
+    "en": "Wrestler's Belt"
+  },
+  "description": {
+    "ko": "씨름판에서 황소를 받아 낸 장사의 샅바.",
+    "en": "The belt of a strongman who won a bull in the ring."
+  },
+  "slot": "trinket",
+  "tier": 1,
+  "abilities": {
+    "valour": 1
+  },
+  "value": 30
+}

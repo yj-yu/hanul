@@ -1,0 +1,32 @@
+{
+  "id": "core:estate/temple",
+  "names": {
+    "ko": "절",
+    "en": "Temple"
+  },
+  "description": {
+    "ko": "스님이 머무는 절. 백성의 마음을 크게 달랜다.",
+    "en": "Monks keep it; it soothes the people greatly."
+  },
+  "category": "civic",
+  "size": [
+    3,
+    3
+  ],
+  "silver": 60,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 12
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 20
+    }
+  ],
+  "days": 6,
+  "happiness": 8,
+  "minDevelopment": 3,
+  "steward": 12,
+  "art": "temple"
+}

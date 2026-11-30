@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/love_song",
+  "tone": "romance",
+  "traits": [
+    "charming"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대를 위해 노래를 하나 지었소.",
+        "en": "I made a song for you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...부르지 마시오. 부끄럽소.",
+        "en": "...Don't sing it. I'll die of shame."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 귓속말로.",
+        "en": "Then I'll whisper it."
+      }
+    }
+  ]
+}

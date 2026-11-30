@@ -1,0 +1,15 @@
+{
+  "id": "core:action/outlaw",
+  "category": "war",
+  "names": {
+    "ko": "산적이 되기",
+    "en": "Turn outlaw"
+  },
+  "text": {
+    "ko": "법 밖으로 나가 산적 무리를 이끈다.",
+    "en": "Step outside the law and lead outlaws."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.outlaw"
+}

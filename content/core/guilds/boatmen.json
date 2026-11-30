@@ -1,0 +1,32 @@
+{
+  "id": "core:guild/boatmen",
+  "names": {
+    "ko": "선주계",
+    "en": "Shipmasters"
+  },
+  "description": {
+    "ko": "배를 가진 사람들의 계.",
+    "en": "A fellowship of ship owners."
+  },
+  "class": "core:class/labourer",
+  "workshops": [
+    "core:workshop/wharf",
+    "core:workshop/shipyard",
+    "core:workshop/fishery"
+  ],
+  "people": 300,
+  "levels": 3,
+  "effects": [
+    {
+      "stat": "trade",
+      "value": 40
+    }
+  ],
+  "charter": [
+    {
+      "stat": "trade",
+      "value": 60
+    }
+  ],
+  "wants": "core:policy/open_ports"
+}

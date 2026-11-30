@@ -1,0 +1,24 @@
+{
+  "id": "core:workshop/herb_garden",
+  "names": {
+    "ko": "약초밭",
+    "en": "Herb garden"
+  },
+  "description": {
+    "ko": "약초를 기르는 밭.",
+    "en": "Beds of healing herbs."
+  },
+  "district": "core:district/fields",
+  "class": "core:class/farmer",
+  "workers": 40,
+  "cost": 35,
+  "days": 12,
+  "upkeep": 10,
+  "outputs": [
+    {
+      "commodity": "core:commodity/herbs",
+      "amount": 10
+    }
+  ],
+  "seed": true
+}

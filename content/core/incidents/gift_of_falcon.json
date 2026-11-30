@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/gift_of_falcon",
+  "names": {
+    "ko": "매 선물",
+    "en": "Gift of a Falcon"
+  },
+  "description": {
+    "ko": "군주에게서 길들인 매 한 마리를 선물로 받았다.",
+    "en": "Was given a trained falcon by the ruler."
+  },
+  "fame": 2,
+  "loyalty": 3
+}

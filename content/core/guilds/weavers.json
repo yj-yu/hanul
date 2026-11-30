@@ -1,0 +1,33 @@
+{
+  "id": "core:guild/weavers",
+  "names": {
+    "ko": "직조계",
+    "en": "Weavers' fellowship"
+  },
+  "description": {
+    "ko": "베 짜는 사람들의 계.",
+    "en": "A fellowship of weavers."
+  },
+  "class": "core:class/artisan",
+  "workshops": [
+    "core:workshop/weaving_mill",
+    "core:workshop/silk_loom"
+  ],
+  "people": 150,
+  "levels": 2,
+  "effects": [
+    {
+      "stat": "output",
+      "value": 10,
+      "kind": "cloth"
+    }
+  ],
+  "charter": [
+    {
+      "stat": "output",
+      "value": 20,
+      "kind": "luxury"
+    }
+  ],
+  "wants": "core:policy/encourage_crafts"
+}

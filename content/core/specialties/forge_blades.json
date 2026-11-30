@@ -1,0 +1,23 @@
+{
+  "id": "core:specialty/forge_blades",
+  "names": {
+    "ko": "명장 도검",
+    "en": "Mastersmith blades"
+  },
+  "description": {
+    "ko": "쇠 좋은 고을의 대장장이가 벼린 칼.",
+    "en": "Blades forged where the iron is good."
+  },
+  "commodity": "core:commodity/arms",
+  "workshop": "core:workshop/arsenal",
+  "levels": 3,
+  "output": 25,
+  "premium": 50,
+  "terrain": [
+    "hills",
+    "mountain"
+  ],
+  "goods": [
+    "core:good/iron"
+  ]
+}

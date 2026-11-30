@@ -1,0 +1,17 @@
+{
+  "id": "core:item/worm_tooth_dagger",
+  "names": {
+    "ko": "벌레 이빨 단검",
+    "en": "Worm-Tooth Dagger"
+  },
+  "description": {
+    "ko": "모래 벌레의 이빨을 갈아 만든 단검. 어떤 가죽도 뚫는다.",
+    "en": "A dagger ground from a dune worm's tooth; it pierces any hide."
+  },
+  "slot": "weapon",
+  "tier": 3,
+  "abilities": {
+    "valour": 3
+  },
+  "value": 200
+}

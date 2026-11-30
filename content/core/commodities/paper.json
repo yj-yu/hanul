@@ -1,0 +1,15 @@
+{
+  "id": "core:commodity/paper",
+  "names": {
+    "ko": "종이",
+    "en": "Paper"
+  },
+  "description": {
+    "ko": "닥나무로 뜬 종이.",
+    "en": "Paper made from mulberry bark."
+  },
+  "kind": "learning",
+  "tier": 2,
+  "price": 15,
+  "spoil": 1
+}

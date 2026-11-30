@@ -1,0 +1,13 @@
+{
+  "id": "core:background/ruined_clerk",
+  "names": {
+    "ko": "쫓겨난 아전",
+    "en": "Dismissed Clerk"
+  },
+  "description": {
+    "ko": "관아에서 쫓겨난 아전. 장부와 문서를 다룰 줄 안다.",
+    "en": "A clerk thrown out of the magistrate's hall; knows ledgers and papers."
+  },
+  "growth": "governance",
+  "feePercent": -10
+}

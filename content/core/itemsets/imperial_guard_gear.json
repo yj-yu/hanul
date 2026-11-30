@@ -15,6 +15,13 @@
       "abilities": {
         "command": 2
       }
+    },
+    {
+      "count": 3,
+      "hpPercent": 10,
+      "abilities": {
+        "valour": 2
+      }
     }
   ]
 }

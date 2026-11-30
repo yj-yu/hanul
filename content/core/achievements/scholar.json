@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/scholar",
+  "names": {
+    "ko": "배움의 궁정",
+    "en": "Court of Learning"
+  },
+  "description": {
+    "ko": "궁정이 교리 셋을 익혔다.",
+    "en": "Your court learns three doctrines."
+  },
+  "event": "DoctrineLearned",
+  "subject": "court",
+  "count": 3,
+  "silver": 10
+}

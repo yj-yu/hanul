@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/festival.schema.json",
+  "title": "Festival",
+  "description": "A day of the year that courts of the named cultures keep: it costs the court silver, eases its people's stress and may hold a contest decided on one ability among those standing in the court's seat.",
+  "type": "object",
+  "required": ["id", "names", "season"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:festival/[a-z][a-z0-9_-]*$" },
+    "names": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "season": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "day": { "type": "integer", "minimum": 1, "maximum": 400 },
+    "cultures": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" }, "uniqueItems": true },
+    "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
+    "calm": { "type": "integer", "minimum": 0, "maximum": 50 },
+    "contest": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
+    "purse": { "type": "integer", "minimum": 0, "maximum": 500 },
+    "fame": { "type": "integer", "minimum": 0, "maximum": 50 }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": ["ko", "en"],
+      "additionalProperties": false,
+      "properties": { "ko": { "type": "string", "minLength": 1 }, "en": { "type": "string", "minLength": 1 } }
+    }
+  }
+}

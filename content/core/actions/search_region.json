@@ -1,0 +1,15 @@
+{
+  "id": "core:action/search_region",
+  "category": "travel",
+  "names": {
+    "ko": "주변 뒤지기",
+    "en": "Search the land"
+  },
+  "text": {
+    "ko": "이 땅의 숨은 곳을 찾아 헤맨다.",
+    "en": "Search this land for hidden places."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "search_region"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/victory_2",
+  "kind": "victory",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 깃발이 {region} 들판을 휩쓸었다지.",
+    "en": "{a}'s banners swept the field at {region}, they say."
+  }
+}

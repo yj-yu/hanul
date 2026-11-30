@@ -1,0 +1,16 @@
+{
+  "id": "core:wanted/temple_bell",
+  "names": {
+    "ko": "사원 종령",
+    "en": "Temple Bell Proclamation"
+  },
+  "text": {
+    "ko": "사원의 종이 세 번 울렸다. 순례길을 더럽힌 {name}를 벌하는 이에게 공덕이 있으리.",
+    "en": "The temple bell has rung thrice: merit to whoever punishes {name}, who fouls the pilgrim roads."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "rewardPercent": 220,
+  "days": 60
+}

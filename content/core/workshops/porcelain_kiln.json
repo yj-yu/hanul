@@ -1,0 +1,34 @@
+{
+  "id": "core:workshop/porcelain_kiln",
+  "names": {
+    "ko": "자기 가마",
+    "en": "Porcelain kiln"
+  },
+  "description": {
+    "ko": "높은 불로 맑은 자기를 굽는다.",
+    "en": "High fires for clear porcelain."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 40,
+  "cost": 160,
+  "days": 30,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 4
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/porcelain",
+      "amount": 2
+    }
+  ],
+  "tier": 3
+}

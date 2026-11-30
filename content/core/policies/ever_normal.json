@@ -1,0 +1,36 @@
+{
+  "id": "core:policy/ever_normal",
+  "names": {
+    "ko": "상평창",
+    "en": "Ever-normal granary"
+  },
+  "description": {
+    "ko": "싸게 사들이고 비싸게 풀어 쌀값을 고르게 한다.",
+    "en": "Grain bought cheap and sold dear to keep its price level."
+  },
+  "group": "relief",
+  "tier": 2,
+  "upkeep": 200,
+  "effects": [
+    {
+      "stat": "storage",
+      "value": 40,
+      "kind": "staple"
+    },
+    {
+      "stat": "spoil",
+      "value": -15,
+      "kind": "staple"
+    },
+    {
+      "stat": "speculation",
+      "value": -50
+    }
+  ],
+  "approval": [
+    {
+      "class": "core:class/farmer",
+      "value": 3
+    }
+  ]
+}

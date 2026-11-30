@@ -122,6 +122,10 @@ public sealed partial class CampaignWorld : SimWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             _factions[f] = new Faction(f, setup.Factions[f].Culture, setup.Factions[f].Names);
+            if (setup.Factions[f].Seat is { } seat && _regionIndex.TryGetValue(seat, out int seatIndex))
+            {
+                _factions[f].Seat = seatIndex;
+            }
         }
 
         _calendar = setup.Calendar;
@@ -132,6 +136,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         InitSea();
         InitExploration(setup.Seed);
+        InitSouls(setup.Seed, setup.Drifters);
     }
 
     public ContentDatabase Content => _content;
@@ -197,14 +202,28 @@ public sealed partial class CampaignWorld : SimWorld
         var world = new CampaignWorld(setup);
         for (int i = 0; i < world._regionData.Length; i++)
         {
-            for (int f = 0; f < world._factions.Length; f++)
+            // A minor lord's listed land first, else the first main court of the region's culture.
+            int owner = -1;
+            for (int f = 0; f < world._factions.Length && owner < 0; f++)
             {
-                if (world._factions[f].Culture == world._regionData[i].Culture)
+                if (setup.Factions[f].Holds is { } holds && holds.Contains(world._regionData[i].Id))
                 {
-                    world._regions[i].Owner = f;
-                    world._regions[i].Recruits = world.RecruitCap(i) * setup.LevyPercent / 100;
-                    break;
+                    owner = f;
                 }
+            }
+
+            for (int f = 0; f < world._factions.Length && owner < 0; f++)
+            {
+                if (!world._factions[f].Minor && world._factions[f].Culture == world._regionData[i].Culture)
+                {
+                    owner = f;
+                }
+            }
+
+            if (owner >= 0)
+            {
+                world._regions[i].Owner = owner;
+                world._regions[i].Recruits = world.RecruitCap(i) * setup.LevyPercent / 100;
             }
         }
 
@@ -221,8 +240,12 @@ public sealed partial class CampaignWorld : SimWorld
             world.CreateHero(hero);
         }
 
+        world.EnsureSouls();
         world.SeedStanding();
         world.InitRealm(setup);
+        world.InitManors();
+        world.InitTowns();
+        world.InitCities();
         world.InitSaga();
         world.SetStoryteller(setup.Storyteller);
         return world;
@@ -452,8 +475,8 @@ public sealed partial class CampaignWorld : SimWorld
         int generalB = b.General;
         int fullA = a.FullStrength;
         int fullB = b.FullStrength;
-        ApplySurvivors(a, outcome.SurvivorsA);
-        ApplySurvivors(b, outcome.SurvivorsB);
+        ApplySurvivors(a, TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA));
+        ApplySurvivors(b, TakeGarrisonSurvivors(battle, b, outcome.SurvivorsB));
         a.Battles++;
         b.Battles++;
         if (a.IsAlive)
@@ -502,7 +525,11 @@ public sealed partial class CampaignWorld : SimWorld
         }
     }
 
-    public void ClearEvents() => _events.Clear();
+    public void ClearEvents()
+    {
+        _events.Clear();
+        _eventScan = 0;
+    }
 
     public override void WriteHash(StateHasher hasher)
     {
@@ -511,6 +538,7 @@ public sealed partial class CampaignWorld : SimWorld
         for (int f = 0; f < _factions.Length; f++)
         {
             hasher.Add(_factions[f].Culture.Value);
+            hasher.Add(_factions[f].Seat);
         }
 
         hasher.Add(_regions.Length);
@@ -595,8 +623,23 @@ public sealed partial class CampaignWorld : SimWorld
         WriteChainHash(hasher);
         WriteLifeHash(hasher);
         WriteNemesisHash(hasher);
+        WriteBackgroundHash(hasher);
+        WriteOathHash(hasher);
+        WriteMonsterHash(hasher);
+        WriteCompanionStoryHash(hasher);
+        WriteCardHash(hasher);
+        WriteWantedHash(hasher);
+        WriteHorseHash(hasher);
+        WriteFortuneHash(hasher);
+        WriteRaceBetHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
+        WriteManorHash(hasher);
+        WriteTownHash(hasher);
+        WriteCityHash(hasher);
+        WriteLooksHash(hasher);
+        WriteAgendaHash(hasher);
+        WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
@@ -688,8 +731,23 @@ public sealed partial class CampaignWorld : SimWorld
         SaveChains(writer);
         SaveLife(writer);
         SaveNemesis(writer);
+        SaveBackgrounds(writer);
+        SaveOaths(writer);
+        SaveMonsters(writer);
+        SaveCompanionStories(writer);
+        SaveCards(writer);
+        SaveWanted(writer);
+        SaveHorses(writer);
+        SaveFortunes(writer);
+        SaveRaceBets(writer);
         SaveDaily(writer);
         SaveExplore(writer);
+        SaveManors(writer);
+        SaveTowns(writer);
+        SaveCities(writer);
+        SaveLooks(writer);
+        SaveAgendas(writer);
+        SaveSouls(writer);
         SaveSagaState(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
@@ -792,8 +850,23 @@ public sealed partial class CampaignWorld : SimWorld
         LoadChains(reader);
         LoadLife(reader);
         LoadNemesis(reader);
+        LoadBackgrounds(reader);
+        LoadOaths(reader);
+        LoadMonsters(reader);
+        LoadCompanionStories(reader);
+        LoadCards(reader);
+        LoadWanted(reader);
+        LoadHorses(reader);
+        LoadFortunes(reader);
+        LoadRaceBets(reader);
         LoadDaily(reader);
         LoadExplore(reader);
+        LoadManors(reader);
+        LoadTowns(reader);
+        LoadCities(reader);
+        LoadLooks(reader);
+        LoadAgendas(reader);
+        LoadSouls(reader);
         LoadSagaState(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
@@ -1064,6 +1137,12 @@ public sealed partial class CampaignWorld : SimWorld
             case DineCommand dine:
                 Dine(dine);
                 break;
+            case PackCommand pack:
+                Pack(pack);
+                break;
+            case BuyHomeCommand buyHome:
+                BuyHome(buyHome);
+                break;
             case DoActivityCommand activity:
                 DoActivity(activity);
                 break;
@@ -1086,8 +1165,131 @@ public sealed partial class CampaignWorld : SimWorld
                 SellVenture(sell);
                 break;
 
+            case FoundManorCommand foundManor:
+                FoundManor(foundManor);
+                break;
+            case PlaceEstateCommand place:
+                PlaceEstate(place);
+                break;
+            case DemolishEstateCommand demolish:
+                DemolishEstate(demolish);
+                break;
+            case AssignCommonerCommand assign:
+                AssignCommoner(assign);
+                break;
+            case MusterCommand muster:
+                Muster(muster);
+                break;
+            case PromoteCommonerCommand promote:
+                PromoteCommoner(promote);
+                break;
+            case CityBuildCommand cityBuild:
+                CityBuild(cityBuild);
+                _cityDirty = true;
+                break;
+            case CityCancelCommand cityCancel:
+                CityCancel(cityCancel);
+                _cityDirty = true;
+                break;
+            case CityAppointCommand cityAppoint:
+                CityAppoint(cityAppoint);
+                _cityDirty = true;
+                break;
+            case CityPolicyCommand cityPolicy:
+                CityPolicy(cityPolicy);
+                _cityDirty = true;
+                break;
+            case CityTaxCommand cityTax:
+                CityTax(cityTax);
+                _cityDirty = true;
+                break;
+            case CityRunCommand cityRun:
+                CityRun(cityRun);
+                _cityDirty = true;
+                break;
+            case CityFundCommand cityFund:
+                CityFund(cityFund);
+                _cityDirty = true;
+                break;
+            case CityGuildCommand cityGuild:
+                CityGuildOrder(cityGuild);
+                _cityDirty = true;
+                break;
+            case CityHouseCommand cityHouse:
+                CityHouseOrder(cityHouse);
+                _cityDirty = true;
+                break;
+            case ManorPolicyCommand policy:
+                ManorPolicy(policy);
+                break;
+            case BuildInTownCommand build:
+                BuildInTown(build);
+                break;
+            case MoveInTownCommand moveInTown:
+                MoveInTown(moveInTown);
+                break;
+            case ClearInTownCommand clearInTown:
+                ClearInTown(clearInTown);
+                break;
+            case PaveInTownCommand pave:
+                PaveInTown(pave);
+                break;
+            case TradeWareCommand trade:
+                TradeWare(trade);
+                break;
             case SwearKinshipCommand swear:
                 SwearKinship(swear);
+                break;
+
+            case SwearOathCommand oath:
+                SwearOath(oath);
+                break;
+            case SetAgendaCommand agenda:
+                SetAgenda(agenda);
+                break;
+
+            case ActNowCommand now:
+                ActNow(now);
+                break;
+
+            case TakeFieldCommand field:
+                TakeField(field);
+                break;
+
+            case StandDownCommand stand:
+                StandDown(stand);
+                break;
+
+            case HuntMonsterCommand hunt:
+                HuntMonster(hunt);
+                break;
+
+            case AnswerStoryCommand answer:
+                AnswerStory(answer);
+                break;
+
+            case PlayCardsCommand cards:
+                PlayCardsCommanded(cards);
+                break;
+
+            case BuyHorseCommand buyHorse:
+                BuyHorseCommanded(buyHorse);
+                break;
+
+            case BreedHorsesCommand breedHorses:
+                BreedHorsesCommanded(breedHorses);
+                break;
+
+            case AskFortuneCommand fortune:
+                AskFortuneCommanded(fortune);
+                break;
+
+            case BetOnRaceCommand bet:
+                BetOnRaceCommanded(bet);
+                break;
+
+            case CallOfficerCommand officer:
+                CallOfficer(officer);
                 break;
 
             default:
@@ -1128,6 +1330,7 @@ public sealed partial class CampaignWorld : SimWorld
             RaidUpkeep();
             DisbandRemnants();
             DailyHourly();
+            AgendaHourly();
         }
 
         if ((Tick + 1) % TicksPerDay == 0)
@@ -1145,6 +1348,7 @@ public sealed partial class CampaignWorld : SimWorld
         UpdateCaptures();
         TravellersStep();
         ExplorationStep();
+        SoulsStep();
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -1391,15 +1595,28 @@ public sealed partial class CampaignWorld : SimWorld
         BandsDaily();
         ServiceDaily();
         CompanionsDaily();
+        StoriesDaily();
         StorytellerDaily();
         ChainsDaily();
         NemesisDaily();
+        OathsDaily();
         IntrigueDaily(Day);
         RealmDaily();
+        ManorDaily();
+        TownDaily();
+        CityDaily();
         TournamentDaily(Day);
+        FestivalsDaily(Day);
+        FeastsDaily(Day);
+        HuntsDaily(Day);
+        MonstersDaily(Day);
+        WantedDaily();
+        HorsesDaily();
         RoadEventsDaily();
         LifeDaily();
+        SoulsDaily();
         DailyNeeds();
+        AgendaDaily();
         SagaDaily();
     }
 

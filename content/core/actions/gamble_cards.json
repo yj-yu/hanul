@@ -1,0 +1,16 @@
+{
+  "id": "core:action/gamble_cards",
+  "category": "life",
+  "names": {
+    "ko": "투전",
+    "en": "Cards"
+  },
+  "text": {
+    "ko": "투전 패를 뽑아 높은 쪽이 이긴다.",
+    "en": "Draw cards; the higher wins."
+  },
+  "target": "self",
+  "mode": "hero",
+  "verb": "gamble",
+  "arg": "cards"
+}

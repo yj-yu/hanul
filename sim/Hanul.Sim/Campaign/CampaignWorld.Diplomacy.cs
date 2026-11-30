@@ -259,7 +259,10 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>How the scenario opens: "everyone" at war with everyone, "neighbours" at war where borders touch, or "none".</summary>
+    /// <summary>
+    /// How the scenario opens: "everyone" at war with everyone, "neighbours" at war where borders touch, or "none".
+    /// Minor lords open at peace with everyone and on good terms with the courts of their own culture.
+    /// </summary>
     private void OpenWars(string? wars)
     {
         EnsureDiplomacyTables();
@@ -267,6 +270,17 @@ public sealed partial class CampaignWorld
         {
             for (int b = a + 1; b < _factions.Length; b++)
             {
+                if (_factions[a].Minor || _factions[b].Minor)
+                {
+                    if (_factions[a].Culture == _factions[b].Culture)
+                    {
+                        ChangeOpinion(a, b, 15);
+                        ChangeOpinion(b, a, 15);
+                    }
+
+                    continue;
+                }
+
                 bool war = wars switch
                 {
                     "none" => false,

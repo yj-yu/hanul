@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/lucky_dice",
+  "names": {
+    "ko": "주사위 대박",
+    "en": "Lucky Dice"
+  },
+  "description": {
+    "ko": "구석의 주사위 판에서 크게 땄다.",
+    "en": "Won big at the dice in the corner."
+  },
+  "silver": 15,
+  "stress": -2
+}

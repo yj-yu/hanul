@@ -14,11 +14,15 @@ public sealed partial class CampaignWorld
     /// <summary>Map units a lone rider covers in a day on plain ground: twice an army's march.</summary>
     private static readonly Fix64 RiderUnitsPerDay = Fix64.FromInt(80);
 
-    /// <summary>Whether the person may ride on their own: alive and grown, a drifter of the road with no court, band, leader or captor.</summary>
+    /// <summary>Whether the person may ride on their own: alive and grown, a drifter of the road (or a played hero at court holding no town) with no band, leader or captor.</summary>
     public bool MayTravel(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
-        return person.IsAlive && person.Post == CharacterPost.Drifter && person.Faction < 0 && person.Army < 0 && person.Follows < 0 && person.HeldBy < 0
+        // A drifter of the road rides where they like; so does a played hero at court who holds no town (to join the
+        // court's armies or call on its towns), since nobody else moves them.
+        bool free = (person.Post == CharacterPost.Drifter && person.Faction < 0)
+            || (person.Post == CharacterPost.Courtier && person.Governs < 0 && IsHero(person.Id));
+        return person.IsAlive && free && person.Army < 0 && person.Follows < 0 && person.HeldBy < 0
             && person.Region >= 0 && person.Region < _regions.Length && person.IsAdultAt(Day, DaysPerYear) && !IsJailed(person);
     }
 
@@ -117,7 +121,8 @@ public sealed partial class CampaignWorld
         }
 
         hero.TravelTo = command.Region;
-        hero.ArriveTick = Tick + GuidedTravelTicks(hero, hero.Region, command.Region, TravelTicks(hero.Region, command.Region));
+        hero.ArriveTick = Tick + MountedTicks(hero, hero.Region, command.Region, GuidedTravelTicks(hero, hero.Region, command.Region, TravelTicks(hero.Region, command.Region)));
+        PackRations(hero, hero.ArriveTick - Tick);
     }
 
     /// <summary>

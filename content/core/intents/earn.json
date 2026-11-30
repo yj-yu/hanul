@@ -1,0 +1,58 @@
+{
+  "id": "core:intent/earn",
+  "category": "work",
+  "names": {
+    "ko": "돈 벌기",
+    "en": "Earn money"
+  },
+  "reason": {
+    "ko": "주머니가 가볍다",
+    "en": "Your purse is light"
+  },
+  "examples": {
+    "ko": [
+      "돈을 벌고 싶어",
+      "돈이 필요해",
+      "은자가 모자라",
+      "일자리를 찾자",
+      "품을 팔자",
+      "생계를 꾸려야 해",
+      "먹고 살 길",
+      "벌이가 필요해",
+      "돈 좀 벌자",
+      "일하고 싶다",
+      "알바",
+      "부업",
+      "빈털터리야",
+      "돈이 없어",
+      "삯을 받는 일",
+      "밥벌이"
+    ],
+    "en": [
+      "I want to earn money",
+      "I need money",
+      "find work",
+      "make a living",
+      "get a job",
+      "I am broke",
+      "earn silver"
+    ]
+  },
+  "links": {
+    "effects": [
+      "silver+"
+    ]
+  },
+  "needs": [
+    {
+      "stat": "silver",
+      "below": 15,
+      "weight": 60
+    },
+    {
+      "stat": "silver",
+      "below": 40,
+      "weight": 25
+    }
+  ]
+}

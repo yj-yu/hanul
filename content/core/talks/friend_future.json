@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/friend_future",
+  "tone": "friendly",
+  "traits": [
+    "ambitious",
+    "brave"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "언젠가 우리 둘이 이름 떨칠 날이 올 걸세.",
+        "en": "One day the two of us will make our names."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그날 오면 제일 먼저 자네한테 술 사지.",
+        "en": "When it comes, the first drink's on me."
+      }
+    }
+  ]
+}

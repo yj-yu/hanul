@@ -1,0 +1,17 @@
+{
+  "id": "core:item/banquet_jade_cup",
+  "names": {
+    "ko": "연회의 옥잔",
+    "en": "Banquet Jade Cup"
+  },
+  "description": {
+    "ko": "왕들이 건배할 때만 꺼낸다는 푸른 옥잔.",
+    "en": "A green jade cup brought out only when kings drink to each other."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "abilities": {
+    "charm": 2
+  },
+  "value": 90
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/spilled_wine",
+  "names": {
+    "ko": "엎지른 술",
+    "en": "Spilled Wine"
+  },
+  "description": {
+    "ko": "군주의 옷자락에 술을 엎질러 얼굴이 붉어졌다.",
+    "en": "Spilled wine on the ruler's sleeve and turned scarlet."
+  },
+  "stress": 4,
+  "loyalty": -2
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:breed/jargai_steppe_horse",
+  "names": {
+    "ko": "자르가이 초원말",
+    "en": "Jargai Steppe Horse"
+  },
+  "description": {
+    "ko": "초원의 바람을 먹고 자라 하루에 천 리를 간다는 말.",
+    "en": "Raised on the steppe wind, said to cover a thousand li in a day."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/barga_clans"
+  ],
+  "speed": 68,
+  "stamina": 58,
+  "price": 170
+}

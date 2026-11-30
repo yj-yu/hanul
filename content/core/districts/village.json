@@ -1,0 +1,30 @@
+{
+  "id": "core:district/village",
+  "names": {
+    "ko": "마을터",
+    "en": "Homesteads"
+  },
+  "description": {
+    "ko": "초가가 모인 마을. 우물과 장터가 선다.",
+    "en": "Thatched houses around a well and a market day."
+  },
+  "slots": 2,
+  "housing": [
+    {
+      "class": "core:class/farmer",
+      "people": 900
+    },
+    {
+      "class": "core:class/labourer",
+      "people": 500
+    },
+    {
+      "class": "core:class/artisan",
+      "people": 200
+    }
+  ],
+  "tier": 0,
+  "cost": 60,
+  "days": 15,
+  "start": true
+}

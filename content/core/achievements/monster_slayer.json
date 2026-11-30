@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/monster_slayer",
+  "names": {
+    "ko": "괴수 사냥꾼",
+    "en": "Monster Slayer"
+  },
+  "description": {
+    "ko": "괴수를 쓰러뜨렸다.",
+    "en": "Slay a monster."
+  },
+  "event": "MonsterSlain",
+  "subject": "hero",
+  "count": 1,
+  "silver": 30
+}

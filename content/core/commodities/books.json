@@ -1,0 +1,14 @@
+{
+  "id": "core:commodity/books",
+  "names": {
+    "ko": "서책",
+    "en": "Books"
+  },
+  "description": {
+    "ko": "책방에서 찍어 묶은 책.",
+    "en": "Books printed and bound at the press."
+  },
+  "kind": "learning",
+  "tier": 4,
+  "price": 70
+}

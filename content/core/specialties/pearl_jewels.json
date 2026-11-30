@@ -1,0 +1,22 @@
+{
+  "id": "core:specialty/pearl_jewels",
+  "names": {
+    "ko": "진주 패물",
+    "en": "Pearl jewellery"
+  },
+  "description": {
+    "ko": "바다 진주를 꿰어 만든 패물.",
+    "en": "Jewellery strung with sea pearls."
+  },
+  "commodity": "core:commodity/jewels",
+  "workshop": "core:workshop/goldsmith",
+  "levels": 2,
+  "output": 25,
+  "premium": 80,
+  "terrain": [
+    "coast"
+  ],
+  "goods": [
+    "core:good/pearls"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "core:action/swear_kinship",
+  "category": "talk",
+  "names": {
+    "ko": "의형제 맺기",
+    "en": "Swear kinship"
+  },
+  "text": {
+    "ko": "{other}와 피로 형제의 연을 맺는다.",
+    "en": "Swear blood kinship with {other}."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "swear_kinship"
+}

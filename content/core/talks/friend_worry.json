@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/friend_worry",
+  "tone": "friendly",
+  "traits": [
+    "kind"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "얼굴이 어둡네. 무슨 일 있나?",
+        "en": "You look grim. Something wrong?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "...길이 막막해서 그러네.",
+        "en": "...Just can't see the road ahead."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "내가 있잖나. 같이 생각해 보세.",
+        "en": "You've got me. We'll think it through together."
+      }
+    }
+  ]
+}

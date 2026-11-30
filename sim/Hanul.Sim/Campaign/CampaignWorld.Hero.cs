@@ -51,6 +51,15 @@ public sealed partial class CampaignWorld
 
     public const int MaxNeed = 100;
 
+    /// <summary>Stress a night in one's own home takes off.</summary>
+    public const int HomeComfort = 2;
+
+    /// <summary>The most meals of road food a hero carries.</summary>
+    public const int MaxRations = 6;
+
+    /// <summary>Hours one meal lasts on the road before the next is wanted.</summary>
+    public const int HoursPerRation = MealFill / HungerPerHour;
+
     private readonly SortedDictionary<int, DailyRecord> _daily = new();
     private int _createdHero = -1;
 
@@ -75,6 +84,9 @@ public sealed partial class CampaignWorld
     }
 
     private bool IsAdultOrHero(Character person) => person.IsAdultAt(Day, DaysPerYear) || IsHero(person.Id);
+
+    /// <summary>Price of a house in a town: sixty silver, and forty more for each step of development past a hamlet.</summary>
+    public int HomePrice(int region) => region >= 0 && region < _regions.Length ? 60 + 40 * Math.Max(0, _regionRealm[region].Development - 1) : 60;
 
     /// <summary>Price of a night at an inn where the person stands: one silver, plus one for each step of the town's development past a hamlet.</summary>
     public int InnPrice(int region) => region >= 0 && region < _regions.Length ? 1 + Math.Max(0, _regionRealm[region].Development - 1) : 1;
@@ -111,6 +123,7 @@ public sealed partial class CampaignWorld
         }
 
         FounderBlood(person);
+        ChosenLooks(person, setup.Looks);
         _people.Add(person);
         House? house = FindHouse(culture.Id, person.FamilyName);
         if (house is null)
@@ -207,6 +220,29 @@ public sealed partial class CampaignWorld
                 record.Hunger = Math.Max(0, record.Hunger - MealFill);
                 record.Meals++;
             }
+            else if (record.Hunger >= AutoMealHunger && hero.TravelTo >= 0 && record.Rations > 0)
+            {
+                // On the road the saddlebag feeds them.
+                record.Rations--;
+                record.Hunger = Math.Max(0, record.Hunger - MealFill);
+                record.Meals++;
+            }
+
+            // Say it once each time a line is crossed, so the chronicle warns before the body gives out.
+            int hungerStage = record.Hunger >= MaxNeed ? 2 : record.Hunger >= HungryHunger ? 1 : 0;
+            if (hungerStage > record.HungerWarned)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Hungry, where, -1, -1, -1, hero.Id, Value: hungerStage));
+            }
+
+            record.HungerWarned = hungerStage;
+            int fatigueStage = record.Fatigue >= 90 ? 2 : record.Fatigue >= WearyFatigue ? 1 : 0;
+            if (fatigueStage > record.FatigueWarned)
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Weary, where, -1, -1, -1, hero.Id, Value: fatigueStage));
+            }
+
+            record.FatigueWarned = fatigueStage;
 
             if (record.Fatigue >= CollapseFatigue)
             {
@@ -215,6 +251,11 @@ public sealed partial class CampaignWorld
             else if (hourNext == BedHour && record.Fatigue >= SleepyFatigue && !IsBusy(hero) && hero.TravelTo < 0)
             {
                 BedDown(hero, record, NightHours, collapsed: false);
+            }
+            else if (hourNext == BedHour && record.Fatigue >= SleepyFatigue && hero.TravelTo >= 0 && hero.ArriveTick > Tick + NightHours * TicksPerHour / 2)
+            {
+                // A night still on the road: make camp rather than ride until they drop.
+                MakeCamp(hero, record);
             }
         }
     }
@@ -229,8 +270,18 @@ public sealed partial class CampaignWorld
             hero.Silver -= InnPrice(where);
             record.LodgedRegion = where;
             record.LodgedUntilDay = Day;
-            record.Nights++;
             lodged = true;
+        }
+
+        if (lodged)
+        {
+            // Every night under a roof counts, paid tonight, paid ahead or at home.
+            record.Nights++;
+            if (record.Home == where)
+            {
+                // One's own bed eases the mind a little: the reason to own a house beyond the free night.
+                AddStress(hero, -HomeComfort);
+            }
         }
 
         record.RoughSleep = !lodged;
@@ -243,12 +294,58 @@ public sealed partial class CampaignWorld
             {
                 int taken = Math.Min(hero.Silver, 5 + Random.NextInt(10));
                 hero.Silver -= taken;
-                hero.Stress += 2;
+                AddStress(hero, 2);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, where, -1, -1, -1, hero.Id, Amount: taken));
             }
         }
 
         _events.Add(new CampaignEvent(Tick, collapsed ? CampaignEventKind.Collapsed : CampaignEventKind.Slept, where, -1, -1, -1, hero.Id, Value: lodged ? 1 : 0, Amount: hours));
+    }
+
+    /// <summary>
+    /// A night under the sky on the road: the hero sleeps the night hours rough, but a camp with food in the bag is a fair
+    /// night (a full rest, nobody goes through their things), while an empty one is a cold ditch like any rough sleep.
+    /// </summary>
+    private void MakeCamp(Character hero, DailyRecord record)
+    {
+        bool fair = record.Rations > 0;
+        record.RoughSleep = !fair;
+        record.SleepUntil = Tick + 1 + NightHours * TicksPerHour;
+        LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, record.SleepUntil);
+        if (fair)
+        {
+            record.Nights++;
+        }
+        else
+        {
+            record.RoughNights++;
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: NightHours));
+    }
+
+    /// <summary>
+    /// Before a hero rides out of a town their saddlebag is filled for the road: a meal for every <see cref="HoursPerRation"/>
+    /// hours of the way and one to spare, at the price of a meal each, as far as their silver and the bag allow.
+    /// </summary>
+    private void PackRations(Character hero, int ticksOnTheRoad)
+    {
+        if (DailyOf(hero.Id) is not { } record || !FeelsNeeds(hero) || !HasTown(hero.Region))
+        {
+            return;
+        }
+
+        int hours = (ticksOnTheRoad + TicksPerHour - 1) / TicksPerHour;
+        int wanted = hours / HoursPerRation + 1;
+        int bought = Math.Min(Math.Min(wanted, MaxRations) - record.Rations, hero.Silver / MealPrice);
+        if (bought <= 0)
+        {
+            return;
+        }
+
+        hero.Silver -= bought * MealPrice;
+        record.Rations += bought;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: hero.TravelTo, Amount: bought));
     }
 
     /// <summary>Once a day the needs take their toll: a weary or hungry hero frets, a starving one loses face.</summary>
@@ -265,12 +362,12 @@ public sealed partial class CampaignWorld
 
             if (record.Fatigue >= WearyFatigue)
             {
-                hero.Stress += record.Fatigue >= 90 ? 4 : 2;
+                AddStress(hero, record.Fatigue >= 90 ? 4 : 2);
             }
 
             if (record.Hunger >= HungryHunger)
             {
-                hero.Stress += record.Hunger >= MaxNeed ? 4 : 2;
+                AddStress(hero, record.Hunger >= MaxNeed ? 4 : 2);
             }
 
             if (record.Hunger >= MaxNeed)
@@ -350,6 +447,39 @@ public sealed partial class CampaignWorld
     public string? DineObstacle(Character person) =>
         DailyObstacle(person) ?? (person.Silver >= DinnerPrice ? null : "silver");
 
+    /// <summary>Why the hero cannot buy a house here: the daily obstacles, "home" when this is their home already, "silver" when they cannot pay.</summary>
+    public string? HomeObstacle(Character person)
+    {
+        if (DailyObstacle(person) is { } why)
+        {
+            return why;
+        }
+
+        int where = LocationOf(person);
+        if (HomeOf(person) == where)
+        {
+            return "home";
+        }
+
+        return person.Silver >= HomePrice(where) ? null : "silver";
+    }
+
+    /// <summary>Why the hero cannot buy road food here: the daily obstacles, "full" when the bag holds all it can, "silver" when they cannot pay for one meal.</summary>
+    public string? PackObstacle(Character person)
+    {
+        if (DailyObstacle(person) is { } why)
+        {
+            return why;
+        }
+
+        if ((DailyOf(person.Id)?.Rations ?? 0) >= MaxRations)
+        {
+            return "full";
+        }
+
+        return person.Silver >= MealPrice ? null : "silver";
+    }
+
     private void Sleep(SleepCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
@@ -391,10 +521,40 @@ public sealed partial class CampaignWorld
         hero.Silver -= DinnerPrice;
         record.Hunger = 0;
         record.Fatigue = Math.Max(0, record.Fatigue - 5);
-        hero.Stress = Math.Max(0, hero.Stress - 2);
+        AddStress(hero, -2);
         record.Meals++;
         LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, Tick + TicksPerHour);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.Dined, LocationOf(hero), -1, -1, -1, hero.Id, Amount: DinnerPrice));
+    }
+
+    private void Pack(PackCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || PackObstacle(hero) is not null || command.Meals < 1)
+        {
+            return;
+        }
+
+        DailyRecord record = Daily(hero);
+        int bought = Math.Min(Math.Min(command.Meals, MaxRations - record.Rations), hero.Silver / MealPrice);
+        hero.Silver -= bought * MealPrice;
+        record.Rations += bought;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: -1, Amount: bought));
+    }
+
+    private void BuyHome(BuyHomeCommand command)
+    {
+        Character? hero = CharacterById(HeroOf(command.PlayerId));
+        if (hero is null || !IsHero(hero.Id) || HomeObstacle(hero) is not null)
+        {
+            return;
+        }
+
+        int where = LocationOf(hero);
+        int price = HomePrice(where);
+        hero.Silver -= price;
+        Daily(hero).Home = where;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HomeBought, where, -1, -1, -1, hero.Id, Amount: price));
     }
 
     // ---------------------------------------------------------------- hash and save
@@ -418,6 +578,9 @@ public sealed partial class CampaignWorld
             hasher.Add(r.Nights);
             hasher.Add(r.RoughNights);
             hasher.Add(r.StarvingDays);
+            hasher.Add(r.HungerWarned);
+            hasher.Add(r.FatigueWarned);
+            hasher.Add(r.Rations);
         }
     }
 
@@ -440,6 +603,9 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(r.Nights);
             writer.WriteInt32(r.RoughNights);
             writer.WriteInt32(r.StarvingDays);
+            writer.WriteInt32(r.HungerWarned);
+            writer.WriteInt32(r.FatigueWarned);
+            writer.WriteInt32(r.Rations);
         }
     }
 
@@ -463,6 +629,9 @@ public sealed partial class CampaignWorld
                 Nights = reader.ReadInt32(),
                 RoughNights = reader.ReadInt32(),
                 StarvingDays = reader.ReadInt32(),
+                HungerWarned = reader.ReadInt32(),
+                FatigueWarned = reader.ReadInt32(),
+                Rations = reader.ReadInt32(),
             };
             _daily.Add(r.Person, r);
         }
@@ -507,4 +676,13 @@ public sealed class DailyRecord
     public int RoughNights { get; set; }
 
     public int StarvingDays { get; set; }
+
+    /// <summary>The hunger stage last announced (0 fed, 1 hungry, 2 starving), so each line is called out once.</summary>
+    public int HungerWarned { get; set; }
+
+    /// <summary>The fatigue stage last announced (0 fresh, 1 weary, 2 near collapse).</summary>
+    public int FatigueWarned { get; set; }
+
+    /// <summary>Meals of road food in the saddlebag, eaten on the way between towns.</summary>
+    public int Rations { get; set; }
 }

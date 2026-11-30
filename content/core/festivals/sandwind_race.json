@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/sandwind_race",
+  "names": {
+    "ko": "모래바람 경주",
+    "en": "Sandwind Race"
+  },
+  "description": {
+    "ko": "카람사르의 여름, 낙타와 말이 모래 언덕을 넘어 달린다.",
+    "en": "In the Karamsar summer camels and horses race over the dunes."
+  },
+  "season": "summer",
+  "day": 12,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "cost": 25,
+  "calm": 6,
+  "contest": "command",
+  "purse": 40,
+  "fame": 5
+}

@@ -1,0 +1,31 @@
+{
+  "id": "core:estate/shrine",
+  "names": {
+    "ko": "서낭당",
+    "en": "Village shrine"
+  },
+  "description": {
+    "ko": "마을을 지키는 서낭. 백성의 마음이 놓인다.",
+    "en": "The guardian of the village; the people rest easier."
+  },
+  "category": "civic",
+  "size": [
+    2,
+    2
+  ],
+  "silver": 15,
+  "wares": [
+    {
+      "ware": "core:ware/wood",
+      "amount": 4
+    },
+    {
+      "ware": "core:ware/stone",
+      "amount": 4
+    }
+  ],
+  "days": 2,
+  "happiness": 4,
+  "steward": 4,
+  "art": "shrine"
+}

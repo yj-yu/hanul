@@ -1,0 +1,20 @@
+{
+  "id": "core:monster/frost_troll",
+  "names": {
+    "ko": "서리 도깨비",
+    "en": "Frost Goblin"
+  },
+  "description": {
+    "ko": "눈 덮인 고개에 사는 큰 도깨비. 길손에게 수수께끼를 내고 틀리면 짐을 빼앗는다.",
+    "en": "A great goblin of the snowy pass; it asks travellers riddles and takes their packs when they fail."
+  },
+  "terrains": [
+    "mountain"
+  ],
+  "might": 60,
+  "ravage": 2,
+  "bounty": 65,
+  "fame": 8,
+  "trophy": "core:item/goblin_club",
+  "days": 90
+}

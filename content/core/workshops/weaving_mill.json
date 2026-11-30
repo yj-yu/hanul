@@ -1,0 +1,30 @@
+{
+  "id": "core:workshop/weaving_mill",
+  "names": {
+    "ko": "베틀방",
+    "en": "Weaving shed"
+  },
+  "description": {
+    "ko": "목화를 무명으로 짠다.",
+    "en": "Raw cotton woven into cloth."
+  },
+  "district": "core:district/crafts",
+  "class": "core:class/artisan",
+  "workers": 40,
+  "cost": 70,
+  "days": 20,
+  "upkeep": 10,
+  "inputs": [
+    {
+      "commodity": "core:commodity/cotton_raw",
+      "amount": 12
+    }
+  ],
+  "outputs": [
+    {
+      "commodity": "core:commodity/cotton",
+      "amount": 7
+    }
+  ],
+  "seed": true
+}

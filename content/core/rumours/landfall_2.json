@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/landfall_2",
+  "kind": "landfall",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 배가 {region}에 닻을 내렸대.",
+    "en": "{a}'s ship dropped anchor at {region}."
+  }
+}

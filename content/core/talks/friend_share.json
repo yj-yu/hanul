@@ -1,0 +1,20 @@
+{
+  "id": "core:talk/friend_share",
+  "tone": "friendly",
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "돈이 떨어졌다며? 이거 받게.",
+        "en": "Out of silver, you said? Take this."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "이러지 말게... 꼭 갚겠네.",
+        "en": "You shouldn't... I'll pay it back, I swear."
+      }
+    }
+  ]
+}
