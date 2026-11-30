@@ -1135,7 +1135,12 @@ for (const [id, { file, scenario }] of scenarios) {
 // to a place; every prologue scene is painted (when the client's story pictures sit beside the content root).
 {
   const ids = (list, map, file, what) => { for (const id of list ?? []) known(map, id, file, what); };
-  for (const [, { file, entry }] of story.lore) {
+  for (const [id, { file, entry }] of story.lore) {
+    if (entry.accountOf) {
+      const told = story.lore.get(entry.accountOf);
+      if (!told || entry.accountOf === id) errors.push(`${file}: ${id} is an account of unknown lore ${entry.accountOf}`);
+      else if (told.entry.accountOf) errors.push(`${file}: ${id} is an account of ${entry.accountOf}, which is itself an account`);
+    }
     ids(entry.cultures, cultures, file, "culture");
     ids(entry.regions, regions, file, "region");
     known(peoples, entry.people, file, "people");
