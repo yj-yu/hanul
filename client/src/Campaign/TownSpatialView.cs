@@ -94,8 +94,9 @@ internal sealed partial class TownSpatialView : Node2D
     };
     private SubViewport _viewport = null!;
     internal bool EstateView { get; init; }
-    private Vector2I RenderSize => EstateView ? new Vector2I(ManorField.Width, ManorField.Height)
-        : new Vector2I(TownView.Width, TownView.Height);
+    internal Vector2I PreviewSize { get; init; }
+    private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
+        : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -134,7 +135,8 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.AddChild(_sun);
         _camera = new Camera3D
         {
-            Projection = RoomView || EstateView ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
+            Projection = RoomView || EstateView || PreviewSize != Vector2I.Zero
+                ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
             Fov = 28f,
             Near = 6f,
@@ -143,7 +145,7 @@ internal sealed partial class TownSpatialView : Node2D
             Far = 1600f,
         };
         _viewport.AddChild(_camera);
-        if (!RoomView)
+        if (!RoomView && PreviewSize == Vector2I.Zero)
         {
             ConfigureAtmosphere(environment);
         }
@@ -415,7 +417,8 @@ internal sealed partial class TownSpatialView : Node2D
             _contacts.Add(contact);
         }
         MeshInstance3D drawn = _contacts[_contactsUsed++];
-        drawn.Position = Spatial(feet + new Vector2(1f, 0f), RoomView || EstateView ? 0.12f : -0.12f);
+        drawn.Position = Spatial(feet + new Vector2(1f, 0f),
+            RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         drawn.Show();
     }
 

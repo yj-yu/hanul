@@ -1199,6 +1199,13 @@ public partial class FieldView : Control
         Button close = Widgets.Button(Loc.T("닫기"), new Vector2(230, 130), new Vector2(58, 22), small: true);
         close.Pressed += CloseCard;
         _card.AddChild(close);
+        _card.VisibilityChanged += () =>
+        {
+            if (!_card.IsVisibleInTree())
+            {
+                HideCavePreview();
+            }
+        };
         _card.Visible = false;
         AddChild(_card);
     }
@@ -1207,9 +1214,9 @@ public partial class FieldView : Control
     {
         _cardSite = site;
         _card!.Visible = true;
+        RefreshCard();
         UiFx.PopIn(_card);
         GameAudio.Play("bookOpen", -10f, 100);
-        RefreshCard();
     }
 
     private void CloseCard()
@@ -1310,6 +1317,7 @@ public partial class FieldView : Control
         _cardPress!.Text = delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Disabled = why is not null;
         _cardLeave!.Visible = delving;
+        UpdateCavePreview(hero, site, delving ? explorer.DelveRoom : 0, world.IsEmptied(site));
     }
 
     // ---------------------------------------------------------------- drawing
