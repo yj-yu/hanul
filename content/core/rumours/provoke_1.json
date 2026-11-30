@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/provoke_1",
+  "kind": "provoke",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}의 {a:이} 잔치 자리에서 {b:을} 두고 촌뜨기라 비웃었대.",
+    "en": "At a feast, {a} of {faction} laughed {b} off as a country bumpkin."
+  }
+}

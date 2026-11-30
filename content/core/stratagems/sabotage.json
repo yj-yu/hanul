@@ -1,0 +1,15 @@
+{
+  "id": "core:stratagem/sabotage",
+  "kind": "sabotage",
+  "names": {
+    "ko": "화공",
+    "en": "Fire the Supplies"
+  },
+  "description": {
+    "ko": "가까이 있는 적군의 군량 수레에 불을 놓는다. 성공하면 군량이 반으로 줄고 사기가 꺾인다.",
+    "en": "Set fire to the supply wagons of an enemy army nearby. If it works, they lose half their food and their spirit sags."
+  },
+  "cost": 25,
+  "days": 6,
+  "cunning": 30
+}

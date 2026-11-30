@@ -38,7 +38,7 @@ public static class CampaignBattles
         Army a = world.ArmyById(battle.ArmyA)!;
         Army b = world.ArmyById(battle.ArmyB)!;
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
-        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region).Total, world.SpiritOf(right, left.Faction, battle.Region).Total);
+        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region, right).Total, world.SpiritOf(right, left.Faction, battle.Region, left).Total);
     }
 
     private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft)

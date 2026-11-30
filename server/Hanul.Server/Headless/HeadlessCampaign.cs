@@ -467,12 +467,37 @@ public static class HeadlessCampaign
             CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
             CampaignEventKind.OfficerJoined => $"{PersonName(world, e.CharacterA)} {(e.Value == 1 ? "is called to" : "volunteers to")} ride beside {PersonName(world, e.CharacterB)} as an officer at {where}",
             CampaignEventKind.OfficerLeft => $"{PersonName(world, e.CharacterA)} stops riding with {PersonName(world, e.CharacterB)} ({(OfficerParting)e.Value})",
+            CampaignEventKind.RumourPlanted => $"{PersonName(world, e.CharacterA)} plants a rumour at {where}: {WileName(world, e.Value)}{WileTarget(world, e)}",
+            CampaignEventKind.StratagemStarted => $"{PersonName(world, e.CharacterA)} begins a plot: {WileName(world, e.Value)}{WileTarget(world, e)}",
+            CampaignEventKind.StratagemSucceeded => $"{PersonName(world, e.CharacterA)}'s plot works at {where}: {WileName(world, e.Value)}{WileTarget(world, e)}",
+            CampaignEventKind.StratagemFailed => $"{PersonName(world, e.CharacterA)}'s plot comes to nothing: {WileName(world, e.Value)}{WileTarget(world, e)}",
+            CampaignEventKind.StratagemExposed => $"{PersonName(world, e.CharacterA)} is found out behind a stratagem: {WileName(world, e.Value)}{WileTarget(world, e)}",
+            CampaignEventKind.RumourDebunked => $"at {where} folk see through a planted rumour ({WileName(world, e.Value)}) about {PersonName(world, e.CharacterB)}",
+            CampaignEventKind.AmbushSprung => $"{PersonName(world, e.CharacterB)}'s army walks into the ambush of {PersonName(world, e.CharacterA)} at {where}",
+            CampaignEventKind.Defected => $"{PersonName(world, e.CharacterA)} goes over from {FactionName(world, e.Amount)} to {FactionName(world, e.Faction)}, won by {PersonName(world, e.CharacterB)}",
             _ => e.Kind.ToString(),
         };
         return when + "  " + what;
     }
 
     private static string PersonName(CampaignWorld world, int characterId) => world.CharacterById(characterId)?.Name ?? "someone";
+
+    private static string WileName(CampaignWorld world, int kind) => world.StratagemOf((WileKind)kind)?.Names.En.ToLowerInvariant() ?? "a stratagem";
+
+    private static string WileTarget(CampaignWorld world, CampaignEvent e)
+    {
+        if (e.CharacterB >= 0)
+        {
+            return (WileKind)e.Value == WileKind.Praise ? $" for {PersonName(world, e.CharacterB)}" : $" against {PersonName(world, e.CharacterB)}";
+        }
+
+        if (e.ArmyB >= 0 && world.ArmyById(e.ArmyB) is { } army)
+        {
+            return $" against the army of {PersonName(world, army.General)}";
+        }
+
+        return e.Amount >= 0 && (WileKind)e.Value is WileKind.Provoke or WileKind.Unrest ? $" ({FactionName(world, e.Amount)})" : string.Empty;
+    }
 
     private static string MissionText(CampaignWorld world, CampaignEvent e) => (MissionKind)e.Value switch
     {

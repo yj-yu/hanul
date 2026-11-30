@@ -1109,6 +1109,30 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>CharacterA planted a rumour ploy (WileKind Value) about CharacterB in Region; Amount the court it works on, or -1.</summary>
+    RumourPlanted,
+
+    /// <summary>CharacterA began plot (WileKind Value) against CharacterB (or army ArmyB, or Region for an ambush).</summary>
+    StratagemStarted,
+
+    /// <summary>CharacterA's plot (WileKind Value) against CharacterB (or army ArmyB) worked in Region.</summary>
+    StratagemSucceeded,
+
+    /// <summary>CharacterA's plot (WileKind Value) against CharacterB (or army ArmyB) came to nothing.</summary>
+    StratagemFailed,
+
+    /// <summary>CharacterA's stratagem (WileKind Value) against CharacterB (or court Amount) was traced back to them.</summary>
+    StratagemExposed,
+
+    /// <summary>A rumour CharacterA planted (WileKind Value) about CharacterB was seen through in Region.</summary>
+    RumourDebunked,
+
+    /// <summary>Army ArmyA (led by CharacterB) ran into the ambush CharacterA's court (Faction) laid in Region.</summary>
+    AmbushSprung,
+
+    /// <summary>CharacterA went over to court Faction from court Amount, won by CharacterB.</summary>
+    Defected,
 }
 
 /// <summary>Why a band's contract ended.</summary>

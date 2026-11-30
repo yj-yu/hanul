@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/slander_2",
+  "kind": "slander",
+  "weight": 1,
+  "text": {
+    "ko": "{a:은} 싸움터에서 제일 먼저 등을 보였다지.",
+    "en": "They say {a} was the first to turn and run on the field."
+  }
+}

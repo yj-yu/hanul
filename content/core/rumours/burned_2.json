@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/burned_2",
+  "kind": "burned",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 군사들이 굶주린다더라. 누가 군량에 불을 놨다지.",
+    "en": "{a}'s soldiers are going hungry. Someone fired their supplies."
+  }
+}

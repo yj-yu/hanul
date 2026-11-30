@@ -1,0 +1,15 @@
+{
+  "id": "core:stratagem/discord",
+  "kind": "discord",
+  "names": {
+    "ko": "이간계",
+    "en": "Sow Discord"
+  },
+  "description": {
+    "ko": "장수와 그 주군 사이에 의심을 심는다. 성공하면 둘의 정이 식고 충성이 크게 떨어진다. 충성이 바닥나면 장수는 떠난다.",
+    "en": "Plant doubt between a general and their lord. If it works, the bond cools and loyalty drops hard; a general with no loyalty left walks out."
+  },
+  "cost": 30,
+  "days": 14,
+  "cunning": 35
+}

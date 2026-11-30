@@ -137,6 +137,7 @@ public sealed partial class CampaignWorld : SimWorld
         InitSea();
         InitExploration(setup.Seed);
         InitSouls(setup.Seed, setup.Drifters);
+        InitStratagems(setup.Seed);
     }
 
     public ContentDatabase Content => _content;
@@ -535,6 +536,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
+        SpendAmbushes(battle.Region, a, b, generalA, generalB);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null)
         {
@@ -668,6 +670,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCampGameHash(hasher);
         WritePoetryHash(hasher);
         WriteDailyHash(hasher);
+        WriteStratagemHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
         WriteTownHash(hasher);
@@ -793,6 +796,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveCampGames(writer);
         SavePoetry(writer);
         SaveDaily(writer);
+        SaveStratagems(writer);
         SaveExplore(writer);
         SaveManors(writer);
         SaveTowns(writer);
@@ -929,6 +933,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCampGames(reader);
         LoadPoetry(reader);
         LoadDaily(reader);
+        LoadStratagems(reader);
         LoadExplore(reader);
         LoadManors(reader);
         LoadTowns(reader);
@@ -953,7 +958,7 @@ public sealed partial class CampaignWorld : SimWorld
             case ArmyMoveCommand move:
             {
                 Army? army = CommandedArmy(move.ArmyId, move.PlayerId);
-                if (army is null || army.Militia || !_regionIndex.TryGetValue(move.Target, out int target))
+                if (army is null || army.Militia || IsDazed(army) || !_regionIndex.TryGetValue(move.Target, out int target))
                 {
                     return;
                 }
@@ -1004,7 +1009,7 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 Army? army = CommandedArmy(pursue.ArmyId, pursue.PlayerId);
                 Army? quarry = ArmyById(pursue.TargetArmyId);
-                if (army is null || army.Militia || quarry is null || !quarry.IsAlive || !Hostile(army, quarry))
+                if (army is null || army.Militia || IsDazed(army) || quarry is null || !quarry.IsAlive || !Hostile(army, quarry))
                 {
                     return;
                 }
@@ -1033,7 +1038,7 @@ public sealed partial class CampaignWorld : SimWorld
             case ArmyRaidCommand raid:
             {
                 Army? army = CommandedArmy(raid.ArmyId, raid.PlayerId);
-                if (army is null || army.Militia || army.Node < 0 || army.Raiding || !HostileToLand(army, _regions[army.Node].Owner))
+                if (army is null || army.Militia || IsDazed(army) || army.Node < 0 || army.Raiding || !HostileToLand(army, _regions[army.Node].Owner))
                 {
                     // Only an enemy's land is raided; a court at peace keeps its hands off, and so does a band without a contract.
                     return;
@@ -1125,6 +1130,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case StartSchemeCommand scheme:
                 StartScheme(scheme);
+                break;
+            case StratagemCommand stratagem:
+                TryStratagem(stratagem);
+                break;
+            case AbandonPlotCommand abandonPlot:
+                AbandonPlot(abandonPlot);
                 break;
             case AbandonSchemeCommand abandonScheme:
                 AbandonScheme(abandonScheme);
@@ -1809,6 +1820,7 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         OathsDaily();
         IntrigueDaily(Day);
+        StratagemsDaily();
         FaithDaily();
         CultureDaily();
         StateDaily();

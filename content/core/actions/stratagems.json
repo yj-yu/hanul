@@ -1,0 +1,15 @@
+{
+  "id": "core:action/stratagems",
+  "category": "war",
+  "names": {
+    "ko": "계책 꾸미기",
+    "en": "Plot a stratagem"
+  },
+  "text": {
+    "ko": "계책력을 써서 이간, 내응, 화공, 거짓 명령, 매복을 꾸민다.",
+    "en": "Use your cunning: sow discord, win a defector, fire supplies, send false orders, lay an ambush."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.stratagems"
+}

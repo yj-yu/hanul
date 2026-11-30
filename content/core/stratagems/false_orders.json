@@ -1,0 +1,15 @@
+{
+  "id": "core:stratagem/false_orders",
+  "kind": "false_orders",
+  "names": {
+    "ko": "거짓 명령",
+    "en": "False Orders"
+  },
+  "description": {
+    "ko": "적 장수의 필체를 흉내 낸 명령서를 보낸다. 속은 적군은 며칠 동안 제자리에 멈춰 서서 새 명령을 기다린다.",
+    "en": "Send orders in a forged hand to an enemy general. The deceived army halts where it stands for days, waiting for word that never comes."
+  },
+  "cost": 35,
+  "days": 4,
+  "cunning": 50
+}

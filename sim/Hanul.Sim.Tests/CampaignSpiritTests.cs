@@ -31,16 +31,21 @@ public sealed class CampaignSpiritTests
         int shaken = world.SpiritOf(theirs, 0, mine.Node).Total;
         Assert.True(bold >= 6, "a rested army is bold");
         Assert.Equal(-12, shaken);
+
+        // Facing each other, the sharper general's wits add a little more (계책 duel).
+        bold = world.SpiritOf(mine, 1, mine.Node, theirs).Total;
+        shaken = world.SpiritOf(theirs, 0, mine.Node, mine).Total;
+        Assert.InRange(shaken, -12, -10);
         foreach (bool swapped in new[] { false, true })
         {
             BattleSetup setup = CampaignBattles.Setup(world, battle, 5, swapped);
             int mySide = swapped ? 1 : 0;
             Assert.Equal(bold, setup.Armies[mySide].MoraleShift);
-            Assert.Equal(-12, setup.Armies[1 - mySide].MoraleShift);
+            Assert.Equal(shaken, setup.Armies[1 - mySide].MoraleShift);
             BattleWorld field = BattleWorld.Create(setup);
             foreach (Squad squad in field.Squads)
             {
-                int expected = Math.Clamp(field.UnitTypeOf(squad).Stats.Morale + (squad.Side == mySide ? bold : -12), 10, 100);
+                int expected = Math.Clamp(field.UnitTypeOf(squad).Stats.Morale + (squad.Side == mySide ? bold : shaken), 10, 100);
                 Assert.Equal(expected, squad.Morale.FloorToInt());
             }
         }

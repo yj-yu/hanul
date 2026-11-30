@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/provoke_4",
+  "kind": "provoke",
+  "weight": 1,
+  "text": {
+    "ko": "{a:이} {b}의 땅을 곧 제 것으로 만들겠다고 큰소리쳤대.",
+    "en": "{a} boasted that {b}'s lands would soon be theirs."
+  }
+}
