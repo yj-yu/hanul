@@ -6,10 +6,15 @@ namespace Hanul.Client;
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
+    private const float Pitch = 52f;
+    private static readonly float GroundStretch = 1f / Mathf.Sin(Mathf.DegToRad(Pitch));
+    private static readonly float HeightOffset = Mathf.Cos(Mathf.DegToRad(Pitch));
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
     private Rect2 _visibleWorld;
+    private float[] _groundHeights = Array.Empty<float>();
+    private int _groundStride;
 
     public override void _Ready()
     {
@@ -22,11 +27,11 @@ public partial class BattleRelief : Node2D
         };
         AddChild(_viewport);
 
-        // Straight down: an orthographic ray retains the same ground coordinates at every height.
+        // Compensate terrain heights in the mesh so every ground vertex keeps its tactical screen position.
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
-            RotationDegrees = new Vector3(-90f, 0f, 0f),
+            RotationDegrees = new Vector3(-Pitch, 0f, 0f),
             Current = true,
         };
         _viewport.AddChild(_camera);
@@ -63,7 +68,9 @@ public partial class BattleRelief : Node2D
         _visibleWorld = visibleWorld;
         _viewport.Size = new Vector2I(Mathf.RoundToInt(screen.Size.X), Mathf.RoundToInt(screen.Size.Y));
         Vector2 centre = _visibleWorld.GetCenter();
-        _camera.Position = new Vector3(centre.X, 48f, centre.Y);
+        float distance = Mathf.Max(180f, size.Y * 1.35f);
+        _camera.Far = distance + size.Y + 250f;
+        _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
         _camera.Size = size.Y;
         QueueRedraw();
     }
@@ -76,7 +83,7 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    private static ArrayMesh BuildMesh(Battlefield field)
+    private ArrayMesh BuildMesh(Battlefield field)
     {
         int stride = field.Size + 1;
         var heights = new float[stride * stride];
@@ -98,7 +105,7 @@ public partial class BattleRelief : Node2D
                         }
                     }
                 }
-                heights[y * stride + x] = hills * 2f;
+                heights[y * stride + x] = hills * 3.2f;
             }
         }
 
@@ -111,8 +118,10 @@ public partial class BattleRelief : Node2D
             {
                 float dx = heights[y * stride + Math.Min(x + 1, field.Size)] - heights[y * stride + Math.Max(x - 1, 0)];
                 float dz = heights[Math.Min(y + 1, field.Size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
-                mesh.SetNormal(new Vector3(-dx, 2f * tile, -dz).Normalized());
-                mesh.AddVertex(new Vector3(x * tile, heights[y * stride + x], y * tile));
+                var at = new Vector2(x * tile, y * tile);
+                mesh.SetNormal(new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized());
+                mesh.SetUV(at);
+                mesh.AddVertex(GroundPosition(at, heights[y * stride + x]));
             }
         }
 
@@ -131,6 +140,33 @@ public partial class BattleRelief : Node2D
             }
         }
 
+        _groundHeights = heights;
+        _groundStride = stride;
         return mesh.Commit();
+    }
+
+    private static Vector3 GroundPosition(Vector2 at, float height) =>
+        new(at.X, height, (at.Y + HeightOffset * height) * GroundStretch);
+
+    private float HeightAt(Vector2 at)
+    {
+        if (_groundStride < 2)
+        {
+            return 0f;
+        }
+        Vector2 p = (at / BattleScene.PixelsPerTile).Clamp(Vector2.Zero, Vector2.One * (_groundStride - 1));
+        int x = Math.Min(Mathf.FloorToInt(p.X), _groundStride - 2);
+        int y = Math.Min(Mathf.FloorToInt(p.Y), _groundStride - 2);
+        int row = y * _groundStride + x;
+        float a = p.X - x;
+        float b = p.Y - y;
+        float topLeft = _groundHeights[row];
+        float topRight = _groundHeights[row + 1];
+        float bottomLeft = _groundHeights[row + _groundStride];
+        float bottomRight = _groundHeights[row + _groundStride + 1];
+        // Same diagonal as the indexed render mesh.
+        return a + b <= 1f
+            ? topLeft + (topRight - topLeft) * a + (bottomLeft - topLeft) * b
+            : bottomRight + (bottomLeft - bottomRight) * (1f - a) + (topRight - bottomRight) * (1f - b);
     }
 }
