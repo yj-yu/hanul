@@ -942,6 +942,18 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA lost a staked piece of treasure Value's map at cards to player ArmyA; Amount the pieces left.</summary>
     MapPieceLostAtCards,
+
+    /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
+    RoosterBought,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) beat the cockpit's champion: Amount the silver won, ArmyB the champion's score.</summary>
+    CockfightWon,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) lost to the cockpit's champion: Amount the stake lost, ArmyB the champion's score.</summary>
+    CockfightLost,
+
+    /// <summary>Hero CharacterA's bird ArmyA (line Value) died of its wounds after a fight; Amount its wins.</summary>
+    RoosterDied,
 }
 
 /// <summary>Why a band's contract ended.</summary>

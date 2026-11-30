@@ -45,6 +45,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
+    private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -185,6 +186,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The training halls a hero may study at, in id order.</summary>
     public IEnumerable<DojoDef> Dojos => _dojos.Values;
+
+    /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
+    public IEnumerable<FowlDef> Fowls => _fowls.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -525,6 +529,23 @@ public sealed partial class ContentDatabase
                     if (!db._treasures.TryAdd(treasure.Id, treasure))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate treasure id {treasure.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "fowls":
+                {
+                    FowlDef fowl = Parse<FowlDef>(file);
+                    CheckId(file, fowl.Id, pack.Namespace, "fowl", fileName);
+                    if (fowl.Power is < 10 or > 80 || fowl.Growth is < 0 or > 40 || fowl.Price <= 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a fighting-cock line needs strength 10 to 80, growth 0 to 40 and a positive price.");
+                    }
+
+                    if (!db._fowls.TryAdd(fowl.Id, fowl))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate fighting-cock line id {fowl.Id}.");
                     }
 
                     break;
@@ -871,6 +892,17 @@ public sealed partial class ContentDatabase
             if (treasure.Item is { } item && !_items.ContainsKey(item))
             {
                 throw new ContentException(treasure.Id.Value, $"hides unknown item {item}.");
+            }
+        }
+
+        foreach (FowlDef fowl in _fowls.Values)
+        {
+            foreach (ContentId culture in fowl.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(fowl.Id.Value, $"is sold in the markets of unknown culture {culture}.");
+                }
             }
         }
 

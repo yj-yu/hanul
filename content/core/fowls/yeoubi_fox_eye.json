@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/yeoubi_fox_eye",
+  "names": {
+    "ko": "여우비 여우눈",
+    "en": "Yeoubi Fox-Eye"
+  },
+  "description": {
+    "ko": "여우비 장터에서만 파는 새. 눈빛이 영리해 상대 빈틈을 먼저 본다.",
+    "en": "Sold only in Yeoubi markets; its clever eye finds an opening first."
+  },
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "power": 30,
+  "growth": 26,
+  "price": 50
+}

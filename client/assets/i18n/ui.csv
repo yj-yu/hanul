@@ -11,6 +11,7 @@ ko,en
 \n천추의 대업: 세우고 지켜 내면 천추 승리. 세상에 하나뿐이다.,\nHeavenspire wonder: build it and hold it for a Heavenspire victory. Only one can stand in the world.
 \n판정: {0}{1} (어려움 {2}) · 실패하면 {3},\nCheck: {0}{1} (difficulty {2}) · on failure {3}
 \n혈통: 자질 ,\nBlood: aptitude 
+  {0} · 힘 {1}→{2} · 은 {3},  {0} · strength {1}→{2} · {3} silver
  ({0}은 그만둔다), (leaving {0})
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
@@ -275,6 +276,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 차지했다,{0} {1} took {2}
 {0} {1} {2} 첩보 담당으로 세웠다,{0} {1} made {2} spymaster
 {0} {1} {2} 타고 태어났다,{0} {1} was born with {2}
+{0} {1} {2} 투계판에서 {3} 싸움닭을 샀다 (은 {4}),{0} {1} bought a {3} fighting cock at the cockpit in {2} ({4} silver)
 {0} {1} {2} 풀어주었다,{0} {1} released {2}
 {0} {1} {2} 혈통의 말을 샀다 (은 {3}),{0} {1} buys a horse of the {2} line ({3} silver)
 {0} {1} {2} 혼인으로 두 해의 휴전을 맺었다,{0} {1} and {2} sealed a two-year truce by marriage
@@ -470,6 +472,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}을(를) 뒤져 {2}곳을 찾았다,{0} Searched {1} and found {2} places
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
 {0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
+{0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음),{0} {1}'s {2} fighting cock lost at the cockpit in {3} (lost {4} silver)
+{0} {1}의 {2} 싸움닭이 {3} 투계판의 우두머리 닭을 꺾었다 (은 {4} 땀),{0} {1}'s {2} fighting cock beat the champion of the cockpit in {3} (won {4} silver)
+{0} {1}의 {2} 싸움닭이 상처를 이기지 못하고 죽었다 ({3}번 이겼다),{0} {1}'s {2} fighting cock died of its wounds ({3} wins)
 {0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다,{0} {1}'s {2} band fell to the last at {3}
 {0} {1}의 {2} 제안이 답을 듣지 못하고 지나갔다,{0} {1}'s offer of {2} lapsed unanswered
 {0} {1}의 {2}가 군주에게 요구를 들이밀었다,{0} The {2} of {1} pressed its demands on the ruler
@@ -1184,6 +1189,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 급료가 밀림,unpaid
 기다림,Waiting
 기록 폴더 열기,Open log folder
+기르는 싸움닭이 없다,You keep no fighting cocks
 기병이 없다: 정면 공격!,No horse: frontal attack!
 "기병이 적의 양 끝을 돌아 뒤를 치고, 나머지는 정면을 친다",The horse ride round both enemy ends to strike the rear; the rest strike the front
 기본,Basic
@@ -1269,6 +1275,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내 궁정의 장수만 보낼 수 있다,Only generals of your own court can be sent
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
+내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패,"My bird · {0} · strength {1}/{2} · {3} won, {4} lost"
 내 땅이나 내 부대가 머무는 땅에 유랑객이 없다. 부대를 움직이면 새 얼굴을 만난다.,No drifters in your lands or where your armies stand. Move an army to meet new faces.
 "내 말들과 타는 말, 다음 경주를 본다","See your horses, the one you ride and the next race"
 내 무리를 꾸린다,gather a band of your own
@@ -1277,6 +1284,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "내 사냥 솜씨(무력): {0}, 그날의 운 0~{1}","Your hunting (valour): {0}, plus the day's luck 0-{1}"
 내 사람이 쥔 물건만 입히고 벗긴다,You can only equip things your own people hold
 내 사업이 아니다,Not your business
+"내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다","See your fighting cocks, this town's market day at the cockpit (every {0} days) and the birds for sale"
 내 장수,My hero
 내 장원,My manor
 내 장원이 없다 · 고을에서 Shift+P 로 땅을 사 장원을 세운다 (은 {0}),You have no manor · Shift+P in a region buys land for one ({0} silver)
@@ -1364,6 +1372,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다음 등급 {0}: {1}명,Next tier {0}: {1} people
 다음 말 경주: {0}일 뒤 {1}의 {2},"Next horse race: in {0} days, {1} at {2}"
 다음 부대,Next army
+다음 장날까지 {0}일,{0} days to the next market day
 "다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다","Next: J swear to the lord of this land as a retainer, or B gather men and become a captain"
 "다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다","Next: K take contracts for pay and renown, J swear service to become that court's officer"
 다음: 공적 {0}/{1}이면 봉토를 받을 만하다 · 싸움과 임무가 지름길,Next: merit {0}/{1} earns a fief · battles and missions are the shortcut
@@ -1386,6 +1395,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 달과 날짜 · 달이 바뀌면 내 장수 화면이 열린다 (Q),Month and date · a new month opens your hero screen (Q)
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
+닭 먹이기,Feed birds
 답,Answer
 답할 사건이 없다,No event to answer
 대,Gen
@@ -2014,6 +2024,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 심부름,Courier
 심부름·호위·천거,"Errands, escorts, recommendations"
 십자키 · 메뉴 고르기,D-pad · Move through menus
+싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
+싸움닭 사기,Buy a fighting cock
+싸움닭 살 은이 모자란다,Not enough silver for a fighting cock
+"싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)","Feed your fighting cocks to build their strength ({0} silver a bird, once every {1} days)"
+싸움닭은 {0}마리까지만 기를 수 있다,You can keep at most {0} fighting cocks
 "싸움에 능하다: 결투와 전장에서 빛나고, 산적 사냥으로 이름을 얻기 쉽다.","A fighter: shines in duels and battle, and wins fame hunting outlaws."
 싸움에서 공격 +{0}%,attack +{0}% in battle
 싸움에서 방어 +{0},defence +{0} in battle
@@ -2164,7 +2179,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 오간 제안,Offers
 오감,Traded
 오늘은 이 고을을 이미 뒤졌다,You already searched this region today
+오늘은 이미 싸웠다,Already fought today
 오늘은 이미 패를 잡았다. 내일 다시 오자,You have already played today. Come back tomorrow
+오늘이 장날이다: 투계판이 열렸다 (우두머리 닭 {0} 안팎),It's market day: the cockpit is open (the champion stands around {0})
 오류 기록을 보내 주시면 고치는 데 큰 도움이 됩니다.,Sending us the error log helps a great deal in fixing it.
 오르는 곳,Rises to
 오른쪽 스틱 · 커서,Right stick · Cursor
@@ -2272,6 +2289,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 점쟁이가 없다,There is no teller in this town
 이 고을에는 지도 장수가 없다,No map peddler in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
+이 고을에는 투계판이 없다,This town has no cockpit
+이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리),Buy the best fighting cock you can afford in this town (at most {0} birds)
 이 고을에서의 평판이 맞지 않는다,Your name in this town does not fit
 이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
@@ -2434,6 +2453,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
 잡힌 지,Held
 장군 {0} · 직접 처치 {1},General {0} · Own kills {1}
+장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다),"On market day, set your strongest bird against the pit's champion for 20 silver (a loser is wounded or killed)"
 장려,Focus
 장면 {0}개,{0} scenes
 장사,Trades
@@ -2578,6 +2598,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금 {0}을 이끈다,Now leading {0}
 지금 고를 수 있는 방침이 없다,No focus can be chosen now
 지금 내걸린 수배 방은 없다,No wanted notices are posted right now
+지금 먹일 수 있는 싸움닭이 없다 (이미 먹였거나 다 자랐거나 은이 모자람),"No bird can be fed now (already fed, fully grown, or short of silver)"
 지금 여기서는 할 수 있는 일이 없다.,Nothing to do here right now.
 지금 이 세력을 달랠 법이 없다,No law within reach would please them
 지금 점괘 '{0}': {1}일 남음,Current fortune '{0}': {1} days left
@@ -2589,6 +2610,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
 지금은 내기를 걸 수 없다,You cannot bet now
+지금은 닭을 붙일 수 없다,You cannot fight a bird now
 지금은 뒤를 맡길 수 없다,You cannot name a successor now
 지금은 말을 살 수 없다,You cannot buy a horse now
 지금은 말을 짝지을 수 없다,You cannot breed horses now
@@ -2596,6 +2618,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 사람을 모을 수 없다,You cannot gather men now
 지금은 산으로 들어갈 수 없다,Cannot go to the hills now
 지금은 수련할 수 없다,Cannot train now
+지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
 지금은 음모를 꾸밀 수 없다,Cannot plot now
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
@@ -2786,10 +2809,14 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 털어놓은 동료의 사연을 돕는다,Help with the story a companion told you
 털어놓은 동료의 사연을 외면한다,Turn away from the story a companion told you
 테두리 없는 전체 화면,Borderless fullscreen
+토종,market
 통,Co
 통 (통솔),Command
 통솔,Command
 퇴조,Leave service
+투계 내기,Bet on a cockfight
+투계판,Cockpit
+투계판은 장날에만 열린다 (다음 장날까지 {0}일),The cockpit opens only on market day ({0} days to go)
 투전,Cards
 특성,Trait
 특허 조합,Chartered
@@ -2801,6 +2828,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 판단: {0},Judgement: {0}
 판돈,Stake
 판돈 {0} (이 고을 한도 {1}) · 이기면 판돈에서 열에 하나를 뗀 만큼 번다 · 노름 솜씨 {2}단\n,Stake {0} (town limit {1}) · a win pays the stake less a tenth · gambling skill tier {2}\n
+판돈 은 {0}이 모자란다,Not enough silver for the {0}-silver stake
 판돈이 맞지 않는다,stake out of range
 판매,Sales
 팔지 않는 지도다,That chart is not for sale
