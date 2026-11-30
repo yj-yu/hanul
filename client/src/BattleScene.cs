@@ -390,8 +390,34 @@ public partial class BattleScene : Node2D
 
     public override void _ExitTree() => _session?.Dispose();
 
+    private bool _spiritCalled;
+
+    /// <summary>As a campaign battle opens, shouts over the player's general the spirit their army brought (and why).</summary>
+    private void CallSpirit()
+    {
+        if (_spiritCalled || _session is null || !CampaignHandoff.Active || CampaignHandoff.Spirit is not { } spirit || LocalGeneralId < 0 || LocalGeneralId >= World.Generals.Count)
+        {
+            return;
+        }
+
+        _spiritCalled = true;
+        if (spirit.Total == 0 && spirit.Grudge == 0)
+        {
+            return;
+        }
+
+        Color color = spirit.Total >= 0 ? new Color("#ffd27a") : new Color("#9aa7c7");
+        Vector2 at = ToPixels(World.Generals[LocalGeneralId].Position) + new Vector2(0, -34);
+        _fx.Call(at, CampaignScene.SpiritLine(spirit), color, 4f);
+        if (spirit.Grudge > 0)
+        {
+            _fx.Call(at + new Vector2(0, -16), Loc.T("숙적이 저기 있다!"), new Color("#ff7a5c"), 4f);
+        }
+    }
+
     public override void _Process(double delta)
     {
+        CallSpirit();
         _tapLeft -= delta;
         if (_tapLeft <= 0)
         {
