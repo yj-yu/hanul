@@ -34,6 +34,10 @@
     {
       "kind": "relation_ruler",
       "amount": 8
+    },
+    {
+      "kind": "repute",
+      "amount": 6
     }
   ],
   "failure": [

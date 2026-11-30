@@ -27,6 +27,10 @@
       "kind": "skill",
       "amount": 1,
       "skill": "core:skill/faith"
+    },
+    {
+      "kind": "repute",
+      "amount": 1
     }
   ],
   "successText": {

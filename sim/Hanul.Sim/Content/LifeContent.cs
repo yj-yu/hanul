@@ -96,6 +96,12 @@ public sealed record LifeRequire
 
     /// <summary>The least rank (counted from 0) of the calling.</summary>
     public int CallingRank { get; init; }
+
+    /// <summary>The person's good name in the town where they stand (-100..100) must be at least this, when set.</summary>
+    public int? MinRepute { get; init; }
+
+    /// <summary>The person's good name in the town where they stand must be at most this, when set.</summary>
+    public int? MaxRepute { get; init; }
 }
 
 /// <summary>A roll against an ability and a skill: the chance is 50% when they meet the difficulty, ±3% for each point either way, and never surer than 95% or hopeless below 5%.</summary>
@@ -184,6 +190,9 @@ public enum LifeEffectKind : byte
     Chart,
     /// <summary>Sells the person's spare plain and fine wares (not worn, not heirlooms) at Amount percent of their value, two more per level of the trade skill.</summary>
     SellWares,
+
+    /// <summary>The person's good name in the town where they stand (a negative amount sullies it).</summary>
+    Repute,
 }
 
 /// <summary>One effect, with a whole amount or a range <see cref="Amount"/>..<see cref="Max"/> rolled when it applies.</summary>

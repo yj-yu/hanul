@@ -1,0 +1,93 @@
+{
+  "id": "core:encounter/rival_slander",
+  "names": {
+    "ko": "헛소문",
+    "en": "A slander"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 6,
+  "requires": {
+    "minRepute": 15
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "우물가에서 네 이름이 들린다. \"그 사람 사실은 도둑놈이래.\" 누군가 헛소문을 퍼뜨리고 있다.",
+        "en": "At the well you hear your name. \"I heard they're a thief, really.\" Someone is spreading slander."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "누가 퍼뜨렸는지 캐낸다",
+            "en": "Find out who started it"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "샘 많은 포목상이 범인이었다. 그가 공개로 사과했다.",
+            "en": "A jealous draper started it; he apologises in public."
+          },
+          "failEffects": [
+            {
+              "kind": "repute",
+              "amount": -3
+            }
+          ],
+          "failText": {
+            "ko": "끝내 찾지 못했다. 소문은 더 퍼졌다.",
+            "en": "You never find out; the rumour spreads."
+          }
+        },
+        {
+          "names": {
+            "ko": "떡을 돌리며 웃어넘긴다",
+            "en": "Hand round rice cakes and laugh it off"
+          },
+          "cost": 12,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "떡 앞에서 험담은 쑥 들어간다.",
+            "en": "Slander doesn't survive rice cakes."
+          }
+        },
+        {
+          "names": {
+            "ko": "무시한다",
+            "en": "Ignore it"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "말이 말을 낳는다.",
+            "en": "Talk breeds talk."
+          }
+        }
+      ]
+    }
+  ]
+}

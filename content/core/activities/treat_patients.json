@@ -33,6 +33,10 @@
     {
       "kind": "stress",
       "amount": -3
+    },
+    {
+      "kind": "repute",
+      "amount": 2
     }
   ],
   "failure": [

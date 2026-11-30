@@ -504,6 +504,8 @@ public sealed class CampaignLifeTests
         Character other = Bystander(world, hero);
         world.LifeOrNew(hero).Asked.Add(new LifeAsked(other.Id, 3, world.Day));
         world.TakeUpCalling(hero, Content.Value.Callings.First());
+        world.AddRepute(hero, world.LocationOf(hero), 33);
+        world.AddRepute(hero, (world.LocationOf(hero) + 1) % world.RegionCount, -12);
         StepDays(simulation, 2);
 
         var writer = new SimWriter();
@@ -514,6 +516,7 @@ public sealed class CampaignLifeTests
         Assert.Equal(world.Ventures.Count, restored.Ventures.Count);
         Assert.Equal(world.HeatOf(hero.Id), restored.HeatOf(hero.Id));
         Assert.Equal(world.CallingOf(hero.Id), restored.CallingOf(hero.Id));
+        Assert.Equal(world.LifeOf(hero.Id)!.Repute, restored.LifeOf(hero.Id)!.Repute);
 
         // A change to the town life changes the hash.
         restored.LifeOrNew(restored.CharacterById(hero.Id)!).Heat++;
@@ -612,6 +615,65 @@ public sealed class CampaignLifeTests
         Assert.Equal("calling", world.ActivityObstacle(hero, spear));
         world.LifeOrNew(hero).CallingRank = 1;
         Assert.Null(world.ActivityObstacle(hero, spear));
+    }
+
+    [Fact]
+    public void KindDeedsRaiseATownsGoodNameAndCrimesThereSullyIt()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(61, held: true);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        Assert.Equal(0, world.ReputeIn(hero.Id, here));
+        Do(simulation, hero, ContentId.Parse("core:activity/donate"), ref sequence);
+        int kind = world.ReputeIn(hero.Id, here);
+        Assert.True(kind > 0, "a gift to the temple did not raise the good name");
+
+        // Notoriety earned in the town costs half of it (rounded up) of its good name, and only there.
+        world.AddHeat(hero, 9);
+        Assert.Equal(kind - 5, world.ReputeIn(hero.Id, here));
+        Assert.Equal(0, world.ReputeIn(hero.Id, (here + 1) % world.RegionCount));
+
+        // A name of nought is forgotten, and a name never passes the bounds.
+        world.AddRepute(hero, here, -world.ReputeIn(hero.Id, here));
+        Assert.False(world.LifeOf(hero.Id)!.Repute.ContainsKey(here));
+        world.AddRepute(hero, here, 500);
+        Assert.Equal(CampaignWorld.MaxRepute, world.ReputeIn(hero.Id, here));
+    }
+
+    [Fact]
+    public void AGoodNameEasesChecksAndOpensItsOwnDoors()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(62);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        var check = new LifeCheck { Ability = "charm", Difficulty = 60 };
+        int plain = world.CheckChance(hero, check);
+        ActivityDef rite = Content.Value.Activities.First(a => a.Id.Value == "core:activity/lead_village_rite");
+        ActivityDef apology = Content.Value.Activities.First(a => a.Id.Value == "core:activity/public_apology");
+        Assert.Equal("repute", world.RequireObstacle(hero, rite.Requires));
+        Assert.Equal("repute", world.RequireObstacle(hero, apology.Requires));
+
+        world.AddRepute(hero, here, 50);
+        Assert.True(world.CheckChance(hero, check) > plain || plain == 95);
+        Assert.Null(world.RequireObstacle(hero, rite.Requires));
+        world.AddRepute(hero, here, -100);
+        Assert.True(world.CheckChance(hero, check) < plain || plain == 5);
+        Assert.Null(world.RequireObstacle(hero, apology.Requires));
+        Assert.Equal("repute", world.RequireObstacle(hero, rite.Requires));
+    }
+
+    [Fact]
+    public void GoodAndBadNamesFadeOnlyBeyondTheHold()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(63);
+        CampaignWorld world = simulation.World;
+        int here = world.LocationOf(hero);
+        int there = (here + 1) % world.RegionCount;
+        world.AddRepute(hero, here, CampaignWorld.ReputeHold + 3);
+        world.AddRepute(hero, there, -CampaignWorld.ReputeHold);
+        StepDays(simulation, CampaignWorld.ReputeFadeDays * 5);
+        Assert.Equal(CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, here));
+        Assert.Equal(-CampaignWorld.ReputeHold, world.ReputeIn(hero.Id, there));
     }
 
     [Fact]

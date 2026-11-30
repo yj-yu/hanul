@@ -102,6 +102,7 @@ ko,en
  · 착용 중, · worn
  · 청혼 가망 , · proposal odds 
  · 최대 {0}단, · max L{0}
+ · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
  · 허기 {0} · 피로 {1}, · hunger {0} · fatigue {1}
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
@@ -937,8 +938,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)","Pay the town's teller for a fortune (for some days it bends your luck at cards, in races and in companions' trials)"
 고을 질서 {0},town order {0}
 고을 크기가 맞지 않는다,wrong size of town
+고을 평판 {0},Town repute {0}
+고을 평판 {0} 이하,Town repute {0} or less
+고을 평판 {0}+,Town repute {0}+
 고을에 있지 않다,not in a town
 고을에 하나만 둘 수 있다,Only one in a town
+고을의 은인,Benefactor of the town
 고을이 더 커져야 한다,The region must grow first
 고을이 없다,No town
 고집,Stubborn
@@ -1072,6 +1077,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 기습!,Ambush!
 기억: {0},Remembers: {0}
 기억하는 일,Memories
+기피 인물,Shunned
 기한,Due
 기한 안에 해내지 못했다,missed the deadline on
 기한이 찼다,term ended
@@ -1133,6 +1139,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 남의 장원이다 · 보기만 할 수 있다,Someone else's manor · you can only look
 낮,afternoon
 낯선 겨레,a strange people
+낯선 이,Stranger
 내 궁정의 장수만 보낼 수 있다,Only generals of your own court can be sent
 내 길벗만 의형제로 맺을 수 있다,Only your own companions can become sworn kin
 내 길벗을 골라야 보낼 수 있다,Pick one of your companions to dismiss
@@ -1455,6 +1462,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 물러난다,Leave
 물리쳤다,rejected
 물뭍,Amphibious
+미움받는 이,Disliked
 미혼,Unmarried
 민심,Mood
 민심: {0},Mood: {0}
@@ -1740,6 +1748,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
 수말을,stallion
 수배 방,Wanted Notices
+수상한 이,Suspect
 수수께끼,Mysteries
 수염,Beard
 수입,Income
@@ -1813,6 +1822,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 씀,Used
 씀씀이,Spending
 아는 사이,Acquaintance
+아는 얼굴,Familiar face
 아는 이,Acquaintance
 아는 이 {0}명,{0} know
 아래로,Down
@@ -2030,6 +2040,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을에는 아직 그 조합이 서지 않았다,That guild has not formed in this town yet
 이 고을에는 점쟁이가 없다,There is no teller in this town
 이 고을에는 지도 장수가 없다. 더 큰 고을이나 항구로 가자.,No map-seller here. Try a bigger town or a port.
+이 고을에서의 평판이 맞지 않는다,Your name in this town does not fit
 이 고을을 다스려야(태수나 군주) 건물을 놓고 옮길 수 있다,Only the town's governor or ruler can place and move buildings
 이 고을을 다스리는 이만 손댈 수 있다,Only whoever governs this town may change it
 이 고을을 다스릴 권한이 없다 (보기만 할 수 있다),You have no authority over this town (view only)
@@ -2256,6 +2267,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 종대,Column
 "종대 (빠른 행군, 측면 취약)","Column (fast march, weak flanks)"
 종류,Kind
+좋은 이웃,Good neighbour
 좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · Z 넓게 · B 끝,Left click place · R turn · Tab/wheel choose · click a building to move it · X pull down · L lanes · Z zoom out · B done
 좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n,Left-click Army · Right-click March to a region / pursue an enemy · H Halt · R Raid · M Merge · Tab Next army · F Follow · C Court · Space Pause · 1/2/3 Speed · F5 Quick save · F9 Quick load · Esc Menu\n\n
 주거,Homes

@@ -28,6 +28,10 @@
     {
       "kind": "stress",
       "amount": -6
+    },
+    {
+      "kind": "repute",
+      "amount": 4
     }
   ],
   "successText": {

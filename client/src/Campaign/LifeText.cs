@@ -67,6 +67,7 @@ public static class LifeText
         "top" => Loc.T("더 오를 데가 없다"),
         "calling" => Loc.T("그 직업의 사람만 할 수 있다"),
         "same" => Loc.T("이미 이 직업이다"),
+        "repute" => Loc.T("이 고을에서의 평판이 맞지 않는다"),
         _ => code,
     };
 
@@ -87,6 +88,7 @@ public static class LifeText
                 LifeEffectKind.Ability => $"{AbilityName(effect.Ability)} {amount}",
                 LifeEffectKind.Skill => Loc.F("{0} 숙련 {1}", SkillName(world, effect.Skill), amount),
                 LifeEffectKind.Heat => Loc.F("악명 {0}", amount),
+                LifeEffectKind.Repute => Loc.F("고을 평판 {0}", amount),
                 LifeEffectKind.Relation => Loc.F("사이 {0}", amount),
                 LifeEffectKind.Prestige => Loc.F("가문 위세 {0}", amount),
                 LifeEffectKind.Item => Loc.F("물건: {0}", ItemName(world, effect.Item)),
@@ -151,6 +153,16 @@ public static class LifeText
         if (r.MaxHeat < 100)
         {
             parts.Add(Loc.F("악명 {0} 이하", r.MaxHeat));
+        }
+
+        if (r.MinRepute is { } least)
+        {
+            parts.Add(Loc.F("고을 평판 {0}+", least));
+        }
+
+        if (r.MaxRepute is { } most)
+        {
+            parts.Add(Loc.F("고을 평판 {0} 이하", most));
         }
 
         if (r.Port)
@@ -392,4 +404,16 @@ public static class LifeText
 
         return text.Length == 0 ? Loc.T("익힌 솜씨가 아직 없다") : text.ToString();
     }
+
+    /// <summary>The word for a step of a town's good name (<see cref="CampaignWorld.ReputeStep"/>).</summary>
+    public static string ReputeWord(int repute) => CampaignWorld.ReputeStep(repute) switch
+    {
+        -3 => Loc.T("기피 인물"),
+        -2 => Loc.T("미움받는 이"),
+        -1 => Loc.T("수상한 이"),
+        0 => Loc.T("낯선 이"),
+        1 => Loc.T("아는 얼굴"),
+        2 => Loc.T("좋은 이웃"),
+        _ => Loc.T("고을의 은인"),
+    };
 }

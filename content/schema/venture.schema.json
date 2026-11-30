@@ -264,6 +264,18 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 7
+        },
+        "minRepute": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Least good name in the town where the person stands."
+        },
+        "maxRepute": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Greatest good name in the town where the person stands."
         }
       }
     },
@@ -327,7 +339,8 @@
             "cure",
             "reveal",
             "chart",
-            "sell_wares"
+            "sell_wares",
+            "repute"
           ]
         },
         "amount": {

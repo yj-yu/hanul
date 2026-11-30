@@ -48,6 +48,9 @@ public sealed class LifeRecord
     /// <summary>The day the last test of the calling was failed, or a day long past.</summary>
     public int ExamDay { get; set; } = -1000;
 
+    /// <summary>평판: the person's good name in each town (region id to -100..100); towns that never heard of them are left out.</summary>
+    public SortedDictionary<int, int> Repute { get; } = new();
+
     /// <summary>Interactions asked lately: whom, which (index into the interaction list) and the day; kept for the cooldowns.</summary>
     public List<LifeAsked> Asked { get; } = new();
 

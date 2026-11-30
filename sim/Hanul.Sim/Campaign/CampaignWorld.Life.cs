@@ -134,7 +134,8 @@ public sealed partial class CampaignWorld
         record.Practice[skill] = Math.Max(0, record.Practice[skill] + amount);
     }
 
-    private void AddHeat(Character person, int amount)
+    /// <summary>Adds notoriety (a negative amount lets it fade); notoriety earned sullies the good name of the town where it was earned.</summary>
+    internal void AddHeat(Character person, int amount)
     {
         if (amount == 0)
         {
@@ -143,6 +144,10 @@ public sealed partial class CampaignWorld
 
         LifeRecord record = Life(person);
         record.Heat = Math.Clamp(record.Heat + amount, 0, LifeRecord.MaxHeat);
+        if (amount > 0)
+        {
+            AddRepute(person, LocationOf(person), -((amount + 1) / 2));
+        }
     }
 
     private void Note(LifeNote note)
@@ -240,6 +245,12 @@ public sealed partial class CampaignWorld
             return "calling";
         }
 
+        int repute = ReputeIn(person.Id, where);
+        if ((requires.MinRepute is { } least && repute < least) || (requires.MaxRepute is { } most && repute > most))
+        {
+            return "repute";
+        }
+
         if (requires.Married && person.Spouse < 0)
         {
             return "married";
@@ -334,7 +345,7 @@ public sealed partial class CampaignWorld
         int score = check.Ability is { } ability
             ? person.Get(AbilityOf(ability)) + (check.Skill is null ? 0 : level * 6)
             : 10 + level * 12;
-        score += CallingBonus(person, check.Skill);
+        score += CallingBonus(person, check.Skill) + ReputeBonus(person);
         return Math.Clamp(50 + (score - check.Difficulty) * 3 / 2, 5, 95);
     }
 
@@ -497,6 +508,9 @@ public sealed partial class CampaignWorld
                     break;
                 case LifeEffectKind.Heat:
                     AddHeat(person, amount);
+                    break;
+                case LifeEffectKind.Repute:
+                    AddRepute(person, where, amount);
                     break;
                 case LifeEffectKind.Relation:
                     if (other is { IsAlive: true })
@@ -859,7 +873,7 @@ public sealed partial class CampaignWorld
             }
 
             if (record.Heat >= WantedHeat && where >= 0 && _regions[where].Owner >= 0 && person.Army < 0 && !IsJailed(person)
-                && _regions[where].Owner != person.Faction && Random.NextInt(100) < record.Heat / 5)
+                && _regions[where].Owner != person.Faction && Random.NextInt(100) < record.Heat / (ReputeIn(person.Id, where) >= HidingRepute ? 10 : 5))
             {
                 Arrest(person, record, where);
             }
@@ -893,6 +907,7 @@ public sealed partial class CampaignWorld
         }
 
         CallingsDaily();
+        ReputeDaily();
         VenturesDaily();
     }
 
@@ -946,6 +961,13 @@ public sealed partial class CampaignWorld
             hasher.Add(record.Calling);
             hasher.Add(record.CallingRank);
             hasher.Add(record.ExamDay);
+            hasher.Add(record.Repute.Count);
+            foreach (KeyValuePair<int, int> repute in record.Repute)
+            {
+                hasher.Add(repute.Key);
+                hasher.Add(repute.Value);
+            }
+
             hasher.Add(record.Asked.Count);
             for (int i = 0; i < record.Asked.Count; i++)
             {
@@ -1006,6 +1028,13 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(record.Calling);
             writer.WriteInt32(record.CallingRank);
             writer.WriteInt32(record.ExamDay);
+            writer.WriteInt32(record.Repute.Count);
+            foreach (KeyValuePair<int, int> repute in record.Repute)
+            {
+                writer.WriteInt32(repute.Key);
+                writer.WriteInt32(repute.Value);
+            }
+
             writer.WriteInt32(record.Asked.Count);
             for (int i = 0; i < record.Asked.Count; i++)
             {
@@ -1072,6 +1101,13 @@ public sealed partial class CampaignWorld
             record.Calling = reader.ReadInt32();
             record.CallingRank = reader.ReadInt32();
             record.ExamDay = reader.ReadInt32();
+            int reputes = reader.ReadInt32();
+            for (int i = 0; i < reputes; i++)
+            {
+                int region = reader.ReadInt32();
+                record.Repute[region] = reader.ReadInt32();
+            }
+
             int asked = reader.ReadInt32();
             for (int i = 0; i < asked; i++)
             {

@@ -621,7 +621,9 @@ public partial class TownPanel : Panel
         string state = world.IsJailed(hero) ? Loc.T(" · 옥중") : world.IsBusy(hero) ? Loc.F(" · {0}시간 바쁨", world.BusyHoursLeft(hero)) : string.Empty;
         (int calling, int rank) = world.CallingOf(hero.Id);
         string title = calling >= 0 ? " · " + world.CallingList[calling].Ranks[rank].Names.Local() : string.Empty;
-        string head = Loc.F("{0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6}", _run.RegionName(where) + title, hero.Silver, hero.Fame, hero.Stress, heat, (heat >= CampaignWorld.WantedHeat ? Loc.T("(수배)") : string.Empty), state);
+        int repute = world.ReputeIn(hero.Id, where);
+        string head = Loc.F("{0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6}", _run.RegionName(where) + title, hero.Silver, hero.Fame, hero.Stress, heat, (heat >= CampaignWorld.WantedHeat ? Loc.T("(수배)") : string.Empty), state)
+            + Loc.F(" · 평판 {0} ({1:+0;-0;0})", LifeText.ReputeWord(repute), repute);
         switch (_page)
         {
             case Page.Deeds:

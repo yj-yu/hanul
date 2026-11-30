@@ -1,0 +1,68 @@
+{
+  "id": "core:encounter/debt_of_gratitude",
+  "names": {
+    "ko": "은혜 갚기",
+    "en": "Repaying a kindness"
+  },
+  "venues": [
+    "market",
+    "harbour",
+    "tavern"
+  ],
+  "weight": 5,
+  "requires": {
+    "minRepute": 50
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "상인 하나가 보따리를 내민다. \"지난번 그 일, 잊지 않았소. 받으시오.\"",
+        "en": "A merchant holds out a parcel. \"I haven't forgotten what you did. Take it.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "받는다",
+            "en": "Accept it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 45
+            }
+          ],
+          "text": {
+            "ko": "묵직하다.",
+            "en": "It's heavy."
+          }
+        },
+        {
+          "names": {
+            "ko": "가난한 이들에게 나눠 달라고 한다",
+            "en": "Ask him to share it with the poor"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "상인이 감탄하며 고개를 숙인다.",
+            "en": "The merchant bows in admiration."
+          }
+        }
+      ]
+    }
+  ]
+}
