@@ -60,7 +60,7 @@ internal sealed partial class TownSpatialView
             if (mountain_pass) {
                 float strata = sin((altitude + 6.0 * sin(at.x * 0.037) + 2.2 * sin(at.x * 0.16)) * 0.21);
                 float broken = sin(at.x * 0.055 + at.y * 0.028) * sin(at.x * 0.019 - at.y * 0.079);
-                vec3 slate = vec3(0.31, 0.28, 0.31) * (1.0 + 0.10 * strata + 0.15 * broken);
+                vec3 slate = vec3(0.26, 0.28, 0.272);
                 float cliff = smoothstep(0.06, 0.41, rock_slope);
                 if (painted_cliff && cliff > 0.02) {
                     vec3 normal = abs(rock_normal);
@@ -69,14 +69,21 @@ internal sealed partial class TownSpatialView
                     vec3 rock = texture(cliff_albedo, rock_position.zy / 115.0).rgb * normal.x
                         + texture(cliff_albedo, rock_position.xz / 115.0).rgb * normal.y
                         + texture(cliff_albedo, rock_position.xy / 115.0).rgb * normal.z;
-                    slate = mix(slate, rock * vec3(1.07, 1.0, 1.08), 0.81);
+                    float stone_value = dot(rock, vec3(0.2126, 0.7152, 0.0722));
+                    vec3 cool_rock = mix(rock, stone_value * vec3(0.87, 0.94, 0.91), 0.79);
+                    slate = mix(slate, cool_rock * 0.84, 0.75);
                 }
+                slate *= 1.0 + 0.09 * strata + 0.15 * broken;
+                float crown = smoothstep(-57.0, -9.0, altitude);
+                float shelf_moss = crown * (1.0 - smoothstep(0.16, 0.67, rock_slope))
+                    * smoothstep(-0.3, 0.65, broken + 0.3 * strata);
+                slate = mix(slate, vec3(0.24, 0.30, 0.185), shelf_moss * 0.46);
                 vec3 meadow = mix(vec3(0.085, 0.20, 0.17), vec3(0.19, 0.29, 0.23), clamp(color.g * 1.9, 0.0, 1.0));
                 color = mix(color, meadow, 1.0 - smoothstep(-115.0, -44.0, altitude));
                 color = mix(color, slate, cliff);
                 float mist = (1.0 - smoothstep(-171.0, -50.0, altitude)) * 0.68;
                 color = mix(color, vec3(0.26, 0.39, 0.45), mist);
-                EMISSION = (vec3(0.035, 0.024, 0.027) * cliff + vec3(0.068, 0.095, 0.11) * mist) * daylight.rgb;
+                EMISSION = (vec3(0.020, 0.024, 0.021) * cliff + vec3(0.056, 0.076, 0.088) * mist) * daylight.rgb;
             }
             ALBEDO = color * daylight.rgb;
         }

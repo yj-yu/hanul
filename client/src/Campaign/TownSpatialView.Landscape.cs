@@ -292,22 +292,52 @@ internal sealed partial class TownSpatialView
         return landmark;
     }
 
-    internal Node3D AddFieldCave(Vector2 feet)
+    internal Node3D AddFieldCave(Vector2 feet, Vector2 outward, bool keepMouthInView = false)
     {
-        var cave = new Node3D { Position = GroundSpatial(feet), Visible = false };
+        float yaw = Mathf.Atan2(outward.X, outward.Y * DepthScale);
+        if (keepMouthInView)
+        {
+            float viewAngle = Mathf.DegToRad(_baseCameraYaw);
+            const float sideAngle = Mathf.Pi / 4f;
+            yaw = viewAngle + Mathf.Clamp(Mathf.AngleDifference(viewAngle, yaw), -sideAngle, sideAngle);
+        }
+        var cave = new Node3D { Position = GroundSpatial(feet), Rotation = Vector3.Up * yaw, Visible = false };
         _fortifications.AddChild(cave);
 
-        ArrayMesh stone = CliffRock("#625b73");
-        ArrayMesh accent = CliffRock("#8a817c");
-        var black = new StandardMaterial3D { AlbedoColor = new Color("#1b1926"),
+        ArrayMesh stone = CliffRock("#555c58");
+        ArrayMesh accent = CliffRock("#777c64");
+        var black = new StandardMaterial3D { AlbedoColor = new Color("#151c1e"),
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var recess = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 9, Rings = 5, Material = black };
-        Rock(recess, new Vector3(0f, 7f, -3f), new Vector3(33f, 28f, 13f), 0f);
-        Rock(stone, new Vector3(0f, 23f, -13f), new Vector3(55f, 23f, 39f), 0.16f);
-        Rock(accent, new Vector3(-6f, 29f, -22f), new Vector3(44f, 15f, 21f), -0.24f);
-        Rock(stone, new Vector3(-19f, 7f, -3f), new Vector3(18f, 27f, 26f), -0.35f);
-        Rock(accent, new Vector3(15f, 8f, -2f), new Vector3(17f, 26f, 30f), 0.20f);
-        Rock(stone, new Vector3(21f, 1f, 6f), new Vector3(14f, 9f, 17f), -0.55f);
+        Rock(recess, new Vector3(0f, 6f, -8f), new Vector3(29f, 27f, 13f), 0f);
+        Rock(stone, new Vector3(0f, 23f, -13f), new Vector3(54f, 23f, 39f), 0.16f);
+        Rock(accent, new Vector3(-6f, 28f, -22f), new Vector3(44f, 15f, 24f), -0.24f);
+        Rock(stone, new Vector3(-18f, 8f, -7f), new Vector3(21f, 28f, 30f), -0.35f);
+        Rock(accent, new Vector3(16f, 8f, -6f), new Vector3(18f, 25f, 30f), 0.20f);
+        Rock(stone, new Vector3(22f, 2f, 5f), new Vector3(16f, 9f, 18f), -0.55f);
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = i * Mathf.Pi / 6f;
+            Vector3 point = new(Mathf.Cos(angle) * 14.2f, 4.5f + Mathf.Sin(angle) * 13.1f, -1.8f);
+            Rock(i % 4 == 1 ? accent : stone, point, new Vector3(10f, 11f, 12f), angle + i * 0.27f);
+        }
+
+        var scree = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#6f705d")) };
+        var moss = new SphereMesh
+        {
+            Radius = 0.5f, Height = 1f, Rings = 2, RadialSegments = 6,
+            Material = FieldMaterial(new Color("#5e653c")),
+        };
+        for (int i = 0; i < 5; i++)
+        {
+            float x = i * 10f - 20f;
+            Rock(scree, new Vector3(x, 0.4f, 8f + i % 2 * 5f), new Vector3(8.2f, 0.9f, 6f), i * 0.36f);
+            float edge = Mathf.Sign(x) * (14f + i % 2 * 3f);
+            if (edge != 0f)
+            {
+                Rock(moss, new Vector3(edge, 2.2f + i % 2, 6f - i), new Vector3(5.5f, 2.8f, 4.8f), i * 0.52f);
+            }
+        }
         return cave;
 
         void Rock(Mesh mesh, Vector3 at, Vector3 size, float yaw) =>
@@ -371,8 +401,8 @@ internal sealed partial class TownSpatialView
 
     private static Color FieldGroundGrade(Terrain terrain) => terrain switch
     {
-        Terrain.Mountain => new Color(0.86f, 0.86f, 1.04f),
-        Terrain.River => new Color(0.85f, 1.03f, 0.96f),
+        Terrain.Mountain => new Color(0.80f, 0.85f, 0.85f),
+        Terrain.River => new Color(0.82f, 0.92f, 0.89f),
         Terrain.Coast => new Color(0.77f, 0.79f, 0.81f),
         Terrain.Forest => new Color(0.91f, 0.98f, 0.91f),
         Terrain.Jungle => new Color(0.84f, 0.96f, 0.94f),

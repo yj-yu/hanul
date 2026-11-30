@@ -161,7 +161,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#69564a")) }, trunks);
         AddFieldInstances(Foliage("#405952"), green);
         AddFieldInstances(FieldOrb("#987044"), amber);
-        AddFieldInstances(CliffRock("#746977"), stones);
+        AddFieldInstances(CliffRock("#666d65"), stones);
         var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
         AddFieldInstances(timber, posts);
         AddFieldInstances(timber, rails);
@@ -170,9 +170,8 @@ internal sealed partial class TownSpatialView
         {
             float y = relief.TrailY(x);
             Vector2 entrance = new(x, y - valley * 48f);
-            Node3D cave = AddFieldCave(entrance);
+            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley);
             cave.Visible = true;
-            cave.RotationDegrees = new Vector3(0f, valley > 0f ? 0f : 180f, 0f);
             cave.Scale = new Vector3(1.61f, 1.25f, 1.38f);
             for (int step = 0; step < 7; step++)
             {
