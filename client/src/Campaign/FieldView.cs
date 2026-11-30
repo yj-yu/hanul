@@ -1637,16 +1637,18 @@ public partial class FieldView : Control
 
         Site data = _run.World.Sites[site.Id];
         bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
-        Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
-        DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-        if (!SpatialActive || !(site.Cave || site.Cascade))
+        if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
         {
+            Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
+            DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
             DrawSitePiece(site.Piece, feet, tint);
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
             float pulse = 0.25f + 0.15f * Mathf.Sin(_time * 2.5f + site.Id);
-            DrawCircle(feet - new Vector2(0, site.Hit.Size.Y * 0.6f), 14f, new Color(0.6f, 0.85f, 1f, pulse * 0.5f));
+            Vector2 light = feet - new Vector2(0f, site.Hit.Size.Y * 0.6f);
+            DrawTextureRect(WorldLight.Glow, new Rect2(light - new Vector2(13f, 13f), new Vector2(26f, 26f)),
+                false, new Color(0.6f, 0.85f, 1f, pulse * 0.58f));
         }
 
         if (explorer?.DelveSite == site.Id)
