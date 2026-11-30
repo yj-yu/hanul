@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/bookworm",
+  "quirk": "core:quirk/bookworm",
+  "text": {
+    "ko": "등잔 아래서 책장을 넘긴다",
+    "en": "turns pages under the lamp"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

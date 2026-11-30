@@ -138,6 +138,81 @@ public sealed class CampaignTemperamentTests
         Assert.True(world.TemperFit(a, b) < 0);
     }
 
+    [Fact]
+    public void PeopleSaySomethingAboutWhatHappensToThemAsTheirTemperamentHasThem()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(16));
+        CampaignWorld world = simulation.World;
+        Character person = world.People.First(p => p.IsAlive && !world.IsHero(p.Id));
+        Soul soul = world.SoulOf(person.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Temperance] = -80;
+        soul.Remember(new Memory(world.Day, MemoryKind.LostDuel, world.People[1].Id, 0, 0));
+        int before = world.Remarks.Count;
+        for (int i = 0; i < CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        Remark remark = world.Remarks.Skip(before).First(r => r.Person == person.Id);
+        ReactionDef said = world.ReactionList[remark.Reaction];
+        Assert.Equal(MemoryKind.LostDuel, said.Memory);
+        Assert.All(said.Facets, f => Assert.True(f.Holds(soul.FacetOf(f.Facet))));
+        Assert.Equal(world.People[1].Id, remark.Other);
+    }
+
+    [Fact]
+    public void FreePeopleFillTheirDaysWithTheirHabitsAndTheLogSurvivesASave()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(17));
+        CampaignWorld world = simulation.World;
+        for (int i = 0; i < 20 * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        var busy = world.People.Where(p => world.HabitOf(p) is not null).ToList();
+        Assert.True(busy.Count >= 5, $"{busy.Count} people kept a habit");
+        foreach (Character person in busy)
+        {
+            HabitDef habit = world.HabitOf(person)!;
+            Assert.Contains(world.SoulOf(person.Id)!.Quirks, q => world.QuirkList[q].Id == habit.Quirk);
+        }
+
+        Assert.NotEmpty(world.Remarks);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 17, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(world.Remarks.Count, restored.Remarks.Count);
+    }
+
+    [Fact]
+    public void TwoWhoLoveTheSameThingFallToTalkingAboutIt()
+    {
+        CampaignWorld world = Border(18);
+        Character a = world.People[0];
+        Character b = world.People.First(p => p.Id != a.Id && p.Sex == a.Sex && (p.Id + a.Id) % 2 == world.Day % 2);
+        foreach (Character person in new[] { a, b })
+        {
+            Soul soul = world.SoulOf(person.Id)!;
+            Array.Clear(soul.Facets);
+            soul.Quirks.Clear();
+            soul.Quirks.Add(Quirk(world, "fisher"));
+        }
+
+        for (int i = 0; i < 8 && !world.Talks.Any(t => world.TalkList[t.Talk].Tone == TalkTone.Taste); i++)
+        {
+            a.ChangeRelation(b.Id, -a.RelationWith(b.Id));
+            b.ChangeRelation(a.Id, -b.RelationWith(a.Id));
+            world.Meet(a, b, a.Region >= 0 ? a.Region : 0, forced: false);
+        }
+
+        Conversation talk = world.Talks.Last(t => world.TalkList[t.Talk].Tone == TalkTone.Taste);
+        Assert.Contains(world.TalkList[talk.Talk].Likes, tag => world.Loves(a, tag) && world.Loves(b, tag));
+    }
+
     private static int Quirk(CampaignWorld world, string name)
     {
         for (int i = 0; i < world.QuirkList.Count; i++)

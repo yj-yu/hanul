@@ -133,6 +133,9 @@ public sealed class Army
     /// <summary>True while the army is afloat.</summary>
     public bool AtSea => Ships > 0;
 
+    /// <summary>The court's own AI commands this army for its player, who handed it over (위임) and may take it back.</summary>
+    public bool Delegated { get; set; }
+
     /// <summary>Ticks during which a beaten army cannot be engaged while it falls back.</summary>
     public int GraceTicks { get; set; }
 

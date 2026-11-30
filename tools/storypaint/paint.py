@@ -718,6 +718,195 @@ def seorihol_fjord(c: Canvas):
     c.vignette()
 
 
+
+# ---------------------------------------------------------------- story moments (the saga card's pictures)
+
+def figure(c: Canvas, x, ground, color, h=12, blade=None, robe=None):
+    """A standing person in silhouette, a little taller than the wanderer; an optional blade held out."""
+    c.rect(x, ground - h, x + 5, ground, robe or color)
+    c.poly([(x - 1, ground), (x + 6, ground), (x + 5, ground - h * 0.5), (x, ground - h * 0.5)], robe or color)
+    c.disc(x + 2.5, ground - h - 2, 2.5, color)
+    if blade:
+        c.line(x + 5, ground - h * 0.6, x + 14, ground - h * 1.1, blade)
+
+
+def inn_lamp(c: Canvas):
+    c.sky([(0, "#120d14"), (1, "#24181a")])
+    c.rect(0, 0, W, 18, "#2a1c16")
+    for x in range(0, W, 36):
+        c.rect(x, 0, x + 5, 150, "#2e2018")
+    c.rect(0, 112, W, H, "#3a2618")
+    c.rect(70, 98, 250, 104, "#6a4426")
+    c.rect(80, 104, 86, 132, "#4a2e1a")
+    c.rect(234, 104, 240, 132, "#4a2e1a")
+    c.glow(160, 84, 70, "#ffb050", 0.75)
+    c.rect(156, 84, 164, 98, "#c89048")
+    c.disc(160, 82, 3, "#fff0b0")
+    c.glow(160, 80, 12, "#ffe090", 0.9)
+    for x, h in ((104, 20), (150, 0), (206, 20)):
+        if h:
+            figure(c, x, 112, "#160e0c", 22)
+    for x in (120, 186, 198):
+        c.rect(x, 94, x + 4, 98, "#d8c8a0")
+    c.vignette(0.55)
+
+
+def throne_hall(c: Canvas):
+    c.sky([(0, "#1a0e18"), (1, "#3a2028")])
+    for x in (30, 80, 240, 290):
+        c.rect(x - 5, 0, x + 5, 150, "#5a1e1e")
+        c.rect(x - 6, 0, x + 6, 6, "#c89838")
+    c.rect(0, 120, W, H, "#2a1a1a")
+    c.poly([(120, 150), (200, 150), (180, 120), (140, 120)], "#7a1e22")
+    for k in range(4):
+        c.rect(126 - k * 6, 120 - k * 5, 194 + k * 6, 124 - k * 5, "#8a6a4a")
+    c.glow(160, 70, 50, "#ffd070", 0.45)
+    c.rect(146, 66, 174, 100, "#c89838")
+    c.rect(150, 72, 170, 100, "#7a1e22")
+    figure(c, 157, 100, "#1a0e10", 18, robe="#2a1418")
+    c.disc(160, 76, 2, "#ffe080")
+    for x in (60, 92, 228, 260):
+        figure(c, x, 140, "#120a0c", 14)
+    c.vignette(0.5)
+
+
+def duel_dusk(c: Canvas):
+    c.sky([(0, "#2a1a3a"), (0.5, "#c0505a"), (0.85, "#f0a060"), (1, "#f8d090")])
+    c.disc(160, 104, 22, "#ffd8a0")
+    c.glow(160, 104, 60, "#ffb070", 0.6)
+    c.hills(118, 8, "#5a2a3a", 2.0)
+    c.rect(0, 122, W, H, "#2a1420")
+    c.hills(128, 4, "#1a0c14", 4.0, 1.0)
+    figure(c, 120, 130, "#0e0610", 16, blade="#f0e0d0")
+    c.rect(200, 114, 205, 130, "#0e0610")
+    c.poly([(199, 130), (206, 130), (205, 122), (200, 122)], "#0e0610")
+    c.disc(202.5, 112, 2.5, "#0e0610")
+    c.line(199, 120, 190, 112, "#f0e0d0")
+    for i in range(14):
+        x = float(c.rng.uniform(0, W))
+        y = float(c.rng.uniform(60, 120))
+        c.rect(x, y, x + 2, y + 1, "#f0a0b0", 0.7)
+    c.vignette()
+
+
+def gate_rain(c: Canvas):
+    c.sky([(0, "#1a222e"), (1, "#3a4652")])
+    c.rect(0, 40, W, 116, "#2a2a30")
+    c.rect(110, 54, 210, 116, "#1a1a20")
+    c.rect(120, 64, 200, 116, "#3a1a1a")
+    c.roof_hall(96, 54, 128, 10, "#4a2a26", "#141820", "#a08040")
+    c.rect(0, 116, W, H, "#252a30")
+    for row in range(3):
+        for k in range(14):
+            x = 24 + k * 20 + (row % 2) * 10
+            y = 126 + row * 8
+            c.rect(x, y, x + 10, y + 3, "#e8e0d0")
+            c.disc(x + 5, y - 2, 2, "#1a1a1a")
+    for i in range(240):
+        x = float(c.rng.uniform(0, W))
+        y = float(c.rng.uniform(0, H))
+        c.line(x, y, x - 2, y + 6, "#9aaabb", 0.35)
+    c.vignette(0.45)
+
+
+def moon_pass(c: Canvas):
+    c.sky([(0, "#0a0e1e"), (0.7, "#1a2a3e"), (1, "#2a3a44")])
+    c.stars(70, 0, 80)
+    c.disc(250, 34, 14, "#e8ecf0")
+    c.disc(255, 31, 13, "#1a2034")
+    c.ridge(104, 28, "#1a2232", peaks=4)
+    c.poly([(0, 150), (0, 120), (120, 110), (200, 112), (320, 126), (320, 150)], "#141a22")
+    for x in (24, 40, 280, 300):
+        c.pine(x, 124, 22, "#0c1016")
+    c.wanderer(130, 118, "#06080c", "#1a1410")
+    c.rect(168, 72, 175, 116, "#04060a")
+    c.disc(171.5, 68, 4, "#04060a")
+    c.line(167, 84, 158, 96, "#04060a", width=2)
+    c.line(176, 84, 186, 94, "#04060a", width=2)
+    c.disc(170, 67, 0.8, "#ffd060")
+    c.disc(173, 67, 0.8, "#ffd060")
+    c.glow(171, 92, 28, "#3a6080", 0.25)
+    c.vignette()
+
+
+def gathering_fire(c: Canvas):
+    c.sky([(0, "#080a1a"), (0.7, "#1a1a34"), (1, "#3a2a2a")])
+    c.stars(110, 0, 90)
+    c.hills(112, 6, "#1a1a24", 1.5)
+    c.rect(0, 116, W, H, "#16121a")
+    c.glow(160, 112, 70, "#ff8030", 0.55)
+    c.poly([(150, 120), (170, 120), (164, 90), (160, 80), (156, 92)], "#ffb040")
+    c.poly([(154, 120), (166, 120), (162, 98), (159, 92)], "#fff0a0")
+    for i, x in enumerate((70, 96, 124, 196, 224, 250)):
+        figure(c, x, 126 + (i % 2) * 4, "#0a0608", 14)
+    for x in (30, 290):
+        c.yurt(x, 120, 14, "#2a2026", "#6a3a2a")
+    for i in range(20):
+        x = 160 + float(c.rng.normal(0, 8))
+        y = float(c.rng.uniform(40, 80))
+        c.rect(x, y, x + 1, y + 1, "#ffc060", 0.8)
+    c.vignette()
+
+
+def snow_hut(c: Canvas):
+    c.sky([(0, "#1a2232"), (1, "#5a6a7a")])
+    c.ridge(96, 30, "#4a5664", peaks=4, snow="#d8e2ea")
+    c.rect(0, 112, W, H, "#c8d4dc")
+    c.hills(116, 4, "#dfe8ee", 3.0)
+    c.rect(132, 92, 188, 120, "#3a2a22")
+    c.poly([(124, 94), (160, 72), (196, 94)], "#e8eef2")
+    c.rect(150, 102, 160, 112, "#ffc870")
+    c.glow(155, 107, 18, "#ffb050", 0.5)
+    for x in (40, 70, 250, 286):
+        c.pine(x, 118, 26, "#1a2a2a")
+        c.poly([(x - 4, 104), (x + 2, 96), (x + 8, 104)], "#e8eef2", 0.8)
+    figure(c, 214, 120, "#e8f0f6", 18, robe="#f4f8fa")
+    c.glow(217, 106, 14, "#c0e0ff", 0.4)
+    for i in range(160):
+        x = float(c.rng.uniform(0, W))
+        y = float(c.rng.uniform(0, H))
+        c.rect(x, y, x + 1, y + 1, "#ffffff", 0.8)
+    c.vignette(0.4)
+
+
+def lantern_market(c: Canvas):
+    c.sky([(0, "#100a20"), (1, "#2a1a30")])
+    c.stars(40, 0, 40)
+    for x in range(-10, W, 64):
+        c.roof_hall(x, 112, 54, 22, "#3a2228", "#160e18", "#c86040")
+    c.rect(0, 112, W, H, "#1e1418")
+    for k in range(16):
+        x = 10 + k * 20
+        y = 60 + (k % 3) * 6
+        c.line(x, y - 6, x + 20, y - 4, "#3a2a2a")
+        c.disc(x + 10, y, 4, "#ff6a3a" if k % 2 else "#ffb040")
+        c.glow(x + 10, y, 12, "#ff9040", 0.35)
+    for x in (60, 100, 170, 230):
+        figure(c, x, 136, "#0a060a", 14)
+    c.poly([(200, 136), (210, 136), (214, 128), (196, 128)], "#0a060a")
+    c.poly([(206, 128), (222, 112), (218, 128)], "#c86a3a", 0.9)
+    c.vignette()
+
+
+def sea_shrine(c: Canvas):
+    c.sky([(0, "#0a1a2a"), (0.6, "#2a4a5a"), (1, "#6a8a8a")])
+    c.disc(80, 40, 10, "#e8f0e0")
+    c.glow(80, 40, 30, "#c0e0e0", 0.4)
+    c.water(108, "#0e2a3a", "#4a7a8a", "#e8f0e0", 80)
+    c.poly([(180, 108), (210, 60), (260, 52), (300, 70), (320, 108)], "#1a2228")
+    c.poly([(222, 108), (236, 84), (252, 84), (262, 108)], "#05080a")
+    c.glow(244, 98, 14, "#7fe6d8", 0.5)
+    c.gate(120, 128, 30, "#c2302a")
+    c.rect(0, 128, W, H, "#0e1a22", 0.6)
+    c.vignette()
+
+
+SCENES_STORY = {
+    "inn_lamp": inn_lamp, "throne_hall": throne_hall, "duel_dusk": duel_dusk, "gate_rain": gate_rain,
+    "moon_pass": moon_pass, "gathering_fire": gathering_fire, "snow_hut": snow_hut, "lantern_market": lantern_market,
+    "sea_shrine": sea_shrine,
+}
+
 SCENES = {
     "nine_stars": nine_stars, "old_towers": old_towers, "heavenspire": heavenspire, "black_moon": black_moon,
     "seven_lands": seven_lands, "strife": strife, "road": road, "road_inn": road_inn,
@@ -726,7 +915,7 @@ SCENES = {
     "mahadipa_temple": mahadipa_temple, "dolme_hall": dolme_hall, "solbaram_wood": solbaram_wood, "dueok_isle": dueok_isle,
     "haein_reef": haein_reef, "moraeiri_dunes": moraeiri_dunes, "yeoubi_market": yeoubi_market, "barga_tundra": barga_tundra,
     "garam_river": garam_river, "black_sails_sea": black_sails_sea, "byeotnuri_savanna": byeotnuri_savanna,
-    "hornwind_plain": hornwind_plain, "misttower_peaks": misttower_peaks, "seorihol_fjord": seorihol_fjord,
+    "hornwind_plain": hornwind_plain, "misttower_peaks": misttower_peaks, "seorihol_fjord": seorihol_fjord, **SCENES_STORY,
 }
 
 

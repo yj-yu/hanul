@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/du1_wager",
+  "names": {
+    "ko": "화산 아래 씨름판",
+    "en": "The ring below the volcano"
+  },
+  "text": {
+    "ko": "{region}의 씨름판에서 두억 장사가 술독을 걸고 {hero}에게 내기를 청한다. 두억은 진 내기를 반드시 갚고, 이긴 내기는 반드시 받는다. 판 주위의 두억들이 벌써 발을 구른다.",
+    "en": "In the ring at {region}, a Dueok strongman stakes a jar of liquor and challenges {hero}. A Dueok always pays a lost wager and always collects a won one. The Dueok around the ring are already stamping."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/dueok_wager",
+  "when": {
+    "reach": [
+      "core:region/moltenbay",
+      "core:region/moltencave",
+      "core:region/moltenisle",
+      "core:region/ashpeak",
+      "core:region/firecave",
+      "core:region/hornbay",
+      "core:region/redisle",
+      "core:region/volcanopeak"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "판에 들어간다",
+        "en": "Step into the ring"
+      },
+      "text": {
+        "ko": "{hero}는 세 판 가운데 한 판을 이겼다. 두억들은 그 한 판을 위해 밤새 술을 마셨다.",
+        "en": "{hero} won one bout of three. The Dueok drank all night in honour of that one."
+      },
+      "fame": 6,
+      "stress": -4,
+      "lore": [
+        "core:lore/people_dueok"
+      ]
+    },
+    {
+      "names": {
+        "ko": "술 내기로 바꾸자 한다",
+        "en": "Propose a drinking match instead"
+      },
+      "text": {
+        "ko": "두억 장사가 껄껄 웃었다. 그날 밤 누가 이겼는지는 둘 다 기억하지 못한다.",
+        "en": "The strongman roared with laughter. Neither remembers who won that night."
+      },
+      "silver": -5,
+      "stress": -10
+    }
+  ],
+  "wait": 8
+}

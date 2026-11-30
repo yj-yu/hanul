@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/greet_youth",
+  "topic": "greeting",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "어, 칼 찼네요? 진짜 싸워 본 적 있어요?",
+      "en": "Oh, you carry a sword? Have you really fought?"
+    }
+  ]
+}

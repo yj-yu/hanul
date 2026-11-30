@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/nm1_name",
+  "names": {
+    "ko": "잊히지 않는 이름",
+    "en": "A name that will not fade"
+  },
+  "text": {
+    "ko": "밤마다 {hero}는 {rival}의 얼굴을 꿈에서 본다. 싸움의 순간이 몇 번이고 되감긴다. 아침에 칼을 닦다가 {hero}는 손을 멈춘다. 이 이름을 어떻게 품고 살 것인가.",
+    "en": "Night after night {hero} sees {rival}'s face in dreams, the moment of the fight rewound again and again. Polishing a blade one morning, {hero} stops. How is this name to be carried?"
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/nemesis",
+  "when": {
+    "nemesis": true,
+    "minDay": 5
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "칼에 그 이름을 새긴다",
+        "en": "Carve the name on the blade"
+      },
+      "text": {
+        "ko": "칼등에 {rival}의 이름이 새겨졌다. 칼을 뽑을 때마다 그 이름이 먼저 나온다.",
+        "en": "{rival}'s name was cut into the back of the blade. Every time it is drawn, the name comes out first."
+      },
+      "fame": 3,
+      "stress": 6
+    },
+    {
+      "names": {
+        "ko": "이름을 묻고 수련한다",
+        "en": "Bury the name and train"
+      },
+      "text": {
+        "ko": "{hero}는 그 이름을 입에 올리지 않았다. 대신 새벽마다 남보다 한 시진 먼저 일어났다.",
+        "en": "{hero} never spoke the name. Instead {hero} rose an hour before everyone else, every dawn."
+      },
+      "stress": -4
+    },
+    {
+      "names": {
+        "ko": "그에게 편지를 쓴다",
+        "en": "Write to them"
+      },
+      "text": {
+        "ko": "\"다음에 만나면 결판을 내자.\" 짧은 편지가 {rival}에게 갔다. 답장은 더 짧았다. \"기다리겠다.\"",
+        "en": "\"Next time we meet, we settle it.\" A short letter went to {rival}. The reply was shorter: \"I'll be waiting.\""
+      },
+      "fame": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 8,
+  "scene": "moon_pass"
+}

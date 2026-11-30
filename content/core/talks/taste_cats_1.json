@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_cats_1",
+  "tone": "taste",
+  "likes": [
+    "cats"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어, 그 고양이가 그대를 따라다니는구려.",
+        "en": "Oh, that cat follows you around."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "어젯밤부터 이러오. 그대 무릎에도 앉고 싶은가 보오.",
+        "en": "Since last night. Looks like it wants your lap too."
+      }
+    }
+  ]
+}

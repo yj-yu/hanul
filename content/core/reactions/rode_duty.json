@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/rode_duty",
+  "memory": "rode_with",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": -1,
+  "text": {
+    "ko": "\"{b}의 깃발 아래라면 어디든.\"",
+    "en": "\"Under {b}'s banner, anywhere.\""
+  }
+}

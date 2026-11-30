@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_merchant",
+  "topic": "trade",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "물건은 싸게 사서 먼 데 판다. 장사는 그게 다요. 길이 막히면 굶는 거고.",
+      "en": "Buy cheap, sell far. That's all trade is. When the road closes, you starve."
+    }
+  ]
+}

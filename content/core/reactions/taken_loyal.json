@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/taken_loyal",
+  "memory": "taken_in",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"이 은혜, 목숨으로 갚겠습니다.\"",
+    "en": "\"I will repay this kindness with my life.\""
+  }
+}

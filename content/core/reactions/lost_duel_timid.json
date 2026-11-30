@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/lost_duel_timid",
+  "memory": "lost_duel",
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "stress": 5,
+  "text": {
+    "ko": "\"다, 다시는 칼을 맞대지 않겠소...\"",
+    "en": "\"N-never again will I cross blades...\""
+  }
+}

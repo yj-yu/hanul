@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/justice_seeker",
+  "quirk": "core:quirk/justice_seeker",
+  "text": {
+    "ko": "억울하게 맞은 머슴 편을 들어 주었다",
+    "en": "stood up for a farmhand beaten unjustly"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

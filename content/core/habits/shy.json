@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/shy",
+  "quirk": "core:quirk/shy",
+  "text": {
+    "ko": "사람 많은 자리를 피해 뒷마당에 앉았다",
+    "en": "sat out in the back yard away from the crowd"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/lone_wolf_fighter",
+  "quirk": "core:quirk/lone_wolf_fighter",
+  "text": {
+    "ko": "홀로 산적 둘을 쫓아냈다",
+    "en": "drove off two bandits alone"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "outdoors"
+}

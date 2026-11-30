@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/mountain_soul",
+  "quirk": "core:quirk/mountain_soul",
+  "text": {
+    "ko": "홀로 산마루에 올라 바람을 맞는다",
+    "en": "climbed a ridge alone to stand in the wind"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "outdoors"
+}

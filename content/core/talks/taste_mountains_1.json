@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_mountains_1",
+  "tone": "taste",
+  "likes": [
+    "mountains"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 뒷산 꼭대기에서 보는 해돋이, 본 적 있소?",
+        "en": "Ever seen the sunrise from the peak behind {region}?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "내일 새벽에 같이 오릅시다.",
+        "en": "Let's climb it together at dawn tomorrow."
+      }
+    }
+  ]
+}

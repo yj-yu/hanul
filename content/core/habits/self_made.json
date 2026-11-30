@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/self_made",
+  "quirk": "core:quirk/self_made",
+  "text": {
+    "ko": "일꾼들 틈에서 짐을 함께 날랐다",
+    "en": "hauled loads alongside the labourers"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "market"
+}

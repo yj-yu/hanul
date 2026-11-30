@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/friend_shy",
+  "memory": "befriended",
+  "facets": [
+    {
+      "facet": "sociability",
+      "max": -40
+    }
+  ],
+  "stress": -3,
+  "text": {
+    "ko": "\"...그, 그럼 우리 벗인 거요?\"",
+    "en": "\"...S-so we are friends now?\""
+  }
+}

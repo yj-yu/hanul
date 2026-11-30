@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/quarrel_rage",
+  "memory": "quarrelled",
+  "facets": [
+    {
+      "facet": "temperance",
+      "max": -40
+    }
+  ],
+  "stress": 8,
+  "text": {
+    "ko": "\"{b}! 한 번만 더 그 입을 놀려 봐라!\"",
+    "en": "\"{b}! Say that once more!\""
+  }
+}

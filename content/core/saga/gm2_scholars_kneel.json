@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/gm2_scholars_kneel",
+  "names": {
+    "ko": "궐문 앞의 선비들",
+    "en": "Scholars at the palace gate"
+  },
+  "text": {
+    "ko": "상복을 벗은 일로 전국의 유생 삼백이 궐문 앞에 엎드렸다. 그들은 {ruler}가 예를 저버렸다고 상소한다. 사흘째 비가 내리는데도 아무도 일어나지 않는다.",
+    "en": "Over the setting aside of mourning, three hundred scholars from across the realm lie prostrate before the palace gate, petitioning that {ruler} has abandoned the rites. It has rained three days, and no one rises."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/gi_mourning",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "after": [
+      "core:saga/gm1_mourning"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/gm1_mourning",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "문을 열고 맞이한다",
+        "en": "Open the gate and receive them"
+      },
+      "text": {
+        "ko": "{ruler}는 비를 맞으며 나가 유생들에게 우산을 씌웠다. 상소는 거두어졌고, 그 장면은 그림이 되어 오래 남았다.",
+        "en": "{ruler} went out into the rain and held umbrellas over the scholars. The petition was withdrawn, and the scene was painted and long remembered."
+      }
+    },
+    {
+      "names": {
+        "ko": "우두머리를 귀양 보낸다",
+        "en": "Exile their leaders"
+      },
+      "text": {
+        "ko": "우두머리 일곱이 남쪽 섬으로 갔다. 궐문 앞은 조용해졌다. 대신 서원마다 {ruler}의 이름이 붓끝에서 차가워졌다.",
+        "en": "Seven leaders went to the southern isles and the gate fell quiet. Instead, in every academy, {ruler}'s name grew cold at the brush tip."
+      }
+    }
+  ],
+  "wait": 12
+}

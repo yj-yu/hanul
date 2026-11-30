@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/festival_food",
+  "topic": "festival",
+  "roles": [
+    "farmwife",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "떡 한 접시 드시고 가시오!",
+      "en": "Have a plate of rice cake!"
+    }
+  ]
+}

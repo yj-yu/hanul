@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/rode_eager",
+  "memory": "rode_with",
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"드디어 출전이다! {b}, 앞장서시오.\"",
+    "en": "\"At last we ride! Lead on, {b}.\""
+  }
+}

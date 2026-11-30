@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/craftsman",
+  "quirk": "core:quirk/craftsman",
+  "text": {
+    "ko": "부서진 수레바퀴를 고쳐 주었다",
+    "en": "mended a broken cart wheel for someone"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

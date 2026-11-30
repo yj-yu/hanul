@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/court_bold",
+  "memory": "courted",
+  "facets": [
+    {
+      "facet": "courage",
+      "min": 40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"{b}, 내 마음을 숨기지 않겠소.\"",
+    "en": "\"{b}, I will not hide my heart.\""
+  }
+}

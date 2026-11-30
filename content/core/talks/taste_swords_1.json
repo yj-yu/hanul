@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_swords_1",
+  "tone": "taste",
+  "likes": [
+    "swords"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 칼, 날이 범상치 않구려. 어느 대장간 솜씨요?",
+        "en": "That blade's edge is no common work. Whose forge?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "북쪽 산골 노장인이 벼렸소. 한번 쥐어 보시겠소?",
+        "en": "An old smith in the north hills. Care to hold it?"
+      }
+    }
+  ]
+}

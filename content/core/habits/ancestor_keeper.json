@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/ancestor_keeper",
+  "quirk": "core:quirk/ancestor_keeper",
+  "text": {
+    "ko": "조상께 올릴 제수를 장만했다",
+    "en": "bought offerings for the ancestors"
+  },
+  "stress": -3,
+  "silver": 2,
+  "place": "market"
+}

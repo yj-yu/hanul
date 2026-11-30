@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/hanmoe_election",
+  "names": {
+    "ko": "서른세 번째 대성주",
+    "en": "The thirty-third great castellan"
+  },
+  "summary": {
+    "ko": "한뫼 연합의 다음 대성주는 활로 뽑을지, 표로 뽑을지.",
+    "en": "Whether the Hanmoe league picks its next great castellan by the bow or by the vote."
+  },
+  "kind": "realm",
+  "scope": "court",
+  "scene": "hanmoe_peaks"
+}

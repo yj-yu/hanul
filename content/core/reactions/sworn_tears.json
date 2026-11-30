@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/sworn_tears",
+  "memory": "sworn_kin",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": -8,
+  "text": {
+    "ko": "\"{b}, 이제 그대는 피를 나눈 형제나 다름없소.\"",
+    "en": "\"{b}, you are my blood now.\""
+  }
+}

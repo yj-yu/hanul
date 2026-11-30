@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/war_fear",
+  "topic": "war",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "또 싸움이 난다는데…",
+      "en": "They say there'll be fighting again…"
+    }
+  ]
+}

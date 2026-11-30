@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/taste_music_1",
+  "tone": "taste",
+  "likes": [
+    "music"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어젯밤 그 가락, 그대가 분 피리였소?",
+        "en": "That tune last night, was that your flute?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "들으셨소? 부끄럽구려.",
+        "en": "You heard? How embarrassing."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "부끄럽다니. 오늘은 내 장구와 맞춰 봅시다.",
+        "en": "Embarrassing? Tonight, let's play it with my drum."
+      }
+    }
+  ]
+}

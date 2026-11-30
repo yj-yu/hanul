@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/loyal_dog",
+  "quirk": "core:quirk/loyal_dog",
+  "text": {
+    "ko": "주군의 깃발을 손수 닦았다",
+    "en": "polished their lord's banner by hand"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

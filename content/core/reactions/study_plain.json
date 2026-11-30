@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/study_plain",
+  "memory": "studied",
+  "facets": [],
+  "stress": -3,
+  "text": {
+    "ko": "\"{region}에서 귀한 가르침을 얻었다.\"",
+    "en": "\"Precious teaching, here in {region}.\""
+  }
+}

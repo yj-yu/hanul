@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/ku1_two_heirs",
+  "names": {
+    "ko": "두 후계자",
+    "en": "Two heirs"
+  },
+  "text": {
+    "ko": "{ruler}의 두 자식이 같은 날 같은 칼을 원한다. 맏이는 칼을 잘 쓰고, 둘째는 사람을 잘 쓴다. 쿠로카와의 법은 결투, 무녀의 법은 점이다. 어느 법을 따르든 하나는 섬을 떠날 것이다.",
+    "en": "Both of {ruler}'s children want the same blade on the same day. The elder handles a sword well; the younger handles people well. Kurokawa law says duel; the shrine maiden's law says divination. Whichever law is followed, one of them will leave the isles."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/kurokawa_heir",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "결투로 정한다",
+        "en": "Settle it by duel"
+      },
+      "text": {
+        "ko": "맏이가 이겼다. 둘째는 칼을 돌려받고 고개를 숙인 뒤 배에 올랐다.",
+        "en": "The elder won. The younger had the blade returned, bowed, and boarded a ship."
+      }
+    },
+    {
+      "names": {
+        "ko": "무녀에게 점을 청한다",
+        "en": "Ask the maiden to divine"
+      },
+      "text": {
+        "ko": "무녀는 둘째를 가리켰다. 맏이는 사당 앞에서 칼을 뽑을 뻔했다.",
+        "en": "The maiden pointed to the younger. The elder almost drew before the shrine."
+      }
+    }
+  ],
+  "wait": 12
+}
