@@ -229,7 +229,7 @@ public partial class BattleScene
 
             int index = Array.IndexOf(choices, oldId);
             // If the target was destroyed, wait for an explicit selection before issuing another order.
-            _enginePicker.Select(sameWorld && defending ? index : Math.Max(0, index));
+            _enginePicker.Select(sameWorld ? index : Math.Max(0, index));
         }
 
         if (defending)
@@ -249,8 +249,9 @@ public partial class BattleScene
         {
             RefreshSortieReturnPreview(defending, engine: null);
             _sortieWarning.Hide();
-            _engineReadout.Text = Loc.T("저지할 장비를 고른다");
+            _engineReadout.Text = defending ? Loc.T("저지할 장비를 고른다") : Loc.T("지휘할 장비를 고른다");
             _engineReadout.TooltipText = string.Empty;
+            _engineDestinations.Hide();
             _engineLead.Hide();
             _engineSecond.Hide();
             _engineRecall.Hide();
