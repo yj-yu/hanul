@@ -1531,6 +1531,7 @@ public partial class TownView : Node2D
         if (Inside)
         {
             PaintInterior(canvas);
+            PaintFixtures(canvas, (float)GetProcessDeltaTime());
             return;
         }
 
