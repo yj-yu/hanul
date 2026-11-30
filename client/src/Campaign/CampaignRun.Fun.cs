@@ -62,6 +62,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.CockfightLost => Loc.F("{0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음)", when, PersonName(e.CharacterA), FowlName(e.Value), where, e.Amount),
             CampaignEventKind.RoosterDied => Loc.F("{0} {1}의 {2} 싸움닭이 상처를 이기지 못하고 죽었다 ({3}번 이겼다)", when, PersonName(e.CharacterA), FowlName(e.Value), e.Amount),
             CampaignEventKind.CampGameHeld => Loc.F("{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})", when, PeopleText.Subject(PersonName(e.CharacterA)), CampGameName(e.Value), e.Amount, e.ArmyB),
+            CampaignEventKind.PoemWon => Loc.F("{0} {1} {2} 궁정 시회에서 '{3}' 시로 장원을 했다 ({4} 대 {5}, 은 {6})", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PoemName(e.Value), e.ArmyA, e.ArmyB, e.Amount),
+            CampaignEventKind.PoemLost => Loc.F("{0} {1} {2} 궁정 시회에서 '{3}' 시를 읊었으나 궁정 시인들에게 밀렸다 ({4} 대 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PoemName(e.Value), e.ArmyA, e.ArmyB),
             CampaignEventKind.RaceBetPlaced => Loc.F("{0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetWon => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetLost => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
@@ -106,6 +108,9 @@ public sealed partial class CampaignRun
 
     private string DojoName(int index) =>
         index >= 0 && index < World.DojoDefs.Count ? World.DojoDefs[index].Names.Local() : Loc.T("도장");
+
+    private string PoemName(int index) =>
+        index >= 0 && index < World.PoemDefs.Count ? World.PoemDefs[index].Names.Local() : Loc.T("시");
 
     private string CampGameName(int index) =>
         index >= 0 && index < World.CampGameDefs.Count ? World.CampGameDefs[index].Names.Local() : Loc.T("진중 놀이");

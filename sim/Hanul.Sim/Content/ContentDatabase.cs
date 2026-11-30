@@ -48,6 +48,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
     private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
+    private readonly SortedDictionary<ContentId, PoemDef> _poems = new();
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
@@ -192,6 +193,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
     public IEnumerable<FowlDef> Fowls => _fowls.Values;
+
+    /// <summary>The themes of the court poetry gatherings, in id order.</summary>
+    public IEnumerable<PoemDef> Poems => _poems.Values;
 
     /// <summary>The games generals hold in camp between battles, in id order.</summary>
     public IEnumerable<CampGameDef> CampGames => _campGames.Values;
@@ -541,6 +545,23 @@ public sealed partial class ContentDatabase
                     if (!db._treasures.TryAdd(treasure.Id, treasure))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate treasure id {treasure.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "poems":
+                {
+                    PoemDef poem = Parse<PoemDef>(file);
+                    CheckId(file, poem.Id, pack.Namespace, "poem", fileName);
+                    if (poem.Difficulty is < 0 or > 30 || poem.Mood is not ("war" or "court" or "nature" or "love"))
+                    {
+                        throw new ContentException(file.RelativePath, "a poetry theme needs difficulty 0 to 30 and a mood of war, court, nature or love.");
+                    }
+
+                    if (!db._poems.TryAdd(poem.Id, poem))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
                     }
 
                     break;
@@ -967,6 +988,17 @@ public sealed partial class ContentDatabase
             if (treasure.Item is { } item && !_items.ContainsKey(item))
             {
                 throw new ContentException(treasure.Id.Value, $"hides unknown item {item}.");
+            }
+        }
+
+        foreach (PoemDef poem in _poems.Values)
+        {
+            foreach (ContentId culture in poem.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
             }
         }
 

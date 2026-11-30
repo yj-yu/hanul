@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/iron_oath",
+  "names": {
+    "ko": "쇠의 맹세",
+    "en": "Oath of Iron"
+  },
+  "text": {
+    "ko": "망치가 모루를 칠 때마다 맹세하니 / 이 칼이 꺾이기 전에 나는 물러서지 않으리.",
+    "en": "With every blow of hammer on anvil I swear: / before this blade breaks I shall not retreat."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "mood": "war",
+  "difficulty": 17
+}
