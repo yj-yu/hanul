@@ -75,12 +75,19 @@ public partial class TownView
                 TownSprite segment = _sheets.Piece(RoomWallPiece(x)) ?? wallTile;
                 wall.BlitRect(Atlas(segment), (Rect2I)segment.Source, new Vector2I(x * Tile, 0));
             }
-            var fixtures = new List<TownSpatialView.RoomProp>(_furniture.Count);
+            var fixtures = new List<TownSpatialView.RoomProp>(_furniture.Count + _adornments.Count);
             foreach (Furnishing piece in _furniture)
             {
                 if (TownSpatialView.HasRoomModel(piece.Piece) && _sheets.Piece(piece.Piece) is { } art)
                 {
                     fixtures.Add(new TownSpatialView.RoomProp(piece.Piece, piece.Feet, art.Source.Size));
+                }
+            }
+            foreach (Adornment adornment in _adornments)
+            {
+                if (!adornment.Flat && TownSpatialView.HasRoomModel(adornment.Piece) && props.Sprite(adornment.Piece) is { } art)
+                {
+                    fixtures.Add(new TownSpatialView.RoomProp(adornment.Piece, adornment.Feet, art.Source.Size));
                 }
             }
             CampaignRun run = _run!;
@@ -111,7 +118,7 @@ public partial class TownView
         StreetProps props = StreetProps.Load();
         foreach (Adornment piece in _adornments)
         {
-            if (!piece.Flat && props.Sprite(piece.Piece) is { } art)
+            if (!piece.Flat && !TownSpatialView.HasRoomModel(piece.Piece) && props.Sprite(piece.Piece) is { } art)
             {
                 view.AddSprite(art.Sheet, art.Source, piece.Feet, new Vector2(0f, -art.Height / 2f), tint);
             }
