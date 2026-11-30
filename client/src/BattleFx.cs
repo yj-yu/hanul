@@ -11,7 +11,7 @@ namespace Hanul.Client;
 /// </summary>
 public sealed partial class BattleFx
 {
-    private const int MaxParticles = 900;
+    private static int MaxParticles => GameOptions.LowGraphics ? 400 : 900;
     private const float FlashSeconds = 0.12f;
     private const float SlashSeconds = 0.16f;
     private const float CalloutSeconds = 1.1f;
@@ -85,7 +85,7 @@ public sealed partial class BattleFx
 
     private const int MaxEffects = 160;
     private readonly List<Effect> _effects = new(MaxEffects);
-    private readonly List<Particle> _particles = new(MaxParticles);
+    private readonly List<Particle> _particles = new(900);
     private readonly List<Callout> _callouts = new();
     private readonly List<Slash> _slashes = new();
     private readonly Random _random = new(7);

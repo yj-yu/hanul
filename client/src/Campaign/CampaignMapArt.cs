@@ -415,7 +415,8 @@ public sealed class CampaignMapArt
         }
 
         Terrain.SetShaderParameter("sun", SunAt(hour));
-        Terrain.SetShaderParameter("sun_on", strength);
+        // The relight and the 22-step shadow march are the map's dearest work per pixel; light graphics skip them.
+        Terrain.SetShaderParameter("sun_on", GameOptions.LowGraphics ? 0f : strength);
     }
 
     /// <summary>The direction toward the sun at an hour (x east, y south, z up), unit length.</summary>
