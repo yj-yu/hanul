@@ -572,6 +572,16 @@ public partial class FieldView : Control
             {
                 exit.Point = Shore(centre, exit.Point);
             }
+            else if (_seas.Count > 0)
+            {
+                Vector2 gateApproach = centre + new Vector2(0f, 40f);
+                Vector2 landfall = Shore(gateApproach, exit.Point, bayOnly: true);
+                if (landfall != exit.Point)
+                {
+                    // Keep a dry margin for the initial foot position on the return journey.
+                    exit.Point = landfall.MoveToward(gateApproach, 16f);
+                }
+            }
         }
 
         // The town at the heart.
@@ -625,6 +635,7 @@ public partial class FieldView : Control
             feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
             string piece = PieceOf(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
+            feet = ClearSiteFromRoad(feet, source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
             bool cave = world.KindOf(site).Category == SiteCategory.Cave;
             bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
@@ -669,6 +680,33 @@ public partial class FieldView : Control
         }
 
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+    }
+
+    private Vector2 ClearSiteFromRoad(Vector2 feet, float width)
+    {
+        var footOffset = new Vector2(0f, -5f);
+        float clearance = width * 0.5f + 7f;
+        if (!NearRoad(feet + footOffset, clearance))
+        {
+            return feet;
+        }
+
+        var bounds = new Rect2(40f, 60f, FieldWidth - 80f, FieldHeight - 90f);
+        for (float radius = 16f; radius <= 112f; radius += 16f)
+        {
+            for (int direction = 0; direction < 12; direction++)
+            {
+                Vector2 candidate = feet + Vector2.FromAngle(direction * Mathf.Tau / 12f) * radius;
+                if (bounds.HasPoint(candidate) && !IsWater(candidate) && !NearRoad(candidate + footOffset, clearance)
+                    && _gate.DistanceSquaredTo(candidate) >= 70f * 70f
+                    && !_solid.Exists(rect => rect.Grow(24f).HasPoint(candidate))
+                    && !_sites.Exists(site => site.Feet.DistanceSquaredTo(candidate) < 56f * 56f))
+                {
+                    return candidate;
+                }
+            }
+        }
+        return feet;
     }
 
     private Vector2[] RouteAroundTown(Vector2[] direct)
@@ -747,13 +785,13 @@ public partial class FieldView : Control
         }
     }
 
-    private Vector2 Shore(Vector2 from, Vector2 to)
+    private Vector2 Shore(Vector2 from, Vector2 to, bool bayOnly = false)
     {
         Vector2 last = from;
         for (int i = 0; i <= 40; i++)
         {
             Vector2 p = from.Lerp(to, i / 40f);
-            if (IsWater(p))
+            if (bayOnly ? IsInBay(p) : IsWater(p))
             {
                 return last;
             }
@@ -799,6 +837,11 @@ public partial class FieldView : Control
             return false;
         }
 
+        return IsInBay(p) || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalf);
+    }
+
+    private bool IsInBay(Vector2 p)
+    {
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 d = (p - centre) / radii;
@@ -808,7 +851,7 @@ public partial class FieldView : Control
             }
         }
 
-        return _river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalf;
+        return false;
     }
 
     private bool Walkable(Vector2 p)
