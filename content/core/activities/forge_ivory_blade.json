@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/forge_ivory_blade",
+  "names": {
+    "ko": "상아자루 검 벼리기",
+    "en": "Forge a Ivory-hilt Blade"
+  },
+  "text": {
+    "ko": "마하디파의 상아 자루를 단 칼을 만든다.",
+    "en": "Make a Mahadipa blade with an ivory hilt."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 70,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 3,
+    "cultures": [
+      "core:culture/mahadipa"
+    ]
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/ivory_blade"
+    },
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "고장 장인들이 모여들어 혀를 찬다. 명품이다.",
+    "en": "The local masters gather and click their tongues: a masterwork."
+  },
+  "failureText": {
+    "ko": "비법의 마지막 한 수가 모자랐다.",
+    "en": "The last step of the secret eluded you."
+  },
+  "practice": 4
+}

@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/bodyguard_job",
+  "names": {
+    "ko": "호위 일",
+    "en": "Bodyguard work"
+  },
+  "text": {
+    "ko": "부잣집 행차를 칼 한 자루로 지킨다.",
+    "en": "Guard a rich man's procession with your sword."
+  },
+  "venue": "tavern",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/swordsman",
+    "callingRank": 1
+  },
+  "check": {
+    "difficulty": 55,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 35
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    },
+    {
+      "kind": "ability",
+      "amount": -1,
+      "ability": "valour"
+    }
+  ],
+  "successText": {
+    "ko": "아무 일 없이 끝났다. 그게 호위의 솜씨다.",
+    "en": "Nothing happened, which is the whole art."
+  },
+  "failureText": {
+    "ko": "자객에게 칼을 맞았다.",
+    "en": "An assassin's blade found you."
+  },
+  "practice": 3,
+  "encounterOdds": 15
+}

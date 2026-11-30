@@ -1,0 +1,26 @@
+{
+  "id": "core:dojo/jargai_bow_camp",
+  "names": {
+    "ko": "자르가이 활 진영",
+    "en": "Jargai Bow Camp"
+  },
+  "master": {
+    "ko": "궁사 테무르게",
+    "en": "Archer Temurge"
+  },
+  "text": {
+    "ko": "말이 숨을 내쉴 때 쏘아라. 바람은 그다음이다.",
+    "en": "Loose as the horse breathes out. The wind comes after."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/moraeiri_pack"
+  ],
+  "ability": "valour",
+  "fee": 28,
+  "days": 7,
+  "gain": 3,
+  "cap": 86,
+  "stress": 3
+}

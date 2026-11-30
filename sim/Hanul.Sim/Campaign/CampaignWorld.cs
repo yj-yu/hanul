@@ -633,6 +633,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteHorseHash(hasher);
         WriteFortuneHash(hasher);
         WriteRaceBetHash(hasher);
+        WriteDojoHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -742,6 +743,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHorses(writer);
         SaveFortunes(writer);
         SaveRaceBets(writer);
+        SaveDojos(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -862,6 +864,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHorses(reader);
         LoadFortunes(reader);
         LoadRaceBets(reader);
+        LoadDojos(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -1180,6 +1183,15 @@ public sealed partial class CampaignWorld : SimWorld
             case SellVentureCommand sell:
                 SellVenture(sell);
                 break;
+            case TakeCallingCommand takeCalling:
+                TakeCalling(takeCalling);
+                break;
+            case CallingExamCommand exam:
+                CallingExam(exam);
+                break;
+            case LeaveCallingCommand leaveCalling:
+                LeaveCalling(leaveCalling);
+                break;
 
             case FoundManorCommand foundManor:
                 FoundManor(foundManor);
@@ -1302,6 +1314,10 @@ public sealed partial class CampaignWorld : SimWorld
 
             case BetOnRaceCommand bet:
                 BetOnRaceCommanded(bet);
+                break;
+
+            case TrainAtDojoCommand train:
+                TrainAtDojoCommanded(train);
                 break;
 
             case CallOfficerCommand officer:
@@ -1626,6 +1642,7 @@ public sealed partial class CampaignWorld : SimWorld
         FestivalsDaily(Day);
         FeastsDaily(Day);
         HuntsDaily(Day);
+        DojosDaily();
         MonstersDaily(Day);
         WantedDaily();
         HorsesDaily();

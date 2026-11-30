@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/brew_tonic",
+  "names": {
+    "ko": "보약 달이기",
+    "en": "Brew a tonic"
+  },
+  "text": {
+    "ko": "약탕기에 녹용과 인삼을 넣고 밤새 달인다.",
+    "en": "Simmer deer antler and ginseng all night in the herb pot."
+  },
+  "venue": "smithy",
+  "hours": 10,
+  "cost": 15,
+  "requires": {
+    "calling": "core:calling/physician",
+    "callingRank": 2
+  },
+  "check": {
+    "difficulty": 65,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 45
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 5,
+      "max": 10
+    }
+  ],
+  "successText": {
+    "ko": "부잣집에서 보약 값을 후하게 쳐 준다.",
+    "en": "A wealthy house pays handsomely for the tonic."
+  },
+  "failureText": {
+    "ko": "달이다 태웠다. 찌꺼기만 팔았다.",
+    "en": "It burnt; you sold the dregs."
+  },
+  "practice": 3
+}

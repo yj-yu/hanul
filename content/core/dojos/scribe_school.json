@@ -1,0 +1,21 @@
+{
+  "id": "core:dojo/scribe_school",
+  "names": {
+    "ko": "글방 서당",
+    "en": "Village Schoolroom"
+  },
+  "master": {
+    "ko": "훈장 맹씨",
+    "en": "Schoolmaster Maeng"
+  },
+  "text": {
+    "ko": "붓을 바로 잡아라. 글 한 줄이 칼 열 자루보다 멀리 간다.",
+    "en": "Hold the brush straight. One line of writing travels further than ten swords."
+  },
+  "ability": "wisdom",
+  "fee": 10,
+  "days": 5,
+  "gain": 2,
+  "cap": 50,
+  "stress": -2
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/haein_tide_salon",
+  "names": {
+    "ko": "해인 물궁정 연회당",
+    "en": "Haein Tide Salon"
+  },
+  "master": {
+    "ko": "궁정악사 물결",
+    "en": "Court Musician Mulgyeol"
+  },
+  "text": {
+    "ko": "잔을 채우는 법, 비우는 법, 내려놓는 법. 궁정의 말은 그 셋뿐이다.",
+    "en": "How to fill a cup, empty it and set it down: court speech is only that."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/black_sails"
+  ],
+  "ability": "charm",
+  "fee": 32,
+  "days": 7,
+  "gain": 3,
+  "cap": 90,
+  "stress": -2
+}

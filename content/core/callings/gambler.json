@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/gambler",
+  "names": {
+    "ko": "노름꾼",
+    "en": "Gambler"
+  },
+  "text": {
+    "ko": "패를 읽고 사람을 읽는다. 큰 노름꾼은 판을 직접 차린다.",
+    "en": "Reads cards and faces; the big ones run their own tables."
+  },
+  "skill": "core:skill/gambling",
+  "ability": "charm",
+  "ranks": [
+    {
+      "names": {
+        "ko": "개평꾼",
+        "en": "Hanger-on"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "타짜",
+        "en": "Card Sharp"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "판주",
+        "en": "House Master"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "노름왕",
+        "en": "King of the Tables"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "신의 손",
+        "en": "Hand of Heaven"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

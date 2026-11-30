@@ -1,0 +1,24 @@
+{
+  "id": "core:dojo/hanmoe_mountain_hall",
+  "names": {
+    "ko": "한뫼 산채 도장",
+    "en": "Hanmoe Mountain Hall"
+  },
+  "master": {
+    "ko": "산검 노을",
+    "en": "Noeul of the Mountain Blade"
+  },
+  "text": {
+    "ko": "바위를 베려 들지 마라. 바위 틈을 베어라.",
+    "en": "Do not try to cut the rock. Cut the crack in it."
+  },
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "ability": "valour",
+  "fee": 30,
+  "days": 7,
+  "gain": 3,
+  "cap": 88,
+  "stress": 4
+}

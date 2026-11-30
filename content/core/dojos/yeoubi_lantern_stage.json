@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/yeoubi_lantern_stage",
+  "names": {
+    "ko": "여우비 등불 무대",
+    "en": "Yeoubi Lantern Stage"
+  },
+  "master": {
+    "ko": "광대 홍등",
+    "en": "Hongdeung the Player"
+  },
+  "text": {
+    "ko": "웃게 하면 지갑이 열리고, 울게 하면 마음이 열린다.",
+    "en": "Make them laugh and purses open; make them weep and hearts open."
+  },
+  "cultures": [
+    "core:culture/yeoubi_markets",
+    "core:culture/misttower"
+  ],
+  "ability": "charm",
+  "fee": 24,
+  "days": 6,
+  "gain": 3,
+  "cap": 84,
+  "stress": -4
+}

@@ -1,0 +1,51 @@
+{
+  "id": "core:activity/tower_library",
+  "names": {
+    "ko": "안개탑 서고",
+    "en": "Misttower archives"
+  },
+  "text": {
+    "ko": "안개탑 도시의 서고에서 금서를 몰래 펼친다.",
+    "en": "Open forbidden books in a Misttower archive."
+  },
+  "venue": "school",
+  "hours": 12,
+  "cost": 15,
+  "requires": {
+    "cultures": [
+      "core:culture/misttower"
+    ]
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "wisdom",
+    "skill": "core:skill/letters"
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/letters"
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/divination"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "heat",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "별의 길을 적은 책이었다.",
+    "en": "It was a book of the star roads."
+  },
+  "failureText": {
+    "ko": "사서에게 들켰다.",
+    "en": "The archivist caught you."
+  },
+  "practice": 2
+}

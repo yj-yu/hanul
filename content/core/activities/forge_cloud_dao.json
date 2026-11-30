@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/forge_cloud_dao",
+  "names": {
+    "ko": "구름결 도 벼리기",
+    "en": "Forge a Cloud-pattern Dao"
+  },
+  "text": {
+    "ko": "구름 무늬가 물결치는 천원의 도를 벼린다.",
+    "en": "Forge a Cheonwon dao with clouds rippling in the steel."
+  },
+  "venue": "smithy",
+  "hours": 24,
+  "cost": 70,
+  "requires": {
+    "calling": "core:calling/smith",
+    "callingRank": 3,
+    "cultures": [
+      "core:culture/cheonwon"
+    ]
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "success": [
+    {
+      "kind": "item",
+      "item": "core:item/cloud_dao"
+    },
+    {
+      "kind": "fame",
+      "amount": 2,
+      "max": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "고장 장인들이 모여들어 혀를 찬다. 명품이다.",
+    "en": "The local masters gather and click their tongues: a masterwork."
+  },
+  "failureText": {
+    "ko": "비법의 마지막 한 수가 모자랐다.",
+    "en": "The last step of the secret eluded you."
+  },
+  "practice": 4
+}

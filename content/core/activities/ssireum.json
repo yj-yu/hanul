@@ -1,0 +1,54 @@
+{
+  "id": "core:activity/ssireum",
+  "names": {
+    "ko": "씨름판",
+    "en": "Ssireum ring"
+  },
+  "text": {
+    "ko": "모래판에서 한뫼 장사들과 샅바를 잡는다.",
+    "en": "Grip the belt with Hanmoe strongmen in the sand ring."
+  },
+  "venue": "yard",
+  "hours": 4,
+  "cost": 3,
+  "requires": {
+    "cultures": [
+      "core:culture/hanmoe"
+    ]
+  },
+  "check": {
+    "difficulty": 60,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 20,
+      "max": 40
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "item",
+      "item": "core:item/pony"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "황소를 탔다!",
+    "en": "You won the bull! (and a pony besides)"
+  },
+  "failureText": {
+    "ko": "첫판에 모래를 먹었다.",
+    "en": "You ate sand in the first bout."
+  },
+  "practice": 2
+}

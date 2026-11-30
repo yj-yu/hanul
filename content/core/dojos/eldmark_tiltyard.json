@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/eldmark_tiltyard",
+  "names": {
+    "ko": "엘드마르크 마상 시합장",
+    "en": "Eldmark Tiltyard"
+  },
+  "master": {
+    "ko": "기사 오스윈",
+    "en": "Sir Oswin"
+  },
+  "text": {
+    "ko": "창끝은 말이 겨누고 기사는 버틸 뿐이다. 먼저 버텨라.",
+    "en": "The horse aims the lance; the knight only holds on. Learn to hold."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/seorihol"
+  ],
+  "ability": "command",
+  "fee": 30,
+  "days": 7,
+  "gain": 3,
+  "cap": 86,
+  "stress": 5
+}

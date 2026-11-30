@@ -1,0 +1,50 @@
+{
+  "id": "core:activity/drill_town_youths",
+  "names": {
+    "ko": "고을 장정 훈련",
+    "en": "Drill the town's youths"
+  },
+  "text": {
+    "ko": "고을 장정들을 모아 창 쓰는 법과 진 치는 법을 가르친다.",
+    "en": "Gather the town's young men and teach them the spear and the line."
+  },
+  "venue": "yard",
+  "hours": 4,
+  "requires": {
+    "minRepute": 20
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "command",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 3
+    },
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/arms"
+    },
+    {
+      "kind": "order",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 4
+    }
+  ],
+  "successText": {
+    "ko": "장정들이 제법 줄을 맞춘다.",
+    "en": "The youths can almost hold a line now."
+  },
+  "failureText": {
+    "ko": "한 녀석이 발을 찔렸다. 원망을 들었다.",
+    "en": "One lad gets a spear through his foot; you hear about it."
+  }
+}

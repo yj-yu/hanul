@@ -1,0 +1,48 @@
+{
+  "id": "core:activity/settle_dispute",
+  "names": {
+    "ko": "시비 가리기",
+    "en": "Settle a quarrel"
+  },
+  "text": {
+    "ko": "장터에서 다투는 두 사람 사이에 서서 옳고 그름을 가려 준다.",
+    "en": "Stand between two quarrelling stallholders and judge who is right."
+  },
+  "venue": "market",
+  "hours": 2,
+  "requires": {
+    "minRepute": 10
+  },
+  "check": {
+    "difficulty": 45,
+    "ability": "wisdom"
+  },
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 3
+    },
+    {
+      "kind": "fame",
+      "amount": 1
+    }
+  ],
+  "failure": [
+    {
+      "kind": "repute",
+      "amount": -2
+    },
+    {
+      "kind": "stress",
+      "amount": 3
+    }
+  ],
+  "successText": {
+    "ko": "둘 다 고개를 끄덕였다. 구경꾼들이 네 이름을 묻는다.",
+    "en": "Both nod. The onlookers ask your name."
+  },
+  "failureText": {
+    "ko": "한쪽 편을 들었다는 소리를 들었다.",
+    "en": "You are said to have taken a side."
+  }
+}

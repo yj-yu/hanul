@@ -1,0 +1,45 @@
+{
+  "id": "core:activity/run_errand_trade",
+  "names": {
+    "ko": "객주 노릇",
+    "en": "Broker deals"
+  },
+  "text": {
+    "ko": "장꾼들 사이에 서서 물건을 이어 주고 구문을 받는다.",
+    "en": "Stand between traders, match buyer and seller, and take a commission."
+  },
+  "venue": "market",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/merchant",
+    "callingRank": 1
+  },
+  "check": {
+    "difficulty": 50,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 15,
+      "max": 30
+    }
+  ],
+  "failure": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 6
+    }
+  ],
+  "successText": {
+    "ko": "흥정마다 구문이 떨어진다.",
+    "en": "Every deal drops a commission in your hand."
+  },
+  "failureText": {
+    "ko": "흥정이 다 깨졌다.",
+    "en": "Every deal fell through."
+  },
+  "practice": 3
+}

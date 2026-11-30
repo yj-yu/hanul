@@ -1,0 +1,73 @@
+{
+  "id": "core:calling/thief",
+  "names": {
+    "ko": "도둑",
+    "en": "Thief"
+  },
+  "text": {
+    "ko": "뒷골목의 길을 걷는다. 단이 오를수록 큰 판을 벌이지만 포졸의 눈도 매서워진다.",
+    "en": "Walks the alleys; higher ranks mean bigger jobs and sharper constables."
+  },
+  "skill": "core:skill/thievery",
+  "ability": "charm",
+  "requires": {
+    "maxHeat": 80
+  },
+  "ranks": [
+    {
+      "names": {
+        "ko": "좀도둑",
+        "en": "Pickpocket"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "밤손님",
+        "en": "Night Visitor"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "대도",
+        "en": "Master Thief"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "의적",
+        "en": "Righteous Outlaw"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "천하대도",
+        "en": "Thief of All Under Heaven"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

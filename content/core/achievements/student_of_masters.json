@@ -1,0 +1,16 @@
+{
+  "id": "core:achievement/student_of_masters",
+  "names": {
+    "ko": "여러 스승의 제자",
+    "en": "Student of Many Masters"
+  },
+  "description": {
+    "ko": "도장에서 수련 다섯 과정을 마쳤다.",
+    "en": "Finish five courses at training halls."
+  },
+  "event": "TrainingCompleted",
+  "subject": "hero",
+  "count": 5,
+  "silver": 40,
+  "hidden": true
+}
