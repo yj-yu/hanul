@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
     {
         var rocks = new List<Transform3D>();
         var moss = new List<Transform3D>();
+        var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         for (int i = 1; i < points.Count; i++)
         {
             Vector2 segment = points[i] - points[i - 1];
@@ -24,6 +25,12 @@ internal sealed partial class TownSpatialView
                 {
                     uint roll = TownGround.Hash((int)centre.X * side, (int)centre.Y, 741);
                     Vector2 at = centre + Vector2.Right * side * (width + 2f + roll % 5 * 0.7f);
+                    Vector2 willow = centre + Vector2.Right * side * (width + 13f + roll % 6);
+                    if (roll % 13 == 4 && willows.Count < 16 && canPlace(willow)
+                        && !willows.Any(tree => tree.Feet.DistanceSquaredTo(willow) < 48f * 48f))
+                    {
+                        willows.Add((willow, 32f + roll % 15, roll));
+                    }
                     float angle = roll % 32 * 0.196f;
                     float height = 2.7f + roll % 5 * 0.65f;
                     var basis = new Basis(Vector3.Up, angle);
@@ -41,5 +48,6 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 3, Material = rock }, rocks);
         AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 3,
             Material = FieldMaterial(new Color("#687145")) }, moss);
+        AddWillows(willows, onField: true);
     }
 }

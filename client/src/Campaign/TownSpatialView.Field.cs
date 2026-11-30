@@ -443,7 +443,7 @@ internal sealed partial class TownSpatialView
 
     internal static bool HasFieldMesh(GroundArt.Decoration piece) =>
         piece.Name.Contains("tree", StringComparison.Ordinal) || piece.Name is "pine" or "palm" or "cactus" or "oak"
-            or "fir" or "cypress" or "deadwood" or "boulder" or "ice_rock" or "scree" or "rock" or "bush"
+            or "willow" or "fir" or "cypress" or "deadwood" or "boulder" or "ice_rock" or "scree" or "rock" or "bush"
             || piece.Source.Size.Y >= 22f;
 
     internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain)
@@ -453,6 +453,7 @@ internal sealed partial class TownSpatialView
         var bushes = new List<Transform3D>();
         var pines = new List<Transform3D>();
         var palms = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         var rocks = new List<Transform3D>();
         var cacti = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in pieces)
@@ -473,6 +474,10 @@ internal sealed partial class TownSpatialView
             else if (piece.Name.Contains("palm", StringComparison.Ordinal))
             {
                 palms.Add((at, height * 1.17f, TownGround.Hash((int)at.X, (int)at.Y, 406)));
+            }
+            else if (piece.Name == "willow")
+            {
+                willows.Add((at, height * 1.20f, TownGround.Hash((int)at.X, (int)at.Y, 567)));
             }
             else if (piece.Name is "boulder" or "ice_rock" or "scree" or "rock" || piece.Name.Contains("rock", StringComparison.Ordinal))
             {
@@ -523,6 +528,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(FieldOrb(mineral), rocks);
         AddFieldInstances(FieldOrb("#75855d"), cacti);
         AddPalms(palms);
+        AddWillows(willows, onField: true);
         AddFieldInstances(new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.5f, Height = 1f,
             RadialSegments = 8, Material = FoliageMaterial(new Color(conifer), seasonal: false) }, pines);
     }

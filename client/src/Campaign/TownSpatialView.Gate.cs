@@ -66,7 +66,7 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
-        Material ceramic, Color roofColor, TownStyleDef? style)
+        Material ceramic, Color roofColor, TownStyleDef? style, Func<Vector2, bool>? nearWater = null)
     {
         TownColors? colors = style?.Colors;
         Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
@@ -75,6 +75,7 @@ internal sealed partial class TownSpatialView
         Material houseRoof = RoofMaterial(shader, roofColor.Darkened(0.16f), style?.Roof);
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
+        var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         var blocks = new Dictionary<Material, List<Transform3D>>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
         foreach (Building building in buildings)
@@ -88,7 +89,14 @@ internal sealed partial class TownSpatialView
                 }
                 Vector2 centre = building.Bounds.GetCenter();
                 uint seed = TownGround.Hash((int)centre.X, (int)centre.Y, 873);
-                trees.Add((centre, 24f + seed % 11, seed));
+                if (nearWater?.Invoke(centre) == true)
+                {
+                    willows.Add((centre, 29f + seed % 12, seed));
+                }
+                else
+                {
+                    trees.Add((centre, 24f + seed % 11, seed));
+                }
                 continue;
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
@@ -100,6 +108,7 @@ internal sealed partial class TownSpatialView
             AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = material }, pieces);
         }
         AddBroadleafTrees(trees, bark, onField: false);
+        AddWillows(willows, onField: false);
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
