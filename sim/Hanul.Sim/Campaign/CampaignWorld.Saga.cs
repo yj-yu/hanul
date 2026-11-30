@@ -745,6 +745,24 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaChosen, entry.Region, -1, -1, entry.Court, entry.Hero, Amount: option, Value: entry.Beat));
     }
 
+    /// <summary>A hero hears a tale of the codex from someone in a scene of the town or the road.</summary>
+    private void HearTale(Character person, ContentId lore, int region)
+    {
+        if (!IsHero(person.Id))
+        {
+            return;
+        }
+
+        SagaKeeper? keeper = KeeperOf(HeroKeeperBase + person.Id);
+        if (keeper is null)
+        {
+            keeper = NewKeeper(HeroKeeperBase + person.Id, person.Culture);
+            AddKeeper(keeper);
+        }
+
+        Learn(keeper, LoreIndex(lore), region);
+    }
+
     private void Learn(SagaKeeper keeper, int lore, int region, bool quiet = false)
     {
         if (lore < 0 || keeper.Lore[lore])

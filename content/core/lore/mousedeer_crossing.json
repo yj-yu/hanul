@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/mousedeer_crossing",
+  "names": {
+    "ko": "악어를 센 꼬마 사슴",
+    "en": "The mouse-deer who counted crocodiles"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "강을 건너고 싶은 꼬마 사슴은 왕이 악어 수를 세어 오라 했다며 악어들을 한 줄로 세웠다.",
+    "en": "Wanting to cross the river, the mouse-deer told the crocodiles the king wanted them counted, and lined them up."
+  },
+  "text": {
+    "ko": "나가가르 숲의 꼬마 사슴은 강 건너 익은 과일이 탐났지만 강에는 악어가 우글거렸다. 꼬마 사슴은 강가에 서서 외쳤다. '나가의 왕께서 잔치에 쓸 고기를 나누시려 강의 악어 수를 세어 오라 하셨소! 한 줄로 서시오!' 악어들은 강 이쪽에서 저쪽까지 줄을 섰다.\n\n꼬마 사슴은 '하나, 둘, 셋' 세며 악어 등을 밟고 건너갔다. 건너편에 닿자 껑충 뛰어내리며 말했다. '고맙소. 잔치는 없소.' 마지막 악어가 물었지만 발굽 하나만 스쳤다. 마하디파 아이들은 꼬마 사슴처럼 작아도 꾀로 산다고 배운다. 그 강의 악어들은 지금도 셈을 싫어한다고 한다.",
+    "en": "The mouse-deer of the Nagagar woods longed for the ripe fruit across the river, but the river swarmed with crocodiles. It stood on the bank and called: 'The Naga king, to share meat at a feast, has bid me count the crocodiles of the river! Line up!' The crocodiles lined up from bank to bank.\n\nThe mouse-deer crossed on their backs counting 'one, two, three'. At the far side it leapt off: 'Thank you. There is no feast.' The last crocodile snapped but only grazed a hoof. Mahadipa children learn that like the mouse-deer you can be small and live by wits. The crocodiles of that river, they say, still hate arithmetic."
+  },
+  "order": 120,
+  "regions": [
+    "core:region/nagagar",
+    "core:region/chandrapura",
+    "core:region/kalatirtha"
+  ]
+}

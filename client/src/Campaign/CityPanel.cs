@@ -62,6 +62,7 @@ public partial class CityPanel : Panel
     private Page _page;
     private int _selected;
     private int _scroll;
+    private LineEdit? _filter;
     private int _region = -1;
     private Label? _title;
     private Label? _detail;
@@ -131,6 +132,14 @@ public partial class CityPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
+        {
+            _scroll = 0;
+            _selected = 0;
+            Refresh();
+        });
+        AddChild(_filter);
+        PanelChrome.MakeDraggable(this, "city");
         AddChild(PanelChrome.CloseButton(PanelWidth, "Shift+N / Esc", () =>
         {
             Close();
@@ -237,6 +246,11 @@ public partial class CityPanel : Panel
         if (_run is null || !Visible)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         CampaignWorld world = _run.World;
@@ -675,6 +689,11 @@ public partial class CityPanel : Panel
 
     private void Row(int id, Color tint, params string[] cells)
     {
+        if (!PanelChrome.Matches(_filter?.Text, cells))
+        {
+            return;
+        }
+
         _rows.Add(id);
         _text.Add(cells);
         _tint.Add(tint);
@@ -875,6 +894,11 @@ public partial class CityPanel : Panel
             harvest += " · " + Loc.F("명품: {0}", famed);
         }
 
+        if (city.Garrison > 0)
+        {
+            harvest += " · " + Loc.F("주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2}", city.Garrison.ToString("N0"), city.Provisioned / 10, city.LastArmyPaid);
+        }
+
         return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
     }
 
@@ -888,6 +912,7 @@ public partial class CityPanel : Panel
                 string spoil = def.Spoil > 0 ? Loc.F(" · 날마다 {0}‰ 상한다", def.Spoil) : string.Empty;
                 return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("{0} · 등급 {1}부터 · 평소 값 {2}푼{3}", CityText.KindName(def.Kind), def.Tier, def.Price, spoil)
                     + "\n" + Loc.F("쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).", CampaignWorld.CoverDays)
+                    + (def.Army > 0 ? "\n" + Loc.F("군사 1천 명이 하루 {0}씩 산다.", def.Army) : string.Empty)
                     + (city.Premium[row] > 0 ? "\n" + Loc.F("★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.", city.Premium[row]) : string.Empty);
             }
 
@@ -1011,6 +1036,15 @@ public partial class CityPanel : Panel
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } menuClick)
+        {
+            // A right click picks the row and opens its actions beside the pointer.
+            _GuiInput(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = menuClick.Position });
+            PanelChrome.QuickMenu(this, _actions, menuClick.Position);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;

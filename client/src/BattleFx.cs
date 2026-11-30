@@ -115,6 +115,10 @@ public sealed class BattleFx
     private int _fires;
     private float _shake;
 
+    /// <summary>Floats a word over the field (an order acknowledged, a plan begun) the way the battle's own shouts do.</summary>
+    public void Call(Vector2 at, string text, Color color, float seconds = CalloutSeconds * 1.4f) =>
+        _callouts.Add(new Callout { P = at, Text = text, Life = seconds, C = color });
+
     /// <summary>True once a world has been read; the scene draws nothing through the effects before that.</summary>
     public bool Bound => _world is not null;
 

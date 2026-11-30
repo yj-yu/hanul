@@ -434,4 +434,53 @@ public sealed class CampaignCityTests
         Days(second, 5);
         Assert.Equal(Hash(first.World), Hash(second.World));
     }
+
+    [Fact]
+    public void GarrisonsBuyTheirWantsAtTheMarketAndTheirCourtPays()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        int arms = Enumerable.Range(0, world.CommodityList.Count).First(c => world.CommodityList[c].Army > 0 && world.CommodityList[c].Kind == CommodityKind.Arms);
+        City? town = world.Cities.FirstOrDefault(c => c.Garrison > 0);
+        Assert.NotNull(town);
+        town!.Stock[arms] += 500_000;
+        int owner = world.Regions[town.Region].Owner;
+        long bought = 0;
+        int paid = 0;
+        for (int d = 0; d < 12; d++)
+        {
+            Days(simulation, 1);
+            bought += town.Used[arms];
+            paid += town.LastArmyPaid;
+        }
+
+        _output.WriteLine($"garrison {town.Garrison} provisioned {town.Provisioned} arms used/day {town.Used[arms]} paid {paid} owner {owner}");
+        Assert.True(bought > 0, "the garrison should wear out and buy arms");
+        Assert.True(paid > 0, "the court should pay the town for its garrison");
+        Assert.InRange(town.Provisioned, 0, 1000);
+    }
+
+    [Fact]
+    public void WhatAManorSellsComesOntoTheTownMarketAtTheTownsPrice()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        Manor? manor = world.Manors.FirstOrDefault(m => world.CityAt(m.Region) is not null);
+        Assert.NotNull(manor);
+        int grain = Enumerable.Range(0, world.WareList.Count).First(w => world.TownCommodityOf(w) >= 0 && world.CommodityList[world.TownCommodityOf(w)].Kind == CommodityKind.Staple);
+        int rice = world.TownCommodityOf(grain);
+        City city = world.CityAt(manor!.Region)!;
+        city.Price[rice] = 200;
+        Assert.Equal(world.SellPrice(grain) * 2, world.SellPrice(manor, grain));
+        city.Price[rice] = 40;
+        Assert.Equal(world.SellPrice(grain) / 2, world.SellPrice(manor, grain));
+        manor.Stores[grain] += 30;
+        long stock = city.Stock[rice];
+        world.Trade(manor, grain, -30);
+        Assert.Equal(stock + 30_000, city.Stock[rice]);
+        world.Trade(manor, grain, 10);
+        Assert.Equal(stock + 20_000, city.Stock[rice]);
+    }
 }

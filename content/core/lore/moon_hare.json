@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/moon_hare",
+  "names": {
+    "ko": "달에 오른 토끼",
+    "en": "The hare who went to the moon"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "굶주린 노인에게 원숭이는 과일을, 수달은 물고기를 바쳤다. 가진 것이 없는 토끼는 불 속으로 뛰어들었다.",
+    "en": "To a starving old man the monkey gave fruit and the otter fish. The hare, having nothing, leapt into the fire."
+  },
+  "text": {
+    "ko": "마하디파 타라푸라의 숲에 원숭이와 수달과 승냥이와 토끼가 함께 살며 보름마다 나눔을 지켰다. 어느 보름 굶주린 노인이 찾아왔다. 원숭이는 망고를 따 왔고, 수달은 강에서 고기를 잡아 왔으며, 승냥이는 우유 한 단지를 물어 왔다. 풀만 먹는 토끼에게는 줄 것이 없었다.\n\n토끼는 노인에게 불을 피워 달라 하고는 '제 몸을 드십시오' 하며 불 속으로 뛰어들었다. 불은 털 한 올 태우지 않았다. 노인은 하늘의 늙은 별이었다. 별은 토끼의 마음을 모두가 보도록 산의 즙으로 달에 토끼의 모습을 그렸다. 그래서 달에는 토끼가 있다. 천원에서는 그 토끼가 약을 찧는다 하고, 마하디파에서는 그냥 토끼라고 한다. 여우비 장터 사람들은 떡을 찧는다고 우긴다.",
+    "en": "In the woods of Tarapura in Mahadipa a monkey, an otter, a jackal and a hare lived together and kept a giving every full moon. One full moon a starving old man came. The monkey picked mangoes, the otter caught fish in the river, the jackal brought a pot of milk. The hare, who ate only grass, had nothing.\n\nThe hare asked the old man to build a fire and leapt in, saying, 'Eat me.' The fire did not singe a hair. The old man was an old star of the sky, and so all could see the hare's heart, he painted its likeness on the moon with the juice of the mountain. That is why there is a hare on the moon. Cheonwon says it pounds medicine; Mahadipa says it is simply a hare; the Yeoubi markets insist it pounds rice cakes."
+  },
+  "order": 115,
+  "regions": [
+    "core:region/starlake",
+    "core:region/tarapura",
+    "core:region/moonlane"
+  ]
+}

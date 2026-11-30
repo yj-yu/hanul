@@ -1,0 +1,116 @@
+{
+  "id": "core:encounter/folk_teller_market",
+  "names": {
+    "ko": "장터의 전기수",
+    "en": "The market reciter"
+  },
+  "venues": [
+    "market"
+  ],
+  "weight": 4,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "장터 모퉁이 거적 위에서 전기수가 부채를 펼친다. 구경꾼이 둘러서고, 그는 가장 재미난 대목에서 꼭 멈춘다.",
+        "en": "On a straw mat at the market corner a reciter opens his fan. A crowd gathers, and he always stops at the best part."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "박 타는 대목을 청한다",
+            "en": "Ask for the gourd-sawing"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/swallow_gourd"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"슬근슬근 톱질이야!\" 박 속에서 쌀이 쏟아지는 대목에 구경꾼들이 엽전을 던진다.",
+            "en": "\"Saw it, saw it, back and forth!\" When the rice pours from the gourd, the crowd throws coins."
+          }
+        },
+        {
+          "names": {
+            "ko": "토끼와 자라를 청한다",
+            "en": "Ask for the rabbit and the turtle"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/rabbit_liver"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"간을 빼 놓고 다니는 짐승이 어디 있느냐!\" 토끼 흉내에 장꾼들이 배를 잡는다.",
+            "en": "\"What beast goes about without its liver?\" His rabbit voice has the traders holding their bellies."
+          }
+        },
+        {
+          "names": {
+            "ko": "여우 구슬 이야기를 청한다",
+            "en": "Ask for the fox bead"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/fox_bead"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "\"그래서 장사꾼은 땅만 보고 사는 거요!\" 장꾼들이 웃으며 저마다 발치를 내려다본다.",
+            "en": "\"That's why traders live looking at the ground!\" Laughing, the traders all glance at their feet."
+          }
+        },
+        {
+          "names": {
+            "ko": "의좋은 형제를 청한다",
+            "en": "Ask for the loving brothers"
+          },
+          "effects": [
+            {
+              "kind": "lore",
+              "lore": "core:lore/brothers_sheaves"
+            },
+            {
+              "kind": "stress",
+              "amount": -6,
+              "max": -3
+            }
+          ],
+          "text": {
+            "ko": "달빛 아래 둑길에서 형제가 마주치는 대목에서 어느 늙은 장꾼이 코를 훌쩍인다.",
+            "en": "When the brothers meet on the moonlit dyke, an old trader sniffs."
+          }
+        },
+        {
+          "names": {
+            "ko": "그냥 지나친다",
+            "en": "Walk on"
+          },
+          "text": {
+            "ko": "등 뒤로 웃음소리가 들린다.",
+            "en": "Laughter follows you down the street."
+          }
+        }
+      ]
+    }
+  ]
+}

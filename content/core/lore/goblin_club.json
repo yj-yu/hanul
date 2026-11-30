@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/goblin_club",
+  "names": {
+    "ko": "도깨비 방망이와 혹",
+    "en": "The goblin's club and the lump"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "노래 잘하는 혹부리 영감은 노래 주머니를 팔고 도깨비 방망이를 얻었다.",
+    "en": "An old man with a lump on his cheek sold his 'song pouch' to goblins for a magic club."
+  },
+  "text": {
+    "ko": "화양성 밖 빈 사당에서 비를 피하던 혹부리 영감이 심심해서 노래를 불렀다. 그러자 도깨비들이 몰려와 물었다. '그 고운 소리는 어디서 나오오?' 영감은 얼떨결에 볼의 혹을 가리켰다. 도깨비들은 혹을 떼어 가고 금은이 나오는 방망이를 두고 갔다.\n\n이 말을 들은 이웃 혹부리가 사당에 가서 목청을 뽑았다. 도깨비들은 화를 냈다. '지난번 노래 주머니는 가짜였다!' 그리고 먼저 떼어 간 혹마저 그의 다른 볼에 붙여 주었다. 천원 장터의 이야기꾼들은 이 대목에서 늘 웃음을 받는다. 그리고 꼭 덧붙인다. '방망이는 두드릴 때 욕심을 빼고 두드려야 한다.'",
+    "en": "An old man with a lump on his cheek, sheltering from rain in an empty shrine outside Hwayangseong, sang to pass the time. Goblins crowded in: 'Where does that lovely sound come from?' Flustered, he pointed at his lump. The goblins took it off and left him a club that knocks out gold and silver.\n\nHearing this, a neighbour with a lump went to the shrine and sang his loudest. The goblins were furious: 'That last song pouch was a fake!' and stuck the first lump onto his other cheek. Cheonwon's market storytellers always get a laugh here, and always add: 'Knock the club with the greed knocked out of you first.'"
+  },
+  "order": 15,
+  "regions": [
+    "core:region/hwayangseong",
+    "core:region/nakunseong"
+  ]
+}

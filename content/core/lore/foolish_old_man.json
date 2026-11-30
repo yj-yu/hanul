@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/foolish_old_man",
+  "names": {
+    "ko": "산을 옮긴 어리석은 늙은이",
+    "en": "The foolish old man who moved the mountain"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "아흔 살 늙은이가 문 앞의 두 산을 삽으로 퍼내기 시작했다. '내가 못 하면 손주가, 손주가 못 하면 그 손주가.'",
+    "en": "A man of ninety began shovelling away the two mountains before his door. 'If not me, my grandson; if not him, his.'"
+  },
+  "text": {
+    "ko": "돌메 깊은굴의 아흔 살 늙은 광부는 집 앞을 가로막은 두 산 때문에 장에 가려면 반나절을 돌아야 했다. 그는 식구들과 삽을 들고 산을 퍼서 바다로 나르기 시작했다. 한 번 갔다 오는 데 한 해가 걸렸다. 이웃의 꾀 많은 늙은이가 비웃었다. '살날이 얼마나 남았다고.'\n\n늙은 광부가 답했다. '나는 죽어도 아들이 있고, 아들은 손주를 낳고, 손주는 또 손주를 낳는다. 산은 더 자라지 않는다.' 이 말을 들은 산의 정령이 겁이 나서 하늘에 고했고, 하늘은 힘센 거인 둘을 보내 두 산을 등에 지고 옮겨 주었다. 돌메 겨레의 갱도 입구에는 '산은 더 자라지 않는다'는 글이 새겨져 있다. 돌메는 이 이야기를 우스갯소리로 하지 않는다.",
+    "en": "A ninety-year-old miner of the Dolme deephold had to go half a day around two mountains that blocked his door whenever he went to market. With his family he took up shovels and began carrying the mountains to the sea. One round trip took a year. A clever old neighbour mocked him: 'How many days do you have left?'\n\nThe old miner answered: 'When I die I have a son, my son will have grandsons, and they will have grandsons. The mountains grow no bigger.' Hearing this, the mountains' spirit took fright and told heaven, and heaven sent two mighty giants who carried the mountains away on their backs. The Dolme carve 'the mountains grow no bigger' over their shaft mouths, and do not tell this story as a joke."
+  },
+  "order": 105,
+  "regions": [
+    "core:region/dumhall",
+    "core:region/anvilpeak",
+    "core:region/stonegate"
+  ]
+}

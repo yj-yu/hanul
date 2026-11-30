@@ -11,5 +11,8 @@
   "kind": "staple",
   "tier": 1,
   "price": 5,
-  "spoil": 2
+  "spoil": 2,
+  "wares": [
+    "core:ware/grain"
+  ]
 }

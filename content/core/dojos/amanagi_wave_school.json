@@ -1,0 +1,24 @@
+{
+  "id": "core:dojo/amanagi_wave_school",
+  "names": {
+    "ko": "아마나기 파도검 도장",
+    "en": "Amanagi Wave-Sword School"
+  },
+  "master": {
+    "ko": "검성 하야테",
+    "en": "Sword Saint Hayate"
+  },
+  "text": {
+    "ko": "파도는 두 번 같은 자리를 치지 않는다. 너의 칼도 그래야 한다.",
+    "en": "A wave never strikes the same place twice. Nor should your blade."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "ability": "valour",
+  "fee": 36,
+  "days": 8,
+  "gain": 3,
+  "cap": 92,
+  "stress": 6
+}

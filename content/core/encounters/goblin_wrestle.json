@@ -1,0 +1,135 @@
+{
+  "id": "core:encounter/goblin_wrestle",
+  "names": {
+    "ko": "고갯마루의 키 큰 사내",
+    "en": "The tall man on the pass"
+  },
+  "venues": [
+    "road",
+    "wilds"
+  ],
+  "weight": 3,
+  "requires": {
+    "hourFrom": 20,
+    "hourTo": 4,
+    "terrains": [
+      "hills",
+      "mountain",
+      "forest"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "달 없는 밤 고갯마루, 장대만 한 사내가 길을 막고 웃는다. \"씨름 한 판 하세. 지면 새벽까지 나를 업고 가게.\"",
+        "en": "On the pass on a moonless night, a man tall as a pole blocks the road, grinning. \"One bout of wrestling. Lose, and you carry me till dawn.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "힘으로 맞붙는다",
+            "en": "Grapple him head-on"
+          },
+          "check": {
+            "difficulty": 60,
+            "ability": "valour"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 50
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_wrestling"
+            }
+          ],
+          "text": {
+            "ko": "사내가 휘청이며 넘어진다. 품에 안긴 것은 낡은 빗자루, 그 자루에 엽전 꾸러미가 매달려 있다.",
+            "en": "He staggers and falls. What you hold is an old broom, with a string of coins tied to its handle."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 10
+            },
+            {
+              "kind": "busy",
+              "amount": 6
+            }
+          ],
+          "failText": {
+            "ko": "밤새 사내를 업고 고개를 오르내렸다. 새벽에 보니 등에 진 것은 빗자루였다.",
+            "en": "All night you carried him up and down the pass. At dawn it was a broom on your back."
+          }
+        },
+        {
+          "names": {
+            "ko": "왼다리를 건다",
+            "en": "Hook the left leg"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 80
+            },
+            {
+              "kind": "stress",
+              "amount": -6
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_wrestling"
+            }
+          ],
+          "text": {
+            "ko": "사내가 맥없이 넘어진다. \"누가 가르쳐 줬나!\" 웃음소리와 함께 그는 사라지고 발치에 도깨비 방망이 같은 몽둥이가 남는다.",
+            "en": "He goes down without a fight. \"Who told you that!\" He vanishes laughing, leaving a cudgel like a goblin's club at your feet."
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 8
+            }
+          ],
+          "failText": {
+            "ko": "오른다리를 걸었다. 헛다리는 왼쪽이었다.",
+            "en": "You hooked the right. The false leg was the left."
+          }
+        },
+        {
+          "names": {
+            "ko": "술 한 병을 건네고 비켜 간다",
+            "en": "Hand him a bottle and slip by"
+          },
+          "cost": 8,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -4
+            },
+            {
+              "kind": "lore",
+              "lore": "core:lore/goblin_wrestling"
+            }
+          ],
+          "text": {
+            "ko": "사내는 술병을 받고 흐뭇하게 길을 비킨다. \"인심 좋은 나그네로군. 다음 장에서 운이 좋을 걸세.\"",
+            "en": "He takes the bottle and steps aside, pleased. \"A generous traveller. You'll have luck at the next market.\""
+          }
+        }
+      ]
+    }
+  ]
+}

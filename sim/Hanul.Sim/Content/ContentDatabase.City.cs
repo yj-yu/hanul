@@ -115,6 +115,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(c.Id.Value, "a commodity has a price of a pun or more, a tier from 1 and spoils 0 to 1000 per mille.");
             }
 
+            if (c.Army < 0 || c.Wares.Any(w => !_wares.ContainsKey(w)))
+            {
+                throw new ContentException(c.Id.Value, "a commodity's army need is not negative and its wares are known manor wares.");
+            }
+
             if (c.Good is { } good && !_goods.ContainsKey(good))
             {
                 throw new ContentException(c.Id.Value, $"unknown good {good}.");

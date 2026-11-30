@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/goblin_wrestling",
+  "names": {
+    "ko": "도깨비 씨름",
+    "en": "Wrestling the goblin"
+  },
+  "category": "folktale",
+  "summary": {
+    "ko": "범골 고갯마루에서 도깨비가 나그네에게 씨름을 청한다. 왼다리를 걸어야 이긴다.",
+    "en": "On the Beomgol pass a goblin challenges travellers to wrestle. Hook its left leg to win."
+  },
+  "text": {
+    "ko": "범골 고갯마루에는 달 없는 밤마다 키가 장대만 한 사내가 나와 씨름을 청한다. 지면 새벽까지 업혀 고개를 오르내려야 하고, 이기면 사내는 웃으며 사라진다. 숯장수 덕구는 열 번을 지고 열한 번째에 할머니의 말을 떠올렸다. '도깨비는 다리 하나가 헛다리다. 왼쪽을 걸어라.'\n\n덕구가 왼다리를 걸자 사내는 맥없이 넘어졌다. 날이 밝아 보니 덕구가 끌어안고 있던 것은 피 묻은 낡은 빗자루 하나였다. 범골 사람들은 지금도 헌 빗자루를 함부로 버리지 않고, 태워서 보낸다. 덕구는 그 뒤로 씨름판마다 왼다리 걸기만 썼고, 고개 너머 장에서는 그를 '헛다리 덕구'라 불렀다.",
+    "en": "On the Beomgol pass, on moonless nights, a man tall as a pole comes out and asks travellers to wrestle. Lose and you must carry him up and down the pass till dawn; win and he laughs and is gone. Deokgu the charcoal seller lost ten times; on the eleventh he remembered his grandmother: 'A goblin has one false leg. Hook the left.'\n\nWhen Deokgu hooked the left leg the man went down without a fight. At daybreak what Deokgu held in his arms was an old broom stained with blood. Beomgol folk still never throw out a worn broom; they burn it and send it off. Deokgu used nothing but the left hook in every ring after, and the market over the pass called him 'False-leg Deokgu'."
+  },
+  "order": 10,
+  "regions": [
+    "core:region/beomgol",
+    "core:region/solbeol"
+  ]
+}

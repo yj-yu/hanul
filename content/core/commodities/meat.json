@@ -11,5 +11,8 @@
   "kind": "food",
   "tier": 2,
   "price": 12,
-  "spoil": 25
+  "spoil": 25,
+  "wares": [
+    "core:ware/meat"
+  ]
 }

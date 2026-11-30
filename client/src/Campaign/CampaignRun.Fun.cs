@@ -46,6 +46,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.RoyalHuntHeld => Loc.F("{0} {1} {2}에서 {3} 쫓아 사냥을 나섰다 (말 탄 이 {4}명)", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(QuarryName(e.Value)), e.Amount),
             CampaignEventKind.HuntQuarryTaken => Loc.F("{0} {1} {2}의 사냥에서 {3} 잡았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(QuarryName(e.Value)), e.Amount),
             CampaignEventKind.HuntAccident => Loc.F("{0} {1} {2}의 {3} 사냥에서 크게 혼이 났다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), QuarryName(e.Value)),
+            CampaignEventKind.TrainingBegun => Loc.F("{0} {1} {2}의 {3}에 들어 {4}일 수련을 시작했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.Amount),
+            CampaignEventKind.TrainingCompleted => Loc.F("{0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), DojoAbilityName(e.Value), e.Amount),
+            CampaignEventKind.TrainingAbandoned => Loc.F("{0} {1} {2}의 {3}에서 수련을 다 마치지 못하고 떠났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value)),
             CampaignEventKind.RaceBetPlaced => Loc.F("{0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetWon => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetLost => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
@@ -81,6 +84,12 @@ public sealed partial class CampaignRun
 
     private string RivalName(int index) =>
         index >= 0 && index < World.CardRivalDefs.Count ? World.CardRivalDefs[index].Names.Local() : Loc.T("노름꾼");
+
+    private string DojoName(int index) =>
+        index >= 0 && index < World.DojoDefs.Count ? World.DojoDefs[index].Names.Local() : Loc.T("도장");
+
+    private string DojoAbilityName(int index) =>
+        index >= 0 && index < World.DojoDefs.Count ? LifeText.AbilityName(World.DojoDefs[index].Ability) : Loc.T("능력");
 
     private string QuarryName(int index) =>
         index >= 0 && index < World.QuarryDefs.Count ? World.QuarryDefs[index].Names.Local() : Loc.T("사냥감");

@@ -69,6 +69,7 @@ internal sealed class CityRules
         _k = classes.Count;
         BasePrice = new int[_c];
         Spoil = new int[_c];
+        ArmyWant = new int[_c];
         Kind = new int[_c];
         var members = new List<int>[KindCount];
         for (int i = 0; i < KindCount; i++)
@@ -80,6 +81,7 @@ internal sealed class CityRules
         {
             BasePrice[i] = commodities[i].Price;
             Spoil[i] = commodities[i].Spoil;
+            ArmyWant[i] = commodities[i].Army;
             Kind[i] = (int)commodities[i].Kind;
             members[Kind[i]].Add(i);
         }
@@ -173,6 +175,9 @@ internal sealed class CityRules
     public int[] BasePrice { get; }
 
     public int[] Spoil { get; }
+
+    /// <summary>Per commodity, units a thousand soldiers quartered in a town buy a day.</summary>
+    public int[] ArmyWant { get; }
 
     public int[] Kind { get; }
 
@@ -612,6 +617,28 @@ internal sealed class CityRules
             city.Comfort[k] = Share(got[1], want[1]);
             city.Luxury[k] = Share(got[2], want[2]);
         }
+
+        // The garrison buys what is left of its wants; its court pays at the settling.
+        long armyWanted = 0;
+        long armyGot = 0;
+        for (int c = 0; c < _c && city.Garrison > 0; c++)
+        {
+            if (ArmyWant[c] <= 0)
+            {
+                continue;
+            }
+
+            long perDay = (long)city.Garrison * ArmyWant[c];
+            demand[c] += perDay;
+            long take = Math.Min(perDay * dt, stock[c]);
+            stock[c] -= take;
+            used[c] += take;
+            city.ArmyBought += take * PriceOf(city, c) / 1000;
+            armyWanted += perDay * dt;
+            armyGot += take;
+        }
+
+        city.Provisioned = armyWanted == 0 ? 1000 : (int)(armyGot * 1000 / armyWanted);
 
         // Spoiling, then prices: dear when the market holds less than it wants, cheap when it holds more.
         for (int c = 0; c < _c; c++)

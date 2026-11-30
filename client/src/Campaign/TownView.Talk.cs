@@ -233,7 +233,7 @@ public sealed partial class TownView
 
     private int LegendCount() => _run!.World.LoreDefs.Count(IsTale);
 
-    private static bool IsTale(LoreDef lore) => lore.Category is LoreCategory.Legend or LoreCategory.Mystery or LoreCategory.Figure;
+    private static bool IsTale(LoreDef lore) => lore.Category is LoreCategory.Folktale or LoreCategory.Legend or LoreCategory.Mystery or LoreCategory.Figure;
 
     /// <summary>The words street talk is filled with, for this townsperson at this moment.</summary>
     private Dictionary<string, string> Words(Npc npc)
@@ -257,7 +257,9 @@ public sealed partial class TownView
             words["rumour"] = SoulText.Rumour(_run, rumours[_rng.Next(rumours.Count)]);
         }
 
-        var tales = world.LoreDefs.Where(IsTale).ToList();
+        // Folktales are what townsfolk tell best; the codex's legends and mysteries come up now and then.
+        var folk = world.LoreDefs.Where(l => l.Category == LoreCategory.Folktale).ToList();
+        var tales = folk.Count > 0 && _rng.Next(3) > 0 ? folk : world.LoreDefs.Where(IsTale).ToList();
         if (tales.Count > 0)
         {
             LoreDef tale = tales[_rng.Next(tales.Count)];

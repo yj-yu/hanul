@@ -1,0 +1,26 @@
+{
+  "id": "core:dojo/barga_frost_circle",
+  "names": {
+    "ko": "바르가 서리 씨름판",
+    "en": "Barga Frost Ring"
+  },
+  "master": {
+    "ko": "씨름꾼 크롤가",
+    "en": "Wrestler Krolga"
+  },
+  "text": {
+    "ko": "눈밭에서 넘어지면 일어나는 데 두 배가 든다. 넘어지지 마라.",
+    "en": "Fall in the snow and rising costs double. So do not fall."
+  },
+  "cultures": [
+    "core:culture/barga_clans",
+    "core:culture/seorihol",
+    "core:culture/dueok_fireisles"
+  ],
+  "ability": "valour",
+  "fee": 26,
+  "days": 9,
+  "gain": 4,
+  "cap": 84,
+  "stress": 7
+}

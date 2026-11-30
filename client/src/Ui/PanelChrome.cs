@@ -248,6 +248,46 @@ public static class PanelChrome
         menu.CreateTween().TweenProperty(menu, "modulate:a", 1f, UiTheme.Quick);
     }
 
+    /// <summary>
+    /// A row of pill tabs (the look every panel shares), each answering clicks with its index. Light the current one
+    /// with <see cref="PaintTabs"/>. Place it with its right edge at <paramref name="right"/>.
+    /// </summary>
+    public static HBoxContainer TabStrip(IReadOnlyList<string> names, float right, float y, Action<int> onPick)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var strip = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        strip.AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < names.Count; i++)
+        {
+            var label = new Label { Text = Capitalized(names[i]), HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+            Widgets.Style(label, TextStyle.Small);
+            label.CustomMinimumSize = new Vector2(Math.Max(28, PixelFont.Small.GetStringSize(label.Text, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 6), 12);
+            var box = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            box.AddThemeStyleboxOverride("panel", UiKit.Box("tab", 1));
+            box.AddChild(label);
+            int index = i;
+            ClickableTab(box, () => onPick(index));
+            strip.AddChild(box);
+        }
+
+        strip.Size = strip.GetCombinedMinimumSize();
+        strip.Position = new Vector2(right - strip.Size.X, y);
+        return strip;
+    }
+
+    /// <summary>Lights tab <paramref name="active"/> of a <see cref="TabStrip"/> and dims the rest.</summary>
+    public static void PaintTabs(HBoxContainer strip, int active)
+    {
+        ArgumentNullException.ThrowIfNull(strip);
+        for (int i = 0; i < strip.GetChildCount(); i++)
+        {
+            var box = strip.GetChild<PanelContainer>(i);
+            bool on = i == active;
+            box.AddThemeStyleboxOverride("panel", UiKit.Box(on ? "tab_active" : "tab", 1));
+            box.GetChild<Label>(0).AddThemeColorOverride("font_color", on ? UiPalette.OnGold : UiPalette.Muted);
+        }
+    }
+
     /// <summary>The ✕ on a panel's top-right corner.</summary>
     public static Button CloseButton(float panelWidth, string keys, Action onClose)
     {
@@ -308,11 +348,16 @@ public static class PanelChrome
             }
 
             Key code = HotkeyButtons.Parse(key, out bool shift);
-            if (code == Key.None || words.Length == 0)
+            // A long run of words is a rule, not a command, even when its first word looks like a key ("A class…").
+            int open = words.IndexOf('(', StringComparison.Ordinal);
+            string head = open > 0 ? words[..open] : words;
+            if (code == Key.None || words.Length == 0 || head.Length > 28 || head.Contains(',', StringComparison.Ordinal))
             {
                 notes.Add(entry);
                 continue;
             }
+
+            words = Capitalized(words);
 
             int paren = words.IndexOf('(', StringComparison.Ordinal);
             string label = paren > 0 ? words[..paren].Trim() : words;
@@ -327,6 +372,20 @@ public static class PanelChrome
             help.TooltipText = string.Join("\n", notes);
             bar.AddChild(help);
         }
+    }
+
+    /// <summary>Starts English labels with a capital ("send silver" → "Send silver"); Korean passes through.</summary>
+    public static string Capitalized(string words)
+    {
+        for (int i = 0; i < words.Length; i++)
+        {
+            if (char.IsLetter(words[i]))
+            {
+                return char.IsAsciiLetterLower(words[i]) ? words[..i] + char.ToUpperInvariant(words[i]) + words[(i + 1)..] : words;
+            }
+        }
+
+        return words;
     }
 
     private static Button Small(string label, string tooltip, Key code, bool shift)
@@ -353,7 +412,8 @@ public static class PanelChrome
     /// <summary>A command bar along a panel's bottom edge.</summary>
     public static HFlowContainer ActionBar(float panelWidth, float panelHeight, float reserveRight = FilterWidth + 4)
     {
-        var bar = new HFlowContainer { Position = new Vector2(8, panelHeight - 27), Size = new Vector2(panelWidth - 16 - reserveRight, 26), MouseFilter = Control.MouseFilterEnum.Ignore };
+        // Grows upward when the buttons wrap, so a long bar never spills past the panel's bottom edge.
+        var bar = new HFlowContainer { Position = new Vector2(8, panelHeight - 27), Size = new Vector2(panelWidth - 16 - reserveRight, 26), MouseFilter = Control.MouseFilterEnum.Ignore, GrowVertical = Control.GrowDirection.Begin };
         bar.AddThemeConstantOverride("h_separation", 3);
         bar.AddThemeConstantOverride("v_separation", 2);
         return bar;
