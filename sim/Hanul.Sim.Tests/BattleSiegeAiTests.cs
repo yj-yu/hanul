@@ -635,6 +635,56 @@ public sealed class BattleSiegeAiTests
             });
     }
 
+    [Theory]
+    [InlineData(BattleWeather.Clear, 2)]
+    [InlineData(BattleWeather.Rain, 0)]
+    public void OppositeWallArchersCanCoverTwoTowersWhenTheWeatherAllows(BattleWeather weather, int volleys)
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 2, 0), FixVec2.FromInts(95, 100), gateArchers: true, weather: weather);
+        foreach (SiegeEngine tower in world.Engines)
+        {
+            tower.State = SiegeEngineState.Holding;
+        }
+
+        BattleAi ai = Ready(world, 1);
+        foreach (SiegeEngine tower in world.Engines)
+        {
+            tower.Position = tower.Dock;
+            tower.State = SiegeEngineState.Docked;
+        }
+
+        SquadOrderCommand[] fire = ai.Think(world).OfType<SquadOrderCommand>()
+            .Where(order => order.Order == SquadOrderKind.BurnEngine).ToArray();
+        Assert.Equal(volleys, fire.Length);
+        if (volleys > 0)
+        {
+            Assert.Equal(new[] { 3, 4 }, fire.Select(order => order.SquadId));
+            Assert.Equal(new[] { world.Engines[0].Id, world.Engines[1].Id }, fire.Select(order => order.TargetSquadId));
+        }
+    }
+
+    [Fact]
+    public void AVolleyIsReassignedWhenOnlyOneArcherSquadCanCoverTheSecondTower()
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 2, 0), FixVec2.FromInts(95, 100), gateArchers: true);
+        SiegeEngine north = world.Engines[0];
+        SiegeEngine south = world.Engines[1];
+        Assert.True(world.TryEngineDock(south, 88, out FixVec2 shifted));
+        north.State = south.State = SiegeEngineState.Holding;
+        world.Squads[3].Anchor = FixVec2.FromInts(137, 77);
+        world.Squads[4].Anchor = FixVec2.FromInts(137, 61);
+        BattleAi ai = Ready(world, 1);
+        north.Position = north.Dock;
+        south.Position = south.Dock = shifted;
+        north.State = south.State = SiegeEngineState.Docked;
+
+        Dictionary<int, int> volleys = ai.Think(world).OfType<SquadOrderCommand>()
+            .Where(order => order.Order == SquadOrderKind.BurnEngine)
+            .ToDictionary(order => order.SquadId, order => order.TargetSquadId);
+        Assert.Equal(south.Id, volleys[3]);
+        Assert.Equal(north.Id, volleys[4]);
+    }
+
     [Fact]
     public void GateArchersKeepTheirFireFlexibleWhenInfantryCoverTheRam()
     {

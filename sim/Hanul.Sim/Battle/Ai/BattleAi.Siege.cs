@@ -19,7 +19,12 @@ public sealed partial class BattleAi
     private int _ramArcherId = -1;
     private int _ramVolleyEngineId = -1;
     private FixVec2 _ramArcherPost;
-    private (int SquadId, int EngineId)? _towerVolley;
+    private readonly Dictionary<int, int> _towerVolleys = new();
+    private readonly List<TowerVolley> _towerVolleyCandidates = new();
+    private readonly HashSet<int> _assignedVolleyTowers = new();
+    private readonly HashSet<int> _checkedVolleySquads = new();
+
+    private readonly record struct TowerVolley(int SquadId, int EngineId, Fix64 Cost);
 
     private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, bool Withdrawing = false);
 
@@ -80,7 +85,7 @@ public sealed partial class BattleAi
             SiegeEngine? ram = world.GateRamThreat();
             SelectThreatenedSector(world, ram);
             PlanRamArchers(world, ram);
-            PlanTowerVolley(world, ram);
+            PlanTowerVolleys(world, ram);
             _mountedAtClosedGate = world.GateStands && !world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.Stands)
                 && SectorStrength(world, 0, gateRow, 13) > 0
                 && world.Squads.Where(s => s.Side == 0 && s.IsFighting).All(s =>
@@ -314,15 +319,16 @@ public sealed partial class BattleAi
         }
     }
 
-    private void PlanTowerVolley(BattleWorld world, SiegeEngine? ram)
+    private void PlanTowerVolleys(BattleWorld world, SiegeEngine? ram)
     {
-        _towerVolley = null;
+        _towerVolleys.Clear();
+        _towerVolleyCandidates.Clear();
+        _assignedVolleyTowers.Clear();
         if (!FireRules.Burns(world.Weather))
         {
             return;
         }
 
-        Fix64 bestCost = Fix64.MaxValue;
         foreach (SiegeLane lane in _siegeLanes)
         {
             if (lane.Engine is not { } tower || !world.TowerThreatensWall(tower))
@@ -360,13 +366,44 @@ public sealed partial class BattleAi
                 bool alreadyTargeting = squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == tower.Id;
                 Fix64 cost = march + FixVec2.DistanceSquared(tower.Position, tower.Dock) / 2
                     + Fix64.FromInt(tower.Hp / 30 - (alreadyTargeting ? 40 : 0));
-                if (cost < bestCost)
-                {
-                    _towerVolley = (squad.Id, tower.Id);
-                    bestCost = cost;
-                }
+                _towerVolleyCandidates.Add(new TowerVolley(squad.Id, tower.Id, cost));
             }
         }
+
+        _towerVolleyCandidates.Sort(static (a, b) => (a.Cost, a.EngineId, a.SquadId).CompareTo((b.Cost, b.EngineId, b.SquadId)));
+        foreach (TowerVolley volley in _towerVolleyCandidates)
+        {
+            if (_assignedVolleyTowers.Add(volley.EngineId))
+            {
+                _checkedVolleySquads.Clear();
+                AssignTowerVolley(volley.EngineId);
+            }
+        }
+    }
+
+    private bool AssignTowerVolley(int engineId)
+    {
+        foreach (TowerVolley candidate in _towerVolleyCandidates)
+        {
+            if (candidate.EngineId == engineId && !_checkedVolleySquads.Contains(candidate.SquadId)
+                && _towerVolleys.TryAdd(candidate.SquadId, engineId))
+            {
+                return true;
+            }
+        }
+
+        // Move a current assignment only when it lets another tower receive its own squad.
+        foreach (TowerVolley candidate in _towerVolleyCandidates)
+        {
+            if (candidate.EngineId == engineId && _checkedVolleySquads.Add(candidate.SquadId)
+                && _towerVolleys.TryGetValue(candidate.SquadId, out int otherEngine) && AssignTowerVolley(otherEngine))
+            {
+                _towerVolleys[candidate.SquadId] = engineId;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
@@ -444,7 +481,7 @@ public sealed partial class BattleAi
         }
 
         int volleyTarget = squad.Id == _ramArcherId ? _ramVolleyEngineId
-            : _towerVolley is { } volley && squad.Id == volley.SquadId ? volley.EngineId : -1;
+            : _towerVolleys.GetValueOrDefault(squad.Id, -1);
         if (volleyTarget >= 0)
         {
             return squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == volleyTarget ? null
