@@ -15,5 +15,9 @@
   "army": 2,
   "wares": [
     "core:ware/wine"
-  ]
+  ],
+  "seasons": {
+    "autumn": 20,
+    "winter": 20
+  }
 }

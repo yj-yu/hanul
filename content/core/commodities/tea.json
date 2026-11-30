@@ -12,5 +12,8 @@
   "tier": 3,
   "price": 30,
   "spoil": 2,
-  "good": "core:good/tea"
+  "good": "core:good/tea",
+  "seasons": {
+    "winter": 25
+  }
 }

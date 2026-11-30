@@ -135,6 +135,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(c.Id.Value, "a commodity's army need is not negative and its wares are known manor wares.");
             }
 
+            if (c.War < -90 || c.Seasons.Values.Any(v => v < -90))
+            {
+                throw new ContentException(c.Id.Value, "a commodity's war and season wants are -90 percent or more.");
+            }
+
             if (c.Good is { } good && !_goods.ContainsKey(good))
             {
                 throw new ContentException(c.Id.Value, $"unknown good {good}.");
