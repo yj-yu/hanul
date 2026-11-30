@@ -1,0 +1,65 @@
+diff --git a/client/src/Campaign/TownView.cs b/client/src/Campaign/TownView.cs
+--- a/client/src/Campaign/TownView.cs
++++ b/client/src/Campaign/TownView.cs
+@@ -146,7 +146,8 @@
+         _camera = _hero - new Vector2(Width, Height) / 2f;
+         ClampCamera();
+         _faceLeft = false;
+         _walked = 0;
++        _moving = false;
+         Active = true;
+         Visible = true;
+         _inn!.Visible = false;
+@@ -1048,11 +1049,6 @@
+         Vector2 before = _hero;
+         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
+         move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
+-        if (move.X != 0)
+-        {
+-            _faceLeft = move.X < 0;
+-        }
+-
+         Vector2 next = _hero + new Vector2(move.X, 0);
+         if (!HeroBlocked(next))
+         {
+@@ -1065,13 +1061,27 @@
+             _hero = next;
+         }
+ 
+         CheckStuck(before, delta);
+-        _walked += move.Length();
+-        if (_walked > 10f)
++        // Use accepted displacement, not input: collision must not animate or sound like walking.
++        Vector2 travelled = _hero - before;
++        float distance = travelled.Length();
++        _moving = distance > 0.001f;
++        if (_moving)
+         {
+-            _walked = 0;
+-            GameAudio.PlayOneOf("footstep0", 4, -22f, 160, 0.1f, first: 0);
++            if (Math.Abs(travelled.X) > 0.001f)
++            {
++                _faceLeft = travelled.X < 0;
++            }
++
++            // Four frames at six pixels each; sound only at the two contact phases.
++            float nextPhase = _walked + distance;
++            bool contact = (int)(nextPhase / 12f) != (int)(_walked / 12f);
++            _walked = nextPhase % 24f;
++            if (contact)
++            {
++                GameAudio.PlayOneOf("footstep0", 4, -28f, 200, 0.06f, first: 0);
++            }
+         }
+ 
+         // Off the edge of the plan: out of town.
+         if (_hero.X < 1 || _hero.Y < 1 || _hero.X > _plan!.Width * Tile - 1 || _hero.Y > _plan.Height * Tile - 1)
+@@ -1721,7 +1731,7 @@
+                     DrawGateFlag(canvas, _gateFlags[index]);
+                     break;
+                 default:
+-                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero);
++                    DrawPerson(canvas, hero!.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero);
+                     break;
+             }
+         }
