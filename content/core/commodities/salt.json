@@ -16,5 +16,6 @@
   "seasons": {
     "autumn": 50
   },
-  "war": 30
+  "war": 30,
+  "hard": 20
 }

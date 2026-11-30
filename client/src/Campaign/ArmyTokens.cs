@@ -36,8 +36,7 @@ public sealed class ArmyTokens
             canvas.DrawRect(new Rect2(at.X - 5, at.Y + 1, 10, 1), Ground);
         }
 
-        // The banner: a realm's charge on its colour, a free band or outlaw keyed past the realms.
-        int key = army.Faction >= 0 ? army.Faction : 100000 + army.Id;
+        // The banner: the general's house arms with the realm's colour at the hoist, or the realm's own (its ruling house's).
         bool levy = army.Militia;
         int clothW = levy ? 8 : 13;
         int clothH = levy ? 10 : 15;
@@ -45,7 +44,7 @@ public sealed class ArmyTokens
         int poleHeight = levy ? 19 : Math.Max(27, size - 2);
         Vector2 foot = levy ? at + new Vector2(0, afloat ? -2 : 1) : at + new Vector2(-(4 + size / 6) * dir, afloat ? -3 : 0);
         Heraldry heraldry = Heraldry.Shared;
-        ImageTexture cloth = heraldry.Banner(world, key, army.Culture, banner, clothW, clothH);
+        ImageTexture cloth = heraldry.ArmyBanner(world, army, banner, clothW, clothH);
         Heraldry.DrawPole(canvas, foot, poleHeight);
         // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
         bool toLeft = !facingLeft;

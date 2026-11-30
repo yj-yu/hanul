@@ -987,6 +987,9 @@ public enum CampaignEventKind
     /// <summary>The hero drilled their band for a day; Amount green men became veterans.</summary>
     Drilled,
 
+    /// <summary>Army ArmyA walked off a fought field: Amount of its survivors were green and are veterans now (CharacterA its general, if any).</summary>
+    Seasoned,
+
     /// <summary>Hero CharacterA bought a fighting cock of line Value: ArmyA the bird's id, Amount the price.</summary>
     RoosterBought,
 

@@ -95,6 +95,7 @@ public sealed class VeterancyTests
         simulation.Step();
         Assert.All(army.Squads, s => Assert.Equal(s.Count, s.Veterans));
         Assert.All(army.Squads, s => Assert.True(s.Veterans > 0));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Seasoned && e.ArmyA == army.Id && e.Amount == army.Squads.Sum(s => s.Count));
 
         // The veterans take the field next time, and the save carries them.
         Assert.Equal(army.Squads.Select(s => s.Veterans).ToList(), CampaignBattles.Veterans(army, 1));

@@ -108,7 +108,9 @@ public sealed partial class CampaignRun
                 ? Loc.F("{0} ★ {1} {2}에 대업 {3} 완성했다", when, PeopleText.Subject(court), where, PeopleText.Object(World.BuildingList[e.Value].Names.Local()))
                 : Loc.F("{0} {1}에 {2} 들어섰다", when, where, PeopleText.Subject(World.BuildingList[e.Value].Names.Local())),
             CampaignEventKind.BuildingHurried => Loc.F("{0} 은 {1}을 들여 {2}의 {3} 서둘러 마치게 했다", when, e.Amount, where, PeopleText.Object(World.BuildingList[e.Value].Names.Local())),
-            CampaignEventKind.ReliefGiven => Loc.F("{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다", when, PeopleText.Subject(court), e.Amount, where),
+            CampaignEventKind.ReliefGiven => e.Value > 0
+                ? Loc.F("{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다 (장터에서 곡식과 약재 은 {4}어치를 샀다)", when, PeopleText.Subject(court), e.Amount, where, e.Value)
+                : Loc.F("{0} {1} 은 {2}을 들여 {3}에 곳간을 풀었다", when, PeopleText.Subject(court), e.Amount, where),
             CampaignEventKind.FocusSet => e.Value >= 0 ? Loc.F("{0} {1}의 방침을 {2} 정했다", when, where, PeopleText.Object(World.FocusList[e.Value].Names.Local())) : Loc.F("{0} {1}의 방침을 거두었다", when, where),
             CampaignEventKind.RegionDeveloped => Loc.F("{0} {1}의 개발도가 {2}에 이르렀다", when, where, e.Value),
             CampaignEventKind.DoctrineLearned => Loc.F("{0} {1} 교리 {2} 세웠다", when, PeopleText.Subject(court), PeopleText.Object(World.DoctrineList[e.Value].Names.Local())),

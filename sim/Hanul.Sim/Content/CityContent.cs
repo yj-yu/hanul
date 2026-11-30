@@ -63,6 +63,12 @@ public sealed record CommodityDef
 
     /// <summary>Percent more (or less) the town wants of it with an enemy at the gates; half that with one nearby.</summary>
     public int War { get; init; }
+
+    /// <summary>Percent more (or less) the town wants of it while its land suffers a hard time (drought, famine, plague).</summary>
+    public int Hard { get; init; }
+
+    /// <summary>Percent more (or less) the town wants of it as a holy site of a faith; twice that with pilgrims on the road to it.</summary>
+    public int Holy { get; init; }
 }
 
 /// <summary>How much a need matters: going without the basic ones starves people, the others only sour them.</summary>

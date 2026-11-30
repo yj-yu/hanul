@@ -13,5 +13,6 @@
   "price": 60,
   "spoil": 1,
   "good": "core:good/spice",
-  "war": -20
+  "war": -20,
+  "hard": -20
 }
