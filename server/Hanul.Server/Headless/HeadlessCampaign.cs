@@ -392,6 +392,8 @@ public static class HeadlessCampaign
             CampaignEventKind.TreasureDug => $"{PersonName(world, e.CharacterA)} digs up {TreasureName(world, e.Value)} at {where} ({e.Amount} silver{(e.ArmyB >= 0 ? " and an item" : string.Empty)})",
             CampaignEventKind.HallChallengeWon => $"{PersonName(world, e.CharacterA)} beats the master of {DojoName(world, e.Value)} in {where} and takes the signboard ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
             CampaignEventKind.HallChallengeLost => $"{PersonName(world, e.CharacterA)} loses to the master of {DojoName(world, e.Value)} in {where} ({e.ArmyA} to {e.ArmyB})",
+            CampaignEventKind.MapPieceWonAtCards => $"{PersonName(world, e.CharacterA)} wins a piece of the map to {TreasureName(world, e.Value)} from {RivalName(world, e.ArmyA)} at cards ({e.Amount} held)",
+            CampaignEventKind.MapPieceLostAtCards => $"{PersonName(world, e.CharacterA)} loses a staked piece of the map to {TreasureName(world, e.Value)} to {RivalName(world, e.ArmyA)} ({e.Amount} left)",
             CampaignEventKind.RaceBetPlaced => $"{PersonName(world, e.CharacterA)} stakes {e.Amount} silver on runner {e.Value + 1} of {FactionName(world, e.Faction)}'s next race",
             CampaignEventKind.RaceBetWon => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} wins {FactionName(world, e.Faction)}'s race; the bet pays {e.Amount} silver",
             CampaignEventKind.RaceBetLost => $"{PersonName(world, e.CharacterA)}'s runner {e.Value + 1} loses {FactionName(world, e.Faction)}'s race, and {e.Amount} silver with it",

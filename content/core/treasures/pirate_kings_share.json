@@ -1,0 +1,19 @@
+{
+  "id": "core:treasure/pirate_kings_share",
+  "names": {
+    "ko": "해적왕의 몫",
+    "en": "The Pirate King's Share"
+  },
+  "text": {
+    "ko": "검은 돛 해적왕이 부하들 몰래 섬 바위틈에 숨긴 자기 몫.",
+    "en": "The share a Black Sails pirate king hid in an island cleft behind his crew's backs."
+  },
+  "cultures": [
+    "core:culture/black_sails",
+    "core:culture/amanagi",
+    "core:culture/dueok_fireisles"
+  ],
+  "pieces": 4,
+  "silver": 450,
+  "item": "core:item/pearl_conch"
+}
