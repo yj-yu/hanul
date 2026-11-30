@@ -80,6 +80,7 @@ ko,en
  · 선천 , · inborn 
  · 선행 , · requires 
  · 성공, · success
+ · 성지에서 다른 계통의 창세 이야기를 듣고 온다, · and hear another family's telling of the creation there
  · 속임수 (들킬 가망 {0}%), · cheating ({0}% to be caught)
  · 순례지 {0}, · pilgrimage to {0}
  · 스트레스 , · stress 
@@ -234,7 +235,7 @@ P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 조공 은 {0}: {1} · L {2} 할양: {3},R tribute of {0} silver: {1} · L cede {2}: {3}
-R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · Tab next page
+R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · Tab 다음 쪽,R great rite · ↑↓ choose a holy site · P pilgrimage · H holy war · A atone · M creation story · Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
 R 폭로,R expose
 R3 · 일기토   Back · 다음 부대,R3 · Duel   Back · Next army
@@ -958,7 +959,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
-{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,Held by {0}: you can take it or raid it
 {0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
@@ -1048,7 +1049,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
-↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · 믿음이 멀수록 값이 비싸다 · Tab 다음 쪽,"↑↓←→ choose a faith · Enter convert (costs piety; the further the faith, the dearer) · Tab next page"
+↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · Tab 다음 쪽,↑↓←→ choose a faith · Enter convert (costs piety) · M that faith's creation story · Tab next page
 − 일꾼,− Worker
 ■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
 ▶ 느리게 x0.5,▶ Slow x0.5
@@ -1378,6 +1379,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 그 요구는 이 사람에게 통하지 않는다,That demand will not work on this person
 그 자리는 비어 있지 않다,That ground is not free
 그 직업의 사람만 할 수 있다,Only for that calling
+그 창세 이야기는 아직 듣지 못했다,You have not heard that creation story yet
 그 키는 부대 명령이나 메뉴에 쓰인다,That key is used by squad orders or menus
 그 표적에는 그 음모가 통하지 않는다,That plot will not work on that target
 그곳에 서 있어야 한다,You must stand there
@@ -2741,6 +2743,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 물건과 함께 {0}번 이겼다,won {0} times with it
 이 믿음에는 성지가 없다,This faith has no holy sites
 이 믿음에는 수장이 없다,This faith has no head
+이 믿음에는 전해지는 창세 이야기가 없다,This faith hands down no creation story of its own
 이 믿음은 순례를 꺼린다,This faith shuns pilgrimage
 이 믿음의 성지가 아니다,Not a holy site of this faith
 이 사건의 답은 1~{0},This event takes answers 1-{0}
@@ -3219,6 +3222,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 창끝으로 돌격한다,charging onto pikes
 창병,Spearmen
 "창병: 말 탄 적에게 +4 피해, 돌격을 반으로 꺾는다",Spearmen: +4 damage against mounted foes and they halve charges
+창세 이야기 『{0}』 · M 읽기,Creation story: {0} · M to read
+창세 이야기 『{0}』 · 아직 듣지 못했다 (그 믿음의 성지를 순례하면 들을 수 있다),Creation story: {0} · not yet heard (a pilgrimage to that faith's holy sites will tell it)
 창이 말을 막는다,pikes stop horse
 찾기,Search
 찾아갈 사람이 없다,Nobody to call on

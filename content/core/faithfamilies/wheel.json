@@ -9,5 +9,6 @@
     "en": "Faiths that teach that lives and ages turn like a wheel; even the breaking of the Heavenspire was only one more turn."
   },
   "order": 4,
-  "colour": "#b07ad6"
+  "colour": "#b07ad6",
+  "myth": "core:lore/myth_parting_wheel"
 }

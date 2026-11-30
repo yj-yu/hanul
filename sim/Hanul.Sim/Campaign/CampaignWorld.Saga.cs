@@ -768,6 +768,25 @@ public sealed partial class CampaignWorld
         Learn(keeper, LoreIndex(lore), region);
     }
 
+    /// <summary>A court (or, when <paramref name="court"/> is -1, a hero) learns a lore entry.</summary>
+    private void TeachLore(int court, int hero, int lore, int region)
+    {
+        if (court >= 0)
+        {
+            if (KeeperOf(court) is { } keeper)
+            {
+                Learn(keeper, lore, region);
+            }
+
+            return;
+        }
+
+        if (CharacterById(hero) is { } person)
+        {
+            HearTale(person, _loreDefs[lore].Id, region);
+        }
+    }
+
     private void Learn(SagaKeeper keeper, int lore, int region, bool quiet = false)
     {
         if (lore < 0 || keeper.Lore[lore])

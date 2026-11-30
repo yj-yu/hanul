@@ -960,6 +960,9 @@ for (const [id, { file }] of realm.lawgroup) {
 
 // Faiths (신앙): families and tenets exist, holy sites are regions, heresies break from a faith of their own family,
 // and every culture starts in exactly one faith.
+for (const [id, { file, entry }] of realm.faithfamily) {
+  if (entry.myth && !story.lore.has(entry.myth)) errors.push(`${file}: faith family ${id} tells an unknown creation myth ${entry.myth}`);
+}
 const startFaith = new Map();
 for (const [id, { file, entry }] of realm.faith) {
   known(realm.faithfamily, entry.family, file, "faith family");

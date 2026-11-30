@@ -72,6 +72,7 @@ public sealed partial class CampaignWorld
     private TenetDef[][] _faithTenets = Array.Empty<TenetDef[]>();
     private int[][] _holySites = Array.Empty<int[]>();
     private int[] _faithFamily = Array.Empty<int>();
+    private ContentId?[] _familyMyths = Array.Empty<ContentId?>();
     private int[] _faithParent = Array.Empty<int>();
     private int[] _faithHeresy = Array.Empty<int>();
     private readonly Dictionary<ContentId, int> _faithIndex = new();
@@ -224,6 +225,7 @@ public sealed partial class CampaignWorld
         _faithIndex.Clear();
         _cultureFaith.Clear();
         var families = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Id).ToList();
+        _familyMyths = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Myth).ToArray();
         _faithTenets = new TenetDef[_faithDefs.Length][];
         _holySites = new int[_faithDefs.Length][];
         _faithFamily = new int[_faithDefs.Length];
@@ -810,6 +812,46 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.PilgrimageDone, site, -1, -1, person.Faction, person.Id, Value: faith, Amount: piety));
+        RevealMyth(person, site, faith);
+    }
+
+    /// <summary>The lore entry of a faith's family's own telling of the creation, or -1.</summary>
+    public int CreationMythOf(int faith) =>
+        faith >= 0 && faith < _faithFamily.Length && _faithFamily[faith] is var family && family >= 0 && family < _familyMyths.Length && _familyMyths[family] is { } myth
+            ? LoreIndex(myth)
+            : -1;
+
+    /// <summary>
+    /// A pilgrim comes home with another family's telling of the creation: the one kept by the people around the holy
+    /// site when theirs differs, else the next telling (in family order) the pilgrim's court or the hero has not heard.
+    /// </summary>
+    private void RevealMyth(Character person, int site, int faith)
+    {
+        int court = IsHero(person.Id) ? -1 : person.Faction;
+        int hero = IsHero(person.Id) ? person.Id : -1;
+        if (court < 0 && hero < 0)
+        {
+            return;
+        }
+
+        int own = CreationMythOf(faith);
+        int local = CreationMythOf(FaithOfRegion(site));
+        int reveal = local >= 0 && local != own && !KnowsLore(local, court, hero) ? local : -1;
+        int start = faith >= 0 && faith < _faithFamily.Length ? _faithFamily[faith] : -1;
+        for (int step = 1; reveal < 0 && step < _familyMyths.Length; step++)
+        {
+            int family = ((start < 0 ? 0 : start) + step) % _familyMyths.Length;
+            int lore = _familyMyths[family] is { } myth ? LoreIndex(myth) : -1;
+            if (lore >= 0 && lore != own && !KnowsLore(lore, court, hero))
+            {
+                reveal = lore;
+            }
+        }
+
+        if (reveal >= 0)
+        {
+            TeachLore(court, hero, reveal, site);
+        }
     }
 
     private void CallHolyWar(HolyWarCommand command)

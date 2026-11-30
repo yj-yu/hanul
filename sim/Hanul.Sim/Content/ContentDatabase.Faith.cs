@@ -57,6 +57,14 @@ public sealed partial class ContentDatabase
             }
         }
 
+        foreach (FaithFamilyDef family in _faithFamilies.Values)
+        {
+            if (family.Myth is { } myth && !_lore.ContainsKey(myth))
+            {
+                throw new ContentException(family.Id.Value, $"tells an unknown creation myth {myth}.");
+            }
+        }
+
         var started = new HashSet<ContentId>();
         foreach (FaithDef faith in _faiths.Values)
         {

@@ -162,6 +162,9 @@ public sealed class CampaignFaithTests
         world.Factions[court].Silver = 500;
         int piety = world.PietyOf(ruler);
         int fame = ruler.Fame;
+        int[] myths = Enumerable.Range(0, world.FaithList.Count).Select(world.CreationMythOf).Where(l => l >= 0).Distinct().ToArray();
+        Assert.Equal(world.Content.FaithFamilies.Count(), myths.Length);
+        int heard = myths.Count(l => world.KnowsLore(l, court));
         Assert.Null(world.PilgrimageObstacle(ruler, site, hero: false));
         Submit(simulation, court, new PilgrimageCommand { Site = world.RegionData(site).Id, Tick = 0, PlayerId = court, Sequence = 0 });
         simulation.Step();
@@ -171,6 +174,7 @@ public sealed class CampaignFaithTests
         Assert.Null(world.PilgrimageOf(ruler));
         Assert.True(world.PietyOf(ruler) >= piety + CampaignWorld.PilgrimagePiety, "the pilgrim comes home more pious");
         Assert.True(ruler.Fame >= fame + 10, "and better known");
+        Assert.True(heard == myths.Length || myths.Count(l => world.KnowsLore(l, court)) > heard, $"and with another family's telling of the creation ({heard} of {myths.Length} before)");
         Assert.Equal("recent", world.PilgrimageObstacle(ruler, site, hero: false));
     }
 

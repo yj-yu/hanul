@@ -9,5 +9,6 @@
     "en": "Faiths that keep to the old paths the ancestors walked, under stone, snow and moonlight."
   },
   "order": 5,
-  "colour": "#8f7a55"
+  "colour": "#8f7a55",
+  "myth": "core:lore/myth_parting_roots"
 }
