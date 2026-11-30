@@ -1053,6 +1053,9 @@ public enum CampaignEventKind
     /// <summary>Value gave the region up to Faction to end the war.</summary>
     RegionCeded,
 
+    /// <summary>Faction brought ArmyA's sorcery circle (Value 0) or beasts (Value 1) up to strength for Amount silver; CharacterA the general.</summary>
+    WondersHired,
+
     /// <summary>Item Value, held by CharacterA (or lying in Region), rose to fame stage Amount.</summary>
     ArtifactRose,
 

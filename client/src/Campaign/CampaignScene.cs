@@ -1368,6 +1368,12 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.circle":
+                HireWonders(beasts: false);
+                break;
+            case "map.beasts":
+                HireWonders(beasts: true);
+                break;
             case "map.merge":
                 if (_selectedArmy >= 0)
                 {
@@ -2075,6 +2081,38 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The player's strongest other field army resting in the same region as <paramref name="armyId"/>, or -1.</summary>
+    /// <summary>Brings the selected army's sorcery circle or beasts up to strength, or says what stands in the way.</summary>
+    private void HireWonders(bool beasts)
+    {
+        if (_run is null || _selectedArmy < 0 || World.ArmyById(_selectedArmy) is not { } army || !_run.Commands(army))
+        {
+            return;
+        }
+
+        string what = beasts ? Loc.T("괴수") : Loc.T("술사");
+        WonderObstacle? obstacle = World.WonderObstacleOf(army, beasts);
+        if (obstacle is null)
+        {
+            int price = World.WonderPrice(army, beasts);
+            _run.HireWonders(army.Id, beasts);
+            _run.Note(beasts
+                ? Loc.F("괴수 길들이는 이들이 {0}의 명성을 좇아 왔다 · 은 {1}", _run.PersonName(army.General), price)
+                : Loc.F("술사들이 군주의 부름에 응했다 · 은 {0}, 신앙심 {1}", price, CampaignWorld.CirclePiety));
+            GameAudio.Play("bookOpen", -8f, 100);
+            return;
+        }
+
+        _run.Note(obstacle switch
+        {
+            WonderObstacle.NotAtHome => Loc.F("{0} 우리 땅에 멈춰 선 군대에만 들인다", PeopleText.Subject(what)),
+            WonderObstacle.AlreadyFull => Loc.F("{0} 이미 다 갖췄다", PeopleText.Subject(what)),
+            WonderObstacle.Silver => Loc.F("은이 모자란다 ({0} 필요)", World.WonderPrice(army, beasts)),
+            WonderObstacle.Piety => Loc.F("군주의 신앙심이 모자란다 ({0} 필요)", CampaignWorld.CirclePiety),
+            WonderObstacle.Fame => Loc.F("장수의 명성이 모자란다 ({0} 필요) · 괴수는 이름난 장수만 따른다", CampaignWorld.BeastFame),
+            _ => Loc.F("이 군대는 {0} 들일 수 없다", PeopleText.Object(what)),
+        });
+    }
+
     private int StrongestCompanionOf(int armyId)
     {
         Army? army = World.ArmyById(armyId);
