@@ -50,5 +50,6 @@
       "fame": 4
     }
   ],
-  "wait": 10
+  "wait": 10,
+  "scene": "throne_hall"
 }

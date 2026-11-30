@@ -9,5 +9,6 @@
     "en": "Whether to honour the shah's notes or tear them up. Karamsar's crown sits on a ledger."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "karamsar_domes"
 }

@@ -55,5 +55,6 @@
     }
   ],
   "ai": 2,
-  "wait": 10
+  "wait": 10,
+  "scene": "lantern_market"
 }

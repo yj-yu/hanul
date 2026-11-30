@@ -9,5 +9,6 @@
     "en": "The nine-year-old emperor speaks his own will for the first time: stand with the regent, or the boy."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "throne_hall"
 }

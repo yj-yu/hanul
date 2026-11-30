@@ -9,5 +9,6 @@
     "en": "Owing a debt to a Barga in the snowbound woods."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "snow_hut"
 }

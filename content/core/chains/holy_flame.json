@@ -9,5 +9,6 @@
     "en": "Nurdal's holy war, or the shah's peace bought with gold."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "eldmark_rainwood"
 }

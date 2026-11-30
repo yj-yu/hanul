@@ -48,5 +48,6 @@
       }
     }
   ],
-  "wait": 12
+  "wait": 12,
+  "scene": "snow_hut"
 }

@@ -9,5 +9,6 @@
     "en": "A khan is chosen at the gathering fire. Who stands before it this winter?"
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "gathering_fire"
 }
