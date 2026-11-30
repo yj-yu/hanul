@@ -112,6 +112,7 @@ public partial class BattleScene : Node2D
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         bool hourGiven = false;
+        bool relief = false;
         string? connect = null;
         string playerName = "player";
         int preferredSide = -1;
@@ -130,6 +131,10 @@ public partial class BattleScene : Node2D
             if (arg == "--autoplay")
             {
                 autoplay = true;
+            }
+            else if (arg == "--hd2d-battle")
+            {
+                relief = true;
             }
             else if (arg == "--auto-return")
             {
@@ -289,8 +294,18 @@ public partial class BattleScene : Node2D
         _walls.Engines = FxArt.Load("siege");
         _walls.Fx = _fxArt;
         TextureRepeat = TextureRepeatEnum.Enabled;
-        _groundLayer = new BattleGround { ShowBehindParent = true };
+        _groundLayer = new BattleGround
+        {
+            ShowBehindParent = true,
+            Relief = relief && _ground is not null && DisplayServer.GetName() != "headless"
+                ? new BattleRelief()
+                : null,
+        };
         AddChild(_groundLayer);
+        if (relief)
+        {
+            GD.Print(_groundLayer.Relief is null ? "Battle terrain: 2D fallback" : "Battle terrain: HD-2D relief");
+        }
         _feet = new FootLayer { ShowBehindParent = true, TextureFilter = TextureFilterEnum.Nearest };
         AddChild(_feet);
         _crowd = new CrowdLayer { ShowBehindParent = true };
@@ -493,6 +508,7 @@ public partial class BattleScene : Node2D
         _camPos = _camPlaced ? _camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta)) : target;
         _camPlaced = true;
         _camera!.Position = (_camPos + _fx.ShakeOffset).Round();
+        _groundLayer!.Relief?.Follow(_camera);
         UpdateHud();
         PlayBattleSounds();
         if (World.IsOver && !_resultShown)
@@ -1678,7 +1694,7 @@ public partial class BattleScene : Node2D
 
         _wet = Mathf.MoveToward(_wet, wetGoal, dt / 60f);
         _snowCover = Mathf.MoveToward(_snowCover, snowGoal, dt / 150f);
-        GroundArt.Settle(_groundLayer?.Material as ShaderMaterial, _wet, _snowCover);
+        _groundLayer?.Settle(_wet, _snowCover);
         if (_light is not null)
         {
             _light.Color = BattleWeatherFx.Tint(World.Weather, Daylight.FieldTint(_hour));

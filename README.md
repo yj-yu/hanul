@@ -60,6 +60,7 @@ godot --path client                      # 타이틀 화면
 godot --path client -- --campaign --scenario=border --seed=7          # 궁정(세력) 플레이
 godot --path client -- --campaign --scenario=border --seed=7 --hero   # 입지전: 떠돌이 영웅 한 사람
 godot --path client -- --skirmish                                     # 전투만
+godot --path client -- --skirmish --hd2d-battle --terrain=hills         # 실험용 3D 전장 지형
 ```
 
 `--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.

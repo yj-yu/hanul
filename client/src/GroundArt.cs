@@ -124,6 +124,7 @@ public sealed class GroundArt
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
     private Shader? _fieldShader;
+    private Shader? _reliefShader;
 
     private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
 
@@ -215,11 +216,23 @@ public sealed class GroundArt
         material?.SetShaderParameter("snow", snow);
     }
 
-    public ShaderMaterial FieldMaterial(Battlefield field, string terrain)
+    public ShaderMaterial FieldMaterial(Battlefield field, string terrain, bool relief = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        _fieldShader ??= new Shader { Code = FieldShaderCode };
-        var material = new ShaderMaterial { Shader = _fieldShader };
+        Shader shader = relief
+            ? (_reliefShader ??= new Shader
+            {
+                Code = FieldShaderCode
+                    .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
+                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal;")
+                    .Replace("px = VERTEX;", "px = VERTEX.xz; ground_normal = NORMAL;")
+                    .Replace("COLOR = vec4(col, 1.0);", """
+                        float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
+                        ALBEDO = col * (1.0 + (light - 0.7071) * 1.1);
+                        """),
+            })
+            : (_fieldShader ??= new Shader { Code = FieldShaderCode });
+        var material = new ShaderMaterial { Shader = shader };
         SetTexture(material, "base_tex", Tile(terrain));
         SetTexture(material, "forest_tex", Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
