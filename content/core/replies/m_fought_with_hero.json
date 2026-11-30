@@ -1,0 +1,29 @@
+{
+  "id": "core:reply/m_fought_with_hero",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "recalls": [
+    {
+      "kind": "fought_beside",
+      "with": true,
+      "days": 90
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 그대가 내 옆을 지켜 줬지. 그 빚은 잊지 않소.",
+      "en": "You held my flank at {where}. I haven't forgotten that debt."
+    },
+    {
+      "ko": "같이 피를 본 사이 아니오. 사양 말고 드시오.",
+      "en": "We've bled together. Don't be shy, drink."
+    },
+    {
+      "ko": "{where} 그날 그대가 아니었으면 난 여기 없소.",
+      "en": "If not for you that day at {where}, I wouldn't be here."
+    }
+  ]
+}

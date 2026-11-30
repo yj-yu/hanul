@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/fallen_comrades",
+  "names": {
+    "ko": "전우를 보내며",
+    "en": "For the Fallen"
+  },
+  "text": {
+    "ko": "어제 함께 나눈 술잔이 오늘은 비었네 / 그대의 몫까지 내가 싸우리라.",
+    "en": "The cup we shared last night stands empty now; / I will fight for your share as well as mine."
+  },
+  "mood": "war",
+  "difficulty": 16
+}

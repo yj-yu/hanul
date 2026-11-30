@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/cherry_court",
+  "names": {
+    "ko": "벚꽃 아래 노래",
+    "en": "Song beneath the Cherry Trees"
+  },
+  "text": {
+    "ko": "꽃잎은 칼날처럼 흩어지고 / 무사의 마음도 한 철 꽃이로다.",
+    "en": "Petals scatter like blades; / a warrior's heart too is a flower of one season."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "mood": "war",
+  "difficulty": 18
+}

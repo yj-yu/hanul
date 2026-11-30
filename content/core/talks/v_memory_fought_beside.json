@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_fought_beside",
+  "tone": "friendly",
+  "recalls": [
+    {
+      "kind": "fought_beside",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그날 그대가 왼쪽을 막아 주지 않았으면 난 죽었소.",
+        "en": "If you hadn't held the left that day, I'd be dead."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그대도 내 등을 지켜 줬잖소.",
+        "en": "You watched my back too."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 서로 목숨 하나씩 빚진 걸로 합시다.",
+        "en": "Then we each owe the other a life."
+      }
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 # pagri: sprite part, see content/core/sprites/README.md for the legend
-# Tall wrapped saffron pagri with a teal band and a crimson jewel at the brow.
-@offset 3,4
-......kkkkk.......
-.....kbbbbbk......
-....kbbbbbbbbk....
-....kccbbhbbcck...
-.....kkkkkkkkk....
+# A tall pleated pagri with a coloured band.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 16,8
+..kkkk..
+.kcccck.
+kccCccck
+kuuuuuuk
+kkkkkkk.

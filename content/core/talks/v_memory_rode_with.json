@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/v_memory_rode_with",
+  "tone": "friendly",
+  "recalls": [
+    {
+      "kind": "rode_with",
+      "with": true,
+      "days": 180
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "장군 휘하에서 말 달리던 때가 엊그제 같습니다.",
+        "en": "Riding under your banner feels like it was only yesterday."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "또 부를 일이 있을 거다. 칼 녹슬게 하지 마라.",
+        "en": "I'll call on you again. Don't let your blade rust."
+      }
+    }
+  ]
+}

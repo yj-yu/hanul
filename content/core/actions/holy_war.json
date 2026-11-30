@@ -1,0 +1,15 @@
+{
+  "id": "core:action/holy_war",
+  "category": "rule",
+  "names": {
+    "ko": "성전 선포하기",
+    "en": "Call a holy war"
+  },
+  "text": {
+    "ko": "신앙심을 바쳐 이교도의 손에 든 성지를 되찾을 전쟁을 일으킨다.",
+    "en": "Spend piety to wrest a holy site from the unbelievers."
+  },
+  "target": "self",
+  "mode": "ruler",
+  "hotkey": "map.faith"
+}

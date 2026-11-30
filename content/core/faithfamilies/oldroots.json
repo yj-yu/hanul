@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/oldroots",
+  "names": {
+    "ko": "옛길 계통",
+    "en": "The Old Roots"
+  },
+  "description": {
+    "ko": "돌과 눈과 달빛 아래 조상이 걸어간 옛길을 지키는 믿음들.",
+    "en": "Faiths that keep to the old paths the ancestors walked, under stone, snow and moonlight."
+  },
+  "order": 5,
+  "colour": "#8f7a55"
+}

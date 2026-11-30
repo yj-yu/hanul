@@ -1,0 +1,29 @@
+{
+  "id": "core:tradition/star_pilots",
+  "names": {
+    "ko": "별을 읽는 뱃사람",
+    "en": "Pilots of the Stars"
+  },
+  "description": {
+    "ko": "별을 아는 뱃사람에게 먼바다는 길이다.",
+    "en": "To a pilot who knows the stars, the open sea is a road."
+  },
+  "order": 23,
+  "pillar": "sea",
+  "cost": 80,
+  "effects": [
+    {
+      "stat": "acceptance",
+      "value": 20
+    },
+    {
+      "stat": "commerce",
+      "value": 10
+    }
+  ],
+  "needsTerrain": "coast",
+  "needsCount": 2,
+  "startCultures": [
+    "core:culture/haein_tidecourt"
+  ]
+}

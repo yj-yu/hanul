@@ -1,0 +1,359 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignFaithTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId Chaplain = ContentId.Parse("core:seat/chaplain");
+
+    private static int _sequence;
+
+    private static Simulation<CampaignWorld> Border(ulong seed = 7) =>
+        new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+
+    private static void Days(Simulation<CampaignWorld> simulation, int days)
+    {
+        for (int t = 0; t < days * CampaignWorld.TicksPerDay; t++)
+        {
+            simulation.Step();
+        }
+    }
+
+    private static void Submit(Simulation<CampaignWorld> simulation, int player, SimCommand command) =>
+        simulation.Submit(command with { Tick = simulation.World.Tick, PlayerId = player, Sequence = _sequence++ });
+
+    private static int Faith(CampaignWorld world, string name) => world.FaithIndexOf(ContentId.Parse($"core:faith/{name}"));
+
+    [Fact]
+    public void EveryCourtAndRegionStartsInTheFaithOfItsCulture()
+    {
+        CampaignWorld world = Border().World;
+        Assert.True(world.FaithList.Count >= 20, "the world should have many faiths");
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            Assert.Equal(world.FaithOfCulture(world.Factions[f].Culture), world.FaithOfFaction(f));
+        }
+
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            if (!world.IsSea(r))
+            {
+                Assert.Equal(world.FaithOfCulture(world.RegionData(r).Culture), world.FaithOfRegion(r));
+            }
+        }
+    }
+
+    [Fact]
+    public void HowFarFaithsStandFollowsTheirFamiliesStancesAndHeresies()
+    {
+        CampaignWorld world = Border().World;
+        Assert.Equal(2, world.HostilityOf(Faith(world, "mandate"), Faith(world, "peoples_mandate")));
+        Assert.Equal(1, world.HostilityOf(Faith(world, "mandate"), Faith(world, "hanul_rites")));
+        Assert.Equal(1, world.HostilityOf(Faith(world, "hanul_rites"), Faith(world, "mandate")));
+        Assert.Equal(2, world.HostilityOf(Faith(world, "first_light"), Faith(world, "one_flame")));
+        Assert.Equal(1, world.HostilityOf(Faith(world, "one_flame"), Faith(world, "dawnward")));
+        Assert.Equal(2, world.HostilityOf(Faith(world, "mandate"), Faith(world, "first_light")));
+        Assert.Equal(1, world.HostilityOf(Faith(world, "thousand_faces"), Faith(world, "first_light")));
+        Assert.Equal(3, world.HostilityOf(Faith(world, "mandate"), Faith(world, "black_moon")));
+        Assert.Equal(3, world.HostilityOf(Faith(world, "black_moon"), Faith(world, "old_vein")));
+        Assert.Equal(0, world.HostilityOf(Faith(world, "mandate"), Faith(world, "mandate")));
+    }
+
+    [Fact]
+    public void ARegionOfAnotherFaithIsRestlessAndForbearanceEasesIt()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        int calm = world.OrderBreakdownOf(seat).Faith;
+        world.ForceRegionFaith(seat, Faith(world, "black_moon"));
+        int restless = world.OrderBreakdownOf(seat).Faith;
+        Assert.True(restless < calm - 3, $"a hidden faith in the capital troubles it ({calm} -> {restless})");
+
+        Assert.NotNull(world.MinisterOf(0, world.SeatIndexOf(Chaplain)));
+        Submit(simulation, 0, new SetDutyCommand { Seat = Chaplain, Duty = "forbearance", Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.True(world.RealmStatOf(0, RealmStat.Tolerance) > 0, "preaching forbearance makes the court tolerant");
+        Assert.True(world.OrderBreakdownOf(seat).Faith > restless, "tolerance eases the unrest of another faith");
+    }
+
+    [Fact]
+    public void TheKeeperOfRitesWinsLandOfAnotherFaithOver()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int mandate = Faith(world, "mandate");
+        int held = -1;
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            if (world.Regions[r].Owner == 0 && r != world.CapitalOf(0))
+            {
+                held = r;
+                world.ForceRegionFaith(r, mandate);
+            }
+        }
+
+        Assert.True(held >= 0);
+        int Others() => Enumerable.Range(0, world.Regions.Count).Count(r => world.Regions[r].Owner == 0 && world.FaithOfRegion(r) != world.FaithOfFaction(0));
+        int before = Others();
+        Submit(simulation, 0, new SetDutyCommand { Seat = Chaplain, Duty = "proselytize", Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.True(world.ConversionPerDay(0) > 0, "the keeper of rites sends out priests");
+        bool converted = false;
+        for (int day = 0; day < 240 && !converted; day++)
+        {
+            Days(simulation, 1);
+            converted = world.Events.Any(e => e.Kind == CampaignEventKind.RegionConverted && e.Faction == 0);
+            world.ClearEvents();
+        }
+
+        Assert.True(converted, "a region should come over to the crown's faith");
+        Assert.True(Others() < before, "fewer regions keep another faith");
+    }
+
+    [Fact]
+    public void AGreatRiteCostsSilverGivesPietyAndWaitsItsTurn()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        world.Factions[0].Silver = 1000;
+        int piety = world.PietyOf(ruler);
+        Submit(simulation, 0, new HoldRiteCommand { Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.Equal(1000 - CampaignWorld.RiteSilver, world.Factions[0].Silver);
+        Assert.True(world.PietyOf(ruler) >= piety + CampaignWorld.RitePiety, "a great rite gives piety");
+
+        int silver = world.Factions[0].Silver;
+        Submit(simulation, 0, new HoldRiteCommand { Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.Equal(silver, world.Factions[0].Silver);
+    }
+
+    [Fact]
+    public void ARulerOnPilgrimageComesHomeWithPietyAndRenown()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 9)));
+        CampaignWorld world = simulation.World;
+        int court = -1;
+        int site = -1;
+        for (int f = 0; f < world.Factions.Count && court < 0; f++)
+        {
+            if (world.RulerOf(f) is { } lord && world.FaithOfFaction(f) is int faith and >= 0
+                && world.FaithList[faith].Pilgrimage != PilgrimageRule.Forbidden && world.HolySitesOf(faith).Count > 0)
+            {
+                court = f;
+                site = world.HolySitesOf(faith)[0];
+            }
+        }
+
+        Assert.True(court >= 0, "some court may go on pilgrimage");
+        Character ruler = world.RulerOf(court)!;
+        world.Factions[court].Silver = 500;
+        int piety = world.PietyOf(ruler);
+        int fame = ruler.Fame;
+        Assert.Null(world.PilgrimageObstacle(ruler, site, hero: false));
+        Submit(simulation, court, new PilgrimageCommand { Site = world.RegionData(site).Id, Tick = 0, PlayerId = court, Sequence = 0 });
+        simulation.Step();
+        Assert.NotNull(world.PilgrimageOf(ruler));
+        Assert.Equal("away", world.PilgrimageObstacle(ruler, site, hero: false));
+        Days(simulation, CampaignWorld.PilgrimageDays + 1);
+        Assert.Null(world.PilgrimageOf(ruler));
+        Assert.True(world.PietyOf(ruler) >= piety + CampaignWorld.PilgrimagePiety, "the pilgrim comes home more pious");
+        Assert.True(ruler.Fame >= fame + 10, "and better known");
+        Assert.Equal("recent", world.PilgrimageObstacle(ruler, site, hero: false));
+    }
+
+    [Fact]
+    public void AHolyWarCostsPietyAndPressesAHolyClaim()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int mandate = Faith(world, "mandate");
+        Assert.Equal(mandate, world.FaithOfFaction(1));
+        Character defender = world.RulerOf(0)!;
+        int region = Enumerable.Range(0, world.Regions.Count).First(r => world.Regions[r].Owner == 0);
+        world.ForceRegionFaith(region, mandate);
+        Assert.Equal("kin", world.HolyWarObstacle(1, region));
+
+        world.ForceFaith(defender, Faith(world, "first_light"));
+        Character ruler = world.RulerOf(1)!;
+        world.AddPiety(ruler, 1000);
+        int piety = world.PietyOf(ruler);
+        Assert.Null(world.HolyWarObstacle(1, region));
+        Submit(simulation, 1, new HolyWarCommand { Region = world.RegionData(region).Id, Tick = 0, PlayerId = 1, Sequence = 0 });
+        simulation.Step();
+        Assert.True(world.PietyOf(ruler) <= piety - world.HolyWarCostOf(1) + 10, "a holy war costs piety");
+        Assert.Contains(world.Claims, c => c.Kind == ClaimKind.Holy && c.Court == 1 && c.Region == region);
+        Assert.Contains(world.ClaimWars, w => w.Attacker == 1 && w.Region == region);
+        Assert.True(world.AtWar(1, 0));
+    }
+
+    [Fact]
+    public void AColdFaithBreaksIntoHeresy()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int mandate = Faith(world, "mandate");
+        int heresy = Faith(world, "peoples_mandate");
+        bool broke = false;
+        for (int month = 0; month < 30 && !broke; month++)
+        {
+            world.ForceFervor(mandate, 0);
+            Days(simulation, CampaignWorld.FaithMonth);
+            broke = world.Events.Any(e => e.Kind == CampaignEventKind.HeresyOutbreak && e.Value == heresy);
+            world.ClearEvents();
+        }
+
+        Assert.True(broke, "a faith with no fervour left should break");
+        Assert.True(world.Adherents(heresy) > 0, "the heresy holds land");
+    }
+
+    [Fact]
+    public void AnExcommunicatedRulerLosesTheClergyUntilTheyAtone()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        int clergy = world.BlocIndexOf(ContentId.Parse("core:bloc/clergy"));
+        int before = world.BlocBreakdownOf(0, clergy).Faith;
+        world.ForceExcommunication(ruler);
+        Assert.True(world.IsExcommunicated(ruler));
+        Assert.True(world.BlocBreakdownOf(0, clergy).Faith <= before - 20, "the clergy turn on an outcast crown");
+
+        world.AddPiety(ruler, 500);
+        world.Factions[0].Silver = 1000;
+        int piety = world.PietyOf(ruler);
+        Submit(simulation, 0, new AtoneCommand { Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.False(world.IsExcommunicated(ruler));
+        Assert.True(world.PietyOf(ruler) <= piety - CampaignWorld.AtonePiety + 10);
+        Assert.Equal(1000 - CampaignWorld.AtoneSilver, world.Factions[0].Silver);
+    }
+
+    [Fact]
+    public void ARulerWhoTakesUpAFaithPaysPietyAndKeepsItsTenets()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        int light = Faith(world, "first_light");
+        world.AddPiety(ruler, 1000);
+        int cost = world.ConversionCostOf(ruler, light);
+        int piety = world.PietyOf(ruler);
+        Submit(simulation, 0, new AdoptFaithCommand { Faith = ContentId.Parse("core:faith/first_light"), Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.Equal(light, world.FaithOfFaction(0));
+        Assert.True(world.PietyOf(ruler) <= piety - cost + 10, "turning to another faith costs piety");
+        Assert.Contains(world.TenetsOf(light), t => t.Effects.Any(m => m.Stat == RealmStat.Walls));
+        Assert.True(world.RealmStatOf(0, RealmStat.Walls) >= 1, "the new faith's sworn orders hold the walls");
+
+        Submit(simulation, 0, new AdoptFaithCommand { Faith = ContentId.Parse("core:faith/black_moon"), Tick = 0, PlayerId = 0, Sequence = 0 });
+        simulation.Step();
+        Assert.Equal(light, world.FaithOfFaction(0));
+    }
+
+    [Fact]
+    public void AHiddenFaithIsKeptAsASecret()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int moon = Faith(world, "black_moon");
+        Character courtier = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor);
+        courtier.Loyalty = 5;
+        world.ForceSecretRecruit(moon, 0);
+        Assert.Contains(world.Secrets, s => s.Kind == SecretKind.HiddenFaith && world.People[s.Owner].Faction == 0 && world.FaithOf(world.People[s.Owner]) == moon);
+    }
+
+    [Theory]
+    [InlineData(5UL)]
+    [InlineData(42UL)]
+    public void TheFaithSurvivesASnapshotAndRunsTheSameAfterIt(ulong seed)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        var commanders = new[] { new CampaignAi(0, 0), new CampaignAi(1, 1) };
+        Run(simulation, commanders, 60);
+        var writer = new SimWriter();
+        world.Save(writer);
+        var copy = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+        copy.World.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(world), Hash(copy.World));
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            Assert.Equal(world.FaithOfRegion(r), copy.World.FaithOfRegion(r));
+        }
+
+        foreach (Character person in world.People)
+        {
+            Assert.Equal(world.PietyOf(person), copy.World.PietyOf(copy.World.People[person.Id]));
+        }
+    }
+
+    [Fact]
+    public void AiCourtsKeepTheirRitesAndTheWorldStaysSound()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 9)));
+        CampaignWorld world = simulation.World;
+        var commanders = Enumerable.Range(0, world.Factions.Count).Select(f => new CampaignAi(f, f)).ToArray();
+        for (int f = 0; f < world.Factions.Count; f++)
+        {
+            world.Factions[f].Silver += 800;
+        }
+
+        int devotions = 0;
+        for (int day = 0; day < 60; day++)
+        {
+            Run(simulation, commanders, 1);
+            devotions += world.Events.Count(e => e.Kind is CampaignEventKind.GreatRite or CampaignEventKind.PilgrimageBegun);
+            world.ClearEvents();
+            if (day % 15 == 14)
+            {
+                WorldInvariants.Check(world, world.Day);
+            }
+        }
+
+        Assert.True(devotions >= 2, $"courts should hold rites and go on pilgrimage ({devotions})");
+        Assert.Contains(world.People, p => p.IsAlive && p.Post == CharacterPost.Ruler && world.PietyLevelOf(p) >= 1);
+    }
+
+    private static void Run(Simulation<CampaignWorld> simulation, CampaignAi[] commanders, int days)
+    {
+        CampaignWorld world = simulation.World;
+        int sequence = 0;
+        for (int t = 0; t < days * CampaignWorld.TicksPerDay; t++)
+        {
+            foreach (PendingBattle battle in world.PendingBattles.ToArray())
+            {
+                simulation.Submit(CampaignBattles.FightHeadless(world, battle, 12000, -1, sequence++));
+            }
+
+            foreach (CampaignAi ai in commanders)
+            {
+                foreach (SimCommand command in ai.Think(world))
+                {
+                    simulation.Submit(command);
+                }
+            }
+
+            simulation.Step();
+        }
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}

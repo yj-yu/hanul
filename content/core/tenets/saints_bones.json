@@ -1,0 +1,20 @@
+{
+  "id": "core:tenet/saints_bones",
+  "names": {
+    "ko": "성인의 유골",
+    "en": "Bones of the Saints"
+  },
+  "description": {
+    "ko": "성인의 유골이 맥을 품고 있어, 그 앞에서 올린 기도는 반드시 닿는다.",
+    "en": "The saints' bones still hold the vein; a prayer said before them never goes unheard."
+  },
+  "order": 9,
+  "effects": [
+    {
+      "stat": "piety",
+      "value": 2
+    }
+  ],
+  "pilgrimage": 25,
+  "fervor": 5
+}

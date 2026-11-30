@@ -10,7 +10,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The court's state screen (조정, Shift+C): the council's six seats as portrait cards with each minister's skill,
+/// The court's state screen (조정, Shift+C): the council's seats as portrait cards with each minister's skill,
 /// loyalty, duty and what it yields, the ministers' advice (진언) to follow with a key or a click, the ladders of law
 /// with the reform under way and how the council speaks on each rung, and the estates of the realm with their approval
 /// and its causes. Pure presentation: every action becomes a command through <see cref="CampaignRun"/>.
@@ -262,9 +262,13 @@ public partial class CouncilScreen : Panel
                 _candidate = -1;
                 return true;
             case Key.Up or Key.Down:
-                _seat = (_seat + seats / 2) % seats;
+            {
+                int cols = CouncilColumns(seats);
+                _seat = Math.Min(seats - 1, _seat >= cols ? _seat - cols : _seat + cols);
                 _candidate = -1;
                 return true;
+            }
+
             case Key.C:
             {
                 List<Character> list = Candidates(world, f, _seat);
@@ -666,16 +670,26 @@ public partial class CouncilScreen : Panel
             .OrderByDescending(p => p.Get(ability)).ThenByDescending(p => p.Loyalty).ThenBy(p => p.Id).Take(8).ToList();
     }
 
+    /// <summary>Seat cards per row: three for the classic six seats, four once the council has grown past them.</summary>
+    private static int CouncilColumns(int seats) => seats > 6 ? 4 : 3;
+
     private void DrawCouncil(CampaignWorld world, int f)
     {
         FactionState state = world.StateOf(f);
-        const int cardW = 128;
+        int seats = Math.Min(world.SeatList.Count, 8);
+        int cols = CouncilColumns(seats);
+        int cardW = (400 - (cols - 1) * 4) / cols;
         const int cardH = 102;
-        for (int s = 0; s < world.SeatList.Count && s < 6; s++)
+        int face = cols > 3 ? 24 : Face;
+        int textX = face + 12;
+        int textW = cardW - textX - 4;
+        int meterX = textX + (cols > 3 ? 30 : 40);
+        int meterW = cardW - meterX - 6;
+        for (int s = 0; s < seats; s++)
         {
             SeatDef seat = world.SeatList[s];
             Character? minister = world.MinisterOf(f, s);
-            var at = new Vector2(10 + (s % 3) * (cardW + 4), Top + 4 + (s / 3) * (cardH + 4));
+            var at = new Vector2(10 + (s % cols) * (cardW + 4), Top + 4 + (s / cols) * (cardH + 4));
             Panel card = Widgets.Panel(s == _seat ? "card_selected" : "card", at, new Vector2(cardW, cardH));
             _body!.AddChild(card);
             int index = s;
@@ -686,33 +700,49 @@ public partial class CouncilScreen : Panel
                 _built = string.Empty;
                 Refresh();
             });
-            Text(seat.Names.Local(), TextStyle.Small, new Vector2(6, 3), new Vector2(cardW - 12, 11), UiPalette.GoldHi, parent: card);
-            Text(LifeText.AbilityName(seat.Ability), TextStyle.Muted, new Vector2(cardW - 26, 3), new Vector2(20, 11), align: HorizontalAlignment.Right, parent: card);
-            Portrait(world, minister, Face, new Vector2(6, 17), minister is null ? UiPalette.Line : minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Gold, card);
+            bool narrow = cols > 3;
+            Text(seat.Names.Local(), TextStyle.Small, new Vector2(6, 3), new Vector2(narrow ? cardW - 12 : cardW - 30, 11), UiPalette.GoldHi, parent: card);
+            if (!narrow)
+            {
+                Text(LifeText.AbilityName(seat.Ability), TextStyle.Muted, new Vector2(cardW - 26, 3), new Vector2(20, 11), align: HorizontalAlignment.Right, parent: card);
+            }
+
+            Portrait(world, minister, face, new Vector2(6, 17), minister is null ? UiPalette.Line : minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Gold, card);
             if (minister is null)
             {
-                Text(Loc.T("빈자리"), TextStyle.Body, new Vector2(42, 20), new Vector2(80, 14), UiPalette.Muted, parent: card);
-                Text(Loc.T("Enter로 추천 인물 임명"), TextStyle.Muted, new Vector2(42, 36), new Vector2(84, 11), parent: card);
+                Text(Loc.T("빈자리"), TextStyle.Body, new Vector2(textX, 18), new Vector2(textW, 14), UiPalette.Muted, parent: card);
+                Text(Loc.T("Enter로 추천 인물 임명"), TextStyle.Muted, new Vector2(textX, 34), new Vector2(textW, 11), parent: card);
+            }
+            else if (narrow)
+            {
+                // Narrow cards: the two numbers on one line, their bars stacked under it.
+                Text(minister.Shown(), TextStyle.Body, new Vector2(textX, 15), new Vector2(textW, 14), parent: card);
+                int ability = minister.Get(seat.Ability);
+                Meter(new Vector2(textX, 31), textW - 2, ability, 100, UiPalette.Sky, card);
+                Meter(new Vector2(textX, 37), textW - 2, minister.Loyalty, 100, minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Jade, card);
+                Text(Loc.F("재주 {0} · 충성 {1}", ability, minister.Loyalty), TextStyle.Muted, new Vector2(6, 43), new Vector2(cardW - 12, 10), parent: card);
             }
             else
             {
-                Text(minister.Shown(), TextStyle.Body, new Vector2(42, 16), new Vector2(84, 14), parent: card);
+                Text(minister.Shown(), TextStyle.Body, new Vector2(textX, 16), new Vector2(textW, 14), parent: card);
                 int ability = minister.Get(seat.Ability);
-                Text(Loc.F("재주 {0}", ability), TextStyle.Muted, new Vector2(42, 30), new Vector2(40, 10), parent: card);
-                Meter(new Vector2(82, 33), 40, ability, 100, UiPalette.Sky, card);
-                Text(Loc.F("충성 {0}", minister.Loyalty), TextStyle.Muted, new Vector2(42, 40), new Vector2(40, 10), parent: card);
-                Meter(new Vector2(82, 43), 40, minister.Loyalty, 100, minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Jade, card);
+                Text(Loc.F("재주 {0}", ability), TextStyle.Muted, new Vector2(textX, 30), new Vector2(meterX - textX, 10), parent: card);
+                Meter(new Vector2(meterX, 33), meterW, ability, 100, UiPalette.Sky, card);
+                Text(Loc.F("충성 {0}", minister.Loyalty), TextStyle.Muted, new Vector2(textX, 40), new Vector2(meterX - textX, 10), parent: card);
+                Meter(new Vector2(meterX, 43), meterW, minister.Loyalty, 100, minister.Loyalty < CampaignWorld.SulkingLoyalty ? UiPalette.Vermilion : UiPalette.Jade, card);
             }
 
             DutyDef duty = seat.Duties[state.Duties[s]];
             PanelContainer chip = Widgets.Chip("chip");
-            chip.Position = new Vector2(6, 52);
+            chip.Position = new Vector2(6, 55);
             chip.AddChild(Widgets.Text(duty.Names.Local(), TextStyle.Small, Vector2.Zero, null, UiPalette.Cream));
             card.AddChild(chip);
             string yield = minister is null ? Loc.T("자리가 비어 일하지 않는다") : RealmPanel.Effects(world.DutyYield(f, s));
-            Label yieldLabel = Text(yield, TextStyle.Small, new Vector2(6, 67), new Vector2(cardW - 12, 32), UiPalette.Jade, parent: card);
-            yieldLabel.ClipText = false;
+            Label yieldLabel = Text(yield, TextStyle.Small, new Vector2(6, 71), new Vector2(cardW - 12, 30), UiPalette.Jade, parent: card);
             yieldLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            yieldLabel.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            yieldLabel.ClipText = false;
+            yieldLabel.Size = new Vector2(cardW - 12, 30);
             UiFx.PopIn(card, 0.02 * s);
         }
 
@@ -943,13 +973,22 @@ public partial class CouncilScreen : Panel
             card.AddChild(new ColorRect { Position = new Vector2(6 + (cardW - 12) * CampaignWorld.AngryApproval / 100f, 40), Size = new Vector2(1, 9), Color = new Color(UiPalette.Gold, 0.6f), MouseFilter = MouseFilterEnum.Ignore });
             card.AddChild(new ColorRect { Position = new Vector2(6 + (cardW - 12) * CampaignWorld.PleasedApproval / 100f, 40), Size = new Vector2(1, 9), Color = new Color(UiPalette.Jade, 0.6f), MouseFilter = MouseFilterEnum.Ignore });
             BlocBreakdown parts = world.BlocBreakdownOf(f, b);
-            var lines = new (string Name, int Value)[]
+            // The base, then only the causes that move the estate today.
+            var lines = new List<(string Name, int Value)> { (Loc.T("바탕"), parts.Base) };
+            foreach ((string name, int value) in new[]
             {
-                (Loc.T("바탕"), parts.Base), (Loc.T("국법"), parts.Laws), (Loc.T("세금"), parts.Tax),
-                (Loc.T("전쟁"), parts.War), (Loc.T("조정"), parts.Council), (Loc.T("질서"), parts.Order),
+                (Loc.T("국법"), parts.Laws), (Loc.T("세금"), parts.Tax), (Loc.T("전쟁"), parts.War), (Loc.T("조정"), parts.Council),
+                (Loc.T("질서"), parts.Order), (Loc.T("신앙"), parts.Faith), (Loc.T("명성"), parts.Renown),
                 (Loc.T("군주 성품"), parts.Nature),
-            };
-            for (int i = 0; i < lines.Length; i++)
+            })
+            {
+                if (value != 0)
+                {
+                    lines.Add((name, value));
+                }
+            }
+
+            for (int i = 0; i < lines.Count; i++)
             {
                 float y = 52 + i * 11;
                 Text(lines[i].Name, TextStyle.Muted, new Vector2(6, y), new Vector2(50, 10), parent: card);
@@ -957,14 +996,20 @@ public partial class CouncilScreen : Panel
                 Text((v > 0 && i > 0 ? "+" : string.Empty) + v, TextStyle.Small, new Vector2(cardW - 40, y), new Vector2(34, 10), i == 0 ? UiPalette.Cream : v > 0 ? UiPalette.Jade : v < 0 ? UiPalette.Vermilion : UiPalette.Muted, HorizontalAlignment.Right, card);
             }
 
-            Text(Loc.F("목표 {0}", target), TextStyle.Small, new Vector2(6, 52 + lines.Length * 11), new Vector2(cardW - 12, 10), UiPalette.Cream, parent: card);
-            float fy = 64 + lines.Length * 11;
+            Text(Loc.F("목표 {0}", target), TextStyle.Small, new Vector2(6, 52 + lines.Count * 11), new Vector2(cardW - 12, 10), UiPalette.Cream, parent: card);
+            float fy = 64 + lines.Count * 11;
             Label pleased = Text(Loc.T("흡족: ") + RealmPanel.Effects(def.Pleased), TextStyle.Small, new Vector2(6, fy), new Vector2(cardW - 12, 22), approval >= CampaignWorld.PleasedApproval ? UiPalette.Jade : UiPalette.Muted, parent: card);
-            pleased.ClipText = false;
             pleased.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            Label angry = Text(Loc.T("불만: ") + RealmPanel.Effects(def.Angry), TextStyle.Small, new Vector2(6, fy + 24), new Vector2(cardW - 12, 22), approval <= CampaignWorld.AngryApproval ? UiPalette.Vermilion : UiPalette.Muted, parent: card);
-            angry.ClipText = false;
+            pleased.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            pleased.ClipText = false;
+            pleased.Size = new Vector2(cardW - 12, 22);
+            // The discontent line goes under however many lines the content line took.
+            float ay = fy + 2 + 11 * Math.Max(2, pleased.GetLineCount());
+            Label angry = Text(Loc.T("불만: ") + RealmPanel.Effects(def.Angry), TextStyle.Small, new Vector2(6, ay), new Vector2(cardW - 12, 22), approval <= CampaignWorld.AngryApproval ? UiPalette.Vermilion : UiPalette.Muted, parent: card);
             angry.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            angry.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            angry.ClipText = false;
+            angry.Size = new Vector2(cardW - 12, 22);
             // the ministers who speak for the estate
             int fx = 6;
             for (int s = 0; s < world.SeatList.Count; s++)

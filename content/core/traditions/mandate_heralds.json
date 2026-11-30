@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/mandate_heralds",
+  "names": {
+    "ko": "천명의 전령",
+    "en": "Heralds of the Mandate"
+  },
+  "description": {
+    "ko": "어명은 이레 안에 나라 끝까지 닿는다.",
+    "en": "A royal word reaches the farthest border within seven days."
+  },
+  "order": 19,
+  "pillar": "court",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "sprawl",
+      "value": 2
+    },
+    {
+      "stat": "foreign_order",
+      "value": 1
+    }
+  ],
+  "needsAge": 1,
+  "startCultures": [
+    "core:culture/cheonwon"
+  ]
+}

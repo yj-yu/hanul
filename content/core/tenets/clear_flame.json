@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/clear_flame",
+  "names": {
+    "ko": "맑은 불",
+    "en": "The Clear Flame"
+  },
+  "description": {
+    "ko": "불은 누구의 것도 아니다. 사제의 손을 거치지 않아도 누구나 불을 볼 수 있다.",
+    "en": "The flame belongs to no one. Anyone may look upon it without a priest's hand between."
+  },
+  "order": 36,
+  "effects": [
+    {
+      "stat": "tolerance",
+      "value": 30
+    },
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ]
+}

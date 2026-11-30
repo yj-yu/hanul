@@ -1,6 +1,8 @@
 # bone_crown: sprite part, see content/core/sprites/README.md for the legend
-# Dueok: two horns rising from a bone band.
-@offset 3,2
-.....k......k.....
-.....kll..llk.....
-....klllkkllllk...
+# A crown of bone points.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 16,8
+.k.k.kk.
+klklkllk
+kllllllk
+.kkkkkk.

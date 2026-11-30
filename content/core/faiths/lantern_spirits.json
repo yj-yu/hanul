@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/lantern_spirits",
+  "names": {
+    "ko": "등불 정령",
+    "en": "The Lantern Spirits"
+  },
+  "description": {
+    "ko": "여우비 장터마다 걸린 등불에는 장난꾸러기 정령이 산다. 등불을 잘 모시면 흥정이 술술 풀린다.",
+    "en": "A mischievous spirit lives in every lantern of the Yeoubi markets. Treat the lanterns well and every bargain goes your way."
+  },
+  "order": 14,
+  "family": "core:faithfamily/spiritways",
+  "colour": "#f08a3a",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/lantern_luck",
+    "core:tenet/open_road",
+    "core:tenet/star_reading"
+  ],
+  "virtues": [
+    "charming",
+    "wanderer"
+  ],
+  "sins": [
+    "stubborn"
+  ],
+  "holySites": [
+    "core:region/canalmarket",
+    "core:region/foxquay",
+    "core:region/silklane",
+    "core:region/yukimarket"
+  ],
+  "startCultures": [
+    "core:culture/yeoubi_markets"
+  ]
+}

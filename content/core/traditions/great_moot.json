@@ -1,0 +1,32 @@
+{
+  "id": "core:tradition/great_moot",
+  "names": {
+    "ko": "큰 회합",
+    "en": "The Great Moot"
+  },
+  "description": {
+    "ko": "씨족장들이 둘러앉아 큰일을 함께 정한다.",
+    "en": "The clan chiefs sit in a ring and settle great matters together."
+  },
+  "order": 18,
+  "pillar": "court",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "reform",
+      "value": 15
+    },
+    {
+      "stat": "authority",
+      "value": -1
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/barga_clans",
+    "core:culture/jargai"
+  ]
+}

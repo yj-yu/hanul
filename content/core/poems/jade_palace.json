@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/jade_palace",
+  "names": {
+    "ko": "옥궁의 연회",
+    "en": "Banquet in the Jade Palace"
+  },
+  "text": {
+    "ko": "옥잔에 달빛이 넘쳐 흐르고 / 천 개의 등불이 하늘 강을 비춘다.",
+    "en": "Moonlight spills over jade cups, / and a thousand lanterns light the river of heaven."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "mood": "court",
+  "difficulty": 22
+}

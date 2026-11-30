@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/hedgecraft",
+  "names": {
+    "ko": "숲할미의 술",
+    "en": "Hedgecraft"
+  },
+  "description": {
+    "ko": "숲의 노파들이 약초와 옛 노래로 병을 고치고 아이를 받는다.",
+    "en": "The wise women of the woods heal the sick and birth the children with herbs and old songs."
+  },
+  "order": 35,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ]
+}

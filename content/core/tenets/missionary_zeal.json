@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/missionary_zeal",
+  "names": {
+    "ko": "포교의 열정",
+    "en": "Missionary Zeal"
+  },
+  "description": {
+    "ko": "아직 진리를 듣지 못한 이가 있는 한 사제는 쉬지 않는다.",
+    "en": "While anyone has yet to hear the truth, no priest may rest."
+  },
+  "order": 31,
+  "effects": [
+    {
+      "stat": "conversion",
+      "value": 8
+    },
+    {
+      "stat": "tolerance",
+      "value": -20
+    }
+  ]
+}

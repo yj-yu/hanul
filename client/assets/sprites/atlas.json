@@ -1,5 +1,5 @@
 {
-  "frameSize": 24,
+  "frameSize": 40,
   "frames": [
     "idle",
     "walk0",

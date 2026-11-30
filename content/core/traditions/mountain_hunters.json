@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/mountain_hunters",
+  "names": {
+    "ko": "산의 사냥꾼",
+    "en": "Hunters of the High Places"
+  },
+  "description": {
+    "ko": "벼랑을 타는 사냥꾼이 곧 활잡이다.",
+    "en": "The hunter who climbs the cliffs is already an archer."
+  },
+  "order": 3,
+  "pillar": "martial",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 10,
+      "terrain": "mountain"
+    },
+    {
+      "stat": "recruits",
+      "value": 5,
+      "terrain": "hills"
+    }
+  ],
+  "needsTerrain": "mountain",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/hanmoe"
+  ]
+}
