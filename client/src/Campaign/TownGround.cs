@@ -33,7 +33,7 @@ public static class TownGround
         int width = plan.Width * Tile;
         int height = plan.Height * Tile;
         bool green = painted is null && terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
-        var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        using var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
         Rect2I[] street = Sources(sheets, "street");
         Rect2I[] plaza = Sources(sheets, "plaza");
         Rect2I[] lane = Sources(sheets, "lane");
@@ -143,6 +143,7 @@ public static class TownGround
         }
 
         Strew(image, plan, occupancy, seed, green);
+        image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
 

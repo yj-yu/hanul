@@ -20,7 +20,7 @@ public sealed partial class TownView
             return ground;
         }
 
-        Image image = ground.GetImage();
+        using Image image = ground.GetImage();
         if (image.GetFormat() != Image.Format.Rgba8)
         {
             image.Convert(Image.Format.Rgba8);
@@ -63,6 +63,8 @@ public sealed partial class TownView
             }
         }
 
-        return ImageTexture.CreateFromImage(Image.CreateFromData(w, h, false, Image.Format.Rgba8, data));
+        using Image autumn = Image.CreateFromData(w, h, false, Image.Format.Rgba8, data);
+        autumn.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(autumn);
     }
 }
