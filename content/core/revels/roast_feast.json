@@ -1,0 +1,14 @@
+{
+  "id": "core:revel/roast_feast",
+  "names": {
+    "ko": "소 잡는 잔치",
+    "en": "Ox-Roast Feast"
+  },
+  "text": {
+    "ko": "전리품으로 소를 잡아 밤새 굽고 마신다.",
+    "en": "Oxen bought with the spoils are roasted and the drinking lasts all night."
+  },
+  "keep": 0,
+  "morale": 15,
+  "fatigue": 10
+}

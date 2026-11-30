@@ -1,0 +1,17 @@
+{
+  "id": "core:revel/jargai_horse_games",
+  "names": {
+    "ko": "자르가이 말 놀이 잔치",
+    "en": "Jargai Horse-Games Feast"
+  },
+  "text": {
+    "ko": "말 달리기와 씨름으로 전리품을 상으로 건다.",
+    "en": "The spoils are put up as prizes for horse races and wrestling."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "keep": 15,
+  "morale": 12,
+  "fatigue": 6
+}

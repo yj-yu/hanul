@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/share_medicine",
+  "names": {
+    "ko": "약 나눠 주기",
+    "en": "Sharing Medicine"
+  },
+  "text": {
+    "ko": "돌림병 도는 골목에 약을 풀어 나눈다.",
+    "en": "You hand out medicine in alleys where a fever is spreading."
+  },
+  "cost": 30,
+  "gratitude": 8
+}
