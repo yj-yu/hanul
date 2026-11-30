@@ -42,6 +42,10 @@ public sealed partial class CampaignWorld
         return way.Toll * (caravan ? 4 : 2);
     }
 
+    /// <summary>A gate loses its authority as soon as its court loses both ends or the road ceases to be gateable.</summary>
+    private bool CourtHoldsGate(Way way) => ValidFaction(way.TollBy)
+        && (_regions[way.A].Owner == way.TollBy || _regions[way.B].Owner == way.TollBy) && Gateable(way);
+
     /// <summary>Silver a hero pays at the gate when setting out over the way (nothing on their own court's road).</summary>
     public int HeroToll(Character hero, int wayIndex)
     {
@@ -52,7 +56,7 @@ public sealed partial class CampaignWorld
         }
 
         Way way = _ways[wayIndex];
-        return way.Toll <= 0 || way.TollBy < 0 || hero.Faction == way.TollBy ? 0 : way.Toll * 3;
+        return way.Toll <= 0 || !CourtHoldsGate(way) || hero.Faction == way.TollBy ? 0 : way.Toll * 3;
     }
 
     /// <summary>Why the court cannot set the toll: "faction", "way", "hold" (holds neither end), "road" (not a highway or road), "rate", "gate" (another court keeps the gate); null when it can.</summary>
@@ -151,7 +155,7 @@ public sealed partial class CampaignWorld
     /// <summary>A traveller arrives through the gate: the court takes its toll from their purse.</summary>
     private void PayToll(Way way, Passer passer, PasserDef def)
     {
-        if (way.Toll <= 0 || !ValidFaction(way.TollBy))
+        if (way.Toll <= 0 || !CourtHoldsGate(way))
         {
             return;
         }
@@ -187,7 +191,7 @@ public sealed partial class CampaignWorld
     /// <summary>At the day's end, for a way: a gate whose court lost both ends (or whose road went wild) is gone, and someone may ride out for the reward on its camp.</summary>
     private void TollsAndRewards(int index, Way way)
     {
-        if (way.TollBy >= 0 && (!ValidFaction(way.TollBy) || (_regions[way.A].Owner != way.TollBy && _regions[way.B].Owner != way.TollBy) || !Gateable(way)))
+        if (way.TollBy >= 0 && !CourtHoldsGate(way))
         {
             way.Toll = 0;
             way.TollBy = -1;

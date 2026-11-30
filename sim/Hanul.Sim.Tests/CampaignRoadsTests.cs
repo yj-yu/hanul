@@ -289,7 +289,7 @@ public sealed class CampaignRoadsTests
     [Fact]
     public void AGateIsGoneOnceItsCourtHoldsNeitherEnd()
     {
-        (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(6);
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(6);
         CampaignWorld world = simulation.World;
         int w = Enumerable.Range(0, world.Ways.Count).First(i => world.Gateable(world.Ways[i]) && world.Regions[world.Ways[i].A].Owner >= 0);
         Way way = world.Ways[w];
@@ -297,8 +297,20 @@ public sealed class CampaignRoadsTests
         Submit(simulation, new SetTollCommand { Tick = world.Tick, PlayerId = court, Sequence = 0, Way = w, Rate = 1 });
         Assert.Equal(1, way.Toll);
         int other = Enumerable.Range(0, world.Factions.Count).First(f => f != court);
+        // A court keeping either end may still collect; losing both ends must stop collection immediately,
+        // not just when the daily road update removes the old gate record.
+        world.Regions[way.B].Owner = court;
         world.Regions[way.A].Owner = other;
+        Assert.Equal(3, world.HeroToll(hero, w));
         world.Regions[way.B].Owner = other;
+        Assert.Equal(1, way.Toll);
+        Assert.Equal(0, world.HeroToll(hero, w));
+        hero.Region = way.A;
+        int taken = way.TollTaken;
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = way.B });
+        Assert.Equal(way.B, hero.TravelTo);
+        Assert.Equal(taken, way.TollTaken);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.TollPaid && e.CharacterA == hero.Id);
         StepDays(simulation, 1);
         Assert.Equal((other, other), (world.Regions[way.A].Owner, world.Regions[way.B].Owner));
         Assert.Equal(0, way.Toll);
