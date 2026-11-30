@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/lotus_temple",
+  "names": {
+    "ko": "연꽃 사원",
+    "en": "Lotus Temple"
+  },
+  "text": {
+    "ko": "진흙 속에서 피어난 연꽃처럼 / 세상의 먼지 속에서 마음을 씻는다.",
+    "en": "Like the lotus that blooms from the mud, / I wash my heart amid the dust of the world."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "mood": "nature",
+  "difficulty": 16
+}

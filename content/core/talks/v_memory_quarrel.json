@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_quarrel",
+  "tone": "grudge",
+  "recalls": [
+    {
+      "kind": "quarrelled",
+      "with": true,
+      "days": 90
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아직도 그때 한 말을 사과할 생각이 없소?",
+        "en": "Still no apology for what you said back then?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "사과할 사람은 내가 아니오.",
+        "en": "I'm not the one who owes it."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그렇다면 할 말 없소.",
+        "en": "Then we've nothing to say."
+      }
+    }
+  ]
+}

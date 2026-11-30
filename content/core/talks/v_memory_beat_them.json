@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/v_memory_beat_them",
+  "tone": "boast",
+  "recalls": [
+    {
+      "kind": "beat_in_battle",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "들판에서 내 깃발을 보고 도망치던 게 누구였더라?",
+        "en": "Who was it who ran from my banner on that field?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "물러난 거다. 도망친 게 아니라.",
+        "en": "I withdrew. That's not running."
+      }
+    }
+  ]
+}

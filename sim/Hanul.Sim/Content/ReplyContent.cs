@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign.People;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>Which outcome of an interaction a reply answers.</summary>
@@ -89,6 +91,9 @@ public sealed record ReplyDef
 
     /// <summary>Circumstances that must all hold.</summary>
     public IReadOnlyList<ReplyWhen> When { get; init; } = Array.Empty<ReplyWhen>();
+
+    /// <summary>Memories of the speaker's that call this reply up (any one of them); lines may then name {them} and {where} from it.</summary>
+    public IReadOnlyList<MemoryCue> Recalls { get; init; } = Array.Empty<MemoryCue>();
 
     /// <summary>Cultures the speaker must belong to; empty for any.</summary>
     public IReadOnlyList<ContentId> Cultures { get; init; } = Array.Empty<ContentId>();

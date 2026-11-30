@@ -1,0 +1,24 @@
+{
+  "id": "core:tenet/mountain_offering",
+  "names": {
+    "ko": "불산의 제물",
+    "en": "Offerings to the Mountain"
+  },
+  "description": {
+    "ko": "불산이 잠들어 있으려면 전리품을 바쳐야 한다.",
+    "en": "If the fire-mountain is to keep sleeping, it must be fed the spoils of war."
+  },
+  "order": 21,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 10
+    },
+    {
+      "stat": "order",
+      "value": -1
+    }
+  ],
+  "holyWar": -20,
+  "fervor": 5
+}

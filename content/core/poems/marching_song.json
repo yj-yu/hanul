@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/marching_song",
+  "names": {
+    "ko": "출정가",
+    "en": "Song of the March"
+  },
+  "text": {
+    "ko": "북소리 산을 넘고 깃발은 바람을 가르네 / 돌아올 날 묻지 마라, 이 길이 곧 고향이니.",
+    "en": "Drums roll over the hills, banners split the wind; / ask not the day we return, for this road is home."
+  },
+  "mood": "war",
+  "difficulty": 14
+}

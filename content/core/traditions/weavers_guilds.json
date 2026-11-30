@@ -1,0 +1,27 @@
+{
+  "id": "core:tradition/weavers_guilds",
+  "names": {
+    "ko": "베 짜는 길드",
+    "en": "Guilds of the Loom"
+  },
+  "description": {
+    "ko": "고운 비단 한 필이 먼 나라의 문을 연다.",
+    "en": "One bolt of fine silk opens the gates of a distant land."
+  },
+  "order": 27,
+  "pillar": "craft",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 5
+    },
+    {
+      "stat": "commerce",
+      "value": 10
+    }
+  ],
+  "startCultures": [
+    "core:culture/karamsar"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/skyvein",
+  "names": {
+    "ko": "천맥 계통",
+    "en": "Faiths of the Sky-Vein"
+  },
+  "description": {
+    "ko": "하늘과 땅을 잇는 맥을 섬기는 믿음들. 천명을 받든 자가 그 맥을 바르게 흐르게 한다고 믿는다.",
+    "en": "Faiths that honour the vein between heaven and earth, and hold that whoever bears the Mandate keeps it flowing true."
+  },
+  "order": 1,
+  "colour": "#5b8fd6"
+}

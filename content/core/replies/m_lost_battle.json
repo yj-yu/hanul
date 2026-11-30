@@ -1,0 +1,28 @@
+{
+  "id": "core:reply/m_lost_battle",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "recalls": [
+    {
+      "kind": "beaten_in_battle",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 진 뒤로 잠이 안 오오.",
+      "en": "I haven't slept since we lost at {where}."
+    },
+    {
+      "ko": "{them}에게 졌소. 다음엔 이렇게 안 끝나.",
+      "en": "{them} beat us. It won't end like that next time."
+    },
+    {
+      "ko": "죽은 병사들 얼굴이 자꾸 떠오르오.",
+      "en": "The faces of the dead keep coming back to me."
+    }
+  ]
+}

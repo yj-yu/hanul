@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_won_duel_hero",
+  "on": [
+    "chat",
+    "insult"
+  ],
+  "recalls": [
+    {
+      "kind": "won_duel",
+      "with": true,
+      "days": 90
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "지난번 결투 기억하시오? 또 붙어 볼 생각은 없겠지.",
+      "en": "Remember our last duel? I don't suppose you want another."
+    }
+  ]
+}

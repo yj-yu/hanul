@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/whispered_rites",
+  "names": {
+    "ko": "속삭이는 예식",
+    "en": "Whispered Rites"
+  },
+  "description": {
+    "ko": "예식은 지하실과 뱃전에서 속삭임으로만 치른다. 들킨 자는 혀를 잃는다.",
+    "en": "The rites are kept only in whispers, in cellars and below decks. Whoever is caught loses their tongue."
+  },
+  "order": 33,
+  "effects": [
+    {
+      "stat": "income",
+      "value": 4
+    },
+    {
+      "stat": "conversion",
+      "value": 6
+    }
+  ]
+}

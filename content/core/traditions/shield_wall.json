@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/shield_wall",
+  "names": {
+    "ko": "방패벽",
+    "en": "The Shield Wall"
+  },
+  "description": {
+    "ko": "어깨를 맞댄 방패가 무너지지 않는 한 고을도 무너지지 않는다.",
+    "en": "So long as the shields stand shoulder to shoulder, so does the town."
+  },
+  "order": 1,
+  "pillar": "martial",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/eldmark",
+    "core:culture/seorihol"
+  ]
+}

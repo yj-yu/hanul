@@ -50,12 +50,12 @@ public static class Hotkeys
     /// The map's command dock: each big menu that has commands in these scopes, in menu order, with its commands as
     /// (first key, translated words) in table order.
     /// </summary>
-    public static IReadOnlyList<(MenuGroup Group, IReadOnlyList<(string Key, string Words)> Items)> Dock(params HotkeyScope[] scopes) =>
+    public static IReadOnlyList<(MenuGroup Group, IReadOnlyList<(string Id, string Key, string Words)> Items)> Dock(params HotkeyScope[] scopes) =>
         HotkeyTable.In(scopes)
             .Where(d => d.OnBar && d.Group != MenuGroup.None)
             .GroupBy(d => d.Group)
             .OrderBy(g => g.Key)
-            .Select(g => (g.Key, (IReadOnlyList<(string, string)>)g.Select(d => (Caption(d), Loc.T(d.Label))).ToList()))
+            .Select(g => (g.Key, (IReadOnlyList<(string, string, string)>)g.Select(d => (d.Id, Caption(d), Loc.T(d.Label))).ToList()))
             .ToList();
 
     /// <summary>The first key of a binding as hints print it ("Shift+O", "Enter", "H").</summary>

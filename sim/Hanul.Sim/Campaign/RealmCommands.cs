@@ -94,3 +94,39 @@ public sealed record ReformCommand : SimCommand
 {
     public ContentId? Law { get; init; }
 }
+
+/// <summary>The court holds a great rite (대제례): silver for piety and the clergy's favour, once in a while.</summary>
+public sealed record HoldRiteCommand : SimCommand;
+
+/// <summary>The ruler (or the issuing hero, standing at the site) goes on pilgrimage to a holy site of their faith.</summary>
+public sealed record PilgrimageCommand : SimCommand
+{
+    public required ContentId Site { get; init; }
+}
+
+/// <summary>The court spends piety to call a holy war (성전) over a region: a holy site of its faith, or land that keeps it.</summary>
+public sealed record HolyWarCommand : SimCommand
+{
+    public required ContentId Region { get; init; }
+}
+
+/// <summary>The excommunicated ruler pays piety and silver to be taken back into the faith.</summary>
+public sealed record AtoneCommand : SimCommand;
+
+/// <summary>The ruler takes up another faith (개종), paying piety by how far it stands from their own.</summary>
+public sealed record AdoptFaithCommand : SimCommand
+{
+    public required ContentId Faith { get; init; }
+}
+
+/// <summary>The ruler spends renown to take up a tradition (전통) into the court's culture, in a free slot of its age.</summary>
+public sealed record AdoptTraditionCommand : SimCommand
+{
+    public required ContentId Tradition { get; init; }
+}
+
+/// <summary>The court lets a tradition go, freeing its slot.</summary>
+public sealed record DropTraditionCommand : SimCommand
+{
+    public required ContentId Tradition { get; init; }
+}

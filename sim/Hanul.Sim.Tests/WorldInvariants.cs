@@ -11,6 +11,39 @@ namespace Hanul.Sim.Tests;
 /// </summary>
 internal static class WorldInvariants
 {
+    /// <summary>Faith: every land region keeps a faith, every person a faith and no negative piety, heads keep their own faith, fervour in range, the cast-out are alive and rulers.</summary>
+    private static void CheckFaith(CampaignWorld world)
+    {
+        if (world.FaithList.Count == 0)
+        {
+            return;
+        }
+
+        for (int r = 0; r < world.Regions.Count; r++)
+        {
+            int faith = world.FaithOfRegion(r);
+            Assert.InRange(faith, world.IsSea(r) ? -1 : 0, world.FaithList.Count - 1);
+            Assert.InRange(world.ConversionOf(r), 0, CampaignWorld.ConvertAt - 1);
+        }
+
+        for (int f = 0; f < world.FaithList.Count; f++)
+        {
+            Assert.InRange(world.FervorOf(f), 0, CampaignWorld.MaxFervor);
+            if (world.HeadOfFaith(f) is int head and >= 0)
+            {
+                Character person = world.People[head];
+                Assert.True(person.IsAlive, "a head of faith is alive");
+                Assert.Equal(f, world.FaithOf(person));
+            }
+        }
+
+        foreach (Character person in world.People)
+        {
+            Assert.InRange(world.FaithOf(person), 0, world.FaithList.Count - 1);
+            Assert.True(world.PietyOf(person) >= 0, "piety is never below nothing");
+        }
+    }
+
     /// <summary>The court's state: a law of its own group in force everywhere, authority and approval in range, each minister in one seat at most, a reform only toward a neighbouring rung.</summary>
     private static void CheckState(CampaignWorld world)
     {
@@ -110,6 +143,7 @@ internal static class WorldInvariants
         CheckSea(world);
         CheckRealm(world);
         CheckState(world);
+        CheckFaith(world);
         CheckManors(world);
         foreach (Rooster bird in world.Roosters)
         {
@@ -555,9 +589,9 @@ internal static class WorldInvariants
 
         foreach (Claim claim in world.Claims)
         {
-            if (claim.Kind == ClaimKind.Ancestral)
+            if (claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy)
             {
-                Assert.True(claim.Holder < 0 && claim.Court >= 0 && claim.Region >= 0, "an ancestral claim must belong to a court");
+                Assert.True(claim.Holder < 0 && claim.Court >= 0 && claim.Region >= 0, "an ancestral or holy claim must belong to a court");
                 continue;
             }
 

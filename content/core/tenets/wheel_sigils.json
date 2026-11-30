@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/wheel_sigils",
+  "names": {
+    "ko": "바퀴 문양",
+    "en": "Wheel Sigils"
+  },
+  "description": {
+    "ko": "수레바퀴 문양이 맥을 모아 축복과 저주를 내린다.",
+    "en": "Wheel-shaped sigils gather the vein, to bless or to curse."
+  },
+  "order": 24,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 1
+    },
+    {
+      "stat": "piety",
+      "value": 1
+    }
+  ]
+}

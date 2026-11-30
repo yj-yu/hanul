@@ -1,0 +1,29 @@
+{
+  "id": "core:tradition/stone_carvers",
+  "names": {
+    "ko": "돌을 깎는 손",
+    "en": "Hands That Carve Stone"
+  },
+  "description": {
+    "ko": "돌로 지은 것은 왕조보다 오래 간다.",
+    "en": "What is built in stone outlasts the dynasty."
+  },
+  "order": 26,
+  "pillar": "craft",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "build_cost",
+      "value": 15
+    },
+    {
+      "stat": "walls",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/dolme_deephold",
+    "core:culture/eldmark",
+    "core:culture/misttower"
+  ]
+}

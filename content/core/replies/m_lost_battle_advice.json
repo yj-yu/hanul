@@ -1,0 +1,19 @@
+{
+  "id": "core:reply/m_lost_battle_advice",
+  "on": [
+    "ask_advice"
+  ],
+  "recalls": [
+    {
+      "kind": "beaten_in_battle",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "나한테 묻지 마시오. 얼마 전 {where}에서 진 사람이오.",
+      "en": "Don't ask me. I'm the one who lost at {where}."
+    }
+  ]
+}

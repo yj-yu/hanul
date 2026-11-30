@@ -664,6 +664,37 @@ public sealed class CampaignCompanionTests
     private static bool Kin(Character a, Character b) =>
         a.Father == b.Id || a.Mother == b.Id || b.Father == a.Id || b.Mother == a.Id || (a.Father >= 0 && a.Father == b.Father) || (a.Mother >= 0 && a.Mother == b.Mother);
 
+    [Fact]
+    public void ACompanionsRegardForTheHeroShowsInTheField()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int _) = Company(260, 2);
+        CampaignWorld world = simulation.World;
+        Character first = company[0];
+        Character second = company[1];
+        foreach (Character person in company)
+        {
+            person.Set(Ability.Valour, 80);
+            person.Set(Ability.Command, 60);
+            person.ChangeRelation(hero.Id, CampaignWorld.ColdRelation + 20 - person.RelationWith(hero.Id));
+        }
+
+        (int hp, int attack, int defense) = world.CompanionBonus(hero);
+        Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus, (world.EffectiveAbility(first, Ability.Valour) + world.EffectiveAbility(second, Ability.Valour)) / 6), hp);
+
+        // Devotion adds a blow; a cold heart brings only half of itself.
+        first.ChangeRelation(hero.Id, CampaignWorld.DevotedRelation - first.RelationWith(hero.Id));
+        Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus * 3 / 4, attack + CampaignWorld.DevotedAttack), world.CompanionBonus(hero).AttackPercent);
+        second.ChangeRelation(hero.Id, CampaignWorld.ColdRelation - 1 - second.RelationWith(hero.Id));
+        int halfValour = world.EffectiveAbility(first, Ability.Valour) + world.EffectiveAbility(second, Ability.Valour) / 2;
+        int halfCommand = world.EffectiveAbility(first, Ability.Command) + world.EffectiveAbility(second, Ability.Command) / 2;
+        int lieutenants = company.Count(p => CampaignWorld.RoleOf(p) == CompanionRole.Lieutenant);
+        (int coldHp, _, int coldDefense) = world.CompanionBonus(hero);
+        Assert.Equal(Math.Min(CampaignWorld.MaxCompanionBonus, halfValour / 6), coldHp);
+        Assert.Equal(Math.Min(CampaignWorld.MaxCompanionDefense, halfCommand / 50 + lieutenants * CampaignWorld.LieutenantDefense), coldDefense);
+        Assert.True(coldHp < hp, "a cold companion brought as many hit points as a warm one");
+        Assert.True(defense >= coldDefense, "a cold companion steadied the hero more than a warm one");
+    }
+
     /// <summary>Grown, unmarried drifters other than the hero and no kin of theirs, brought to where the hero stands and made keen to come along.</summary>
     private static List<Character> Willing(CampaignWorld world, Character hero, int count, Sex? sex = null, int maxAge = 40)
     {

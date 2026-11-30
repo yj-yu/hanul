@@ -1,0 +1,40 @@
+{
+  "id": "core:faith/high_blue",
+  "names": {
+    "ko": "푸른 한울",
+    "en": "The High Blue"
+  },
+  "description": {
+    "ko": "하늘 자체가 맥이라 믿는 초원의 신앙. 신전은 없고, 머리 위의 하늘이 곧 신전이다.",
+    "en": "The steppe faith that heaven itself is the vein. It has no temples; the sky overhead is temple enough."
+  },
+  "order": 4,
+  "family": "core:faithfamily/skyvein",
+  "colour": "#4aa0d8",
+  "head": "none",
+  "stance": "orthodox",
+  "clergy": "lay",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/skywatchers",
+    "core:tenet/sword_oath",
+    "core:tenet/open_road"
+  ],
+  "virtues": [
+    "brave",
+    "wanderer"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/black_vale",
+    "core:region/fire_rock",
+    "core:region/redwaterhole",
+    "core:region/windkraal"
+  ],
+  "startCultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind"
+  ]
+}

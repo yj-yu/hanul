@@ -112,7 +112,7 @@ public partial class CourtPanel
         for (int i = 0; i < world.Claims.Count; i++)
         {
             Claim claim = world.Claims[i];
-            bool ours = claim.Kind == ClaimKind.Ancestral ? claim.Court == f : claim.Holder == meId || world.CharacterById(claim.Holder)?.Faction == f;
+            bool ours = claim.Kind is ClaimKind.Ancestral or ClaimKind.Holy ? claim.Court == f : claim.Holder == meId || world.CharacterById(claim.Holder)?.Faction == f;
             if (!ours)
             {
                 continue;

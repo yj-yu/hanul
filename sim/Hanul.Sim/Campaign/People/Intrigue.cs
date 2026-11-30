@@ -39,6 +39,9 @@ public enum SecretKind : byte
 
     /// <summary>The owner sided with a faction that rose against the ruler (the other).</summary>
     Treason,
+
+    /// <summary>숨은 신앙: keeps a hidden faith (Other is its faith index) at a court of another.</summary>
+    HiddenFaith,
 }
 
 /// <summary>What the holder of a hook makes its target do.</summary>
@@ -65,6 +68,9 @@ public enum ClaimKind : byte
 
     /// <summary>계승권: a passed-over child or a deposed ruler's claim on a court's seat.</summary>
     Throne,
+
+    /// <summary>성전: a court's holy war over a holy site of its faith, or over land that keeps its faith; held by the court.</summary>
+    Holy,
 }
 
 /// <summary>What a faction inside a court wants from its ruler.</summary>

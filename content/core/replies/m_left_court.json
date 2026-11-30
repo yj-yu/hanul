@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_left_court",
+  "on": [
+    "chat",
+    "ask_rumors"
+  ],
+  "recalls": [
+    {
+      "kind": "left_court",
+      "days": 90
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{them}의 궁을 나왔소. 그 밑에선 더는 못 있겠더군.",
+      "en": "I left {them}'s court. I couldn't serve under them any longer."
+    }
+  ]
+}

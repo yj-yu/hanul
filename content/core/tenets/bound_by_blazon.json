@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/bound_by_blazon",
+  "names": {
+    "ko": "문장의 맹세",
+    "en": "Bound by Blazon"
+  },
+  "description": {
+    "ko": "깃발과 방패의 문장 아래 맺은 맹세는 피보다 진하다.",
+    "en": "An oath sworn beneath a blazon runs thicker than blood."
+  },
+  "order": 11,
+  "effects": [
+    {
+      "stat": "authority",
+      "value": 1
+    },
+    {
+      "stat": "recruits",
+      "value": 4
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/horse_lords",
+  "names": {
+    "ko": "말 위의 군주",
+    "en": "Lords of the Saddle"
+  },
+  "description": {
+    "ko": "말 위에서 나고 말 위에서 다스린다. 초원의 고을은 기병을 끝없이 낸다.",
+    "en": "Born in the saddle, ruling from it; the grass towns send out riders without end."
+  },
+  "order": 2,
+  "pillar": "martial",
+  "cost": 80,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 10,
+      "terrain": "steppe"
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "needsTerrain": "steppe",
+  "needsCount": 2,
+  "startCultures": [
+    "core:culture/hornwind",
+    "core:culture/jargai"
+  ]
+}

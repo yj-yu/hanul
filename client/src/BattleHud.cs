@@ -234,7 +234,7 @@ public partial class BattleHud : Control
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-            panel.TooltipText = Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
+            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

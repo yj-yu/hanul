@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_saw_wonder",
+  "on": [
+    "chat",
+    "ask_rumors"
+  ],
+  "recalls": [
+    {
+      "kind": "saw_wonder",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{where}에서 본 걸 말해도 믿지 않을 거요. 하늘이 열린 것 같았소.",
+      "en": "You wouldn't believe what I saw at {where}. It was like heaven opened."
+    }
+  ]
+}

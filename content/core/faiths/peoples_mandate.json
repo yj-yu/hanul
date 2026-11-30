@@ -1,0 +1,38 @@
+{
+  "id": "core:faith/peoples_mandate",
+  "names": {
+    "ko": "백성천명",
+    "en": "The People's Mandate"
+  },
+  "description": {
+    "ko": "천명이 왕좌가 아니라 백성에게 있다고 가르치는 이단. 굶주린 해마다 고을 장터에서 퍼진다.",
+    "en": "A heresy that teaches the Mandate rests with the people, not the throne. It spreads through the market towns in every lean year."
+  },
+  "order": 2,
+  "family": "core:faithfamily/skyvein",
+  "colour": "#d8c27a",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/people_are_heaven",
+    "core:tenet/written_vein",
+    "core:tenet/alms_bowl"
+  ],
+  "virtues": [
+    "kind",
+    "scholarly"
+  ],
+  "sins": [
+    "greedy",
+    "cruel"
+  ],
+  "holySites": [
+    "core:region/ansupo",
+    "core:region/changgangjin",
+    "core:region/hwagungwan",
+    "core:region/namgyojin"
+  ],
+  "heresyOf": "core:faith/mandate"
+}

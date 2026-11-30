@@ -1,0 +1,23 @@
+{
+  "id": "core:tenet/way_of_breath",
+  "names": {
+    "ko": "숨의 길",
+    "en": "The Way of Breath"
+  },
+  "description": {
+    "ko": "수행자는 숨으로 몸 안의 맥을 다스려 사람을 넘는 힘을 낸다.",
+    "en": "Ascetics master the vein within through breath alone, and find strength beyond the human."
+  },
+  "order": 23,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ],
+  "pilgrimage": 25
+}

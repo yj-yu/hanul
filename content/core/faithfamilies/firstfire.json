@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/firstfire",
+  "names": {
+    "ko": "첫불 계통",
+    "en": "Faiths of the First Fire"
+  },
+  "description": {
+    "ko": "세상이 처음 밝혀진 불꽃을 섬기는 믿음들. 같은 뿌리에서 나왔기에 서로를 가장 깊이 미워한다.",
+    "en": "Faiths sworn to the spark that first lit the world. Sprung from one root, they hate each other most of all."
+  },
+  "order": 2,
+  "colour": "#e0913a"
+}
