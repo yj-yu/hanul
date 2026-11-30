@@ -26,11 +26,11 @@ public static class CampaignBattles
     public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false) =>
         WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft), armyBOnLeft);
 
-    /// <summary>Morale points a campaign army brings to the field: a quarter of how far its spirit stands from the muster's 70, from -12 to +6.</summary>
+    /// <summary>Morale points a campaign army brings to the field from its march alone: a quarter of how far its spirit stands from the muster's 70, from -12 to +6.</summary>
     public static int SpiritOf(Army army)
     {
         ArgumentNullException.ThrowIfNull(army);
-        return Math.Clamp((army.Morale.FloorToInt() - 70) / 4, -12, 6);
+        return Math.Clamp((army.Morale.FloorToInt() - 70) / 4, CampaignWorld.MinSpirit, 6);
     }
 
     private static BattleSetup WithSpirit(CampaignWorld world, PendingBattle battle, BattleSetup setup, bool armyBOnLeft)
@@ -38,7 +38,7 @@ public static class CampaignBattles
         Army a = world.ArmyById(battle.ArmyA)!;
         Army b = world.ArmyById(battle.ArmyB)!;
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
-        return setup.WithSpirit(SpiritOf(left), SpiritOf(right));
+        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region).Total, world.SpiritOf(right, left.Faction, battle.Region).Total);
     }
 
     private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft)

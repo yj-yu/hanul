@@ -2058,6 +2058,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 본거지,Seat
 본거지 {0},Seat {0}
 본성,Seat
+본토,Home soil
 볼 사람을 고르자. 다른 쪽에서 이름을 누르면 그 사람의 관계도가 열린다.,Pick someone. Click a name on another page to open their relations.
 봉토,Fief
 봉토 {0} 물려받았다,inherited the fief of {0}
@@ -2706,6 +2707,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
 유리,Favourable
+유물,Relic
 유세를 시작한다,Begin the campaign
 유인 역습,Feigned retreat
 유인 역습!,The feint turns!
@@ -3356,6 +3358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출신,Origin
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
+출전 기세 {0:+0;-0;0},Battle spirit {0:+0;-0;0}
 출전: {0},Take the field: {0}
 출정,war
 출처: {0},Source: {0}

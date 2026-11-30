@@ -3023,6 +3023,7 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
             stats.Add(("morale", Loc.F("사기 {0}", army.Morale.FloorToInt())));
             stats.Add(("fatigue", Loc.F("피로 {0}", army.Fatigue.FloorToInt())));
+            info.Append(SpiritLine(World.SpiritOf(army, -1, army.Node))).Append('\n');
             if (army.Pursuing >= 0)
             {
                 info.Append(Loc.T("추격: ")).Append(run.ArmyName(army.Pursuing)).Append('\n');
@@ -4794,6 +4795,27 @@ public partial class CampaignScene : Node2D
         Terrain.Jungle => Loc.T("밀림"),
         _ => terrain.ToString(),
     };
+
+    /// <summary>The morale an army would bring to a battle here and where it comes from, e.g. "출전 기세 +5 (행군 +2 · 명성 +2 · 본토 +1)".</summary>
+    private static string SpiritLine(WarSpirit spirit)
+    {
+        var parts = new List<string>();
+        void Part(int value, string name)
+        {
+            if (value != 0)
+            {
+                parts.Add($"{name} {value:+0;-0}");
+            }
+        }
+
+        Part(spirit.March, Loc.T("행군"));
+        Part(spirit.Leader, Loc.T("명성"));
+        Part(spirit.Faith, Loc.T("성전"));
+        Part(spirit.Relic, Loc.T("유물"));
+        Part(spirit.Home, Loc.T("본토"));
+        string line = Loc.F("출전 기세 {0:+0;-0;0}", spirit.Total);
+        return parts.Count == 0 ? line : $"{line} ({string.Join(" · ", parts)})";
+    }
 
     private static string StateName(ArmyState state) => state switch
     {
