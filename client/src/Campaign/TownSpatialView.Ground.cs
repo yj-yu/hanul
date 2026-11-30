@@ -25,7 +25,7 @@ internal sealed partial class TownSpatialView
         {
             for (int x = 0; x < plan.Width; x++)
             {
-                bool water = plan[x, y] == TownTile.Water;
+                bool water = ChannelTile(x, y);
                 float height = water ? Canal : Deck;
                 var origin = new Vector2(x, y);
                 Vector2 right = origin + Vector2.Right;
@@ -45,19 +45,19 @@ internal sealed partial class TownSpatialView
                         Quad(origin + new Vector2(u, v) * 0.5f, Vector2.One * 0.5f);
                     }
                 }
-                if (x > 0 && plan[x - 1, y] != TownTile.Water)
+                if (x > 0 && !ChannelTile(x - 1, y))
                 {
                     Bank(origin, down, Vector3.Right);
                 }
-                if (x + 1 < plan.Width && plan[x + 1, y] != TownTile.Water)
+                if (x + 1 < plan.Width && !ChannelTile(x + 1, y))
                 {
                     Bank(diagonal, right, Vector3.Left);
                 }
-                if (y > 0 && plan[x, y - 1] != TownTile.Water)
+                if (y > 0 && !ChannelTile(x, y - 1))
                 {
                     Bank(right, origin, Vector3.Back);
                 }
-                if (y + 1 < plan.Height && plan[x, y + 1] != TownTile.Water)
+                if (y + 1 < plan.Height && !ChannelTile(x, y + 1))
                 {
                     Bank(down, diagonal, Vector3.Forward);
                 }
@@ -101,6 +101,8 @@ internal sealed partial class TownSpatialView
         AddOutskirts(mesh, plan, tile, outskirts, waterMaterial, terrain, region);
         return mesh;
 
+        bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
+
         float ShoreDistance(Vector2 at)
         {
             int x = Mathf.FloorToInt(at.X);
@@ -110,7 +112,7 @@ internal sealed partial class TownSpatialView
             {
                 for (int col = x - 1; col <= x + 1; col++)
                 {
-                    if (!plan.InBounds(col, row) || plan[col, row] == TownTile.Water)
+                    if (!plan.InBounds(col, row) || ChannelTile(col, row))
                     {
                         continue;
                     }
