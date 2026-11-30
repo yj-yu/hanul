@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/famous_whisper",
+  "topic": "famous",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "저분이 {hero}래!",
+      "en": "That's {hero}!"
+    }
+  ]
+}

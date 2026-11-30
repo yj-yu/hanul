@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/morning_well",
+  "topic": "morning",
+  "roles": [
+    "farmwife",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "우물가 줄이 벌써 이렇게 길어?",
+      "en": "The well line is this long already?"
+    }
+  ]
+}

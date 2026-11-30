@@ -1,0 +1,12 @@
+{
+  "id": "core:chatter/night_watch",
+  "topic": "night",
+  "bark": true,
+  "watch": true,
+  "lines": [
+    {
+      "ko": "불조심! 문단속!",
+      "en": "Mind your fires! Bar your doors!"
+    }
+  ]
+}

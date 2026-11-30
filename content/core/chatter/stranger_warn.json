@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/stranger_warn",
+  "topic": "stranger",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "떠돌이시구먼. 여기선 관아 눈에 띄지 않는 게 좋소.",
+      "en": "A wanderer, eh. Best not to catch the magistrate's eye here."
+    }
+  ]
+}

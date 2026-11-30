@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/winter_cold",
+  "topic": "winter",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "손이 다 얼었네.",
+      "en": "My hands are frozen."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/rain_roof",
+  "topic": "rain",
+  "roles": [
+    "farmer",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "지붕이 새서 밤새 대야를 받쳤소.",
+      "en": "Roof leaks. I held a basin under it all night."
+    }
+  ]
+}

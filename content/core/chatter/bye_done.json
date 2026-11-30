@@ -1,0 +1,10 @@
+{
+  "id": "core:chatter/bye_done",
+  "topic": "farewell",
+  "lines": [
+    {
+      "ko": "할 말은 다 했소. 다른 사람한테도 물어보시오.",
+      "en": "That's all I know. Ask someone else."
+    }
+  ]
+}

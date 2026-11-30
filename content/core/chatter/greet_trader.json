@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_trader",
+  "topic": "greeting",
+  "roles": [
+    "merchant"
+  ],
+  "lines": [
+    {
+      "ko": "손님이시오? 아니면 구경꾼이시오? 둘 다 환영이오.",
+      "en": "A customer? Or just looking? Both are welcome."
+    }
+  ]
+}
