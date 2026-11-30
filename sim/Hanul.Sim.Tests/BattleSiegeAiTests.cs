@@ -59,6 +59,72 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void AssaultEnginesAvoidTheRangeOfAnArmedBastion()
+    {
+        BattleWorld armed = BastionApproach();
+        BattleWorld blinded = BastionApproach();
+        blinded.Squads[1].BlindTicks = 20;
+
+        int armedRow = PlannedEngineRow(armed, new BattleAi(0, 0, 19));
+        int blindedRow = PlannedEngineRow(blinded, new BattleAi(0, 0, 19));
+        int bastion = armed.Squads[1].Anchor.Y.FloorToInt();
+        Assert.True(Math.Abs(armedRow - bastion) > Math.Abs(blindedRow - bastion));
+        Assert.True(armed.TryEngineDock(armed.Engines[0], armedRow, out _));
+    }
+
+    [Fact]
+    public void AStillDistantTowerDivertsOnceWhenArchersTakeUpTheBastion()
+    {
+        BattleWorld world = BastionApproach(archerCount: 40);
+        SiegeEngine tower = world.Engines[0];
+        Squad archers = world.Squads[1];
+        FixVec2 bastion = archers.Anchor;
+        archers.Anchor = FixVec2.FromInts(152, 120);
+        var ai = new BattleAi(0, 0, 19);
+        world.Advance(ai.Think(world));
+        int original = tower.Dock.Y.FloorToInt();
+        while (world.Tick < SimClock.BattleTicks(24))
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(SiegeEngineState.Moving, tower.State);
+        archers.Anchor = bastion;
+        List<SimCommand> revised = ai.Think(world);
+        SiegeEngineOrderCommand deploy = Assert.Single(revised.OfType<SiegeEngineOrderCommand>());
+        int row = bastion.Y.FloorToInt();
+        Assert.True(Math.Abs(deploy.Row - row) > Math.Abs(original - row),
+            $"The first plan used row {original}, the second used {deploy.Row}, bastion at {row}.");
+        world.Advance(revised);
+        Assert.Equal(deploy.Row, tower.Dock.Y.FloorToInt());
+    }
+
+    private static int PlannedEngineRow(BattleWorld world, BattleAi ai) =>
+        ai.Think(world).OfType<SiegeEngineOrderCommand>().SingleOrDefault()?.Row ?? world.Engines[0].Dock.Y.FloorToInt();
+
+    private static BattleWorld BastionApproach(int archerCount = 24)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 3, 4, 4);
+        var attackers = new ArmySetup(0, Hanmoe, new[] { new SquadSetup(Infantry, 32, FixVec2.FromInts(82, 85), Fix64.Zero) });
+        FixVec2 battlement = FixVec2.FromInts(134, 91) + new FixVec2(Fix64.Half, Fix64.Half);
+        var defenders = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), archerCount, battlement, Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+            GateHp = 30000,
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        Assert.True(world.IsBastionTile(battlement));
+        Assert.True(world.TryEngineDock(tower, 85, out FixVec2 dock));
+        tower.Dock = dock;
+        tower.Position = FixVec2.FromInts(68, 85);
+        return world;
+    }
+
+    [Fact]
     public void AnAssaultKeepsCrossingWhenItsFormationDriftsButFindsAnotherRouteWhenTheBridgeLifts()
     {
         var kit = new SiegeKit(0, 1, 0);
