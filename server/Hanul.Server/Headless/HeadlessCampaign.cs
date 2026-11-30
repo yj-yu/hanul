@@ -411,6 +411,8 @@ public static class HeadlessCampaign
             CampaignEventKind.VolunteersCame => $"{e.Amount} volunteers come out to {PersonName(world, e.CharacterA)}'s army from a grateful town (+{e.ArmyB} morale)",
             CampaignEventKind.SpoilsTaken => $"{PersonName(world, e.CharacterA)} takes {e.Amount} silver of spoils",
             CampaignEventKind.SpoilsShared => $"{PersonName(world, e.CharacterA)} shares the spoils by '{RevelName(world, e.Value)}' (keeps {e.ArmyB} silver, morale {e.Amount:+0;-0;0})",
+            CampaignEventKind.FieldHaunted => $"{e.Amount} restless spirits now haunt the battlefield at {where}",
+            CampaignEventKind.RiteHeld => $"{PersonName(world, e.CharacterA)} holds '{RiteName(world, e.Value)}' at {where}, laying {e.ArmyB} spirits to rest ({e.Amount} silver); flowers bloom on the field",
             CampaignEventKind.ProclamationRead => $"{PersonName(world, e.CharacterA)} reads the proclamation '{ProclamationName(world, e.Value)}' to the army (+{e.Amount} morale{(e.ArmyB > 0 ? $", {e.ArmyB} volunteers" : "")})",
             CampaignEventKind.CampGameHeld => $"{PersonName(world, e.CharacterA)} holds {CampGameName(world, e.Value)} in camp (+{e.Amount} morale, -{e.ArmyB} fatigue)",
             CampaignEventKind.PoemWon => $"{PersonName(world, e.CharacterA)} wins the poetry gathering of {FactionName(world, e.Faction)} with \"{PoemName(world, e.Value)}\" ({e.ArmyA} to {e.ArmyB}, {e.Amount} silver)",
@@ -535,6 +537,9 @@ public static class HeadlessCampaign
 
     private static string KindnessName(CampaignWorld world, int index) =>
         index >= 0 && index < world.KindnessDefs.Count ? world.KindnessDefs[index].Names.En : "a good turn";
+
+    private static string RiteName(CampaignWorld world, int index) =>
+        index >= 0 && index < world.RiteDefs.Count ? world.RiteDefs[index].Names.En : "a memorial rite";
 
     private static string RevelName(CampaignWorld world, int index) =>
         index >= 0 && index < world.RevelDefs.Count ? world.RevelDefs[index].Names.En : "a victory feast";

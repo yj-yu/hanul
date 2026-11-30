@@ -1,0 +1,13 @@
+{
+  "id": "core:rite/peach_branch",
+  "names": {
+    "ko": "복숭아 가지 쓸기",
+    "en": "Sweeping with Peach Boughs"
+  },
+  "text": {
+    "ko": "복숭아 가지로 싸움터를 쓸어 남은 혼을 내보낸다.",
+    "en": "The field is swept with peach boughs to send the lingering spirits away."
+  },
+  "cost": 10,
+  "bloom": 20
+}

@@ -845,6 +845,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero holds memorial rite <paramref name="rite"/> on the battlefield where they stand.</summary>
+    public void MournField(int rite)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new MournFieldCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rite = rite });
+        }
+    }
+
     public void ShareSpoils(int revel)
     {
         if (HeroMode)

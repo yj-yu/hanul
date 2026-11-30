@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/jargai_sky_burial",
+  "names": {
+    "ko": "자르가이 하늘 장례",
+    "en": "Jargai Sky Burial"
+  },
+  "text": {
+    "ko": "영혼이 하늘로 가도록 높은 언덕에 깃발을 꽂는다.",
+    "en": "Banners are planted on a high hill so the souls may go to the sky."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "cost": 20,
+  "bloom": 35
+}

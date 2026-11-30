@@ -341,6 +341,12 @@ public sealed record ComposePoemCommand : SimCommand
     public int Poem { get; init; }
 }
 
+/// <summary>The played hero holds memorial rite Rite (an index into the rites) on the haunted field they stand on.</summary>
+public sealed record MournFieldCommand : SimCommand
+{
+    public int Rite { get; init; }
+}
+
 /// <summary>The played hero does good turn Kindness (an index into the good turns) for the town they stand in.</summary>
 public sealed record DoKindnessCommand : SimCommand
 {

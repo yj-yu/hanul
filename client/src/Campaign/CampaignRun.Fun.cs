@@ -70,6 +70,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.VolunteersCame => Loc.F("{0} 은혜를 입은 {1} 사람들이 {2}의 군에 의병 {3}명으로 달려왔다 (사기 +{4})", when, where, PersonName(e.CharacterA), e.Amount, e.ArmyB),
             CampaignEventKind.SpoilsTaken => Loc.F("{0} {1} {2}에서 이기고 전리품 은 {3}을 거두었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.SpoilsShared => Loc.F("{0} {1} '{2}' 풍습으로 전리품을 나누었다 (장수 몫 은 {3}, 사기 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), RevelName(e.Value), e.ArmyB, e.Amount >= 0 ? "+" + e.Amount : e.Amount.ToString()),
+            CampaignEventKind.FieldHaunted => Loc.F("{0} {1} 싸움터에 원혼이 맴돈다 (원혼 {2}, 그곳에서 쉬는 군사의 사기가 날마다 꺾인다)", when, where, e.Amount),
+            CampaignEventKind.RiteHeld => Loc.F("{0} {1} {2}에서 '{3}' 위령제를 지내 원혼을 달랬다 (원혼 {4}, 은 {5}, 싸움터에 꽃이 핀다)", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RiteName(e.Value), e.ArmyB, e.Amount),
             CampaignEventKind.ProclamationRead => e.ArmyB > 0
                 ? Loc.F("{0} {1} 군사 앞에서 '{2}' 격문을 읽었다 (사기 +{3}, 자원병 {4}명)", when, PeopleText.Subject(PersonName(e.CharacterA)), ProclamationName(e.Value), e.Amount, e.ArmyB)
                 : Loc.F("{0} {1} 군사 앞에서 '{2}' 격문을 읽었다 (사기 +{3})", when, PeopleText.Subject(PersonName(e.CharacterA)), ProclamationName(e.Value), e.Amount),
@@ -126,6 +128,9 @@ public sealed partial class CampaignRun
 
     private string KindnessName(int index) =>
         index >= 0 && index < World.KindnessDefs.Count ? World.KindnessDefs[index].Names.Local() : Loc.T("선행");
+
+    private string RiteName(int index) =>
+        index >= 0 && index < World.RiteDefs.Count ? World.RiteDefs[index].Names.Local() : Loc.T("위령제");
 
     private string RevelName(int index) =>
         index >= 0 && index < World.RevelDefs.Count ? World.RevelDefs[index].Names.Local() : Loc.T("승전 잔치");

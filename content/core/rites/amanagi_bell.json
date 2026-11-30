@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/amanagi_bell",
+  "names": {
+    "ko": "아마나기 종 울리기",
+    "en": "Amanagi Temple Bell"
+  },
+  "text": {
+    "ko": "산사의 종을 백여덟 번 울려 혼을 달랜다.",
+    "en": "The mountain temple bell is rung a hundred and eight times to calm the dead."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "cost": 35,
+  "bloom": 40
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:rite/cheonwon_ancestor_tablets",
+  "names": {
+    "ko": "천원 위패 모시기",
+    "en": "Cheonwon Spirit Tablets"
+  },
+  "text": {
+    "ko": "이름 모를 병사들의 위패를 사당에 모신다.",
+    "en": "Tablets for nameless soldiers are set up in a shrine."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "cost": 40,
+  "bloom": 45
+}
