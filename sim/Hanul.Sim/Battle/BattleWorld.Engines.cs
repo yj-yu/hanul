@@ -190,12 +190,12 @@ public sealed partial class BattleWorld
             FixVec2 target = engine!.Position;
             if (bombard)
             {
-                bool inside = InsideWalls(squad.TargetPosition) || GroundAt(squad.TargetPosition) == Ground.Wall;
-                int row = target.Y.FloorToInt();
-                int face = WallFaceX(row);
-                goal = inside ? FixVec2.FromInts(face + 1, row) : squad.Anchor;
-                Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(GroundAt(squad.Anchor)) * WeatherRules.RangeFactor(_weather);
-                if (FixVec2.DistanceSquared(squad.Anchor, target) <= range * range * Fix64.FromFraction(2, 3))
+                bool inside = !OutsideSiegeWall(squad.TargetPosition);
+                goal = inside ? EngineFiringPost(target, squad.Anchor) : squad.Anchor;
+                Ground footing = GroundAt(squad.Anchor);
+                Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
+                if (HasEngineFiringPosition(squad.Anchor, footing)
+                    && FixVec2.DistanceSquared(squad.Anchor, target) <= range * range * Fix64.FromFraction(2, 3))
                 {
                     squad.Facing = (target - squad.Anchor).Angle();
                     return;
@@ -369,7 +369,7 @@ public sealed partial class BattleWorld
 
     /// <summary>
     /// Every tick the engines roll on towards their docks, pushed by their own crews, unless a defender's blade is on
-    /// them; once a second the defenders' blades and arrows bite into the engines in reach and a ram at the gate swings.
+    /// them; once a second the defenders' blades bite into engines in reach and a ram at the gate swings.
     /// </summary>
     private void UpdateEngines()
     {
@@ -379,7 +379,6 @@ public sealed partial class BattleWorld
         }
 
         bool second = Tick % SimClock.BattleTicksPerSecond == 0;
-        bool burns = FireRules.Burns(_weather);
         foreach (SiegeEngine engine in _engines)
         {
             if (!engine.Stands)
@@ -387,7 +386,7 @@ public sealed partial class BattleWorld
                 continue;
             }
 
-            bool blocked = Blocked(engine.Position);
+            bool blocked = IsEngineContested(engine);
             if (engine.State == SiegeEngineState.Moving && !blocked)
             {
                 if (!EngineHasRoute(engine))
@@ -405,7 +404,7 @@ public sealed partial class BattleWorld
                 continue;
             }
 
-            HitSiegeEngine(engine, DamageToEngine(engine, burns));
+            HitSiegeEngine(engine, DemolitionDamage(engine));
             if (!engine.Stands)
             {
                 continue;
@@ -453,13 +452,18 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>True when a defender's blade is on the engine: its crew stops pushing or swinging to fight.</summary>
-    private bool Blocked(FixVec2 at)
+    public bool IsEngineContested(SiegeEngine engine)
     {
+        if (!engine.Stands)
+        {
+            return false;
+        }
+
         for (int i = 0; i < _soldiers.Length; i++)
         {
             ref readonly Soldier s = ref _soldiers[i];
             if (s.Side == 1 && s.State == SoldierState.Fighting && !_unitTypes[s.UnitIndex].Stats.IsRanged
-                && FixVec2.DistanceSquared(s.Position, at) <= HackRadiusSquared)
+                && FixVec2.DistanceSquared(s.Position, engine.Position) <= HackRadiusSquared)
             {
                 return true;
             }
@@ -468,79 +472,112 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private int DamageToEngine(SiegeEngine engine, bool burns)
+    private int DemolitionDamage(SiegeEngine engine)
     {
         int damage = 0;
         int demolitionSlots = SiegeRules.DemolitionCapacity(engine.Kind);
         for (int i = 0; i < _soldiers.Length; i++)
         {
             ref Soldier s = ref _soldiers[i];
-            if (s.Side != 1 || s.State != SoldierState.Fighting)
+            if (s.Side != 1 || s.State != SoldierState.Fighting || _unitTypes[s.UnitIndex].Stats.IsRanged)
             {
                 continue;
             }
 
-            UnitType unit = _unitTypes[s.UnitIndex];
             Squad squad = _squads[s.SquadId];
             if (IsSortieReturning(squad))
             {
                 continue;
             }
 
-            bool focused = squad.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine;
-            if (focused && squad.TargetSquadId != engine.Id)
-            {
-                continue;
-            }
-
             Fix64 d2 = FixVec2.DistanceSquared(s.Position, engine.Position);
-            if (!unit.Stats.IsRanged)
+            if (squad.Order == SquadOrderKind.SabotageEngine)
             {
-                if (focused)
+                if (squad.TargetSquadId == engine.Id && demolitionSlots > 0 && s.Cooldown == 0
+                    && d2 <= DemolitionReachSquared(engine.Kind) && DemolitionTarget(squad, s.Position) is not null)
                 {
-                    if (demolitionSlots > 0 && s.Cooldown == 0 && d2 <= DemolitionReachSquared(engine.Kind)
-                        && DemolitionTarget(squad, s.Position) is not null)
-                    {
-                        damage += SiegeRules.FocusedHackDamage;
-                        demolitionSlots--;
-                        s.Cooldown = MeleeCooldownTicks;
-                    }
+                    damage += SiegeRules.FocusedHackDamage;
+                    demolitionSlots--;
+                    s.Cooldown = MeleeCooldownTicks;
                 }
-                else if (d2 <= HackRadiusSquared)
-                {
-                    damage += SiegeRules.HackDamage;
-                }
-
-                continue;
             }
-
-            // A ladder is thrown down by hand, not shot down.
-            if (engine.Kind == SiegeEngineKind.Ladder || s.Ammo <= 0)
+            else if (d2 <= HackRadiusSquared)
             {
-                continue;
-            }
-
-            Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(GroundAt(s.Position)) * WeatherRules.RangeFactor(_weather);
-            if (d2 <= range * range)
-            {
-                if (focused)
-                {
-                    bool flaming = burns && s.Ammo >= 2;
-                    if (s.Cooldown == 0 && squad.BlindTicks == 0)
-                    {
-                        s.Ammo -= flaming ? 2 : 1;
-                        s.Cooldown = RangedCooldownTicks;
-                        LaunchArrow(in s, engine.Position, flaming ? SiegeRules.FocusedFireDamage : SiegeRules.ArrowDamage, flaming, engine.Id);
-                    }
-                }
-                else
-                {
-                    damage += burns && squad.FireArrows ? SiegeRules.FireArrowDamage : SiegeRules.ArrowDamage;
-                }
+                damage += SiegeRules.HackDamage;
             }
         }
 
         return damage;
+    }
+
+    private bool HasEngineFiringPosition(FixVec2 at, Ground footing) =>
+        footing == Ground.Wall || OutsideSiegeWall(at);
+
+    private FixVec2 EngineFiringPost(FixVec2 target, FixVec2 archer)
+    {
+        int row = target.Y.FloorToInt();
+        int direction = archer.Y < target.Y ? -1 : 1;
+        for (int offset = 0; offset < _fieldSize; offset++)
+        {
+            if (TryBattlement(row + direction * offset, out FixVec2 post)
+                || (offset > 0 && TryBattlement(row - direction * offset, out post)))
+            {
+                return post;
+            }
+        }
+
+        return archer;
+    }
+
+    private bool TryBattlement(int row, out FixVec2 position)
+    {
+        int wallTop = WallInsideX(row) - 1;
+        position = FixVec2.FromInts(wallTop, row) + new FixVec2(Fix64.Half, Fix64.Half);
+        return wallTop >= 0 && _field.At(wallTop, row) == Ground.Wall;
+    }
+
+    private bool TryFireAtEngine(ref Soldier archer, Squad squad, UnitType unit, Ground footing, Fix64 range, bool urgentOnly = false)
+    {
+        if (_engines.Count == 0 || archer.Side != 1 || !unit.Stats.IsRanged || archer.Ammo <= 0 || archer.Cooldown > 0
+            || squad.BlindTicks > 0 || squad.Order == SquadOrderKind.Retreat || !HasEngineFiringPosition(archer.Position, footing))
+        {
+            return false;
+        }
+
+        bool focused = squad.Order == SquadOrderKind.BurnEngine;
+        SiegeEngine? target = focused ? EngineById(squad.TargetSquadId) : null;
+        Fix64 rangeSquared = range * range;
+        if (!focused)
+        {
+            Fix64 nearest = rangeSquared;
+            foreach (SiegeEngine engine in _engines)
+            {
+                if (engine.Stands && engine.Kind != SiegeEngineKind.Ladder
+                    && (!urgentOnly || (engine.Kind == SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked && GateStands)))
+                {
+                    Fix64 distance = FixVec2.DistanceSquared(archer.Position, engine.Position);
+                    if (distance <= nearest && (target is null || distance < nearest))
+                    {
+                        nearest = distance;
+                        target = engine;
+                    }
+                }
+            }
+        }
+
+        if (target is not { Stands: true, Kind: not SiegeEngineKind.Ladder }
+            || FixVec2.DistanceSquared(archer.Position, target.Position) > rangeSquared)
+        {
+            return false;
+        }
+
+        bool flaming = (focused || squad.FireArrows) && archer.Ammo >= 2 && FireRules.Burns(_weather);
+        int damage = flaming ? (focused ? SiegeRules.FocusedFireDamage : SiegeRules.FireArrowDamage) : SiegeRules.ArrowDamage;
+        squad.Springing |= squad.Hidden;
+        LaunchArrow(in archer, target.Position, damage, flaming, target.Id);
+        archer.Ammo -= flaming ? 2 : 1;
+        archer.Cooldown = RangedCooldownTicks;
+        return true;
     }
 
     /// <summary>

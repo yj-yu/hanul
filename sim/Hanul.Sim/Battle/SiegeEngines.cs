@@ -110,10 +110,10 @@ public static class SiegeRules
     public const int HackDamage = 6;
 
     /// <summary>Damage an ordinary arrow does to a ram or tower in a second: the wet hides turn most.</summary>
-    public const int ArrowDamage = 1;
+    public const int ArrowDamage = 3;
 
     /// <summary>Damage a fire arrow does to a ram or tower in a second, when the weather lets things burn.</summary>
-    public const int FireArrowDamage = 3;
+    public const int FireArrowDamage = 6;
 
     public const int FocusedFireDamage = 10;
 

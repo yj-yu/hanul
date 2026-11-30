@@ -133,7 +133,8 @@ public partial class BattleScene
         }
 
         SiegeEngine engine = SelectedEngine!;
-        string status = !World.EngineHasRoute(engine) ? Loc.T("통과할 길 없음") : engine.State switch
+        string status = !World.EngineHasRoute(engine) ? Loc.T("통과할 길 없음")
+            : World.IsEngineContested(engine) ? Loc.T("수비군과 교전 중") : engine.State switch
         {
             SiegeEngineState.Docked => Loc.T("접안"),
             SiegeEngineState.Holding => Loc.T("대기"),
@@ -148,8 +149,11 @@ public partial class BattleScene
         if (defending)
         {
             _engineLead.Text = Loc.T("불화살 집중");
-            _engineLead.TooltipText = Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.");
-            _engineLead.Disabled = !canOrder || engine.Kind == SiegeEngineKind.Ladder;
+            bool readyArchers = canOrder && EngineDefenseSquads(engine, SquadOrderKind.BurnEngine).Any();
+            _engineLead.Disabled = !readyArchers;
+            _engineLead.TooltipText = readyArchers
+                ? Loc.T("궁병이 선택한 장비에 불화살을 쏜다. 불이 붙지 않는 날씨에는 일반 화살을 쏜다.")
+                : engine.Kind == SiegeEngineKind.Ladder ? Loc.T("사다리는 근접 부대가 무너뜨린다.") : Loc.T("화살이 남은 궁병을 고른다");
             _engineSecond.Text = Loc.T("장비 파괴");
             Squad? reserve = canOrder ? EngineDefenseSquads(engine, SquadOrderKind.SabotageEngine).FirstOrDefault() : null;
             _engineSecond.Disabled = reserve is null;

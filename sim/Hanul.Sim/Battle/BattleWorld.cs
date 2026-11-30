@@ -1701,7 +1701,10 @@ public sealed partial class BattleWorld : SimWorld
             {
                 if (s.Cooldown == 0)
                 {
-                    Fire(ref s, targetPosition, unit);
+                    if (!TryFireAtEngine(ref s, squad, unit, footing, range, urgentOnly: true))
+                    {
+                        Fire(ref s, targetPosition, unit);
+                    }
                 }
 
                 acted = true;
@@ -1721,7 +1724,8 @@ public sealed partial class BattleWorld : SimWorld
                 BatterGate(ref s, unit);
                 acted = true;
             }
-            else if (demolition is null && !passageMarch && !returning && !squad.Skirmishing && squad.BlindTicks == 0
+            else if (demolition is null && squad.Order != SquadOrderKind.BurnEngine && !passageMarch
+                && !returning && !squad.Skirmishing && squad.BlindTicks == 0
                 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
@@ -1737,6 +1741,7 @@ public sealed partial class BattleWorld : SimWorld
 
         if (!acted)
         {
+            TryFireAtEngine(ref s, squad, unit, footing, range);
             if (demolition is null)
             {
                 MoveTowards(ref s, slot, pace, precise: passageMarch);

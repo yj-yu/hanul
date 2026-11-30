@@ -145,6 +145,90 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void OpportunisticArchersSpendArrowsAndNeverHitBothEnginesWithOneShot()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000));
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        ram.Position = tower.Position = FixVec2.FromInts(132, 106);
+        ram.State = tower.State = SiegeEngineState.Holding;
+        int Ammo() => world.Soldiers.ToArray().Where(s => s.Side == 1).Sum(s => s.Ammo);
+        int initial = Ammo();
+        world.Squads[1].BlindTicks = 30;
+        for (int i = 0; i < 22; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(initial, Ammo());
+        Assert.Equal(0, world.ProjectileCount);
+        for (int i = 0; i < 30 && world.ProjectileCount == 0; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.NotEmpty(world.Projectiles.ToArray());
+        Assert.All(world.Projectiles.ToArray(), p => Assert.Equal(ram.Id, p.TargetEngineId));
+        Assert.True(Ammo() < initial);
+        for (int i = 0; i < 30; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.True(ram.Hp < SiegeRules.MaxHp(ram.Kind));
+        Assert.Equal(SiegeRules.MaxHp(tower.Kind), tower.Hp);
+    }
+
+    [Fact]
+    public void CourtyardArchersMoveToTheBattlementsBeforeFiringAtAnEngine()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000, thickness: 1, archerPost: FixVec2.FromInts(140, 100)));
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        ram.Position = FixVec2.FromInts(132, 100);
+        ram.State = tower.State = SiegeEngineState.Holding;
+        for (int i = 0; i < 40; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(0, world.ProjectileCount);
+        Advance(world, Target(world, ram, SquadOrderKind.BurnEngine));
+        for (int i = 0; i < 550 && world.ProjectileCount == 0; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.NotEmpty(world.Projectiles.ToArray());
+        Assert.All(world.Projectiles.ToArray(), p =>
+        {
+            Assert.Equal(Ground.Wall, world.GroundAt(p.Origin));
+            Assert.Equal(ram.Id, p.TargetEngineId);
+        });
+    }
+
+    [Fact]
+    public void DefendersCanSwitchFireToARamBatteringTheGate()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: true, gateHp: 30000,
+            archerPost: FixVec2.FromInts(137, 104), attackerPost: FixVec2.FromInts(131, 105)));
+        SiegeEngine ram = world.Engines[0];
+        SiegeEngine tower = world.Engines[1];
+        Assert.True(world.TryEngineDock(ram, world.GateCentre.Y.FloorToInt() + 3, out FixVec2 dock));
+        ram.Dock = ram.Position = dock;
+        ram.State = SiegeEngineState.Docked;
+        tower.Position = FixVec2.FromInts(133, 106);
+        tower.State = SiegeEngineState.Holding;
+        for (int i = 0; i < 30 && !world.Projectiles.ToArray().Any(p => p.TargetEngineId == ram.Id); i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Contains(world.Projectiles.ToArray(), p => p.TargetEngineId == ram.Id);
+        Assert.True(world.GateHp < 30000);
+    }
+
+    [Fact]
     public void ReserveSalliesThroughBreachedGateThenReturns()
     {
         BattleWorld closed = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000));
@@ -326,15 +410,16 @@ public sealed class SiegeEngineCommandTests
         return Battlefield.FromCells(size, Terrain.River, cells);
     }
 
-    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false, Battlefield? ground = null)
+    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false,
+        Battlefield? ground = null, FixVec2? archerPost = null, FixVec2? attackerPost = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
         Battlefield field = Battlefield.WithWorks(ground ?? Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, towers);
         string unit = defenderArcher ? "cheonwon_archer" : mounted ? "cheonwon_cavalry" : "cheonwon_infantry";
-        FixVec2 post = defenderArcher ? FixVec2.FromInts(137, 101) : FixVec2.FromInts(145, 109);
+        FixVec2 post = defenderArcher ? archerPost ?? FixVec2.FromInts(137, 106) : FixVec2.FromInts(145, 109);
         var attack = new ArmySetup(0, hanmoe, new[] {
-            new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 8, FixVec2.FromInts(25, 35), Fix64.Zero),
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 8, attackerPost ?? FixVec2.FromInts(25, 35), Fix64.Zero),
         });
         var defense = new ArmySetup(1, cheonwon, new[] {
             new SquadSetup(ContentId.Parse("core:unit/" + unit), 12, post, Fix64.Pi),

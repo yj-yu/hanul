@@ -4061,3 +4061,5 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출격 {0} · 복귀 중 {1},Sorties {0} · Returning {1}
 통과할 길 없음,Route blocked by terrain
 도달할 수 있는 접안 지점 없음,No reachable docking point
+수비군과 교전 중,Engaging defenders
+사다리는 근접 부대가 무너뜨린다.,Melee squads must dismantle ladders.

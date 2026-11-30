@@ -45,9 +45,18 @@ public class SiegeEngineTests
     {
         int face = BattleSetup.SiegeWallX;
         BattleWorld world = Assault(new SiegeKit(1, 0, 0), defenders: FixVec2.FromInts(face - 20, 100));
-        Run(world, seconds: 90);
-
         SiegeEngine ram = world.Engines.Single();
+        while (!world.IsOver && world.Tick < SimClock.BattleTicks(90) && !world.IsEngineContested(ram))
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.True(world.IsEngineContested(ram));
+        FixVec2 blockedAt = ram.Position;
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(blockedAt, ram.Position);
+        Run(world, seconds: 60);
+
         Assert.Equal(SiegeEngineState.Destroyed, ram.State);
         Assert.Equal(BattleWorld.GateMaxHp, world.GateHp);
         Assert.Equal(1, world.EnginesDestroyed);
