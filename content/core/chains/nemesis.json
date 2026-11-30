@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/nemesis",
+  "names": {
+    "ko": "숙적",
+    "en": "The nemesis"
+  },
+  "summary": {
+    "ko": "나를 꺾었거나 내가 꺾겠다고 맹세한 단 한 사람. 그가 살아 있는 동안 이야기는 끝나지 않는다.",
+    "en": "The one who beat you, or whom you swore to beat. While they live, the story is not over."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

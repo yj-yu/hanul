@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/shah_debts",
+  "names": {
+    "ko": "샤의 어음",
+    "en": "The shah's notes"
+  },
+  "summary": {
+    "ko": "샤가 남긴 어음을 갚을지, 찢을지. 카람사르의 왕관은 장부 위에 앉아 있다.",
+    "en": "Whether to honour the shah's notes or tear them up. Karamsar's crown sits on a ledger."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

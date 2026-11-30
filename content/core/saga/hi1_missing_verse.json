@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/hi1_missing_verse",
+  "names": {
+    "ko": "빠진 한 소절",
+    "en": "The missing verse"
+  },
+  "text": {
+    "ko": "{region}의 갯바위에서 해인 노래지기가 파도에 대고 노래를 부르다 멈춘다. 백 년 된 노래의 한 소절이 기억나지 않는다. 노래가 끊기면 바다가 거칠어진다. 노래지기는 뭍사람에게 그 소절을 들은 적 있냐고 묻는다.",
+    "en": "On the rocks at {region}, a Haein song keeper singing to the waves breaks off: one verse of a hundred-year-old song is gone from memory, and when the song breaks, the sea turns rough. The keeper asks whether {hero}, a landsman, has ever heard it."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/haein_song_keeper",
+  "when": {
+    "reach": [
+      "core:region/bluepoint",
+      "core:region/conchisle",
+      "core:region/corallagoon",
+      "core:region/coralpoint",
+      "core:region/deepisle",
+      "core:region/namapalace",
+      "core:region/deeppalace",
+      "core:region/namapoint"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "뭍의 노래를 들려준다",
+        "en": "Sing a song of the land"
+      },
+      "text": {
+        "ko": "노래지기가 눈을 감고 들었다. \"이건 그 소절이 아니오. 하지만 그 자리에 들어갈 수는 있겠소.\" 그해 바다는 조용했다.",
+        "en": "The keeper listened with eyes closed. \"That is not the verse. But it could fit in its place.\" That year the sea was calm."
+      },
+      "fame": 5,
+      "lore": [
+        "core:lore/haein_tides"
+      ]
+    },
+    {
+      "names": {
+        "ko": "항구의 늙은 뱃사람들에게 묻는다",
+        "en": "Ask the harbour's old sailors"
+      },
+      "text": {
+        "ko": "늙은 뱃사람 하나가 그물 깁는 노래에 그 가락이 남아 있다고 했다. 노래지기는 해 질 녘까지 그물 노래를 배웠다.",
+        "en": "An old sailor said the tune survived in a net-mending song. The keeper learned net songs until sundown."
+      },
+      "stress": -6,
+      "lore": [
+        "core:lore/people_haein"
+      ]
+    }
+  ],
+  "wait": 8
+}

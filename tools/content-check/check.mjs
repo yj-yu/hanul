@@ -1023,10 +1023,12 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.options && scope === "world") errors.push(`${file}: a world beat cannot ask a question (${id})`);
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
+    const sagaTokens = ["court", "ruler", "hero", "region", "year", ...(scope === "hero" && when.nemesis ? ["rival"] : [])];
+    if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
       for (const lang of ["ko", "en"]) {
-        const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !["court", "ruler", "hero", "region", "year"].includes(t));
+        const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
       }
     }
@@ -1037,7 +1039,7 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
     for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !["court", "ruler", "hero", "region", "year"].includes(t));
+      const unknown = [...entry.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
       if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
     }
   }

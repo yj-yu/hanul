@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/gr1_flood",
+  "names": {
+    "ko": "물이 빠지기를",
+    "en": "Until the water falls"
+  },
+  "text": {
+    "ko": "{region}의 둑이 넘쳤다. 사람들은 모래주머니를 나르며 허둥대는데, 가람 노인은 둑 위에 앉아 꼬리를 물에 담그고 있다. \"물은 사흘이면 빠지오. 그동안 할 일은 기다리는 것뿐이오.\" 노인은 {hero}에게 옆자리를 권한다.",
+    "en": "The levee at {region} has overflowed. People rush about with sandbags, while an old Garam sits on the levee with tail trailing in the water: \"The water falls in three days. All there is to do meanwhile is wait.\" The old one offers {hero} a seat."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/garam_patience",
+  "when": {
+    "reach": [
+      "core:region/sarothrone",
+      "core:region/bigwaterpool",
+      "core:region/sarolevee",
+      "core:region/bigwaterlevee",
+      "core:region/garamlevee",
+      "core:region/reedferry",
+      "core:region/saroferry",
+      "core:region/bluethrone",
+      "core:region/bluepool",
+      "core:region/marshpool"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "옆에 앉아 기다린다",
+        "en": "Sit and wait"
+      },
+      "text": {
+        "ko": "사흘 뒤 물이 빠졌다. 노인은 그동안 강의 백 년 이야기를 들려주었다. 둑에서 허둥대던 사람들보다 {hero}가 더 많은 것을 알게 되었다.",
+        "en": "In three days the water fell. Meanwhile the old one told a hundred years of the river. {hero} learned more than everyone rushing on the levee."
+      },
+      "stress": -12,
+      "lore": [
+        "core:lore/people_garam"
+      ]
+    },
+    {
+      "names": {
+        "ko": "모래주머니를 나른다",
+        "en": "Carry sandbags"
+      },
+      "text": {
+        "ko": "{hero}는 사흘 내내 모래주머니를 날랐다. 물은 사흘 만에 빠졌다. 노인은 웃으며 {hero}에게 고맙다고 했다. 사람들에게는 그게 필요했다고.",
+        "en": "{hero} carried sandbags for three days. The water fell in three days. The old one smiled and thanked {hero}: the people needed that."
+      },
+      "fame": 5,
+      "stress": 4
+    }
+  ],
+  "wait": 8
+}

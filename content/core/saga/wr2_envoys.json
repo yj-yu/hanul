@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/wr2_envoys",
+  "names": {
+    "ko": "왕비의 사신들",
+    "en": "The queen's envoys"
+  },
+  "text": {
+    "ko": "왕비의 처소에 드나들던 남쪽 사신들이 동맹 문서를 가져왔다. 서명만 남았다. 왕비가 말한다. \"바퀴를 맡기지 않으시겠다면, 바퀴가 멈추지 않게 할 다른 길을 내가 찾겠습니다.\"",
+    "en": "The southern envoys who visited the queen's quarters have brought a treaty of alliance; only the signature remains. The queen says: \"If you will not entrust me with the wheel, I will find another way to keep it from stopping.\""
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "when": {
+    "after": [
+      "core:saga/wr1_queen_mother"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/wr1_queen_mother",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "동맹에 서명한다",
+        "en": "Sign the alliance"
+      },
+      "text": {
+        "ko": "남쪽 왕국 셋이 {court}의 편이 되었다. 사제들은 왕비를 '바퀴 곁의 그림자'라 불렀다.",
+        "en": "Three southern kingdoms joined {court}. The priests called the queen 'the shadow beside the wheel'."
+      }
+    },
+    {
+      "names": {
+        "ko": "사신들을 돌려보낸다",
+        "en": "Send the envoys home"
+      },
+      "text": {
+        "ko": "사신들은 돌아갔다. 왕비는 그해 우기 내내 처소 밖으로 나오지 않았다.",
+        "en": "The envoys went home. The queen did not leave her quarters for the whole rainy season."
+      }
+    }
+  ],
+  "wait": 12
+}

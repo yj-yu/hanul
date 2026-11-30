@@ -531,6 +531,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.Nemesis && (hero is null || hero.Nemesis < 0 || CharacterById(hero.Nemesis) is not { IsAlive: true }))
+        {
+            return false;
+        }
+
         if (when.Fame > 0 || when.Posts.Count > 0)
         {
             if (hero is null || hero.Fame < when.Fame)

@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/loengard_dukes",
+  "names": {
+    "ko": "일곱 공작의 의자",
+    "en": "The seven dukes' chairs"
+  },
+  "summary": {
+    "ko": "왕관을 다음 공작에게 넘길 때, 일곱 의자 가운데 누가 먼저 일어서는가.",
+    "en": "When the crown passes to the next duke, which of the seven chairs rises first."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

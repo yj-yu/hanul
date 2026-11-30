@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/rs1_road_name",
+  "names": {
+    "ko": "길 위의 이름",
+    "en": "A name on the road"
+  },
+  "text": {
+    "ko": "{region}의 장터에서 아이들이 {hero}의 이름을 부르며 칼싸움 놀이를 한다. 떠돌이에게 이름이 생긴다는 것은 길이 하나 열린다는 뜻이다. 그리고 길은 언제나 둘 이상으로 갈라진다. 주막 주인이 묻는다. \"앞으로 어디로 갈 참이오?\"",
+    "en": "In the market of {region}, children play at swords shouting {hero}'s name. When a wanderer gets a name, a road opens, and roads always fork. The innkeeper asks: \"Where will you go from here?\""
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/rise",
+  "when": {
+    "posts": [
+      "drifter",
+      "companion"
+    ],
+    "minDay": 10
+  },
+  "fame": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "사람을 모은다",
+        "en": "Gather people"
+      },
+      "text": {
+        "ko": "{hero}는 장터의 떠돌이들에게 밥을 샀다. 다음 날 아침, 일곱 사람이 문 앞에서 기다리고 있었다.",
+        "en": "{hero} bought the market's drifters a meal. Next morning seven of them were waiting at the door."
+      },
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "주군을 찾는다",
+        "en": "Seek a lord to serve"
+      },
+      "text": {
+        "ko": "{hero}는 추천장을 써 줄 사람을 찾아 관아 문을 두드렸다. 이름 있는 떠돌이는 문지기도 쉽게 내치지 못한다.",
+        "en": "{hero} knocked at the magistrate's gate looking for someone to write a letter of recommendation. Even a gatekeeper hesitates to turn away a wanderer with a name."
+      },
+      "stress": -3
+    },
+    {
+      "names": {
+        "ko": "아무 데도 매이지 않는다",
+        "en": "Stay bound to no one"
+      },
+      "text": {
+        "ko": "{hero}는 웃으며 다음 고을로 떠났다. 이름은 길 위에서도 자란다.",
+        "en": "{hero} laughed and left for the next county. A name grows on the road too."
+      },
+      "stress": -6
+    }
+  ],
+  "ai": 2,
+  "wait": 10
+}

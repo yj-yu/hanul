@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/khan_gathering",
+  "names": {
+    "ko": "다음 모임불",
+    "en": "The next gathering fire"
+  },
+  "summary": {
+    "ko": "칸은 모임불에서 뽑힌다. 이번 겨울 불 앞에 누가 설 것인가.",
+    "en": "A khan is chosen at the gathering fire. Who stands before it this winter?"
+  },
+  "kind": "realm",
+  "scope": "court"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/haein_song_keeper",
+  "names": {
+    "ko": "끊긴 노래",
+    "en": "The broken song"
+  },
+  "summary": {
+    "ko": "해인의 노래지기가 끊긴 노래를 찾는 일.",
+    "en": "A Haein song keeper searching for a broken song."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

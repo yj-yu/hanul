@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/yb1_two_lamps",
+  "names": {
+    "ko": "등불 둘",
+    "en": "Two lamps"
+  },
+  "text": {
+    "ko": "{region}의 밤 장터에서 여우비 상인이 똑같은 등불 둘을 내민다. 하나는 진짜고 하나는 환술이다. 진짜를 고르면 공짜로 주고, 환술을 고르면 은 열 냥을 내야 한다. 상인의 꼬리가 즐겁게 흔들린다.",
+    "en": "At the night market of {region}, a Yeoubi merchant holds out two identical lamps. One is real and one is illusion. Pick the real one and it's free; pick the illusion and you pay ten silver. The merchant's tail swishes happily."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/yeoubi_illusion",
+  "when": {
+    "reach": [
+      "core:region/foxmarket",
+      "core:region/foxquay",
+      "core:region/silklane",
+      "core:region/silkmarket",
+      "core:region/moonlane",
+      "core:region/canalmarket",
+      "core:region/yukimarket",
+      "core:region/yukiquay"
+    ],
+    "minDay": 10
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "그림자가 있는 쪽을 고른다",
+        "en": "Pick the one that casts a shadow"
+      },
+      "text": {
+        "ko": "상인이 혀를 찼다. \"요즘 손님들은 너무 똑똑해.\" 등불은 {hero}의 것이 되었다.",
+        "en": "The merchant clucked: \"Customers are too clever these days.\" The lamp was {hero}'s."
+      },
+      "fame": 2,
+      "lore": [
+        "core:lore/people_yeoubi"
+      ]
+    },
+    {
+      "names": {
+        "ko": "둘 다 산다",
+        "en": "Buy both"
+      },
+      "text": {
+        "ko": "상인이 깔깔 웃으며 둘 다 싸 주었다. 집에 와 보니 둘 다 진짜였다. 여우비 장사의 첫째 법은 손님을 다시 오게 하는 것이다.",
+        "en": "The merchant laughed and wrapped both. At home both turned out to be real. The first law of Yeoubi trade is making the customer come back."
+      },
+      "silver": -10,
+      "stress": -6
+    }
+  ],
+  "wait": 8
+}
