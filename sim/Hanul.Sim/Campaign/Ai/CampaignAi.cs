@@ -35,6 +35,15 @@ public sealed partial class CampaignAi
         PlayerId = playerId;
     }
 
+    /// <summary>
+    /// The AI for a played court: it leaves the court, the treasury and diplomacy to the player and commands only the
+    /// armies handed to it (<see cref="Army.Delegated"/>), numbering its orders apart from the player's own.
+    /// </summary>
+    public static CampaignAi ForDelegated(int faction, int playerId) => new(faction, playerId) { DelegatedOnly = true, _sequence = 1 << 23 };
+
+    /// <summary>Commands only delegated armies and nothing else.</summary>
+    public bool DelegatedOnly { get; private init; }
+
     public int Faction { get; }
 
     public int PlayerId { get; }
@@ -46,16 +55,25 @@ public sealed partial class CampaignAi
         // the threat table holds for one look at the world; a caller may change it between two looks
         _threatWorld = null;
         var commands = new List<SimCommand>();
-        Court(world, commands);
-        MergeRemnants(world, commands);
+        if (!DelegatedOnly)
+        {
+            Court(world, commands);
+            MergeRemnants(world, commands);
+        }
+
         IReadOnlyList<Army> armies = world.Armies;
-        int guard = Guard(world);
+        int guard = DelegatedOnly ? -1 : Guard(world);
         int capital = Capital(world);
-        Admiralty(world, commands);
+        if (!DelegatedOnly)
+        {
+            Admiralty(world, commands);
+        }
+
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
-            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General))
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General)
+                || (DelegatedOnly && !army.Delegated))
             {
                 // An army a hero leads is theirs to command.
                 continue;

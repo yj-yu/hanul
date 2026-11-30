@@ -480,6 +480,25 @@ public partial class PeoplePanel : Control
             Add("    " + Loc.F("판단: {0}", judgement), UiPalette.Gold, wrap: true);
         }
 
+        int dread = world.DreadOf(person);
+        if (dread >= 10)
+        {
+            Add("    " + Loc.F("공포 {0} · 이 사람을 두려워하는 이는 맞서려 하지 않는다", dread), UiPalette.Vermilion, wrap: true);
+        }
+
+        if (Self(_run!) is { } self && self.Id != person.Id)
+        {
+            int fear = world.FearOf(self, person);
+            if (fear >= CampaignWorld.TerrifiedMargin)
+            {
+                Add("    " + Loc.T("나는 이 사람이 몹시 두렵다"), UiPalette.Vermilion);
+            }
+            else if (fear >= CampaignWorld.IntimidatedMargin)
+            {
+                Add("    " + Loc.T("나는 이 사람 앞에서 움츠러든다"), UiPalette.Vermilion);
+            }
+        }
+
         foreach (string line in SoulText.QuirkLines(world, person))
         {
             Add("    " + line, UiPalette.Cream, wrap: true);

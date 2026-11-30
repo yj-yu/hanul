@@ -508,6 +508,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} · 질서가 {1}로 향한다: {2}\n,{0} · order heads for {1}: {2}\n
 {0} · 클릭해 옮기기 (허물 수 없다),{0} · click to move (cannot be pulled down)
 {0} · 클릭해 옮기기 · X 허물기,{0} · click to move · X pull down
+{0} → {1} 진군,{0} marches on {1}
 {0} → {1}개 부대,{0} → {1} squads
 {0} ◆ {1} 새 법을 세웠다: {2},{0} ◆ {1} enacted a new law: {2}
 {0} ★ {1} {2}에 대업 {3} 완성했다,{0} ★ {1} completed the wonder {3} at {2}
@@ -548,6 +549,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 마을로 들어섰다,Walked into the town of {0}
 {0} 맡았다,took command of {0}
 {0} 맹세했다,Swore {0}
+{0} 멈춤,{0} holds
 {0} 민병,{0} militia
 {0} 반포,{0} enacted
 {0} 벗이 되었다,became friends with {0}
@@ -572,6 +574,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 싸우고 있지 않다,Not at war with {0}
 {0} 아직 문을 닫고 있다 ({1}일),{0} still keeps the door shut ({1} days)
 {0} 아직 입을 열지 않는다 ({1}일),{0} still will not talk ({1} days)
+{0} 약탈,{0} goes raiding
 {0} 어딘가,somewhere in {0}
 {0} 얻었다,found {0}
 {0} 업적: {1} (이름 +{2}),{0} Feat: {1} (renown +{2})
@@ -728,6 +731,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에게 {1} 내린다 · 충성과 정이 오른다,Grants {1} to {0} · loyalty and affection rise
 {0}에게 {1} 봉토로 내린다 · 수입의 1/4이 그의 몫이 된다,Grants {1} to {0} as a fief · a quarter of its income becomes theirs
 {0}에게 {1} 자리를 맡긴다,{0} takes the {1} seat
+{0}에게 군을 맡김,{0} takes the army in hand
 {0}에게 뜻을 털어놓았다,told {0} what they were after
 {0}에게 마음을 전했다,confessed their feelings to {0}
 {0}에게 무엇을 할까?,What to do with {0}?
@@ -787,6 +791,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 곡식 {1}을 거두어 장에 푼다,Seize {1} grain from {0} and put it on the market
 {0}의 군영 · 머무는 군대 {1} · 모병할 장정 {2}명\n{3},Barracks of {0} · armies here {1} · {2} men to levy\n{3}
 {0}의 군영으로 길을 나선다,Setting out for the camp at {0}
+{0}의 군을 직접 지휘,{0}'s army is back under your command
 {0}의 군주가 되었다,became ruler of {0}
 {0}의 금고가 비어 급료를 줄 수 없다,{0}'s coffers are empty; it cannot pay wages
 {0}의 길벗이 되었다,Became {0}'s companion
@@ -1034,6 +1039,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 공적 +1~2 · 녹봉 은 {0} · 주군과 가까워진다,Merit +1-2 · stipend {0} silver · closer to your lord
 공적이 모자란다 (장수보다 높고 {0} 이상),Not enough merit (above the general's and at least {0})
 공포,Terrifying
+공포 {0} · 이 사람을 두려워하는 이는 맞서려 하지 않는다,Dread {0} · those who fear them dare not stand against them
 과감하게 (센 패부터),boldly (best cards first)
 관계,Stance
 관계도,Relations
@@ -1067,6 +1073,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 국경 전쟁 · 가을,Border War · Autumn
 국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
+군,The army
 군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3},Armies {0}/{1} · raising one here costs {2} silver · soldiers' wages {3} a day
 군대가 이 고을에 없다,The army is not in this town
 군대가 지키는 땅에서는 패거리를 모을 수 없다,You cannot gather a gang where an army keeps watch
@@ -1182,6 +1189,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 나가기,Quit
 나그네,the traveller
 나는 기혼,you are married
+나는 이 사람 앞에서 움츠러든다,I shrink before them
+나는 이 사람이 몹시 두렵다,I am terrified of them
 나라,Realm
 나라를 다스리는 것은 군주의 일이다,Ruling the realm is the ruler's work
 나라에 올리는 몫: {0}%,Share sent to the court: {0}%
@@ -1473,6 +1482,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 메뉴,Menu
 명 · X 그만두기, · X abandon
 명 · 노획 , men · loot 
+명령을 내렸다: {0},Orders given: {0}
 명망,Prestige
 명망+{0}/년,Prestige+{0}/yr
 명문,Great house

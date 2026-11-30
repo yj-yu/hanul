@@ -238,6 +238,7 @@ public sealed partial class CampaignWorld
 
         soul.Fresh = 0;
         soul.Tempered = true;
+        soul.Dread = DreadBaseline(person);
     }
 
     private Soul? ParentSoul(int id) => id >= 0 && id < _souls.Count && _souls[id].Tempered ? _souls[id] : null;
@@ -755,6 +756,50 @@ public sealed partial class CampaignWorld
             Energy: Clamp(ambition / 2 + curiosity / 4 - temperance / 8 + T(CharacterTrait.Ambitious, 20) + T(CharacterTrait.Wanderer, 10)));
 
         static int Clamp(int value) => Math.Clamp(value, -100, 100);
+    }
+
+    /// <summary>Dread worth being terrified of: someone fears another this much more than they are bold.</summary>
+    public const int TerrifiedMargin = 60;
+
+    /// <summary>Dread worth being cowed by: such a person joins a faction only when truly wronged.</summary>
+    public const int IntimidatedMargin = 30;
+
+    /// <summary>How much others fear the person, 0 to 100.</summary>
+    public int DreadOf(Character? person) => person is not null && SoulOf(person.Id) is { } soul ? soul.Dread : 0;
+
+    /// <summary>How far the person's dread outweighs the boldness of the one who might cross them; at or above <see cref="IntimidatedMargin"/> they are cowed.</summary>
+    public int FearOf(Character subject, Character feared) => DreadOf(feared) - PersonalityOf(subject).Boldness;
+
+    /// <summary>The dread a person's nature settles at when nothing is done to raise or spend it.</summary>
+    public int DreadBaseline(Character person)
+    {
+        AiPersonality p = PersonalityOf(person);
+        return Math.Clamp(Math.Max(0, -p.Compassion) / 3 + Math.Max(0, p.Vengefulness) / 5 + (person.HasTrait(CharacterTrait.Cruel) ? 20 : 0), 0, 70);
+    }
+
+    internal void AddDread(Character? person, int amount)
+    {
+        if (person is not null && SoulOf(person.Id) is { } soul)
+        {
+            soul.Dread = Math.Clamp(soul.Dread + amount, 0, 100);
+        }
+    }
+
+    /// <summary>Every fourth day (by id) each person's dread creeps one point toward what their nature settles at.</summary>
+    private void DreadDaily()
+    {
+        for (int i = (Day % 4 + 4) % 4; i < _souls.Count && i < _people.Count; i += 4)
+        {
+            Character person = _people[i];
+            if (!person.IsAlive)
+            {
+                continue;
+            }
+
+            Soul soul = _souls[i];
+            int baseline = DreadBaseline(person);
+            soul.Dread += Math.Sign(baseline - soul.Dread);
+        }
     }
 
     /// <summary>

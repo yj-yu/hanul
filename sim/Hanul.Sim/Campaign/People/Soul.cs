@@ -155,6 +155,9 @@ public sealed class Soul
     /// <summary>Day of that habit.</summary>
     public int HabitDay { get; set; } = -1;
 
+    /// <summary>Dread, 0 to 100: how much others fear this person. Compared against the boldness of whoever might cross them.</summary>
+    public int Dread { get; set; }
+
     /// <summary>Memories made since the temperament last took them in; each nudges the facets a little.</summary>
     public int Fresh { get; set; }
 

@@ -446,6 +446,7 @@ public sealed partial class CampaignWorld
         EnsureSouls();
         TemperDaily();
         HabitsDaily();
+        DreadDaily();
         OfficersDaily();
         SpreadRumours();
 
@@ -2362,6 +2363,7 @@ public sealed partial class CampaignWorld
             hasher.Add(soul.Fresh);
             hasher.Add(soul.Habit);
             hasher.Add(soul.HabitDay);
+            hasher.Add(soul.Dread);
             for (int f = 0; f < Soul.FacetCount; f++)
             {
                 hasher.Add((int)soul.Facets[f]);
@@ -2444,6 +2446,7 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(soul.Fresh);
             writer.WriteInt32(soul.Habit);
             writer.WriteInt32(soul.HabitDay);
+            writer.WriteInt32(soul.Dread);
             for (int f = 0; f < Soul.FacetCount; f++)
             {
                 writer.WriteInt32(soul.Facets[f]);
@@ -2534,6 +2537,7 @@ public sealed partial class CampaignWorld
                 Fresh = reader.ReadInt32(),
                 Habit = reader.ReadInt32(),
                 HabitDay = reader.ReadInt32(),
+                Dread = reader.ReadInt32(),
             };
             for (int f = 0; f < Soul.FacetCount; f++)
             {

@@ -80,5 +80,36 @@ public sealed class CampaignPersonalityTests
         Assert.True(ruler.Stress > 0, $"stress {ruler.Stress}, greed {world.PersonalityOf(ruler).Greed}");
     }
 
+    [Fact]
+    public void DreadSettlesAtWhatTheNatureWarrantsAndCowsTheTimid()
+    {
+        var simulation = new Simulation<CampaignWorld>(Border(34));
+        CampaignWorld world = simulation.World;
+        Character ruler = world.RulerOf(0)!;
+        Soul soul = world.SoulOf(ruler.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Compassion] = -100;
+        soul.Facets[(int)Facet.Temperance] = -100;
+        soul.Dread = 0;
+        int baseline = world.DreadBaseline(ruler);
+        Assert.True(baseline >= 30, $"baseline {baseline}");
+        for (int i = 0; i < 12 * CampaignWorld.TicksPerDay; i++)
+        {
+            simulation.Step();
+        }
+
+        Assert.InRange(soul.Dread, 2, baseline);
+
+        Character subject = world.People.First(p => p.IsAlive && p.Id != ruler.Id);
+        Soul meek = world.SoulOf(subject.Id)!;
+        Array.Clear(meek.Facets);
+        meek.Facets[(int)Facet.Courage] = -100;
+        soul.Dread = 80;
+        Assert.True(world.FearOf(subject, ruler) >= CampaignWorld.TerrifiedMargin);
+        meek.Facets[(int)Facet.Courage] = 100;
+        meek.Facets[(int)Facet.Ambition] = 100;
+        Assert.True(world.FearOf(subject, ruler) < CampaignWorld.IntimidatedMargin);
+    }
+
     private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
 }
