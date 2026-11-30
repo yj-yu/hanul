@@ -270,6 +270,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 버리고 {3}에 돌아섰다,{0} {1} abandoned {2} and went over to {3}
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
+"{0} {1} {2} 약탈했다 (시장의 {3}%, 은 {4})","{0} {1} sacked {2} ({3}% of its market, {4} silver)"
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
 {0} {1} {2} 자리에 앉혔다,{0} {1} seated {2}
 {0} {1} {2} 자리에서 물렸다,{0} {1} dismissed {2}
@@ -288,6 +289,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
+{0} {1} {2}에 가게를 열었다,{0} {1} opened a shop in {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
 {0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
 {0} {1} {2}에 대한 수배를 거두었다,{0} {1} takes down its notice on {2}
@@ -337,6 +339,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}에서 무예 대회를 연다고 알렸다 (상금 은 {3}),{0} {1} announced a tournament at {2} (purse {3} silver)
 {0} {1} {2}에서 배가 모자라 출항하지 못했다 (필요 {3}척),{0} {1} could not sail from {2} for want of ships (needs {3})
 {0} {1} {2}에서 배불리 먹었다 (은 {3}),{0} {1} ate a full meal in {2} ({3} silver)
+"{0} {1} {2}에서 붙잡혔다 (벌금 은 {3}, 옥살이 {4}일)","{0} {1} was arrested in {2} (fined {3} silver, {4} days in the lockup)"
 {0} {1} {2}에서 사라졌다,{0} {1} was destroyed at {2}
 {0} {1} {2}에서 새 군대를 일으켰다 ({3}명),{0} {1} raised a new army at {2} ({3} men)
 {0} {1} {2}에서 세상을 떠났다,{0} {1} died at {2}
@@ -467,6 +470,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에 {2}이(가) 있다는 소문을 들었다,{0} Heard of {2} in {1}
 {0} {1}에 도적 {2}명이 모여들었다{3},{0} {2} outlaws gathered at {1}{3}
 {0} {1}에 들렀다,{0} Visited {1}
+{0} {1}에 새 상단이 섰다,{0} A new merchant house opened in {1}
 {0} {1}에게 아무것도 팔지 않는다,The {0} will sell nothing to {1}
 {0} {1}에게 청혼했다,{0} proposed to {1}
 {0} {1}에서 {2} {3} 낳았다,{0} {2} gave birth to {3} at {1}
@@ -475,6 +479,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 {2} 결투 끝에 {3} 꺾었다{4},"{0} in {1}, {2} beat {3} in a duel{4}"
 {0} {1}에서 {2} 공사를 시작했다 (은 {3}),{0} Work on {2} began at {1} ({3} silver)
 {0} {1}에서 {2} 폭풍을 만나 {3}명을 잃었다,{0} {2} met a storm at {1} and lost {3} men
+{0} {1}에서 {2}(으)로 가던 배들이 해적에게 털렸다 (은 {3}),{0} Pirates took the ships sailing from {1} to {2} ({3} silver of goods)
 {0} {1}에서 {2}가 들고일어났다: {3},{0} The {2} rose up in {1}: {3}
 {0} {1}에서 {2}을(를) 찾았다,{0} Found {2} in {1}
 {0} {1}에서 {2}을(를) 찾았다 (이름 +{3}),{0} Found {2} in {1} (renown +{3})
@@ -482,6 +487,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}에서 조우: {2} 대 {3},{0} Clash at {1}: {2} vs {3}
 {0} {1}을(를) 뒤져 {2}곳을 찾았다,{0} Searched {1} and found {2} places
 {0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다,{0} Searched {1} and found nothing
+{0} {1}의 {2} 가게가 문을 닫았다,{0} {1}'s shop in {2} closed
 {0} {1}의 {2} 수배 방이 아무도 받지 못한 채 내려졌다,{0} {1}'s notice on {2} comes down unclaimed
 {0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음),{0} {1}'s {2} fighting cock lost at the cockpit in {3} (lost {4} silver)
 {0} {1}의 {2} 싸움닭이 {3} 투계판의 우두머리 닭을 꺾었다 (은 {4} 땀),{0} {1}'s {2} fighting cock beat the champion of the cockpit in {3} (won {4} silver)
@@ -495,6 +501,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 개발도가 {2}에 이르렀다,{0} {1} reached development {2}
 "{0} {1}의 건배사가 싸늘하게 식었다: ""{2}""","{0} {1}'s toast fell flat: ""{2}"""
 "{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
+{0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다,{0} The governor of {1} seized {2} grain a merchant house was hoarding
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 달이 밝았다 · 지난 달 일과 {2}번,{0} The month of {1} dawns · {2} parts of the plan done last month
 {0} {1}의 마구간에서 {2} 혈통의 망아지가 태어났다 (값어치 {3}),{0} A foal of the {2} line is born in {1}'s stable (worth {3})
@@ -509,6 +516,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 부대가 {2}의 의뢰에서 벗어났다 ({3}),{0} {1}'s band left {2}'s contract ({3})
 {0} {1}의 부대에서 급료를 못 받은 {2}명이 달아났다,{0} {2} unpaid men deserted {1}'s band
 {0} {1}의 비밀이 세상에 드러났다: {2},{0} {1}'s secret came out: {2}
+{0} {1}의 상단 하나가 문을 닫았다,{0} A merchant house in {1} went under
+{0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다,{0} A merchant house in {1} put {2} hoarded grain back on the market
 {0} {1}의 숙적 {2} 죽어 원한이 끝났다,{0} {1}'s nemesis {2} is dead; the feud is over
 {0} {1}의 연회에서 {2}: {3},"{0} At {1}'s feast, {2}: {3}"
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
@@ -803,6 +812,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에서 배움을 얻었다,studied in {0}
 {0}에서 부대를 일으켰다,raised a band at {0}
 {0}에서 빠져나왔다,escaped from {0}
+{0}에서 사람들이 이야기를 나눴다,People in {0} talked among themselves
 {0}에서 산으로 들어가 도적 두목이 되었다,Went to the hills at {0} and became an outlaw chief
 {0}에서 수련 중: {1}일 남음 (고을을 떠나면 끊긴다),Training at {0}: {1} days left (leaving town breaks it)
 {0}에서 실려 나왔다,Carried out of {0}
@@ -1331,6 +1341,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 내기 돈 은 {0}이 모자란다,You lack the {0} silver to stake
 내력,Wins
 내용,What
+내정,Realm
 내정·경영,Realm
 냉담,Cold
 너무 지쳤다,Too worn out
@@ -1364,6 +1375,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 눈앞의 일부터 마무리해야 한다,Deal with what is in front of you first
 눈여겨볼 곳,Of note
 눌러서 도감에서 읽기,Click to read it in the codex
+눌러서 연대기 전체 보기,Click to open the full chronicle
 느리게,Slow
 느리게 (x0.5),Slow (x0.5)
 느리게·보통·빠르게 (혼자 하는 전투),Slow · normal · fast (single-player battles)
@@ -1461,6 +1473,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 덫을 비켜 갔다,avoided a trap
 덫이 튀었다! 상처를 입었다.,A trap sprang! You are wounded.
 도감,Codex
+도감에 새 이야기가 쌓였다 (마지막: {0}),New stories in the codex (latest: {0})
 도감에 적힌 이야기: {0},Written in the codex: {0}
 도감에서 보기,Read in codex
 도움말,Help
@@ -2136,6 +2149,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 아직 알려지지 않은 이야기다.,This tale is not known yet.
 아직 어리다,Still too young
 아직 적은 것이 없다.,Nothing written yet.
+아직 적힌 일이 없다,Nothing written yet
 아직 지도에 남긴 표시가 없다.,No marks on your map yet.
 아직 찾지 못한 곳이다,Not found yet
 아침,morning
@@ -2281,6 +2295,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 용병대장,Mercenary captain
 우리 군 모두에 진군·추격·약탈을 명한다,"order every army of ours to march, pursue or raid"
 우리 땅이 아니다,Not our land
+우리 일,Ours
 우리 쪽 호감,Our regard
 우리 편,Your side
 우리가 흔들린다,we waver
@@ -2463,6 +2478,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 일꾼,Worker
 일꾼 {0}/{1},workers {0}/{1}
 일꾼 {0}/{1}: {2},Workers {0}/{1}: {2}
+일상 소식 {0}건 접음 (Z),{0} routine items folded (Z)
+일상 소식 {0}건 펼치기,Show {0} routine items
+일상 소식 접기,Hide routine news
 일손 모자람,short of hands
 일이 끝났다.,Done.
 일정,Due
@@ -2639,6 +2657,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 조정 회의,Council
 조정: {0},Council: {0}
 조정·국법,Council & laws
+조정·외교,Court
 조정을 움직이는 것은 군주의 일이다,Only the ruler commands the council
 조합,Guild
 종대,Column
@@ -2703,6 +2722,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 지도 조각을 살 수 없다,Cannot buy a map piece now
 지금은 청혼할 수 없다,Cannot propose now
 지금은 할 수 없다,Not now
+지난 기록,Earlier records
 지난 달 결산 · 일과 {0}번 했고 {1}번 걸렀다,"Last month · {0} done, {1} skipped"
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.

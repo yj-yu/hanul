@@ -405,6 +405,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--chronicle")
+            {
+                _openChronicle = true;
+            }
             else if (arg == "--next-up")
             {
                 _openNextUp = true;
@@ -987,8 +991,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            return;
+        }
+
+        if (ChronicleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1276,6 +1286,9 @@ public partial class CampaignScene : Node2D
                     ClampCamera();
                 }
 
+                break;
+            case "map.chronicle":
+                ToggleChronicle();
                 break;
             case "map.next_up":
                 _hudView?.NextUp?.Toggle();
@@ -2654,6 +2667,7 @@ public partial class CampaignScene : Node2D
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
         _hudView.CommandsApply(CommandApplies);
+        HookChronicle();
         if (_run.HeroMode)
         {
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
@@ -2840,7 +2854,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
-        _hudView.Chronicle(run.Chronicle, $"hash {(uint)(run.LastHash >> 32):x8}");
+        _hudView.Chronicle(run.Chronicle, run.DayOf, $"hash {(uint)(run.LastHash >> 32):x8}");
     }
 
     /// <summary>The hero's line on the HUD: purse, name and what they are doing with their life right now.</summary>
