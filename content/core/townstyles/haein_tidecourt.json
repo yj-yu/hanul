@@ -31,6 +31,7 @@
     "fields": [
       "ok_veg",
       "ok_rice"
-    ]
+    ],
+    "light": "#80e8ff"
   }
 }

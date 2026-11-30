@@ -39,7 +39,8 @@
         "strength": { "type": "integer", "minimum": 0, "maximum": 40 },
         "drift": { "enum": ["petals", "leaves", "snow", "spray", "dust", "sand", "embers", "ash", "mist", "fireflies", "spores", "pollen"] },
         "props": { "type": "array", "items": { "type": "string", "pattern": "^st_[a-z_]+$" } },
-        "fields": { "description": "What the farmland outside the walls grows: outskirts pieces of the streets sheet.", "type": "array", "items": { "type": "string", "pattern": "^ok_[a-z_]+$" } }
+        "fields": { "description": "What the farmland outside the walls grows: outskirts pieces of the streets sheet.", "type": "array", "items": { "type": "string", "pattern": "^ok_[a-z_]+$" } },
+        "light": { "description": "The colour of the town's night light: windows, lanterns, street lamps.", "$ref": "#/$defs/hex" }
       }
     }
   },
