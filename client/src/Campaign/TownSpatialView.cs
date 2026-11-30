@@ -225,7 +225,8 @@ internal sealed partial class TownSpatialView : Node2D
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
-        AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style);
+        AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
+            point => NearTownWater(plan, tile, point));
         AddTownProps(props, stone, gateTimber);
         AddQuays(plan, tile, buildings, stone, gateTimber);
         if (HasOpenHarbour(plan))
