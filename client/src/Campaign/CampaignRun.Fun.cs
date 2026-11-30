@@ -61,6 +61,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.CockfightWon => Loc.F("{0} {1}의 {2} 싸움닭이 {3} 투계판의 우두머리 닭을 꺾었다 (은 {4} 땀)", when, PersonName(e.CharacterA), FowlName(e.Value), where, e.Amount),
             CampaignEventKind.CockfightLost => Loc.F("{0} {1}의 {2} 싸움닭이 {3} 투계판에서 지고 말았다 (은 {4} 잃음)", when, PersonName(e.CharacterA), FowlName(e.Value), where, e.Amount),
             CampaignEventKind.RoosterDied => Loc.F("{0} {1}의 {2} 싸움닭이 상처를 이기지 못하고 죽었다 ({3}번 이겼다)", when, PersonName(e.CharacterA), FowlName(e.Value), e.Amount),
+            CampaignEventKind.WrestlingWon => e.ArmyB == 1
+                ? Loc.F("{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 천하장사에 올랐다 (황소 값 은 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(WrestlerName(e.Value)), e.ArmyA, 3 - e.ArmyA, e.Amount)
+                : Loc.F("{0} {1} 씨름판에서 {2} {3}대 {4}로 넘기고 황소를 탔다 (은 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Object(WrestlerName(e.Value)), e.ArmyA, 3 - e.ArmyA, e.Amount),
+            CampaignEventKind.WrestlingLost => Loc.F("{0} {1} 씨름판에서 {2}에게 모래판에 메다꽂혔다", when, PeopleText.Subject(PersonName(e.CharacterA)), WrestlerName(e.Value)),
             CampaignEventKind.RoosterHatched => Loc.F("{0} {1}의 싸움닭들이 {2} 병아리를 깠다 (한계 힘 {3}, 이긴 닭의 {4}대)", when, PersonName(e.CharacterA), FowlName(e.Value), e.ArmyB, e.Amount),
             CampaignEventKind.CampGameHeld => Loc.F("{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})", when, PeopleText.Subject(PersonName(e.CharacterA)), CampGameName(e.Value), e.Amount, e.ArmyB),
             CampaignEventKind.PoemWon => Loc.F("{0} {1} {2} 궁정 시회에서 '{3}' 시로 장원을 했다 ({4} 대 {5}, 은 {6})", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), PoemName(e.Value), e.ArmyA, e.ArmyB, e.Amount),
@@ -112,6 +116,9 @@ public sealed partial class CampaignRun
 
     private string CampGameName(int index) =>
         index >= 0 && index < World.CampGameDefs.Count ? World.CampGameDefs[index].Names.Local() : Loc.T("진중 놀이");
+
+    private string WrestlerName(int index) =>
+        index >= 0 && index < World.WrestlerDefs.Count ? World.WrestlerDefs[index].Names.Local() : Loc.T("장사");
 
     private string FowlName(int index) =>
         index >= 0 && index < World.FowlDefs.Count ? World.FowlDefs[index].Names.Local() : Loc.T("토종");

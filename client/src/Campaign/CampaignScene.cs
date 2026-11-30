@@ -2791,6 +2791,8 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("씨름판"), "men", Loc.F("이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다", CampaignWorld.CockpitEvery), ShowWrestlingRing, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("씨름 하기"), "sword", Loc.T("장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)"), WrestleHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -3883,6 +3885,59 @@ public partial class CampaignScene : Node2D
         {
             run.Note(Loc.F("내 닭 · {0} · 힘 {1}/{2} · {3}승 {4}패", World.FowlDefs[bird.Fowl].Names.Local(), bird.Power, bird.Cap, bird.Wins, bird.Losses));
         }
+    }
+
+    /// <summary>The bar's 씨름판 shows the town's wrestling champion, the next market day and the hero's record.</summary>
+    private void ShowWrestlingRing()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int region = World.LocationOf(hero);
+        int champion = World.ChampionOf(region);
+        if (champion < 0)
+        {
+            run.Note(Loc.T("이 고을에는 씨름판이 없다"));
+            return;
+        }
+
+        WrestlerDef def = World.WrestlerDefs[champion];
+        int wait = World.DaysToCockpit(region, World.Day);
+        run.Note(wait == 0 ? Loc.T("오늘이 장날이다: 씨름판이 열렸다") : Loc.F("다음 장날까지 {0}일", wait));
+        run.Note(Loc.F("장사 {0} · 힘 {1} · 상 황소 (은 {2}) · 내 무력 {3}", def.Names.Local(), def.Strength, def.Prize, World.EffectiveAbility(hero, Ability.Valour)));
+        run.Note("\u201c" + def.Text.Local() + "\u201d");
+        if (World.WrestlingOf(hero.Id) is { } record)
+        {
+            run.Note(record.Grand ? Loc.F("천하장사 · {0}번 이겼다", record.Wins) : Loc.F("씨름판에서 {0}번 이겼다 ({1}번이면 천하장사)", record.Wins, CampaignWorld.GrandChampionWins));
+        }
+    }
+
+    /// <summary>The bar's 씨름 하기 wrestles the town champion on market day, or says why not.</summary>
+    private void WrestleHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        string? why = World.WrestleObstacle(hero);
+        if (why is null)
+        {
+            run.Wrestle();
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 씨름판이 없다"),
+            "closed" => Loc.F("씨름판은 장날에만 열린다 (다음 장날까지 {0}일)", World.DaysToCockpit(World.LocationOf(hero), World.Day)),
+            "done" => Loc.T("오늘은 이미 씨름판에 올랐다"),
+            _ => Loc.T("지금은 씨름을 할 수 없다"),
+        });
     }
 
     /// <summary>The bar's 싸움닭 사기 buys the best bird the hero can afford here, or says why not.</summary>

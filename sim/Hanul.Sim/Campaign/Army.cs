@@ -1050,6 +1050,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA put to the test of option ArmyA of pending court event Amount passed (Value 1) or failed (Value 0).</summary>
     CourtEventOutcome,
+
+    /// <summary>Hero CharacterA threw champion Value (an index into the wrestlers) two rounds of three: ArmyA rounds won, Amount the prize in silver, ArmyB 1 when the hero became a grand champion.</summary>
+    WrestlingWon,
+
+    /// <summary>Hero CharacterA was thrown by champion Value: ArmyA rounds won.</summary>
+    WrestlingLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>
