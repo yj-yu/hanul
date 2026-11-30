@@ -1,0 +1,16 @@
+{
+  "id": "core:poem/steppe_wind",
+  "names": {
+    "ko": "초원의 바람",
+    "en": "Wind of the Steppe"
+  },
+  "text": {
+    "ko": "말갈기에 바람이 노래하면 / 하늘 끝까지 우리의 땅이로다.",
+    "en": "When the wind sings in the horse's mane, / all the land to the edge of heaven is ours."
+  },
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "mood": "war",
+  "difficulty": 15
+}

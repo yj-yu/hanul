@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/letter_unsent",
+  "names": {
+    "ko": "부치지 못한 편지",
+    "en": "The Unsent Letter"
+  },
+  "text": {
+    "ko": "천 리 밖 그대에게 쓴 편지 / 바람이 읽고 다시 내게 돌려주네.",
+    "en": "The letter I wrote to you a thousand li away / the wind reads, and gives back to me."
+  },
+  "mood": "love",
+  "difficulty": 14
+}
