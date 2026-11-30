@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -249,12 +250,169 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void ACourtGatesItsRoadAndTravellersAndStrangersPayIntoItsTreasury()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(5);
+        CampaignWorld world = simulation.World;
+        int w = Enumerable.Range(0, world.Ways.Count).First(i => world.Gateable(world.Ways[i]) && world.Regions[world.Ways[i].A].Owner >= 0);
+        Way way = world.Ways[w];
+        int court = world.Regions[way.A].Owner;
+        Assert.Equal("rate", world.TollObstacle(court, w, CampaignWorld.MaxToll + 1));
+        int stranger = Enumerable.Range(0, world.Factions.Count).First(f => world.Regions[way.A].Owner != f && world.Regions[way.B].Owner != f);
+        Assert.Equal("hold", world.TollObstacle(stranger, w, 1));
+        for (int i = 0; i < world.Ways.Count; i++)
+        {
+            if (world.TollObstacle(court, i, 2) is null)
+            {
+                Submit(simulation, new SetTollCommand { Tick = world.Tick, PlayerId = court, Sequence = i, Way = i, Rate = 2 });
+            }
+        }
+
+        Assert.Equal(2, way.Toll);
+        Assert.Equal(court, way.TollBy);
+
+        hero.Region = way.A;
+        int treasury = world.Factions[court].Silver;
+        int silver = hero.Silver;
+        Assert.Equal(6, world.HeroToll(hero, w));
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = way.B });
+        Assert.Equal(silver - 6, hero.Silver);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TollPaid && e.CharacterA == hero.Id && e.Amount == 6);
+        Assert.True(world.Factions[court].Silver >= treasury + 6);
+
+        StepDays(simulation, 20);
+        int taken = world.Ways.Where(x => x.TollBy == court).Sum(x => x.TollTaken);
+        Assert.True(taken > 6, "travellers paid at the gates too");
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.BanditsCamped && world.Ways[e.Value].Toll > 0);
+    }
+
+    [Fact]
+    public void AGateIsGoneOnceItsCourtHoldsNeitherEnd()
+    {
+        (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(6);
+        CampaignWorld world = simulation.World;
+        int w = Enumerable.Range(0, world.Ways.Count).First(i => world.Gateable(world.Ways[i]) && world.Regions[world.Ways[i].A].Owner >= 0);
+        Way way = world.Ways[w];
+        int court = world.Regions[way.A].Owner;
+        Submit(simulation, new SetTollCommand { Tick = world.Tick, PlayerId = court, Sequence = 0, Way = w, Rate = 1 });
+        Assert.Equal(1, way.Toll);
+        int other = Enumerable.Range(0, world.Factions.Count).First(f => f != court);
+        world.Regions[way.A].Owner = other;
+        world.Regions[way.B].Owner = other;
+        StepDays(simulation, 1);
+        Assert.Equal((other, other), (world.Regions[way.A].Owner, world.Regions[way.B].Owner));
+        Assert.Equal(0, way.Toll);
+        Assert.Equal(-1, way.TollBy);
+    }
+
+    [Fact]
+    public void ABoldDrifterAtTheWaysEndTakesUpTheRewardAndBreaksTheCamp()
+    {
+        bool hunted = false;
+        for (ulong seed = 40; seed < 46 && !hunted; seed++)
+        {
+            (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(seed);
+            CampaignWorld world = simulation.World;
+            int w = Enumerable.Range(0, world.Ways.Count).First(i => world.Regions[world.Ways[i].A].Owner >= 0);
+            Way way = world.Ways[w];
+            int court = world.Regions[way.A].Owner;
+            way.Camp = 3;
+            way.Loot = 20;
+            way.LastRobbed = world.Day + 60;
+            world.Factions[court].Silver += 100;
+            int treasury = world.Factions[court].Silver;
+            Assert.Equal("silver", world.RewardObstacle(court, w, CampaignWorld.MinReward - 1));
+            Submit(simulation, new PostRewardCommand { Tick = world.Tick, PlayerId = court, Sequence = 0, Way = w, Silver = 30 });
+            Assert.Equal(30, way.Reward);
+            Assert.Equal(treasury - 30, world.Factions[court].Silver);
+            Character bold = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.IsAdultAt(world.Day, world.DaysPerYear));
+            bold.Region = way.A;
+            bold.Set(Ability.Valour, 100);
+            for (int day = 0; day < 40 && way.Camp > 0; day++)
+            {
+                bold.Region = way.A;
+                bold.TravelTo = -1;
+                StepDays(simulation, 1);
+            }
+
+            CampaignEvent? done = world.Events.LastOrDefault(e => e.Kind == CampaignEventKind.BanditsHunted && e.Value == w);
+            if (done is { } e)
+            {
+                hunted = true;
+                Assert.True(e.Amount >= 30 + 20);
+                Assert.Equal(0, way.Reward);
+                Assert.Equal(0, way.Camp);
+            }
+        }
+
+        Assert.True(hunted, "someone took up the reward");
+    }
+
+    [Fact]
+    public void TheHeroWhoBreaksACampAlsoTakesItsReward()
+    {
+        for (ulong seed = 20; seed < 40; seed++)
+        {
+            (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(seed);
+            CampaignWorld world = simulation.World;
+            int w = world.LinksOf(hero.Region).Select(n => world.WayBetween(hero.Region, n)).First(x => x >= 0);
+            Way way = world.Ways[w];
+            way.Camp = 3;
+            way.Loot = 10;
+            way.Reward = 25;
+            way.RewardBy = 0;
+            hero.Set(Ability.Valour, 100);
+            int silver = hero.Silver;
+            Submit(simulation, new FaceBanditsCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Way = w, Answer = BanditAnswer.Fight });
+            if (way.Camp == 0)
+            {
+                Assert.Equal(silver + 10 + (3 * 8) + 25, hero.Silver);
+                Assert.Equal(0, way.Reward);
+                return;
+            }
+        }
+
+        Assert.Fail("a strong hero should break a small camp");
+    }
+
+    [Fact]
+    public void CourtsGateTheirRoadsAndPutRewardsOnCampsOnTheirOwn()
+    {
+        (Simulation<CampaignWorld> simulation, Character _, int _) = Hero(9);
+        CampaignWorld world = simulation.World;
+        int w = Enumerable.Range(0, world.Ways.Count).First(i => world.Regions[world.Ways[i].A].Owner == 0 && !world.Gateable(world.Ways[i]));
+        world.Ways[w].Camp = 4;
+        world.Ways[w].LastRobbed = world.Day + 60;
+        world.Factions[0].Silver += 200;
+        var ai = new CampaignAi(0, 0);
+        for (int i = 0; i < CampaignWorld.TicksPerDay * 8; i++)
+        {
+            foreach (SimCommand command in ai.Think(world))
+            {
+                simulation.Submit(command);
+            }
+
+            simulation.Step();
+        }
+
+        Assert.Contains(world.Ways, x => x.TollBy == 0 && x.Toll > 0);
+        Assert.True(world.Ways[w].Reward > 0 || world.Ways[w].Camp == 0);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RewardPosted && e.Value == w);
+    }
+
+    [Fact]
     public void TheRoadsRoundTripThroughSaveAndLoadAndRunOnTheSame()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(13);
         CampaignWorld world = simulation.World;
         int to = world.LinksOf(hero.Region).First(n => world.WayBetween(hero.Region, n) >= 0);
-        world.Ways[world.WayBetween(hero.Region, to)].Camp = 4;
+        Way camp = world.Ways[world.WayBetween(hero.Region, to)];
+        camp.Camp = 4;
+        camp.Toll = 2;
+        camp.TollBy = 0;
+        camp.TollTaken = 9;
+        camp.Reward = 15;
+        camp.RewardBy = 0;
         Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = to });
         StepDays(simulation, 4);
         Assert.NotEmpty(world.Passers);

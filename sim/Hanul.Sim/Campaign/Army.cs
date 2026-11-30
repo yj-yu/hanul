@@ -1020,6 +1020,21 @@ public enum CampaignEventKind
     /// <summary>The wilds took the highway of way Value back.</summary>
     HighwayLost,
 
+    /// <summary>Faction set the toll of its gate on way Value to Amount (0 lifted it).</summary>
+    TollSet,
+
+    /// <summary>Hero CharacterA paid Amount silver at faction's toll gate on way Value.</summary>
+    TollPaid,
+
+    /// <summary>Faction put up Amount silver for whoever breaks the bandit camp of way Value.</summary>
+    RewardPosted,
+
+    /// <summary>CharacterA (not the player's hero) broke the bandit camp of way Value and took Amount silver with the reward.</summary>
+    BanditsHunted,
+
+    /// <summary>CharacterA went after the bandits of way Value and was beaten off.</summary>
+    BanditsRepelled,
+
     /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
     WarLoanTaken,
 

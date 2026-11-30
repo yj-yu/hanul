@@ -146,6 +146,7 @@ public sealed partial class CampaignWorld
             way.Passed = way.Passed * 9 / 10;
             Highway(i, way);
             Camp(i, way);
+            TollsAndRewards(i, way);
         }
 
         SetOutPassers();
@@ -182,6 +183,7 @@ public sealed partial class CampaignWorld
             }
             else
             {
+                PayToll(way, passer, def);
                 if (passer.Goods >= 0 && passer.Units > 0 && CityAt(passer.To) is { } city)
                 {
                     city.Stock[passer.Goods] += passer.Units * 1000L;
@@ -212,6 +214,8 @@ public sealed partial class CampaignWorld
             {
                 chance /= 3;
             }
+
+            chance = chance * (100 - (way.Toll * 20)) / 100;
 
             if (_roadRandom.NextInt(1000) >= chance || CountOnWay(i) >= PassersPerWay)
             {
@@ -411,7 +415,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (_banditKind < 0 || way.Paved || IsTrodden(way) || way.Passed < 20)
+        if (_banditKind < 0 || way.Paved || way.Toll > 0 || IsTrodden(way) || way.Passed < 20)
         {
             return;
         }
@@ -825,7 +829,9 @@ public sealed partial class CampaignWorld
 
         if (_roadRandom.NextInt(100) < BanditOdds(hero, wayIndex) + edge)
         {
-            int prize = way.Loot + (way.Camp * 8);
+            int prize = way.Loot + (way.Camp * 8) + way.Reward;
+            way.Reward = 0;
+            way.RewardBy = -1;
             hero.Silver += prize;
             hero.Fame += 2 + (way.Camp / 3);
             wayfarer.Camps++;
@@ -869,6 +875,11 @@ public sealed partial class CampaignWorld
             hasher.Add(way.Paved ? 1 : 0);
             hasher.Add(way.PaveDays);
             hasher.Add(way.OldRoad ? 1 : 0);
+            hasher.Add(way.Toll);
+            hasher.Add(way.TollBy);
+            hasher.Add(way.TollTaken);
+            hasher.Add(way.Reward);
+            hasher.Add(way.RewardBy);
         }
 
         for (int i = 0; i < _wayfarers.Count; i++)
@@ -919,6 +930,11 @@ public sealed partial class CampaignWorld
             writer.WriteBool(way.Paved);
             writer.WriteInt32(way.PaveDays);
             writer.WriteBool(way.OldRoad);
+            writer.WriteInt32(way.Toll);
+            writer.WriteInt32(way.TollBy);
+            writer.WriteInt32(way.TollTaken);
+            writer.WriteInt32(way.Reward);
+            writer.WriteInt32(way.RewardBy);
         }
 
         writer.WriteInt32(_wayfarers.Count);
@@ -970,6 +986,11 @@ public sealed partial class CampaignWorld
             way.Paved = reader.ReadBool();
             way.PaveDays = reader.ReadInt32();
             way.OldRoad = reader.ReadBool();
+            way.Toll = reader.ReadInt32();
+            way.TollBy = reader.ReadInt32();
+            way.TollTaken = reader.ReadInt32();
+            way.Reward = reader.ReadInt32();
+            way.RewardBy = reader.ReadInt32();
         }
 
         int people = reader.ReadInt32();

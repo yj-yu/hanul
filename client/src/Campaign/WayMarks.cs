@@ -1,0 +1,165 @@
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The state of the ways drawn on the campaign map: highways the folk wore hard laid as dashed stone over the wild,
+/// old roads as a faint trace, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
+/// and a fire halfway along (with a gold glint while a reward stands on them). Presentation only, read live from the
+/// world each frame.
+/// </summary>
+public sealed class WayMarks
+{
+    private static readonly Color Stone = new("#e2d6b8");
+    private static readonly Color StoneShade = new("#8c7d62");
+    private static readonly Color Faded = new(0.85f, 0.8f, 0.68f, 0.35f);
+    private static readonly Color Tent = new("#9a4a32");
+    private static readonly Color TentLight = new("#c9774e");
+    private static readonly Color Pole = new("#3b2a1e");
+    private static readonly Color Fire = new("#ffb03a");
+    private static readonly Color Gold = new("#ffd860");
+
+    private readonly CampaignWorld _world;
+    private readonly IReadOnlyDictionary<(int, int), Vector2>? _bends;
+
+    public WayMarks(CampaignWorld world, IReadOnlyDictionary<(int, int), Vector2>? bends)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _world = world;
+        _bends = bends;
+    }
+
+    /// <param name="canvas">Where to draw.</param>
+    /// <param name="screen">Map units to screen pixels.</param>
+    /// <param name="regionFit">Each region's centre in map units.</param>
+    /// <param name="view">Screen rectangle being drawn, to skip what is off it.</param>
+    /// <param name="unit">Screen pixels per map unit at the current zoom.</param>
+    /// <param name="colourOf">A court's colour, for its gates.</param>
+    public void Draw(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit, Func<int, Color> colourOf)
+    {
+        if (unit < 0.15f)
+        {
+            return;
+        }
+
+        IReadOnlyList<Way> ways = _world.Ways;
+        float px = Math.Clamp(MathF.Round(unit / 6f), 1f, 3f);
+        float seconds = Time.GetTicksMsec() / 1000f;
+        for (int i = 0; i < ways.Count; i++)
+        {
+            Way way = ways[i];
+            bool road = _world.IsRoad(way.A, way.B);
+            bool stone = way.Paved && !road;
+            bool trace = way.OldRoad && !way.Paved && !road;
+            if (!stone && !trace && way.Camp <= 0 && way.Toll <= 0)
+            {
+                continue;
+            }
+
+            Vector2 a = regionFit[way.A];
+            Vector2 b = regionFit[way.B];
+            Vector2? bend = _bends is not null && _bends.TryGetValue((Math.Min(way.A, way.B), Math.Max(way.A, way.B)), out Vector2 m) ? m : null;
+            Rect2 span = new Rect2(screen(a), Vector2.Zero).Expand(screen(b)).Grow(24);
+            if (!view.Intersects(span))
+            {
+                continue;
+            }
+
+            if (stone || trace)
+            {
+                DrawDashes(canvas, screen, a, b, bend, stone, px);
+            }
+
+            if (way.Toll > 0 && way.TollBy >= 0)
+            {
+                bool nearA = _world.Regions[way.A].Owner == way.TollBy;
+                Vector2 p = screen(OnWay(a, b, bend, nearA ? 0.22f : 0.78f)).Round();
+                canvas.DrawSetTransform(p, 0f, new Vector2(px, px));
+                DrawGate(canvas, colourOf(way.TollBy), way.Toll);
+                canvas.DrawSetTransform(Vector2.Zero);
+            }
+
+            if (way.Camp > 0)
+            {
+                Vector2 p = screen(OnWay(a, b, bend, 0.5f)).Round();
+                canvas.DrawSetTransform(p, 0f, new Vector2(px, px));
+                DrawCamp(canvas, way.Camp, way.Reward > 0, seconds + i);
+                canvas.DrawSetTransform(Vector2.Zero);
+            }
+        }
+    }
+
+    private static void DrawDashes(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2 a, Vector2 b, Vector2? bend, bool stone, float px)
+    {
+        float length = (screen(b) - screen(a)).Length() + 1f;
+        int steps = Math.Clamp((int)(length / (5f * px)), 4, 160);
+        float width = stone ? 2f * px : px;
+        var drop = new Vector2(0, px);
+        Vector2 last = screen(OnWay(a, b, bend, 0f));
+        for (int s = 1; s <= steps; s++)
+        {
+            Vector2 next = screen(OnWay(a, b, bend, s / (float)steps));
+            if (s % 2 == 1)
+            {
+                if (stone)
+                {
+                    canvas.DrawLine(last + drop, next + drop, StoneShade, width);
+                    canvas.DrawLine(last, next, Stone, width);
+                }
+                else
+                {
+                    canvas.DrawLine(last, next, Faded, width);
+                }
+            }
+
+            last = next;
+        }
+    }
+
+    private static void DrawGate(CanvasItem canvas, Color court, int rate)
+    {
+        // two posts, a striped bar in the court's colour, one notch per step of the toll
+        canvas.DrawRect(new Rect2(-5, -6, 2, 7), Pole);
+        canvas.DrawRect(new Rect2(3, -6, 2, 7), Pole);
+        canvas.DrawRect(new Rect2(-5, -6, 10, 2), court);
+        for (int k = 0; k < rate; k++)
+        {
+            canvas.DrawRect(new Rect2(-3 + (k * 3), -9, 2, 2), Gold);
+        }
+    }
+
+    private static void DrawCamp(CanvasItem canvas, int size, bool reward, float seconds)
+    {
+        int tents = Math.Clamp((size + 3) / 4, 1, 3);
+        for (int t = 0; t < tents; t++)
+        {
+            Vector2 c = new Vector2((t - ((tents - 1) / 2f)) * 7f, (t % 2) * 2f);
+            canvas.DrawColoredPolygon(new[] { c + new Vector2(-4, 2), c + new Vector2(0, -4), c + new Vector2(4, 2) }, Tent);
+            canvas.DrawColoredPolygon(new[] { c + new Vector2(-1, 2), c + new Vector2(0, -4), c + new Vector2(1, 2) }, TentLight);
+        }
+
+        float flicker = 0.7f + (0.3f * MathF.Sin(seconds * 9f));
+        Color fire = Fire;
+        fire.A = flicker;
+        canvas.DrawRect(new Rect2(-1, 3, 2, 2), fire);
+        if (reward)
+        {
+            float bob = MathF.Sin(seconds * 3f) > 0 ? -1f : 0f;
+            canvas.DrawRect(new Rect2(-1, -11 + bob, 3, 3), Gold);
+            canvas.DrawRect(new Rect2(0, -10 + bob, 1, 1), Colors.White);
+        }
+    }
+
+    private static Vector2 OnWay(Vector2 a, Vector2 b, Vector2? bend, float t)
+    {
+        if (bend is not { } m)
+        {
+            return a.Lerp(b, t);
+        }
+
+        float u = 1f - t;
+        return (u * u * a) + (2f * u * t * m) + (t * t * b);
+    }
+}

@@ -67,6 +67,7 @@ public partial class CampaignScene : Node2D
     private CampaignMapArt? _art;
     private MapLife? _life;
     private MapMarks? _marks;
+    private WayMarks? _wayMarks;
     private WeatherFronts? _fronts;
     private bool _stormOverride;
     private bool _marksSample;
@@ -143,6 +144,7 @@ public partial class CampaignScene : Node2D
     private bool _fieldsCard;
     private string? _fieldsWay;
     private int _fieldsRoad;
+    private bool _mapWays;
     private int _openJournal = -1;
     private bool _openInn;
     private string? _openDoor;
@@ -426,6 +428,11 @@ public partial class CampaignScene : Node2D
                 _fieldsWay = arg.Contains('=') ? arg[(arg.IndexOf('=') + 1)..] : string.Empty;
                 _fieldsRoad = arg.StartsWith("--fields-road", StringComparison.Ordinal) ? 1 : arg.StartsWith("--fields-bandits", StringComparison.Ordinal) ? 2 : 3;
             }
+            else if (arg == "--map-ways")
+            {
+                // Screenshot tooling: lay a highway, a toll gate and a bandit camp with a bounty on the ways round the hero.
+                _mapWays = true;
+            }
             else if (arg.StartsWith("--fields-way", StringComparison.Ordinal))
             {
                 // Screenshot tooling: walk out into the fields and set out along a wild way (=KIND picks the way's kind).
@@ -650,6 +657,7 @@ public partial class CampaignScene : Node2D
         IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
         _life = new MapLife(World, bends) { Ships = _ships };
         _marks = new MapMarks(World, bends);
+        _wayMarks = new WayMarks(World, bends);
         if (_marksSample)
         {
             _marks.Sample();
@@ -812,6 +820,11 @@ public partial class CampaignScene : Node2D
             {
                 OpenDoorCard(_openDoor);
             }
+        }
+
+        if (_mapWays && _run.Hero is { } shown)
+        {
+            ShowWaysForScreenshot(shown.Region);
         }
 
         if (_enterFields && _run.HeroMode && _fieldView is not null)
@@ -1702,6 +1715,7 @@ public partial class CampaignScene : Node2D
         DrawRegions(canvas);
         _marks?.DrawFires(canvas, Screen, _regionPixels, view, unit);
         DrawDiscoveries(canvas);
+        _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit, f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
         DrawHardships(canvas);
@@ -4919,5 +4933,40 @@ public partial class CampaignScene : Node2D
         }
 
         public override void _Draw() => _scene.PaintMap(this);
+    }
+
+    private void ShowWaysForScreenshot(int home)
+    {
+        int k = 0;
+        foreach (int w in World.WaysOf(home))
+        {
+            if (w < 0)
+            {
+                continue;
+            }
+
+            Way way = World.Ways[w];
+            int owner = World.Regions[home].Owner;
+            switch (k++ % 3)
+            {
+                case 0:
+                    way.Paved = true;
+                    if (owner >= 0)
+                    {
+                        way.Toll = 2;
+                        way.TollBy = owner;
+                    }
+
+                    break;
+                case 1:
+                    way.Camp = 7;
+                    way.Reward = 40;
+                    way.RewardBy = owner;
+                    break;
+                default:
+                    way.OldRoad = true;
+                    break;
+            }
+        }
     }
 }

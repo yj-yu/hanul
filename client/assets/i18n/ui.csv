@@ -47,6 +47,7 @@ ko,en
  · 고을 개발에 따라 더, · more with the town's development
  · 곡식 {0}을 은 {1}에 사 쌓아 두었다, · holds {0} grain bought for {1} silver
  · 공적 , · merit 
+ · 관문 통행세 {0}, · toll gate, {0} silver
  · 교리 {0} 필요, · needs doctrine {0}
  · 구역 {0}/{1}, · districts {0}/{1}
  · 국경을 맞댐, · shares a border
@@ -136,6 +137,7 @@ ko,en
  · 평판 {0} ({1:+0;-0;0}), · Name here: {0} ({1:+0;-0;0})
  · 현상금 , · bounty 
  · 현상금 {0}냥, · bounty {0} silver
+ · 현상금 은 {0}, · bounty {0} silver
  · 협력자 , · accomplices 
  · 힘 , · strength 
  — {0}에게 이어진 임무, — follow-up for {0}
@@ -350,6 +352,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
 {0} {1} {2}에 {3} 땅을 내놓고 화친하라고 요구했다,{0} {1} demanded that {2} cede {3} for peace
 {0} {1} {2}에 가게를 열었다,{0} {1} opened a shop in {2}
+{0} {1} {2}에 관문을 세우고 통행세를 걷는다,{0} {1} raised a toll gate on the {2}
 {0} {1} {2}에 닿았다,{0} {1} reached {2}
 {0} {1} {2}에 대한 {3} 명분을 얻었다,{0} {1} gained a claim on {2} ({3})
 {0} {1} {2}에 대한 수배를 거두었다,{0} {1} takes down its notice on {2}
@@ -425,6 +428,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5}),{0} {1} finished a course at {3} in {2} ({4} +{5})
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
 {0} {1} {2}의 곁을 떠났다 ({3}),{0} {1} left the side of {2} ({3})
+{0} {1} {2}의 관문을 걷었다,{0} {1} took down the toll gate on the {2}
 {0} {1} {2}의 길벗이 되기를 마다했다,{0} {1} refused to become {2}'s companion
 {0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다,{0} {1} stakes {4} silver on runner {3} of {2}'s next horse race
 {0} {1} {2}의 말 경주에서 {3}등으로 들어왔다 (은 {4}),{0} {1} comes in {3} in {2}'s horse race ({4} silver)
@@ -437,6 +441,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2}의 사연 '{3}'을(를) 함께 풀었다 (은 {4}),{0} {1} helped {2} see '{3}' through ({4} silver)
 {0} {1} {2}의 사연을 외면했다,{0} {1} turned away from {2}'s story
 {0} {1} {2}의 사연을 외면했다. {2}은(는) 떠났다,"{0} {1} turned away from {2}'s story, and {2} left"
+{0} {1} {2}의 산적 소굴을 쳐부수고 은 {3}을 챙겼다,{0} {1} broke the bandit camp on the {2} and took {3} silver
+{0} {1} {2}의 산적에 현상금 은 {3}을 걸었다,{0} {1} put a bounty of {3} silver on the bandits of the {2}
+{0} {1} {2}의 산적을 치러 갔다가 쫓겨났다,{0} {1} rode against the bandits of the {2} and was driven off
 {0} {1} {2}의 새 군주가 되었다,{0} {1} became the new ruler of {2}
 {0} {1} {2}의 새 집으로 들어왔다,{0} {1} moved into the new house in {2}
 {0} {1} {2}의 수장이 되었다,{0} {1} now leads {2}
@@ -602,6 +609,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1}의 개발도가 {2}에 이르렀다,{0} {1} reached development {2}
 "{0} {1}의 건배사가 싸늘하게 식었다: ""{2}""","{0} {1}'s toast fell flat: ""{2}"""
 "{0} {1}의 건배사가 좌중을 울렸다: ""{2}""","{0} {1}'s toast moved the hall: ""{2}"""
+{0} {1}의 관문에서 통행세 은 {2}을 냈다,{0} Paid {2} silver at the toll gate on the {1}
 {0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다,{0} The governor of {1} seized {2} grain a merchant house was hoarding
 {0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다,{0} An army of {1} slew {3} at {2}
 {0} {1}의 눈을 피해 몰래 지나갔다,{0} Slipped past {1} unseen
@@ -1377,6 +1385,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 과감하게 (센 패부터),boldly (best cards first)
 관계,Stance
 관계도,Relations
+관문에서 통행세 은 {0}을 냈다,Paid {0} silver at the toll gate
 관아,Office
 관아 일거리를 본다,Look at the office's work
 관아에서 하는 일·게시판,"work done at the office, the board"
