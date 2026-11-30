@@ -356,7 +356,7 @@ public static class FaceArt
     }
 
     /// <summary>Which of the culture's painted busts a person wears (0-3), or -1 for a face from the genes.</summary>
-    private static int PaintedRank(CampaignWorld world, Character person)
+    internal static int PaintedRank(CampaignWorld world, Character person)
     {
         PaintedFounders founders = Painted.GetOrCreateValue(world);
         int count = world.People.Count;
@@ -451,10 +451,24 @@ public static class FaceArt
         {
             bool left = side == 0;
             int armyId = left == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
-            return General(run.World, run.World.ArmyById(armyId), culture);
+            Army? army = run.World.ArmyById(armyId);
+            return (army is { General: >= 0 }
+                ? PortraitArt.StoryHero(run.World, run.World.CharacterById(army.General), run.HeroId, 128)
+                : null) ?? General(run.World, army, culture);
         }
 
-        return PortraitArt.General(culture, 64);
+        return (culture.Value switch
+        {
+            "core:culture/hanmoe" => PortraitArt.Hero(culture.Name, woman: false, size: 128),
+            "core:culture/haein_tidecourt" or "core:culture/seorihol" => PortraitArt.Hero(culture.Name, woman: true, size: 128),
+            "core:culture/barga_clans" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/barga"), 128),
+            "core:culture/moraeiri_pack" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/moraeiri"), 128),
+            "core:culture/dolme_deephold" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/dolme"), 128),
+            "core:culture/solbaram_greatwood" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/solbaram"), 128),
+            "core:culture/yeoubi_markets" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/yeoubi"), 128),
+            "core:culture/garam_thrones" => PortraitArt.People(Hanul.Sim.Content.ContentId.Parse("core:people/garam"), 128),
+            _ => null,
+        }) ?? PortraitArt.General(culture, 64);
     }
 
     /// <summary>The face of the general leading a campaign army, falling back to the culture's painted general.</summary>

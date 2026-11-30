@@ -297,6 +297,38 @@ def _lamellar():
     return b.done()
 
 
+@body('hanmoe_traveller', 'Hanmoe commander: layered mountain coat with a pale crossed collar and split skirt.')
+def _hanmoe_traveller():
+    b = Body()
+    b.torso(lambda x, y, x0, x1: 'H' if x >= x1 - 1 else 'b' if x < x0 + 2 else 'h')
+    b.arms(back='H', front='b', front_low='B', sleeve_end='l')
+    b.belt('C')
+    standard_lower(b, hem_fn=p_skirt('h', 'H', 'b', pleats=True), hem=23, flare=2)
+    # Two lapped panels, a linen collar, and a brooch above the sash.
+    b.g.stamp(11, 8, """
+..HB....dB.
+.HddB..dBB.
+..Bll.ddB..
+...Bllb....
+.dd..ll....
+.B...mdb...
+..ccC..b...
+...cCclBB..
+""")
+    b.g.stamp(12, 17, """
+.cclccccc.
+..dB.Hbb..
+.dbB.Hbb..
+.db..HbB..
+dbB..HHbd.
+dbH..HHbd.
+.HH...Bd..
+""")
+    for y in range(20, 24):
+        b.g.erase(15, y)
+    return b.done()
+
+
 @body('stone_mail', 'Dense iron scales over a slate tunic, a copper belt and heavy boots.')
 def _stone_mail():
     b = Body(broad=True)
@@ -823,6 +855,18 @@ kSsssk.
 
 HEADS = {
     'head': ('A grown face turned to the right: one eye, a nose, a jaw and a neck.', 13, 3, HEAD),
+    'hanmoe_traveller_head': ('Hanmoe commander with a 12 by 10 compact head and a three-quarter gaze.', 10, 0, """
+....kkkkk...
+...knnNnnk..
+..knnNNnnnk.
+.knnNNnsssk.
+.knnSssnsnk.
+knnSsEesesk.
+.knSsssssssk
+..kSSsspsSk.
+...kSSssSk..
+....kSSk....
+"""),
     'fox_head': ('Yeoubi: a fox face with a long pale muzzle and a black nose; ears come from fox_ears.', 13, 3, """
 .kkkk...
 kssssk..

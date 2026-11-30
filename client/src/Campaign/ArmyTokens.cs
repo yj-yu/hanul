@@ -24,7 +24,7 @@ public sealed class ArmyTokens
     /// Draws one army standing with its feet on <paramref name="at"/>: the banner behind, flying away from the way it
     /// faces, and the general in front. Walking frames play while it marches.
     /// </summary>
-    public void Draw(CanvasItem canvas, CampaignWorld world, Army army, Vector2 at, Color banner, bool marching, bool facingLeft, bool afloat)
+    public void Draw(CanvasItem canvas, CampaignWorld world, Army army, Vector2 at, Color banner, bool marching, bool facingLeft, bool afloat, bool rear, float walked)
     {
         int size = _sprites.FrameSize;
         ulong now = Time.GetTicksMsec();
@@ -55,20 +55,19 @@ public sealed class ArmyTokens
             return;
         }
 
-        int lead = marching && !afloat ? 1 + (int)((now / 150 + (ulong)army.Id) % 4) : 0;
-        if (Commander(world, army) is { } commander)
+        var person = army.General < 0 ? null : world.CharacterById(army.General);
+        ImageTexture? directional = _sprites.ForCampaignCommander(world, army.Culture, person, rear);
+        ImageTexture? sheet = directional ?? _sprites.Commanders.Of(world, person) ?? _sprites.ForGeneral(army.Culture);
+        if (sheet is not null)
         {
-            Blit(canvas, commander, _sprites.FrameRect(lead), at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
-        }
-        else if (_sprites.ForGeneral(army.Culture) is { } general)
-        {
-            Blit(canvas, general, _sprites.FrameRect(lead), at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
+            int frame = marching && !afloat
+                ? UnitSprites.WalkFrame(walked, directional is not null, phaseOffset: army.Id & 3)
+                : 0;
+            Rect2 source = person is null ? _sprites.FrameRect(frame)
+                : _sprites.FrameRect(frame, sheet, CommanderArt.DirectionalVariant(person));
+            Blit(canvas, sheet, source, at + new Vector2(0, afloat ? -3 : 0), size, facingLeft, Colors.White);
         }
     }
-
-    /// <summary>The general's own chibi, matching their portrait (CommanderArt), or null for a levy.</summary>
-    private ImageTexture? Commander(CampaignWorld world, Army army) =>
-        army.General < 0 ? null : _sprites.Commanders.Of(world, army.General);
 
     private static void Blit(CanvasItem canvas, Texture2D sheet, Rect2 source, Vector2 feet, int size, bool facingLeft, Color modulate)
     {

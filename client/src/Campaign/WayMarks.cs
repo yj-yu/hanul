@@ -5,7 +5,7 @@ using Hanul.Sim.Campaign.People;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// The state of the ways drawn on the campaign map: highways the folk wore hard laid as dashed stone over the wild,
+/// The state of the ways drawn on the campaign map: highways the folk wore hard laid as stone over the wild,
 /// old roads as a faint trace, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
 /// and a fire halfway along (with a gold glint while a reward stands on them). Presentation only, read live from the
 /// world each frame.
@@ -37,7 +37,9 @@ public sealed class WayMarks
     /// <param name="view">Screen rectangle being drawn, to skip what is off it.</param>
     /// <param name="unit">Screen pixels per map unit at the current zoom.</param>
     /// <param name="colourOf">A court's colour, for its gates.</param>
-    public void Draw(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit, Func<int, Color> colourOf)
+    /// <param name="known">Regions the player can chart.</param>
+    public void Draw(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit,
+        Func<int, Color> colourOf, Func<int, bool> known)
     {
         if (unit < 0.15f)
         {
@@ -53,23 +55,27 @@ public sealed class WayMarks
             bool road = _world.IsRoad(way.A, way.B);
             bool stone = way.Paved && !road;
             bool trace = way.OldRoad && !way.Paved && !road;
-            if (!stone && !trace && way.Camp <= 0 && way.Toll <= 0)
+            if ((!stone && !trace && way.Camp <= 0 && way.Toll <= 0) || !known(way.A) || !known(way.B))
             {
                 continue;
             }
 
             Vector2 a = regionFit[way.A];
             Vector2 b = regionFit[way.B];
-            Vector2? bend = _bends is not null && _bends.TryGetValue((Math.Min(way.A, way.B), Math.Max(way.A, way.B)), out Vector2 m) ? m : null;
-            Rect2 span = new Rect2(screen(a), Vector2.Zero).Expand(screen(b)).Grow(24);
-            if (!view.Intersects(span))
+            Vector2? bend = BendOf(way.A, way.B);
+            Rect2 span = new Rect2(screen(a), Vector2.Zero).Expand(screen(b));
+            if (bend is { } control)
+            {
+                span = span.Expand(screen(control));
+            }
+            if (!view.Intersects(span.Grow(24)))
             {
                 continue;
             }
 
             if (stone || trace)
             {
-                DrawDashes(canvas, screen, a, b, bend, stone, px);
+                DrawSurface(canvas, screen, a, b, bend, stone, px);
             }
 
             if (way.Toll > 0 && way.TollBy >= 0)
@@ -91,27 +97,26 @@ public sealed class WayMarks
         }
     }
 
-    private static void DrawDashes(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2 a, Vector2 b, Vector2? bend, bool stone, float px)
+    internal Vector2? BendOf(int a, int b) =>
+        _bends is not null && _bends.TryGetValue((Math.Min(a, b), Math.Max(a, b)), out Vector2 bend) ? bend : null;
+
+    private static void DrawSurface(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2 a, Vector2 b, Vector2? bend, bool stone, float px)
     {
         float length = (screen(b) - screen(a)).Length() + 1f;
         int steps = Math.Clamp((int)(length / (5f * px)), 4, 160);
         float width = stone ? 2f * px : px;
-        var drop = new Vector2(0, px);
         Vector2 last = screen(OnWay(a, b, bend, 0f));
         for (int s = 1; s <= steps; s++)
         {
             Vector2 next = screen(OnWay(a, b, bend, s / (float)steps));
-            if (s % 2 == 1)
+            if (stone)
             {
-                if (stone)
-                {
-                    canvas.DrawLine(last + drop, next + drop, StoneShade, width);
-                    canvas.DrawLine(last, next, Stone, width);
-                }
-                else
-                {
-                    canvas.DrawLine(last, next, Faded, width);
-                }
+                canvas.DrawLine(last, next, new Color(StoneShade, 0.78f), width + px);
+                canvas.DrawLine(last, next, new Color(Stone, s % 2 == 1 ? 0.76f : 0.55f), width);
+            }
+            else if (s % 2 == 1)
+            {
+                canvas.DrawLine(last, next, Faded, width);
             }
 
             last = next;
@@ -152,7 +157,7 @@ public sealed class WayMarks
         }
     }
 
-    private static Vector2 OnWay(Vector2 a, Vector2 b, Vector2? bend, float t)
+    internal static Vector2 OnWay(Vector2 a, Vector2 b, Vector2? bend, float t)
     {
         if (bend is not { } m)
         {

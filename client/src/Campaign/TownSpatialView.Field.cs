@@ -1,0 +1,554 @@
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const string FieldGroundShader = """
+        shader_type spatial;
+        render_mode specular_disabled, cull_disabled;
+        uniform sampler2D base_tile : source_color, filter_nearest, repeat_enable;
+        uniform sampler2D from_tile : source_color, filter_nearest, repeat_enable;
+        uniform sampler2D to_tile : source_color, filter_nearest, repeat_enable;
+        uniform vec2 base_size;
+        uniform vec2 from_size;
+        uniform vec2 to_size;
+        uniform vec4 daylight : source_color;
+        uniform vec4 terrain_grade : source_color = vec4(1.0);
+        uniform vec4 from_grade : source_color = vec4(1.0);
+        uniform vec4 to_grade : source_color = vec4(1.0);
+        uniform float span;
+        uniform bool approach;
+        uniform bool relief;
+        uniform bool mountain_pass;
+        varying float rock_slope;
+        varying float altitude;
+        varying vec3 rock_position;
+        varying vec3 rock_normal;
+        uniform sampler2D cliff_albedo : source_color, filter_linear, repeat_enable;
+        uniform bool painted_cliff;
+        uniform bool water;
+        varying vec2 ground_px;
+
+        void vertex() {
+            ground_px = UV;
+            rock_slope = 1.0 - max(0.0, NORMAL.y);
+            altitude = VERTEX.y;
+            rock_position = VERTEX;
+            rock_normal = NORMAL;
+        }
+
+        void fragment() {
+            vec2 at = floor(ground_px);
+            if (water) {
+                at.x += floor(TIME * 3.0);
+            }
+            vec3 color = texture(base_tile, at / base_size).rgb * terrain_grade.rgb;
+            if (approach) {
+                float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
+                float from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
+                float to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
+                color = mix(color, texture(from_tile, at / from_size).rgb * from_grade.rgb, from_mix);
+                color = mix(color, texture(to_tile, at / to_size).rgb * to_grade.rgb, to_mix);
+            }
+            if (relief) {
+                float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
+                color *= mix(0.83, 1.08, broad);
+            }
+            if (mountain_pass) {
+                float strata = sin((altitude + 6.0 * sin(at.x * 0.037) + 2.2 * sin(at.x * 0.16)) * 0.21);
+                float broken = sin(at.x * 0.055 + at.y * 0.028) * sin(at.x * 0.019 - at.y * 0.079);
+                vec3 slate = vec3(0.31, 0.28, 0.31) * (1.0 + 0.10 * strata + 0.15 * broken);
+                float cliff = smoothstep(0.06, 0.41, rock_slope);
+                if (painted_cliff && cliff > 0.02) {
+                    vec3 normal = abs(rock_normal);
+                    normal *= normal;
+                    normal /= max(0.001, normal.x + normal.y + normal.z);
+                    vec3 rock = texture(cliff_albedo, rock_position.zy / 115.0).rgb * normal.x
+                        + texture(cliff_albedo, rock_position.xz / 115.0).rgb * normal.y
+                        + texture(cliff_albedo, rock_position.xy / 115.0).rgb * normal.z;
+                    slate = mix(slate, rock * vec3(1.07, 1.0, 1.08), 0.81);
+                }
+                vec3 meadow = mix(vec3(0.085, 0.20, 0.17), vec3(0.19, 0.29, 0.23), clamp(color.g * 1.9, 0.0, 1.0));
+                color = mix(color, meadow, 1.0 - smoothstep(-115.0, -44.0, altitude));
+                color = mix(color, slate, cliff);
+                float mist = (1.0 - smoothstep(-171.0, -50.0, altitude)) * 0.68;
+                color = mix(color, vec3(0.26, 0.39, 0.45), mist);
+                EMISSION = (vec3(0.035, 0.024, 0.027) * cliff + vec3(0.068, 0.095, 0.11) * mist) * daylight.rgb;
+            }
+            ALBEDO = color * daylight.rgb;
+        }
+        """;
+
+    private readonly List<ShaderMaterial> _fieldTiledMaterials = new();
+    private Shader? _fieldShader;
+    private Shader? _fieldRoadShader;
+    private Color _fieldDaylight;
+    private Terrain _fieldBiome;
+    private TerrainMaterialAtlas? _materialAtlas;
+    private bool _materialAtlasLoaded;
+
+    private Texture2D? MaterialTile(TerrainMaterial material)
+    {
+        if (!_materialAtlasLoaded)
+        {
+            _materialAtlasLoaded = true;
+            _materialAtlas = TerrainMaterialAtlas.Load();
+        }
+        return _materialAtlas?.Of(material);
+    }
+
+    private void UpdateFieldDaylight(Color tint)
+    {
+        _fieldDaylight = tint;
+        foreach (ShaderMaterial material in _fieldTiledMaterials)
+        {
+            material.SetShaderParameter("daylight", tint);
+        }
+    }
+
+    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome, FieldRelief? relief, Terrain? fromBiome, Terrain? toBiome)
+    {
+        foreach (Node child in _fortifications.GetChildren())
+        {
+            _fortifications.RemoveChild(child);
+            child.QueueFree();
+        }
+        _fieldTiledMaterials.Clear();
+        _fieldDaylight = default;
+        _fieldRelief = relief;
+        _fieldBiome = biome;
+        if (!sea)
+        {
+            terrain = MaterialTile(TerrainMaterialAtlas.Palette(biome).Ground) ?? terrain;
+            if (fromBiome is { } leaving)
+            {
+                from = MaterialTile(TerrainMaterialAtlas.Palette(leaving).Ground) ?? from;
+            }
+            if (toBiome is { } entering)
+            {
+                to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
+            }
+        }
+        float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
+        bool overlook = relief?.MountainPass == true;
+        float yaw = overlook ? (relief!.ValleySide > 0f ? 19f : 199f) : Azimuth + heading;
+        _baseCameraTilt = overlook ? 34f : Tilt;
+        _baseCameraYaw = yaw;
+
+        // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
+        Vector2 corner = new(-370f, -370f);
+        Vector2 opposite = size - corner;
+        Vector2 right = new(opposite.X, corner.Y);
+        Vector2 left = new(corner.X, opposite.Y);
+        var surface = FieldSurface();
+        FieldQuad(surface, corner, right, left, opposite, 0f);
+        Material material = TiledFieldMaterial(terrain,
+            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome),
+            fromBiome is { } origin ? FieldGroundGrade(origin) : null,
+            toBiome is { } destination ? FieldGroundGrade(destination) : null);
+        if (relief is not null)
+        {
+            if (material is ShaderMaterial shader)
+            {
+                shader.SetShaderParameter("relief", true);
+                shader.SetShaderParameter("mountain_pass", relief.MountainPass);
+                if (relief.MountainPass && FieldRockAlbedo() is { } rock)
+                {
+                    shader.SetShaderParameter("cliff_albedo", rock);
+                    shader.SetShaderParameter("painted_cliff", true);
+                }
+            }
+            _ground.Mesh = BakeFieldRelief(corner, opposite, material, relief);
+        }
+        else
+        {
+            _ground.Mesh = FinishFieldSurface(surface, material);
+        }
+    }
+
+    private const string FieldRoadShader = """
+        shader_type spatial;
+        render_mode cull_disabled, specular_disabled;
+        uniform vec4 pigment : source_color;
+        uniform sampler2D road_tile : source_color, filter_nearest_mipmap, repeat_enable;
+        uniform float texture_mix;
+        varying vec2 ground_px;
+
+        float hash(vec2 at) {
+            return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        void vertex() {
+            ground_px = UV;
+        }
+
+        void fragment() {
+            vec2 at = floor(ground_px);
+            float dust = 0.86 + 0.18 * hash(floor(at / 3.0));
+            float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
+            float worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
+            vec3 color = pigment.rgb;
+            if (texture_mix > 0.0) {
+                vec3 painted = texture(road_tile, (at + 0.5) / 106.0).rgb;
+                color = mix(color, painted, texture_mix);
+            }
+            ALBEDO = color * dust * pebble * worn;
+        }
+        """;
+
+    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f)
+    {
+        _fieldRoadShader ??= new Shader { Code = FieldRoadShader };
+        var material = new ShaderMaterial { Shader = _fieldRoadShader };
+        material.SetShaderParameter("pigment", new Color(color));
+        if (art is { } tile && MaterialTile(tile) is { } texture)
+        {
+            material.SetShaderParameter("road_tile", texture);
+            material.SetShaderParameter("texture_mix", weight);
+        }
+        return material;
+    }
+
+    internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
+    {
+        Vector2 first = points[0];
+        Vector2 last = points[^1];
+        var route = new List<Vector2>(points.Count + 2);
+        if (way)
+        {
+            route.Add(first + (_fieldRelief?.MountainPass == true ? Vector2.Left : (first - points[1]).Normalized()) * 350f);
+        }
+        route.AddRange(points);
+        if (extend)
+        {
+            route.Add(last + (_fieldRelief?.MountainPass == true ? Vector2.Right : (last - points[^2]).Normalized()) * 350f);
+        }
+
+        var shoulder = FieldSurface();
+        var surface = FieldSurface();
+        var tracks = FieldSurface();
+        Vector2 previousSide = Vector2.Zero;
+        for (int i = 0; i < route.Count; i++)
+        {
+            Vector2 side = (route[Math.Min(i + 1, route.Count - 1)] - route[Math.Max(0, i - 1)]).Normalized().Orthogonal();
+            if (i > 0)
+            {
+                Vector2 a = route[i - 1];
+                Vector2 b = route[i];
+                float aWidth = RoadWidth(a.X);
+                float bWidth = RoadWidth(b.X);
+                Strip(shoulder, 0f, aWidth + RoadEdge(a), bWidth + RoadEdge(b), 0.32f);
+                Strip(surface, 0f, aWidth, bWidth, 0.46f);
+                if (highway)
+                {
+                    Strip(tracks, -0.52f, 0.9f, 0.9f, 0.51f);
+                    Strip(tracks, 0.52f, 0.9f, 0.9f, 0.51f);
+                }
+
+                void Strip(SurfaceTool mesh, float track, float aHalf, float bHalf, float elevation)
+                {
+                    Vector2 start = a + previousSide * (aWidth * track);
+                    Vector2 end = b + side * (bWidth * track);
+                    FieldQuad(mesh, start + previousSide * aHalf, start - previousSide * aHalf,
+                        end + side * bHalf, end - side * bHalf, elevation, _fieldRelief?.MountainPass == true ? _fieldRelief : null);
+                }
+            }
+            previousSide = side;
+        }
+
+        bool ledge = _fieldRelief?.MountainPass == true;
+        TerrainMaterial roadArt = TerrainMaterialAtlas.Palette(_fieldBiome).Road;
+        AddFieldSurface(shoulder, RoadMaterial(ledge ? "#5d5358" : "#736044", roadArt, 0.25f));
+        AddFieldSurface(surface, RoadMaterial(ledge ? "#958272" : highway ? "#b49a71" : "#a58963", roadArt));
+        if (highway)
+        {
+            AddFieldSurface(tracks, RoadMaterial("#9c815b"));
+        }
+
+        static float RoadEdge(Vector2 at) => 3.6f + 1.5f * Mathf.Sin(at.X * 0.21f + at.Y * 0.34f);
+
+        float RoadWidth(float x)
+        {
+            if (!way)
+            {
+                return width;
+            }
+            // Match the field approach at both ends, even if the intervening way is partly overgrown.
+            float fade = Mathf.SmoothStep(30f, 205f, Mathf.Min(x, span - x));
+            return Mathf.Lerp(highway ? 11f : 6f, width, fade);
+        }
+    }
+
+    internal void AddFieldRiver(IReadOnlyList<Vector2> points, float width, Texture2D? water, Color color)
+    {
+        var bank = FieldSurface();
+        var stream = FieldSurface();
+        for (int i = 1; i < points.Count; i++)
+        {
+            RiverStrip(bank, width + 4f, 0.12f);
+            RiverStrip(stream, width, 0.22f);
+
+            void RiverStrip(SurfaceTool surface, float half, float height)
+            {
+                Vector2 side = new(half, 0f);
+                FieldQuad(surface, points[i - 1] - side, points[i - 1] + side,
+                    points[i] - side, points[i] + side, height);
+            }
+        }
+        AddFieldSurface(bank, FieldMaterial(new Color("#b7a17c")));
+        AddFieldSurface(stream, TiledFieldMaterial(water, color, true, grade: new Color(0.73f, 0.99f, 0.90f)));
+    }
+
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
+    {
+        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#a69a7c" : "#80765c")));
+        AddPool(radii, 0.23f, TiledFieldMaterial(tile, color, !muddy, grade: muddy ? null : new Color(0.77f, 0.99f, 0.92f)));
+
+        void AddPool(Vector2 size, float height, Material material)
+        {
+            var surface = FieldSurface();
+            const int sides = 48;
+            for (int i = 0; i < sides; i++)
+            {
+                FieldVertex(surface, centre, height);
+                FieldVertex(surface, centre + Vector2.FromAngle(i * Mathf.Tau / sides) * size, height);
+                FieldVertex(surface, centre + Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * size, height);
+            }
+            AddFieldSurface(surface, material, parent);
+        }
+    }
+
+    internal void AddFieldBridge(Vector2 at)
+    {
+        var stone = RoadMaterial("#8f847a", TerrainMaterial.Paving, 0.8f);
+        var side = FieldMaterial(new Color("#7f725f"));
+        var timber = FieldMaterial(new Color("#6c5041"));
+        var deck = FieldSurface();
+        FieldQuad(deck, at + new Vector2(-16f, -8f), at + new Vector2(16f, -8f),
+            at + new Vector2(-16f, 8f), at + new Vector2(16f, 8f), 0.68f);
+        AddFieldSurface(deck, stone);
+        foreach (float edge in new[] { -8f, 8f })
+        {
+            Vector2 rail = at + new Vector2(0f, edge);
+            GatePiece(rail, 3f, new Vector3(30f, 1.7f, 2f), timber);
+            foreach (float x in new[] { -14f, 0f, 14f })
+            {
+                GatePiece(rail + new Vector2(x, 0f), 2f, new Vector3(2.8f, 5f, 3f), side);
+            }
+        }
+    }
+
+    internal void AddFieldTown(IReadOnlyList<(Vector2 Position, string Piece)> pieces, Vector2 town, Vector2 gate, TownStyleDef? style)
+    {
+        var shader = new Shader { Code = WallShader };
+        var stone = WallMaterial(shader, MaterialColor(style?.Colors.Wall ?? "#a18170"), new Vector2(8f, 4f), true);
+        var timber = WallMaterial(shader, MaterialColor(style?.Colors.Trim ?? "#805041"), new Vector2(6f, 21f), false);
+        string roofStyle = style?.Roof ?? "curved_tile";
+        var roof = RoofMaterial(shader, MaterialColor(style?.Colors.Roof ?? "#506e74"), roofStyle);
+        var buildings = new List<Building>();
+        foreach ((Vector2 feet, string name) in pieces)
+        {
+            if (name == "gate")
+            {
+                continue;
+            }
+            StructureShape shape = name switch
+            {
+                "office" => StructureShape.Hall,
+                "temple" => StructureShape.Temple,
+                "market" => StructureShape.Market,
+                "tavern" => StructureShape.Tavern,
+                _ => StructureShape.House,
+            };
+            Vector2 size = name is "office" or "temple" ? new Vector2(54f, 26f) : new Vector2(32f, 21f);
+            buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
+                shape, Facing.South, roofStyle));
+        }
+        AddBuildings(buildings, shader, stone, timber, roof, style);
+        AddGate(gate, 30f, stone, timber, roof);
+        foreach (float side in new[] { -1f, 1f })
+        {
+            GatePiece(town + new Vector2(side * 72f, 28f), 6f, new Vector3(101f, 12f, 10f), stone);
+            GatePiece(town + new Vector2(side * 72f, 28f), 12f, new Vector3(103f, 2f, 12f), roof);
+        }
+    }
+
+    internal static bool HasFieldMesh(GroundArt.Decoration piece) =>
+        piece.Name.Contains("tree", StringComparison.Ordinal) || piece.Name is "pine" or "palm" or "cactus" or "oak"
+            or "fir" or "cypress" or "deadwood" or "boulder" or "ice_rock" or "scree" or "rock" or "bush"
+            || piece.Source.Size.Y >= 22f;
+
+    internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain)
+    {
+        var trunks = new List<Transform3D>();
+        var leaves = new List<Transform3D>();
+        var tips = new List<Transform3D>();
+        var pines = new List<Transform3D>();
+        var rocks = new List<Transform3D>();
+        var cacti = new List<Transform3D>();
+        foreach (GroundArt.Decoration piece in pieces)
+        {
+            if (!HasFieldMesh(piece))
+            {
+                continue;
+            }
+
+            Vector2 at = piece.Feet;
+            float variant = 0.8f + 0.37f * (0.5f + 0.5f * Mathf.Sin(at.X * 0.713f + at.Y));
+            float height = Mathf.Clamp(piece.Source.Size.Y, 11f, 34f) * variant;
+            if (piece.Name.Contains("cactus", StringComparison.Ordinal))
+            {
+                cacti.Add(FieldTransform(at, height * 0.45f, new Vector3(6f, height, 6f), variant));
+                cacti.Add(FieldTransform(at + new Vector2(4f, 0f), height * 0.62f, new Vector3(4f, height * 0.55f, 4f), variant));
+            }
+            else if (piece.Name is "boulder" or "ice_rock" or "scree" or "rock" || piece.Name.Contains("rock", StringComparison.Ordinal))
+            {
+                rocks.Add(FieldTransform(at, height * 0.23f, new Vector3(height * 1.05f, height * 0.68f, height), variant * 7f));
+            }
+            else
+            {
+                bool pine = piece.Name.Contains("pine", StringComparison.Ordinal) || piece.Name is "fir" or "cypress";
+                trunks.Add(FieldTransform(at, height * 0.25f, new Vector3(3.5f, height * 0.5f, 3.5f), variant));
+                if (pine)
+                {
+                    pines.Add(FieldTransform(at, height * 0.60f, new Vector3(height * 0.74f, height * 0.75f, height * 0.74f), variant));
+                    pines.Add(FieldTransform(at, height * 0.91f, new Vector3(height * 0.52f, height * 0.58f, height * 0.52f), variant));
+                }
+                else
+                {
+                    leaves.Add(FieldTransform(at + new Vector2(-height * 0.17f, 0f), height * 0.64f,
+                        new Vector3(height * 0.85f, height * 0.65f, height * 0.76f), variant));
+                    leaves.Add(FieldTransform(at + new Vector2(height * 0.16f, -3f), height * 0.73f,
+                        new Vector3(height * 0.74f, height * 0.70f, height * 0.65f), variant));
+                    tips.Add(FieldTransform(at + new Vector2(-height * 0.04f, -1f), height * 0.93f,
+                        new Vector3(height * 0.55f, height * 0.48f, height * 0.53f), variant));
+                }
+            }
+        }
+
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#6a5040")) }, trunks);
+        (string canopy, string crown, string mineral, string conifer) = terrain switch
+        {
+            Terrain.Mountain => ("#465a4c", "#73784f", "#7b7583", "#3f6358"),
+            Terrain.River => ("#527051", "#809363", "#777d72", "#557456"),
+            Terrain.Coast => ("#5b7063", "#86927a", "#968778", "#536b64"),
+            Terrain.Desert or Terrain.Steppe => ("#6e7951", "#8f905c", "#a58a6e", "#626e54"),
+            Terrain.Jungle => ("#375b4e", "#54785f", "#706a60", "#3a5e53"),
+            _ => ("#546d45", "#80905d", "#817b73", "#496653"),
+        };
+        AddFieldInstances(FieldOrb(canopy), leaves);
+        AddFieldInstances(FieldOrb(crown), tips);
+        AddFieldInstances(FieldOrb(mineral), rocks);
+        AddFieldInstances(FieldOrb("#75855d"), cacti);
+        AddFieldInstances(new CylinderMesh { TopRadius = 0.04f, BottomRadius = 0.5f, Height = 1f,
+            RadialSegments = 8, Material = FieldMaterial(new Color(conifer)) }, pines);
+    }
+
+    private Transform3D FieldTransform(Vector2 at, float height, Vector3 size, float yaw) =>
+        new(new Basis(Vector3.Up, yaw).Scaled(size), GroundSpatial(at, height));
+
+    private static SphereMesh FieldOrb(string color) => new()
+    {
+        Radius = 0.5f,
+        Height = 1f,
+        RadialSegments = 7,
+        Rings = 3,
+        Material = FieldMaterial(new Color(color)),
+    };
+
+    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null, bool castShadows = true)
+    {
+        if (instances.Count == 0)
+        {
+            return;
+        }
+        var batch = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh,
+            InstanceCount = instances.Count };
+        for (int i = 0; i < instances.Count; i++)
+        {
+            batch.SetInstanceTransform(i, instances[i]);
+        }
+        (parent ?? _fortifications).AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = batch,
+            CastShadow = castShadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+    }
+
+    private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,
+        Texture2D? to = null, float span = 0f, Color? grade = null, Color? fromGrade = null, Color? toGrade = null)
+    {
+        if (tile is null)
+        {
+            return FieldMaterial(fallback);
+        }
+        _fieldShader ??= new Shader { Code = FieldGroundShader };
+        var mat = new ShaderMaterial { Shader = _fieldShader };
+        mat.SetShaderParameter("base_tile", tile);
+        mat.SetShaderParameter("terrain_grade", grade ?? Colors.White);
+        mat.SetShaderParameter("from_grade", fromGrade ?? Colors.White);
+        mat.SetShaderParameter("to_grade", toGrade ?? Colors.White);
+        mat.SetShaderParameter("base_size", tile.GetSize());
+        mat.SetShaderParameter("from_tile", from ?? tile);
+        mat.SetShaderParameter("from_size", (from ?? tile).GetSize());
+        mat.SetShaderParameter("to_tile", to ?? tile);
+        mat.SetShaderParameter("to_size", (to ?? tile).GetSize());
+        mat.SetShaderParameter("span", span);
+        mat.SetShaderParameter("approach", from is not null || to is not null);
+        mat.SetShaderParameter("water", water);
+        _fieldTiledMaterials.Add(mat);
+        return mat;
+    }
+
+    private static StandardMaterial3D FieldMaterial(Color color) => new()
+    {
+        AlbedoColor = color,
+        DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        Roughness = 1f,
+    };
+
+    private static SurfaceTool FieldSurface()
+    {
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        return surface;
+    }
+
+    private static void FieldVertex(SurfaceTool surface, Vector2 at, float height, FieldRelief? relief = null)
+    {
+        surface.SetNormal(Vector3.Up);
+        surface.SetUV(at);
+        surface.AddVertex(Spatial(at, height + (relief?.Height(at) ?? 0f)));
+    }
+
+    private static void FieldQuad(SurfaceTool mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float height, FieldRelief? relief = null)
+    {
+        if ((b - a).Cross(c - a) < 0f)
+        {
+            (b, c) = (c, b);
+        }
+        FieldVertex(mesh, a, height, relief);
+        FieldVertex(mesh, b, height, relief);
+        FieldVertex(mesh, c, height, relief);
+        FieldVertex(mesh, c, height, relief);
+        FieldVertex(mesh, b, height, relief);
+        FieldVertex(mesh, d, height, relief);
+    }
+
+    private static ArrayMesh FinishFieldSurface(SurfaceTool surface, Material material)
+    {
+        surface.SetMaterial(material);
+        return surface.Commit();
+    }
+
+    private void AddFieldSurface(SurfaceTool surface, Material material, Node3D? parent = null) =>
+        (parent ?? _fortifications).AddChild(new MeshInstance3D
+        {
+            Mesh = FinishFieldSurface(surface, material),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+}

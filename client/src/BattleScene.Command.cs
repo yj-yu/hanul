@@ -706,10 +706,10 @@ public partial class BattleScene
                 DrawBrackets(SquadBounds(squad), SelectionColor, px);
             }
 
-            if (_aide?.Leads(squad.Id) == true)
+            if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard))
             {
-                // A jade diamond over the banner: the lieutenant has this squad.
-                Vector2 top = anchor + new Vector2(3, -27);
+                // A jade diamond over the bearer: the lieutenant has this squad.
+                Vector2 top = standard + new Vector2(3, -27);
                 float r = 3f * Mathf.Max(1f, px);
                 DrawColoredPolygon(new[] { top + new Vector2(0, -r), top + new Vector2(r, 0), top + new Vector2(0, r), top + new Vector2(-r, 0) }, AideColor);
             }

@@ -33,6 +33,7 @@ public partial class BattleHud : Control
         public required Label Name { get; init; }
 
         public required Label Count { get; init; }
+        public required Label Alert { get; init; }
 
         public required PanelContainer Key { get; init; }
 
@@ -97,11 +98,9 @@ public partial class BattleHud : Control
 
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
-            if (card.LastAlive < 0)
-            {
-                // The card cuts long names short; the tooltip carries the whole one.
-                card.Panel.TooltipText = card.Name.Text + " · " + Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
-            }
+            string? alert = SquadAlert(squad);
+            card.Alert.Visible = alert is not null;
+            card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + " · " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
@@ -112,9 +111,9 @@ public partial class BattleHud : Control
             }
 
             card.LastAlive = squad.Alive;
-            if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
+            ImageTexture? sheet = sprites.ForDirectionalUnit(unit.Id, rear: false) ?? sprites.ForUnit(unit.Id);
+            if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sheet)
             {
-                ImageTexture? sheet = sprites.ForUnit(unit.Id);
                 card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
@@ -189,6 +188,11 @@ public partial class BattleHud : Control
                 card.Panel.TooltipText = card.Name.Text + " · " + Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
             }
 
+            int alerted = squads.Count(s => SquadAlert(s) is not null);
+            card.Alert.Visible = alerted > 0;
+            card.Panel.TooltipText = alerted > 0
+                ? card.Name.Text + " · " + Loc.F("전열에 이상이 있는 부대 {0}", alerted)
+                : card.Name.Text;
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -197,9 +201,9 @@ public partial class BattleHud : Control
             }
 
             card.LastAlive = alive;
-            if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
+            ImageTexture? sheet = sprites.ForDirectionalUnit(unit.Id, rear: false) ?? sprites.ForUnit(unit.Id);
+            if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sheet)
             {
-                ImageTexture? sheet = sprites.ForUnit(unit.Id);
                 card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
@@ -224,6 +228,31 @@ public partial class BattleHud : Control
         }
 
         Position = new Vector2(4, 334 - groups.Count * (CardHeight + Gap));
+    }
+
+    private static string? SquadAlert(Squad squad)
+    {
+        if (squad.State == SquadState.Destroyed)
+        {
+            return squad.Fled > 0 ? Loc.T("전열 이탈") : Loc.T("전멸");
+        }
+
+        if (squad.State == SquadState.Routing)
+        {
+            return Loc.T("패주");
+        }
+
+        if (squad.Encirclement != Encirclement.None)
+        {
+            return squad.Encirclement == Encirclement.Trapped ? Loc.T("퇴로 차단") : Loc.T("포위됨");
+        }
+
+        if (squad.DisorderTicks > 0)
+        {
+            return Loc.T("추격 중 진형 흐트러짐");
+        }
+
+        return squad.State == SquadState.Wavering ? Loc.T("전열 동요") : null;
     }
 
     private Card CardAt(int index)
@@ -272,6 +301,9 @@ public partial class BattleHud : Control
             name.Size = new Vector2(60, 12);
             Label count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + 50, 2), new Vector2(BarWidth - 50, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
             panel.AddChild(count);
+            Label alert = Widgets.Text("!", TextStyle.Small, new Vector2(6, 15), new Vector2(12, 10), UiPalette.GoldHi);
+            alert.Visible = false;
+            panel.AddChild(alert);
 
             PanelContainer key = Widgets.KeyCap("1");
             key.Position = new Vector2(CardWidth - 14, 3);
@@ -284,7 +316,7 @@ public partial class BattleHud : Control
             var morale = new ColorRect { Position = new Vector2(BarX + 1, 20), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(morale);
 
-            _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Key = key, Strength = strength, Morale = morale });
+            _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Strength = strength, Morale = morale });
             UiFx.SlideIn(panel, new Vector2(-24, 0), index * 0.05, 0.3);
         }
 

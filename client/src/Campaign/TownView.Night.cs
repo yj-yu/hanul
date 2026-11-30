@@ -55,7 +55,7 @@ public sealed partial class TownView
             }
 
             float x = placed.Position.X + w * (i + 1) / (windows + 1);
-            var at = new Vector2(x, y);
+            Vector2 at = PlacedVisualPoint(placed, new Vector2(x, y));
             float flicker = 1f + 0.05f * Mathf.Sin(_time * 2.3f + lot.Id * 1.7f + i);
             float r = 9f * flicker;
             canvas.DrawTextureRect(_glowTexture!, new Rect2(at - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(_light, 0.5f * strength));

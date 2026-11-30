@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -16,6 +18,8 @@ public sealed class UnitSprites
     private readonly Dictionary<string, string> _paths;
 
     private readonly Dictionary<string, string> _folkPaths;
+    private readonly Dictionary<(ContentId, bool), ImageTexture?> _directionalSheets = new();
+
 
     private UnitSprites(int frameSize, string[] frames, Dictionary<string, string> paths, FolkLookInfo[] folkLooks, Dictionary<string, string> folkPaths)
     {
@@ -76,6 +80,53 @@ public sealed class UnitSprites
 
     public ImageTexture? ForUnit(ContentId unit) => Sheet(unit.Value);
 
+    /// <summary>Directional battle art has its own pose columns. Units without a directional sheet use the main atlas.</summary>
+    public ImageTexture? ForDirectionalUnit(ContentId unit, bool rear) => Directional(unit, rear, unit.Value);
+
+    public ImageTexture? ForDirectionalGeneral(ContentId culture, bool rear) =>
+        Directional(culture, rear, culture.Value + "#general");
+
+    public ImageTexture? ForCampaignCommander(CampaignWorld world, ContentId culture, Character? person, bool rear = false)
+    {
+        if (person is not null && !person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        return (person is null ? null : Commanders.DirectionalTraveller(world, person, rear))
+            ?? ForDirectionalGeneral(culture, rear);
+    }
+
+    private ImageTexture? Directional(ContentId id, bool rear, string atlasKey)
+    {
+        var key = (id, rear);
+        if (_directionalSheets.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        ImageTexture? texture = null;
+        if (_paths.TryGetValue(atlasKey, out string? original))
+        {
+            bool commander = atlasKey.EndsWith("#general", StringComparison.Ordinal);
+            string filename = Path.GetFileNameWithoutExtension(original);
+            string pose = $"{filename}_{(rear ? "rear" : "front")}.png";
+            string full = "directional40/" + pose;
+            if (Godot.FileAccess.FileExists(Root + full))
+            {
+                texture = Decode(full, full, directional: true, anchorIdle: commander);
+            }
+
+            string legacy = "preview32/" + pose;
+            if (texture is null && Godot.FileAccess.FileExists(Root + legacy))
+            {
+                texture = Decode(legacy, legacy, directional: true, anchorIdle: commander);
+            }
+        }
+
+        return _directionalSheets[key] = texture;
+    }
+
     public ImageTexture? ForGeneral(ContentId culture) => Sheet(culture.Value + "#general");
 
     /// <summary>A culture's townsfolk sheet: one row per look in <see cref="FolkLooks"/>, the unit frames per row.</summary>
@@ -102,6 +153,60 @@ public sealed class UnitSprites
 
     /// <summary>Source rectangle of one frame inside a sheet.</summary>
     public Rect2 FrameRect(int frame) => new(frame * FrameSize, 0, FrameSize, FrameSize);
+
+    public static int WalkFrame(float distance, bool directional, float scale = 1f, int phaseOffset = 0)
+    {
+        int poses = directional ? 8 : 4;
+        float pixelsPerPose = 24f / poses;
+        return 1 + ((int)(distance / (pixelsPerPose * scale)) + phaseOffset) % poses;
+    }
+
+    /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
+    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false)
+    {
+        int poses = directional ? 8 : 4;
+        if (image.GetWidth() < (poses + 1) * size || image.GetHeight() % size != 0)
+        {
+            return;
+        }
+
+        int anchorPose = anchorIdle ? 0 : 1;
+        int firstPose = anchorIdle ? 1 : 2;
+        int start = size * 2 / 3;
+        int end = size * 7 / 8;
+        for (int row = 0; row < image.GetHeight(); row += size)
+        {
+            // Pick a shared seam below the torso where the walking legs join the anchor silhouette cleanly.
+            int seam = start;
+            int lowestCost = int.MaxValue;
+            for (int y = start; y <= end; y++)
+            {
+                int cost = y - start;
+                for (int pose = firstPose; pose <= poses; pose++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        bool anchor = image.GetPixel(anchorPose * size + x, row + y).A > 0.5f;
+                        bool boot = image.GetPixel(pose * size + x, row + y).A > 0.5f;
+                        cost += anchor == boot ? 0 : 2;
+                    }
+                }
+
+                if (cost < lowestCost)
+                {
+                    lowestCost = cost;
+                    seam = y;
+                }
+            }
+
+            var upper = new Rect2I(anchorPose * size, row, size, seam);
+            using Image layer = image.GetRegion(upper);
+            for (int pose = firstPose; pose <= poses; pose++)
+            {
+                image.BlitRect(layer, new Rect2I(0, 0, size, seam), new Vector2I(pose * size, row));
+            }
+        }
+    }
 
     /// <summary>
     /// The head and upper body of the first look of a frame, a square three fifths of the frame wide, for icons too
@@ -136,6 +241,11 @@ public sealed class UnitSprites
             return null;
         }
 
+        return Decode(key, relative, anchorIdle: key.EndsWith("#general", StringComparison.Ordinal));
+    }
+
+    private ImageTexture? Decode(string key, string relative, bool directional = false, bool anchorIdle = false)
+    {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(Root + relative);
         var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
@@ -145,6 +255,7 @@ public sealed class UnitSprites
             return null;
         }
 
+        StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         _sheets[key] = texture;
         return texture;

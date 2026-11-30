@@ -2,6 +2,7 @@ using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -22,14 +23,13 @@ public class BattleAiTests
     }
 
     [Fact]
-    public void AiOrdersEverySquadToAttackAndMovesItsGeneral()
+    public void AiAdvancesTheFrontAndCommitsTheReserveToAThreatenedSector()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
         var ai = new BattleAi(1, playerId: 1, Seed);
         General general = sim.World.Generals[1];
         var start = general.Position;
 
-        // Every squad has been ordered forward once the staggered start is over.
         for (int tick = 0; tick < BattleAi.StaggerTicks + 2 * SimClock.BattleTicksPerSecond; tick++)
         {
             foreach (SimCommand command in ai.Think(sim.World))
@@ -40,13 +40,9 @@ public class BattleAiTests
             sim.Step();
         }
 
-        foreach (Squad squad in sim.World.Squads)
-        {
-            if (squad.Side == 1)
-            {
-                Assert.Equal(SquadOrderKind.Attack, squad.Order);
-            }
-        }
+        Squad reserve = Assert.Single(sim.World.Squads, s => s.Side == 1 && s.Order == SquadOrderKind.Hold);
+        Assert.All(sim.World.Squads.Where(s => s.Side == 1 && s.Id != reserve.Id),
+            squad => Assert.Equal(SquadOrderKind.Attack, squad.Order));
 
         Assert.NotEqual(start, general.Position);
 
@@ -57,6 +53,85 @@ public class BattleAiTests
             {
                 Assert.Equal(SquadOrderKind.Hold, squad.Order);
             }
+        }
+
+        AdvanceToDecision(sim.World);
+        Squad pressed = sim.World.Squads.First(s => s.Side == 1 && s.Id != reserve.Id);
+        Squad foe = sim.World.Squads.First(s => s.Side == 0);
+        foe.Anchor = pressed.Anchor - FixVec2.FromInts(6, 0);
+        pressed.Morale = Fix64.FromInt(30);
+        var orders = ai.Think(sim.World).OfType<SquadOrderCommand>().ToList();
+        Assert.Contains(orders, command => command.SquadId == reserve.Id && command.Order == SquadOrderKind.Attack && command.TargetSquadId == foe.Id);
+        Assert.Contains(orders, command => command.SquadId == pressed.Id && command.Order == SquadOrderKind.Retreat);
+    }
+
+    [Fact]
+    public void AWithdrawnSquadHoldsInSafetyAndReturnsWhenReady()
+    {
+        BattleWorld world = BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon));
+        var ai = new BattleAi(0, 0, Seed, keepReserve: false);
+        ai.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Squad tired = world.Squads[0];
+        Squad foe = world.Squads.First(s => s.Side == 1);
+        FixVec2 distant = foe.Anchor;
+        foe.Anchor = tired.Anchor + FixVec2.FromInts(6, 0);
+        tired.Morale = Fix64.FromInt(30);
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == tired.Id && c.Order == SquadOrderKind.Retreat);
+        foe.Anchor = distant;
+        tired.Order = SquadOrderKind.Retreat;
+        world.Advance(Array.Empty<SimCommand>());
+        AdvanceToDecision(world);
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == tired.Id && c.Order == SquadOrderKind.Hold);
+        tired.Morale = Fix64.FromInt(60);
+        world.Advance(Array.Empty<SimCommand>());
+        AdvanceToDecision(world);
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == tired.Id && c.Order == SquadOrderKind.Attack);
+    }
+
+    [Fact]
+    public void CavalryKeepsAnOpenFlankOrderWhenTheOtherApproachIsWooded()
+    {
+        const int size = 200;
+        byte[] cells = new byte[size * size];
+        Array.Fill(cells, (byte)Ground.Forest, 0, 99 * size);
+        var left = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 20, FixVec2.FromInts(95, 100), Fix64.Zero),
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_cavalry"), 12, FixVec2.FromInts(75, 100), Fix64.Zero),
+        });
+        var right = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 20, FixVec2.FromInts(101, 100), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, left, right,
+            field: Battlefield.FromCells(size, Terrain.Forest, cells)));
+        var ai = new BattleAi(0, 0, Seed);
+        ai.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Squad rider = world.Squads[1];
+        SquadOrderCommand wing = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == rider.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, wing.Order);
+        Assert.True(wing.TargetPosition.Y > Fix64.FromInt(100));
+        Assert.Equal(Ground.Open, world.GroundAt(wing.TargetPosition));
+        world.Advance(new SimCommand[] { wing });
+        AdvanceToDecision(world);
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == rider.Id && c.Order == SquadOrderKind.Attack);
+    }
+
+    private static void AdvanceToDecision(BattleWorld world)
+    {
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(Array.Empty<SimCommand>());
         }
     }
 

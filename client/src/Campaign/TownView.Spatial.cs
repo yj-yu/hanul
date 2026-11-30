@@ -1,0 +1,220 @@
+using Godot;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+public partial class TownView
+{
+    private TownLayer? _spatialDetails;
+    private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
+    private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
+
+    private static Vector2 BillboardFeet(Placed placed) => new(placed.Position.X + placed.Sprite.Width / 2f, placed.FeetY);
+
+    private bool IsSpatialMesh(Placed placed) => placed.Fortification || placed.SpatialTree
+        || (placed.Lot is { } lot && _spatialBuildings.ContainsKey(lot.Id));
+
+    // Both overlay canvases retain the original translation and scale; project positions before drawing.
+    private Vector2 VisualPoint(Vector2 feet, Vector2 offset = default) =>
+        (SpatialActive ? (_spatial!.GroundToView(feet) - _world!.Position) / _zoom : feet) + offset;
+
+    private Vector2 PlacedVisualPoint(Placed placed, Vector2 point)
+    {
+        Vector2 feet = BillboardFeet(placed);
+        if (SpatialActive && placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
+        {
+            return (_spatial!.ProjectHeight(building.Bounds.GetCenter(), building.RoofHeight) - _world!.Position) / _zoom;
+        }
+        return VisualPoint(feet, point - feet);
+    }
+
+    private Placed? VenueAtView(Vector2 screen)
+    {
+        Vector2 ground = ToWorld(screen);
+        Placed? nearest = null;
+        float bestDepth = float.MinValue;
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Venue is null || placed.Door is not { } door)
+            {
+                continue;
+            }
+            if (!SpatialActive)
+            {
+                if (new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(ground))
+                {
+                    return placed;
+                }
+                continue;
+            }
+
+            Vector2 feet = BillboardFeet(placed);
+            Vector2 projected = ToView(feet);
+            bool hit;
+            if (placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
+            {
+                projected = ToView(new Vector2(building.Bounds.GetCenter().X, building.Bounds.End.Y));
+                hit = building.Bounds.HasPoint(ground)
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Eave))
+                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.RoofHeight))
+                    || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
+            }
+            else
+            {
+                hit = new Rect2(projected + (placed.Position - feet) * _zoom, placed.Sprite.Source.Size * _zoom).HasPoint(screen);
+            }
+            if (hit && projected.Y > bestDepth)
+            {
+                nearest = placed;
+                bestDepth = projected.Y;
+            }
+        }
+        return nearest;
+    }
+
+    private Npc? NpcAtView(Vector2 screen)
+    {
+        if (!SpatialActive)
+        {
+            return NpcAt(ToWorld(screen));
+        }
+        Npc? best = null;
+        float bestDistance = 13f * _zoom;
+        foreach (Npc npc in _npcs)
+        {
+            float distance = (ToView(npc.Position) - new Vector2(0f, 7f * _zoom)).DistanceTo(screen);
+            if (!npc.Indoors && distance < bestDistance)
+            {
+                best = npc;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle)
+    {
+        _spatialBuildings.Clear();
+        var buildings = new List<TownSpatialView.Building>();
+        foreach (Placed placed in _placed)
+        {
+            if (placed.SpatialTree)
+            {
+                Vector2 feet = BillboardFeet(placed);
+                buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
+                    Hanul.Sim.Campaign.Facing.South, roofStyle));
+                continue;
+            }
+            if (placed.Lot is not { } lot)
+            {
+                continue;
+            }
+            StructureDef def = _defs[lot.Structure];
+            if ((def.Decor || placed.Flat) && def.Shape is not (StructureShape.Tree or StructureShape.Garden))
+            {
+                continue;
+            }
+            (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+            var rect = new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+            var building = new TownSpatialView.Building(rect, def.Shape, lot.Facing, roofStyle);
+            _spatialBuildings.Add(lot.Id, building);
+            buildings.Add(building);
+        }
+        return buildings;
+    }
+
+    private void UpdateSpatialTown(Vector2 offset, float hour)
+    {
+        if (_spatial is not { } view)
+        {
+            return;
+        }
+
+        bool active = !Inside && !Building && !GameOptions.LowGraphics && _ground is not null && _sprites is not null;
+        view.SetActive(active);
+        _world!.Visible = !active;
+        _spatialDetails!.Visible = active;
+        if (!active)
+        {
+            return;
+        }
+
+        Color tint = TownTint(hour) * _grade;
+        view.BeginFrame(offset, _zoom, tint, hour);
+        Rect2 visible = view.VisibleGround(110f);
+        foreach (Placed placed in _placed)
+        {
+            TownSprite sprite = placed.Sprite;
+            if (IsSpatialMesh(placed) || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
+            {
+                continue;
+            }
+
+            Vector2 feet = BillboardFeet(placed);
+            var adjustment = new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y);
+            view.AddSprite(sprite.Sheet, sprite.Source, feet, adjustment, tint, sprite.Mirrored);
+        }
+
+        foreach (Npc npc in _npcs)
+        {
+            if (!npc.Indoors && visible.HasPoint(npc.Position))
+            {
+                Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
+                AddSpatialPerson(view, npc.Culture, npc.Position, npc.FaceLeft, npc.Walked,
+                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person);
+            }
+        }
+        if (_run!.Hero is { } hero)
+        {
+            AddSpatialPerson(view, hero.Culture, _hero, _faceLeft, _walked, _moving, tint, -1, hero);
+        }
+        view.EndFrame();
+        _spatialDetails.Position = offset;
+        _spatialDetails.Scale = new Vector2(_zoom, _zoom);
+        _spatialDetails.QueueRedraw();
+    }
+
+    private void PaintSpatialDetails(Node2D canvas)
+    {
+        Rect2 visible = _spatial!.VisibleGround(36f);
+        foreach (var flag in _gateFlags)
+        {
+            if (!visible.HasPoint(flag.Foot))
+            {
+                continue;
+            }
+
+            Vector2 foot = flag.Roof is { } roof
+                ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
+                : VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
+            DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+        }
+
+        PaintSigns(canvas, visible);
+        PaintScheduleTalk(canvas);
+        if (_walkPath.Count > 0 && !InnOpen)
+        {
+            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            canvas.DrawArc(VisualPoint(_walkPath[^1]), pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
+        }
+    }
+
+    private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,
+        bool moving, Color tint, int look, Character? person)
+    {
+        UnitSprites sprites = _sprites!;
+        ImageTexture? folk = look >= 0 ? sprites.ForFolk(culture) : null;
+        ImageTexture? directional = folk is null && person is not null
+            ? sprites.ForCampaignCommander(_run!.World, culture, person, _faceRear) : null;
+        ImageTexture? sheet = folk ?? directional ?? (person is not null ? sprites.Commanders.Of(_run!.World, person) : null) ?? sprites.ForGeneral(culture);
+        if (sheet is null)
+        {
+            return;
+        }
+        int frame = !moving ? 0 : UnitSprites.WalkFrame(walked, directional is not null);
+        Rect2 source = folk is not null ? sprites.FolkRect(look, frame) : sprites.FrameRect(frame);
+        view.AddContact(feet);
+        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left);
+    }
+}

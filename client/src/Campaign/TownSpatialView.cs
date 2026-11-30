@@ -1,0 +1,369 @@
+using Godot;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>Fixed-camera spatial presentation of a town's existing ground coordinates and pixel atlas.</summary>
+internal sealed partial class TownSpatialView : Node2D
+{
+    private const float Tilt = 45f;
+    private const float Azimuth = 28f;
+    private const string WallShader = """
+        shader_type spatial;
+        render_mode diffuse_toon, specular_disabled;
+        uniform vec4 base_color : source_color;
+        uniform vec2 pitch = vec2(8.0, 4.0);
+        uniform bool stagger = true;
+        uniform float joint_width = 0.8;
+        uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
+        uniform bool textured_stone = false;
+        varying vec3 position_px;
+        varying vec3 face;
+
+        void vertex() {
+            position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+            face = abs(NORMAL);
+        }
+
+        void fragment() {
+            vec2 coord = face.y > 0.5 ? position_px.xz
+                : (face.x > 0.5 ? position_px.zy : position_px.xy);
+            vec2 grid = floor(coord) / pitch;
+            if (stagger) {
+                grid.x += mod(floor(grid.y), 2.0) * 0.5;
+            }
+            vec2 unit = fract(grid);
+            float joint = min(unit.x * pitch.x, unit.y * pitch.y);
+            vec2 brick = floor(grid);
+            float variation = fract(dot(brick, vec2(0.173, 0.327)));
+            vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
+            if (textured_stone) {
+                float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
+                face_color *= mix(0.68, 1.27, grain);
+            }
+            ALBEDO = face_color * (joint < joint_width ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
+            ROUGHNESS = 0.94;
+        }
+        """;
+    private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
+    private readonly List<Sprite3D> _billboards = new();
+    private readonly List<MeshInstance3D> _contacts = new();
+    private Texture2D? _pixelStone;
+    private readonly StandardMaterial3D _groundMaterial = new()
+    {
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        Roughness = 1f,
+    };
+    private readonly StandardMaterial3D _outskirtsMaterial = new()
+    {
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        Roughness = 1f,
+    };
+    private readonly StandardMaterial3D _streetMaterial = new()
+    {
+        VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true,
+        DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon,
+        Roughness = 1f,
+    };
+    private SubViewport _viewport = null!;
+    private Camera3D _camera = null!;
+    private Node3D _fortifications = null!;
+    private MeshInstance3D _ground = null!;
+    private DirectionalLight3D _sun = null!;
+    private PlaneMesh _contactMesh = null!;
+    private int _used;
+    private int _contactsUsed;
+
+    public override void _Ready()
+    {
+        TextureFilter = TextureFilterEnum.Nearest;
+        _viewport = new SubViewport
+        {
+            Size = new Vector2I(TownView.Width, TownView.Height),
+            OwnWorld3D = true,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+        };
+        AddChild(_viewport);
+
+        var environment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = new Color("#12101c"),
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color("#e1e7f5"),
+            AmbientLightEnergy = 0.57f,
+        };
+        _viewport.AddChild(new WorldEnvironment { Environment = environment });
+        _sun = new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-47f, -38f, 0f),
+            ShadowEnabled = true,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
+            DirectionalShadowMaxDistance = 900f,
+        };
+        _viewport.AddChild(_sun);
+        _camera = new Camera3D
+        {
+            Projection = Camera3D.ProjectionType.Orthogonal,
+            RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
+            Current = true,
+            Far = 1600f,
+        };
+        _viewport.AddChild(_camera);
+        _ground = new MeshInstance3D();
+        _viewport.AddChild(_ground);
+        _contactMesh = new PlaneMesh
+        {
+            Size = new Vector2(15f, 6f * DepthScale),
+            Material = new StandardMaterial3D
+            {
+                AlbedoTexture = WorldLight.Glow,
+                AlbedoColor = new Color(0.03f, 0.04f, 0.08f, 0.7f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            },
+        };
+        _fortifications = new Node3D();
+        _viewport.AddChild(_fortifications);
+        byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
+        var image = new Image();
+        if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
+        {
+            _pixelStone = ImageTexture.CreateFromImage(image);
+        }
+        QueueRedraw();
+    }
+
+    internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings,
+        Texture2D? outskirts, TownStyleDef? style, Color lantern)
+    {
+        _groundMaterial.AlbedoTexture = texture;
+        _outskirtsMaterial.AlbedoTexture = outskirts;
+        _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
+        _lanternPaper.Emission = lantern;
+        foreach (Node child in _fortifications.GetChildren())
+        {
+            _fortifications.RemoveChild(child);
+            child.QueueFree();
+        }
+        var shader = new Shader { Code = WallShader };
+        TownColors? colors = style?.Colors;
+        Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
+        ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
+        if (_pixelStone is not null)
+        {
+            stone.SetShaderParameter("pixel_stone", _pixelStone);
+            stone.SetShaderParameter("textured_stone", true);
+        }
+        ArrayMesh terrainMesh = BuildGround(plan, tile, _groundMaterial, stone, _outskirtsMaterial);
+        Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
+        AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
+        _ground.Mesh = terrainMesh;
+        ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
+        ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
+        AddBuildings(buildings, shader, stone, gateTimber, coping, style);
+        var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
+        var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
+        var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
+        var walls = new List<Vector3>();
+        var towers = new List<Vector3>();
+        var caps = new List<Vector3>();
+        for (int y = 0; y < plan.Height; y++)
+        {
+            for (int x = 0; x < plan.Width; x++)
+            {
+                TownTile kind = plan[x, y];
+                if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
+                {
+                    int width = 1;
+                    while (x + width < plan.Width && plan[x + width, y] == TownTile.Gate)
+                    {
+                        width++;
+                    }
+                    bool west = x > 0 && plan[x - 1, y] is TownTile.Wall or TownTile.Tower;
+                    bool east = x + width < plan.Width && plan[x + width, y] is TownTile.Wall or TownTile.Tower;
+                    if (west || east)
+                    {
+                        AddGate(new Vector2(x + width / 2f, y + 0.5f) * tile, width * tile, stone, gateTimber, coping);
+                    }
+                }
+                if (kind is not (TownTile.Wall or TownTile.Tower))
+                {
+                    continue;
+                }
+                bool tall = kind == TownTile.Tower;
+                Vector2 point = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                (tall ? towers : walls).Add(Spatial(point, tall ? 9.5f : 6.5f));
+                caps.Add(Spatial(point, tall ? 20f : 14f));
+            }
+        }
+        AddMasonry(wall, walls);
+        AddMasonry(tower, towers);
+        AddMasonry(cap, caps);
+    }
+
+    private static Color MaterialColor(string hex)
+    {
+        Color color = new(hex);
+        float brightest = Mathf.Max(color.R, Mathf.Max(color.G, color.B));
+        // Reserve highlight headroom for the daylight pass and screen grade.
+        return brightest > 0.78f ? color.Darkened(1f - 0.78f / brightest) : color;
+    }
+
+    private static ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
+    {
+        bool smooth = style is "dome" or "shell" or "felt";
+        return WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
+            stagger: false, jointWidth: smooth ? 0f : 0.8f);
+    }
+
+    private static ShaderMaterial WallMaterial(Shader shader, Color color, Vector2 pitch, bool stagger, float jointWidth = 0.8f)
+    {
+        var material = new ShaderMaterial { Shader = shader };
+        material.SetShaderParameter("base_color", color);
+        material.SetShaderParameter("pitch", pitch);
+        material.SetShaderParameter("stagger", stagger);
+        material.SetShaderParameter("joint_width", jointWidth);
+        return material;
+    }
+
+    private void AddMasonry(Mesh mesh, List<Vector3> positions)
+    {
+        if (positions.Count == 0)
+        {
+            return;
+        }
+        var batch = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            Mesh = mesh,
+            InstanceCount = positions.Count,
+        };
+        for (int i = 0; i < positions.Count; i++)
+        {
+            batch.SetInstanceTransform(i, new Transform3D(Basis.Identity, positions[i]));
+        }
+        _fortifications.AddChild(new MultiMeshInstance3D { Multimesh = batch });
+    }
+
+    internal void SetActive(bool active)
+    {
+        if (Visible == active)
+        {
+            return;
+        }
+        Visible = active;
+        if (!active)
+        {
+            EndCameraDrag();
+        }
+        _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+    }
+
+    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour)
+    {
+        Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
+        ApplyCameraOrbit();
+        bool overlook = _fieldRelief is { MountainPass: true };
+        if (overlook)
+        {
+            centre.Y += _fieldRelief!.ValleySide * 46f / _fieldZoom;
+        }
+
+        _camera.Size = TownView.Height / (zoom * _fieldZoom) * (overlook ? 1.26f : 1f);
+        _camera.Position = GroundSpatial(centre) + _camera.Basis.Z * (overlook ? 650f : 420f);
+        bool night = Daylight.IsNight(hour);
+        // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
+        _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
+        _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
+        _streetMaterial.AlbedoColor = _groundMaterial.AlbedoColor;
+        if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)
+        {
+            UpdateFieldDaylight(tint);
+        }
+        _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
+        _sun.LightEnergy = night ? 0.30f : 0.53f;
+        _sun.ShadowEnabled = !night;
+        _lanternPaper.EmissionEnabled = night;
+        _used = 0;
+        _contactsUsed = 0;
+    }
+
+    internal Vector2 GroundToView(Vector2 world) => _camera.UnprojectPosition(GroundSpatial(world));
+
+    internal Vector2 ViewToGround(Vector2 view, float height = 0f)
+    {
+        Vector3 origin = _camera.ProjectRayOrigin(view);
+        Vector3 direction = _camera.ProjectRayNormal(view);
+        Vector3 at = origin + direction * ((height - origin.Y) / direction.Y);
+        return new Vector2(at.X, at.Z / DepthScale);
+    }
+
+    internal Rect2 VisibleGround(float margin) =>
+        new Rect2(ViewToGround(Vector2.Zero), Vector2.Zero)
+            .Expand(ViewToGround(new Vector2(TownView.Width, 0f)))
+            .Expand(ViewToGround(new Vector2(0f, TownView.Height)))
+            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
+            .Grow(margin);
+
+    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false)
+    {
+        if (_used == _billboards.Count)
+        {
+            var sprite = new Sprite3D
+            {
+                PixelSize = 1f,
+                RegionEnabled = true,
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+                AlphaCut = SpriteBase3D.AlphaCutMode.Discard,
+                AlphaScissorThreshold = 0.4f,
+            };
+            _viewport.AddChild(sprite);
+            _billboards.Add(sprite);
+        }
+        Sprite3D drawn = _billboards[_used++];
+        drawn.Texture = sheet;
+        drawn.RegionRect = source;
+        drawn.Offset = new Vector2(offset.X, -offset.Y);
+        drawn.Position = GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
+        drawn.FlipH = flip;
+        drawn.Modulate = tint;
+        drawn.Show();
+    }
+
+    internal void EndFrame()
+    {
+        for (int i = _used; i < _billboards.Count; i++)
+        {
+            _billboards[i].Hide();
+        }
+        for (int i = _contactsUsed; i < _contacts.Count; i++)
+        {
+            _contacts[i].Hide();
+        }
+    }
+
+    internal void AddContact(Vector2 feet)
+    {
+        if (_contactsUsed == _contacts.Count)
+        {
+            var contact = new MeshInstance3D { Mesh = _contactMesh };
+            _viewport.AddChild(contact);
+            _contacts.Add(contact);
+        }
+        MeshInstance3D drawn = _contacts[_contactsUsed++];
+        drawn.Position = Spatial(feet + new Vector2(1f, 0f), -0.12f);
+        drawn.Show();
+    }
+
+    public override void _Draw() =>
+        DrawTextureRect(_viewport.GetTexture(), new Rect2(0, 0, TownView.Width, TownView.Height), false);
+
+    private static Vector3 Spatial(Vector2 feet, float height = 0f) =>
+        new(feet.X, height, feet.Y * DepthScale);
+}

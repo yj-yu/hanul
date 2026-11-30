@@ -83,7 +83,8 @@ public sealed class LocalBattleSession : IBattleSession
                 _simulation.Submit(command);
             }
 
-            _simulation.Step();
+            // Local battles only read the hash for diagnostics and screenshots.
+            _simulation.Advance();
             _accumulator -= TickSeconds;
         }
     }

@@ -27,6 +27,8 @@ public sealed class CommanderArt
     private readonly int _bareRow = -1;
     private readonly Dictionary<string, Image> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture> _cache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ImageTexture?> _directionalTravel = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ImageTexture?> _directionalBattle = new(StringComparer.Ordinal);
     private readonly int[] _male = { 0 };
     private readonly int[] _female = { 0 };
     private readonly int _elder = -1;
@@ -209,6 +211,7 @@ public sealed class CommanderArt
             _cache.Clear();
         }
 
+        UnitSprites.StabilizeWalk(image, _frameSize, directional: false, anchorIdle: true);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         _cache[key] = texture;
         return texture;
@@ -217,6 +220,60 @@ public sealed class CommanderArt
     /// <summary>A person's chibi by id, or null.</summary>
     public ImageTexture? Of(CampaignWorld world, int personId) =>
         personId < 0 ? null : Of(world, world.CharacterById(personId));
+
+    /// <summary>New travel art, falling back to this person's native battle walk poses.</summary>
+    public ImageTexture? DirectionalTraveller(CampaignWorld world, Character person, bool rear)
+    {
+        return DirectionalSheet(_directionalTravel, "directional40/story_", DirectionalKey(person, rear), 9)
+            ?? DirectionalCommander(world, person, rear, allowLegacy: false);
+    }
+
+    public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true)
+    {
+        if (!person.IsAdultAt(world.Day, world.DaysPerYear))
+        {
+            return null;
+        }
+
+        if (!world.IsHero(person.Id) && FaceArt.PaintedRank(world, person) < 0)
+        {
+            int age = person.AgeAt(world.Day, world.DaysPerYear);
+            string band = FaceBank.AgeBand(age) == "young" ? "_young" : "_mature";
+            if (DirectionalSheet(_directionalBattle, "directional40/basis_", DirectionalKey(person, rear, band), 20) is { } basis)
+            {
+                return basis;
+            }
+        }
+
+        string key = DirectionalKey(person, rear);
+        ImageTexture? full = DirectionalSheet(_directionalBattle, "directional40/general_", key, 20);
+        return full ?? (allowLegacy ? DirectionalSheet(_directionalBattle, "preview32/general_", key, 20) : null);
+    }
+
+    public static int DirectionalVariant(Character person) =>
+        person.Looks.Shown(LookGene.Hair) + 3 * person.Looks.Shown(LookGene.Face) + person.Looks.Hidden(LookGene.Trinket);
+
+    private static string DirectionalKey(Character person, bool rear, string ageSuffix = "") =>
+        $"{person.Culture.Name}_{(person.Sex == Sex.Female ? "f" : "m")}{ageSuffix}_{(rear ? "rear" : "front")}";
+
+    private ImageTexture? DirectionalSheet(Dictionary<string, ImageTexture?> cache, string prefix, string key, int frames)
+    {
+        string path = UnitSprites.Root + $"{prefix}{key}.png";
+        if (!cache.TryGetValue(path, out ImageTexture? texture))
+        {
+            using var image = new Image();
+            if (Godot.FileAccess.FileExists(path) &&
+                image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok &&
+                image.GetWidth() == _frameSize * frames && image.GetHeight() % _frameSize == 0)
+            {
+                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
+                texture = ImageTexture.CreateFromImage(image);
+            }
+            cache[path] = texture;
+        }
+
+        return texture;
+    }
 
     private Image? Row(string relative, int row)
     {
