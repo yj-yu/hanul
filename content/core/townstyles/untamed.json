@@ -25,6 +25,11 @@
       "st_campfire",
       "st_hollow_log",
       "st_hide_frame"
+    ],
+    "fields": [
+      "ok_wheat",
+      "ok_veg",
+      "ok_sheep"
     ]
   }
 }

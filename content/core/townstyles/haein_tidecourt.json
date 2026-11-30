@@ -26,6 +26,10 @@
       "st_coral",
       "st_nets",
       "st_star_fountain"
+    ],
+    "fields": [
+      "ok_veg",
+      "ok_rice"
     ]
   }
 }

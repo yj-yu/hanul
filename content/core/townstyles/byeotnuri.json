@@ -26,6 +26,11 @@
       "st_obelisk",
       "st_drum",
       "st_fruit_stall"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_veg",
+      "ok_herbs"
     ]
   }
 }

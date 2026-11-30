@@ -26,6 +26,10 @@
       "st_horse_banner",
       "st_bone_arch",
       "st_campfire"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_sheep"
     ]
   }
 }

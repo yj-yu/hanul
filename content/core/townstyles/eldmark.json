@@ -26,6 +26,11 @@
       "st_iron_lamp",
       "st_barrels",
       "st_roofed_well"
+    ],
+    "fields": [
+      "ok_wheat",
+      "ok_apples",
+      "ok_vines"
     ]
   }
 }

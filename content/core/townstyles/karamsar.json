@@ -26,6 +26,11 @@
       "st_spices",
       "st_brass_lamp",
       "st_star_fountain"
+    ],
+    "fields": [
+      "ok_wheat",
+      "ok_vines",
+      "ok_herbs"
     ]
   }
 }

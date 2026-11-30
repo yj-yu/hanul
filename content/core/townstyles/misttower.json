@@ -25,6 +25,11 @@
       "st_mist_lamp",
       "st_rune_stone",
       "st_cairn"
+    ],
+    "fields": [
+      "ok_herbs",
+      "ok_veg",
+      "ok_tea"
     ]
   }
 }

@@ -27,6 +27,10 @@
       "st_lotus_tub",
       "st_nets",
       "st_garland_post"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_herbs"
     ]
   }
 }

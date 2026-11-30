@@ -127,6 +127,7 @@ public partial class CampaignScene : Node2D
     private bool _enterTown;
     private int _walkRegion = -1;
     private string? _walkCulture;
+    private float _townZoom = 1f;
     private bool _walkSquare;
     private string? _walkInside;
     private bool _townBuild;
@@ -351,6 +352,10 @@ public partial class CampaignScene : Node2D
                 _walkSquare = parts.Length > 1 && parts[1] == "square";
                 _walkInside = parts.Length > 1 && parts[1] != "square" ? parts[1] : null;
                 _enterTown = true;
+            }
+            else if (arg.StartsWith("--town-zoom=", StringComparison.Ordinal))
+            {
+                _townZoom = float.Parse(arg["--town-zoom=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--town-build")
             {
@@ -687,6 +692,11 @@ public partial class CampaignScene : Node2D
         {
             _townView.Enter(_run, _sprites, _walkRegion);
             _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+            if (_townZoom != 1f)
+            {
+                _townView.ZoomTo(_townZoom);
+            }
+
             if (_townTalk)
             {
                 _townView.TalkForScreenshot();

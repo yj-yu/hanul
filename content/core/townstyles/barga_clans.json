@@ -26,6 +26,10 @@
       "st_crystal",
       "st_campfire",
       "st_hide_frame"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_sheep"
     ]
   }
 }

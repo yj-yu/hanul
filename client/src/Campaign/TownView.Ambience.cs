@@ -36,7 +36,8 @@ public sealed partial class TownView
         }
 
         StreetProps props = StreetProps.Load();
-        var taken = new HashSet<(int, int)>();
+        HashSet<(int, int)> taken = _dressed;
+        bool[] inside = plan.Inside();
         bool Clear(int x, int y)
         {
             for (int dy = -1; dy <= 1; dy++)
@@ -58,7 +59,7 @@ public sealed partial class TownView
             for (int x = 1; x < plan.Width - 1; x++)
             {
                 TownTile tile = plan[x, y];
-                if (_occupancy[y * plan.Width + x] != 0 || !Clear(x, y))
+                if (_occupancy[y * plan.Width + x] != 0 || !Clear(x, y) || (plan.Walled && tile == TownTile.Open && !inside[y * plan.Width + x]))
                 {
                     continue;
                 }

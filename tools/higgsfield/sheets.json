@@ -751,7 +751,7 @@
    "png": "client/assets/town/hf/streets.png",
    "json": "client/assets/town/hf/streets.json",
    "colours": 32,
-   "width": 512,
+   "width": 1024,
    "sheets": [
     {
      "source": "street_props_1",
@@ -809,6 +809,64 @@
       "st_hollow_log",
       "st_palm_pot",
       "st_fox_statue"
+     ]
+    },
+    {
+     "source": "town_outskirts",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "ok_wheat",
+      "ok_rice",
+      "ok_veg",
+      "ok_herbs",
+      "ok_millet",
+      "ok_windmill",
+      "ok_waterwheel",
+      "ok_field_hut",
+      "ok_well",
+      "ok_haystack",
+      "ok_apples",
+      "ok_mulberry",
+      "ok_tea",
+      "ok_vines",
+      "ok_bees",
+      "ok_fence",
+      "ok_stone_wall",
+      "ok_ox_cart",
+      "ok_sheep",
+      "ok_shrine"
+     ]
+    },
+    {
+     "source": "town_square",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "sq_fountain",
+      "sq_column_lamp",
+      "sq_statue_rider",
+      "sq_shade_tree",
+      "sq_notice",
+      "sq_stalls3",
+      "sq_fruit",
+      "sq_cloth",
+      "sq_potter",
+      "sq_fish",
+      "sq_trough",
+      "sq_guard_booth",
+      "sq_pergola",
+      "sq_planter",
+      "sq_banners",
+      "sq_wall_fountain",
+      "sq_firewood",
+      "sq_teahouse",
+      "sq_roofed_well",
+      "sq_topiary"
      ]
     }
    ],
@@ -1011,6 +1069,206 @@
     "st_fox_statue": {
      "w": 16,
      "h": 22,
+     "rise": 0
+    },
+    "ok_wheat": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_rice": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_veg": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_herbs": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_millet": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_windmill": {
+     "w": 30,
+     "h": 40,
+     "rise": 0
+    },
+    "ok_waterwheel": {
+     "w": 34,
+     "h": 30,
+     "rise": 0
+    },
+    "ok_field_hut": {
+     "w": 28,
+     "h": 30,
+     "rise": 0
+    },
+    "ok_well": {
+     "w": 20,
+     "h": 24,
+     "rise": 0
+    },
+    "ok_haystack": {
+     "w": 22,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_apples": {
+     "w": 40,
+     "h": 20,
+     "rise": 0
+    },
+    "ok_mulberry": {
+     "w": 40,
+     "h": 18,
+     "rise": 0
+    },
+    "ok_tea": {
+     "w": 32,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_vines": {
+     "w": 34,
+     "h": 20,
+     "rise": 0
+    },
+    "ok_bees": {
+     "w": 32,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_fence": {
+     "w": 32,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_stone_wall": {
+     "w": 32,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_ox_cart": {
+     "w": 28,
+     "h": 18,
+     "rise": 0
+    },
+    "ok_sheep": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_shrine": {
+     "w": 16,
+     "h": 22,
+     "rise": 0
+    },
+    "sq_fountain": {
+     "w": 44,
+     "h": 34,
+     "rise": 0
+    },
+    "sq_column_lamp": {
+     "w": 12,
+     "h": 32,
+     "rise": 0
+    },
+    "sq_statue_rider": {
+     "w": 30,
+     "h": 38,
+     "rise": 0
+    },
+    "sq_shade_tree": {
+     "w": 40,
+     "h": 40,
+     "rise": 0
+    },
+    "sq_notice": {
+     "w": 22,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_stalls3": {
+     "w": 48,
+     "h": 26,
+     "rise": 0
+    },
+    "sq_fruit": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_cloth": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_potter": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_fish": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_trough": {
+     "w": 26,
+     "h": 14,
+     "rise": 0
+    },
+    "sq_guard_booth": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "sq_pergola": {
+     "w": 30,
+     "h": 28,
+     "rise": 0
+    },
+    "sq_planter": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "sq_banners": {
+     "w": 22,
+     "h": 32,
+     "rise": 0
+    },
+    "sq_wall_fountain": {
+     "w": 18,
+     "h": 22,
+     "rise": 0
+    },
+    "sq_firewood": {
+     "w": 26,
+     "h": 20,
+     "rise": 0
+    },
+    "sq_teahouse": {
+     "w": 40,
+     "h": 26,
+     "rise": 0
+    },
+    "sq_roofed_well": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "sq_topiary": {
+     "w": 12,
+     "h": 24,
      "rise": 0
     }
    }

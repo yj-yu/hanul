@@ -28,6 +28,11 @@
       "st_lotus_tub",
       "st_dye_rack",
       "st_spices"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_herbs",
+      "ok_mulberry"
     ]
   }
 }

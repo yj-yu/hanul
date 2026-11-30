@@ -187,6 +187,9 @@ public sealed record TownAmbience
     public required string Drift { get; init; }
 
     public IReadOnlyList<string> Props { get; init; } = Array.Empty<string>();
+
+    /// <summary>What the farmland outside the walls grows (outskirts pieces of the streets sheet).</summary>
+    public IReadOnlyList<string> Fields { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>A town style's colours as #rrggbb strings (presentation only).</summary>

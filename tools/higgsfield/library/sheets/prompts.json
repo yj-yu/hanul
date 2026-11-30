@@ -215,6 +215,32 @@
     "use_unlim": false,
     "prompt": "Sprite sheet of 20 separate small terrain features for a fantasy strategy game's battlefield and wilderness, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles under them except a tiny tuft at the base. Row 1 left to right: a grey rock with moss; a large flat boulder; a scatter of loose scree stones; an old tree stump with a mushroom; a tall saguaro-like cactus. Row 2 left to right: a round desert cactus with a pink flower; two water lily pads with a white flower; a fallen mossy log; a ring of three ancient standing stones; a broken ruined marble pillar with ivy. Row 3 left to right: a toppled weathered stone statue head; sun-bleached horned skull and bones; a tall red termite mound; a cluster of red and brown forest mushrooms; a pale blue crystal outcrop. Row 4 left to right: an icy blue rock with snow on top; a dry desert bush; a small stone cairn; a smoking cracked volcanic vent; a weathered wooden signpost leaning in the grass. Every piece is seen from the same 3/4 top-down front view, same scale (the boulder is about as tall as a person's knee, the pillar as tall as a person), same light from the upper left. Cute modern indie pixel art in the style of a beautiful contemporary pixel strategy game: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette with warm highlights and cool shadows, crisp edges, no text, no labels, no watermark."
    }
+  },
+  {
+   "index": 17,
+   "name": "town_outskirts",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate countryside pieces for the farmland around a fantasy town, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a small square plot of golden wheat with a low wooden fence; a flooded green rice paddy plot with an earth bank; a plot of vegetable rows with cabbages and leeks; a plot of purple flowering herbs; a plot of tall green millet. Row 2 left to right: a wooden windmill with cloth sails; a wooden water wheel beside a little mill house; a thatched field hut on stilts; a stone farm well with a bucket; a large conical haystack. Row 3 left to right: a straight row of three small fruit trees with red apples; a straight row of three mulberry bushes; a tea bush terrace step; a small vineyard row on stakes; a beehive shed with three hives. Row 4 left to right: a straight wooden rail fence segment; a low dry-stone wall segment; an ox cart with a wooden yoke; a pair of grazing sheep; a small stone wayside shrine with a red cloth. Every piece is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the haystack), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 18,
+   "name": "town_square",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate town square and avenue pieces for an invented fantasy city that resembles no single real-world nation, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a grand round stone fountain with three tiers and water; a tall carved stone column with a bronze lantern on top; a bronze statue of a mounted general on a pedestal; a large old shade tree in a round stone planter; a wooden notice board with pinned papers under a small roof. Row 2 left to right: a row of three market stalls under striped awnings of red, blue and gold; a fruit and vegetable stall with baskets; a cloth merchant's stall with bolts of coloured silk; a potter's stall with jars; a fish stall with ice and fish. Row 3 left to right: a stone horse trough; a small wooden guard booth with a spear rack; a stone bench under a pergola of wisteria; a square stone flower planter with red flowers; a pair of tall red banner poles. Row 4 left to right: a stone drinking fountain spout in a wall; a stack of firewood under a lean-to; a tea house outdoor seating with two low tables and parasols; a covered wooden well with a tiled roof; a tall clipped topiary tree in a pot. Every piece is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the market stall counter plus a head), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -437,6 +463,50 @@
    "cairn",
    "lava_vent",
    "old_signpost"
+  ],
+  "town_outskirts": [
+   "ok_wheat",
+   "ok_rice",
+   "ok_veg",
+   "ok_herbs",
+   "ok_millet",
+   "ok_windmill",
+   "ok_waterwheel",
+   "ok_field_hut",
+   "ok_well",
+   "ok_haystack",
+   "ok_apples",
+   "ok_mulberry",
+   "ok_tea",
+   "ok_vines",
+   "ok_bees",
+   "ok_fence",
+   "ok_stone_wall",
+   "ok_ox_cart",
+   "ok_sheep",
+   "ok_shrine"
+  ],
+  "town_square": [
+   "sq_fountain",
+   "sq_column_lamp",
+   "sq_statue_rider",
+   "sq_shade_tree",
+   "sq_notice",
+   "sq_stalls3",
+   "sq_fruit",
+   "sq_cloth",
+   "sq_potter",
+   "sq_fish",
+   "sq_trough",
+   "sq_guard_booth",
+   "sq_pergola",
+   "sq_planter",
+   "sq_banners",
+   "sq_wall_fountain",
+   "sq_firewood",
+   "sq_teahouse",
+   "sq_roofed_well",
+   "sq_topiary"
   ]
  }
 }

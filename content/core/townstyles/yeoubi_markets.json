@@ -29,6 +29,11 @@
       "st_puppets",
       "st_lantern_red",
       "st_fruit_stall"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_veg",
+      "ok_mulberry"
     ]
   }
 }

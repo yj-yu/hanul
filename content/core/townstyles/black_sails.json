@@ -24,6 +24,10 @@
       "st_nets",
       "st_anchor",
       "st_barrels"
+    ],
+    "fields": [
+      "ok_veg",
+      "ok_millet"
     ]
   }
 }

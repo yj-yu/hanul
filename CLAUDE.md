@@ -31,7 +31,7 @@ python3 tools/sense/content.py --content content                               #
 python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)
 python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles (with each culture's ambience: grade, drift, street props)
-python3 tools/higgsfield/sheet.py --atlas streets                              # cut the culture street props (client/assets/town/hf/streets.png) from the two Higgsfield sheets
+python3 tools/higgsfield/sheet.py --atlas streets                              # cut the street props, outskirts farmland and square/avenue pieces (client/assets/town/hf/streets.png) from the Higgsfield sheets
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
 python3 tools/manorpaint/harmony.py --content content                          # rewrite the estates' harmony rules (what each manor building likes to stand near)
 python3 tools/reign/content.py --content content                                # regenerate the rulers' dilemmas (content/core/events/dilemma_*.json)

@@ -27,6 +27,11 @@
       "st_lantern_red",
       "st_incense",
       "st_fruit_stall"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_mulberry",
+      "ok_veg"
     ]
   }
 }

@@ -267,6 +267,13 @@ public partial class TownView : Node2D
             return;
         }
 
+        // The wheel draws back to see the whole town and its fields, or leans in close.
+        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && !Inside && !Building)
+        {
+            ZoomTo(_zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
+            return;
+        }
+
         if (@event is not InputEventMouseButton { Pressed: true } click || click.ButtonIndex is not (MouseButton.Left or MouseButton.Right))
         {
             return;
@@ -808,6 +815,7 @@ public partial class TownView : Node2D
             }
         }
 
+        Dress(plan, seed);
         FurnishCulture(plan, seed);
         foreach (Placed placed in _placed.ToList())
         {
@@ -893,6 +901,14 @@ public partial class TownView : Node2D
         }
 
         return best;
+    }
+
+    /// <summary>Sets the street zoom (0.5 to 2) keeping the hero in the middle.</summary>
+    public void ZoomTo(float zoom)
+    {
+        _zoom = Mathf.Clamp(zoom, 0.5f, 2f);
+        _camera = _hero - new Vector2(Width, Height) / (2f * _zoom);
+        ClampCamera();
     }
 
     private void ClampCamera()

@@ -25,6 +25,10 @@
       "st_bone_arch",
       "st_hide_frame",
       "st_campfire"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_sheep"
     ]
   }
 }

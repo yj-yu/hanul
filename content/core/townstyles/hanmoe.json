@@ -26,6 +26,11 @@
       "st_jars",
       "st_lantern_stone",
       "st_cairn"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_veg",
+      "ok_millet"
     ]
   }
 }

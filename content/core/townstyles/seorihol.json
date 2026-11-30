@@ -25,6 +25,11 @@
       "st_rune_stone",
       "st_totem",
       "st_campfire"
+    ],
+    "fields": [
+      "ok_wheat",
+      "ok_sheep",
+      "ok_veg"
     ]
   }
 }

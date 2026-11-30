@@ -24,8 +24,8 @@ public sealed partial class CampaignWorld
     private static readonly int[] CompassCos = { 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383, 0, 383, 707, 924 };
     private static readonly int[] CompassSin = { 0, 383, 707, 924, 1000, 924, 707, 383, 0, -383, -707, -924, -1000, -924, -707, -383 };
 
-    private static readonly (int W, int H)[] TownSizes = { (44, 30), (54, 36), (64, 42), (74, 48) };
-    private static readonly int[] TownHomes = { 10, 20, 34, 50 };
+    private static readonly (int W, int H)[] TownSizes = { (56, 38), (70, 46), (84, 56), (100, 64) };
+    private static readonly int[] TownHomes = { 16, 30, 48, 72 };
 
     private readonly Dictionary<ContentId, int> _structureIndex = new();
     private StructureDef[] _structureDefs = Array.Empty<StructureDef>();

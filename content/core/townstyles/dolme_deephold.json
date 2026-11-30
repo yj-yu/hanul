@@ -25,6 +25,11 @@
       "st_crystal",
       "st_cairn",
       "st_barrels"
+    ],
+    "fields": [
+      "ok_millet",
+      "ok_veg",
+      "ok_sheep"
     ]
   }
 }

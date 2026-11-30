@@ -152,6 +152,32 @@ AMBIENCE = {
 }
 
 
+# What the farmland outside each culture's walls grows (pieces of the streets sheet's outskirts rows), and whether it
+# keeps sheep; laid out in tidy blocks of plots with fences, haystacks, a mill and a wayside shrine.
+FIELDS = {
+    "amanagi": ["ok_rice", "ok_tea", "ok_veg"],
+    "barga_clans": ["ok_millet", "ok_sheep"],
+    "black_sails": ["ok_veg", "ok_millet"],
+    "byeotnuri": ["ok_millet", "ok_veg", "ok_herbs"],
+    "cheonwon": ["ok_rice", "ok_mulberry", "ok_veg"],
+    "dolme_deephold": ["ok_millet", "ok_veg", "ok_sheep"],
+    "dueok_fireisles": ["ok_veg", "ok_herbs"],
+    "eldmark": ["ok_wheat", "ok_apples", "ok_vines"],
+    "garam_thrones": ["ok_rice", "ok_herbs"],
+    "haein_tidecourt": ["ok_veg", "ok_rice"],
+    "hanmoe": ["ok_rice", "ok_veg", "ok_millet"],
+    "hornwind": ["ok_millet", "ok_sheep"],
+    "jargai": ["ok_sheep", "ok_millet"],
+    "karamsar": ["ok_wheat", "ok_vines", "ok_herbs"],
+    "mahadipa": ["ok_rice", "ok_herbs", "ok_mulberry"],
+    "misttower": ["ok_herbs", "ok_veg", "ok_tea"],
+    "moraeiri_pack": ["ok_millet", "ok_sheep"],
+    "seorihol": ["ok_wheat", "ok_sheep", "ok_veg"],
+    "solbaram_greatwood": ["ok_herbs", "ok_apples", "ok_veg"],
+    "untamed": ["ok_wheat", "ok_veg", "ok_sheep"],
+    "yeoubi_markets": ["ok_rice", "ok_veg", "ok_mulberry"],
+}
+
 FEATURES = ("water", "plaza", "road", "wall")
 
 
@@ -205,7 +231,7 @@ def main():
         if canals:
             data["canals"] = True
         grade, strength, drift, props = AMBIENCE[culture]
-        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props}
+        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props, "fields": FIELDS[culture]}
         write(root / "townstyles" / f"{culture}.json", data)
     print(f"{len(STRUCTURES)} structures, {len(STYLES)} town styles")
 
