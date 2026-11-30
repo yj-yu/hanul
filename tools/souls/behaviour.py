@@ -22,7 +22,7 @@ REACTIONS = [
     ("wonDuel", "won_duel_proud", {"ambition": ">=40"}, -6, "\"보았느냐! 이 {a}의 칼을!\"", "\"Did you see? That is {a}'s blade!\""),
     ("wonDuel", "won_duel_gracious", {"compassion": ">=40"}, -3, "\"{b}, 일어나시오. 좋은 승부였소.\"", "\"Up you get, {b}. A fine bout.\""),
     ("wonDuel", "won_duel_cold", {"compassion": "<=-40"}, -5, "\"다음엔 목숨을 걸고 오너라, {b}.\"", "\"Next time bring your life to stake, {b}.\""),
-    ("wonDuel", "won_duel_humble", {"ambition": "<=-40"}, -2, "\"운이 좋았을 뿐이오.\"", "\"Only luck, nothing more.\""),
+    ("wonDuel", "won_duel_humble", {"ambition": "<=-40"}, -2, "\"운이 좋았을 뿐이오.\"", "\"Luck, nothing more. Truly.\""),
     ("wonDuel", "won_duel_plain", {}, -4, "\"칼은 거짓말을 하지 않지.\"", "\"Steel does not lie.\""),
     # lost a duel
     ("lostDuel", "lost_duel_seethe", {"temperance": "<=-40"}, 8, "\"{b}... 이 치욕, 반드시 갚아 주마.\"", "\"{b}... I will pay this shame back.\""),
@@ -60,7 +60,7 @@ REACTIONS = [
     ("befriended", "friend_plain", {}, -3, "\"{b}, 다음 장날에 또 봅시다.\"", "\"See you next market day, {b}.\""),
     # quarrelled
     ("quarrelled", "quarrel_rage", {"temperance": "<=-40"}, 8, "\"{b}! 한 번만 더 그 입을 놀려 봐라!\"", "\"{b}! Say that once more!\""),
-    ("quarrelled", "quarrel_cold", {"temperance": ">=40"}, 3, "\"말이 안 통하는 사람과는 더 할 말이 없소.\"", "\"There is nothing more to say to one who will not listen.\""),
+    ("quarrelled", "quarrel_cold", {"temperance": ">=40"}, 3, "\"말이 안 통하는 사람과는 더 할 말이 없소.\"", "\"I'll waste no more breath on someone who won't listen.\""),
     ("quarrelled", "quarrel_regret", {"compassion": ">=40"}, 5, "\"...내가 너무 심했나. {b}도 사정이 있었겠지.\"", "\"...Was I too harsh? {b} must have had reasons.\""),
     ("quarrelled", "quarrel_grudge", {"compassion": "<=-40"}, 4, "\"{b}, 오늘 일은 잊지 않겠다.\"", "\"{b}, I will remember today.\""),
     ("quarrelled", "quarrel_plain", {}, 4, "\"흥, {b} 같은 사람과는 상종 못 하겠군.\"", "\"Hmph, there's no dealing with the likes of {b}.\""),
@@ -72,10 +72,10 @@ REACTIONS = [
     ("courted", "court_bold", {"courage": ">=40"}, -2, "\"{b}, 내 마음을 숨기지 않겠소.\"", "\"{b}, I will not hide my heart.\""),
     ("courted", "court_shy", {"sociability": "<=-40"}, 2, "\"{b} 앞에만 서면 말이 안 나와...\"", "\"Before {b} the words will not come...\""),
     ("courted", "court_poet", {"curiosity": ">=40"}, -2, "\"달빛 아래 {b}의 얼굴이 떠오르는구나.\"", "\"{b}'s face rises in the moonlight.\""),
-    ("courted", "court_plain", {}, -1, "\"{b}에게 꽃 한 송이 건넸다.\"", "\"Handed {b} a flower.\""),
-    ("wed", "wed_joy", {"sociability": ">=40"}, -10, "\"오늘은 온 고을이 함께 춤을 추는 날이다!\"", "\"Today the whole town dances!\""),
+    ("courted", "court_plain", {}, -1, "\"{b}, 이 꽃... 보자마자 그대 생각이 났소.\"", "\"For you, {b}. The moment I saw it, I thought of you.\""),
+    ("wed", "wed_joy", {"sociability": ">=40"}, -10, "\"오늘은 온 고을이 함께 춤을 추는 날이다!\"", "\"Today the whole town dances with us!\""),
     ("wed", "wed_pious", {"piety": ">=40"}, -8, "\"조상님 앞에 {b}와 함께 절을 올립니다.\"", "\"We bow together before the ancestors.\""),
-    ("wed", "wed_plain", {}, -8, "\"{b}, 앞으로 잘 부탁하오.\"", "\"Look after me from now on, {b}.\""),
+    ("wed", "wed_plain", {}, -8, "\"{b}, 앞으로 잘 부탁하오.\"", "\"Here's to all the years ahead, {b}.\""),
     # taken in / turned away
     ("takenIn", "taken_loyal", {"honor": ">=40"}, -6, "\"이 은혜, 목숨으로 갚겠습니다.\"", "\"I will repay this kindness with my life.\""),
     ("takenIn", "taken_ambition", {"ambition": ">=40"}, -4, "\"이제 시작이다. 이 조정에서 이름을 높이리라.\"", "\"It begins. I will rise at this court.\""),
@@ -106,7 +106,7 @@ REACTIONS = [
     ("gaveUp", "gave_up_calm", {"temperance": ">=40"}, -2, "\"뜻대로 안 되는 것도 삶이지.\"", "\"Not everything goes one's way. That is life.\""),
     ("gaveUp", "gave_up_plain", {}, 4, "\"다른 길을 찾아봐야겠다.\"", "\"I must find another road.\""),
     ("leftCourt", "left_guilty", {"honor": ">=40"}, 8, "\"떠나는 발걸음이 이리도 무거울 줄이야.\"", "\"I never knew leaving could weigh so much.\""),
-    ("leftCourt", "left_free", {"honor": "<=-40"}, -4, "\"홀가분하다! 더 나은 주인을 찾으면 그만.\"", "\"Free at last! I'll find a better master.\""),
+    ("leftCourt", "left_free", {"honor": "<=-40"}, -4, "\"홀가분하다! 더 나은 주인을 찾으면 그만.\"", "\"Free at last! There are better masters than that one.\""),
     ("leftCourt", "left_plain", {}, 2, "\"이제 내 길을 간다.\"", "\"Now I go my own way.\""),
 ]
 

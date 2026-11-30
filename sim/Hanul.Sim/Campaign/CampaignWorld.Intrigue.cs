@@ -880,6 +880,10 @@ public sealed partial class CampaignWorld
         }
 
         BeginScheme(owner, command.Kind, command.Target, command.Kind == SchemeKind.Fabricate ? command.Region : -1);
+        if (command.Kind == SchemeKind.Murder)
+        {
+            AgainstNature(owner, NatureAct.Murder);
+        }
     }
 
     private void AbandonScheme(AbandonSchemeCommand command)

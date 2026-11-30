@@ -479,6 +479,12 @@ public partial class PeoplePanel : Control
             Add("    " + line, UiPalette.CreamLo);
         }
 
+        string judgement = SoulText.Judgement(world, person);
+        if (judgement.Length > 0)
+        {
+            Add("    " + Loc.F("판단: {0}", judgement), UiPalette.Gold, wrap: true);
+        }
+
         foreach (string line in SoulText.QuirkLines(world, person))
         {
             Add("    " + line, UiPalette.Cream, wrap: true);

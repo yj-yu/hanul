@@ -723,6 +723,66 @@ public sealed partial class CampaignWorld
         return found.ToArray();
     }
 
+    /// <summary>
+    /// How the person weighs choices made for them by the AI, from facets, traits and wits. Cheap enough to read at every
+    /// decision: nothing is stored, so it always follows the temperament as it drifts.
+    /// </summary>
+    public AiPersonality PersonalityOf(Character? person)
+    {
+        if (person is null || SoulOf(person.Id) is not { Tempered: true } soul)
+        {
+            return AiPersonality.Plain;
+        }
+
+        int courage = soul.FacetOf(Facet.Courage);
+        int compassion = soul.FacetOf(Facet.Compassion);
+        int ambition = soul.FacetOf(Facet.Ambition);
+        int honor = soul.FacetOf(Facet.Honor);
+        int curiosity = soul.FacetOf(Facet.Curiosity);
+        int temperance = soul.FacetOf(Facet.Temperance);
+        int sociability = soul.FacetOf(Facet.Sociability);
+        int piety = soul.FacetOf(Facet.Piety);
+        int T(CharacterTrait trait, int value) => person.HasTrait(trait) ? value : 0;
+        return new AiPersonality(
+            Boldness: Clamp(courage * 4 / 5 + ambition / 5 + T(CharacterTrait.Brave, 20) - T(CharacterTrait.Cautious, 20)),
+            Compassion: Clamp(compassion + T(CharacterTrait.Kind, 15) - T(CharacterTrait.Cruel, 20)),
+            Greed: Clamp(ambition / 2 - temperance / 3 - compassion / 5 + T(CharacterTrait.Greedy, 35)),
+            Honor: Clamp(honor + T(CharacterTrait.Loyal, 15)),
+            Rationality: Clamp(temperance / 2 + curiosity / 4 + (person.Wisdom - 50) / 2 - T(CharacterTrait.Stubborn, 15)),
+            Sociability: Clamp(sociability + T(CharacterTrait.Charming, 15)),
+            Vengefulness: Clamp(-compassion / 2 - temperance / 4 + honor / 5 + T(CharacterTrait.Stubborn, 20) + T(CharacterTrait.Cruel, 15)),
+            Zeal: Clamp(piety + T(CharacterTrait.Pious, 15)),
+            Energy: Clamp(ambition / 2 + curiosity / 4 - temperance / 8 + T(CharacterTrait.Ambitious, 20) + T(CharacterTrait.Wanderer, 10)));
+
+        static int Clamp(int value) => Math.Clamp(value, -100, 100);
+    }
+
+    /// <summary>
+    /// Stress from acting against one's nature, as the court or the player orders: a gentle or honourable soul plotting a
+    /// killing, a peaceable one starting a war, a miser giving silver away.
+    /// </summary>
+    internal void AgainstNature(Character? person, NatureAct act)
+    {
+        if (person is null || !person.IsAlive)
+        {
+            return;
+        }
+
+        AiPersonality p = PersonalityOf(person);
+        int stress = act switch
+        {
+            NatureAct.Murder => Math.Max(0, p.Compassion - 20) / 4 + Math.Max(0, p.Honor - 30) / 5,
+            NatureAct.War => Math.Max(0, p.Compassion - 40) / 5 + Math.Max(0, -p.Boldness - 30) / 5,
+            NatureAct.Gift => Math.Max(0, p.Greed - 40) / 6,
+            NatureAct.Peace => Math.Max(0, p.Vengefulness - 50) / 5,
+            _ => 0,
+        };
+        if (stress > 0)
+        {
+            AddStress(person, stress);
+        }
+    }
+
     /// <summary>The facet the person is most plainly marked by, with its value, or null when nothing stands out.</summary>
     public (Facet Facet, int Value)? Strongest(Character person)
     {
@@ -744,3 +804,11 @@ public sealed partial class CampaignWorld
     }
 }
 
+/// <summary>Kinds of deeds a person's nature may rebel against.</summary>
+internal enum NatureAct : byte
+{
+    Murder,
+    War,
+    Gift,
+    Peace,
+}

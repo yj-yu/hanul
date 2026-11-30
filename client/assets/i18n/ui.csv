@@ -1278,6 +1278,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 답할 사건이 없다,No event to answer
 대,Gen
 대 (8 이상),high (8+)
+대담,Boldness
 대상,Target
 대소,High-Low
 대신 역량{0}%,Council {0}%
@@ -1438,6 +1439,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 명성 {0},fame {0}
 명성 {0}+,fame {0}+
 명소,Landmarks
+명예,Honour
 명품,Fine
 명품: {0},Famous makes: {0}
 모두,Everyone
@@ -1564,6 +1566,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 보통,Normal
 보통 세,Normal tax
 복무 중,Serving
+복수심,Vengefulness
 본거지,Seat
 본거지 {0},Seat {0}
 본성,Seat
@@ -1621,6 +1624,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 빠르게 저장했다 · F9로 불러오기,Quick saved · F9 to load
 빠른 저장,Quick save
 사관 · 갓 섬긴 이,Retainer · newly sworn
+사교,Sociability
 사기 {0},Morale {0}
 "사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다","Morale: higher holds longer · rises with victories, falls with hunger and defeat"
 사냥 소식,Hunts
@@ -1970,6 +1974,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 열 수 있다,can open
 열린 땅과 길에서 2할 더 빠르다,A fifth faster on open ground and roads
 열림,Open
+열의,Zeal
 영웅,a hero
 영웅 없음,No hero
 영웅만 탐험할 수 있다,Only a hero explores
@@ -2014,7 +2019,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "요구를 받아들이면 국고의 절반을 나눠 주고 가문의 명망이 깎인다. 물리치면 들고일어나며, 지면 우두머리는 쫓겨나고 나머지의 약점을 쥔다.","Accepting hands out half the treasury and costs the house prestige. Rejecting makes them rise; if they lose, their leader is banished and you hold hooks on the rest."
 "요구를 받아들이면 군주가 물러나고 옹립된 이가 오른다. 물리치면 들고일어나며, 세력이 클수록 이길 공산이 크다.","Accepting means the ruler steps down and the claimant takes the throne. Rejecting makes them rise, and the stronger they are the likelier they win."
 요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자.,It is quiet here lately. Listen at the inn.
-요즘: {0},Lately: {0}
+요즘: {1},{0} {1}
 용맹,Brave
 용모,Feature
 용병,Mercenaries
@@ -2215,6 +2220,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자리가 없다,No slot free
 자리를 바라며 작은 궁정에 오래 머물지 않는다,Wants a post; will not linger in a small court
 자립파,Independence faction
+자비,Compassion
 자식 예측,Child forecast
 자유 (손수 한다),Free (act by hand)
 자질 ,aptitude 
@@ -2562,6 +2568,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 파일을 열 수 없다 ({0}),Could not open the file ({0})
 파일을 옮길 수 없다 ({0}),Could not move the file ({0})
 판,Board
+판단: {0},Judgement: {0}
 판돈,Stake
 판돈 {0} (이 고을 한도 {1}) · 이기면 판돈에서 열에 하나를 뗀 만큼 번다 · 노름 솜씨 {2}단\n,Stake {0} (town limit {1}) · a win pays the stake less a tenth · gambling skill tier {2}\n
 판돈이 맞지 않는다,stake out of range
@@ -2645,6 +2652,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 함락 소식,News of a fall
 합류,Merge
 합류할 군대가 근처에 없다,No friendly army nearby to join
+합리,Rationality
 해 보신 소감을 들려주세요 · 정식판에서 이어집니다,Tell us how it felt · the full game carries on from here
 해마다 지략이 는다,Grows wiser every year
 해산: {0} (한 해 동안 다시 서지 못한다),Disbanded: {0} (cannot form again for a year)
@@ -2681,6 +2689,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 화친,Peace
 확대 {0:0.0}×,Zoom {0:0.0}×
 확인,OK
+활력,Energy
 회유,sway
 회유 가능,Can be won
 횡대,Line
