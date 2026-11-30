@@ -388,18 +388,14 @@ public sealed partial class CampaignRun
         {
             if (!Hidden(e) && !QuietRealmEvent(e) && !QuietFaithEvent(e) && !QuietCultureEvent(e) && !QuietManorEvent(e) && !HiddenSaga(e))
             {
-                _chronicle.Add(Describe(e));
+                Record(e);
             }
 
             _fresh.Add(e);
             FollowTheLine(e);
         }
 
-        if (_chronicle.Count > ChronicleLength)
-        {
-            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
-        }
-
+        TrimChronicle();
         world.ClearEvents();
         if (world.PendingBattles.Count == 0)
         {
@@ -558,10 +554,7 @@ public sealed partial class CampaignRun
     public void Note(string line)
     {
         _chronicle.Add($"{Clock(World.Tick)} {line}");
-        if (_chronicle.Count > ChronicleLength)
-        {
-            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
-        }
+        TrimChronicle();
     }
 
     /// <summary>A battle the player takes the field in: one of their faction's, or one the hero's army stands in.</summary>
