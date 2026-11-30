@@ -14,6 +14,9 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 
     /// <summary>A patch over a lost eye.</summary>
     public bool LostEye { get; init; }
+
+    /// <summary>The person has died: the portrait is kept as a still, faded ink-wash likeness.</summary>
+    public bool Departed { get; init; }
 }
 
 /// <summary>
@@ -22,7 +25,7 @@ public sealed record PortraitMeta(EyeBand? Eyes, Color Hair, int Seed, float Gre
 /// twice), parts the lips now and then (and as it speaks), stirs the hair at its edges, greys the hair and lines the face with the person's years, and lights the
 /// silhouette with a warm key and a cool fill like the lit portraits of current games. Dialogue screens can tint it
 /// with a mood (joy, anger, sorrow), dim the one not speaking and float a few motes of light behind it; a portrait
-/// dissolves in when it first appears.
+/// dissolves in when it first appears, and the portrait of someone who has died is kept still, in a faded ink wash.
 /// </summary>
 public static class PortraitLife
 {
@@ -41,6 +44,7 @@ public static class PortraitLife
         uniform float lines = 0.0;
         uniform float scar = 0.0;
         uniform float patch = 0.0;
+        uniform float departed = 0.0;
         uniform float joy = 0.0;
         uniform float anger = 0.0;
         uniform float sorrow = 0.0;
@@ -241,6 +245,13 @@ public static class PortraitLife
                 }
             }
 
+            // The departed: the likeness settles into a faded ink wash on old paper, dark lines kept, colour gone.
+            if (departed > 0.0) {
+                float ink = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+                vec3 wash = mix(vec3(0.15, 0.14, 0.17), vec3(0.88, 0.83, 0.74), smoothstep(0.05, 0.85, ink));
+                c.rgb = mix(c.rgb, wash, 0.88 * departed);
+            }
+
             c.rgb *= 1.0 - 0.38 * dim;
 
             // Appearing: the bust dissolves in from scattered pixels with a brief flash.
@@ -357,8 +368,14 @@ public static class PortraitLife
         material.SetShaderParameter("lines", meta.Lines);
         material.SetShaderParameter("scar", meta.Scar ? 1f : 0f);
         material.SetShaderParameter("patch", meta.LostEye ? 1f : 0f);
-        material.SetShaderParameter("motes", motes);
-        material.SetShaderParameter("life", UiFx.Still ? 0f : 1f);
+        material.SetShaderParameter("departed", meta.Departed ? 1f : 0f);
+        material.SetShaderParameter("motes", meta.Departed ? 0f : motes);
+        material.SetShaderParameter("life", UiFx.Still || meta.Departed ? 0f : 1f);
+        if (meta.Departed)
+        {
+            material.SetShaderParameter("rim", 0f);
+        }
+
         rect.Material = material;
         if (!UiFx.Still)
         {

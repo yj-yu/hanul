@@ -28,6 +28,7 @@ public partial class ExplorePanel : Control
     private Label? _summary;
     private ScrollContainer? _scroll;
     private VBoxContainer? _rows;
+    private LineEdit? _filter;
     private Label? _notice;
     private Panel? _arrival;
     private Label? _arrivalTitle;
@@ -59,6 +60,8 @@ public partial class ExplorePanel : Control
         _scroll.AddChild(_rows);
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 30), new Vector2(PanelWidth - 120, 12), UiPalette.Gold);
         _book.AddChild(_notice);
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () => PanelChrome.FilterRows(_rows!, _filter?.Text));
+        _book.AddChild(_filter);
         _book.AddChild(PanelChrome.CloseButton(PanelWidth, "U / Esc", () =>
         {
             Close();
@@ -116,6 +119,11 @@ public partial class ExplorePanel : Control
         if (!BookOpen)
         {
             return false;
+        }
+
+        if (PanelChrome.FocusFilter(key, _filter))
+        {
+            return true;
         }
 
         switch (key.Keycode)
@@ -214,6 +222,15 @@ public partial class ExplorePanel : Control
 
     private void Rebuild()
     {
+        BuildRows();
+        if (_rows is not null)
+        {
+            PanelChrome.FilterRows(_rows, _filter?.Text);
+        }
+    }
+
+    private void BuildRows()
+    {
         if (_run is null || _rows is null)
         {
             return;
@@ -234,7 +251,8 @@ public partial class ExplorePanel : Control
         Explorer? explorer = _run.Explorer;
         if (explorer is null || _run.Hero is not { } hero)
         {
-            _rows.AddChild(Row(Loc.T("영웅의 길에서만 여행 일지를 쓴다."), UiPalette.Muted));
+            // In hero mode the journal starts with the first step on the road; before that there is nothing to write.
+            _rows.AddChild(Row(_run.HeroMode ? Loc.T("아직 길을 나서지 않았다. 첫걸음을 떼면 여기에 적힌다.") : Loc.T("영웅의 길에서만 여행 일지를 쓴다."), UiPalette.Muted));
             return;
         }
 
