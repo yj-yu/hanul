@@ -1,0 +1,35 @@
+{
+  "id": "core:passer/refugee",
+  "names": {
+    "ko": "피란민",
+    "en": "Refugees"
+  },
+  "role": "refugee",
+  "look": "refugee",
+  "speed": 1600,
+  "weight": 20,
+  "units": 0,
+  "guards": 0,
+  "silver": 0,
+  "offers": [
+    "alms",
+    "news"
+  ],
+  "lines": [
+    {
+      "ko": "싸움에 집이 다 타 버렸소. 먹을 것 좀 나눠 주시오.",
+      "en": "The fighting burned our homes. Could you spare something to eat?"
+    },
+    {
+      "ko": "아이가 사흘째 아무것도 못 먹었소.",
+      "en": "The child hasn't eaten in three days."
+    },
+    {
+      "ko": "어디로 가야 할지도 모르겠소. 그저 싸움에서 멀리.",
+      "en": "We don't know where we're going. Just away from the war."
+    }
+  ],
+  "needs": [
+    "war"
+  ]
+}

@@ -42,6 +42,7 @@ public partial class FieldView
     private WildArt? _wildArt;
     private bool _listening;
     private bool _screenshotCard;
+    private int _screenshotRoad;
 
     private static string RegionFooter => Loc.T("WASD·클릭 걷기 · E 살펴보기/마을로 · F 고을 뒤지기 · G 길잡이 · U 여행 일지 · M 잡은 것 팔기 · 길 끝 이정표로 걸어가면 이웃 고을의 들길로 · Esc 지도로");
 
@@ -57,9 +58,10 @@ public partial class FieldView
     private bool WayCardOpen => CardOpen && (_cardBeast is not null || _cardNode is not null);
 
     /// <summary>Screenshot tooling: the hero sets out from where they stand along a way out of it (of the named kind when one leads there).</summary>
-    public void SetOutForScreenshot(string kind, bool card = false)
+    public void SetOutForScreenshot(string kind, bool card = false, int road = 0)
     {
         _screenshotCard = card;
+        _screenshotRoad = road;
         if (_run?.Hero is not { } hero)
         {
             return;
@@ -78,6 +80,12 @@ public partial class FieldView
 
         if (best >= 0)
         {
+            if (road >= 2 && world.WayBetween(hero.Region, best) is int barred and >= 0)
+            {
+                world.Ways[barred].Camp = 7;
+                world.Ways[barred].Loot = 64;
+            }
+
             _run.Travel(best);
         }
     }
@@ -103,6 +111,7 @@ public partial class FieldView
         _nodes.Clear();
         _mud.Clear();
         _leavings.Clear();
+        CloseRoadCard();
         _hasTown = false;
         _sea = false;
         _river = false;
@@ -402,6 +411,7 @@ public partial class FieldView
         }
         else if (travelWay < 0 && _way >= 0)
         {
+            CloseRoadCard();
             int back = _way;
             int from = _wayFrom;
             _way = -1;
@@ -426,7 +436,7 @@ public partial class FieldView
         _road.Text = halted
             ? string.Empty
             : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
-        bool keys = !CardOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
+        bool keys = !CardOpen && !RoadCardOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
         if (!halted && !_resuming && (keys || _walkTo is not null))
         {
@@ -484,7 +494,13 @@ public partial class FieldView
             pick.Home = pick.Pos;
         }
 
+        if (_screenshotRoad != 0)
+        {
+            ScreenshotRoad(world);
+        }
+
         MoveBeasts(delta);
+        UpdateRoad(world, hero);
         UpdateNearWay(halted, busy);
         UpdateWayHeader(world, hero, halted, busy);
         return true;
@@ -596,7 +612,11 @@ public partial class FieldView
         string? text = null;
         CampaignWorld world = _run!.World;
         WildDef kind = world.WildOf(world.Ways[_way]);
-        if (busy)
+        if (world.WayfarerOf(_run.Hero!.Id) is { Held: true })
+        {
+            text = RoadPrompt(world, _run.Hero!);
+        }
+        else if (busy)
         {
             text = Loc.F("일하는 중… {0}시간", world.BusyHoursLeft(_run.Hero!));
         }
@@ -608,12 +628,16 @@ public partial class FieldView
         {
             text = Loc.F("E {0}", node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local());
         }
+        else if (RoadPrompt(world, _run.Hero!) is { } talk)
+        {
+            text = talk;
+        }
         else if (halted && !_resuming)
         {
             text = Loc.T("R 다시 길을 간다");
         }
 
-        _prompt!.Visible = text is not null && !CardOpen;
+        _prompt!.Visible = text is not null && !CardOpen && !RoadCardOpen;
         if (text is not null)
         {
             _prompt.Text = text;
@@ -630,7 +654,7 @@ public partial class FieldView
         string state = busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
         string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
         _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
-            _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed, hero.Silver);
+            _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed + RoadTag(way) + TideTag(world), hero.Silver);
         _ = kind;
     }
 
@@ -647,6 +671,11 @@ public partial class FieldView
 
     private bool HandleWayKey(InputEventKey key)
     {
+        if (!WayCardOpen && HandleRoadKey(key))
+        {
+            return true;
+        }
+
         if (WayCardOpen)
         {
             switch (key.Keycode)
@@ -700,6 +729,11 @@ public partial class FieldView
 
     private void WayClick(Vector2 at)
     {
+        if (RoadClick(at))
+        {
+            return;
+        }
+
         foreach (WayBeast beast in _beasts)
         {
             if (!beast.Gone && beast.Pos.DistanceTo(at) < 18)
@@ -881,6 +915,7 @@ public partial class FieldView
 
     private void OnWayEvent(CampaignEvent e)
     {
+        OnRoadEvent(e);
         if (_run is null || _way < 0 || e.CharacterA != _run.HeroId || e.Value != _way)
         {
             return;
@@ -1039,6 +1074,7 @@ public partial class FieldView
             order.Add((_hero.Y + 0.1f, () => DrawPerson(hero.Culture, _hero + o, _faceLeft, _walked, _moving, ring: true, person: hero)));
         }
 
+        AddRoadDrawables(order, o, world);
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
         foreach ((float _, Action draw) in order)
         {
@@ -1109,7 +1145,7 @@ public partial class FieldView
     private void DrawWayWater(Vector2 o, CampaignWorld world)
     {
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
-        float tide = _waySea ? Mathf.Sin(world.Tick / (float)CampaignWorld.TicksPerHour / 6.2f * Mathf.Pi) * 18f : 0f;
+        float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 c = centre + new Vector2(0, -tide);
@@ -1153,6 +1189,7 @@ public partial class FieldView
         float alpha = 0.45f + wear * 0.55f;
         DrawPolyline(shifted, new Color(RoadEdge, alpha), width + 3f);
         DrawPolyline(shifted, new Color(wear > 0.5f ? RoadColor : PathColor, alpha), width);
+        DrawPaving(shifted, way, width);
         if (CampaignWorld.IsTrodden(way))
         {
             for (int i = 1; i < shifted.Length; i += 2)

@@ -1,0 +1,13 @@
+{
+  "id": "core:kindness/pay_debts",
+  "names": {
+    "ko": "빚 갚아 주기",
+    "en": "Paying Off Debts"
+  },
+  "text": {
+    "ko": "고리대에 묶인 집안의 빚 문서를 사서 불태운다.",
+    "en": "You buy up a family's usurer's bonds and burn them."
+  },
+  "cost": 50,
+  "gratitude": 11
+}

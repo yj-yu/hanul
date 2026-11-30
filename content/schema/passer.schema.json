@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/passer.schema.json",
+  "title": "Folk of the road",
+  "description": "A kind of traveller met on the wild ways between towns (peddler, caravan, pilgrim, hunter, courier, refugees) or the bandits who camp there. Written by tools/wilds/content.py.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "role",
+    "look",
+    "speed",
+    "weight",
+    "units",
+    "guards",
+    "silver",
+    "offers",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:passer/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "peddler",
+        "caravan",
+        "pilgrim",
+        "hunter",
+        "courier",
+        "refugee",
+        "bandit"
+      ]
+    },
+    "look": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "speed": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 3000
+    },
+    "weight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "units": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "guards": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "silver": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 500
+    },
+    "offers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "trade",
+          "news",
+          "escort",
+          "alms",
+          "toll"
+        ]
+      }
+    },
+    "needs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "road",
+          "wild",
+          "war"
+        ]
+      }
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "gangs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/localized"
+      }
+    }
+  }
+}

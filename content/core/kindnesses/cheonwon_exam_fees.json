@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/cheonwon_exam_fees",
+  "names": {
+    "ko": "천원 과거 비용 대기",
+    "en": "Paying Cheonwon Exam Fees"
+  },
+  "text": {
+    "ko": "가난한 선비의 과거 길 노자를 대 준다.",
+    "en": "You pay a poor scholar's way to the examinations."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "cost": 35,
+  "gratitude": 9
+}

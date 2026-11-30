@@ -1,0 +1,30 @@
+{
+  "id": "core:passer/courier",
+  "names": {
+    "ko": "파발꾼",
+    "en": "Courier"
+  },
+  "role": "courier",
+  "look": "rider",
+  "speed": 500,
+  "weight": 8,
+  "units": 0,
+  "guards": 0,
+  "silver": 10,
+  "offers": [
+    "news"
+  ],
+  "lines": [
+    {
+      "ko": "비키시오! 급한 파발이오!",
+      "en": "Make way! Urgent dispatch!"
+    },
+    {
+      "ko": "북쪽에서 싸움이 났다는 소식을 나르는 중이오. 더는 말 못 하오.",
+      "en": "I carry word of fighting in the north. I can say no more."
+    }
+  ],
+  "needs": [
+    "road"
+  ]
+}

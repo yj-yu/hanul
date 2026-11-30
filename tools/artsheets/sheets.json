@@ -1,0 +1,72 @@
+{
+  "weapons": {
+    "size": 32, "colors": 16, "out": "client/assets/icons/armoury",
+    "rows": [
+      ["sword_iron", "sword_azure", "sword_blossom", null, "sword_jade", "sword_gilt", "sword_moon", "sword_amber"],
+      ["sabre_iron", "dao_gilt", "dao_jade", "dao_blossom", "dao_flame", "dao_shadow", "dao_wave", "dao_long"],
+      ["spear_iron", "spear_azure", "spear_gilt", "glaive_crescent", "halberd_iron", "axe_taiji", "trident_sea", "trident_iron"],
+      ["bow_horn", "bow_blossom", "bow_willow", "bow_dragon", "crossbow_light", "crossbow_repeating", "bow_tusk", "quiver_gilt"],
+      ["axe_iron", "axe_gilt", "axe_jade", "hammer_war", "mace_spiked", "flail_iron", "mace_lotus", "club_studded"],
+      ["dagger_iron", "sickle_hook", "claws_iron", "darts_bundle", "kunai_three", "chakram_steel", "whip_leather", "sickle_chain"],
+      ["staff_moonstone", "staff_spirit", "staff_gilt", "fan_war", "ruyi_jade", "talisman_sword", "bell_temple", "staff_willow"],
+      ["blade_ember", "spear_glacier", "hammer_thunder", "glaive_dragon", "axe_moon", "blade_void", "staff_sun", "whip_serpent"]
+    ],
+    "items": {
+      "goblin_club": "club_studded",
+      "harvest_sickle_blade": "glaive_crescent",
+      "hunters_longbow": "bow_willow",
+      "ninth_star_blade": "blade_void",
+      "serpent_queen_fang": "whip_serpent",
+      "worm_tooth_dagger": "dagger_iron",
+      "crafted_horn_bow": "bow_horn",
+      "crafted_moon_glaive": "axe_moon",
+      "crafted_ring_sword": "sabre_iron"
+    }
+  },
+  "monsters": {
+    "size": 48, "colors": 24, "out": "client/assets/bestiary/monsters",
+    "rows": [
+      ["goblin_blade", "goblin_scout", "dokkaebi_blue", "dokkaebi_red", "imp_red", "imp_violet", "lizard_spear", "lizard_shield"],
+      ["wolf_grey", "wolf_blood", "boar_wild", "boar_tyrant", "bear_brown", "bear_moon", "tiger", "fox_ninetail"],
+      ["skeleton_blade", "skeleton_spear", "jiangshi_blue", "jiangshi_red", "ghost_maiden", "wraith", "bone_drake", "bone_drake_violet"],
+      ["drowned_hag", "kappa", "kappa_elder", "toad_giant", "serpent_water", "drowned_soldier", "crab_red", "crab_elder"],
+      ["scorpion", "scorpion_violet", "worm_dune", "worm_elder", "mummy", "mummy_king", "djinn_sand", "drake_sand"],
+      ["harpy", "harpy_dusk", "thunderbird", "firebird", "golem_moss", "yeti", "griffin", "wyvern"],
+      ["treant", "treant_blossom", "mushroom_folk", "mushroom_sage", "maw_vine", "flower_maneater", "wisp", "stag_spirit"],
+      ["dragon_fire", "dragon_sea", "ogre_lord", "demon_general", "frost_giant", "kraken", "hound_threeheads", "lich"]
+    ],
+    "monsters": {
+      "boar_tyrant": "boar_tyrant",
+      "drowning_spirit": "drowned_hag",
+      "dune_worm": "worm_dune",
+      "forest_shade": "wraith",
+      "frost_troll": "frost_giant",
+      "marsh_serpent": "serpent_water",
+      "mountain_lord": "tiger",
+      "steppe_wolf_king": "wolf_grey"
+    }
+  },
+  "mercs": {
+    "size": 48, "colors": 24, "out": "client/assets/bestiary/mercs",
+    "rows": [
+      ["sellsword", "spearman", "archer_maiden", "crossbowman", "shieldman", "swordmaiden", "brute", "veteran"],
+      ["horse_archer", "huntress", "nomad_scout", "lancer", "nomad_spear", "falconer", "rider_hooded", "khan_guard"],
+      ["dolme_miner", "dolme_lantern", "dolme_packer", "dolme_smith", "dolme_hammer", "dolme_barrel", "dolme_axe", "dolme_elder"],
+      ["giant_horned", "giant_frost", "giant_spiked", "giant_club", "giant_rock", "giantess", "giant_axe", "giant_elder"],
+      ["fox_wanderer", "fox_dancer", "fox_blade", "fox_shadow", "fox_duelist", "fox_spy", "fox_illusionist", "fox_sage"],
+      ["raider_sabre", "raider_maiden", "raider_captain", "raider_harpoon", "raider_brute", "tide_maiden", "tide_warden", "tide_priest"],
+      ["wolf_blade", "wolf_huntress", "wolf_guide", "wolf_spear", "wolf_houndmaster", "wolf_rider", "wolf_tracker", "wolf_chief"],
+      ["monk", "shaman_drum", "sorceress", "exorcist", "lantern_seer", "bard", "alchemist", "masked_axe"]
+    ],
+    "peoples": {
+      "dolme": {"row": 2, "cols": [0, 1, 2, 3, 4, 5, 6, 7]},
+      "barga": {"row": 3, "cols": [1, 7, 4, 6]},
+      "dueok": {"row": 3, "cols": [0, 2, 3, 5]},
+      "yeoubi": {"row": 4, "cols": [0, 1, 2, 3, 4, 5, 6, 7]},
+      "haein": {"row": 5, "cols": [0, 1, 2, 3, 4]},
+      "garam": {"row": 5, "cols": [5, 6, 7]},
+      "moraeiri": {"row": 6, "cols": [0, 1, 2, 3, 4, 5, 6, 7]},
+      "solbaram": {"row": 7, "cols": [0, 1, 2, 4, 5, 6]}
+    }
+  }
+}

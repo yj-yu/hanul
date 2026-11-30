@@ -170,7 +170,7 @@ public sealed partial class CampaignWorld
     public int BountyCapacity(Way way) => WildOf(way).Bounty * (1000 - way.Worn * 4 / 10) / 1000;
 
     /// <summary>Per mille of a lone rider's time the way takes at its kind and wear: a beaten path is up to a quarter quicker.</summary>
-    public int WayPace(Way way) => WildOf(way).Speed * (1000 - way.Worn / 4) / 1000;
+    public int WayPace(Way way) => WildOf(way).Speed * (1000 - way.Worn / 4) / 1000 * (way.Paved ? HighwayPace : 1000) / 1000;
 
     /// <summary>Whether the spirit beast of the way is about now: one wild way in a few each season, until it is met.</summary>
     public bool SpiritAbout(int wayIndex)
@@ -238,6 +238,7 @@ public sealed partial class CampaignWorld
         _wildDefs = _content.Wilds.ToArray();
         _wildSeed = seed ^ WildSeedSalt;
         _wildRandom = new DeterministicRandom(_wildSeed);
+        InitRoads();
         _wayOf = new int[_regions.Length][];
         for (int a = 0; a < _regions.Length; a++)
         {
@@ -353,7 +354,8 @@ public sealed partial class CampaignWorld
             }
 
             int floor = IsRoad(way.A, way.B) ? RoadWornFloor : 0;
-            way.Worn = Math.Clamp(way.Worn + way.Traffic - (2 + way.Worn / 100), floor, 1000);
+            int fade = 2 + (way.Worn / 100);
+            way.Worn = Math.Clamp(way.Worn + way.Traffic - (way.Paved ? (fade + 1) / 2 : fade), floor, 1000);
             way.Traffic = 0;
 
             int cap = GameCapacity(way);
@@ -393,6 +395,8 @@ public sealed partial class CampaignWorld
         {
             Spoil(_wayfarers[i]);
         }
+
+        RoadsDaily();
     }
 
     /// <summary>The least worn way sharing an end with the way, or -1.</summary>
@@ -465,6 +469,8 @@ public sealed partial class CampaignWorld
             {
                 wayfarer.Crossings++;
                 wayfarer.Halted = false;
+                wayfarer.Held = false;
+                wayfarer.CampAt = -1;
             }
         }
         else
@@ -500,7 +506,7 @@ public sealed partial class CampaignWorld
     private int WayTicks(int from, int to, int ticks)
     {
         int w = WayBetween(from, to);
-        return w < 0 ? ticks : Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000));
+        return w < 0 ? ticks : Math.Max(TicksPerHour, (int)((long)ticks * WayPace(_ways[w]) / 1000 * TidePace(_ways[w], Tick) / 1000));
     }
 
     /// <summary>Ticks a played hero's ride from one region into a neighbouring one takes over the way between them, before a guide or a horse.</summary>
@@ -532,6 +538,11 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (hazard.Tide == "flood" && !FloodOvertakes(way, Tick, hero.ArriveTick))
+            {
+                continue;
+            }
+
             int odds = hazard.Odds;
             if (guided)
             {
@@ -539,6 +550,11 @@ public sealed partial class CampaignWorld
             }
 
             if (IsTrodden(way))
+            {
+                odds /= 2;
+            }
+
+            if (way.Paved)
             {
                 odds /= 2;
             }
@@ -706,6 +722,11 @@ public sealed partial class CampaignWorld
                 return "rare";
             }
 
+            if (!TideAllows(def.Tide, Tick))
+            {
+                return "tide";
+            }
+
             if (way.Bounty < SpentStock)
             {
                 return "bounty";
@@ -722,7 +743,14 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        WayfarerFor(hero).Halted = command.Halt;
+        Wayfarer wayfarer = WayfarerFor(hero);
+        if (wayfarer.Held && !command.Halt)
+        {
+            // The bandits bar the road until they are paid, fought or slipped by.
+            return;
+        }
+
+        wayfarer.Halted = command.Halt;
     }
 
     private void HuntWild(HuntWildCommand command)
@@ -1009,6 +1037,7 @@ public sealed partial class CampaignWorld
         hasher.Add(state.S1);
         hasher.Add(state.S2);
         hasher.Add(state.S3);
+        WriteRoadsHash(hasher);
     }
 
     private void SaveWilds(SimWriter writer)
@@ -1051,6 +1080,7 @@ public sealed partial class CampaignWorld
         writer.WriteUInt64(state.S1);
         writer.WriteUInt64(state.S2);
         writer.WriteUInt64(state.S3);
+        SaveRoads(writer);
     }
 
     private void LoadWilds(SimReader reader)
@@ -1111,5 +1141,6 @@ public sealed partial class CampaignWorld
         }
 
         _wildRandom = DeterministicRandom.FromState(new RandomState(reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64()));
+        LoadRoads(reader);
     }
 }

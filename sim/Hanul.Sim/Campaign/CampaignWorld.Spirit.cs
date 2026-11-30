@@ -1,11 +1,12 @@
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
 
 /// <summary>
 /// What an army's men bring to the field besides their arms, in morale points: the spirit it kept on the march (fed,
 /// rested, winning or not), the fame of the general who leads it, the zeal of a holy war, a storied relic carried at its
-/// head and the soil it stands on. The parts are small so that the culture balance of the battlefield still holds.
+/// head, the soil it stands on, the general's own nerve and an old grudge against the general across the field. The parts are small so that the culture balance of the battlefield still holds.
 /// </summary>
 public sealed partial class CampaignWorld
 {
@@ -18,8 +19,17 @@ public sealed partial class CampaignWorld
     /// <summary>Fame for each point of morale a general's name is worth (up to two).</summary>
     public const int FamePerSpirit = 40;
 
-    /// <summary>The parts of an army's spirit as it faces the given court in the given region.</summary>
-    public WarSpirit SpiritOf(Army army, int enemy, int region)
+    /// <summary>Courage, of -100 to 100, from which a general's nerve lifts (or at its negative, shakes) the men by one.</summary>
+    public const int NerveCourage = 50;
+
+    /// <summary>Morale a general's men take from facing the general's sworn nemesis.</summary>
+    public const int GrudgeSpirit = 2;
+
+    /// <summary>
+    /// The parts of an army's spirit as it faces the given court in the given region; with <paramref name="foe"/> the
+    /// army across the field, whose general may be this general's nemesis.
+    /// </summary>
+    public WarSpirit SpiritOf(Army army, int enemy, int region, Army? foe = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         int march = Math.Clamp((army.Morale.FloorToInt() - 70) / 4, MinSpirit, 6);
@@ -30,6 +40,8 @@ public sealed partial class CampaignWorld
 
         int leader = 0;
         int relic = 0;
+        int nerve = 0;
+        int grudge = 0;
         if (CharacterById(army.General) is { IsAlive: true } general)
         {
             leader = Math.Clamp(general.Fame / FamePerSpirit, 0, 2);
@@ -37,11 +49,19 @@ public sealed partial class CampaignWorld
             {
                 relic = Math.Max(0, StageOf(piece) - 1);
             }
+
+            if (SoulOf(general.Id) is { Tempered: true } soul)
+            {
+                int courage = soul.FacetOf(Facet.Courage);
+                nerve = courage >= NerveCourage ? 1 : courage <= -NerveCourage ? -1 : 0;
+            }
+
+            grudge = foe is not null && foe.General >= 0 && general.Nemesis == foe.General ? GrudgeSpirit : 0;
         }
 
         int faith = HolyWarZeal(army.Faction, enemy);
         int home = region >= 0 && region < _regions.Length && _regions[region].Owner == army.Faction ? 1 : 0;
-        return new WarSpirit(march, leader, faith, relic, home);
+        return new WarSpirit(march, leader, faith, relic, home, nerve, grudge);
     }
 
     /// <summary>Zeal of a court in a holy war against the other: two for the one who called it, one for the faithful defending.</summary>
@@ -72,8 +92,8 @@ public sealed partial class CampaignWorld
 }
 
 /// <summary>The parts of the morale an army brings to a battle; <see cref="Total"/> is what its squads start with on top of their own.</summary>
-public sealed record WarSpirit(int March, int Leader, int Faith, int Relic, int Home)
+public sealed record WarSpirit(int March, int Leader, int Faith, int Relic, int Home, int Nerve = 0, int Grudge = 0)
 {
     /// <summary>The whole shift, held between <see cref="CampaignWorld.MinSpirit"/> and <see cref="CampaignWorld.MaxSpirit"/>.</summary>
-    public int Total => Math.Clamp(March + Leader + Faith + Relic + Home, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit);
+    public int Total => Math.Clamp(March + Leader + Faith + Relic + Home + Nerve + Grudge, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit);
 }

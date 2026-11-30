@@ -162,6 +162,7 @@ public static class HotkeyTable
         new("battle.retreat", HotkeyScope.Battle, "B", "후퇴"),
         new("battle.fire", HotkeyScope.Battle, "I", "불화살"),
         new("battle.cast", HotkeyScope.Battle, "J", "술법"),
+        new("battle.follow", HotkeyScope.Battle, "L", "깃발을 따르라"),
         new("battle.line", HotkeyScope.Battle, "Z", "횡대"),
         new("battle.column", HotkeyScope.Battle, "X", "종대"),
         new("battle.loose", HotkeyScope.Battle, "C", "산개"),

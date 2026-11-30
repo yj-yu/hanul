@@ -1,0 +1,16 @@
+{
+  "id": "core:kindness/mahadipa_flood_rice",
+  "names": {
+    "ko": "마하디파 홍수 쌀 나눔",
+    "en": "Mahadipa Flood Rice"
+  },
+  "text": {
+    "ko": "물에 잠긴 논 대신 다음 철까지 먹을 쌀을 나눈다.",
+    "en": "You share rice to last until next season after the paddies flooded."
+  },
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "cost": 35,
+  "gratitude": 9
+}
