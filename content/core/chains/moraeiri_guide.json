@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/moraeiri_guide",
+  "names": {
+    "ko": "밤길의 길잡이",
+    "en": "The night-road guide"
+  },
+  "summary": {
+    "ko": "모래이리 길잡이와 사막의 밤길을 건너는 일.",
+    "en": "Crossing the desert's night roads with a Moraeiri guide."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

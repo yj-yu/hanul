@@ -138,6 +138,9 @@ public sealed record SagaCondition
 
     /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
     public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
+
+    /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
+    public bool Nemesis { get; init; }
 }
 
 /// <summary>A beat and the option chosen at it, for a beat that follows one branch of a story.</summary>

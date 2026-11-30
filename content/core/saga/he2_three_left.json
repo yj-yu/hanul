@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/he2_three_left",
+  "names": {
+    "ko": "활을 꺾은 성주들",
+    "en": "The castellans who broke their bows"
+  },
+  "text": {
+    "ko": "활을 꺾고 떠난 늙은 성주 셋이 산성에 들어앉아 연합의 부름에 답하지 않는다. 그들의 성은 북쪽 고갯길 셋을 쥐고 있다. 사신을 보내면 활로 답할지도 모른다.",
+    "en": "The three old castellans who broke their bows have shut themselves in their mountain forts and answer no summons of the league. Their forts hold three northern passes. An envoy might be answered with arrows."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/hanmoe_election",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "after": [
+      "core:saga/he1_bow_or_vote"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/he1_bow_or_vote",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "직접 찾아가 활을 돌려준다",
+        "en": "Go in person and return their bows"
+      },
+      "text": {
+        "ko": "{ruler}는 새 활 셋을 지고 산을 올랐다. 셋 중 둘이 문을 열었다.",
+        "en": "{ruler} climbed the mountain carrying three new bows. Two of the three opened their gates."
+      }
+    },
+    {
+      "names": {
+        "ko": "고갯길을 다른 성주에게 준다",
+        "en": "Give the passes to other castellans"
+      },
+      "text": {
+        "ko": "고갯길은 새 주인을 맞았다. 늙은 성주들은 산성에서 겨울을 났고, 봄이 와도 내려오지 않았다.",
+        "en": "The passes got new masters. The old castellans wintered in their forts and did not come down in spring."
+      }
+    }
+  ],
+  "wait": 12
+}

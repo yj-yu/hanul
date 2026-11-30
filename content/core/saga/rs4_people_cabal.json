@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/rs4_people_cabal",
+  "names": {
+    "ko": "젊은 관리들의 밤",
+    "en": "The night of the young officials"
+  },
+  "text": {
+    "ko": "백성을 위해서라고 대답했던 날 찾아왔던 젊은 관리 셋이 다시 왔다. 그들은 세금 장부 사본을 펼친다. {court}의 세금 절반이 백성에게 닿기 전에 사라진다. \"장군께서 앞장서 주시면 조정이 바뀝니다.\"",
+    "en": "The three young officials who came the night {hero} answered 'for the people' are back. They spread out copies of the tax ledgers: half of {court}'s taxes vanish before reaching anyone. \"If you lead us, the court will change.\""
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs3_kneel"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rs3_kneel",
+        "option": 1
+      }
+    ],
+    "fame": 80,
+    "minDay": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "장부를 들고 대전에 나선다",
+        "en": "Take the ledgers to the great hall"
+      },
+      "text": {
+        "ko": "탐관 셋이 파직되었다. 장터에서는 {hero}의 이름으로 노래가 불렸고, 조정에서는 {hero}를 경계하는 눈이 늘었다.",
+        "en": "Three corrupt officials were dismissed. The markets sang songs with {hero}'s name in them, and more eyes at court watched {hero} warily."
+      },
+      "fame": 12,
+      "stress": 6
+    },
+    {
+      "names": {
+        "ko": "때를 기다리라 이른다",
+        "en": "Tell them to wait for the right time"
+      },
+      "text": {
+        "ko": "관리들은 실망한 얼굴로 돌아갔다. 장부 사본은 {hero}의 궤짝 밑바닥에 남았다. 언젠가 쓸 날이 올 것이다.",
+        "en": "The officials left disappointed. The copied ledgers stayed at the bottom of {hero}'s chest. A day to use them will come."
+      },
+      "stress": -2
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

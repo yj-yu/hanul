@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/yeoubi_illusion",
+  "names": {
+    "ko": "여우비 장터의 환술",
+    "en": "Illusions of the Yeoubi market"
+  },
+  "summary": {
+    "ko": "여우비 장터에서 진짜와 환술을 가려내는 일.",
+    "en": "Telling the real from illusion in a Yeoubi market."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}

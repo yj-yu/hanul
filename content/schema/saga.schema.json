@@ -133,6 +133,10 @@
               }
             }
           }
+        },
+        "nemesis": {
+          "type": "boolean",
+          "description": "For a hero beat: the hero must have a living nemesis, named by {rival} in the text."
         }
       }
     },

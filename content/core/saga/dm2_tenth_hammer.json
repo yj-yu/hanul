@@ -1,0 +1,64 @@
+{
+  "id": "core:saga/dm2_tenth_hammer",
+  "names": {
+    "ko": "사라진 열 번째 망치",
+    "en": "The lost tenth hammer"
+  },
+  "text": {
+    "ko": "이름을 새긴 {hero}에게 돌메 장로가 비밀을 털어놓는다. 아홉 망치 가운데 하나가 사라졌고, 그 망치가 없으면 산 밑의 큰 문이 열리지 않는다. 장로는 망치가 마지막으로 보인 곳이 지상의 어느 장터라고 한다.",
+    "en": "To {hero}, whose name is cut in stone, a Dolme elder confides: one of the nine hammers is lost, and without it the great door under the mountain will not open. It was last seen, the elder says, in some market on the surface."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dolme_oath_stone",
+  "when": {
+    "reach": [
+      "core:region/anvilpeak",
+      "core:region/irondelve",
+      "core:region/irongate",
+      "core:region/dumhall",
+      "core:region/deeppeak",
+      "core:region/stonegate",
+      "core:region/anvilmine"
+    ],
+    "after": [
+      "core:saga/dm1_stone"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/dm1_stone",
+        "option": 0
+      }
+    ],
+    "minDay": 40
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "찾아 주겠다고 약속한다",
+        "en": "Promise to find it"
+      },
+      "text": {
+        "ko": "장로는 {hero}의 이름 옆에 한 줄을 더 새겼다. 약속이 하나 더 돌에 남았다.",
+        "en": "The elder cut another line beside {hero}'s name. One more promise stayed in the stone."
+      },
+      "fame": 6,
+      "stress": 4,
+      "lore": [
+        "core:lore/dolme_deephalls"
+      ]
+    },
+    {
+      "names": {
+        "ko": "돌에 새기지 않을 약속은 하지 않는다",
+        "en": "Make no promise you won't have cut"
+      },
+      "text": {
+        "ko": "장로는 고개를 끄덕였다. \"그것도 돌메다운 대답이오.\"",
+        "en": "The elder nodded: \"That too is a Dolme answer.\""
+      },
+      "stress": -3
+    }
+  ],
+  "wait": 8
+}

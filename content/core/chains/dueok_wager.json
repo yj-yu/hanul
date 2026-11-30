@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/dueok_wager",
+  "names": {
+    "ko": "두억의 내기",
+    "en": "A Dueok wager"
+  },
+  "summary": {
+    "ko": "불섬의 두억과 씨름 내기를 하는 일.",
+    "en": "Wrestling a Dueok for a wager in the fire isles."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}
