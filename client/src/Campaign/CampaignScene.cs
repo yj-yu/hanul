@@ -129,6 +129,7 @@ public partial class CampaignScene : Node2D
     private string? _walkInside;
     private bool _townBuild;
     private bool _townTalk;
+    private bool _townSpot;
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
@@ -343,6 +344,10 @@ public partial class CampaignScene : Node2D
             {
                 _townTalk = true;
             }
+            else if (arg == "--town-spot")
+            {
+                _townSpot = true;
+            }
             else if (arg == "--hero-screen")
             {
                 // Screenshot tooling: open the hero's screen after the fast-forward, as at the start of a month.
@@ -546,7 +551,7 @@ public partial class CampaignScene : Node2D
         BuildMapLayer();
         BuildTownView();
         BuildFieldView();
-        PostFx.Attach(this, vignette: 0.30f);
+        PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
         BuildHud();
         BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
@@ -652,6 +657,11 @@ public partial class CampaignScene : Node2D
             if (_townTalk)
             {
                 _townView.TalkForScreenshot();
+            }
+
+            if (_townSpot)
+            {
+                _townView.SpotForScreenshot();
             }
         }
         else if (_enterTown && _run.HeroMode)

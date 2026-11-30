@@ -9,5 +9,6 @@
     "en": "A Haein song keeper searching for a broken song."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "haein_reef"
 }

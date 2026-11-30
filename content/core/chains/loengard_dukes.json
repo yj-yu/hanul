@@ -9,5 +9,6 @@
     "en": "When the crown passes to the next duke, which of the seven chairs rises first."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "throne_hall"
 }

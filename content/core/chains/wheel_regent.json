@@ -9,5 +9,6 @@
     "en": "Who turns the wheel for a child king: the queen mother, or the priests?"
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "mahadipa_temple"
 }

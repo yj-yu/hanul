@@ -58,5 +58,6 @@
       "stress": 3
     }
   ],
-  "wait": 8
+  "wait": 8,
+  "scene": "throne_hall"
 }

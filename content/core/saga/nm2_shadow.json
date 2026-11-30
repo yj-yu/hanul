@@ -57,5 +57,6 @@
     }
   ],
   "ai": 2,
-  "wait": 8
+  "wait": 8,
+  "scene": "inn_lamp"
 }

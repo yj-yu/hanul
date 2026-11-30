@@ -9,5 +9,6 @@
     "en": "Telling the real from illusion in a Yeoubi market."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "yeoubi_market"
 }

@@ -9,5 +9,6 @@
     "en": "A lord's wrong order: whether to obey, or to remonstrate, and the price of each."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "throne_hall"
 }

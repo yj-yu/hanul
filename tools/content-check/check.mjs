@@ -1075,6 +1075,13 @@ for (const [id, { file, scenario }] of scenarios) {
     if (![...story.saga.values()].some(({ entry }) => entry.chain === id)) errors.push(`${file}: chain ${id} has no beats`);
   }
   const storyArt = path.join(root, "..", "client", "assets", "story");
+  if (fs.existsSync(storyArt)) {
+    for (const map of [story.chain, story.saga]) {
+      for (const [id, { file, entry }] of map) {
+        if (entry.scene && !fs.existsSync(path.join(storyArt, `${entry.scene}.png`))) errors.push(`${file}: ${id} shows scene '${entry.scene}', which tools/storypaint has not painted`);
+      }
+    }
+  }
   for (const [id, { file, entry }] of story.prologue) {
     ids(entry.cultures, cultures, file, "culture");
     if ((entry.scope ?? "world") === "culture" && !(entry.cultures ?? []).length) errors.push(`${file}: culture prologue ${id} names no culture`);

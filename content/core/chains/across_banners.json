@@ -9,5 +9,6 @@
     "en": "Someone under an enemy banner: whether to follow the heart, or the banner."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "lantern_market"
 }

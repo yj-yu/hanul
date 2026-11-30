@@ -9,5 +9,6 @@
     "en": "From a nameless traveller to a throne. The crown remembers every promise made on the climb."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "road"
 }

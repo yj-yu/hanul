@@ -1,0 +1,68 @@
+{
+  "id": "core:encounter/hidden_cat_trail",
+  "names": {
+    "ko": "고양이가 이끄는 곳",
+    "en": "Where the cat leads"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 9,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "얼룩 고양이가 자꾸 뒤를 돌아보며 담 밑으로 이끈다. 따라가 보니 쥐구멍 옆에 반짝이는 게 있다.",
+        "en": "A tabby keeps looking back, leading you under the wall. Beside a rat hole, something glints."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "손을 넣어 꺼낸다",
+            "en": "Reach in for it"
+          },
+          "check": {
+            "ability": "valour",
+            "difficulty": 20
+          },
+          "effects": [
+            {
+              "kind": "item",
+              "item": "core:item/iris_hairpin"
+            }
+          ],
+          "text": {
+            "ko": "붓꽃을 새긴 비녀다. 누가 잃어버렸을까.",
+            "en": "A hairpin carved with irises. Who lost it?"
+          },
+          "failEffects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ],
+          "failText": {
+            "ko": "쥐에게 손가락을 물렸다! 고양이가 한심하다는 듯 쳐다본다.",
+            "en": "A rat bit your finger! The cat looks at you with contempt."
+          }
+        },
+        {
+          "names": {
+            "ko": "고양이에게 먹을 걸 나눠 준다",
+            "en": "Share some food with the cat"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -5
+            }
+          ],
+          "text": {
+            "ko": "고양이가 무릎에 올라와 골골거린다. 이것도 보물이다.",
+            "en": "It climbs on your knee and purrs. That's treasure too."
+          }
+        }
+      ]
+    }
+  ]
+}

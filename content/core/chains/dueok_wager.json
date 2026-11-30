@@ -9,5 +9,6 @@
     "en": "Wrestling a Dueok for a wager in the fire isles."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "dueok_isle"
 }

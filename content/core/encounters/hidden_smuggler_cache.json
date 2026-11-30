@@ -1,0 +1,78 @@
+{
+  "id": "core:encounter/hidden_smuggler_cache",
+  "names": {
+    "ko": "밀수꾼의 은닉처",
+    "en": "The smugglers' cache"
+  },
+  "venues": [
+    "hidden"
+  ],
+  "weight": 7,
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "강가 계단 밑, 거적을 들추니 소금과 비단 꾸러미가 쌓여 있다. 세금을 피한 밀수품이 분명하다.",
+        "en": "Under the riverside steps, beneath a mat, sacks of salt and bolts of silk. Untaxed goods, surely."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 꾸러미 챙긴다",
+            "en": "Take a bundle"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 20,
+              "max": 40
+            },
+            {
+              "kind": "heat",
+              "amount": 10
+            }
+          ],
+          "text": {
+            "ko": "팔면 제법 되겠다. 다만 누가 봤을지도.",
+            "en": "It will fetch a good price. Someone may have seen, though."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 고한다",
+            "en": "Report it"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 5,
+              "max": 10
+            },
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "포졸들이 들이닥쳤다. 포상금이 조금 나왔다.",
+            "en": "Constables swooped in; a small reward came your way."
+          }
+        },
+        {
+          "names": {
+            "ko": "못 본 척한다",
+            "en": "Pretend you saw nothing"
+          },
+          "text": {
+            "ko": "누군가 뒤에서 고개를 끄덕였다. 밀수꾼에게도 인정은 있다.",
+            "en": "Someone behind you nodded. Even smugglers know a favour."
+          }
+        }
+      ]
+    }
+  ]
+}

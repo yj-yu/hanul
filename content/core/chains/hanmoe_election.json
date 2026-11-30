@@ -9,5 +9,6 @@
     "en": "Whether the Hanmoe league picks its next great castellan by the bow or by the vote."
   },
   "kind": "realm",
-  "scope": "court"
+  "scope": "court",
+  "scene": "hanmoe_peaks"
 }
