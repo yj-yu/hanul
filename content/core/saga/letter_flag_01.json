@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/letter_flag_01",
+  "names": {
+    "ko": "돌아오지 않는 주소",
+    "en": "An address that no longer exists"
+  },
+  "text": {
+    "ko": "{region}의 주막에서 한 여인이 봉인된 편지를 내민다. 수신인은 적국에 사는 동생이다. 여인은 자신이 죽었다는 소문만은 믿지 말라고 전해 달라 한다. 봉인에는 군용 인장이 찍혀 있다. 여인은 그 이유를 묻지 말아 달라고 부탁한다.",
+    "en": "At an inn in {region}, a woman offers a sealed letter for her brother across the border. Tell him not to believe the rumours of her death, she says. A military seal closes the letter. She asks you not to question it."
+  },
+  "scope": "hero",
+  "act": 1,
+  "chain": "core:chain/letter_without_a_flag",
+  "scene": "inn_lamp",
+  "when": {
+    "minDay": 35,
+    "fame": 15
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "봉인을 지킨다",
+        "en": "Honour the seal"
+      },
+      "text": {
+        "ko": "편지를 품에 넣는다. 여인은 고맙다는 말 대신 자신의 이름을 적어 준다.",
+        "en": "You tuck the letter away. Instead of thanking you, she writes down her name."
+      }
+    },
+    {
+      "names": {
+        "ko": "봉인의 뜻을 확인한다",
+        "en": "Examine the seal"
+      },
+      "text": {
+        "ko": "여인은 잠시 망설이다 고개를 끄덕인다. 봉인 아래에는 군대가 징발한 곡식의 장부가 있다.",
+        "en": "After a moment she nods. Beneath the seal lies a ledger of grain requisitioned by the army."
+      },
+      "stress": 2
+    }
+  ],
+  "wait": 10
+}

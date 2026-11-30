@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/letter_flag_custom",
+  "names": {
+    "ko": "빈 봉투의 관습",
+    "en": "The custom of the empty envelope"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "돌아오지 못한 사람에게 보내는 편지.",
+    "en": "Letters addressed to those who never came home."
+  },
+  "text": {
+    "ko": "긴 길의 몇몇 주막에서는 돌아오지 못한 사람의 이름을 빈 봉투에 적어 둔다. 죽음을 선언하는 대신 아직 말을 건넬 자리가 있다는 뜻이다.\n\n어떤 집에서는 봉투를 해마다 바꾸고, 어떤 집에서는 마지막 편지를 그대로 둔다. 어느 쪽도 다른 쪽에게 슬퍼하는 법을 가르치지 않는다.",
+    "en": "At some inns along the Long Road, the names of those who never came home are written on empty envelopes. Rather than declare the absent dead, the custom leaves a place for one more word.\n\nSome households replace the envelope each year. Others keep the last letter untouched. Neither tells the other how to grieve."
+  },
+  "order": 190,
+  "known": true
+}

@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/letter_flag_02_open",
+  "names": {
+    "ko": "두 사람의 장부",
+    "en": "A ledger for two"
+  },
+  "text": {
+    "ko": "장부의 마지막 줄에는 여인의 동생 이름이 있다. 그는 징발 명령에 서명했지만 자기 몫의 식량은 굶주린 마을에 돌려주었다고 적혀 있다. 이 한 줄은 누군가에게는 면죄부, 다른 누군가에게는 반역의 증거가 된다.",
+    "en": "The final line names the woman's brother. He signed the requisition order, but the ledger says he gave his own ration back to a starving village. That line could absolve him in one court and condemn him in another."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/letter_without_a_flag",
+  "scene": "inn_lamp",
+  "when": {
+    "minDay": 55,
+    "after": [
+      "core:saga/letter_flag_01"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/letter_flag_01",
+        "option": 1
+      }
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "기록을 보존한다",
+        "en": "Preserve the record"
+      },
+      "text": {
+        "ko": "장부를 옮겨 적는다. 누구도 이 사람을 한 가지 이름으로만 기억하지 않기를 바란다.",
+        "en": "You copy the ledger, hoping no one will remember this man by a single label."
+      },
+      "silver": -8
+    },
+    {
+      "names": {
+        "ko": "이름을 가린 사본을 남긴다",
+        "en": "Keep an anonymous copy"
+      },
+      "text": {
+        "ko": "숫자는 남기고 이름은 가린다. 진실을 지키는 일과 사람을 지키는 일이 같지는 않다.",
+        "en": "You keep the figures and conceal the names. Protecting the truth is not always the same as protecting a person."
+      },
+      "stress": -2
+    }
+  ],
+  "wait": 10
+}

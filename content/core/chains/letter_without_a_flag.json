@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/letter_without_a_flag",
+  "names": {
+    "ko": "깃발 없는 편지",
+    "en": "A letter without a flag"
+  },
+  "summary": {
+    "ko": "적국으로 향하는 편지 한 통. 약속과 진실 사이에서 무엇을 지킬 것인가.",
+    "en": "A letter bound for enemy country tests the difference between keeping a promise and telling the truth."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "inn_lamp"
+}

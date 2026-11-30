@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/letter_flag_02_sealed",
+  "names": {
+    "ko": "약속의 무게",
+    "en": "The weight of a promise"
+  },
+  "text": {
+    "ko": "편지의 수신인이 머물던 집은 비어 있다. 이웃은 그가 포로 수용소에서 죽었다고 말하지만, 장례를 본 사람은 없다. 그의 어린 딸이 편지를 달라고 손을 내민다. 그녀에게 봉인을 열 권리가 있는가?",
+    "en": "The recipient's house stands empty. A neighbour says he died in a prison camp, though nobody saw a burial. His young daughter holds out her hand for the letter. Is the seal hers to break?"
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/letter_without_a_flag",
+  "scene": "inn_lamp",
+  "when": {
+    "minDay": 55,
+    "after": [
+      "core:saga/letter_flag_01"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/letter_flag_01",
+        "option": 0
+      }
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "딸에게 편지를 맡긴다",
+        "en": "Entrust it to his daughter"
+      },
+      "text": {
+        "ko": "딸은 편지를 열지 않고 천에 싸 둔다. 아버지가 돌아오면 함께 읽겠다고 한다.",
+        "en": "She wraps the letter in cloth without opening it. She will read it with her father if he returns."
+      },
+      "stress": -2
+    },
+    {
+      "names": {
+        "ko": "수신인의 생사를 더 알아본다",
+        "en": "Seek further word of him"
+      },
+      "text": {
+        "ko": "편지를 돌려받는다. 딸은 문턱까지 따라와 자신의 이름도 기억해 달라고 한다.",
+        "en": "You take the letter back. She follows you to the threshold and asks you to remember her name too."
+      },
+      "stress": 3
+    }
+  ],
+  "wait": 10
+}
