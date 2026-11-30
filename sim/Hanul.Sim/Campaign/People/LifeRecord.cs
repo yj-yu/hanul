@@ -180,6 +180,9 @@ public enum RumorKind : byte
 
     /// <summary>Nothing worth the telling.</summary>
     Idle,
+
+    /// <summary>The region suffers hard time Detail (an index into the hardship list), Detail2 days more.</summary>
+    Hardship,
 }
 
 /// <summary>
