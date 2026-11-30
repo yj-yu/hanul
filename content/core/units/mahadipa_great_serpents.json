@@ -1,0 +1,39 @@
+{
+  "id": "core:unit/mahadipa_great_serpents",
+  "culture": "core:culture/mahadipa",
+  "role": "unique",
+  "names": {
+    "ko": "사원 큰뱀",
+    "en": "Temple Serpents"
+  },
+  "description": {
+    "ko": "사원 연못에서 자란 머리 일곱 자 큰뱀. 늪과 물가를 마다하지 않고, 목을 세우면 병사들이 얼어붙는다.",
+    "en": "Great hooded serpents raised in the temple tanks: marsh and shore are home to them, and when they raise their hoods soldiers freeze."
+  },
+  "stats": {
+    "hp": 1000,
+    "attack": 24,
+    "defense": 8,
+    "speed": "2.0",
+    "range": "1.8",
+    "morale": 75,
+    "cost": 420,
+    "upkeep": 16,
+    "cleave": 2
+  },
+  "sprite": {
+    "body": "none",
+    "head": "none",
+    "helmet": "none",
+    "weapon": "none",
+    "mount": "great_serpent",
+    "scale": 2
+  },
+  "tags": [
+    "melee",
+    "giant",
+    "monster",
+    "terrifying",
+    "marsh_born"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:tradition/caravan_kin",
+  "names": {
+    "ko": "대상의 피붙이",
+    "en": "Kin of the Caravans"
+  },
+  "description": {
+    "ko": "낙타 방울 소리가 이 문화의 자장가다.",
+    "en": "The bells of the camel train are this people's lullaby."
+  },
+  "order": 35,
+  "pillar": "roam",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "commerce",
+      "value": 15
+    },
+    {
+      "stat": "acceptance",
+      "value": 10
+    }
+  ],
+  "startCultures": [
+    "core:culture/karamsar"
+  ]
+}

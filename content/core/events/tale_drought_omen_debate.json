@@ -1,0 +1,113 @@
+{
+  "id": "core:event/tale_drought_omen_debate",
+  "names": {
+    "ko": "하늘이 노했다는 상소",
+    "en": "Heaven Is Angry, Says the Petition"
+  },
+  "text": {
+    "ko": "석 달째 비가 오지 않자 유생들이 상소를 올렸습니다. 군주의 덕이 모자라 하늘이 노했다는 것입니다. 조정이 술렁입니다.",
+    "en": "After three months without rain, the scholars submit a memorial: Heaven is angry because the ruler lacks virtue. The court is restless."
+  },
+  "subject": "ruler",
+  "tone": "trouble",
+  "weight": 3,
+  "art": "shrine",
+  "options": [
+    {
+      "names": {
+        "ko": "몸을 낮춰 기우제를 지낸다",
+        "en": "Humble yourself and pray for rain"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -50
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "pious": 5,
+        "kind": 2
+      },
+      "against": [
+        "stubborn"
+      ]
+    },
+    {
+      "names": {
+        "ko": "유생들과 토론으로 맞선다",
+        "en": "Debate the scholars in open court"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 6
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "stubborn": 2,
+        "ambitious": 1
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 60,
+        "traits": {
+          "scholarly": 15
+        }
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -6
+        },
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "그대가 옛 기록의 가뭄들을 하나하나 짚자 유생들은 말문이 막혔습니다.",
+        "en": "As you listed the droughts of old one by one, the scholars ran out of words."
+      },
+      "failureText": {
+        "ko": "말이 꼬였고, 유생들의 비웃음이 저잣거리까지 퍼졌습니다.",
+        "en": "You stumbled, and the scholars' scorn spread all the way to the markets."
+      }
+    },
+    {
+      "names": {
+        "ko": "상소를 올린 자들을 내친다",
+        "en": "Dismiss those who signed it"
+      },
+      "effects": [
+        {
+          "kind": "court_loyalty",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "cruel": 4,
+        "stubborn": 2
+      },
+      "against": [
+        "kind"
+      ]
+    }
+  ]
+}

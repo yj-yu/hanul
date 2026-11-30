@@ -1,0 +1,20 @@
+{
+  "id": "core:item/crafted_bronze_mirror",
+  "names": {
+    "ko": "청동 거울",
+    "en": "Bronze Mirror"
+  },
+  "description": {
+    "ko": "뒷면에 별자리를 새긴 거울. 앞면은 얼굴을, 뒷면은 앞날을 비춘다고 한다.",
+    "en": "A mirror with the stars cast on its back; they say the front shows your face and the back your future."
+  },
+  "slot": "trinket",
+  "tier": 2,
+  "abilities": {
+    "wisdom": 2,
+    "charm": 1
+  },
+  "value": 150,
+  "prestige": 2,
+  "crafted": true
+}

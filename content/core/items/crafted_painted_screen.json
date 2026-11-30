@@ -1,0 +1,16 @@
+{
+  "id": "core:item/crafted_painted_screen",
+  "names": {
+    "ko": "일월 병풍",
+    "en": "Screen of Sun and Moon"
+  },
+  "description": {
+    "ko": "해와 달, 다섯 봉우리를 그린 열두 폭 병풍. 왕좌 뒤에 두는 그림이다.",
+    "en": "A twelve-panel screen of sun, moon and five peaks, painted to stand behind a throne."
+  },
+  "slot": "treasure",
+  "tier": 2,
+  "value": 300,
+  "prestige": 5,
+  "crafted": true
+}

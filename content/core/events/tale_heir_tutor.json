@@ -1,0 +1,130 @@
+{
+  "id": "core:event/tale_heir_tutor",
+  "names": {
+    "ko": "세자의 스승",
+    "en": "A Tutor for the Heir"
+  },
+  "text": {
+    "ko": "후계자를 가르칠 스승을 골라야 합니다. 엄한 학자, 이름난 장수, 그리고 말 잘하는 외교관이 각각 자기를 써 달라고 청합니다.",
+    "en": "The heir needs a tutor. A stern scholar, a famous general and a silver-tongued envoy each press their case."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "study",
+  "options": [
+    {
+      "names": {
+        "ko": "엄한 학자",
+        "en": "The stern scholar"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "prestige",
+          "amount": 2
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "scholarly": 4,
+        "pious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "이름난 장수",
+        "en": "The famous general"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "brave": 4,
+        "ambitious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "말 잘하는 외교관",
+        "en": "The silver-tongued envoy"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -40
+        },
+        {
+          "kind": "prestige",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "charming": 4,
+        "cautious": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "직접 가르친다",
+        "en": "Teach the heir yourself"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "prestige",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "stubborn": 3,
+        "loyal": 2
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 55,
+        "traits": {
+          "scholarly": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        },
+        {
+          "kind": "prestige",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "아이는 그대의 말버릇까지 닮아 갔습니다. 신하들이 흐뭇해합니다.",
+        "en": "The child has picked up even your turns of phrase, and the court is charmed."
+      },
+      "failureText": {
+        "ko": "나랏일에 쫓겨 수업은 자꾸 미뤄졌고, 아이는 서운해했습니다.",
+        "en": "Affairs of state kept pushing the lessons aside, and the child felt it."
+      }
+    }
+  ]
+}

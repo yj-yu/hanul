@@ -15,13 +15,12 @@ public sealed partial class CampaignRun
 {
     public const int HostPlayerId = -1;
     public const int BattleTickLimit = 12000;
-    public const int ChronicleLength = 60;
     private const double TickSeconds = 1.0 / SimClock.ZoneTicksPerSecond;
 
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
     private BandsAi _bands;
-    private readonly List<string> _chronicle = new();
+    private readonly ChronicleBook _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
     private Task? _fighting;
@@ -90,7 +89,7 @@ public sealed partial class CampaignRun
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
-        _chronicle.AddRange(extras.Chronicle);
+        _chronicle.AddSaved(extras.Chronicle);
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -124,7 +123,7 @@ public sealed partial class CampaignRun
             }
         }
 
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(_chronicle, answered), World);
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -232,7 +231,81 @@ public sealed partial class CampaignRun
 
     public ulong LastHash => _simulation.LastHash;
 
-    public IReadOnlyList<string> Chronicle => _chronicle;
+    /// <summary>The chronicle, folded: repeats counted, routine news marked.</summary>
+    public ChronicleBook Chronicle => _chronicle;
+
+    /// <summary>The day part of a tick's date ("가을 3일"), the chronicle's day heading.</summary>
+    public string DayOf(int tick)
+    {
+        (Season? season, int day) = World.SeasonAt(tick);
+        return season is null ? Loc.F("{0}일", tick / CampaignWorld.TicksPerDay + 1) : Loc.F("{0} {1}일", season.Names.Local(), day + 1);
+    }
+
+    /// <summary>The hour part of a tick's date ("08시").</summary>
+    public static string HourOf(int tick) => Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
+
+    private List<string> SavedChronicle()
+    {
+        var lines = new List<string>(_chronicle.Entries.Count);
+        foreach (ChronicleEntry entry in _chronicle.Entries)
+        {
+            lines.Add(entry.Tick < 0 ? entry.Shown : $"{Clock(entry.Tick)} {entry.Shown}");
+        }
+
+        return lines;
+    }
+
+    /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
+    private void WriteChronicle(CampaignEvent e)
+    {
+        string line = Describe(e);
+        string when = Clock(e.Tick);
+        string text = line.StartsWith(when + " ", StringComparison.Ordinal) ? line[(when.Length + 1)..] : line;
+        bool ours = Touches(e);
+        ChronicleWeight weight = ChronicleRules.WeightOf(e.Kind);
+        if (ours && e.Kind is CampaignEventKind.BattleResolved)
+        {
+            weight = ChronicleWeight.Major;
+        }
+        else if (weight == ChronicleWeight.Routine && (Near(e.CharacterA) || Near(e.CharacterB)))
+        {
+            // The hero's own small news is still news to the one playing them.
+            weight = ChronicleWeight.Normal;
+        }
+
+        string? key = null;
+        string? summary = null;
+        if (e.Kind is CampaignEventKind.SoulsMet)
+        {
+            // A town's talk: many pairs in one evening fold into one line.
+            key = $"talk:{e.Region}";
+            summary = Loc.F("{0}에서 사람들이 이야기를 나눴다", RegionName(e.Region));
+        }
+        else if (e.Kind is CampaignEventKind.LoreFound)
+        {
+            key = "lore";
+            summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
+        }
+
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3);
+    }
+
+    /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>
+    private bool Touches(CampaignEvent e)
+    {
+        if (Near(e.CharacterA) || Near(e.CharacterB))
+        {
+            return true;
+        }
+
+        if (ViewFaction < 0)
+        {
+            return false;
+        }
+
+        return e.Faction == ViewFaction || (e.ArmyA >= 0 && World.ArmyById(e.ArmyA)?.Faction == ViewFaction)
+            || (e.ArmyB >= 0 && World.ArmyById(e.ArmyB)?.Faction == ViewFaction);
+    }
 
     /// <summary>The events since the last call, for sounds and flashes; the chronicle keeps their words.</summary>
     public IReadOnlyList<CampaignEvent> TakeFreshEvents()
@@ -386,18 +459,14 @@ public sealed partial class CampaignRun
         _simulation.Advance();
         foreach (CampaignEvent e in world.Events)
         {
-            if (!Hidden(e) && !QuietRealmEvent(e) && !QuietManorEvent(e) && !HiddenSaga(e))
+            if (!Hidden(e) && !QuietRealmEvent(e) && !QuietFaithEvent(e) && !QuietCultureEvent(e) && !QuietManorEvent(e) && !HiddenSaga(e))
             {
-                _chronicle.Add(Describe(e));
+                WriteChronicle(e);
             }
 
             _fresh.Add(e);
             FollowTheLine(e);
-        }
-
-        if (_chronicle.Count > ChronicleLength)
-        {
-            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
+            NoteOutcome(e);
         }
 
         world.ClearEvents();
@@ -557,11 +626,7 @@ public sealed partial class CampaignRun
     /// <summary>A line of the player's own in the chronicle: why an order did nothing, or what they just chose.</summary>
     public void Note(string line)
     {
-        _chronicle.Add($"{Clock(World.Tick)} {line}");
-        if (_chronicle.Count > ChronicleLength)
-        {
-            _chronicle.RemoveRange(0, _chronicle.Count - ChronicleLength);
-        }
+        _chronicle.Add(World.Tick, line, ChronicleTopic.People, ChronicleWeight.Normal, ours: true, window: CampaignWorld.TicksPerHour);
     }
 
     /// <summary>A battle the player takes the field in: one of their faction's, or one the hero's army stands in.</summary>
@@ -741,6 +806,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero recites on theme <paramref name="poem"/> at the poetry gathering of the court where they stand.</summary>
+    public void ComposePoem(int poem)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ComposePoemCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Poem = poem });
+        }
+    }
+
     /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
     public void HoldCampGame(int game)
     {
@@ -756,6 +830,15 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new BuyRoosterCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Fowl = fowl });
+        }
+    }
+
+    /// <summary>The hero pairs their birds <paramref name="a"/> and <paramref name="b"/> for a chick.</summary>
+    public void BreedRoosters(int a, int b)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BreedRoostersCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, A = a, B = b });
         }
     }
 
@@ -1057,7 +1140,7 @@ public sealed partial class CampaignRun
     public string CourtEventText(PendingCourtEvent pending)
     {
         CourtEventDef def = Content.GetCourtEvent(pending.EventId);
-        return def.Text.Local().Replace("{subject}", PersonName(pending.Subject)).Replace("{other}", PersonName(pending.Other));
+        return EventWords(def.Text.Local(), pending);
     }
 
     /// <summary>Whether the chronicle keeps quiet about the event: other people's plots and choices are nobody's business.</summary>
@@ -1068,7 +1151,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen => e.CharacterA != me,
+            CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,
             CampaignEventKind.SchemeExposed => e.CharacterA != me && e.CharacterB != me && e.Faction != ViewFaction,
             CampaignEventKind.SiteFound or CampaignEventKind.SiteRumoured or CampaignEventKind.SiteVisited or CampaignEventKind.DelveStep
                 or CampaignEventKind.SiteCleared or CampaignEventKind.Landfall or CampaignEventKind.FeatEarned or CampaignEventKind.ChartStudied
@@ -1081,6 +1164,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.AimFulfilled or CampaignEventKind.SoughtService or CampaignEventKind.Duelled =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !HereOrOurs(e.Region) && (ViewFaction < 0 || e.Faction != ViewFaction),
             CampaignEventKind.MonthBegan => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.EncounterOpened => true,
             _ => false,
         };
     }
@@ -1504,6 +1588,15 @@ public sealed partial class CampaignRun
             CampaignEventKind.CharacterAppointed => e.ArmyA >= 0
                 ? Loc.F("{0} {1} {2}의 장수가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), ArmyName(e.ArmyA))
                 : Loc.F("{0} {1} {2}에 임명되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.CitySacked => Loc.F("{0} {1} {2} 약탈했다 (시장의 {3}%, 은 {4})", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(where), e.Value / 10, e.Amount),
+            CampaignEventKind.SeaRaided => Loc.F("{0} {1}에서 {2}(으)로 가던 배들이 해적에게 털렸다 (은 {3})", when, where, RegionName(e.Value), e.Amount),
+            CampaignEventKind.MerchantHouseFounded => Loc.F("{0} {1}에 새 상단이 섰다", when, where),
+            CampaignEventKind.MerchantHouseFailed => Loc.F("{0} {1}의 상단 하나가 문을 닫았다", when, where),
+            CampaignEventKind.HoardReleased => Loc.F("{0} {1}의 상단이 쌓아 둔 곡식 {2}을 풀었다", when, where, e.Amount),
+            CampaignEventKind.HoardSeized => Loc.F("{0} {1}의 관아가 상단이 쌓아 둔 곡식 {2}을 거두었다", when, where, e.Amount),
+            CampaignEventKind.Arrested => Loc.F("{0} {1} {2}에서 붙잡혔다 (벌금 은 {3}, 옥살이 {4}일)", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount, e.Value),
+            CampaignEventKind.VentureFounded => Loc.F("{0} {1} {2}에 가게를 열었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.VentureClosed => Loc.F("{0} {1}의 {2} 가게가 문을 닫았다", when, PersonName(e.CharacterA), where),
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
@@ -1624,7 +1717,12 @@ public sealed partial class CampaignRun
             CampaignEventKind.FactionAnswered => Loc.F("{0} {1} {2}의 요구를 {3}", when, PeopleText.Subject(PersonName(e.CharacterB)), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("받아들였다") : Loc.T("물리쳤다"))),
             CampaignEventKind.Revolt => Loc.F("{0} {1}에서 {2}가 들고일어났다: {3}", when, FactionName(e.Faction), IntrigueText.Faction((CourtFactionKind)e.Amount), (e.Value == 1 ? Loc.T("반란 성공") : Loc.T("진압됨"))),
             CampaignEventKind.LegacyUnlocked => Loc.F("{0} {1}의 가문이 {2} {3}단계 유산을 세웠다", when, PersonName(e.CharacterA), IntrigueText.Legacy((LegacyTrack)e.Value), e.Amount),
-            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : e.Value >= 0 && e.Value < World.CourtEventDefs.Count && World.CourtEventDefs[e.Value].Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · C 곁의 사람에서 1~4로 답한다") : string.Empty)}",
+            CampaignEventKind.CourtEventFired => $"{when} {(e.Faction < 0 ? Loc.T("길 위의 사건") : e.Value >= 0 && e.Value < World.CourtEventDefs.Count && World.CourtEventDefs[e.Value].Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"))}: {(e.Value >= 0 && e.Value < World.CourtEventDefs.Count ? World.CourtEventDefs[e.Value].Names.Local() : "?")}{(e.Faction < 0 && e.CharacterA == HeroId ? Loc.T(" · 사건 창에서 답한다") : string.Empty)}",
+            CampaignEventKind.CourtEventOutcome => Loc.F("{0} {1} {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value == 1 ? Loc.T("뜻을 이루었다") : Loc.T("뜻을 이루지 못했다")),
+            CampaignEventKind.ArtifactRose => World.ItemById(e.Value) is { } rose ? Loc.F("{0} {1} {2} 물건이 되었다", when, PeopleText.Subject(ArtifactName(rose)), StageName(e.Amount)) : string.Empty,
+            CampaignEventKind.ArtifactNamed => World.ItemById(e.Value) is { } named ? Loc.F("{0} {1}의 {2} 이제 「{3}」라 불린다", when, PersonName(e.CharacterA), World.ItemDefOf(named).Names.Local(), ArtifactTitle(named)) : string.Empty,
+            CampaignEventKind.ArtifactCrafted => World.ItemById(e.Value) is { } made ? Loc.F("{0} {1} 공방에서 {2} 완성되었다", when, e.CharacterB >= 0 ? PersonName(e.CharacterB) + Loc.T("의") : Loc.T("이름난 장인의"), PeopleText.Subject(ArtifactName(made))) : string.Empty,
+            CampaignEventKind.CommissionBegun => Loc.F("{0} {1} {2} 일을 맡겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value >= 0 && e.Value < World.CraftDefs.Count ? World.CraftDefs[e.Value].Names.Local() : "?"),
             CampaignEventKind.CourtEventChosen => Loc.F("{0} {1} {2} 쪽을 택했다", when, PeopleText.Subject(PersonName(e.CharacterA)), (e.Amount >= 0 && e.Amount < World.CourtEventDefs.Count && e.Value < World.CourtEventDefs[e.Amount].Options.Count ? World.CourtEventDefs[e.Amount].Options[e.Value].Names.Local() : "?")),
             CampaignEventKind.SiteFound => e.Amount > 0 ? Loc.F("{0} {1}에서 {2}을(를) 찾았다 (이름 +{3})", when, where, SiteName(e.Value), e.Amount) : Loc.F("{0} {1}에서 {2}을(를) 찾았다", when, where, SiteName(e.Value)),
             CampaignEventKind.SiteRumoured => Loc.F("{0} {1}에 {2}이(가) 있다는 소문을 들었다", when, where, SiteName(e.Value)),
@@ -1637,7 +1735,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.GuideHired => Loc.F("{0} {1}에서 길잡이를 샀다 (은 {2})", when, where, e.Amount),
             CampaignEventKind.Searched => e.Amount > 0 ? Loc.F("{0} {1}을(를) 뒤져 {2}곳을 찾았다", when, where, e.Amount) : Loc.F("{0} {1}을(를) 뒤졌지만 아무것도 찾지 못했다", when, where),
             CampaignEventKind.MonthBegan => Loc.F("{0} {1}의 달이 밝았다 · 지난 달 일과 {2}번", when, MonthName(e.Tick + 1), e.Amount),
-            _ => DescribeRealm(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
+            _ => DescribeRealm(e, when) ?? DescribeFaith(e, when) ?? DescribeCulture(e, when) ?? DescribeManor(e, when) ?? DescribeFun(e, when) ?? DescribeSaga(e, when) ?? $"{when} {e.Kind}",
         };
     }
 }

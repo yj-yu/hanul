@@ -1,7 +1,7 @@
 # fox_ears: sprite part, see content/core/sprites/README.md for the legend
-# Yeoubi: two pointed fox ears with pale inner fur, standing on the corners of the head.
-@offset 4,2
-....k......k....
-...klk....klk...
-...kslk..kslk...
-...kslk..kslk...
+# Yeoubi: tall fox ears.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 17,8
+.k..k..
+kck.kck
+kcckcck

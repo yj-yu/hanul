@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/deep_roots",
+  "names": {
+    "ko": "깊은 뿌리",
+    "en": "The Deep Roots"
+  },
+  "description": {
+    "ko": "돌메는 조상이 산의 뿌리가 되었다고 믿는다. 깊이 팔수록 조상에게 가까워진다.",
+    "en": "The Dolme believe their ancestors became the roots of the mountain. The deeper they dig, the nearer they come to their dead."
+  },
+  "order": 19,
+  "family": "core:faithfamily/oldroots",
+  "colour": "#9a7b4f",
+  "head": "none",
+  "stance": "zealous",
+  "clergy": "lay",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/oaths_in_stone",
+    "core:tenet/ancestral_hall",
+    "core:tenet/refining_fire"
+  ],
+  "virtues": [
+    "stubborn",
+    "loyal"
+  ],
+  "sins": [
+    "wanderer"
+  ],
+  "holySites": [
+    "core:region/anvilmine",
+    "core:region/barmine",
+    "core:region/dumhall",
+    "core:region/irondelve"
+  ],
+  "startCultures": [
+    "core:culture/dolme_deephold"
+  ]
+}

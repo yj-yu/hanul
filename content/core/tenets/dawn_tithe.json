@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/dawn_tithe",
+  "names": {
+    "ko": "해의 십일조",
+    "en": "The Dawn Tithe"
+  },
+  "description": {
+    "ko": "첫 수확의 열에 하나는 해에게 바친다. 해는 그만큼 길게 머문다.",
+    "en": "A tenth of the first harvest goes to the sun, and the sun lingers that much longer."
+  },
+  "order": 15,
+  "effects": [
+    {
+      "stat": "silver",
+      "value": 2
+    },
+    {
+      "stat": "piety",
+      "value": 1
+    }
+  ]
+}

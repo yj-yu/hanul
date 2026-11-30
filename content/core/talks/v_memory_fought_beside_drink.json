@@ -1,0 +1,34 @@
+{
+  "id": "core:talk/v_memory_fought_beside_drink",
+  "tone": "banter",
+  "recalls": [
+    {
+      "kind": "fought_beside",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 싸움 끝나고 마신 술 기억나?",
+        "en": "Remember the wine after that fight?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그게 술이었나? 흙탕물 같던데.",
+        "en": "Was that wine? Tasted like ditchwater."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "살아서 마시니 꿀맛이었지.",
+        "en": "Alive to drink it, it tasted like honey."
+      }
+    }
+  ]
+}

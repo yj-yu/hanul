@@ -254,15 +254,20 @@ public sealed class CampaignQuestTests
             hero.Silver = 0;
             int fame = hero.Fame;
             int sagaFrom = world.SagaLog.Count;
+            bool answered = false;
             for (int day = 0; day < 40 && !mission.Closed; day++)
             {
+                // Weigh only the day the escort is lost: before it, a story beat or an answered event may bring renown.
+                fame = hero.Fame;
+                sagaFrom = world.SagaLog.Count;
+                world.ClearEvents();
                 StepDays(simulation, 1);
+                answered = world.Events.Any(e => e.Kind == CampaignEventKind.CourtEventChosen && e.CharacterA == hero.Id);
             }
 
-            // A story beat of the hero's own may bring renown meanwhile; only the failure is weighed here.
             int sagaFame = world.SagaLog.Skip(sagaFrom).Where(e => e.Hero == hero.Id).Sum(e => world.SagaBeats[e.Beat].Fame);
             Assert.Equal(MissionState.Failed, mission.State);
-            Assert.True(hero.Fame - sagaFame <= fame, "failing cost no renown");
+            Assert.True(answered || hero.Fame - sagaFame <= fame, "failing cost no renown");
             Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionFailed && e.CharacterA == hero.Id && e.Amount == 0 && e.Value == (int)MissionKind.Escort);
             Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.FailedMission);
             WorldInvariants.Check(world, world.Day);
@@ -573,9 +578,10 @@ public sealed class CampaignQuestTests
         Assert.True(quests >= 2, $"only {quests} quests were posted in forty-five days");
         foreach (Mission mission in world.Missions)
         {
-            if (mission.Quest is not null && !mission.Closed)
+            // Follow-ups offered to one hero and the saga's story quests are not on the court's public board.
+            if (OnBoard(world, mission))
             {
-                Assert.True(world.Missions.Count(m => m.Faction == mission.Faction && m.Quest is not null && !m.Closed) <= CampaignWorld.MaxOpenQuests, "a board overflows with quests");
+                Assert.True(world.Missions.Count(m => m.Faction == mission.Faction && OnBoard(world, m)) <= CampaignWorld.MaxOpenQuests, "a board overflows with quests: " + string.Join(", ", world.Missions.Where(m => m.Faction == mission.Faction && OnBoard(world, m)).Select(m => $"{m.Quest!.Value.Value}@{m.IssuedDay}")));
             }
         }
 
@@ -834,4 +840,7 @@ public sealed class CampaignQuestTests
         world.WriteHash(hasher);
         return hasher.Finish();
     }
+
+    private static bool OnBoard(CampaignWorld world, Mission m) =>
+        m.Quest is not null && !m.Closed && m.OfferedTo < 0 && world.QuestOf(m) is { Story: false };
 }

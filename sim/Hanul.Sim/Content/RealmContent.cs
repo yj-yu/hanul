@@ -59,6 +59,18 @@ public enum RealmStat
 
     /// <summary>Percent added to how eagerly a region's merchant houses buy up grain in a lean year.</summary>
     Hoarding,
+
+    /// <summary>Conversion progress a day in the region of another faith the court's priests are working on (realm only).</summary>
+    Conversion,
+
+    /// <summary>Piety the ruler gains every ten days (realm only).</summary>
+    Piety,
+
+    /// <summary>Percent taken off the unrest of held regions of another faith (realm only).</summary>
+    Tolerance,
+
+    /// <summary>Percent faster the court comes to accept the foreign cultures it rules (realm only).</summary>
+    Acceptance,
 }
 
 /// <summary>One number a building, doctrine, edict or affair adds to a realm; <see cref="Terrain"/> limits it to regions of that ground.</summary>
@@ -284,6 +296,9 @@ public sealed record AffairEffect
 
     /// <summary>Authority (권위) the court gains or spends.</summary>
     public int Authority { get; init; }
+
+    /// <summary>Piety (신앙심) the ruler gains or spends.</summary>
+    public int Piety { get; init; }
 
     /// <summary>Approval each named estate of the realm gains or loses at once.</summary>
     public IReadOnlyList<BlocShift> Blocs { get; init; } = Array.Empty<BlocShift>();

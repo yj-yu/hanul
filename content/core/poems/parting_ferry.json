@@ -1,0 +1,13 @@
+{
+  "id": "core:poem/parting_ferry",
+  "names": {
+    "ko": "나루의 이별",
+    "en": "Parting at the Ferry"
+  },
+  "text": {
+    "ko": "버들가지 꺾어 그대 손에 쥐여 주니 / 강물은 말없이 배만 밀어 가네.",
+    "en": "I break a willow twig and press it in your hand; / the river says nothing and only pushes the boat away."
+  },
+  "mood": "love",
+  "difficulty": 12
+}

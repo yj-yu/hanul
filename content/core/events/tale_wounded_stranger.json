@@ -1,0 +1,85 @@
+{
+  "id": "core:event/tale_wounded_stranger",
+  "names": {
+    "ko": "피 흘리는 나그네",
+    "en": "The Bleeding Stranger"
+  },
+  "text": {
+    "ko": "수풀 속에서 칼에 맞은 노인이 신음하고 있습니다. 멀리서 그를 쫓는 듯한 말발굽 소리가 들립니다.",
+    "en": "An old man lies groaning in the brush, cut deep by a blade. Hoofbeats sound in the distance, as if someone is hunting him."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 5,
+  "art": "road",
+  "options": [
+    {
+      "names": {
+        "ko": "업고 숨긴다",
+        "en": "Carry him into hiding"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "brave": 2
+      },
+      "against": [
+        "cruel"
+      ],
+      "next": {
+        "event": "core:event/tale_stranger_repays",
+        "days": 8,
+        "odds": 100
+      }
+    },
+    {
+      "names": {
+        "ko": "상처만 싸매 주고 떠난다",
+        "en": "Bind his wound and move on"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -5
+        },
+        {
+          "kind": "stress",
+          "amount": -1
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "쫓는 자들에게 넘긴다",
+        "en": "Hand him to his pursuers"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 40
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "greedy": 4,
+        "cruel": 3
+      },
+      "against": [
+        "kind",
+        "loyal"
+      ]
+    }
+  ]
+}

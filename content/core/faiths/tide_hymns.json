@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/tide_hymns",
+  "names": {
+    "ko": "물님 섬김",
+    "en": "The Tide Hymns"
+  },
+  "description": {
+    "ko": "해인 물궁정의 바다 신앙. 밀물과 썰물마다 물님께 노래를 바친다.",
+    "en": "The sea faith of the Haein Tide Court. Every flood and every ebb, they sing to the tide."
+  },
+  "order": 12,
+  "family": "core:faithfamily/spiritways",
+  "colour": "#3f8fc0",
+  "head": "none",
+  "stance": "pluralist",
+  "clergy": "devoted",
+  "pilgrimage": "welcome",
+  "tenets": [
+    "core:tenet/tide_blessing",
+    "core:tenet/open_road",
+    "core:tenet/alms_bowl"
+  ],
+  "virtues": [
+    "kind",
+    "charming"
+  ],
+  "sins": [
+    "cruel"
+  ],
+  "holySites": [
+    "core:region/bluepoint",
+    "core:region/corallagoon",
+    "core:region/deepisle",
+    "core:region/namapalace"
+  ],
+  "startCultures": [
+    "core:culture/haein_tidecourt"
+  ]
+}

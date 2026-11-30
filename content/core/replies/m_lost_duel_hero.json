@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/m_lost_duel_hero",
+  "on": [
+    "chat",
+    "spar",
+    "duel"
+  ],
+  "recalls": [
+    {
+      "kind": "lost_duel",
+      "with": true,
+      "days": 90
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "그날 그대 칼에 무릎을 꿇었지. 그 뒤로 매일 연습했소.",
+      "en": "I went down to your blade that day. I've practised every day since."
+    },
+    {
+      "ko": "이번엔 다를 거요.",
+      "en": "This time will be different."
+    }
+  ]
+}

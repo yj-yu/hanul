@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_made_fortune_loan",
+  "on": [
+    "ask_loan"
+  ],
+  "outcome": "failure",
+  "recalls": [
+    {
+      "kind": "made_fortune",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "돈 벌었다는 소문 듣고 왔구먼. 소문은 늘 부풀려지는 법이오.",
+      "en": "Heard I'd made money, did you? Rumours always swell."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/haein_tide_heron_cock",
+  "names": {
+    "ko": "해인 물결닭",
+    "en": "Haein Wave Cock"
+  },
+  "description": {
+    "ko": "물궁정 갯벌에서 자라 발이 미끄러지지 않는다. 밀물처럼 끈질기게 밀어붙인다.",
+    "en": "Grown on the Tide Court's mudflats, it never slips; it presses on like the incoming tide."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ],
+  "power": 30,
+  "growth": 24,
+  "price": 38
+}

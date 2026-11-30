@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_gave_up",
+  "on": [
+    "chat",
+    "ask_advice"
+  ],
+  "recalls": [
+    {
+      "kind": "gave_up",
+      "days": 60
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "오래 품었던 뜻을 내려놓았소. 홀가분하면서도 허전하구려.",
+      "en": "I've let go of something I chased for years. Lighter, and emptier."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/poem.schema.json",
+  "title": "Poetry theme",
+  "description": "A theme set at court poetry gatherings: the cultures whose courts set it, a sample couplet, its mood (war stirs the poet's army, court adds renown, nature and love ease the heart) and how hard the court poets find it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:poem/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "text": {
+      "$ref": "#/$defs/localized"
+    },
+    "mood": {
+      "type": "string",
+      "enum": [
+        "war",
+        "court",
+        "nature",
+        "love"
+      ]
+    },
+    "difficulty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

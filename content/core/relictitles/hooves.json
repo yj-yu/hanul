@@ -1,0 +1,11 @@
+{
+  "id": "core:relictitle/hooves",
+  "names": {
+    "ko": "{region}을 건넌 발굽",
+    "en": "The Hooves That Crossed {region}"
+  },
+  "when": "victory",
+  "slots": [
+    "mount"
+  ]
+}

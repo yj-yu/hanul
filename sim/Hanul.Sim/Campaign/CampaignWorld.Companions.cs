@@ -70,6 +70,15 @@ public sealed partial class CampaignWorld
     /// <summary>Attack (in a hundred) each sworn companion adds on top of their role, before the cap.</summary>
     public const int SwornAttack = 2;
 
+    /// <summary>Regard for the hero from which a companion fights devoted: an extra <see cref="DevotedAttack"/> each, on top of the sworn bond.</summary>
+    public const int DevotedRelation = 80;
+
+    /// <summary>Attack (in a hundred) each devoted companion adds before the cap.</summary>
+    public const int DevotedAttack = 1;
+
+    /// <summary>Regard for the hero below which a companion fights half-heartedly: their valour and command count half.</summary>
+    public const int ColdRelation = 20;
+
     /// <summary>
     /// Why the hero cannot swear kinship with the person now: "self", "state" (a child or a prisoner), "post" (only a
     /// companion riding with the hero), "sworn" (already), "full" (three sworn already), "bond" (regard short on either
@@ -502,6 +511,8 @@ public sealed partial class CampaignWorld
     /// <summary>
     /// What the company adds to the hero's fighting: hit points and attack by the companions' valour (both in a hundred,
     /// capped), defence by their command; every blade adds attack and every lieutenant defence on top, under the same caps.
+    /// Regard counts: a companion who thinks little of the hero (under <see cref="ColdRelation"/>) brings half their valour
+    /// and command, and one devoted to them (<see cref="DevotedRelation"/> and up) adds <see cref="DevotedAttack"/>.
     /// </summary>
     public (int HpPercent, int AttackPercent, int Defense) CompanionBonus(Character general)
     {
@@ -511,16 +522,24 @@ public sealed partial class CampaignWorld
         int blades = 0;
         int lieutenants = 0;
         int sworn = 0;
+        int devoted = 0;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
             if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == general.Id)
             {
-                valour += EffectiveAbility(person, Ability.Valour);
-                command += EffectiveAbility(person, Ability.Command);
+                int regard = person.RelationWith(general.Id);
+                int heart = regard < ColdRelation ? 2 : 1;
+                valour += EffectiveAbility(person, Ability.Valour) / heart;
+                command += EffectiveAbility(person, Ability.Command) / heart;
                 if (person.IsSwornTo(general.Id))
                 {
                     sworn++;
+                }
+
+                if (regard >= DevotedRelation)
+                {
+                    devoted++;
                 }
 
                 switch (RoleOf(person))
@@ -537,7 +556,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8 + blades * BladeAttack + sworn * SwornAttack), Math.Min(MaxCompanionDefense, command / 50 + lieutenants * LieutenantDefense));
+        return (Math.Min(MaxCompanionBonus, valour / 6), Math.Min(MaxCompanionBonus * 3 / 4, valour / 8 + blades * BladeAttack + sworn * SwornAttack + devoted * DevotedAttack), Math.Min(MaxCompanionDefense, command / 50 + lieutenants * LieutenantDefense));
     }
 
     /// <summary>Every companion of a general who fought counts the battle.</summary>

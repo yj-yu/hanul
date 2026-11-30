@@ -14,14 +14,18 @@
   "days": 45,
   "effects": [
     {
-      "stat": "foreign_order",
-      "value": 8
+      "stat": "tolerance",
+      "value": 50
+    },
+    {
+      "stat": "conversion",
+      "value": -4
     }
   ],
   "blocs": [
     {
-      "bloc": "core:bloc/literati",
-      "value": -8
+      "bloc": "core:bloc/clergy",
+      "value": -12
     },
     {
       "bloc": "core:bloc/merchants",

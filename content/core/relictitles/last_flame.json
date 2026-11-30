@@ -1,0 +1,12 @@
+{
+  "id": "core:relictitle/last_flame",
+  "names": {
+    "ko": "{maker}의 마지막 불꽃",
+    "en": "{maker}'s Last Flame"
+  },
+  "when": "crafted",
+  "slots": [
+    "weapon",
+    "armour"
+  ]
+}

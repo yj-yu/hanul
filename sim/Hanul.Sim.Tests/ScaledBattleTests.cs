@@ -27,8 +27,9 @@ public sealed class ScaledBattleTests
         int compared = 0;
         int agreed = 0;
         double lossError = 0;
-        // Sixteen battles from each of six wars: a narrower sample swings with whatever changes the first week of a war.
-        ulong[] seeds = { 2, 7, 13, 21, 34, 55 };
+        // Sixteen battles from each of nine wars: a narrower sample swings with whatever changes the first week of a war
+        // (six wars measured 82% before the faiths came in and 75% after, with no change to how battles are fought).
+        ulong[] seeds = { 2, 7, 13, 21, 34, 55, 89, 144, 233 };
         foreach (ulong seed in seeds)
         {
             int cap = compared + 16;
@@ -66,7 +67,7 @@ public sealed class ScaledBattleTests
         }
 
         _output.WriteLine($"compared {compared}, same winner {agreed}, mean loss error {lossError / Math.Max(1, compared):P1} of the men");
-        Assert.True(compared >= 80, $"only {compared} battles");
+        Assert.True(compared >= 120, $"only {compared} battles");
         // Measured at 81% on this sample; the misses are draws against a weak side that the small field calls a win.
         Assert.True(agreed * 100 >= compared * 78, $"same winner in {agreed} of {compared}");
         Assert.True(lossError / compared < 0.12, $"mean loss error {lossError / compared:P1}");

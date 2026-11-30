@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/sea_raiders",
+  "names": {
+    "ko": "바다의 약탈자",
+    "en": "Raiders of the Sea Roads"
+  },
+  "description": {
+    "ko": "바람이 좋으면 바다 건너 남의 곳간이 우리 것이 된다.",
+    "en": "With a fair wind, the granaries across the sea are ours."
+  },
+  "order": 21,
+  "pillar": "sea",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 10,
+      "terrain": "coast"
+    },
+    {
+      "stat": "silver",
+      "value": 1
+    }
+  ],
+  "needsTerrain": "coast",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/black_sails",
+    "core:culture/dueok_fireisles"
+  ]
+}

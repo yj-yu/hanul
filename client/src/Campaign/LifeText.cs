@@ -353,12 +353,13 @@ public static class LifeText
             return string.Empty;
         }
 
-        LocalizedText? said = Replies.Pick(world, def.Id.Name, note.Success, speaker, hero, note.Tick);
-        if (said is null)
+        if (Replies.PickWithMemory(world, def.Id.Name, note.Success, speaker, hero, note.Tick) is not { } pick)
         {
             return string.Empty;
         }
 
+        LocalizedText said = pick.Line;
+        Memory? memory = pick.Memory;
         int holder = note.Region >= 0 ? world.Regions[note.Region].Owner : speaker.Faction;
         return SoulText.Fill(said.Local(), key => key switch
         {
@@ -366,6 +367,8 @@ public static class LifeText
             "me" => speaker.Shown(),
             "region" => run.RegionName(note.Region >= 0 ? note.Region : world.LocationOf(speaker)),
             "court" => run.FactionName(holder),
+            "them" => memory is { Other: >= 0 } m && world.CharacterById(m.Other) is { } them ? them.Shown() : Loc.T("그 사람"),
+            "where" => memory is { Region: >= 0 } w ? run.RegionName(w.Region) : Loc.T("거기"),
             _ => null,
         });
     }

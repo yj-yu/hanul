@@ -106,7 +106,11 @@ public sealed class CampaignCockfightTests
         StepDays(simulation, world.DaysToCockpit(region, world.Day));
         Assert.Equal("stake", world.FightRoosterObstacle(hero, bird.Id, CampaignWorld.CockStakeMin - 1));
         Assert.Equal("none", world.FightRoosterObstacle(hero, bird.Id + 99, 20));
-        world.BuyRooster(hero, world.FowlToBuy(hero, -1));
+        while (world.RoostersOf(hero.Id).Count < CampaignWorld.MaxRoosters)
+        {
+            world.BuyRooster(hero, world.FowlToBuy(hero, -1));
+        }
+
         Assert.Equal("full", world.BuyRoosterObstacle(hero, -1));
         WorldInvariants.Check(world, world.Day);
     }

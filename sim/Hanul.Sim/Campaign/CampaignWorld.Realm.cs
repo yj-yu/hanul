@@ -204,7 +204,7 @@ public sealed partial class CampaignWorld
         }
 
         sum += FocusStat(region, stat, terrain, seat);
-        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority or RealmStat.Council or RealmStat.Reform or RealmStat.Sprawl))
+        if (owner >= 0 && stat is not (RealmStat.Silver or RealmStat.Learning or RealmStat.EdictSlots or RealmStat.BuildCost or RealmStat.Authority or RealmStat.Council or RealmStat.Reform or RealmStat.Sprawl or RealmStat.Conversion or RealmStat.Piety or RealmStat.Tolerance))
         {
             sum += FactionStat(owner, stat, terrain, seat);
         }
@@ -294,7 +294,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sum + StateStat(faction, stat) + EthosStat(faction, stat) + LifestyleStat(faction, stat);
+        return sum + StateStat(faction, stat) + CultureStat(faction, stat, terrain, seat) + EthosStat(faction, stat) + LifestyleStat(faction, stat);
 
         int Sum(IReadOnlyList<RealmModifier> effects)
         {
@@ -549,7 +549,7 @@ public sealed partial class CampaignWorld
         return new OrderBreakdown
         {
             Base = 45,
-            Culture = _regionData[region].Culture == _factions[owner].Culture ? 10 : -10,
+            Culture = CultureOrder(region),
             Seat = IsSeat(region) ? 15 : 0,
             Governor = governor is null ? 0 : 5 + governor.Governance / 10,
             Tax = TaxOrder(_factionRealm[owner].Tax),
@@ -563,6 +563,7 @@ public sealed partial class CampaignWorld
             Manor = ManorOrder(region),
             City = CityOrder(region),
             State = StateOrder(region),
+            Faith = FaithOrder(region),
             Town = TownOrder(region),
             Hardship = HardshipOrder(region),
         };
@@ -2162,11 +2163,14 @@ public readonly record struct OrderBreakdown
     /// <summary>The court's faith and watch toward other customs, less the strain of a reform.</summary>
     public int State { get; init; }
 
+    /// <summary>The region's faith under its holder: unrest when they differ, eased by tolerance; joy at a holy site in faithful hands.</summary>
+    public int Faith { get; init; }
+
     /// <summary>The harmony of a town its holder has arranged (어울림), -6..+8.</summary>
     public int Town { get; init; }
 
     /// <summary>What the region's hard times (famine, plague, unrest) take from its order.</summary>
     public int Hardship { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Town + Hardship;
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith + Town + Hardship;
 }

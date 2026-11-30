@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/victor",
+  "names": {
+    "ko": "{region} 싸움의 증인",
+    "en": "Witness of {region}"
+  },
+  "when": "victory"
+}

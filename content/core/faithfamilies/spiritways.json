@@ -1,0 +1,13 @@
+{
+  "id": "core:faithfamily/spiritways",
+  "names": {
+    "ko": "정령 계통",
+    "en": "The Spirit Ways"
+  },
+  "description": {
+    "ko": "칼과 돛과 나무와 물결마다 깃든 정령과 함께 사는 믿음들.",
+    "en": "Faiths that live alongside the spirits dwelling in every blade and sail, every tree and wave."
+  },
+  "order": 3,
+  "colour": "#4fb39a"
+}

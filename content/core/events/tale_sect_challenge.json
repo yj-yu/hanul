@@ -1,0 +1,121 @@
+{
+  "id": "core:event/tale_sect_challenge",
+  "names": {
+    "ko": "문파의 도전장",
+    "en": "A Sect's Challenge"
+  },
+  "text": {
+    "ko": "근방 문파의 제자들이 길을 막았습니다. 그들의 사형을 꺾은 일을 갚겠다며, 셋이 한꺼번에 덤비겠다고 합니다.",
+    "en": "Disciples of a nearby sect bar the road. You shamed their senior brother, they say, and now all three will fight you at once."
+  },
+  "subject": "road",
+  "tone": "trouble",
+  "weight": 4,
+  "art": "duel",
+  "options": [
+    {
+      "names": {
+        "ko": "셋을 한꺼번에 받는다",
+        "en": "Take on all three"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 10
+        },
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "valour"
+        }
+      ],
+      "traits": {
+        "brave": 5,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "valour",
+        "difficulty": 65,
+        "traits": {
+          "brave": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 12
+        },
+        {
+          "kind": "fame",
+          "amount": -4
+        }
+      ],
+      "successText": {
+        "ko": "세 자루 칼이 차례로 땅에 떨어졌습니다. 그날 밤 그 문파는 그대의 이름을 기둥에 새겼습니다.",
+        "en": "Three swords fell to the earth, one after another. That night the sect carved your name on its gatepost."
+      },
+      "failureText": {
+        "ko": "두 사람까지는 막았으나 세 번째 칼에 등을 내주었습니다.",
+        "en": "You held off two, but the third found your back."
+      }
+    },
+    {
+      "names": {
+        "ko": "하나씩 나서라고 한다",
+        "en": "Demand they come one at a time"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "stubborn": 2
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 45
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 6
+        }
+      ],
+      "successText": {
+        "ko": "기세에 눌린 그들은 결국 한 명씩 나섰고, 한 명씩 물러났습니다.",
+        "en": "Cowed, they came one at a time, and one at a time they withdrew."
+      },
+      "failureText": {
+        "ko": "그들은 비겁하다며 비웃고 한꺼번에 달려들었습니다.",
+        "en": "They jeered at your cowardice and rushed you together."
+      }
+    },
+    {
+      "names": {
+        "ko": "사과하고 술을 산다",
+        "en": "Apologise and buy the wine"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -30
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 2
+      },
+      "against": [
+        "stubborn",
+        "brave"
+      ]
+    }
+  ]
+}

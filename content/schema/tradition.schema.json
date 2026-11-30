@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul tradition",
+  "description": "A tradition (전통) a culture keeps: realm modifiers for every court that keeps it, adopted with renown.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "pillar",
+    "cost",
+    "effects"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:tradition/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "order": {
+      "type": "integer"
+    },
+    "pillar": {
+      "enum": [
+        "martial",
+        "land",
+        "court",
+        "sea",
+        "craft",
+        "spirit",
+        "roam"
+      ]
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 400,
+      "description": "Renown the ruler spends to adopt it."
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    },
+    "needsTerrain": {
+      "enum": [
+        "plain",
+        "river",
+        "coast",
+        "forest",
+        "hills",
+        "mountain",
+        "steppe",
+        "desert",
+        "jungle"
+      ],
+      "description": "Held regions of this terrain the court needs."
+    },
+    "needsCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "needsAge": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "The age (0 first) the court must have reached."
+    },
+    "startCultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl",
+            "commerce",
+            "hoarding",
+            "conversion",
+            "piety",
+            "tolerance",
+            "acceptance"
+          ],
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/examination_halls",
+  "names": {
+    "ko": "과거의 전당",
+    "en": "Halls of Examination"
+  },
+  "description": {
+    "ko": "붓으로 재주를 겨뤄 벼슬을 얻는다.",
+    "en": "Office is won with the brush, not with birth."
+  },
+  "order": 15,
+  "pillar": "court",
+  "cost": 80,
+  "effects": [
+    {
+      "stat": "council",
+      "value": 10
+    },
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/cheonwon",
+    "core:culture/garam_thrones"
+  ]
+}

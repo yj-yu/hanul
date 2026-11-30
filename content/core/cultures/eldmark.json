@@ -241,7 +241,9 @@
     "core:unit/eldmark_infantry",
     "core:unit/eldmark_spear",
     "core:unit/eldmark_archer",
-    "core:unit/eldmark_cavalry"
+    "core:unit/eldmark_cavalry",
+    "core:unit/eldmark_fire_alchemists",
+    "core:unit/eldmark_moss_trolls"
   ],
   "music": {
     "instruments": [

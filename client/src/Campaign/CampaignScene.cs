@@ -423,6 +423,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--chronicle")
+            {
+                _openChronicle = true;
+            }
             else if (arg == "--next-up")
             {
                 _openNextUp = true;
@@ -430,6 +434,22 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
+            }
+            else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
+            {
+                _openCulture = int.Parse(arg["--ways=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--faith=", StringComparison.Ordinal))
+            {
+                _openFaith = int.Parse(arg["--faith=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--treasury=", StringComparison.Ordinal))
+            {
+                _openTreasury = int.Parse(arg["--treasury=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--fire-event=", StringComparison.Ordinal))
+            {
+                _fireEvent = arg["--fire-event=".Length..];
             }
             else if (arg.StartsWith("--council=", StringComparison.Ordinal))
             {
@@ -888,7 +908,12 @@ public partial class CampaignScene : Node2D
 
         _realm?.Refresh();
         OpenCouncilForScreenshot();
+        EventsForScreenshot();
         _council?.Refresh();
+        OpenFaithForScreenshot();
+        _faith?.Refresh();
+        OpenCultureForScreenshot();
+        _culture?.Refresh();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -905,6 +930,8 @@ public partial class CampaignScene : Node2D
             _encounterPaused = _run.Speed;
             _run.Speed = 0;
         }
+
+        WatchEventWindow();
 
         WatchSaga();
         _town?.Refresh();
@@ -1018,8 +1045,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            return;
+        }
+
+        if (ChronicleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1061,6 +1094,16 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_eventWindow is { Visible: true } eventWindow && eventWindow.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_treasury is { Visible: true } treasury && treasury.HandleKey(key))
+        {
+            return;
+        }
+
         if (_heroScreen is { Visible: true } screen && screen.HandleKey(key))
         {
             return;
@@ -1082,6 +1125,16 @@ public partial class CampaignScene : Node2D
         }
 
         if (_council is { Visible: true } council && council.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_culture is { Visible: true } culture && culture.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
         }
@@ -1223,10 +1276,21 @@ public partial class CampaignScene : Node2D
             case "map.council":
                 OpenCouncil();
                 break;
+            case "map.faith":
+                OpenFaith();
+                break;
+            case "map.culture":
+                OpenCulture();
+                break;
+            case "map.treasury":
+                OpenTreasury();
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _council?.Close();
+                    _faith?.Close();
+                    _culture?.Close();
                     _court?.Close();
                     _manorView?.Close();
                     _city?.Close();
@@ -1307,6 +1371,9 @@ public partial class CampaignScene : Node2D
                     ClampCamera();
                 }
 
+                break;
+            case "map.chronicle":
+                ToggleChronicle();
                 break;
             case "map.next_up":
                 _hudView?.NextUp?.Toggle();
@@ -2622,7 +2689,7 @@ public partial class CampaignScene : Node2D
 
             _run.FoundManor(region);
             _run.Note(Loc.F("{0}에 장원을 세운다 (은 {1})", _run.RegionName(region), (_run.HeroMode ? CampaignWorld.HoldingPrice : CampaignWorld.CrownManorPrice)));
-            GameAudio.Play("handleCoins", -8f, 100);
+            GameAudio.Play("handleCoins1", -8f, 100);
             return;
         }
 
@@ -2699,6 +2766,8 @@ public partial class CampaignScene : Node2D
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
+        _hudView.CommandsApply(CommandApplies);
+        HookChronicle();
         if (_run.HeroMode)
         {
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
@@ -2713,11 +2782,14 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
             _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
+            _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.F("이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번)", CampaignWorld.CampGameEvery), ShowCampGames, MenuGroup.War);
             _hudView.AddAction(Loc.T("놀이 열기"), "star", Loc.T("고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다)"), HoldCampGameNow, MenuGroup.War);
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
@@ -2750,6 +2822,8 @@ public partial class CampaignScene : Node2D
         _realm = new RealmPanel();
         layer.AddChild(_realm);
         CreateCouncil(layer);
+        CreateFaith(layer);
+        CreateCulture(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();
@@ -2781,6 +2855,7 @@ public partial class CampaignScene : Node2D
             _encounterPaused = 0;
         };
         BuildStory(layer);
+        BuildEventWindow(layer);
     }
 
     private void UpdateHud()
@@ -2898,7 +2973,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
-        _hudView.Chronicle(run.Chronicle, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
+        _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 
     /// <summary>
@@ -2999,10 +3074,12 @@ public partial class CampaignScene : Node2D
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
             text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
-            if (World.ConditionPercent(hero) < 100)
-            {
-                text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
-            }
+        }
+
+        // The needs freeze on the march, so the strength the hero rode out with is shown wherever they are, army or not.
+        if (World.ConditionPercent(hero) < 100)
+        {
+            text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
         }
 
         if (hero.Spouse >= 0)
@@ -3620,6 +3697,81 @@ public partial class CampaignScene : Node2D
         run.Note(Loc.T("여기에는 다 모은 지도가 가리키는 보물이 없다"));
     }
 
+    private int _poemPick = -1;
+
+    /// <summary>The bar's 궁정 시회 shows the court's next gathering and its themes, marks the picked one and moves the pick on.</summary>
+    private void ShowPoetry()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int court = World.CourtSeatedAt(World.LocationOf(hero));
+        if (court < 0)
+        {
+            run.Note(Loc.T("시회는 궁정이 있는 도읍에서만 열린다"));
+            return;
+        }
+
+        int wait = World.DaysToPoetry(court, World.Day);
+        run.Note(wait == 0 ? Loc.T("오늘 궁정에서 시회가 열린다") : Loc.F("다음 시회까지 {0}일", wait));
+        IReadOnlyList<int> themes = World.PoemsSetBy(court);
+        if (themes.Count == 0)
+        {
+            return;
+        }
+
+        _poemPick = (_poemPick + 1) % themes.Count;
+        for (int i = 0; i < themes.Count; i++)
+        {
+            PoemDef def = World.PoemDefs[themes[i]];
+            string mark = i == _poemPick ? "▶ " : "  ";
+            string used = World.PoemOf(hero.Id, def.Id) is { } done ? (done.Won ? Loc.T(" · 장원") : Loc.T(" · 읊음")) : string.Empty;
+            run.Note(Loc.F("{0}{1} · {2} · 어려움 {3}{4}", mark, def.Names.Local(), MoodName(def.Mood), def.Difficulty, used));
+        }
+    }
+
+    private static string MoodName(string mood) => mood switch
+    {
+        "war" => Loc.T("출정"),
+        "court" => Loc.T("궁정"),
+        "nature" => Loc.T("자연"),
+        _ => Loc.T("연정"),
+    };
+
+    /// <summary>The bar's 시 읊기 recites on the picked theme, or says why not.</summary>
+    private void ComposePoemNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        int court = World.CourtSeatedAt(World.LocationOf(hero));
+        IReadOnlyList<int> themes = World.PoemsSetBy(court);
+        int poem = themes.Count == 0 ? -1 : themes[Math.Clamp(_poemPick, 0, themes.Count - 1)];
+        string? why = World.PoemObstacle(hero, poem);
+        if (why is null)
+        {
+            run.Note(World.PoemDefs[poem].Text.Local());
+            run.ComposePoem(poem);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("시회는 궁정이 있는 도읍에서만 열린다"),
+            "closed" => Loc.F("오늘은 시회가 없다 (다음 시회까지 {0}일)", World.DaysToPoetry(court, World.Day)),
+            "done" => Loc.T("오늘은 이미 시를 읊었다"),
+            "used" => Loc.T("이 시제로는 이미 시를 읊었다"),
+            "theme" => Loc.T("이 궁정이 내건 시제가 아니다"),
+            _ => Loc.T("지금은 시를 읊을 수 없다"),
+        });
+    }
+
     private int _campGamePick = -1;
 
     /// <summary>The bar's 진중 놀이 lists the games the hero's army plays, marks the picked one and moves the pick on.</summary>
@@ -3778,6 +3930,39 @@ public partial class CampaignScene : Node2D
         }
 
         run.Note(fed > 0 ? Loc.F("싸움닭 {0}마리에게 모이를 먹였다", fed) : Loc.T("지금 먹일 수 있는 싸움닭이 없다 (이미 먹였거나 다 자랐거나 은이 모자람)"));
+    }
+
+    /// <summary>The bar's 닭 짝짓기 pairs the two strongest birds that may breed, or says why not.</summary>
+    private void BreedRoostersNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<Rooster> birds = World.RoostersOf(hero.Id).OrderByDescending(b => b.Cap).ThenBy(b => b.Id).ToList();
+        for (int i = 0; i < birds.Count; i++)
+        {
+            for (int j = i + 1; j < birds.Count; j++)
+            {
+                if (World.BreedRoostersObstacle(hero, birds[i].Id, birds[j].Id) is null)
+                {
+                    run.BreedRoosters(birds[i].Id, birds[j].Id);
+                    return;
+                }
+            }
+        }
+
+        string? why = birds.Count < 2 ? "none" : World.BreedRoostersObstacle(hero, birds[0].Id, birds[1].Id);
+        run.Note(why switch
+        {
+            "none" => Loc.T("짝지을 싸움닭이 두 마리 있어야 한다"),
+            "green" => Loc.F("두 마리 다 투계판에서 {0}번 넘게 이겨야 짝지을 수 있다", CampaignWorld.BreedWins - 1),
+            "rest" => Loc.F("한 번 짝지은 닭은 {0}일을 쉬어야 한다", CampaignWorld.BreedEvery),
+            "full" => Loc.F("병아리를 들일 자리가 없다 (싸움닭은 {0}마리까지)", CampaignWorld.MaxRoosters),
+            _ => Loc.T("지금은 닭을 짝지을 수 없다"),
+        });
     }
 
     /// <summary>The bar's 투계 내기 sets the strongest bird against the pit's champion, or says why not.</summary>

@@ -1,0 +1,32 @@
+{
+  "id": "core:tradition/salt_harbours",
+  "names": {
+    "ko": "소금 항구",
+    "en": "Salt Harbours"
+  },
+  "description": {
+    "ko": "소금이 나는 항구는 굶지 않는다.",
+    "en": "A harbour that makes salt never starves."
+  },
+  "order": 24,
+  "pillar": "sea",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 10,
+      "terrain": "coast"
+    },
+    {
+      "stat": "growth",
+      "value": 1,
+      "terrain": "coast"
+    }
+  ],
+  "needsTerrain": "coast",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/amanagi",
+    "core:culture/haein_tidecourt"
+  ]
+}

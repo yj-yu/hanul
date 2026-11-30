@@ -38,7 +38,62 @@ public sealed class Item
 
     /// <summary>Battles won while it was equipped: the fame of the item itself.</summary>
     public int Legend { get; set; }
+
+    /// <summary>Renown the piece has earned in the world (on top of what its tier starts with); it rises in stage as this grows.</summary>
+    public int Renown { get; set; }
+
+    /// <summary>The fame stage last acknowledged (0 unknown .. 3 legendary), or -1 before the world first sees it.</summary>
+    public int Stage { get; set; } = -1;
+
+    /// <summary>Index of the title it earned in the world's relic titles, or -1.</summary>
+    public int Title { get; set; } = -1;
+
+    /// <summary>Who or what the title names (a region, person or house id by the title's kind), or -1.</summary>
+    public int TitleSubject { get; set; } = -1;
+
+    /// <summary>The artisan who made it to order, or -1.</summary>
+    public int Maker { get; set; } = -1;
+
+    /// <summary>The holder the world last saw it with (-1 nobody), or -2 before it was first seen; a change writes its history.</summary>
+    public int Keeper { get; set; } = -2;
+
+    /// <summary>What befell the piece, oldest first: its history (내력).</summary>
+    public List<ItemMark> Marks { get; } = new();
 }
+
+/// <summary>What befell an artifact; the kinds its history is written in.</summary>
+public enum ItemMarkKind : byte
+{
+    /// <summary>Was first seen in the world (subject: the holder or -1).</summary>
+    Made,
+
+    /// <summary>Was made to order (subject: the artisan).</summary>
+    Crafted,
+
+    /// <summary>Came into the hands of the person.</summary>
+    Held,
+
+    /// <summary>Was borne to victory at the region.</summary>
+    Victory,
+
+    /// <summary>Rose to a fame stage (subject: the stage).</summary>
+    Rose,
+
+    /// <summary>Earned its title (subject: the title index).</summary>
+    Named,
+
+    /// <summary>Was lost at the region.</summary>
+    Lost,
+
+    /// <summary>Was offered at a shrine or shown at a feast by the person.</summary>
+    Honoured,
+
+    /// <summary>Was stolen from the person.</summary>
+    Stolen,
+}
+
+/// <summary>One line of an artifact's history: the day, what befell it and whom or what it concerned.</summary>
+public readonly record struct ItemMark(int Day, ItemMarkKind Kind, int Subject);
 
 /// <summary>What a person did or lived through; the kinds a chronicle of a life is written in.</summary>
 public enum DeedKind : byte

@@ -2,17 +2,16 @@
   "id": "core:bloc/literati",
   "names": {
     "ko": "사림",
-    "en": "Literati and clergy"
+    "en": "Scholars"
   },
   "description": {
-    "ko": "서원과 사원의 선비와 승려들.",
-    "en": "Scholars and clergy of the academies and temples."
+    "ko": "서원과 향교의 선비들. 글과 예법으로 나라를 바로잡으려 한다.",
+    "en": "The learned of the academies, who would set the realm right by letters and rites."
   },
   "order": 2,
   "base": 50,
   "traits": [
-    "scholarly",
-    "pious"
+    "scholarly"
   ],
   "taxLow": 2,
   "taxHigh": -2,
@@ -37,6 +36,8 @@
       "value": -2
     }
   ],
+  "piety": 1,
+  "renown": 1,
   "facets": [
     {
       "facet": "curiosity",

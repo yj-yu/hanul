@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/skywatchers",
+  "names": {
+    "ko": "하늘무당",
+    "en": "Skywatchers"
+  },
+  "description": {
+    "ko": "하늘무당이 바람과 구름을 읽고 늑대와 독수리의 정령과 이야기한다.",
+    "en": "Sky-shamans read the winds and clouds, and talk with the spirits of wolf and eagle."
+  },
+  "order": 6,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 10
+    },
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ]
+}

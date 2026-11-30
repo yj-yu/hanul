@@ -1,0 +1,8 @@
+{
+  "id": "core:relictitle/masterwork",
+  "names": {
+    "ko": "{maker}의 걸작",
+    "en": "{maker}'s Masterwork"
+  },
+  "when": "crafted"
+}

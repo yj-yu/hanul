@@ -247,7 +247,9 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitTowns();
         world.InitCities();
         world.InitSaga(setup);
+        world.InitFaith();
         world.InitState();
+        world.InitCulture();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -638,9 +640,11 @@ public sealed partial class CampaignWorld : SimWorld
         WriteRaceBetHash(hasher);
         WriteDojoHash(hasher);
         WriteTreasureHash(hasher);
+        WriteArtifactHash(hasher);
         WriteHallChallengeHash(hasher);
         WriteCockfightHash(hasher);
         WriteCampGameHash(hasher);
+        WritePoetryHash(hasher);
         WriteDailyHash(hasher);
         WriteExploreHash(hasher);
         WriteManorHash(hasher);
@@ -649,6 +653,8 @@ public sealed partial class CampaignWorld : SimWorld
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
         WriteStateHash(hasher);
+        WriteFaithHash(hasher);
+        WriteCultureHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -755,9 +761,11 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRaceBets(writer);
         SaveDojos(writer);
         SaveTreasures(writer);
+        SaveArtifacts(writer);
         SaveHallChallenges(writer);
         SaveCockfights(writer);
         SaveCampGames(writer);
+        SavePoetry(writer);
         SaveDaily(writer);
         SaveExplore(writer);
         SaveManors(writer);
@@ -768,6 +776,8 @@ public sealed partial class CampaignWorld : SimWorld
         SaveSouls(writer);
         SaveSagaState(writer);
         SaveState(writer);
+        SaveFaith(writer);
+        SaveCulture(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -883,9 +893,11 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRaceBets(reader);
         LoadDojos(reader);
         LoadTreasures(reader);
+        LoadArtifacts(reader);
         LoadHallChallenges(reader);
         LoadCockfights(reader);
         LoadCampGames(reader);
+        LoadPoetry(reader);
         LoadDaily(reader);
         LoadExplore(reader);
         LoadManors(reader);
@@ -896,6 +908,8 @@ public sealed partial class CampaignWorld : SimWorld
         LoadSouls(reader);
         LoadSagaState(reader);
         LoadState(reader);
+        LoadFaith(reader);
+        LoadCulture(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1095,6 +1109,27 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case ReformCommand reform:
                 Reform(reform);
+                break;
+            case HoldRiteCommand rite:
+                HoldRite(rite);
+                break;
+            case PilgrimageCommand pilgrimage:
+                GoOnPilgrimage(pilgrimage);
+                break;
+            case HolyWarCommand holyWar:
+                CallHolyWar(holyWar);
+                break;
+            case AtoneCommand atone:
+                Atone(atone);
+                break;
+            case AdoptFaithCommand adopt:
+                AdoptFaith(adopt);
+                break;
+            case AdoptTraditionCommand tradition:
+                AdoptTradition(tradition);
+                break;
+            case DropTraditionCommand drop:
+                DropTradition(drop);
                 break;
             case UseHookCommand hook:
                 UseHook(hook);
@@ -1369,6 +1404,12 @@ public sealed partial class CampaignWorld : SimWorld
             case DigTreasureCommand dig:
                 DigTreasureCommanded(dig);
                 break;
+            case CommissionArtifactCommand commission:
+                CommissionArtifact(commission);
+                break;
+            case NameArtifactCommand naming:
+                NameArtifact(naming);
+                break;
 
             case ChallengeHallCommand challenge:
                 ChallengeHallCommanded(challenge);
@@ -1386,8 +1427,16 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case BreedRoostersCommand breed:
+                BreedRoostersCommanded(breed);
+                break;
+
             case HoldCampGameCommand campGame:
                 HoldCampGameCommanded(campGame);
+                break;
+
+            case ComposePoemCommand poem:
+                ComposePoemCommanded(poem);
                 break;
 
             case CallOfficerCommand officer:
@@ -1708,6 +1757,8 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         OathsDaily();
         IntrigueDaily(Day);
+        FaithDaily();
+        CultureDaily();
         StateDaily();
         RealmDaily();
         ManorDaily();
@@ -1719,6 +1770,7 @@ public sealed partial class CampaignWorld : SimWorld
         HuntsDaily(Day);
         DojosDaily();
         DropDeadOwnersRoosters();
+        ArtifactsDaily();
         MonstersDaily(Day);
         WantedDaily();
         HorsesDaily();

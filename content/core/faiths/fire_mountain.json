@@ -1,0 +1,39 @@
+{
+  "id": "core:faith/fire_mountain",
+  "names": {
+    "ko": "불산 신령",
+    "en": "The Fire-Mountain Gods"
+  },
+  "description": {
+    "ko": "두억 불섬의 족장들은 화산 속 신령이 잠들도록 전리품을 바친다. 바칠 것이 떨어지면 바다로 나간다.",
+    "en": "The chieftains of the Fire Isles feed the gods inside the volcano to keep them sleeping. When the offerings run out, they take to the sea."
+  },
+  "order": 15,
+  "family": "core:faithfamily/spiritways",
+  "colour": "#c0392b",
+  "head": "none",
+  "stance": "zealous",
+  "clergy": "lay",
+  "pilgrimage": "forbidden",
+  "tenets": [
+    "core:tenet/mountain_offering",
+    "core:tenet/sword_oath",
+    "core:tenet/spirit_bound_steel"
+  ],
+  "virtues": [
+    "brave",
+    "stubborn"
+  ],
+  "sins": [
+    "cautious"
+  ],
+  "holySites": [
+    "core:region/ashpeak",
+    "core:region/hornbay",
+    "core:region/moltencave",
+    "core:region/redisle"
+  ],
+  "startCultures": [
+    "core:culture/dueok_fireisles"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "id": "core:event/tale_treasure_dig",
+  "names": {
+    "ko": "지도의 끝",
+    "en": "Where the Map Ends"
+  },
+  "text": {
+    "ko": "지도가 가리키는 곳은 무너진 사당 뒤 늙은 은행나무 아래입니다. 땅을 파기 시작하자 곡괭이 끝에 무언가 딱딱한 것이 걸립니다.",
+    "en": "The map leads to an old ginkgo behind a ruined shrine. A few strokes in, the pick strikes something hard."
+  },
+  "subject": "road",
+  "tone": "neutral",
+  "weight": 4,
+  "art": "road",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "끝까지 판다",
+        "en": "Dig to the bottom"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 140
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "stubborn": 3
+      },
+      "check": {
+        "ability": "wisdom",
+        "difficulty": 45,
+        "traits": {
+          "wanderer": 10
+        }
+      },
+      "failure": [
+        {
+          "kind": "stress",
+          "amount": 8
+        }
+      ],
+      "successText": {
+        "ko": "녹슨 궤짝 안에 옛 왕조의 금전이 가득했습니다.",
+        "en": "In a rusted chest lay a hoard of the old dynasty's gold coins."
+      },
+      "failureText": {
+        "ko": "나온 것은 누군가의 오래된 무덤이었습니다. 서둘러 다시 덮었습니다.",
+        "en": "What you uncovered was someone's old grave. You filled it in quickly."
+      }
+    },
+    {
+      "names": {
+        "ko": "사당부터 고치고 판다",
+        "en": "Mend the shrine before you dig"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": 60
+        },
+        {
+          "kind": "stress",
+          "amount": -4
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 2
+      }
+    }
+  ]
+}

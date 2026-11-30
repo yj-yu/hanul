@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/bridge_builders",
+  "names": {
+    "ko": "다리를 놓는 사람들",
+    "en": "The Bridge-Builders"
+  },
+  "description": {
+    "ko": "강을 잇는 다리가 사람도 잇는다.",
+    "en": "A bridge that spans the river spans its people too."
+  },
+  "order": 29,
+  "pillar": "craft",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "acceptance",
+      "value": 20
+    },
+    {
+      "stat": "build_cost",
+      "value": 10
+    }
+  ],
+  "needsAge": 2,
+  "startCultures": [
+    "core:culture/garam_thrones"
+  ]
+}

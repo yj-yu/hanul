@@ -1,0 +1,87 @@
+{
+  "id": "core:event/tale_orphan_follows",
+  "names": {
+    "ko": "따라오는 아이",
+    "en": "The Child Who Follows"
+  },
+  "text": {
+    "ko": "전란에 부모를 잃은 아이가 십 리째 {subject}의 뒤를 따라옵니다. 돌려보내도 다시 따라옵니다. 손에는 나무 막대기를 칼처럼 쥐고 있습니다.",
+    "en": "A child orphaned by the wars has followed {subject} for ten li. Sent back, they only follow again, clutching a stick like a sword."
+  },
+  "subject": "road",
+  "tone": "relief",
+  "weight": 4,
+  "art": "road",
+  "options": [
+    {
+      "names": {
+        "ko": "제자로 거둔다",
+        "en": "Take them as a disciple"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -15
+        },
+        {
+          "kind": "stress",
+          "amount": -8
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "loyal": 2
+      },
+      "against": [
+        "greedy",
+        "cruel"
+      ],
+      "next": {
+        "event": "core:event/tale_disciple_grows",
+        "days": 24,
+        "odds": 70
+      }
+    },
+    {
+      "names": {
+        "ko": "절에 맡기고 시주한다",
+        "en": "Leave them at a temple with an offering"
+      },
+      "effects": [
+        {
+          "kind": "silver",
+          "amount": -20
+        },
+        {
+          "kind": "stress",
+          "amount": -3
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "cautious": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "모질게 떼어 놓는다",
+        "en": "Harden your heart and lose them"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "traits": {
+        "cautious": 2,
+        "cruel": 2,
+        "wanderer": 2
+      }
+    }
+  ]
+}

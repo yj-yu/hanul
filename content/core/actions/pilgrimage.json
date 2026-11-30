@@ -1,0 +1,15 @@
+{
+  "id": "core:action/pilgrimage",
+  "category": "rule",
+  "names": {
+    "ko": "성지 순례 떠나기",
+    "en": "Go on pilgrimage"
+  },
+  "text": {
+    "ko": "믿음의 성지를 찾아 길을 떠나 신앙심을 얻는다.",
+    "en": "Journey to a holy site of your faith and come home the holier for it."
+  },
+  "target": "self",
+  "mode": "any",
+  "hotkey": "map.faith"
+}

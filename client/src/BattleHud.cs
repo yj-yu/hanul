@@ -115,7 +115,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
@@ -200,7 +200,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float morale = 0f;
@@ -234,7 +234,7 @@ public partial class BattleHud : Control
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-            panel.TooltipText = Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
+            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -459,7 +459,10 @@ public partial class BattleTopHud : Control
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
-            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)), general.SkillCooldowns[k], total, Loc.Of(skill.Names));
+            // A skill grown along a path shows its rank as stars and the path in the tooltip.
+            string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
+            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0} · {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
+            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)) + stars, general.SkillCooldowns[k], total, tip);
         }
 
         for (int i = shown; i < _slots.Count; i++)

@@ -9,7 +9,7 @@ namespace Hanul.Client;
 /// ticks, hit flashes, blood and dust, sword slashes, shouted callouts when a squad breaks or rallies, and camera
 /// shake. It reads the world and never writes to it, so lockstep peers stay in step whatever it draws.
 /// </summary>
-public sealed class BattleFx
+public sealed partial class BattleFx
 {
     private const int MaxParticles = 900;
     private const float FlashSeconds = 0.12f;
@@ -152,6 +152,7 @@ public sealed class BattleFx
         if (world.Tick != _tick)
         {
             Advance(world, localGeneral);
+            AdvanceSpells(world);
             _tick = world.Tick;
         }
     }
@@ -196,6 +197,7 @@ public sealed class BattleFx
             return;
         }
 
+        UpdateSpells((float)delta);
         float dt = (float)Math.Min(delta, 0.1);
         for (int i = _particles.Count - 1; i >= 0; i--)
         {
@@ -351,6 +353,7 @@ public sealed class BattleFx
         }
 
         DrawSkills(canvas, ground: false);
+        DrawSpellBursts(canvas);
         if (Art is not null)
         {
             for (int i = 0; i < _effects.Count; i++)
@@ -434,6 +437,9 @@ public sealed class BattleFx
     private void Bind(BattleWorld world)
     {
         _world = world;
+        _spellsSeen.Clear();
+        _spellBursts.Clear();
+        _spellMarks.Clear();
         _tick = world.Tick;
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
         _prevPos = new Vector2[soldiers.Length];

@@ -1,0 +1,17 @@
+{
+  "id": "core:skillpath/wide",
+  "names": {
+    "ko": "넓은 기세",
+    "en": "Broad Sweep"
+  },
+  "description": {
+    "ko": "기세가 멀리 퍼진다. 미치는 곳이 넓어지는 대신 한 사람에게 가는 힘은 조금 묽어진다. 다 익히면 둘레 아군이 함께 기운을 낸다.",
+    "en": "The spirit carries far: the skill reaches wider, a little thinner for each soul it touches. Mastered, the squads around take heart with it."
+  },
+  "facet": "sociability",
+  "perRank": {
+    "power": -2,
+    "radius": 8
+  },
+  "flourish": "rally"
+}

@@ -36,6 +36,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, ItemSetDef> _itemSets = new();
     private readonly SortedDictionary<ContentId, BackgroundDef> _backgrounds = new();
     private readonly SortedDictionary<ContentId, OathDef> _oaths = new();
+    private readonly SortedDictionary<ContentId, SkillPathDef> _skillPaths = new();
     private readonly SortedDictionary<ContentId, AchievementDef> _achievements = new();
     private readonly SortedDictionary<ContentId, FestivalDef> _festivals = new();
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
@@ -46,6 +47,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
     private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
+    private readonly SortedDictionary<ContentId, PoemDef> _poems = new();
     private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
@@ -162,6 +164,11 @@ public sealed partial class ContentDatabase
 
     public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
 
+    /// <summary>The paths a general's culture skills grow along, in id order.</summary>
+    public IReadOnlyList<SkillPathDef> SkillPathList => _skillPathList ??= _skillPaths.Values.ToList();
+
+    private List<SkillPathDef>? _skillPathList;
+
     /// <summary>Oaths a hero may swear, in id order.</summary>
     public IEnumerable<OathDef> Oaths => _oaths.Values;
 
@@ -190,6 +197,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
     public IEnumerable<FowlDef> Fowls => _fowls.Values;
+
+    /// <summary>The themes of the court poetry gatherings, in id order.</summary>
+    public IEnumerable<PoemDef> Poems => _poems.Values;
 
     /// <summary>The games generals hold in camp between battles, in id order.</summary>
     public IEnumerable<CampGameDef> CampGames => _campGames.Values;
@@ -432,6 +442,24 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "skillpaths":
+                {
+                    SkillPathDef path = Parse<SkillPathDef>(file);
+                    CheckId(file, path.Id, pack.Namespace, "skillpath", fileName);
+                    SkillPathRank r = path.PerRank;
+                    if (Math.Abs(r.Power) > 15 || Math.Abs(r.Radius) > 15 || Math.Abs(r.Cooldown) > 15 || Math.Abs(r.Duration) > 25 || Math.Abs(r.Stamina) > 25)
+                    {
+                        throw new ContentException(file.RelativePath, "a skill path may move a number at most 15% a rank (25% for duration and stamina).");
+                    }
+
+                    if (!db._skillPaths.TryAdd(path.Id, path))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate skill path id {path.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "oaths":
                 {
                     OathDef oath = Parse<OathDef>(file);
@@ -533,6 +561,23 @@ public sealed partial class ContentDatabase
                     if (!db._treasures.TryAdd(treasure.Id, treasure))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate treasure id {treasure.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "poems":
+                {
+                    PoemDef poem = Parse<PoemDef>(file);
+                    CheckId(file, poem.Id, pack.Namespace, "poem", fileName);
+                    if (poem.Difficulty is < 0 or > 30 || poem.Mood is not ("war" or "court" or "nature" or "love"))
+                    {
+                        throw new ContentException(file.RelativePath, "a poetry theme needs difficulty 0 to 30 and a mood of war, court, nature or love.");
+                    }
+
+                    if (!db._poems.TryAdd(poem.Id, poem))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate poetry theme id {poem.Id}.");
                     }
 
                     break;
@@ -917,6 +962,17 @@ public sealed partial class ContentDatabase
             }
         }
 
+        foreach (PoemDef poem in _poems.Values)
+        {
+            foreach (ContentId culture in poem.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(poem.Id.Value, $"is set at the courts of unknown culture {culture}.");
+                }
+            }
+        }
+
         foreach (CampGameDef game in _campGames.Values)
         {
             foreach (ContentId culture in game.Cultures)
@@ -1139,6 +1195,17 @@ public sealed partial class ContentDatabase
             if (unit.Stats.Range.Sign <= 0 || unit.Stats.Speed.Sign <= 0)
             {
                 throw new ContentException(unit.Id.Value, "range and speed must be positive.");
+            }
+
+            if (unit.Sprite.Scale is < 1 or > 3)
+            {
+                throw new ContentException(unit.Id.Value, "sprite scale must be 1, 2 or 3.");
+            }
+
+            if (unit.Spell is UnitSpell spell
+                && (spell.Range.Sign <= 0 || spell.Radius.Sign <= 0 || spell.Power <= 0 || spell.Cooldown <= 0 || spell.Windup < 1 || spell.Duration < 0))
+            {
+                throw new ContentException(unit.Id.Value, "a spell needs positive range, radius, power and cooldown, and a wind-up of at least one tick.");
             }
         }
 

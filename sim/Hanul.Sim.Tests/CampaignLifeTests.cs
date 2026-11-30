@@ -784,7 +784,7 @@ public sealed class CampaignLifeTests
         CallingDef smith = Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith");
         Character folk = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.Army < 0
             && p.IsAdultAt(world.Day, world.DaysPerYear) && !world.IsBusy(p) && world.EncounterOf(p.Id) is null
-            && world.CallingOf(p.Id).Calling < 0 && world.RealmOf(world.LocationOf(p)).Development >= 0);
+            && p.TravelTo < 0 && world.VenturesOf(p.Id).Count == 0 && world.RealmOf(world.LocationOf(p)).Development >= 0);
         world.TakeUpCalling(folk, smith);
         world.RealmOf(world.LocationOf(folk)).Development = 5;
         folk.Silver = 5000;

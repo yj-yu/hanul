@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/skillpath.schema.json",
+  "title": "Hanul skill path (how a general grows into a culture skill)",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "facet",
+    "perRank"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+:skillpath/[a-z0-9_-]+$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "bind",
+          "fervour",
+          "terror",
+          "sweep",
+          "fog"
+        ]
+      },
+      "description": "Skill kinds the path fits; empty or missing fits all."
+    },
+    "facet": {
+      "enum": [
+        "courage",
+        "compassion",
+        "ambition",
+        "honor",
+        "curiosity",
+        "temperance",
+        "sociability",
+        "piety"
+      ],
+      "description": "The temperament facet that draws a general to the path."
+    },
+    "perRank": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Percent change per rank (three ranks at most); kept small so no path outweighs culture balance.",
+      "properties": {
+        "power": {
+          "type": "integer",
+          "minimum": -15,
+          "maximum": 15
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": -15,
+          "maximum": 15
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": -15,
+          "maximum": 15
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": -25,
+          "maximum": 25
+        },
+        "stamina": {
+          "type": "integer",
+          "minimum": -25,
+          "maximum": 25
+        }
+      }
+    },
+    "flourish": {
+      "enum": [
+        "none",
+        "rally",
+        "ward",
+        "second_wind",
+        "sting"
+      ],
+      "description": "The extra touch at the top rank."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "properties": {
+        "ko": {
+          "type": "string"
+        },
+        "en": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

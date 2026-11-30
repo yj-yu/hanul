@@ -1,0 +1,17 @@
+{
+  "id": "core:skillpath/steadfast",
+  "names": {
+    "ko": "굳건함",
+    "en": "Steadfast"
+  },
+  "description": {
+    "ko": "오래 가고 조금 더 단단하다. 다 익히면 둘레 아군이 함께 기운을 낸다.",
+    "en": "It lasts longer and lands a little firmer. Mastered, the squads around take heart with it."
+  },
+  "facet": "temperance",
+  "perRank": {
+    "power": 3,
+    "duration": 12
+  },
+  "flourish": "rally"
+}

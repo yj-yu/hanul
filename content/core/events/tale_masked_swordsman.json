@@ -1,0 +1,98 @@
+{
+  "id": "core:event/tale_masked_swordsman",
+  "names": {
+    "ko": "가면 쓴 검객",
+    "en": "The Masked Swordsman"
+  },
+  "text": {
+    "ko": "탈을 쓴 검객이 궁문 앞에 무릎을 꿇었습니다. 이름도 얼굴도 밝힐 수 없으나, 칼 한 자루로 섬기겠다고 합니다.",
+    "en": "A swordsman in a mask kneels at the palace gate. They will give neither name nor face, but offer to serve with their single blade."
+  },
+  "subject": "ruler",
+  "tone": "neutral",
+  "weight": 3,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "호위 무사 셋과 겨루게 한다",
+        "en": "Set three of your guards against them"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 4
+        },
+        {
+          "kind": "court_loyalty",
+          "amount": 1
+        }
+      ],
+      "traits": {
+        "brave": 3,
+        "ambitious": 2
+      },
+      "check": {
+        "ability": "command",
+        "difficulty": 50
+      },
+      "failure": [
+        {
+          "kind": "prestige",
+          "amount": -2
+        },
+        {
+          "kind": "stress",
+          "amount": 4
+        }
+      ],
+      "successText": {
+        "ko": "검객은 세 사람을 다치게 하지 않고 무릎 꿇렸습니다. 그대의 호위가 되었습니다.",
+        "en": "The swordsman brought all three to their knees without a scratch, and became your guard."
+      },
+      "failureText": {
+        "ko": "검객은 사람들 앞에서 시험받는 것을 모욕이라 여기고 떠났습니다.",
+        "en": "Insulted at being tested before a crowd, the swordsman walked away."
+      }
+    },
+    {
+      "names": {
+        "ko": "가면을 벗기라 명한다",
+        "en": "Order them to unmask"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 3
+        }
+      ],
+      "traits": {
+        "stubborn": 4,
+        "cruel": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "묻지 않고 받아들인다",
+        "en": "Take them in without questions"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "kind": 3,
+        "charming": 2
+      },
+      "against": [
+        "cautious"
+      ]
+    }
+  ]
+}

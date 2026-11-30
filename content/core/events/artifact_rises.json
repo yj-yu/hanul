@@ -1,0 +1,96 @@
+{
+  "id": "core:event/artifact_rises",
+  "names": {
+    "ko": "이름이 퍼지다",
+    "en": "A Name Spreads"
+  },
+  "text": {
+    "ko": "저잣거리 이야기꾼들이 {artifact} 이야기를 하기 시작했습니다. 이제 사람들은 그 물건을 보면 {subject}의 이름을 떠올립니다. 이 명성을 어떻게 기리겠습니까?",
+    "en": "Storytellers in the market have begun to speak of {artifact}. People who see it now think of {subject}. How will you honour its growing name?"
+  },
+  "subject": "anyone",
+  "tone": "relief",
+  "weight": 1,
+  "artifact": true,
+  "art": "hall",
+  "options": [
+    {
+      "names": {
+        "ko": "이름 짓는 잔치를 연다",
+        "en": "Hold a naming feast"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "prestige",
+          "amount": 6
+        },
+        {
+          "kind": "artifact_title"
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 5
+        }
+      ],
+      "traits": {
+        "ambitious": 3,
+        "charming": 2
+      },
+      "against": [
+        "greedy"
+      ],
+      "successText": {
+        "ko": "술잔이 돌고, 시인들이 새 이름을 노래했습니다.",
+        "en": "Cups went round and the poets sang its new name."
+      }
+    },
+    {
+      "names": {
+        "ko": "사당에 올려 조상께 고한다",
+        "en": "Present it at the ancestral shrine"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -6
+        },
+        {
+          "kind": "artifact_renown",
+          "amount": 10
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "traits": {
+        "pious": 4,
+        "loyal": 2
+      },
+      "successText": {
+        "ko": "향 연기 속에서 물건이 한층 무거워진 듯했습니다.",
+        "en": "In the incense smoke the piece seemed to grow heavier, as if it had been heard."
+      }
+    },
+    {
+      "names": {
+        "ko": "떠들썩하게 굴지 않는다",
+        "en": "Let the stories tell themselves"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "traits": {
+        "cautious": 3,
+        "kind": 1
+      }
+    }
+  ]
+}

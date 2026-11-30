@@ -105,9 +105,12 @@ public static class HotkeyTable
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),
         new("map.realm", HotkeyScope.Map, "N", "나라", Group: MenuGroup.Realm),
         new("map.council", HotkeyScope.Map, "Shift+C", "조정·국법", Group: MenuGroup.Realm),
+        new("map.faith", HotkeyScope.Map, "Shift+F", "신앙·성지", Group: MenuGroup.Realm),
+        new("map.culture", HotkeyScope.Map, "Shift+T", "문화·전통", Group: MenuGroup.Realm),
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
         new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
         new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),
+        new("map.treasury", HotkeyScope.Map, "Shift+B", "보물고·공방", Group: MenuGroup.Life),
         new("map.found_manor", HotkeyScope.Map, "Shift+P", "장원 세우기", Group: MenuGroup.Realm),
 
         // The codex of the world's lore and the saga so far.
@@ -118,6 +121,7 @@ public static class HotkeyTable
         new("map.speed3", HotkeyScope.Map, "3", "빠르게", OnBar: false, Group: MenuGroup.System),
         new("map.save", HotkeyScope.Map, "F5", "저장", Group: MenuGroup.System),
         new("map.load", HotkeyScope.Map, "F9", "불러오기", Group: MenuGroup.System),
+        new("map.chronicle", HotkeyScope.Map, "Z", "연대기", Group: MenuGroup.System),
         new("map.next_up", HotkeyScope.Map, "Period", "다음 할 일", OnBar: false, Group: MenuGroup.System),
         new("map.help", HotkeyScope.Map, "F1", "도움말", Group: MenuGroup.System),
         new("map.home", HotkeyScope.Map, "Home", "지도 처음 보기", Group: MenuGroup.System),
@@ -153,6 +157,7 @@ public static class HotkeyTable
         new("battle.hold", HotkeyScope.Battle, "H", "정지"),
         new("battle.retreat", HotkeyScope.Battle, "B", "후퇴"),
         new("battle.fire", HotkeyScope.Battle, "I", "불화살"),
+        new("battle.cast", HotkeyScope.Battle, "J", "술법"),
         new("battle.line", HotkeyScope.Battle, "Z", "횡대"),
         new("battle.column", HotkeyScope.Battle, "X", "종대"),
         new("battle.loose", HotkeyScope.Battle, "C", "산개"),

@@ -1,0 +1,74 @@
+{
+  "id": "core:affair/bloc_clergy_sermons",
+  "names": {
+    "ko": "승단의 설교",
+    "en": "Sermons against the Throne"
+  },
+  "description": {
+    "ko": "사원마다 사제들이 왕의 불경을 꾸짖는 설교를 한다.",
+    "en": "From every shrine and temple steps, the priests thunder against the crown's impiety."
+  },
+  "scope": "realm",
+  "trigger": {
+    "chance": 8,
+    "minDay": 30,
+    "cooldown": 150,
+    "bloc": "core:bloc/clergy",
+    "blocBelow": 30
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "설교를 금한다",
+        "en": "Silence them"
+      },
+      "effect": {
+        "blocs": [
+          {
+            "bloc": "core:bloc/clergy",
+            "value": -10
+          }
+        ],
+        "authority": 6,
+        "piety": -40
+      }
+    },
+    {
+      "names": {
+        "ko": "큰 제사를 올린다",
+        "en": "Hold a great rite"
+      },
+      "effect": {
+        "silver": -120,
+        "blocs": [
+          {
+            "bloc": "core:bloc/clergy",
+            "value": 12
+          }
+        ],
+        "piety": 30
+      },
+      "ai": 2
+    },
+    {
+      "names": {
+        "ko": "사원에 땅을 내린다",
+        "en": "Endow the temples"
+      },
+      "effect": {
+        "silver": -60,
+        "blocs": [
+          {
+            "bloc": "core:bloc/clergy",
+            "value": 16
+          },
+          {
+            "bloc": "core:bloc/nobles",
+            "value": -6
+          }
+        ]
+      },
+      "ai": 1
+    }
+  ]
+}

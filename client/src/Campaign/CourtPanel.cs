@@ -24,7 +24,7 @@ public partial class CourtPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 15;
     private const int PortraitSize = 64;
-    private const int SpriteSize = 48;
+    private const int SpriteSize = 40;
 
     // English words run longer than the Korean, so English play gets its own column stops where they would clip.
     private static (string Title, int X)[] CourtColumns => Loc.IsEnglish
@@ -997,6 +997,16 @@ public partial class CourtPanel : Panel
             _portrait = PortraitArt.Framed(FaceArt.Of(_run!.World, house.Head) ?? (Texture2D?)PortraitArt.General(house.Culture, PortraitSize), PortraitSize, _accent, new Vector2(10, HeaderHeight + VisibleRows * RowHeight - 3));
             AddChild(_portrait);
             _portraitOf = key;
+            // The house's arms hang on the corner of its head's portrait, the way a house is known at a glance.
+            (int charge, Color field) = Heraldry.Shared.ArmsOf(world, house, r => new Color(_run.Content.GetCulture(world.Factions[r].Culture).Palette.Base));
+            ImageTexture shield = Heraldry.Shared.Shield(charge, field, 20, 24);
+            _portrait.AddChild(new TextureRect
+            {
+                Texture = shield,
+                Position = new Vector2(PortraitSize - shield.GetWidth() / 2f, PortraitSize - shield.GetHeight() + 6),
+                MouseFilter = MouseFilterEnum.Ignore,
+                TextureFilter = TextureFilterEnum.Nearest,
+            });
         }
 
         Character? head = world.CharacterById(house.Head);

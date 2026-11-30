@@ -1,0 +1,23 @@
+{
+  "id": "core:tenet/descending_spirit",
+  "names": {
+    "ko": "신내림",
+    "en": "The Descending Spirit"
+  },
+  "description": {
+    "ko": "굿판에서 신명이 무당에게 내려와 사람의 말로 꾸짖고 달랜다.",
+    "en": "At the rites the spirits ride the dancers, and scold and comfort the living in their own tongue."
+  },
+  "order": 4,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ],
+  "fervor": 5
+}

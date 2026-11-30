@@ -246,7 +246,9 @@
     "core:unit/karamsar_infantry",
     "core:unit/karamsar_spear",
     "core:unit/karamsar_archer",
-    "core:unit/karamsar_cavalry"
+    "core:unit/karamsar_cavalry",
+    "core:unit/karamsar_mirage_weavers",
+    "core:unit/karamsar_dune_scorpions"
   ],
   "music": {
     "instruments": [

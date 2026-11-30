@@ -1,0 +1,15 @@
+{
+  "id": "core:craft/gilded_helm",
+  "names": {
+    "ko": "금동 투구를 두드린다",
+    "en": "Beat out a gilt-bronze helm"
+  },
+  "description": {
+    "ko": "봉황 깃을 꽂은 금동 투구. 멀리서도 장수가 어디 있는지 알 수 있다.",
+    "en": "A gilt-bronze helm crested with phoenix plumes; the whole field can see where its general stands."
+  },
+  "item": "core:item/crafted_gilded_helm",
+  "silver": 140,
+  "days": 20,
+  "ability": "command"
+}

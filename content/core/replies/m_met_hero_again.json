@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_met_hero_again",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "met_hero",
+      "with": true,
+      "days": 30
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "또 보는군요! 지난번 이야기가 아직 귀에 맴돌아요.",
+      "en": "We meet again! Your stories from last time are still in my ears."
+    }
+  ]
+}
