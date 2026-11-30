@@ -37,16 +37,7 @@ internal sealed partial class TownSpatialView
         }
 
         _fieldRockAlbedoLoaded = true;
-        const string path = "res://assets/travel-vistas/schist-albedo.jpg";
-        _fieldRockAlbedo = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
-        if (_fieldRockAlbedo is null && Godot.FileAccess.FileExists(path))
-        {
-            using var image = new Image();
-            if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
-            {
-                _fieldRockAlbedo = ImageTexture.CreateFromImage(image);
-            }
-        }
+        _fieldRockAlbedo = AtmosphereImage("schist-albedo.jpg");
         return _fieldRockAlbedo;
     }
 

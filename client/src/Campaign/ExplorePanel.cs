@@ -230,8 +230,8 @@ public partial class ExplorePanel : Control
         }
 
         string path = $"res://assets/travel-vistas/{name}.jpg";
-        Texture2D? texture = ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
-        if (texture is null && Godot.FileAccess.FileExists(path))
+        Texture2D? texture = null;
+        if (Godot.FileAccess.FileExists(path))
         {
             using var image = new Image();
             if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
@@ -239,6 +239,7 @@ public partial class ExplorePanel : Control
                 texture = ImageTexture.CreateFromImage(image);
             }
         }
+        texture ??= ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path) : null;
         _vistas[terrain] = texture;
         return texture;
     }

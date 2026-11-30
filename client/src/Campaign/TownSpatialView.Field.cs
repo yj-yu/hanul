@@ -174,7 +174,9 @@ internal sealed partial class TownSpatialView
         uniform vec4 pigment : source_color;
         uniform sampler2D road_tile : source_color, filter_nearest_mipmap, repeat_enable;
         uniform float texture_mix;
+        uniform bool feathered;
         varying vec2 ground_px;
+        varying float trail_cover;
 
         float hash(vec2 at) {
             return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -182,10 +184,17 @@ internal sealed partial class TownSpatialView
 
         void vertex() {
             ground_px = UV;
+            trail_cover = COLOR.r;
         }
 
         void fragment() {
             vec2 at = floor(ground_px);
+            if (feathered && trail_cover < 0.995) {
+                float grit = mix(hash(floor(at * 0.56)), hash(floor(at * 0.23)), 0.32);
+                if (grit + 0.11 > smoothstep(0.03, 0.93, trail_cover)) {
+                    discard;
+                }
+            }
             float dust = 0.86 + 0.18 * hash(floor(at / 3.0));
             float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
             float worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
@@ -198,11 +207,12 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f)
+    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f, bool feathered = false)
     {
         _fieldRoadShader ??= new Shader { Code = FieldRoadShader };
         var material = new ShaderMaterial { Shader = _fieldRoadShader };
         material.SetShaderParameter("pigment", new Color(color));
+        material.SetShaderParameter("feathered", feathered);
         if (art is { } tile && MaterialTile(tile) is { } texture)
         {
             material.SetShaderParameter("road_tile", texture);
@@ -251,8 +261,19 @@ internal sealed partial class TownSpatialView
                 {
                     Vector2 start = a + previousSide * (aWidth * track);
                     Vector2 end = b + side * (bWidth * track);
-                    FieldQuad(mesh, start + previousSide * aHalf, start - previousSide * aHalf,
-                        end + side * bHalf, end - side * bHalf, elevation, _fieldRelief?.MountainPass == true ? _fieldRelief : null);
+                    FieldRelief? relief = _fieldRelief?.MountainPass == true ? _fieldRelief : null;
+                    Vector2 startAcross = previousSide * aHalf;
+                    Vector2 endAcross = side * bHalf;
+                    float margin = track == 0f ? 0.70f : 0.52f;
+                    Band(-1f, -margin, 0f, 1f);
+                    Band(-margin, margin, 1f, 1f);
+                    Band(margin, 1f, 1f, 0f);
+
+                    void Band(float left, float right, float leftCover, float rightCover)
+                    {
+                        FieldBand(mesh, start + startAcross * left, start + startAcross * right,
+                            end + endAcross * left, end + endAcross * right, leftCover, rightCover, elevation, relief);
+                    }
                 }
             }
             previousSide = side;
@@ -260,11 +281,19 @@ internal sealed partial class TownSpatialView
 
         bool ledge = _fieldRelief?.MountainPass == true;
         TerrainMaterial roadArt = TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        AddFieldSurface(shoulder, RoadMaterial(ledge ? "#5d5358" : "#736044", roadArt, 0.25f));
-        AddFieldSurface(surface, RoadMaterial(ledge ? "#958272" : highway ? "#b49a71" : "#a58963", roadArt));
+        (string verge, string surfaceColor, string trackColor) = ledge ? ("#62595a", "#93897a", "#786b60") : _fieldBiome switch
+        {
+            Terrain.Forest or Terrain.Jungle => ("#555746", "#90856a", "#796951"),
+            Terrain.River => ("#666555", "#8e856c", "#756a54"),
+            Terrain.Coast => ("#7b715c", "#9b9275", "#8b7e64"),
+            Terrain.Desert or Terrain.Steppe => ("#776647", "#a9946c", "#937f5d"),
+            _ => ("#695f4b", "#9c9075", "#827257"),
+        };
+        AddFieldSurface(shoulder, RoadMaterial(verge, roadArt, 0.24f, feathered: true));
+        AddFieldSurface(surface, RoadMaterial(surfaceColor, roadArt, 0.40f, feathered: true));
         if (highway)
         {
-            AddFieldSurface(tracks, RoadMaterial("#9c815b"));
+            AddFieldSurface(tracks, RoadMaterial(trackColor, roadArt, 0.19f, feathered: true));
         }
 
         static float RoadEdge(Vector2 at) => 3.6f + 1.5f * Mathf.Sin(at.X * 0.21f + at.Y * 0.34f);
@@ -287,18 +316,23 @@ internal sealed partial class TownSpatialView
         var stream = FieldSurface();
         for (int i = 1; i < points.Count; i++)
         {
-            RiverStrip(bank, width + 4f, 0.12f);
-            RiverStrip(stream, width, 0.22f);
+            RiverStrip(bank, width + 4.5f, 0.12f, 0.76f);
+            RiverStrip(stream, width, 0.22f, 0.61f);
 
-            void RiverStrip(SurfaceTool surface, float half, float height)
+            void RiverStrip(SurfaceTool surface, float half, float height, float margin)
             {
                 Vector2 side = new(half, 0f);
-                FieldQuad(surface, points[i - 1] - side, points[i - 1] + side,
-                    points[i] - side, points[i] + side, height);
+                Segment(-1f, -margin, 0f, 1f);
+                Segment(-margin, margin, 1f, 1f);
+                Segment(margin, 1f, 1f, 0f);
+
+                void Segment(float left, float right, float leftCover, float rightCover) =>
+                    FieldBand(surface, points[i - 1] + side * left, points[i - 1] + side * right,
+                        points[i] + side * left, points[i] + side * right, leftCover, rightCover, height);
             }
         }
-        AddFieldSurface(bank, FieldMaterial(new Color("#b7a17c")));
-        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.06f)));
+        AddFieldSurface(bank, RoadMaterial("#777661", TerrainMaterial.Silt, 0.38f, feathered: true));
+        AddFieldSurface(stream, WaterMaterial(color.Darkened(0.06f), hasShore: true));
         AddRiverBanks(points, width, canPlaceBank);
     }
 
@@ -555,6 +589,30 @@ internal sealed partial class TownSpatialView
         FieldVertex(mesh, c, height, relief);
         FieldVertex(mesh, b, height, relief);
         FieldVertex(mesh, d, height, relief);
+    }
+
+    private static void FieldBand(SurfaceTool mesh, Vector2 a, Vector2 b, Vector2 c, Vector2 d,
+        float left, float right, float height, FieldRelief? relief = null)
+    {
+        Triangle((a, left), (b, right), (c, left));
+        Triangle((b, right), (d, right), (c, left));
+
+        void Triangle((Vector2 At, float Cover) p, (Vector2 At, float Cover) q, (Vector2 At, float Cover) r)
+        {
+            if ((q.At - p.At).Cross(r.At - p.At) < 0f)
+            {
+                (q, r) = (r, q);
+            }
+            Vertex(p);
+            Vertex(q);
+            Vertex(r);
+        }
+
+        void Vertex((Vector2 At, float Cover) point)
+        {
+            mesh.SetColor(new Color(point.Cover, 0f, 0f));
+            FieldVertex(mesh, point.At, height, relief);
+        }
     }
 
     private static ArrayMesh FinishFieldSurface(SurfaceTool surface, Material material)
