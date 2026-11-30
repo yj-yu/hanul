@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_byeotnuri_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "해는 매일 다시 뜨오. 오늘 진 것은 오늘로 끝이오.",
+      "en": "The sun rises again every day. What you lost today ends today."
+    }
+  ]
+}

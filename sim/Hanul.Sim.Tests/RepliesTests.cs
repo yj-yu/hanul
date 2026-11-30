@@ -91,5 +91,23 @@ public sealed class RepliesTests
         Assert.Contains(world.TalkList, t => t.Recalls.Count > 0);
     }
 
+    [Fact]
+    public void EveryCultureHasItsOwnWords()
+    {
+        CampaignWorld world = Border(64);
+        foreach (Culture culture in world.Content.Cultures.Where(c => c.Id.Name != "untamed"))
+        {
+            Assert.Contains(world.Content.Replies, r => r.Cultures.Contains(culture.Id));
+            Assert.Contains(world.TalkList, t => t.Cultures.Contains(culture.Id));
+        }
+
+        Character hero = world.RulerOf(0)!;
+        Character speaker = world.RulerOf(1)!;
+        ReplyDef own = world.Content.Replies.First(r => r.Cultures.Contains(speaker.Culture) && r.On.Contains("share_drink"));
+        ReplyDef foreign = world.Content.Replies.First(r => r.Cultures.Count > 0 && !r.Cultures.Contains(speaker.Culture) && r.On.Contains("share_drink"));
+        Assert.True(Replies.Fits(world, own, "share_drink", true, speaker, hero));
+        Assert.False(Replies.Fits(world, foreign, "share_drink", true, speaker, hero));
+    }
+
     private static CampaignWorld Border(ulong seed) => CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
 }

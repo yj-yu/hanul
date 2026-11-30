@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_culture_amanagi",
+  "tone": "advice",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "칼을 자주 뽑는 자는 칼을 모르는 자요.",
+        "en": "Whoever draws often doesn't know the sword."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그럼 언제 뽑소?",
+        "en": "Then when do you draw?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "뽑을 필요가 없게 될 때까지 기다리시오.",
+        "en": "Wait until you no longer need to."
+      }
+    }
+  ]
+}

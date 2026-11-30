@@ -243,12 +243,15 @@ public partial class EventWindow : Panel
             child.QueueFree();
         }
 
-        _faces.AddChild(Widgets.Portrait(FaceArt.Fit(FaceArt.Of(world, subject), Face), Face, UiPalette.Gold, Vector2.Zero));
+        Control own = Widgets.Portrait(FaceArt.Fit(FaceArt.Of(world, subject), Face), Face, UiPalette.Gold, Vector2.Zero);
+        _faces.AddChild(own);
+        Heraldry.Shared.Badge(own, world, run.Content, subject, new Vector2(Face, Face), small: true);
         float y = Face + 14;
         if (world.CharacterById(pending.Other) is { } other)
         {
             Control face = Widgets.Portrait(FaceArt.Fit(FaceArt.Of(world, other), Face - 12), Face - 12, UiPalette.Vermilion, new Vector2(6, y));
             _faces.AddChild(face);
+            Heraldry.Shared.Badge(face, world, run.Content, other, new Vector2(Face - 12, Face - 12), small: true);
             y += Face;
         }
         else if (def.Artifact && world.EventItemOf(pending) is { } item)

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_mahadipa_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "바퀴는 돌고, 코끼리는 멈추지 않지요. 오늘 만남도 바퀴의 한 바퀴요.",
+      "en": "The wheel turns and the elephants don't stop. Today's meeting is one turn of the wheel."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/c_hornwind_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "세 뿔에 걸고! 쭉 들이켜라!",
+      "en": "By the three horns! Down it goes!"
+    }
+  ]
+}

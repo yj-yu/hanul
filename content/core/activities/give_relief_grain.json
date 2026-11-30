@@ -1,0 +1,39 @@
+{
+  "id": "core:activity/give_relief_grain",
+  "names": {
+    "ko": "구휼미 나누기",
+    "en": "Hand out relief grain"
+  },
+  "text": {
+    "ko": "제 돈으로 쌀을 사서 굶주린 사람들에게 죽을 쑤어 나눈다.",
+    "en": "Buy rice with your own silver and ladle out gruel to the starving."
+  },
+  "venue": "market",
+  "hours": 4,
+  "cost": 25,
+  "requires": {
+    "hardship": "core:hardship/famine"
+  },
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 3
+    },
+    {
+      "kind": "repute",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": 2
+    },
+    {
+      "kind": "stress",
+      "amount": -4
+    }
+  ],
+  "successText": {
+    "ko": "줄이 끝이 없다. 그래도 오늘 하루는 아무도 굶어 죽지 않았다.",
+    "en": "The line never ends, but today no one starves to death."
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "id": "core:encounter/quack_healer",
+  "names": {
+    "ko": "엉터리 의원",
+    "en": "The quack"
+  },
+  "venues": [
+    "market",
+    "temple"
+  ],
+  "weight": 6,
+  "requires": {
+    "hardship": "core:hardship/plague"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "약장수가 북을 치며 외친다. \"이 환 한 알이면 역병이 씻은 듯 낫소!\" 사람들이 전 재산을 내민다.",
+        "en": "A medicine seller beats a drum. \"One of these pills and the plague is gone like it was washed away!\" Folk hold out all they own."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "가짜라고 폭로한다",
+            "en": "Expose him as a fraud"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "wisdom",
+            "skill": "core:skill/medicine"
+          },
+          "effects": [],
+          "next": "exposed",
+          "failNext": "mocked"
+        },
+        {
+          "names": {
+            "ko": "한 알 사 본다",
+            "en": "Buy one to try"
+          },
+          "cost": 3,
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -2
+            }
+          ],
+          "text": {
+            "ko": "밀가루 맛이 난다.",
+            "en": "It tastes of flour."
+          }
+        },
+        {
+          "names": {
+            "ko": "못 본 척한다",
+            "en": "Look away"
+          },
+          "effects": [],
+          "text": {
+            "ko": "사람들이 줄을 선다.",
+            "en": "The line grows."
+          }
+        }
+      ]
+    },
+    {
+      "id": "exposed",
+      "text": {
+        "ko": "알약을 부수자 밀가루와 숯가루가 쏟아진다. 사람들이 약장수를 쫓아낸다.",
+        "en": "You crush a pill and out spill flour and charcoal. The crowd drives the seller off."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "돈을 돌려준다",
+            "en": "Hand the money back to the people"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "사람들이 네게 제대로 된 약을 묻는다.",
+            "en": "Folk ask you what really helps."
+          }
+        },
+        {
+          "names": {
+            "ko": "돈을 챙긴다",
+            "en": "Pocket the money"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 8,
+              "max": 20
+            },
+            {
+              "kind": "repute",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "몇 사람이 네 손을 흘끔거렸다.",
+            "en": "A few eyes catch your hand."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mocked",
+      "text": {
+        "ko": "약장수가 되레 너를 비웃는다. \"의원도 아닌 것이!\"",
+        "en": "The seller laughs at you instead. \"What would you know, you're no doctor!\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "물러난다",
+            "en": "Let it go"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

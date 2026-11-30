@@ -1,0 +1,175 @@
+{
+  "id": "core:encounter/starving_child",
+  "names": {
+    "ko": "굶주린 아이",
+    "en": "A starving child"
+  },
+  "venues": [
+    "market",
+    "alley"
+  ],
+  "weight": 8,
+  "requires": {
+    "hardship": "core:hardship/famine"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "뼈만 남은 아이가 네 바짓가랑이를 잡는다. 말은 못 하고 입만 벙긋거린다.",
+        "en": "A child of skin and bone clutches your trouser leg. It cannot speak; it only opens its mouth."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "가진 음식을 다 준다",
+            "en": "Give it all the food you carry"
+          },
+          "cost": 4,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 3
+            },
+            {
+              "kind": "stress",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "아이가 허겁지겁 먹다가 운다.",
+            "en": "The child gulps it down, then cries."
+          }
+        },
+        {
+          "names": {
+            "ko": "부모를 찾아 준다",
+            "en": "Find its parents"
+          },
+          "check": {
+            "difficulty": 45,
+            "ability": "wisdom"
+          },
+          "effects": [],
+          "next": "parents",
+          "failNext": "alone"
+        },
+        {
+          "names": {
+            "ko": "모른 척 지나간다",
+            "en": "Pretend not to see"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            }
+          ],
+          "text": {
+            "ko": "등 뒤가 계속 따끔거린다.",
+            "en": "You can feel it behind you all day."
+          }
+        }
+      ]
+    },
+    {
+      "id": "parents",
+      "text": {
+        "ko": "골목 끝 움막에서 아이 어미를 찾았다. 열에 들떠 누워 있다.",
+        "en": "At the end of the alley, in a hovel, you find the mother, lying in a fever."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "쌀 한 말을 사다 준다",
+            "en": "Buy them a measure of rice"
+          },
+          "cost": 10,
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            },
+            {
+              "kind": "relief",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "어미가 일어나 앉아 네 손을 붙잡는다.",
+            "en": "The mother sits up and grips your hand."
+          }
+        },
+        {
+          "names": {
+            "ko": "구휼소를 알려 준다",
+            "en": "Point them to the relief kitchen"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "고개를 끄덕이지만 걸을 수 있을지 모르겠다.",
+            "en": "She nods, though you doubt she can walk that far."
+          }
+        }
+      ]
+    },
+    {
+      "id": "alone",
+      "text": {
+        "ko": "아무도 아이를 찾지 않는다. 고을이 텅 비었다.",
+        "en": "No one comes looking for the child. Half the town has gone."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "아이를 데려간다",
+            "en": "Take the child with you"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 4
+            },
+            {
+              "kind": "stress",
+              "amount": 3
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "작은 손이 네 손가락 하나를 꼭 쥔다.",
+            "en": "A small hand wraps tight round one of your fingers."
+          }
+        },
+        {
+          "names": {
+            "ko": "절에 맡긴다",
+            "en": "Leave it at the temple"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 2
+            }
+          ],
+          "text": {
+            "ko": "스님이 말없이 아이를 받아 안는다.",
+            "en": "A monk takes the child in without a word."
+          }
+        }
+      ]
+    }
+  ]
+}

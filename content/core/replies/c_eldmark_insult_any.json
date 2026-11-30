@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/c_eldmark_insult_any",
+  "on": [
+    "insult",
+    "duel"
+  ],
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "명예를 걸고 결투를 청하겠소. 장갑을 던지지.",
+      "en": "On my honour, I challenge you. Consider the gauntlet thrown."
+    }
+  ]
+}
