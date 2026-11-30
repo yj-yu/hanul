@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/hourglass_teller",
+  "names": {
+    "ko": "모래시계 앞의 지도쟁이",
+    "en": "The map-maker before the hourglass"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "포로가 된 지도쟁이는 모래가 다 떨어지기 전에 샤에게 없는 도시 하나를 그려 바쳤다.",
+    "en": "A captive map-maker drew the shah one city that does not exist before each hourglass ran out."
+  },
+  "text": {
+    "ko": "옛 샤 하나가 사막 너머 모든 도시를 손에 넣고는 지루해졌다. 그는 포로로 잡힌 지도쟁이 파리안에게 모래시계를 내밀었다. '모래가 다 떨어질 때까지 내가 모르는 도시를 보여 다오. 못 하면 네 손을 거둔다.' 파리안은 그날 밤 물 위에 떠 있는 소금 도시를 그렸다.\n\n다음 날은 계단만 있는 도시, 그다음 날은 밤에만 문을 여는 도시였다. 모래시계를 일곱 백 번 뒤집었을 때, 샤는 그 도시들을 찾으러 직접 길을 떠나겠다고 했다. 파리안은 마지막 지도를 그렸다. 샤의 궁성이었다. '아직 보지 못한 도시는 늘 여기였습니다.' 카람사르의 상단은 지금도 첫 출발 전에 없는 도시의 이름을 하나씩 지어 부른다.",
+    "en": "An old shah, having taken every city beyond the desert, grew bored. He held out an hourglass to Farian, a captured map-maker: 'Before the sand runs out, show me a city I do not know. Fail, and I take your hands.' That night Farian drew a salt city floating on water.\n\nThe next day it was a city of nothing but stairs, the day after a city whose gates open only at night. When the hourglass had been turned seven hundred times, the shah declared he would set out himself to find those cities. Farian drew one last map: the shah's own palace. 'The city you have not yet seen was always here.' Karamsar's caravans still name an imaginary city before their first departure."
+  },
+  "order": 45,
+  "cultures": [
+    "core:culture/karamsar"
+  ]
+}

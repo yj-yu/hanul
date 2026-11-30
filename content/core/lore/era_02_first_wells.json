@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_02_first_wells",
+  "names": {
+    "ko": "첫 혈의 시대",
+    "en": "The age of the first wells"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "별자리마다 혈이 열리고, 맥짐승과 겨레가 먼저 깨어났다.",
+    "en": "Wells opened at every fallen star; the vein-beasts and the peoples woke first."
+  },
+  "text": {
+    "ko": "사람보다 먼저 깨어난 것은 맥에서 태어난 것들이었다. 돌메는 산 밑 혈의 열기에서, 솔바람은 큰숲의 수액에서, 해인은 바다 밑 혈의 물결에서 났다고 스스로 말한다. 사람은 늦게 왔고, 처음에는 겨레들의 손님이었다.\n\n이 시대에 대해 남은 것은 겨레의 노래와 돌메 깊은홀 벽의 새김뿐이다. 그 새김에는 '맥은 빌려 쓰는 것'이라는 말이 일곱 번 되풀이된다.",
+    "en": "The first to wake were not people but things born of the Maek. The Dolme say they came from the heat of the wells under the mountains, the Solbaram from the sap of the Greatwood, the Haein from the swell of wells beneath the sea. People came late, and at first they were the peoples' guests.\n\nAll that remains of this age are the peoples' songs and the carvings on the walls of the Dolme deephalls. One line repeats seven times there: 'the Maek is only borrowed.'"
+  },
+  "order": 15,
+  "known": true
+}

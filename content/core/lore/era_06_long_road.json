@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_06_long_road",
+  "names": {
+    "ko": "긴 길이 열리다 (난세 전 600~400년)",
+    "en": "The Long Road opens (600-400 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "서쪽 끝에서 동쪽 열도까지 하나의 길이 이어졌다.",
+    "en": "One road came to run from the far west to the eastern isles."
+  },
+  "text": {
+    "ko": "처음에는 소금과 비단, 다음에는 책과 신앙이 오갔다. 카람사르의 별의 기하학이 오아시스 사이의 맥을 길로 바꾸자, 상단들은 석 달 걸리던 사막을 열흘에 건넜다. 길벗 연합의 첫 어음이 쓰인 것도 이때다.\n\n길이 열리자 전쟁도 길을 따라 왔다. 긴 길의 첫 백 년 동안 서른 번의 전쟁이 있었고, 그 대부분은 통행세를 두고 벌어졌다.",
+    "en": "First salt and silk passed along it, then books and faiths. When Karamsar's star geometry turned the Maek between the oases into roads, caravans crossed in ten days a desert that had taken three months. The Wayfarers' League wrote its first bill of exchange in this age.\n\nWar came down the road with everything else. The first hundred years of the Long Road saw thirty wars, most of them over tolls."
+  },
+  "order": 35,
+  "known": true
+}

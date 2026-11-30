@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/four_seasons_door",
+  "names": {
+    "ko": "네 계절의 문",
+    "en": "The door of four seasons"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "지도를 그리는 은자는 계절마다 다른 선물을 원했다. 여왕은 네 번째 계절에야 문 안으로 들었다.",
+    "en": "The hermit map-maker wanted a different gift each season; the queen entered only in the fourth."
+  },
+  "text": {
+    "ko": "백 왕의 시대, 들의 모든 물길을 안다는 지도쟁이 은자가 산골 물레방앗간에 살았다. 가장 작은 성의 여왕이 그를 찾아갔다. 봄에는 씨앗 한 자루를 가져갔고, 은자는 문틈으로 씨앗만 받았다. 여름에는 우물물을 길어 갔고, 가을에는 자기 성의 세금 장부를 통째로 가져갔다. 은자는 장부를 읽고 돌려보냈다.\n\n겨울에 여왕은 빈손으로 갔다. '이제 줄 것이 없다. 대신 그대의 지도에 내 성을 지워도 좋다.' 은자는 문을 열었다. '지울 수 있는 사람에게만 그릴 것을 드립니다.' 천원의 관리들은 지금도 귀한 사람을 청할 때 '네 계절을 간다'고 말한다.",
+    "en": "In the age of a hundred kings, a hermit map-maker said to know every waterway of the plain lived in a mountain mill. The queen of the smallest castle went to him. In spring she brought a sack of seed, and the hermit took only the seed through a crack in the door. In summer she carried water from her well; in autumn, her castle's whole tax ledger. The hermit read it and sent it back.\n\nIn winter she came empty-handed: 'I have nothing left to give. Instead, you may erase my castle from your map.' The hermit opened the door: 'I give what to draw only to one who can bear to erase.' Cheonwon's officials still say 'go through four seasons' when they seek out someone precious."
+  },
+  "order": 15,
+  "cultures": [
+    "core:culture/cheonwon"
+  ]
+}

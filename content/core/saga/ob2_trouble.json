@@ -1,0 +1,65 @@
+{
+  "id": "core:saga/ob2_trouble",
+  "names": {
+    "ko": "형제가 갇히다",
+    "en": "A brother in chains"
+  },
+  "text": {
+    "ko": "소금 장수가 보낸 편지가 왔다. 대장장이 아우가 탐관의 아들을 때려 눕히고 {region}의 옥에 갇혔다. 사흘 뒤면 목을 벤다고 한다. 옥문을 열려면 은이 들고, 칼을 들면 이름에 금이 간다. 맹세는 서로의 등잔이 되자는 것이었다. 등잔은 어두운 옥에서 가장 필요하다.",
+    "en": "A letter came from the salt peddler. Their smith brother had knocked down a corrupt official's son and been thrown in the gaol at {region}. In three days he would be beheaded. Opening the gaol would take silver; drawing a blade would scar {hero}'s name. The oath was to be each other's lamp, and a lamp is needed most in a dark gaol."
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "after": [
+      "core:saga/ob1_meeting"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ob1_meeting",
+        "option": 0
+      }
+    ],
+    "minDay": 60
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "은을 풀어 옥문을 연다",
+        "en": "Spend silver to open the gaol"
+      },
+      "text": {
+        "ko": "{hero}는 가진 은을 털어 옥리에게 건넸다. 아우는 맨발로 걸어 나와 {hero} 앞에 무릎을 꿇었다.",
+        "en": "{hero} emptied a purse into the gaoler's hand. The brother walked out barefoot and knelt before {hero}."
+      },
+      "fame": 6,
+      "silver": -60
+    },
+    {
+      "names": {
+        "ko": "밤에 옥을 깨뜨린다",
+        "en": "Break the gaol by night"
+      },
+      "text": {
+        "ko": "그 밤 옥의 담이 무너졌다. 셋은 함께 달아났고, 이튿날 고을마다 {hero}의 얼굴이 그려진 방이 붙었다.",
+        "en": "That night the gaol wall came down. The three fled together, and the next day {hero}'s face was posted in every county."
+      },
+      "fame": 10,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "맹세를 저버린다",
+        "en": "Forsake the oath"
+      },
+      "text": {
+        "ko": "{hero}는 편지를 불에 넣었다. 사흘 뒤 {region}의 장터에서 북이 울렸다. 소금 장수는 다시 편지를 보내지 않았다.",
+        "en": "{hero} put the letter in the fire. Three days later drums sounded in the market of {region}. The salt peddler never wrote again."
+      },
+      "fame": -5,
+      "stress": 20
+    }
+  ],
+  "wait": 10
+}

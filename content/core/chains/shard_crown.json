@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/shard_crown",
+  "names": {
+    "ko": "왕관과 성유물",
+    "en": "Crown and relic"
+  },
+  "summary": {
+    "ko": "대성당의 별조각을 왕실 보고로 옮길지.",
+    "en": "Whether to move the cathedral's star shard into the royal treasury."
+  },
+  "kind": "realm",
+  "scope": "court"
+}

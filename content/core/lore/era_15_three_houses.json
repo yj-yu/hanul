@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_15_three_houses",
+  "names": {
+    "ko": "세 가문의 분열 (난세 1~4년)",
+    "en": "The split of the three houses (Years 1-4 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "천원 황가가 기·단·설 세 가문으로 갈라졌다.",
+    "en": "Cheonwon's imperial house split three ways: Gi, Dan and Seol."
+  },
+  "text": {
+    "ko": "소명제의 아들들은 한 명도 살아남지 못했다. 손자 하나가 남았다. 섭정 자리를 두고 단 가문과 설 가문이 칼을 뽑았고, 기씨 황족은 그 사이에서 인질이 되었다. 태경의 궁궐 문 셋이 서로 다른 깃발을 걸었던 해를 사람들은 '세 문의 해'라 부른다.\n\n그 다툼은 끝나지 않았다. 다만 잠시 멈췄을 뿐이다.",
+    "en": "Not one of Somyeong's sons survived. One grandson did. The Dan and Seol houses drew swords over the regency, and the imperial Gi became hostages between them. People call the year when the three gates of Taegyeong's palace flew three different banners 'the year of three gates'.\n\nThe quarrel did not end. It only paused."
+  },
+  "order": 80,
+  "known": true
+}

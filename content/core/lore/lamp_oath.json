@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/lamp_oath",
+  "names": {
+    "ko": "등잔 하나의 맹세",
+    "en": "The oath of one lamp"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "소금 배가 묶인 밤, 뱃사공과 대장간 도제와 쫓겨난 서고지기가 등잔 하나의 기름을 나눴다.",
+    "en": "On a night the salt barge lay moored, a ferrywoman, a smith's apprentice and a dismissed archive-keeper shared the oil of one lamp."
+  },
+  "text": {
+    "ko": "백 왕의 시대, 강을 오르던 소금 배가 비바람에 묶인 밤이었다. 배의 등잔은 하나뿐이었고, 기름은 한 사람 몫만 남아 있었다. 노를 젓던 여울, 대장간 도제 무쇠, 장부를 고쳤다는 누명을 쓰고 쫓겨난 서고지기 결. 셋은 등잔을 가운데 두고 밤새 이야기했다. 새벽에 기름이 다하자 여울이 심지를 셋으로 잘랐다. '이 불이 꺼지는 날까지 서로의 등잔이 되자.'\n\n셋은 서른 해 동안 나루 열둘을 잇는 뱃길 조합을 세웠다. 무쇠는 배를 고쳤고, 결은 장부를 지켰으며, 여울은 물길을 읽었다. 맹세의 끝이 어땠는지는 나루마다 다르게 전한다. 다만 그 뱃길의 배들은 지금도 등잔 심지를 셋으로 꼬아 단다.",
+    "en": "In the age of a hundred kings, a salt barge working upriver lay storm-bound for a night. It had one lamp, and oil enough for one. Yeoul, who rowed it; Musoe, a smith's apprentice; and Gyeol, an archive-keeper dismissed on a false charge of altering the ledgers, talked all night around that lamp. When the oil ran out at dawn, Yeoul cut the wick in three: 'Until this flame goes out, let each of us be the others' lamp.'\n\nOver thirty years the three built a boatmen's league joining twelve ferries. Musoe mended the boats, Gyeol kept the books and Yeoul read the currents. Each ferry tells the end of the oath differently. But the boats of that route still twist their lamp wicks from three strands."
+  },
+  "order": 10,
+  "known": true
+}

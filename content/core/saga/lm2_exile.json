@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/lm2_exile",
+  "names": {
+    "ko": "귀양길",
+    "en": "The road of exile"
+  },
+  "text": {
+    "ko": "{ruler}는 간한 신하를 곁에 두지 않았다. {hero}에게는 먼 변방으로 가라는 명이 내렸다. 떠나는 날, 불타지 않은 세 마을의 사람들이 길가에 나와 밥을 싸 주었다. 귀양길이 꼭 내리막만은 아니었다.",
+    "en": "{ruler} would not keep a remonstrating minister close. {hero} was ordered to a distant frontier. On the day of departure, people of the three villages that did not burn came out to the roadside with food. The road of exile was not all downhill."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/loyal_minister",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/lm1_order",
+        "option": 1
+      }
+    ],
+    "minDay": 50
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "변방에서 기다린다",
+        "en": "Wait at the frontier"
+      },
+      "text": {
+        "ko": "{hero}는 변방의 둑을 고치고, 아이들에게 글을 가르쳤다. 언젠가 부름이 올 것이다. 오지 않아도 둑은 남는다.",
+        "en": "{hero} mended the frontier dykes and taught the children their letters. A summons would come one day; if not, the dykes would remain."
+      },
+      "fame": 5,
+      "stress": -10
+    },
+    {
+      "names": {
+        "ko": "다른 주군을 찾는다",
+        "en": "Seek another lord"
+      },
+      "text": {
+        "ko": "{hero}는 귀양지를 떠나 다른 깃발 아래로 갔다. 옛 주군은 그것을 배신이라 불렀고, 새 주군은 그것을 안목이라 불렀다.",
+        "en": "{hero} left the place of exile for another banner. The old lord called it betrayal; the new lord called it judgement."
+      },
+      "fame": 8,
+      "stress": 5
+    }
+  ],
+  "wait": 12
+}

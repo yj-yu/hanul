@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/well_mirror",
+  "names": {
+    "ko": "별우물의 청동 거울",
+    "en": "The bronze mirror of the Star Well"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "물 긷는 고아가 별우물 바닥에서 맥을 비추는 거울을 건졌다. 거울은 소원이 아니라 값을 보여 주었다.",
+    "en": "An orphan water-carrier drew up a mirror that showed the Maek; it showed not wishes but prices."
+  },
+  "text": {
+    "ko": "누르도스 장터에서 물을 길어 팔던 고아 사미르의 두레박에 어느 날 청동 거울이 걸려 올라왔다. 거울에는 사미르의 얼굴 대신 장터 땅밑을 흐르는 맥이 비쳤다. 맥이 굵게 흐르는 자리에 우물을 파자 물이 솟았고, 사미르는 한 해 만에 장터에서 가장 부유한 물장수가 되었다.\n\n어느 날 거울은 사미르에게 한 줄을 보여 주었다. 그가 판 우물 셋 때문에 옆 마을의 샘이 말랐다는 것을. 사미르는 우물 둘을 메우고 거울을 별우물에 돌려보냈다. 별의 학당 지하 서고에는 '맥을 비추는 청동 거울'에 대한 옛 학자의 기록이 한 장 있다. 그 기록은 '값을 함께 보여 주는 것만이 진짜 거울'이라는 말로 끝난다.",
+    "en": "One day Samir, an orphan who sold water in the Nurdos market, drew up a bronze mirror in his bucket. It showed not his face but the Maek running beneath the market. Where the Maek ran thick he dug wells, water gushed up, and in a year Samir was the richest water-seller in the market.\n\nThen the mirror showed him one more thing: his three wells had dried up the spring of the next village. Samir filled in two and returned the mirror to the Star Well. In the Star Academy's lower archive there is one page by an old scholar about 'a bronze mirror that shows the Maek'. It ends: 'Only a mirror that also shows the price is a true mirror.'"
+  },
+  "order": 50,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/nurdos"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_21_present",
+  "names": {
+    "ko": "난세 24년, 지금",
+    "en": "The 24th year of Strife: now"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "아홉 살 황제와 섭정, 충의군, 북방의 칸. 그리고 당신.",
+    "en": "A nine-year-old emperor, a regent, a loyalist army, a khan in the north. And you."
+  },
+  "text": {
+    "ko": "아홉 살 황제 기 윤은 섭정 단 모의 손에 있고, 설 백은 충의군을 일으켜 황제를 구하겠다고 한다. 북쪽에서는 바르추가 남은 부족을 부르고, 바다에서는 검은 돛이 늘어난다. 별의 학당은 조각의 원리를 반쯤 풀었고, 백리 소연은 태경 기록관에서 사라졌다.\n\n일곱 땅의 모든 깃발이 같은 질문 위에 서 있다. 누가 하늘을 다시 묶을 것인가. 그리고 묶어야 하는가.",
+    "en": "The nine-year-old emperor Gi Yun is in the hands of the regent Dan Mo, and Seol Baek has raised the Loyal Army to rescue him. In the north Barchu calls the remaining tribes; at sea the Black Sails multiply. The Star Academy has half-solved the shards' principle, and Baekri Soyeon has vanished from the Taegyeong archive.\n\nEvery banner in the seven lands stands on the same question: who will bind the sky again? And should anyone?"
+  },
+  "order": 110,
+  "known": true
+}

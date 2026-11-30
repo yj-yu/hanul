@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/ob1_meeting",
+  "names": {
+    "ko": "주막의 두 사람",
+    "en": "Two at the inn"
+  },
+  "text": {
+    "ko": "{region}의 주막에서 {hero}는 두 사람과 한 상에 앉게 되었다. 하나는 소금 짐을 지고 다니는 말 많은 사내였고, 하나는 말없이 술만 마시는 거구의 대장장이였다. 셋은 같은 노래를 알았고, 같은 탐관을 미워했으며, 같은 꿈을 꾸었다. 주막의 등잔 기름이 다할 무렵, 소금 장수가 심지를 세 가닥으로 갈랐다. \"이 불이 꺼지는 날까지 서로의 등잔이 되자는 말은 어떻소?\"",
+    "en": "At an inn in {region}, {hero} came to share a table with two others: a talkative fellow who hawked salt, and a huge, silent smith who only drank. The three knew the same songs, hated the same corrupt officials and dreamed the same dream. As the inn lamp burned low, the salt peddler split its wick into three strands: \"What do you say to being each other's lamp until this flame goes out?\""
+  },
+  "scope": "hero",
+  "act": 2,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "fame": 20,
+    "minDay": 15
+  },
+  "lore": [
+    "core:lore/lamp_oath"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "심지 한 가닥을 받는다",
+        "en": "Take a strand of the wick"
+      },
+      "text": {
+        "ko": "{hero}는 심지 한 가닥을 받아 품에 넣었다. 그날부터 셋은 형제다.",
+        "en": "{hero} took one strand of the wick and tucked it away. From that day the three are brothers."
+      },
+      "fame": 4,
+      "stress": -5
+    },
+    {
+      "names": {
+        "ko": "웃으며 술잔만 비운다",
+        "en": "Laugh and just drain the cup"
+      },
+      "text": {
+        "ko": "{hero}는 웃으며 잔을 비웠다. 맹세는 가볍게 하는 것이 아니다. 두 사람은 아쉬워하며 먼저 길을 떠났다.",
+        "en": "{hero} laughed and drained the cup. Oaths are not to be sworn lightly. The two set off first, a little disappointed."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}

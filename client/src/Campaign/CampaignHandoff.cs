@@ -26,6 +26,9 @@ public static class CampaignHandoff
 
     public static int HeroPick { get; set; } = -1;
 
+    /// <summary>The world setting chosen on the new-game card: the age and the tales switched off or on; taken by the next new war.</summary>
+    public static SagaSetting? Saga { get; set; }
+
     /// <summary>Forgets the hero choice once the campaign has taken it.</summary>
     public static void ClearHeroChoice()
     {
@@ -84,3 +87,6 @@ public static class CampaignHandoff
         Setup = null;
     }
 }
+
+/// <summary>The world setting of a new war: the age it opens in (null for the default) and the story chains switched off or on.</summary>
+public sealed record SagaSetting(ContentId? Era, IReadOnlyList<ContentId> Off, IReadOnlyList<ContentId> On);

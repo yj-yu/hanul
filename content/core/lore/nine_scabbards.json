@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/nine_scabbards",
+  "names": {
+    "ko": "빈 칼집 아홉",
+    "en": "Nine empty scabbards"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "섬주의 칼이 바다 동굴에 봉해지자, 가신 아홉은 일곱 여름 동안 물때를 쟀다.",
+    "en": "When their lord's blade was sealed in a sea cave, nine retainers measured the tides for seven summers."
+  },
+  "text": {
+    "ko": "한 섬주가 무녀의 사당 앞에서 칼을 뽑은 죄로 칼을 빼앗겼다. 무녀는 그 칼을 썰물에만 드러나는 바다 동굴에 봉했다. '바다가 허락하는 날 찾아가라.' 섬주는 칼 없이 늙어 죽었고, 그의 가신 아홉은 빈 칼집만 찬 채 흩어졌다. 그물 깁는 자, 소금 굽는 자, 노래하는 자.\n\n일곱째 여름, 바다가 한 해에 한 번 가장 멀리 물러나는 날, 아홉이 한 사람도 빠짐없이 동굴 앞에 모였다. 그들은 칼을 꺼내 섬주의 무덤에 꽂고, 아홉 칼집을 사당에 바쳤다. 쿠로다케 사당 처마에는 지금도 빈 칼집 아홉이 걸려 있다. 그날 이후 열도에서 '물때를 잰다'는 말은 '끝까지 기다린다'는 뜻이 되었다.",
+    "en": "An island lord, for drawing his blade before the maiden's shrine, had the blade taken from him. The maiden sealed it in a sea cave that shows only at the lowest ebb: 'Go for it on the day the sea allows.' The lord grew old and died without it, and his nine retainers scattered wearing empty scabbards: one mended nets, one boiled salt, one sang.\n\nIn the seventh summer, on the one day a year the sea draws back farthest, all nine, not one missing, gathered at the cave. They brought out the blade, planted it on their lord's grave and offered the nine scabbards to the shrine. Nine empty scabbards still hang under the eaves at Kurodake. Ever since, on the isles, 'measuring the tides' means waiting to the very end."
+  },
+  "order": 40,
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kurodake"
+  ]
+}

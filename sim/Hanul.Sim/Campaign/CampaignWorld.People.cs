@@ -805,6 +805,7 @@ public sealed partial class CampaignWorld
         person.DeathDay = day;
         Unseat(person);
         person.Follows = -1;
+        int followed = heir >= 0 ? PassCompanions(person, heir) : 0;
         ReleaseCompanions(person, where, CompanionParting.LeaderLost);
         DropMissions(person, blame: false);
         InheritFief(person);
@@ -838,7 +839,7 @@ public sealed partial class CampaignWorld
 
         if (IsHero(person.Id))
         {
-            HeroLineOnDeath(person, heir);
+            HeroLineOnDeath(person, heir, followed);
         }
     }
 

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_07_hundred_kings",
+  "names": {
+    "ko": "백 왕의 시대 (난세 전 400~312년)",
+    "en": "The age of a hundred kings (400-312 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "천원의 들에 백 개의 성이 서고, 서로를 삼켰다.",
+    "en": "A hundred castles rose on the Cheonwon plain and devoured one another."
+  },
+  "text": {
+    "ko": "두 강 사이의 비옥한 들은 너무 비옥했다. 백 명의 성주가 저마다 왕을 칭했고, 여든여덟 해 동안 들에는 마른 날보다 피 젖은 날이 많았다. 이 시대의 이야기는 지금도 천원 아이들이 가장 좋아하는 것이다. 맨발로 일어난 장수, 성을 바꾼 책사, 형을 배신한 왕자, 끝까지 문을 지킨 문지기.\n\n이 혼란을 끝낸 것이 기 현이었다. 그는 백 왕 중 가장 작은 성의 주인이었다.",
+    "en": "The fertile plain between the two rivers was too fertile. A hundred lords each called themselves king, and for eighty-eight years the plain saw more blood-soaked days than dry ones. Its tales are still the ones Cheonwon's children love best: the barefoot general who rose, the strategist who changed castles, the prince who betrayed his brother, the gatekeeper who held the door to the end.\n\nGi Hyeon ended it. He was lord of the smallest castle among the hundred kings."
+  },
+  "order": 40,
+  "known": true
+}

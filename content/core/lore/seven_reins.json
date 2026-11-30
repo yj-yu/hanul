@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/seven_reins",
+  "names": {
+    "ko": "일곱 가닥 고삐",
+    "en": "The seven-strand rein"
+  },
+  "category": "legend",
+  "summary": {
+    "ko": "버려진 할머니는 손주 일곱의 머리카락을 꼬아 고삐 하나를 만들었다.",
+    "en": "An abandoned grandmother braided her seven grandchildren's hair into a single rein."
+  },
+  "text": {
+    "ko": "겨울 목초지를 옮기던 부족이 늙은 할머니와 고아가 된 손주 일곱을 떠나보냈다. 할머니는 손주들의 머리카락을 한 가닥씩 잘라 고삐 하나로 꼬았다. 그리고 그 고삐로 야생마 한 마리를 잡았다. 한 가닥은 쉽게 끊기지만, 일곱 가닥 고삐는 야생마도 끊지 못했다.\n\n일곱 아이는 그 말 한 마리로 봄을 맞았고, 자라서 일곱 부족의 시조가 되었다. 모임불의 노래꾼들은 이 노래를 칼날 위에서 부른다. 고삐를 꼬는 대목은 크게, 일곱 부족이 서로 싸우게 되는 끝 대목은 아주 작게. 바르추의 모임불에서는 그 끝 대목을 아무도 부르지 않는다.",
+    "en": "Moving to winter pasture, a tribe left behind an old grandmother and her seven orphaned grandchildren. She cut one hair from each child and braided them into a single rein, and with it she caught a wild horse. One strand breaks easily; a rein of seven, not even a wild horse could snap.\n\nOn that one horse the seven children lived to see spring, and grew up to found seven tribes. The singers of the Gathering Fire sing this song on a knife's edge: the braiding loud, the ending where the seven tribes turn on one another very soft. At Barchu's fire nobody sings the ending."
+  },
+  "order": 70,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "regions": [
+    "core:region/sky_lake"
+  ]
+}

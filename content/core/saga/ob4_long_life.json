@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/ob4_long_life",
+  "names": {
+    "ko": "세 가닥 심지의 등잔",
+    "en": "The lamp of three strands"
+  },
+  "text": {
+    "ko": "해마다 그 밤이 돌아오면 셋은 그 주막에 다시 모였다. 올해 소금 장수는 흰머리가 났고, 대장장이 아우는 손자를 데려왔다. 노래꾼이 '세 심지'을 부르자 주막의 모두가 따라 불렀다. 맹세의 뒷절을 바꾼 것은 잘한 일이었다.",
+    "en": "Every year when that night came round, the three met again at that inn. This year the salt peddler had gone grey and the smith brought a grandson. When the singer struck up 'the three wicks', the whole inn sang along. Changing the oath's last line had been well done."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/oath_brothers",
+  "when": {
+    "chose": [
+      {
+        "beat": "core:saga/ob3_three_banners",
+        "option": 1
+      }
+    ],
+    "minDay": 300
+  },
+  "fame": 10
+}

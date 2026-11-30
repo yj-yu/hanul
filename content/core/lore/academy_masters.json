@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/academy_masters",
+  "names": {
+    "ko": "별의 학당 학장 명부",
+    "en": "Masters of the Star Academy"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "왕보다 오래 이어진 학자들의 계보. 한 학장도 같은 별을 두 번 세지 않았다.",
+    "en": "A line of scholars older than the kings; no master counted the same star twice."
+  },
+  "text": {
+    "ko": "별의 학당은 샤보다 먼저 있었다. 첫 학장 벨란은 사막 한가운데 별우물 가에 천막을 치고, 물을 긷는 대신 우물 바닥에 비친 별을 셌다. 그가 남긴 별표 덕분에 오아시스 사이에 길이 났다.\n\n학장은 마흔한 명이었다. 학장이 되려면 아무도 세지 않은 별 하나를 세어야 한다. 지금 학장 자이라 에쉬 카란은 별 대신 별조각 사이의 '울림'을 세었다. 학당의 늙은 학자들은 그것이 별이 아니라고 반대했다. 자이라는 대답했다. '조각은 떨어진 별이다. 그러니 별이다.'",
+    "en": "The Star Academy existed before the shahs. Its first master, Belan, pitched a tent by the Star Well in the middle of the desert and, instead of drawing water, counted the stars reflected at the bottom. His star tables made the roads between the oases.\n\nThere have been forty-one masters. To become one, you must count a star nobody has counted. The present master, Zaira esh Karan, counted not a star but the 'resonance' between the shards. The old scholars objected that it was no star. Zaira answered: 'A shard is a fallen star. So it is a star.'"
+  },
+  "order": 50,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan"
+  ]
+}

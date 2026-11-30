@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/is1_renji_asks",
+  "names": {
+    "ko": "렌지의 청",
+    "en": "Renji's request"
+  },
+  "text": {
+    "ko": "쿠로카와 렌지가 배 서른 척을 이끌고 {ruler} 앞에 왔다. \"본토의 칼들이 나를 기다립니다. 허락만 해 주십시오.\" 그날 밤 하늘무녀 아마네의 사자가 왔다. 무녀의 말은 한 줄이었다. '바다를 건너는 아들은 돌아오지 않는다.'",
+    "en": "Kurokawa Renji came before {ruler} with thirty ships: \"The mainland's blades await me. Only give me leave.\" That night a messenger came from the shrine maiden Amane with a single line: 'Sons who cross the sea do not come back.'"
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/isle_sword",
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/kurokawa_renji",
+    "core:lore/isle_lords"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "렌지에게 바다를 열어 준다",
+        "en": "Open the sea to Renji"
+      },
+      "text": {
+        "ko": "새벽 안개 속으로 검은 돛 서른 개가 나아갔다. 해안의 무녀 사당에서는 종이 울리지 않았다.",
+        "en": "Thirty dark sails slipped into the dawn mist. At the shrine on the shore no bell rang."
+      },
+      "fame": 15,
+      "stress": 10
+    },
+    {
+      "names": {
+        "ko": "무녀의 뜻을 따른다",
+        "en": "Heed the maiden"
+      },
+      "text": {
+        "ko": "렌지는 고개를 숙였다. \"주군의 뜻이라면.\" 그는 칼을 칼집에 넣었지만, 손을 칼자루에서 떼지 않았다.",
+        "en": "Renji bowed: \"If it is my lord's will.\" He sheathed his blade, but did not take his hand from the hilt."
+      },
+      "silver": 30,
+      "stress": -5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

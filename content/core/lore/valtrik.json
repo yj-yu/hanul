@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/valtrik",
+  "names": {
+    "ko": "발트리크 4세",
+    "en": "King Valtrik IV"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "용맹하지만 빚에 묶인 기사 왕. 교단의 그늘에서 벗어나 진짜 왕이 되려 한다.",
+    "en": "A brave knight-king bound by debt, who wants to step out of the Order's shadow and be truly king."
+  },
+  "text": {
+    "ko": "발트리크는 마흔아홉이고, 마상창 시합에서 마흔 번 이겼다. 그는 왕이 되기 전에 이미 엘드마르크에서 가장 이름난 기사였다. 왕이 된 뒤 그는 자기가 기사보다 못한 것을 알았다. 왕관은 일광 교단에서 빌린 금으로 산 것이었고, 그 금의 이자는 해마다 성 하나씩이었다.\n\n그는 별조각을 교단에서 되찾아 왕실 보고에 두면 빚을 갚을 수 있다고 믿는다. 오트빈은 조각이 대성당을 떠나는 날 하늘이 왕을 버릴 거라고 설교한다. 발트리크는 그 설교를 맨 앞줄에서 듣는다. 매주.",
+    "en": "Valtrik is forty-nine and has won forty jousts. Before he was king he was already the most famous knight in Eldmark. Once crowned, he found he was less than a knight: the crown had been bought with gold borrowed from the Order of Daylight, and the interest on that gold was a castle a year.\n\nHe believes that if he takes the shard back from the Order and puts it in the royal treasury, he can pay the debt. Otvin preaches that on the day the shard leaves the cathedral, the sky will abandon the king. Valtrik hears that sermon from the front row. Every week."
+  },
+  "order": 76,
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "regions": [
+    "core:region/loengard"
+  ]
+}

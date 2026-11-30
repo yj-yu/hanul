@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/suryasena",
+  "names": {
+    "ko": "수르야세나, 타라푸라의 큰 왕",
+    "en": "Suryasena, great king of Tarapura"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "당당하고 과시적이다. 수레바퀴 왕으로 인정받고 싶어 한다.",
+    "en": "Proud and showy; he wants to be acknowledged as the Wheel King."
+  },
+  "text": {
+    "ko": "수르야세나는 마흔넷이고, 코끼리 백 마리를 금으로 입혔다. 그는 별조각이 타라푸라 사원에 떨어진 것이 하늘이 자기를 수레바퀴 왕으로 고른 증거라고 말한다. 경전에 따르면 수레바퀴 왕은 바퀴를 한 번 굴려 천하를 돈다. 그는 금빛 바퀴를 실제로 만들어 해마다 성 둘레를 돌린다.\n\n다른 왕들은 그를 비웃지만, 그 비웃음은 늘 조용하다. 수르야세나의 코끼리는 금을 입었어도 코끼리이기 때문이다. 그가 가장 두려워하는 것은 칼이 아니라, 타라데비가 장부를 덮는 소리다.",
+    "en": "Suryasena is forty-four and has clad a hundred elephants in gold. He says the shard's falling in the Tarapura temple proves the sky chose him as Wheel King. By the scriptures the Wheel King rolls a wheel once and it goes round all under heaven; he has had a golden wheel made and rolls it round his city walls every year.\n\nThe other kings mock him, but always quietly, for Suryasena's elephants are still elephants under the gold. What he fears most is not a blade but the sound of Taradevi closing her ledger."
+  },
+  "order": 84,
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "regions": [
+    "core:region/tarapura"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_16_seven_claimants",
+  "names": {
+    "ko": "일곱 주장자의 시대 (난세 1~10년)",
+    "en": "The age of seven claimants (Years 1-10 of Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "여섯 땅이 저마다 조각을 들고 독립과 천명을 선포했다.",
+    "en": "Six lands raised their shards and proclaimed independence and the Mandate."
+  },
+  "text": {
+    "ko": "조각이 떨어진 땅의 군주들은 모두 같은 말을 했다. 하늘이 우리를 골랐다. 한뫼는 하늘못을 닫았고, 아마나기는 무녀의 사당에 조각을 모셨으며, 카람사르는 별의 학당에, 엘드마르크는 대성당 지하에, 자르가이는 칸의 제단 마차에, 마하디파는 바퀴의 사원에 조각을 두었다.\n\n열 해 동안 국경이 새로 그어졌다. 지금의 지도는 그 열 해의 흉터다.",
+    "en": "The rulers of every land where a shard fell said the same thing: the sky has chosen us. Hanmoe sealed the Sky Pond, Amanagi enshrined its shard with the shrine maiden, Karamsar in the Star Academy, Eldmark beneath the cathedral, Jargai on the khan's altar wagon, Mahadipa in the temple of the wheel.\n\nFor ten years the borders were redrawn. Today's map is the scar of those ten years."
+  },
+  "order": 85,
+  "known": true
+}

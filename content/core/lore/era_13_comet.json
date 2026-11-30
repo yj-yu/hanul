@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/era_13_comet",
+  "names": {
+    "ko": "꼬리 둘 달린 혜성 (난세 전 3년)",
+    "en": "The two-tailed comet (3 before Strife)"
+  },
+  "category": "era",
+  "summary": {
+    "ko": "흉조가 하늘을 가르고, 소명제가 죽고, 후계 다툼이 시작됐다.",
+    "en": "An ill omen split the sky; Somyeong died and the succession war began."
+  },
+  "text": {
+    "ko": "혜성은 마흔 날 동안 떠 있었다. 꼬리 하나는 동쪽을, 하나는 서쪽을 가리켰다. 올가이는 초원에서 '하늘이 쪼개진다'고 말했고, 하늬는 흰뫼에서 노래를 멈췄다.\n\n혜성이 사라진 날 늙은 황제 소명제가 죽었다. 유언은 한 줄뿐이었다. 기록관은 그것을 받아 적었지만, 그 뜻을 아는 사람은 없었다.",
+    "en": "The comet hung for forty days. One tail pointed east, the other west. On the steppe Olgai said 'the sky will split'; on Huinmoe Hanui stopped singing.\n\nOn the day the comet vanished, the old emperor Somyeong died. His last words were a single line. The archivists wrote it down, but nobody knew what it meant."
+  },
+  "order": 70,
+  "known": true
+}

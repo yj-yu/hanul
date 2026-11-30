@@ -1,0 +1,23 @@
+{
+  "id": "core:lore/house_seol",
+  "names": {
+    "ko": "설 가문의 맹세",
+    "en": "The oath of House Seol"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "황가의 문을 지킨 무장의 집. 맹세 하나로 삼백 년을 버텼다.",
+    "en": "The warrior house that kept the imperial gate; one oath kept it three hundred years."
+  },
+  "text": {
+    "ko": "기 현이 백 왕의 들을 묶던 해, 그의 성문을 지킨 이가 설 하였다. 설 하는 적이 성문을 부수던 밤 문 안쪽에 등을 대고 서서 아침까지 버텼다. 아침에 문이 열렸을 때 그는 서서 죽어 있었다. 기 현은 그의 아들에게 맹세했다. '설씨가 문을 지키는 한, 기씨는 설씨를 버리지 않는다.'\n\n그 뒤 삼백 년 동안 설씨는 황궁 남문의 문지기 대장이었다. 그들은 부자가 된 적이 없고, 반역한 적도 없다. 설 백이 충의군을 일으킨 것은 반역이 아니라 그 맹세의 나머지 반이라고 그는 말한다. 기씨가 설씨를 버리지 않았으니, 설씨도 기씨를 버릴 수 없다고.",
+    "en": "In the year Gi Hyeon bound the plain of a hundred kings, Seol Ha kept his castle gate. On the night the enemy broke at the gate, Seol Ha stood with his back against its inside and held until morning. When the gate was opened at dawn he was dead on his feet. Gi Hyeon swore to his son: 'As long as a Seol keeps the gate, the Gi will not abandon the Seol.'\n\nFor three hundred years after, the Seol were captains of the palace's south gate. They never grew rich and never rebelled. Seol Baek says raising the Loyal Army is not rebellion but the other half of that oath: since the Gi never abandoned the Seol, the Seol cannot abandon the Gi."
+  },
+  "order": 20,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "regions": [
+    "core:region/hwayangseong"
+  ]
+}

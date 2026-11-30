@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/shahs_wind",
+  "names": {
+    "ko": "바람의 샤들",
+    "en": "The Shahs of the Wind"
+  },
+  "category": "dynasty",
+  "summary": {
+    "ko": "상인 가문에서 나온 왕들. 왕관보다 어음이 먼저였다.",
+    "en": "Kings who came from merchant houses; the bill of exchange came before the crown."
+  },
+  "text": {
+    "ko": "카람사르의 첫 샤는 상단주였다. 오아시스 도시 열둘이 서로 통행세를 매기며 길을 막자, 미르자반의 상단주 아르반이 열둘 모두의 빚 문서를 사들였다. 그는 빚을 탕감하는 대신 하나의 통행세를 받았다. 도시들은 그를 '바람의 샤'라 불렀다. 바람처럼 모든 길을 지나가기 때문이다.\n\n그 뒤 아홉 명의 샤가 있었다. 미르자드 3세는 아홉째다. 샤의 자리는 아들에게 가지 않고, 샤가 '가장 장부가 깨끗한 자'에게 준다는 것이 원칙이다. 원칙이 지켜진 것은 아홉 번 가운데 두 번이었다.",
+    "en": "Karamsar's first shah was a caravan master. When twelve oasis cities choked the road with tolls on one another, Arvan, caravan master of Mirzavan, bought up all twelve cities' debts. Instead of calling them in he took a single toll, and the cities named him 'the Shah of the Wind', for like the wind he passed along every road.\n\nNine shahs have followed. Mirzad III is the ninth. By rule the shah's seat goes not to a son but to 'whoever keeps the cleanest books'. The rule has been kept twice in nine times."
+  },
+  "order": 45,
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "regions": [
+    "core:region/mirzavan",
+    "core:region/safigan"
+  ]
+}

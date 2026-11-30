@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/sc1_vault",
+  "names": {
+    "ko": "대성당 지하의 열쇠",
+    "en": "The key beneath the cathedral"
+  },
+  "text": {
+    "ko": "힐드룬 로엔가르드가 열쇠 하나를 들고 왔다. 대성당 지하, 별조각이 놓인 방의 열쇠였다. \"교단은 조각으로 왕을 묶고, 왕은 빚으로 공작을 묶습니다. 사슬을 끊으려면 열쇠가 필요하지요.\" 같은 날 오트빈은 설교에서 '성유물을 훔치는 자의 손은 썩는다'고 외쳤다.",
+    "en": "Hildrun Loengard came bearing a key: the key to the room beneath the cathedral where the star shard lies. \"The Order binds the king with the shard, and the king binds the dukes with debt. To break the chain, one needs a key.\" That same day Otvin cried from the pulpit: 'The hand that steals a relic will rot.'"
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/shard_crown",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "minDay": 40
+  },
+  "lore": [
+    "core:lore/hildrun",
+    "core:lore/valtrik",
+    "core:lore/order_daylight"
+  ],
+  "options": [
+    {
+      "names": {
+        "ko": "조각을 왕실로 옮긴다",
+        "en": "Move the shard to the crown"
+      },
+      "text": {
+        "ko": "한밤에 대성당 지하의 문이 열렸다. 아침 미사에서 오트빈의 목소리가 떨렸다. 공작들은 처음으로 왕 쪽을 바라보았다.",
+        "en": "At midnight the door beneath the cathedral opened. At morning mass Otvin's voice shook. For the first time, the dukes looked toward the throne."
+      },
+      "fame": 10,
+      "silver": 60,
+      "stress": 15
+    },
+    {
+      "names": {
+        "ko": "교단과 타협한다",
+        "en": "Compromise with the Order"
+      },
+      "text": {
+        "ko": "조각은 대성당에 남고, 교단은 빚의 이자를 반으로 줄였다. 힐드룬은 열쇠를 품에 넣고 떠났다. 버리지는 않았다.",
+        "en": "The shard stays in the cathedral and the Order halves the interest. Hildrun pocketed the key and left. She did not throw it away."
+      },
+      "silver": 30
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

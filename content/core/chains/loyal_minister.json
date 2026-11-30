@@ -1,0 +1,13 @@
+{
+  "id": "core:chain/loyal_minister",
+  "names": {
+    "ko": "충신의 길",
+    "en": "The loyal minister's road"
+  },
+  "summary": {
+    "ko": "주군의 그릇된 명. 따를지, 간할지, 그리고 그 값.",
+    "en": "A lord's wrong order: whether to obey, or to remonstrate, and the price of each."
+  },
+  "kind": "tale",
+  "scope": "hero"
+}
