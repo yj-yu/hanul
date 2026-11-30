@@ -26,6 +26,8 @@ public partial class BattleScene
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
+    private readonly List<int> _engineDockCandidates = new();
+    private (BattleWorld? World, int Engine, int Tick) _engineDockRowsKey;
     private readonly List<FixVec2> _enginePreview = new();
     private readonly List<EngineRouteThreats.Span> _engineFireSpans = new();
     private readonly EngineRouteThreats _engineRouteThreats = new();
@@ -401,13 +403,20 @@ public partial class BattleScene
         int centre = World.GateCentre.Y.FloorToInt();
         int scan = engine.Kind == SiegeEngineKind.Ram ? 10 : 42;
         int step = engine.Kind == SiegeEngineKind.Ram ? 1 : 6;
-        int[] rows = Enumerable.Range(0, 2 * scan / step + 1).Select(i => centre - scan + i * step)
-            .Append(engine.Dock.Y.FloorToInt()).Distinct().OrderBy(row => row)
-            .Where(row => World.TryEngineDock(engine, row, out _)).ToArray();
-        if (_engineDestinationFor == engine.Id && _engineRows.SequenceEqual(rows))
+        var key = (World, engine.Id, World.Tick);
+        if (key == _engineDockRowsKey && _engineDestinationFor == engine.Id)
         {
             return;
         }
+
+        _engineDockRowsKey = key;
+        World.CollectEngineDockRows(engine, centre - scan, centre + scan, step, _engineDockCandidates);
+        if (_engineDestinationFor == engine.Id && _engineRows.SequenceEqual(_engineDockCandidates))
+        {
+            return;
+        }
+
+        int[] rows = _engineDockCandidates.ToArray();
 
         int preferred = _engineDestinationFor == engine.Id && _engineDestinations.Selected >= 0
             ? _engineDestinations.GetSelectedId() : engine.Dock.Y.FloorToInt();

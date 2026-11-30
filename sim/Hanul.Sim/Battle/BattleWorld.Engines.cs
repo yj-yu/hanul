@@ -97,8 +97,64 @@ public sealed partial class BattleWorld
 
         return TryDockGeometry(engine.Kind, row, out dock)
             && EngineTerrain.CanReach(engine.Position, dock)
-            && (engine.Kind != SiegeEngineKind.Tower || !_engines.Any(other => other.Id != engine.Id && other.Stands
-                && other.Kind == SiegeEngineKind.Tower && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach));
+            && (engine.Kind != SiegeEngineKind.Tower || !TowerDockOverlaps(engine, row));
+    }
+
+    private bool TowerDockOverlaps(SiegeEngine engine, int row)
+    {
+        foreach (SiegeEngine other in _engines)
+        {
+            if (other.Id != engine.Id && other.Stands && other.Kind == SiegeEngineKind.Tower
+                && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Sample dock rows while keeping at least one choice in each contiguous reachable section.</summary>
+    public void CollectEngineDockRows(SiegeEngine engine, int first, int last, int stride, List<int> rows)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(stride, 1);
+        rows.Clear();
+        first = Math.Max(first, 2);
+        last = Math.Min(last, _fieldSize - 3);
+        int current = engine.Dock.Y.FloorToInt();
+        int runStart = -1;
+        int optionsBeforeRun = 0;
+        for (int row = first; row <= last + 1; row++)
+        {
+            if (row <= last && TryEngineDock(engine, row, out _))
+            {
+                if (runStart < 0)
+                {
+                    runStart = row;
+                    optionsBeforeRun = rows.Count;
+                }
+
+                if (row == current || (row - first) % stride == 0)
+                {
+                    rows.Add(row);
+                }
+            }
+            else if (runStart >= 0)
+            {
+                if (rows.Count == optionsBeforeRun)
+                {
+                    rows.Add(runStart + (row - 1 - runStart) / 2);
+                }
+
+                runStart = -1;
+            }
+        }
+
+        if ((current < first || current > last) && TryEngineDock(engine, current, out _))
+        {
+            rows.Add(current);
+            rows.Sort();
+        }
     }
 
     public bool EngineHasRoute(SiegeEngine engine) => engine.Kind == SiegeEngineKind.Ladder

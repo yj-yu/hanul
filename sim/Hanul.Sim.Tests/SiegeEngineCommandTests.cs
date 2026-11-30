@@ -13,6 +13,38 @@ public sealed class SiegeEngineCommandTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
     [Fact]
+    public void DestinationOptionsKeepAnIsolatedDryDockBetweenSampleRows()
+    {
+        const int size = 200;
+        const int isolated = 81;
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000);
+        byte[] cells = setup.Field!.Cells.ToArray();
+        for (int row = 78; row <= 86; row++)
+        {
+            if (row != isolated)
+            {
+                cells[row * size + BattleSetup.SiegeWallX - 2] = (byte)Ground.Water;
+            }
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.River, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, setup.Seed, setup.Armies[0], setup.Armies[1], field: field)
+        {
+            GateHp = setup.GateHp,
+            Kit = setup.Kit,
+        });
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        var rows = new List<int>();
+        world.CollectEngineDockRows(tower, 76, 88, 6, rows);
+        Assert.Equal(new[] { 76, isolated, 88 }, rows);
+        Assert.All(rows, row => Assert.True(world.TryEngineDock(tower, row, out _)));
+
+        Advance(world, Engine(world, tower, SiegeEngineOrderKind.Deploy, isolated));
+        Assert.Equal(isolated, tower.Dock.Y.FloorToInt());
+        Assert.True(world.EngineHasRoute(tower));
+    }
+
+    [Fact]
     public void TowerStopsAndRepositionsWhileRamRequiresAnIntactGate()
     {
         BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000);
