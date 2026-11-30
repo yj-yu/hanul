@@ -33,6 +33,15 @@ public sealed partial class CampaignRun
     public void AnswerAffair(int affairId, int option) =>
         _simulation.Submit(new AnswerAffairCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, AffairId = affairId, Option = option });
 
+    public void AppointMinister(ContentId seat, int characterId) =>
+        _simulation.Submit(new AppointMinisterCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Seat = seat, CharacterId = characterId });
+
+    public void SetDuty(ContentId seat, string duty) =>
+        _simulation.Submit(new SetDutyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Seat = seat, Duty = duty });
+
+    public void Reform(ContentId? law) =>
+        _simulation.Submit(new ReformCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Law = law });
+
     public static string VictoryName(VictoryKind kind) => kind switch
     {
         VictoryKind.Conquest => Loc.T("정복 승리"),
@@ -80,6 +89,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.BuildingCompleted => !mine && !World.BuildingList[e.Value].Wonder,
             CampaignEventKind.DoctrineLearned => !mine && !World.DoctrineList[e.Value].Apex,
             CampaignEventKind.AffairAnswered or CampaignEventKind.WagesUnpaid or CampaignEventKind.ArmyRaised => !mine,
+            CampaignEventKind.MinisterAppointed or CampaignEventKind.MinisterDismissed or CampaignEventKind.ReformBegun or CampaignEventKind.ReformAbandoned
+                or CampaignEventKind.BlocUnrest => !mine,
+            CampaignEventKind.LawEnacted => !mine,
             _ => false,
         };
     }
@@ -108,6 +120,12 @@ public sealed partial class CampaignRun
             CampaignEventKind.RegionDefected => Loc.F("{0} {1} {2} 버리고 {3}에 돌아섰다", when, PeopleText.Subject(where), PeopleText.Object(FactionName(e.Value)), court),
             CampaignEventKind.ArmyRaised => Loc.F("{0} {1} {2}에서 새 군대를 일으켰다 ({3}명)", when, PeopleText.Subject(court), where, e.Amount),
             CampaignEventKind.WagesUnpaid => Loc.F("{0} {1} 병사의 녹을 다 치르지 못했다 (은 {2} 모자람) · 사기가 꺾이고 병사가 떠난다", when, PeopleText.Subject(court), e.Amount),
+            CampaignEventKind.MinisterAppointed => Loc.F("{0} {1} {2} 자리에 앉혔다", when, PeopleText.Subject(court), PersonName(e.CharacterA) + " · " + World.SeatList[e.Value].Names.Local()),
+            CampaignEventKind.MinisterDismissed => Loc.F("{0} {1} {2} 자리에서 물렸다", when, PeopleText.Subject(court), PersonName(e.CharacterA) + " · " + World.SeatList[e.Value].Names.Local()),
+            CampaignEventKind.ReformBegun => Loc.F("{0} {1} 개혁을 시작했다: {2} (조정 찬성 {3})", when, PeopleText.Subject(court), World.LawList[e.Value].Names.Local(), e.Amount),
+            CampaignEventKind.ReformAbandoned => Loc.F("{0} {1} 개혁을 그만두었다: {2}", when, PeopleText.Subject(court), World.LawList[e.Value].Names.Local()),
+            CampaignEventKind.LawEnacted => Loc.F("{0} ◆ {1} 새 법을 세웠다: {2}", when, PeopleText.Subject(court), World.LawList[e.Value].Names.Local()),
+            CampaignEventKind.BlocUnrest => Loc.F("{0} ! {1}의 {2} 들끓는다 (민심 {3}) · Shift+C 조정", when, court, PeopleText.Subject(World.BlocList[e.Value].Names.Local()), e.Amount),
             CampaignEventKind.VictoryWon => Loc.F("{0} ★★ {1} {2}를 거두었다 ★★", when, PeopleText.Subject(court), VictoryName((VictoryKind)e.Value)),
             _ => null,
         };

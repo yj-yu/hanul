@@ -1,0 +1,74 @@
+{
+  "id": "core:seat/works",
+  "names": {
+    "ko": "공조대신",
+    "en": "Minister of Works"
+  },
+  "description": {
+    "ko": "성과 길, 둑과 관청 짓는 일을 맡는다.",
+    "en": "Builds walls and roads, dykes and halls."
+  },
+  "order": 6,
+  "ability": "governance",
+  "duties": [
+    {
+      "key": "build",
+      "names": {
+        "ko": "토목 감독",
+        "en": "Oversee building"
+      },
+      "description": {
+        "ko": "장인과 인부를 부려 공사비를 깎는다.",
+        "en": "Drives craftsmen and labourers to cut building costs."
+      },
+      "effects": [
+        {
+          "stat": "build_cost",
+          "value": 12
+        }
+      ]
+    },
+    {
+      "key": "irrigate",
+      "names": {
+        "ko": "수리 개간",
+        "en": "Irrigation"
+      },
+      "description": {
+        "ko": "둑을 쌓고 새 땅을 일군다.",
+        "en": "Raises dykes and breaks new ground."
+      },
+      "effects": [
+        {
+          "stat": "growth",
+          "value": 1
+        },
+        {
+          "stat": "food",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "key": "roads",
+      "names": {
+        "ko": "역로 정비",
+        "en": "Post roads"
+      },
+      "description": {
+        "ko": "길을 닦아 상인과 관리가 오가게 한다.",
+        "en": "Mends roads so merchants and officials travel."
+      },
+      "effects": [
+        {
+          "stat": "income",
+          "value": 4
+        },
+        {
+          "stat": "order",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

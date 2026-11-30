@@ -1,0 +1,42 @@
+{
+  "id": "core:law/centralised",
+  "names": {
+    "ko": "중앙 집권",
+    "en": "Centralised crown"
+  },
+  "description": {
+    "ko": "수령을 왕이 직접 보내 다스린다.",
+    "en": "The crown sends its own magistrates to rule."
+  },
+  "group": "core:lawgroup/crown",
+  "level": 2,
+  "cost": 140,
+  "days": 50,
+  "effects": [
+    {
+      "stat": "authority",
+      "value": 1
+    },
+    {
+      "stat": "edict_slots",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -12
+    }
+  ],
+  "favoured": [
+    "loyal",
+    "ambitious"
+  ],
+  "opposed": [
+    "stubborn"
+  ],
+  "doctrine": "core:doctrine/centralisation",
+  "startCultures": [
+    "core:culture/cheonwon"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "core:seat/watch",
+  "names": {
+    "ko": "금오대장",
+    "en": "Captain of the Watch"
+  },
+  "description": {
+    "ko": "도적과 반란을 다스리고 법을 집행한다.",
+    "en": "Puts down brigands and rebels and enforces the law."
+  },
+  "order": 5,
+  "ability": "valour",
+  "duties": [
+    {
+      "key": "patrol",
+      "names": {
+        "ko": "순라 강화",
+        "en": "Patrols"
+      },
+      "description": {
+        "ko": "밤길을 지키고 도적을 잡는다.",
+        "en": "Guards the night roads and catches thieves."
+      },
+      "effects": [
+        {
+          "stat": "order",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "key": "pacify",
+      "names": {
+        "ko": "이속 회유",
+        "en": "Win the newcomers"
+      },
+      "description": {
+        "ko": "다른 풍속의 고을을 달래고 지킨다.",
+        "en": "Soothes and guards towns of other customs."
+      },
+      "effects": [
+        {
+          "stat": "foreign_order",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "key": "graft",
+      "names": {
+        "ko": "탐관 적발",
+        "en": "Root out graft"
+      },
+      "description": {
+        "ko": "뇌물을 받은 관리를 잡아들인다.",
+        "en": "Arrests officials who take bribes."
+      },
+      "effects": [
+        {
+          "stat": "income",
+          "value": 4
+        },
+        {
+          "stat": "authority",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

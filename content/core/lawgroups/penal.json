@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/penal",
+  "names": {
+    "ko": "형률",
+    "en": "Penal law"
+  },
+  "description": {
+    "ko": "죄를 얼마나 무겁게 다스리는가.",
+    "en": "How heavily crimes are punished."
+  },
+  "order": 5
+}

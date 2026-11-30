@@ -1,0 +1,47 @@
+{
+  "id": "core:law/harsh",
+  "names": {
+    "ko": "엄형",
+    "en": "Harsh law"
+  },
+  "description": {
+    "ko": "작은 죄에도 큰 벌을 내린다.",
+    "en": "Even small crimes are punished hard."
+  },
+  "group": "core:lawgroup/penal",
+  "level": 2,
+  "cost": 110,
+  "days": 40,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 5
+    },
+    {
+      "stat": "foreign_order",
+      "value": 3
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/commoners",
+      "value": -10
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": -4
+    },
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "cruel",
+    "stubborn"
+  ],
+  "opposed": [
+    "kind"
+  ],
+  "doctrine": "core:doctrine/codified_law"
+}

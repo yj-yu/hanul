@@ -1,0 +1,70 @@
+{
+  "id": "core:seat/scholar",
+  "names": {
+    "ko": "대학사",
+    "en": "Grand Scholar"
+  },
+  "description": {
+    "ko": "학문과 제도를 연구하고 왕에게 경전을 강론한다.",
+    "en": "Studies learning and institutions and lectures the crown on the classics."
+  },
+  "order": 4,
+  "ability": "wisdom",
+  "duties": [
+    {
+      "key": "study",
+      "names": {
+        "ko": "경전 강론",
+        "en": "Lectures"
+      },
+      "description": {
+        "ko": "학자들을 모아 교리를 연구한다.",
+        "en": "Gathers scholars to study doctrine."
+      },
+      "effects": [
+        {
+          "stat": "learning",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "key": "institutions",
+      "names": {
+        "ko": "제도 연구",
+        "en": "Study institutions"
+      },
+      "description": {
+        "ko": "새 법의 허점을 미리 살펴 개혁을 앞당긴다.",
+        "en": "Finds the flaws of new laws early and speeds reform."
+      },
+      "effects": [
+        {
+          "stat": "reform",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "key": "schools",
+      "names": {
+        "ko": "향교 진흥",
+        "en": "Village schools"
+      },
+      "description": {
+        "ko": "고을마다 글방을 열어 풍속을 바로잡는다.",
+        "en": "Opens schools in every town and mends its ways."
+      },
+      "effects": [
+        {
+          "stat": "growth",
+          "value": 1
+        },
+        {
+          "stat": "order",
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

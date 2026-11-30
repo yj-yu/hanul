@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/faith",
+  "names": {
+    "ko": "신앙",
+    "en": "Faith and rites"
+  },
+  "description": {
+    "ko": "나라가 어떤 믿음과 예를 받드는가.",
+    "en": "Which beliefs and rites the realm upholds."
+  },
+  "order": 6
+}

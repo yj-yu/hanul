@@ -1,0 +1,20 @@
+{
+  "id": "core:law/recommendation",
+  "names": {
+    "ko": "천거",
+    "en": "Recommendation"
+  },
+  "description": {
+    "ko": "대신이 쓸 만한 사람을 천거한다.",
+    "en": "Ministers recommend those fit to serve."
+  },
+  "group": "core:lawgroup/selection",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

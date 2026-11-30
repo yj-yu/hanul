@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul law",
+  "description": "One rung of a law group's ladder: what it does, what reforming to it costs and who likes it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "group",
+    "level",
+    "cost",
+    "days"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:law/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:lawgroup/[a-z][a-z0-9_-]*$"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modifier"
+      }
+    },
+    "doctrine": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:doctrine/[a-z][a-z0-9_-]*$"
+    },
+    "default": {
+      "type": "boolean"
+    },
+    "startCultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "blocs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "bloc",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bloc": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*:bloc/[a-z][a-z0-9_-]*$"
+          },
+          "value": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "favoured": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "brave",
+          "cautious",
+          "loyal",
+          "ambitious",
+          "greedy",
+          "scholarly",
+          "charming",
+          "cruel",
+          "pious",
+          "wanderer",
+          "stubborn",
+          "kind"
+        ]
+      }
+    },
+    "opposed": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "brave",
+          "cautious",
+          "loyal",
+          "ambitious",
+          "greedy",
+          "scholarly",
+          "charming",
+          "cruel",
+          "pious",
+          "wanderer",
+          "stubborn",
+          "kind"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl"
+          ],
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}
