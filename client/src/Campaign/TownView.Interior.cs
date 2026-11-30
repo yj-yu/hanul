@@ -10,7 +10,7 @@ namespace Hanul.Client.Campaign;
 /// Inside a venue: a room in the culture's materials (floor, back wall with windows and a hanging scroll) furnished
 /// for what goes on there (the tavern's counter, tables and hearth, the smithy's forge and anvil, the temple's altar
 /// ...), its keeper at their post and a few townsfolk about. The hero walks in at the door; speaking to the keeper
-/// opens the venue's doings, and walking back out of the door returns to the street.
+/// opens the venue's doings, the room's fixtures start its deeds (TownView.Fixtures), and walking back out of the door returns to the street.
 /// </summary>
 public partial class TownView
 {
@@ -39,7 +39,7 @@ public partial class TownView
         Furnish(venue.Venue ?? "tavern");
         _camera = new Vector2(RoomWidth, RoomHeight + 2) / 2f - new Vector2(Width, Height) / 2f;
         GameAudio.Play("creak1", -12f, 150);
-        _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 문으로 걸어 나가면 거리로 · Esc 나가기");
+        _footer!.Text = Loc.T("WASD 걷기 · 주인 앞에서 E 볼일 보기 · 화로·탁자·제단 같은 물건 앞에서 E 해 보기 · 문으로 나가면 거리로 · Esc 나가기");
     }
 
     private void LeaveInterior()
@@ -243,8 +243,16 @@ public partial class TownView
         }
 
         _nearKeeper = _hero.DistanceTo(_keeper) < 26f;
-        _prompt!.Visible = _nearKeeper && !InnOpen;
-        if (_nearKeeper)
+        FindFixture();
+        _prompt!.Visible = (_nearKeeper || _fixture >= 0) && !InnOpen;
+        if (!_nearKeeper && _fixture >= 0)
+        {
+            _prompt.Text = FixturePrompt();
+            _prompt.Size = new Vector2(220, 12);
+            Vector2 near = ToView(_furniture[_fixture].Feet);
+            _prompt.Position = new Vector2(Mathf.Clamp(near.X - 110, 0, Width - 220), Mathf.Clamp(near.Y - 40, 14, Height - 28));
+        }
+        else if (_nearKeeper)
         {
             string venue = _inside!.Venue ?? "tavern";
             _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니·방·일·노름)") : Loc.F("E 주인에게 · {0}", LifeText.Venue(venue));
@@ -284,6 +292,11 @@ public partial class TownView
 
     private void TalkToKeeper()
     {
+        if (!_nearKeeper && UseFixture())
+        {
+            return;
+        }
+
         if (!_nearKeeper || _inside?.Venue is not { } venue)
         {
             return;

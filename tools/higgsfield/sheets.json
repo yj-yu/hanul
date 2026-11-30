@@ -79,6 +79,35 @@
       "tower",
       "stone_tower"
      ]
+    },
+    {
+     "source": "manor_props",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "prop_haystack",
+      "prop_scarecrow",
+      "prop_cart",
+      "prop_woodpile",
+      "prop_barrels",
+      "prop_beehives",
+      "prop_flowerbed",
+      "prop_lantern_stone",
+      "prop_jars",
+      "prop_laundry",
+      "prop_coop",
+      "prop_bench",
+      "prop_persimmon",
+      "prop_bamboo",
+      "prop_pine",
+      "prop_drying_rack",
+      "prop_millstone",
+      "prop_signpost",
+      "prop_lantern_post",
+      "prop_pond"
+     ]
     }
    ],
    "pieces": {
@@ -262,6 +291,106 @@
     "garden": {
      "w": 32,
      "h": 32,
+     "rise": 0
+    },
+    "prop_haystack": {
+     "w": 16,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_scarecrow": {
+     "w": 14,
+     "h": 22,
+     "rise": 0
+    },
+    "prop_cart": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_woodpile": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_barrels": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_beehives": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "prop_flowerbed": {
+     "w": 20,
+     "h": 12,
+     "rise": 0
+    },
+    "prop_lantern_stone": {
+     "w": 10,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_jars": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "prop_laundry": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_coop": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_bench": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "prop_persimmon": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "prop_bamboo": {
+     "w": 16,
+     "h": 28,
+     "rise": 0
+    },
+    "prop_pine": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "prop_drying_rack": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "prop_millstone": {
+     "w": 16,
+     "h": 12,
+     "rise": 0
+    },
+    "prop_signpost": {
+     "w": 12,
+     "h": 20,
+     "rise": 0
+    },
+    "prop_lantern_post": {
+     "w": 10,
+     "h": 26,
+     "rise": 0
+    },
+    "prop_pond": {
+     "w": 28,
+     "h": 16,
      "rise": 0
     }
    }
@@ -614,6 +743,802 @@
     "grain_sack": {
      "w": 32,
      "h": 32
+    }
+   }
+  },
+  "streets": {
+   "format": "manor",
+   "png": "client/assets/town/hf/streets.png",
+   "json": "client/assets/town/hf/streets.json",
+   "colours": 32,
+   "width": 1024,
+   "sheets": [
+    {
+     "source": "street_props_1",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "st_lantern_red",
+      "st_lantern_stone",
+      "st_spout",
+      "st_incense",
+      "st_jars",
+      "st_carpets",
+      "st_spices",
+      "st_garland_post",
+      "st_brass_lamp",
+      "st_star_fountain",
+      "st_barrels",
+      "st_iron_lamp",
+      "st_horse_banner",
+      "st_felt_wagon",
+      "st_totem",
+      "st_nets",
+      "st_coral",
+      "st_anchor",
+      "st_rune_stone",
+      "st_mushrooms"
+     ]
+    },
+    {
+     "source": "street_props_2",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "st_campfire",
+      "st_bone_arch",
+      "st_hide_frame",
+      "st_drum",
+      "st_cairn",
+      "st_sled",
+      "st_crystal",
+      "st_forge",
+      "st_lava_rocks",
+      "st_roofed_well",
+      "st_masks",
+      "st_puppets",
+      "st_fruit_stall",
+      "st_lotus_tub",
+      "st_dye_rack",
+      "st_obelisk",
+      "st_mist_lamp",
+      "st_hollow_log",
+      "st_palm_pot",
+      "st_fox_statue"
+     ]
+    },
+    {
+     "source": "town_outskirts",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "ok_wheat",
+      "ok_rice",
+      "ok_veg",
+      "ok_herbs",
+      "ok_millet",
+      "ok_windmill",
+      "ok_waterwheel",
+      "ok_field_hut",
+      "ok_well",
+      "ok_haystack",
+      "ok_apples",
+      "ok_mulberry",
+      "ok_tea",
+      "ok_vines",
+      "ok_bees",
+      "ok_fence",
+      "ok_stone_wall",
+      "ok_ox_cart",
+      "ok_sheep",
+      "ok_shrine"
+     ]
+    },
+    {
+     "source": "town_square",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "sq_fountain",
+      "sq_column_lamp",
+      "sq_statue_rider",
+      "sq_shade_tree",
+      "sq_notice",
+      "sq_stalls3",
+      "sq_fruit",
+      "sq_cloth",
+      "sq_potter",
+      "sq_fish",
+      "sq_trough",
+      "sq_guard_booth",
+      "sq_pergola",
+      "sq_planter",
+      "sq_banners",
+      "sq_wall_fountain",
+      "sq_firewood",
+      "sq_teahouse",
+      "sq_roofed_well",
+      "sq_topiary"
+     ]
+    }
+   ],
+   "pieces": {
+    "st_lantern_red": {
+     "w": 14,
+     "h": 28,
+     "rise": 0
+    },
+    "st_lantern_stone": {
+     "w": 14,
+     "h": 20,
+     "rise": 0
+    },
+    "st_spout": {
+     "w": 20,
+     "h": 20,
+     "rise": 0
+    },
+    "st_incense": {
+     "w": 14,
+     "h": 18,
+     "rise": 0
+    },
+    "st_jars": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "st_carpets": {
+     "w": 28,
+     "h": 24,
+     "rise": 0
+    },
+    "st_spices": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "st_garland_post": {
+     "w": 12,
+     "h": 24,
+     "rise": 0
+    },
+    "st_brass_lamp": {
+     "w": 10,
+     "h": 24,
+     "rise": 0
+    },
+    "st_star_fountain": {
+     "w": 26,
+     "h": 22,
+     "rise": 0
+    },
+    "st_barrels": {
+     "w": 22,
+     "h": 18,
+     "rise": 0
+    },
+    "st_iron_lamp": {
+     "w": 12,
+     "h": 26,
+     "rise": 0
+    },
+    "st_horse_banner": {
+     "w": 14,
+     "h": 28,
+     "rise": 0
+    },
+    "st_felt_wagon": {
+     "w": 30,
+     "h": 22,
+     "rise": 0
+    },
+    "st_totem": {
+     "w": 14,
+     "h": 30,
+     "rise": 0
+    },
+    "st_nets": {
+     "w": 24,
+     "h": 20,
+     "rise": 0
+    },
+    "st_coral": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "st_anchor": {
+     "w": 20,
+     "h": 16,
+     "rise": 0
+    },
+    "st_rune_stone": {
+     "w": 14,
+     "h": 20,
+     "rise": 0
+    },
+    "st_mushrooms": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "st_campfire": {
+     "w": 22,
+     "h": 18,
+     "rise": 0
+    },
+    "st_bone_arch": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "st_hide_frame": {
+     "w": 22,
+     "h": 22,
+     "rise": 0
+    },
+    "st_drum": {
+     "w": 20,
+     "h": 20,
+     "rise": 0
+    },
+    "st_cairn": {
+     "w": 16,
+     "h": 22,
+     "rise": 0
+    },
+    "st_sled": {
+     "w": 26,
+     "h": 14,
+     "rise": 0
+    },
+    "st_crystal": {
+     "w": 18,
+     "h": 20,
+     "rise": 0
+    },
+    "st_forge": {
+     "w": 22,
+     "h": 22,
+     "rise": 0
+    },
+    "st_lava_rocks": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "st_roofed_well": {
+     "w": 20,
+     "h": 26,
+     "rise": 0
+    },
+    "st_masks": {
+     "w": 22,
+     "h": 20,
+     "rise": 0
+    },
+    "st_puppets": {
+     "w": 24,
+     "h": 28,
+     "rise": 0
+    },
+    "st_fruit_stall": {
+     "w": 26,
+     "h": 24,
+     "rise": 0
+    },
+    "st_lotus_tub": {
+     "w": 20,
+     "h": 14,
+     "rise": 0
+    },
+    "st_dye_rack": {
+     "w": 24,
+     "h": 22,
+     "rise": 0
+    },
+    "st_obelisk": {
+     "w": 14,
+     "h": 28,
+     "rise": 0
+    },
+    "st_mist_lamp": {
+     "w": 12,
+     "h": 28,
+     "rise": 0
+    },
+    "st_hollow_log": {
+     "w": 28,
+     "h": 18,
+     "rise": 0
+    },
+    "st_palm_pot": {
+     "w": 22,
+     "h": 30,
+     "rise": 0
+    },
+    "st_fox_statue": {
+     "w": 16,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_wheat": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_rice": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_veg": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_herbs": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_millet": {
+     "w": 32,
+     "h": 26,
+     "rise": 0
+    },
+    "ok_windmill": {
+     "w": 30,
+     "h": 40,
+     "rise": 0
+    },
+    "ok_waterwheel": {
+     "w": 34,
+     "h": 30,
+     "rise": 0
+    },
+    "ok_field_hut": {
+     "w": 28,
+     "h": 30,
+     "rise": 0
+    },
+    "ok_well": {
+     "w": 20,
+     "h": 24,
+     "rise": 0
+    },
+    "ok_haystack": {
+     "w": 22,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_apples": {
+     "w": 40,
+     "h": 20,
+     "rise": 0
+    },
+    "ok_mulberry": {
+     "w": 40,
+     "h": 18,
+     "rise": 0
+    },
+    "ok_tea": {
+     "w": 32,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_vines": {
+     "w": 34,
+     "h": 20,
+     "rise": 0
+    },
+    "ok_bees": {
+     "w": 32,
+     "h": 22,
+     "rise": 0
+    },
+    "ok_fence": {
+     "w": 32,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_stone_wall": {
+     "w": 32,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_ox_cart": {
+     "w": 28,
+     "h": 18,
+     "rise": 0
+    },
+    "ok_sheep": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "ok_shrine": {
+     "w": 16,
+     "h": 22,
+     "rise": 0
+    },
+    "sq_fountain": {
+     "w": 44,
+     "h": 34,
+     "rise": 0
+    },
+    "sq_column_lamp": {
+     "w": 12,
+     "h": 32,
+     "rise": 0
+    },
+    "sq_statue_rider": {
+     "w": 30,
+     "h": 38,
+     "rise": 0
+    },
+    "sq_shade_tree": {
+     "w": 40,
+     "h": 40,
+     "rise": 0
+    },
+    "sq_notice": {
+     "w": 22,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_stalls3": {
+     "w": 48,
+     "h": 26,
+     "rise": 0
+    },
+    "sq_fruit": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_cloth": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_potter": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_fish": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "sq_trough": {
+     "w": 26,
+     "h": 14,
+     "rise": 0
+    },
+    "sq_guard_booth": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "sq_pergola": {
+     "w": 30,
+     "h": 28,
+     "rise": 0
+    },
+    "sq_planter": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "sq_banners": {
+     "w": 22,
+     "h": 32,
+     "rise": 0
+    },
+    "sq_wall_fountain": {
+     "w": 18,
+     "h": 22,
+     "rise": 0
+    },
+    "sq_firewood": {
+     "w": 26,
+     "h": 20,
+     "rise": 0
+    },
+    "sq_teahouse": {
+     "w": 40,
+     "h": 26,
+     "rise": 0
+    },
+    "sq_roofed_well": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "sq_topiary": {
+     "w": 12,
+     "h": 24,
+     "rise": 0
+    }
+   }
+  },
+  "terrain": {
+   "format": "manor",
+   "png": "client/assets/ground/hf/decor.png",
+   "json": "client/assets/ground/hf/decor.json",
+   "colours": 32,
+   "width": 512,
+   "sheets": [
+    {
+     "source": "terrain_plants",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "oak",
+      "pine",
+      "birch",
+      "fir_snow",
+      "maple",
+      "cherry",
+      "willow",
+      "palm",
+      "baobab",
+      "acacia",
+      "mangrove",
+      "bamboo",
+      "giant_fern",
+      "dead_tree",
+      "thicket",
+      "bush",
+      "berry_bush",
+      "flowers",
+      "tall_grass",
+      "reeds"
+     ]
+    },
+    {
+     "source": "terrain_stones",
+     "grid": [
+      5,
+      4
+     ],
+     "cells": [
+      "rock",
+      "boulder",
+      "scree",
+      "stump",
+      "cactus",
+      "cactus_flower",
+      "lily",
+      "mossy_log",
+      "standing_stones",
+      "ruined_pillar",
+      "statue_head",
+      "skull",
+      "termite_mound",
+      "mushrooms",
+      "crystal",
+      "ice_rock",
+      "dry_bush",
+      "cairn",
+      "lava_vent",
+      "old_signpost"
+     ]
+    }
+   ],
+   "pieces": {
+    "oak": {
+     "w": 28,
+     "h": 30,
+     "rise": 0
+    },
+    "pine": {
+     "w": 20,
+     "h": 30,
+     "rise": 0
+    },
+    "birch": {
+     "w": 22,
+     "h": 28,
+     "rise": 0
+    },
+    "fir_snow": {
+     "w": 20,
+     "h": 30,
+     "rise": 0
+    },
+    "maple": {
+     "w": 26,
+     "h": 28,
+     "rise": 0
+    },
+    "cherry": {
+     "w": 28,
+     "h": 28,
+     "rise": 0
+    },
+    "willow": {
+     "w": 26,
+     "h": 30,
+     "rise": 0
+    },
+    "palm": {
+     "w": 22,
+     "h": 30,
+     "rise": 0
+    },
+    "baobab": {
+     "w": 26,
+     "h": 30,
+     "rise": 0
+    },
+    "acacia": {
+     "w": 30,
+     "h": 24,
+     "rise": 0
+    },
+    "mangrove": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "bamboo": {
+     "w": 18,
+     "h": 30,
+     "rise": 0
+    },
+    "giant_fern": {
+     "w": 26,
+     "h": 26,
+     "rise": 0
+    },
+    "dead_tree": {
+     "w": 24,
+     "h": 28,
+     "rise": 0
+    },
+    "thicket": {
+     "w": 26,
+     "h": 18,
+     "rise": 0
+    },
+    "bush": {
+     "w": 16,
+     "h": 12,
+     "rise": 0
+    },
+    "berry_bush": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "flowers": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "tall_grass": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "reeds": {
+     "w": 16,
+     "h": 14,
+     "rise": 0
+    },
+    "rock": {
+     "w": 18,
+     "h": 13,
+     "rise": 0
+    },
+    "boulder": {
+     "w": 28,
+     "h": 16,
+     "rise": 0
+    },
+    "scree": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "stump": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "cactus": {
+     "w": 12,
+     "h": 20,
+     "rise": 0
+    },
+    "cactus_flower": {
+     "w": 14,
+     "h": 14,
+     "rise": 0
+    },
+    "lily": {
+     "w": 18,
+     "h": 10,
+     "rise": 0
+    },
+    "mossy_log": {
+     "w": 26,
+     "h": 12,
+     "rise": 0
+    },
+    "standing_stones": {
+     "w": 24,
+     "h": 18,
+     "rise": 0
+    },
+    "ruined_pillar": {
+     "w": 14,
+     "h": 24,
+     "rise": 0
+    },
+    "statue_head": {
+     "w": 22,
+     "h": 16,
+     "rise": 0
+    },
+    "skull": {
+     "w": 22,
+     "h": 14,
+     "rise": 0
+    },
+    "termite_mound": {
+     "w": 14,
+     "h": 22,
+     "rise": 0
+    },
+    "mushrooms": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "crystal": {
+     "w": 18,
+     "h": 18,
+     "rise": 0
+    },
+    "ice_rock": {
+     "w": 20,
+     "h": 14,
+     "rise": 0
+    },
+    "dry_bush": {
+     "w": 18,
+     "h": 14,
+     "rise": 0
+    },
+    "cairn": {
+     "w": 12,
+     "h": 18,
+     "rise": 0
+    },
+    "lava_vent": {
+     "w": 20,
+     "h": 18,
+     "rise": 0
+    },
+    "old_signpost": {
+     "w": 16,
+     "h": 18,
+     "rise": 0
     }
    }
   }

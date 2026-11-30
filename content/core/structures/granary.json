@@ -14,5 +14,27 @@
   ],
   "workshops": [
     "core:workshop/granary"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "noble",
+      "points": -1
+    },
+    {
+      "with": "core:structure/field",
+      "points": 2
+    },
+    {
+      "with": "market",
+      "points": 1
+    }
   ]
 }

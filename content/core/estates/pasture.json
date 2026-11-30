@@ -37,5 +37,35 @@
       }
     ]
   },
-  "art": "pasture"
+  "art": "pasture",
+  "harmony": [
+    {
+      "with": "storage",
+      "points": 2
+    },
+    {
+      "with": "food",
+      "points": 1
+    },
+    {
+      "with": "core:estate/well",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": -1
+    },
+    {
+      "with": "military",
+      "points": -1
+    },
+    {
+      "with": "core:estate/grain_farm",
+      "points": 1
+    },
+    {
+      "with": "housing",
+      "points": -1
+    }
+  ]
 }

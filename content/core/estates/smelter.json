@@ -46,5 +46,31 @@
       }
     ]
   },
-  "art": "smelter"
+  "art": "smelter",
+  "harmony": [
+    {
+      "with": "storage",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": 1
+    },
+    {
+      "with": "housing",
+      "points": -1
+    },
+    {
+      "with": "civic",
+      "points": -1
+    },
+    {
+      "with": "core:estate/mine",
+      "points": 3
+    },
+    {
+      "with": "core:estate/woodcutter",
+      "points": 1
+    }
+  ]
 }

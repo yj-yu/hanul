@@ -42,5 +42,35 @@
       }
     ]
   },
-  "art": "smithy"
+  "art": "smithy",
+  "harmony": [
+    {
+      "with": "defense",
+      "points": 2
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "civic",
+      "points": -1
+    },
+    {
+      "with": "housing",
+      "points": -1
+    },
+    {
+      "with": "core:estate/smelter",
+      "points": 3
+    },
+    {
+      "with": "core:estate/mine",
+      "points": 2
+    },
+    {
+      "with": "core:estate/well",
+      "points": 1
+    }
+  ]
 }

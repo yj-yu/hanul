@@ -922,7 +922,7 @@ public partial class BattleScene : Node2D
             if (kind == 2)
             {
                 GroundArt.Decoration piece = _decor![index];
-                DrawTextureRectRegion(_ground!.Decor, piece.Destination, piece.Source);
+                DrawTextureRectRegion(_ground!.SheetOf(piece), piece.Destination, piece.Source);
                 continue;
             }
 

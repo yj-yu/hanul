@@ -14,5 +14,27 @@
   "workshops": [
     "core:workshop/garden",
     "core:workshop/herb_garden"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "plaza",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -1
+    }
   ]
 }

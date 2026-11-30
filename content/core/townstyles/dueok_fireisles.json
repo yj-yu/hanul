@@ -16,5 +16,19 @@
   "trees": [
     "palm",
     "fern"
-  ]
+  ],
+  "ambience": {
+    "grade": "#ff8050",
+    "strength": 12,
+    "drift": "ash",
+    "props": [
+      "st_lava_rocks",
+      "st_campfire",
+      "st_drum"
+    ],
+    "fields": [
+      "ok_veg",
+      "ok_herbs"
+    ]
+  }
 }

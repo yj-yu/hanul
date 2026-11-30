@@ -18,5 +18,22 @@
     "cherry",
     "maple"
   ],
-  "canals": true
+  "canals": true,
+  "ambience": {
+    "grade": "#ffc8a0",
+    "strength": 10,
+    "drift": "petals",
+    "props": [
+      "st_fox_statue",
+      "st_masks",
+      "st_puppets",
+      "st_lantern_red",
+      "st_fruit_stall"
+    ],
+    "fields": [
+      "ok_rice",
+      "ok_veg",
+      "ok_mulberry"
+    ]
+  }
 }

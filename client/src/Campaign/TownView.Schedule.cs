@@ -1,0 +1,153 @@
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+/// <summary>
+/// The townsfolk's day: each has a trade and a workplace (the smithy, the market, the office, the temple, the
+/// harbour ...). Mornings they go to market, from mid-morning they walk to work and go in for a stint, at noon they
+/// eat at the tavern or a stall, after work they gather in the square or at the tavern, and at night they go home.
+/// A worker inside shows by the smoke and noise of the place; one coming out says where they have been.
+/// Presentation only.
+/// </summary>
+public sealed partial class TownView
+{
+    private readonly List<(Vector2I Door, string Venue)> _workplaces = new();
+    private Vector2I? _marketDoor;
+
+    /// <summary>The doors folk work behind, read once the town is laid out.</summary>
+    private void FindWorkplaces()
+    {
+        _workplaces.Clear();
+        _marketDoor = null;
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Venue is { } venue and not ("alley" or "yard") && placed.Door is { } door)
+            {
+                _workplaces.Add((new Vector2I(door.X, door.Y), venue));
+                if (venue == "market")
+                {
+                    _marketDoor = new Vector2I(door.X, door.Y);
+                }
+            }
+        }
+    }
+
+    /// <summary>Gives a townsperson a workplace (most of them; a few idle).</summary>
+    private void AssignWork(Npc npc)
+    {
+        if (_workplaces.Count > 0 && _rng.Next(10) < 7)
+        {
+            (Vector2I door, string venue) = _workplaces[_rng.Next(_workplaces.Count)];
+            npc.Work = door;
+            npc.Trade = venue;
+        }
+    }
+
+    /// <summary>Where a townsperson heads next by the hour, or null to wander.</summary>
+    private Vector2I? ScheduledGoal(Npc npc, float hour)
+    {
+        if (npc.Id >= 0 || npc.Role != NpcRole.Folk)
+        {
+            return null;
+        }
+
+        int roll = _rng.Next(10);
+        if (hour < 9f)
+        {
+            return _marketDoor is { } market && roll < 5 ? market + new Vector2I(_rng.Next(-2, 3), _rng.Next(0, 2)) : null;
+        }
+
+        if (hour is >= 12f and < 13f)
+        {
+            return roll < 4 && _tavernDoor is { } tavern ? tavern + new Vector2I(_rng.Next(-1, 2), 1) : roll < 7 && _marketDoor is { } m ? m + new Vector2I(_rng.Next(-2, 3), 1) : null;
+        }
+
+        if (hour < 17f)
+        {
+            return npc.Work is { } work && roll < 7 ? work : null;
+        }
+
+        if (hour < 22f)
+        {
+            return roll < 3 ? TileOf(PlazaPoint()) : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>On arriving at the workplace in working hours the worker goes in for a stint.</summary>
+    private bool StartStint(Npc npc)
+    {
+        float hour = Hour;
+        if (npc.Work is not { } work || hour < 9f || hour >= 17f || npc.Homeward || TileOf(npc.Position).DistanceSquaredTo(work) > 2)
+        {
+            return false;
+        }
+
+        npc.AtWork = true;
+        npc.Indoors = true;
+        npc.Stint = 25f + (float)_rng.NextDouble() * 45f;
+        return true;
+    }
+
+    /// <summary>Counts down a stint indoors; true while the worker is still inside.</summary>
+    private bool KeepAtWork(Npc npc, float delta)
+    {
+        if (!npc.AtWork)
+        {
+            return false;
+        }
+
+        npc.Stint -= delta;
+        float hour = Hour;
+        if (npc.Stint > 0 && hour is >= 9f and < 17f)
+        {
+            return true;
+        }
+
+        npc.AtWork = false;
+        npc.Indoors = false;
+        npc.Position = TileCentre(npc.Work!.Value) + new Vector2(_rng.Next(-4, 5), 2);
+        npc.Wait = 0.5f + (float)_rng.NextDouble();
+        npc.Path.Clear();
+        if (_rng.Next(3) == 0)
+        {
+            npc.Said = StintLine(npc.Trade);
+            npc.SaidFor = 3.5f;
+        }
+
+        return false;
+    }
+
+    private static string StintLine(string? trade) => trade switch
+    {
+        "smithy" => Loc.T("어깨가 뻐근하다"),
+        "market" => Loc.T("오늘 장사 괜찮았지"),
+        "office" => Loc.T("문서가 산더미야"),
+        "temple" => Loc.T("향 냄새가 배었네"),
+        "harbour" => Loc.T("짐 다 부렸다"),
+        "tavern" => Loc.T("손님이 많았어"),
+        "school" => Loc.T("아이들이 말을 안 들어"),
+        "barracks" => Loc.T("훈련 끝!"),
+        _ => Loc.T("한숨 돌리자"),
+    };
+
+    /// <summary>What workers coming out of a door say, above their heads.</summary>
+    private void PaintScheduleTalk(Node2D canvas)
+    {
+        foreach (Npc npc in _npcs)
+        {
+            if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors)
+            {
+                continue;
+            }
+
+            float alpha = Mathf.Clamp(npc.SaidFor, 0f, 1f);
+            Vector2 at = npc.Position - new Vector2(0, SpriteSize + 4);
+            float width = npc.Said.Length * 5f + 6f;
+            canvas.DrawRect(new Rect2(at.X - width / 2, at.Y - 8, width, 10), new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
+            canvas.DrawString(PixelFont.Small, new Vector2(at.X - width / 2 + 3, at.Y), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
+        }
+    }
+}

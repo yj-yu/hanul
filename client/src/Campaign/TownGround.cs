@@ -37,6 +37,7 @@ public static class TownGround
         Rect2I[] street = Sources(sheets, "street");
         Rect2I[] plaza = Sources(sheets, "plaza");
         Rect2I[] lane = Sources(sheets, "lane");
+        bool[]? inside = plan.Walled ? plan.Inside() : null;
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -71,10 +72,13 @@ public static class TownGround
                 else if (paving is { Length: > 0 })
                 {
                     Rect2I src = paving[Hash(tx, ty, seed) % (uint)paving.Length];
+                    // Outside the walls the main roads are packed earth with wheel ruts; inside they are paved.
+                    bool country = tile == TownTile.Road && inside is not null && !inside[ty * plan.Width + tx];
                     int band = tile switch
                     {
                         TownTile.Plaza => 1,
                         TownTile.Lane => 2,
+                        TownTile.Road when country => 2,
                         _ => 0,
                     };
                     Color p = painted is not null ? painted.GetPixel(band * pw + x % pw, y % pw) : sheet.GetPixel(src.Position.X + x % Tile, src.Position.Y + y % Tile);
@@ -85,12 +89,37 @@ public static class TownGround
                         int ly = y % Tile;
                         bool edge = (ly == 0 && ty > 0 && Open(plan[tx, ty - 1])) || (ly == Tile - 1 && ty < plan.Height - 1 && Open(plan[tx, ty + 1]))
                             || (lx == 0 && tx > 0 && Open(plan[tx - 1, ty])) || (lx == Tile - 1 && tx < plan.Width - 1 && Open(plan[tx + 1, ty]));
-                        c = edge ? (Hash(x, y, seed) % 3 == 0 ? c.Lerp(p, 0.5f) : p.Darkened(0.2f)) : p;
+                        bool paved = tile is TownTile.Road or TownTile.Plaza or TownTile.Gate && !country;
+                        int kerb = paved ? KerbDistance(plan, tx, ty, lx, ly) : 99;
+                        if (kerb == 0)
+                        {
+                            // A dressed stone kerb: a dark edge, a lit top, a joint every few stones.
+                            c = (x + y) % 7 == 0 ? p.Darkened(0.45f) : p.Darkened(0.32f);
+                        }
+                        else if (kerb == 1)
+                        {
+                            c = (x + y) % 7 == 0 ? p.Darkened(0.3f) : p.Lightened(0.22f);
+                        }
+                        else
+                        {
+                            c = edge ? (Hash(x, y, seed) % 3 == 0 ? c.Lerp(p, 0.5f) : p.Darkened(0.2f)) : p;
+                        }
+
+                        // Worn tracks down the middle of the main roads: cart ruts outside, a smoother lane of stone inside.
+                        if (tile == TownTile.Road && Rut(plan, tx, ty, lx, ly))
+                        {
+                            c = country ? c.Darkened(0.16f + 0.06f * Bayer(x, y)) : c.Lightened(0.05f);
+                        }
                     }
                 }
                 else if (tile is TownTile.Wall or TownTile.Tower)
                 {
                     c = c.Darkened(0.25f);
+                }
+                else if (Open(tile) && BesidePaving(plan, inside, tx, ty, x % Tile, y % Tile))
+                {
+                    // The kerb casts a thin shadow on the verge beside it.
+                    c = c.Darkened(0.18f);
                 }
 
                 image.SetPixel(x, y, c);
@@ -137,6 +166,55 @@ public static class TownGround
         }
 
         return image;
+    }
+
+    private static bool Paved(TownPlan plan, bool[]? inside, int tx, int ty) =>
+        plan.InBounds(tx, ty) && plan[tx, ty] is TownTile.Plaza or TownTile.Gate
+        || (plan.InBounds(tx, ty) && plan[tx, ty] == TownTile.Road && (inside is null || inside[ty * plan.Width + tx]));
+
+    /// <summary>How far a pixel of a paved tile is from an edge it shares with open ground (99 when none is near).</summary>
+    private static int KerbDistance(TownPlan plan, int tx, int ty, int lx, int ly)
+    {
+        int d = 99;
+        if (ty > 0 && Open(plan[tx, ty - 1]))
+        {
+            d = Math.Min(d, ly);
+        }
+
+        if (ty < plan.Height - 1 && Open(plan[tx, ty + 1]))
+        {
+            d = Math.Min(d, Tile - 1 - ly);
+        }
+
+        if (tx > 0 && Open(plan[tx - 1, ty]))
+        {
+            d = Math.Min(d, lx);
+        }
+
+        if (tx < plan.Width - 1 && Open(plan[tx + 1, ty]))
+        {
+            d = Math.Min(d, Tile - 1 - lx);
+        }
+
+        return d;
+    }
+
+    /// <summary>True for the pixel row of open ground right under a paved tile's kerb (the shadow side: below and right).</summary>
+    private static bool BesidePaving(TownPlan plan, bool[]? inside, int tx, int ty, int lx, int ly) =>
+        (ly == 0 && Paved(plan, inside, tx, ty - 1)) || (ly == 1 && Paved(plan, inside, tx, ty - 1) && (lx & 1) == 0)
+        || (lx == 0 && Paved(plan, inside, tx - 1, ty));
+
+    /// <summary>Two worn tracks along a main road, running the way the road runs.</summary>
+    private static bool Rut(TownPlan plan, int tx, int ty, int lx, int ly)
+    {
+        bool across = tx > 0 && tx < plan.Width - 1 && plan[tx - 1, ty] == TownTile.Road && plan[tx + 1, ty] == TownTile.Road;
+        bool down = ty > 0 && ty < plan.Height - 1 && plan[tx, ty - 1] == TownTile.Road && plan[tx, ty + 1] == TownTile.Road;
+        if (across && !down)
+        {
+            return ly is 5 or 10;
+        }
+
+        return down && !across && lx is 5 or 10;
     }
 
     private static bool Wet(TownTile tile) => tile is TownTile.Water or TownTile.Bridge;
@@ -226,7 +304,7 @@ public static class TownGround
         return image;
     }
 
-    private static float Bayer(int x, int y)
+    internal static float Bayer(int x, int y)
     {
         ReadOnlySpan<int> m = stackalloc int[] { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
         return (m[(y & 3) * 4 + (x & 3)] + 0.5f) / 16f;
@@ -243,7 +321,7 @@ public static class TownGround
     }
 
     /// <summary>Smooth value noise in 0..1.</summary>
-    private static float Noise(float x, float y, ulong seed)
+    internal static float Noise(float x, float y, ulong seed)
     {
         int x0 = (int)MathF.Floor(x);
         int y0 = (int)MathF.Floor(y);

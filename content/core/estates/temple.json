@@ -28,5 +28,35 @@
   "happiness": 8,
   "minDevelopment": 3,
   "steward": 12,
-  "art": "temple"
+  "art": "temple",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 2
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 4
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "core:estate/shrine",
+      "points": 1
+    },
+    {
+      "with": "core:estate/tavern",
+      "points": -2
+    },
+    {
+      "with": "core:estate/market",
+      "points": -1
+    }
+  ]
 }
