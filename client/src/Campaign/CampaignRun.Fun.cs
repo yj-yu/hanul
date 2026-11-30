@@ -53,6 +53,8 @@ public sealed partial class CampaignRun
                 ? Loc.F("{0} {1} '{2}' 지도 조각을 샀다 ({3}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), TreasureName(e.Value), e.Amount)
                 : Loc.F("{0} {1} 전리품에서 '{2}' 지도 조각을 찾았다 ({3}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), TreasureName(e.Value), e.Amount),
             CampaignEventKind.TreasureDug => Loc.F("{0} {1} {2}에서 '{3}' 보물을 캐냈다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, TreasureName(e.Value), e.Amount),
+            CampaignEventKind.HallChallengeWon => Loc.F("{0} {1} {2}의 {3} 사범을 꺾고 간판을 가져왔다 ({4} 대 {5}, 은 {6})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.ArmyA, e.ArmyB, e.Amount),
+            CampaignEventKind.HallChallengeLost => Loc.F("{0} {1} {2}의 {3} 사범에게 졌다 ({4} 대 {5})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.ArmyA, e.ArmyB),
             CampaignEventKind.RaceBetPlaced => Loc.F("{0} {1} {2}의 다음 말 경주 {3}번 말에 은 {4}을 걸었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetWon => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 이겨 은 {4}을 받았다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),
             CampaignEventKind.RaceBetLost => Loc.F("{0} {1}의 말 경주에서 {2} 건 {3}번 말이 져 은 {4}을 잃었다", when, FactionName(e.Faction), PeopleText.Subject(PersonName(e.CharacterA)), e.Value + 1, e.Amount),

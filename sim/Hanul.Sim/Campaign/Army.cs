@@ -924,6 +924,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA dug up treasure Value at the region: Amount the silver, ArmyB the item (or -1).</summary>
     TreasureDug,
+
+    /// <summary>Hero CharacterA beat the master of hall Value and took the signboard: ArmyA their score, ArmyB the master's, Amount the purse.</summary>
+    HallChallengeWon,
+
+    /// <summary>Hero CharacterA lost to the master of hall Value: ArmyA their score, ArmyB the master's.</summary>
+    HallChallengeLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>

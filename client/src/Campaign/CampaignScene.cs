@@ -2588,6 +2588,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
             _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다"), ShowDojos, MenuGroup.Life);
             _hudView.AddAction(Loc.T("수련하기"), "sprout", Loc.T("고른 도장에 은을 내고 들어가 며칠 머물며 능력 하나를 단련한다 (고을을 떠나면 수련이 끊긴다)"), TrainAtDojo, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장 깨기"), "star", Loc.F("고른 도장의 사범에게 겨루기를 청한다 (그 능력 {0} 이상, 이기면 간판과 명성과 은, 지면 {1}일 뒤에 다시)", CampaignWorld.HallChallengeMinimum, CampaignWorld.HallRematchDays), ChallengeHallHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
@@ -3430,6 +3431,37 @@ public partial class CampaignScene : Node2D
                 ? Loc.F("{0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), hero.Get(CampaignWorld.DojoAbility(def)), gain, CampaignWorld.DojoFee(hero, def), CampaignWorld.DojoDays(hero, def))
                 : Loc.F("{0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4})", mark, def.Names.Local(), def.Master.Local(), LifeText.AbilityName(def.Ability), def.Cap));
         }
+    }
+
+    /// <summary>The bar's 도장 깨기 challenges the master of the picked hall of the town, or says why not.</summary>
+    private void ChallengeHallHere()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<int> halls = World.DojosAt(World.LocationOf(hero));
+        int dojo = halls.Count == 0 ? -1 : halls[Math.Clamp(_dojoPick, 0, halls.Count - 1)];
+        string? why = World.HallChallengeObstacle(hero, dojo);
+        if (why is null)
+        {
+            DojoDef def = World.DojoDefs[dojo];
+            run.Note(Loc.F("{0}의 사범 {1}에게 겨루기를 청한다 (사범 솜씨 {2} 안팎)", def.Names.Local(), def.Master.Local(), def.Cap - CampaignWorld.MasterSlack + (CampaignWorld.HallLuck / 2)));
+            run.ChallengeHall(dojo);
+            return;
+        }
+
+        run.Note(why switch
+        {
+            "place" => Loc.T("이 고을에는 도장이 없다"),
+            "busy" => Loc.T("수련 중에는 사범에게 겨루기를 청할 수 없다"),
+            "weak" => Loc.F("사범이 상대해 주지 않는다 (그 능력 {0} 이상)", CampaignWorld.HallChallengeMinimum),
+            "taken" => Loc.T("이 도장의 간판은 이미 가져왔다"),
+            "soon" => Loc.F("진 도장에는 {0}일이 지나야 다시 청할 수 있다", CampaignWorld.HallRematchDays),
+            _ => Loc.T("지금은 겨룰 수 없다"),
+        });
     }
 
     /// <summary>The bar's 수련하기 enrols the hero at the picked hall of the town, or says why not.</summary>

@@ -1,0 +1,15 @@
+{
+  "id": "core:omen/clashing_swords",
+  "names": {
+    "ko": "부딪는 두 칼",
+    "en": "Two Clashing Swords"
+  },
+  "text": {
+    "ko": "두 칼이 부딪쳐 불꽃이 이는 괘다. 맞서는 일에 기운이 붙으나 마음은 들뜨리라.",
+    "en": "Two swords clash and spark: strength in any contest, but a restless heart."
+  },
+  "days": 8,
+  "cardEdge": 1,
+  "story": -3,
+  "stress": 3
+}

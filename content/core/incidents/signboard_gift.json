@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/signboard_gift",
+  "names": {
+    "ko": "간판 선물",
+    "en": "The Signboard Gift"
+  },
+  "description": {
+    "ko": "도장에서 가져온 간판을 군주에게 바쳐 좌중의 박수를 받았다.",
+    "en": "Presented a hall's signboard to the lord and drew the hall's applause."
+  },
+  "fame": 3,
+  "stress": -2
+}
