@@ -1,0 +1,35 @@
+{
+  "id": "core:book/iron_needle",
+  "names": {
+    "ko": "한울의 바늘에 관하여",
+    "en": "On the Needle of Hanul"
+  },
+  "author": {
+    "ko": "천원 천문관 학사가 쓴 논고. 별쇠가 하늘의 뜻이어야 황실이 서므로, 학사는 결론을 먼저 정해 두었다.",
+    "en": "A treatise by a scholar of the Cheonwon observatory. The throne stands only if star-iron is heaven's will, so the scholar chose the conclusion first."
+  },
+  "genre": "treatise",
+  "pages": [
+    {
+      "ko": "별쇠는 갈라짐의 상처를 꿰매라고 한울이 내린 바늘이다. 태조는 그 바늘로 천추를 세웠고, 천추는 하늘과 땅을 잇는 마지막 땀이었다.\n\n바늘이 부러졌다면 꿰맬 이가 다시 나타나야 한다.",
+      "en": "Star-iron is the needle Hanul sent down to stitch the wound of the Parting. The Founder raised Heavenspire with it, and Heavenspire was the last stitch between sky and ground.\n\nIf the needle has snapped, someone must come again to sew."
+    },
+    {
+      "ko": "붙임. 바늘의 무게를 달았더니 천 근이었다. 기록이 이상하다. 바늘이 그렇게 무거울 리 없다. 다른 이들의 기록과 맞추어 보아야 한다.",
+      "en": "Note: the needle weighed a thousand measures. The record is strange; no needle could weigh so much. It must be compared with the others' accounts."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "cultures": [
+    "core:culture/cheonwon",
+    "core:culture/seorihol"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/star_iron_needle"
+  ]
+}

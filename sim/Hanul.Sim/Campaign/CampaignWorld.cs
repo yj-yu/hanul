@@ -250,6 +250,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitFaith();
         world.InitState();
         world.InitCulture();
+        world.InitBooks();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -678,6 +679,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteFaithHash(hasher);
         WriteCultureHash(hasher);
         WriteLegendSpreadHash(hasher);
+        WriteBooksHash(hasher);
         WriteSoulHash(hasher);
         WriteSagaHash(hasher);
         hasher.Add(_nextArmyId);
@@ -805,6 +807,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveFaith(writer);
         SaveCulture(writer);
         SaveLegendSpread(writer);
+        SaveBooks(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -941,6 +944,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadFaith(reader);
         LoadCulture(reader);
         LoadLegendSpread(reader);
+        LoadBooks(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1242,6 +1246,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SearchRegionCommand search:
                 SearchRegion(search);
+                break;
+            case BrowseBooksCommand browse:
+                BrowseBooks(browse);
                 break;
             case HireGuideCommand guide:
                 HireGuide(guide);

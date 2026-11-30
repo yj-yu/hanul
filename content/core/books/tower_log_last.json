@@ -1,0 +1,34 @@
+{
+  "id": "core:book/tower_log_last",
+  "names": {
+    "ko": "마지막 탑지기의 쪽지",
+    "en": "The Last Keeper's Note"
+  },
+  "author": {
+    "ko": "세 탑지기 가운데 마지막으로 살아남은 이가 남긴 짧은 쪽지. 탑 틈에 끼워져 있었다.",
+    "en": "A short note left by the last of the three keepers still living, wedged into a crack in a tower."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "동탑지기는 죽었고 서탑지기는 학당으로 갔다가 돌아오지 않았다. 나는 셋째 탑에서 같은 밤에 같은 소리를 들었다.\n\n셋을 이으면 혈 하나를 둘러싼다. 탑은 귀가 아니다.",
+      "en": "The east keeper is dead, and the west keeper went to the Academy and never came back. In the third tower I heard the same sound on the same night.\n\nJoin the three and they ring a single well. The towers are not ears."
+    },
+    {
+      "ko": "옛사람들은 사라진 것이 아니라 내려간 것이 아닐까. 그리고 탑으로 입구를 막은 것이 아닐까.\n\n이 쪽지를 찾은 이여, 탑에 귀를 대지 말라. 저쪽도 듣고 있다.",
+      "en": "What if the old folk did not vanish but went down, and sealed the way behind them with the towers?\n\nWhoever finds this note: do not put your ear to a tower. The other side is listening too."
+    }
+  ],
+  "foundIn": [
+    "wonder",
+    "ruin",
+    "shard"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/era_03_tower_builders"
+  ],
+  "reveals": [
+    "core:sitekind/buried_hall"
+  ]
+}

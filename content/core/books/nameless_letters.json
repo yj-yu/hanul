@@ -1,0 +1,32 @@
+{
+  "id": "core:book/nameless_letters",
+  "names": {
+    "ko": "이름 없는 이의 편지",
+    "en": "Letters of the Nameless One"
+  },
+  "author": {
+    "ko": "암자 벽장에서 나온 편지 묶음. 받는 이도 보낸 이도 이름이 없다.",
+    "en": "A bundle of letters found in a hermitage cupboard. Neither sender nor recipient has a name."
+  },
+  "genre": "letter",
+  "pages": [
+    {
+      "ko": "그대가 이 길을 왔다면 이미 많이 잃었을 것이다. 잃은 것을 세지 말라. 남은 것을 세라.\n\n나는 이름을 버렸다. 이름이 있으면 부르는 이가 있다.",
+      "en": "If you came this way you will already have lost much. Do not count what is lost; count what remains.\n\nI gave up my name. Where there is a name, there is someone to call it."
+    },
+    {
+      "ko": "달그림자를 만나거든 전하라. 나는 그대를 탓하지 않는다고.\n\n그리고 그대, 이 편지를 읽는 이여. 다음 암자에는 차가 있다. 마시고 가라.",
+      "en": "If you meet the Moon Shadow, tell them I do not blame them.\n\nAnd you, who read this letter: there is tea at the next hermitage. Drink before you go."
+    }
+  ],
+  "foundIn": [
+    "shrine"
+  ],
+  "price": 10,
+  "teaches": [
+    "core:lore/nameless_abbot"
+  ],
+  "reveals": [
+    "core:sitekind/hermit_cell"
+  ]
+}

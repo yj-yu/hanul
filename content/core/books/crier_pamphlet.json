@@ -1,0 +1,33 @@
+{
+  "id": "core:book/crier_pamphlet",
+  "names": {
+    "ko": "누가 천추를 깨뜨렸나 (저잣거리 벽보)",
+    "en": "Who Broke Heavenspire? (A Market Broadsheet)"
+  },
+  "author": {
+    "ko": "장터 벽에 붙는 벽보. 쓴 사람은 해마다 범인을 바꾼다. 올해는 이웃 나라다.",
+    "en": "A broadsheet pasted on market walls. Its writer changes the culprit every year; this year it is the neighbouring realm."
+  },
+  "genre": "tale",
+  "pages": [
+    {
+      "ko": "스물네 해가 지났다. 아직 아무도 답하지 못했다. 그래서 우리가 답한다.\n\n범인은 언제나 국경 너머에 있다. 작년에도 그랬고, 내년에도 그럴 것이다.",
+      "en": "Twenty-four years have passed and nobody has answered, so we will.\n\nThe culprit is always across the border. It was last year, and it will be next year."
+    },
+    {
+      "ko": "(벽보 아래 누가 연필로 적었다) 천추가 깨진 밤, 국경은 없었다. 그 밤엔 모두가 하늘을 보고 있었다.",
+      "en": "(Pencilled beneath the broadsheet:) The night Heavenspire broke there were no borders. That night everyone was looking at the sky."
+    }
+  ],
+  "readAt": [
+    "core:structure/tavern",
+    "core:structure/tea_house"
+  ],
+  "soldAt": [
+    "core:structure/market"
+  ],
+  "price": 2,
+  "teaches": [
+    "core:lore/who_broke"
+  ]
+}

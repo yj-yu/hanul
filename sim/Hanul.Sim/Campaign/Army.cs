@@ -1109,6 +1109,12 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA read war proclamation Value to army ArmyA in Region: Amount morale gained, ArmyB volunteers drawn.</summary>
     ProclamationRead,
+
+    /// <summary>CharacterA read book Value (an index into the books) in Region; Amount how it came to hand (a <see cref="BookWay"/>).</summary>
+    BookRead,
+
+    /// <summary>CharacterA gathered every book of set Value and answered its riddle; Amount the levels the set's skill rose.</summary>
+    BookSetAnswered,
 }
 
 /// <summary>Why a band's contract ended.</summary>

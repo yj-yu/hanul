@@ -736,6 +736,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero reads, or buys, a book at the shelves of a town house.</summary>
+    public void BrowseBooks(ContentId structure)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BrowseBooksCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Structure = structure });
+        }
+    }
+
     /// <summary>The hero hires a local guide.</summary>
     public void HireGuide()
     {
