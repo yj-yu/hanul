@@ -289,7 +289,7 @@ public partial class CouncilScreen : Panel
 
                 _run!.AppointMinister(world.SeatList[_seat].Id, pick.Id);
                 Notice(Loc.F("{0} 임명", pick.Shown()));
-                GameAudio.Play("handleCoins", -8f, 80);
+                GameAudio.Play("handleCoins1", -8f, 80);
                 _candidate = -1;
                 return true;
             }
@@ -466,7 +466,7 @@ public partial class CouncilScreen : Panel
         }
 
         Notice(Loc.T("진언을 따랐다"));
-        GameAudio.Play("handleCoins", -8f, 80);
+        GameAudio.Play("handleCoins1", -8f, 80);
     }
 
     private void Notice(string text)

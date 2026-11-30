@@ -256,7 +256,7 @@ public partial class CourtPanel
         {
             case >= Key.Key1 and <= Key.Key4 when row is { Kind: IntrigueRowKind.CourtEvent }:
                 _run.ChooseCourtEvent(row.Value.Id, (int)(key.Keycode - Key.Key1));
-                GameAudio.Play("bookFlip_001", -8f, 100);
+                GameAudio.Play("bookFlip1", -8f, 100);
                 return true;
             case Key.Y or Key.N when row is { Kind: IntrigueRowKind.Faction } && _run.RulesCourt:
                 _run.AnswerFaction(row.Value.Id, key.Keycode == Key.Y);

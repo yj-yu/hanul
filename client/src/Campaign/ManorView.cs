@@ -660,7 +660,7 @@ public partial class ManorView : Panel
 
         _run.Demolish(_manor, b.Id);
         Notice(Loc.F("{0} 헐었다", PeopleText.Object(_run.World.EstateList[b.Estate].Names.Local())));
-        GameAudio.Play("drop_004", -8f, 80);
+        GameAudio.Play("drop_002", -8f, 80);
         SelectBuilding(-1);
     }
 
@@ -685,7 +685,7 @@ public partial class ManorView : Panel
 
         _run.Muster(_manor);
         Notice(Loc.T("병사들이 장원을 떠나 군에 합류한다"));
-        GameAudio.Play("drums", -8f, 100);
+        GameAudio.Play("bong_001", -8f, 100);
     }
 
     private void Notice(string text, bool bad = false)
@@ -982,7 +982,7 @@ public partial class ManorView : Panel
                 {
                     _run!.PromoteCommoner(manor, c.Id);
                     Notice(Loc.F("{0} 관직에 올렸다 · 새 가문이 선다", PeopleText.Object(ManorText.Name(c, manor))));
-                    GameAudio.Play("fanfare", -8f, 100);
+                    GameAudio.Play("jingles_NES00", -8f, 100);
                     _commoner = -1;
                     _row = -1;
                 });

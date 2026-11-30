@@ -505,7 +505,7 @@ public sealed partial class TownView
 
         if (_hero.DistanceTo(at) < 260)
         {
-            GameAudio.Play("drop_004", -26f, 120, 0.3f);
+            GameAudio.Play("drop_002", -26f, 120, 0.3f);
         }
     }
 
