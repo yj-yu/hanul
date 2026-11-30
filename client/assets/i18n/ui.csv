@@ -784,11 +784,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}개 부대,{0} squads
 {0}개 부대를 되찾았다,Took back {0} squads
 {0}건,{0} items
+{0}곳을 지나간다,Through {0} region(s) on the way
 {0}과의 동맹을 깨뜨렸다 · 저쪽이 오래 기억할 것이다,Broke the alliance with {0} · they will remember it long
 {0}군,Army {0}
 {0}까지 가 보았다,travelled as far as {0}
 {0}까지 가는 길 · {1}시간,On the road to {0} · {1} h
 {0}까지 심부름,courier to {0}
+{0}까지 행군 {1},March to {0}: {1}
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1},"Year {0}, {1}"
@@ -925,6 +927,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 길을 그만둔다,Giving up the calling of {0}
 {0}의 다음 말 경주: {1}일 뒤,{0}'s next horse race: in {1} days
 {0}의 들판으로 나섰다,Walked out into the fields of {0}
+{0}의 땅: 들어가 차지하거나 약탈할 수 있다,"Held by {0}: you can take it or raid it"
+{0}의 땅: 싸우는 사이가 아니다,Held by {0}: you are not at war with them
 {0}의 땅이나 군대 곁에서만 맹세할 수 있다,You can only swear fealty on {0}'s land or beside its army
 {0}의 땅이나 군대 곁에서만 의뢰를 맺을 수 있다,Contracts with {0} are made only in its lands or beside its armies
 {0}의 명분을 내세워 군을 일으킨다,Going to war over the claim on {0}
@@ -956,6 +960,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}의 후계가 되었다,became heir to {0}
 {0}일,{0} days
 {0}일 {1},"Day {0}, {1}"
+{0}일 {1}시간,{0} d {1} h
 {0}일 남음,{0} days left
 {0}일 동안 · 패 {1:+0;-0;0} · 경주 {2:+0;-0;0} · 사연 {3:+0;-0;0} (은 {4}),For {0} days · cards {1:+0;-0;0} · races {2:+0;-0;0} · stories {3:+0;-0;0} ({4} silver)
 {0}일 뒤,in {0} days
@@ -1871,6 +1876,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 바라는 군주: {0},Wants a ruler who is: {0}
 바람,Wanted
 바로 당신,you
+바로 이웃한 땅,Next door
 바탕,Base
 바탕 {0},base {0}
 반 끼,half
@@ -2895,6 +2901,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요,The saved file came out damaged · check your free disk space
 저쪽,that way
 저쪽 호감,Their regard
+적 {0}명이 있다 · 우리 {1}명 → {2},{0} enemies there · we have {1} → {2}
 적과 마주쳤다 · 가운데 카드에서 싸울 방법을 고른다,Enemy met · choose how to fight on the card in the middle
 적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다,An enemy army is in the town's lands and the gates are shut: the roads are cut and people are hoarding grain and arms
 적대,Hostile
