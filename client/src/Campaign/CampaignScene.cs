@@ -701,7 +701,7 @@ public partial class CampaignScene : Node2D
             _menu?.Toast(recovered, bad: true);
         }
         _lastAutosaveDay = World.Day;
-        if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown))
+        if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown && !_enterTown))
         {
             StartPrologue(Math.Max(0, _prologueFrom));
         }

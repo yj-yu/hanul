@@ -76,6 +76,7 @@ public partial class TownView : Node2D
     private Random _rng = new(1);
     private TownLayer? _world;
     private TownLayer? _glow;
+    private TownSpatialView? _spatial;
     private static Texture2D? _glowTexture;
 
     /// <summary>Raised with the venue when the hero steps through a door; the scene opens the town screen on it.</summary>
@@ -102,6 +103,11 @@ public partial class TownView : Node2D
         ClipChildren = ClipChildrenMode.AndDraw;
         _world = new TownLayer(PaintWorld);
         AddChild(_world);
+        if (DisplayServer.GetName() != "headless" && OS.GetCmdlineUserArgs().Contains("--hd2d-town"))
+        {
+            _spatial = new TownSpatialView { Visible = false };
+            AddChild(_spatial);
+        }
         _glow = new TownLayer(PaintGlow) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_glow);
         BuildMood();
@@ -172,6 +178,7 @@ public partial class TownView : Node2D
         _inside = null;
         Active = false;
         Visible = false;
+        _spatial?.SetActive(false);
         _inn!.Visible = false;
         _card!.Visible = false;
         CloseBuilder();
@@ -578,6 +585,7 @@ public partial class TownView : Node2D
         _world.Scale = new Vector2(_zoom, _zoom);
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
+        UpdateSpatialTown(at, hour);
         UpdateMood(delta);
         _title!.Text = TitleText() + GrowthTitle() + MoodTitle();
         _world.QueueRedraw();
@@ -656,6 +664,10 @@ public partial class TownView : Node2D
             _groundArt ??= GroundArt.Load();
             Region data = world.RegionData(_region);
             _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, data.Terrain.ToString().ToLowerInvariant(), world.Seed * 31 + (ulong)_region, _occupancy), world.Seed * 31 + (ulong)_region);
+            if (_ground is not null)
+            {
+                _spatial?.Present(plan, _ground, Tile);
+            }
         }
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
@@ -815,11 +827,11 @@ public partial class TownView : Node2D
                 float feet = (y + 1) * Tile;
                 if (tile == TownTile.Wall && wall is not null)
                 {
-                    _placed.Add(new Placed(wall, new Vector2(x * Tile, feet - wall.Feet), feet - 0.5f));
+                    _placed.Add(new Placed(wall, new Vector2(x * Tile, feet - wall.Feet), feet - 0.5f) { Fortification = true });
                 }
                 else if (tile == TownTile.Tower && tower is not null)
                 {
-                    _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, feet - tower.Feet), feet));
+                    _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, feet - tower.Feet), feet) { Fortification = true });
                 }
                 else if (tile == TownTile.Gate && gate is not null && !gatesDone.Contains(y * plan.Width + x))
                 {
@@ -849,7 +861,7 @@ public partial class TownView : Node2D
                             if (ny >= 0 && ny < plan.Height && plan[x, ny] == TownTile.Wall)
                             {
                                 float tf = (ny + 1) * Tile;
-                                _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, tf - tower.Feet), tf + 0.25f));
+                                _placed.Add(new Placed(tower, new Vector2(x * Tile + (Tile - tower.Width) / 2f, tf - tower.Feet), tf + 0.25f) { Fortification = true });
                             }
                         }
                     }
@@ -2015,6 +2027,7 @@ public partial class TownView : Node2D
         public (int X, int Y)? Door { get; init; }
 
         public bool Flat { get; init; }
+        public bool Fortification { get; init; }
 
         public bool Lamp { get; init; }
     }
