@@ -142,7 +142,9 @@ public partial class FieldView : Control
     /// <summary>Lays out the country of the hero's region and puts the hero at its town gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites)
     {
-        _run = run ?? throw new ArgumentNullException(nameof(run));
+        ArgumentNullException.ThrowIfNull(run);
+        bool sameRun = ReferenceEquals(_run, run);
+        _run = run;
         _sprites = sprites;
         _ground ??= GroundArt.Load();
         _town ??= TownArt.Load();
@@ -152,14 +154,32 @@ public partial class FieldView : Control
             return;
         }
 
-        int at = run.World.LocationOf(hero);
-        if (at < 0)
+        CampaignWorld world = run.World;
+        int at = world.LocationOf(hero);
+        int way = world.WayOfTraveller(hero);
+        if (way >= 0)
+        {
+            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo;
+            if (!sameJourney)
+            {
+                _region = hero.Region;
+                LayOutWay(way, hero.Region, hero.TravelTo);
+                _wayTotal = Math.Max(_wayTotal, world.RideTicks(hero.Region, hero.TravelTo));
+            }
+            if (!sameJourney || !world.IsHalted(hero))
+            {
+                _hero = RoadAt(WayProgress());
+            }
+        }
+        else if (at >= 0)
+        {
+            LayOut(at);
+            _hero = _hasTown ? _gate + new Vector2(0, 18) : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
+        }
+        else
         {
             return;
         }
-
-        LayOut(at);
-        _hero = _hasTown ? _gate + new Vector2(0, 18) : new Vector2(FieldWidth / 2f, FieldHeight / 2f);
         _trail.Clear();
         _walkTo = null;
         _pendingSite = null;
@@ -168,7 +188,7 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        _footer!.Text = RegionFooter;
+        _footer!.Text = OnWay ? WayFooter : RegionFooter;
         GameAudio.Play("open_001", -10f, 150);
         QueueRedraw();
     }
@@ -327,7 +347,7 @@ public partial class FieldView : Control
 
             if (_hasTown && _gate.DistanceTo(at) < 30)
             {
-                _walkTo = _gate + new Vector2(0, 10);
+                WalkToGate();
                 _pendingSite = null;
                 _pendingExit = null;
                 return;
@@ -421,8 +441,17 @@ public partial class FieldView : Control
         Vector2 view = new(Width, Height);
         // With a road card open on the right, the hero and whoever they talk to stand in the left of the view.
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
-        _camera = (_hero - (view / 2) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view);
-        _camera = _camera.Round();
+        if (_spatial is not null && !GameOptions.LowGraphics)
+        {
+            Vector2 lead = onWay ? new Vector2(58f, 0f) : Vector2.Zero;
+            Vector2 limits = new(108f, 90f);
+            Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
+            _camera = (centre - view / 2f).Round();
+        }
+        else
+        {
+            _camera = (_hero - (view / 2f) + bias).Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+        }
         UpdateSpatial(world);
         QueueRedraw();
     }
@@ -565,7 +594,9 @@ public partial class FieldView : Control
             string piece = PieceOf(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
-            _sites.Add(new FieldSite(id, feet, piece, hit));
+            bool cave = world.KindOf(site).Category == SiteCategory.Cave;
+            bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
+            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -1522,7 +1553,10 @@ public partial class FieldView : Control
         bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
         Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
         DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
-        DrawSitePiece(site.Piece, feet, tint);
+        if (!SpatialActive || !(site.Cave || site.Cascade))
+        {
+            DrawSitePiece(site.Piece, feet, tint);
+        }
         if (site.Piece is "shard" or "wonder" && !emptied)
         {
             float pulse = 0.25f + 0.15f * Mathf.Sin(_time * 2.5f + site.Id);
@@ -1656,12 +1690,14 @@ public partial class FieldView : Control
     /// <summary>A place of the wide world put down in the country.</summary>
     private sealed class FieldSite
     {
-        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit)
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade)
         {
             Id = id;
             Feet = feet;
             Piece = piece;
             Hit = hit;
+            Cave = cave;
+            Cascade = cascade;
         }
 
         public int Id { get; }
@@ -1669,6 +1705,8 @@ public partial class FieldView : Control
         public Vector2 Feet { get; }
 
         public string Piece { get; }
+        public bool Cave { get; }
+        public bool Cascade { get; }
 
         public Rect2 Hit { get; }
 

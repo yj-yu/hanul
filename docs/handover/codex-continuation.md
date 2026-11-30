@@ -76,3 +76,37 @@ Implement and run tests rather than repeatedly writing design documents. Keep de
 전략 지도에서 행군 미리보기와 이동 중인 부대·장수는 지도 아트의 도로 곡선을 공유한다. 확정 행군은 금색 실선, 미리보기는 금색 점선, 장수 여행은 청록색으로 구분한다. 행군 거리와 대상 정보는 지도 아래쪽에 고정한다. 새로 포장한 길은 돌길로, 옛길 흔적은 엷은 점선으로 그린다. 탐험 지도에서 아직 모르는 고을의 구간과 통행세·도적 표식은 숨긴다. 다섯 대륙을 축소해 볼 때 바깥바다의 그림 경계는 지도 바탕으로 부드럽게 이어진다. 월드 지형과 경로 판정에는 변화가 없다.
 
 다음 아트 제작에서는 문화별 성문·처마와 수로의 실루엣을 확장하고, 배치한 소품과 장비가 이동 중에도 읽히는지 검수한다. 마을의 동물과 계절 효과, 저사양 프레임 비용을 점검한 뒤 기본 설정 적용을 검토한다.
+
+## 산길·강가·해안의 3D 풍경
+
+`--hd2d-town`의 들판과 여행로에서 산은 층리 암벽과 자갈, 강가는 물줄기와 여울, 해안은 물결·지형·바위 스택을 사용한다. 동굴과 바람재의 하늘사다리 폭포는 기존 명소가 발견되면 3D 모델을 표시한다. 물과 파도의 애니메이션은 GPU에서 그리고 지형 메시와 인스턴스는 장면 진입 시 생성한다. 기존 명소 카드와 여행 시계에 연결되어 있다.
+
+세계 지도에서 V로 들판을 연다. 돌아오는 길에는 지도에서 진행 중인 여행로를 다시 열 수 있다. 같은 여행로를 다시 열면 현재 진행도를 사용하고, 멈춰서 둘러보는 상태에서는 마지막 보행 위치를 유지한다. 이정표와 성문을 클릭해 지면을 따라 이동한다.
+
+도착 카드의 배경과 필드 소품은 기본 제공 ImageGen으로 생성한 원본이다. `client/assets/travel-vistas/`에 세 장의 JPEG와 투명 12×12 소품 시트를 저장한다. 소품 시트는 384×384이며 32×32 셀 가운데 경계가 깨끗한 11칸을 런타임에서 사용한다.
+
+### ImageGen 프롬프트
+
+#### mountain
+
+```text
+Use case: stylized-concept. Asset type: wide in-game landscape illustration for Hanul, an original East Asian fantasy strategy RPG. Quiet luxury of a hand painted early autumn travel landscape, carefully shaded cel-animation color blocks, faceted rock silhouettes, subtle clustered pixel-art brush edges in the foliage, depth in aerial perspective. Landscape 3:2 composition with the key scene concentrated in the middle third vertically so it can crop to a very wide banner. Medium-wide elevated oblique viewpoint. Full bleed image, no text, border, UI, watermark, characters, or logos. A grey-violet layered mountain pass with amber larches, jade pines, slate trail contours, an ancient stone staircase at a safe ledge, a deep dark cave mouth beneath an overhang, far indigo ridges and warm sunlight catching the high rock face.
+```
+
+#### river
+
+```text
+Use case: stylized-concept. Asset type: wide in-game landscape illustration for Hanul, an original East Asian fantasy strategy RPG. Quiet luxury of a hand painted early autumn travel landscape, carefully shaded cel-animation color blocks, faceted rock silhouettes, subtle clustered pixel-art brush edges in the foliage, depth in aerial perspective. Landscape 3:2 composition with the key scene concentrated in the middle third vertically so it can crop to a very wide banner. Medium-wide elevated oblique viewpoint. Full bleed image, no text, border, UI, watermark, characters, or logos. A broad jade river in a rocky gorge with a white-and-turquoise waterfall dropping from a stepped slate shelf, curled spray, ochre reeds, a low stone footbridge and amber trees. Soft teal aerial mist, fresh late morning light.
+```
+
+#### coast
+
+```text
+Use case: stylized-concept. Asset type: wide in-game landscape illustration for Hanul, an original East Asian fantasy strategy RPG. Quiet luxury of a hand painted early autumn travel landscape, carefully shaded cel-animation color blocks, faceted rock silhouettes, subtle clustered pixel-art brush edges in the foliage, depth in aerial perspective. Landscape 3:2 composition with the key scene concentrated in the middle third vertically so it can crop to a very wide banner. Medium-wide elevated oblique viewpoint. Full bleed image, no text, border, UI, watermark, characters, or logos. A windswept coast with a chalk-and-lavender headland, turquoise water and long bands of ivory seafoam breaking around angular rocks, a reed-lined ochre footpath following the headland, bowed pines and distant misty islets. Warm sun through broken clouds.
+```
+
+#### 12×12 도트 소품
+
+```text
+Use case: stylized-concept. Asset type: original game-ready pixel art terrain detail sprite atlas for Hanul. Strict square 12 by 12 matrix, 144 equally sized cells, each sprite centered and isolated, aligned to an exact uniform regular grid with identical gutters, transparent background and negative space around every sprite, no labels or drawn grid lines, no overlap across cells, no ground tiles or shadow spill. Pixel art clustered outlines and colors at low sprite resolution, elevated three-quarter East Asian fantasy landscape. Rows 1–4 slate, lichen boulders, amber larch saplings and alpine grasses. Rows 5–8 ochre reeds, small jade water lilies, mossy river stones and jewel toned ferns. Rows 9–12 chalk shells, salt-tolerant grass, kelp clusters, beach pebbles and sandstone fragments. Readable silhouettes, teal shadows, no characters and no text. One atlas only.
+```

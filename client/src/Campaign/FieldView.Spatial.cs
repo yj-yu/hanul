@@ -9,6 +9,7 @@ public partial class FieldView
 {
     private readonly Queue<Vector2> _exitSteps = new();
     private TownSpatialView? _spatial;
+    private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
     private bool _spatialDirty = true;
     private bool SpatialActive => _spatial is { Visible: true };
 
@@ -46,6 +47,10 @@ public partial class FieldView
         Color tint = Daylight.Tint(hour);
         _spatial.BeginFrame(-_camera, 1f, tint, hour);
         StageFieldActors(_spatial, world, tint);
+        foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
+        {
+            model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
+        }
         _spatial.EndFrame();
     }
 
@@ -55,19 +60,39 @@ public partial class FieldView
         Texture2D? fromTile = null;
         Texture2D? toTile = null;
         Vector2 bearing = Vector2.Right;
+        Terrain biome = world.RegionData(_region).Terrain;
+        bool riverWay = false;
         if (onWay)
         {
             Region from = world.RegionData(_wayFrom);
             Region to = world.RegionData(_wayTo);
+            WildDef wild = world.WildOf(world.Ways[_way]);
+            biome = _waySea ? Terrain.Coast : _wayCliffs ? Terrain.Mountain : wild.Ground == "river" ? Terrain.River : Terrain.Plain;
+            riverWay = wild.Id.Name == "river_ford";
             bearing = new Vector2(to.Position.X - from.Position.X, to.Position.Y - from.Position.Y);
             fromTile = _ground?.Tile(from.Terrain.ToString().ToLowerInvariant());
             toTile = _ground?.Tile(to.Terrain.ToString().ToLowerInvariant());
         }
 
-        spatial.PresentField(new Vector2(FieldWidth, FieldHeight), _tile, fromTile, toTile, bearing, _sea);
+        Vector2 size = new(FieldWidth, FieldHeight);
+        _spatialLandmarks.Clear();
+        spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome);
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
-            spatial.AddFieldPool(centre, radii, _waterTile, WaterColor);
+            bool shore = biome == Terrain.Coast || (radii.X >= 180f && !riverWay);
+            spatial.AddFieldPool(centre, radii, _waterTile, WaterColor, shore: shore);
+            if (shore)
+            {
+                Vector2 inland = (size * 0.5f - centre).Normalized();
+                spatial.AddFieldSurf(centre, radii);
+                spatial.AddCoastalHeadland(centre, radii, inland);
+            }
+        }
+        if (riverWay)
+        {
+            Vector2 basin = _seas[0].Centre;
+            spatial.AddFieldCascade(new Vector2(166f, basin.Y + 72f), Vector2.Down, 52f, 48f);
+            spatial.AddFieldCascade(new Vector2(size.X - 214f, basin.Y + 65f), Vector2.Down, 39f, 35f);
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
         {
@@ -83,6 +108,7 @@ public partial class FieldView
                 river[i] = new Vector2(RiverX(y), y);
             }
             spatial.AddFieldRiver(river, RiverHalf, _waterTile, WaterColor);
+            AddUpstreamCascade(spatial);
             foreach (Vector2 bridge in _bridges)
             {
                 spatial.AddFieldBridge(bridge);
@@ -96,8 +122,8 @@ public partial class FieldView
             spatial.AddFieldRoad(_wayRoad, width, world.IsRoad(_wayFrom, _wayTo), true, span: WayWidth);
             if (_wayCliffs)
             {
-                spatial.AddFieldCliff(WayWidth, 12f);
-                spatial.AddFieldCliff(WayWidth, WayHeight - 8f);
+                spatial.AddMountainRidge(new Vector2(-140f, 23f), WayWidth + 280f, foreground: false);
+                spatial.AddMountainRidge(new Vector2(-140f, WayHeight + 4f), WayWidth + 280f, foreground: true);
             }
         }
         else
@@ -113,7 +139,36 @@ public partial class FieldView
             }
         }
 
+        if (!onWay && biome == Terrain.Mountain)
+        {
+            spatial.AddMountainRidge(new Vector2(-100f, -8f), FieldWidth + 200f, foreground: false);
+        }
+        foreach (FieldSite site in _sites)
+        {
+            if (site.Cave)
+            {
+                _spatialLandmarks.Add((site, spatial.AddFieldCave(site.Feet)));
+            }
+            else if (site.Cascade)
+            {
+                _spatialLandmarks.Add((site, spatial.AddCascadeLandmark(site.Feet, _waterTile)));
+            }
+        }
         spatial.AddFieldNature(_decor);
+        spatial.AddTerrainDetails(biome, _decor);
+    }
+
+    private void AddUpstreamCascade(TownSpatialView spatial)
+    {
+        for (float y = FieldHeight * 0.38f; y > 40f; y -= 24f)
+        {
+            Vector2 plunge = new(RiverX(y), y);
+            if (!NearRoad(plunge, 34f) && !_bridges.Exists(bridge => bridge.DistanceTo(plunge) < 58f))
+            {
+                spatial.AddFieldCascade(plunge, Vector2.Down, 34f, 20f);
+                return;
+            }
+        }
     }
 
     private void WalkToExit(Exit exit)
@@ -125,17 +180,8 @@ public partial class FieldView
         }
 
         Vector2[] road = _roads[_exits.IndexOf(exit)];
-        int entry = -1;
         float nearest = float.PositiveInfinity;
-        for (int i = 0; i < road.Length; i++)
-        {
-            float distance = road[i].DistanceSquaredTo(_hero);
-            if (distance < nearest && CanWalkStraight(_hero, road[i]))
-            {
-                entry = i;
-                nearest = distance;
-            }
-        }
+        int entry = VisibleRoadEntry(road, ref nearest);
         if (entry < 0)
         {
             return;
@@ -146,6 +192,54 @@ public partial class FieldView
         {
             _exitSteps.Enqueue(road[i]);
         }
+    }
+
+    private void WalkToGate()
+    {
+        Vector2 gate = _gate + new Vector2(0, 10);
+        _walkTo = gate;
+        if (!SpatialActive || CanWalkStraight(_hero, gate))
+        {
+            return;
+        }
+
+        Vector2[]? approach = null;
+        int entry = -1;
+        float distance = float.PositiveInfinity;
+        foreach (Vector2[] road in _roads)
+        {
+            int join = VisibleRoadEntry(road, ref distance);
+            if (join >= 0)
+            {
+                approach = road;
+                entry = join;
+            }
+        }
+        if (approach is null)
+        {
+            return;
+        }
+        _walkTo = approach[entry];
+        for (int i = entry - 1; i >= 0; i--)
+        {
+            _exitSteps.Enqueue(approach[i]);
+        }
+        _exitSteps.Enqueue(gate);
+    }
+
+    private int VisibleRoadEntry(Vector2[] road, ref float nearest)
+    {
+        int entry = -1;
+        for (int i = 0; i < road.Length; i++)
+        {
+            float distance = road[i].DistanceSquaredTo(_hero);
+            if (distance < nearest && CanWalkStraight(_hero, road[i]))
+            {
+                entry = i;
+                nearest = distance;
+            }
+        }
+        return entry;
     }
 
     private bool CanWalkStraight(Vector2 start, Vector2 end)

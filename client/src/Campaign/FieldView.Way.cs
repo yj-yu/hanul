@@ -160,13 +160,19 @@ public partial class FieldView
         // The sea along the shore, the cliffs of a pass, the ponds and mires of wet ground.
         if (_waySea)
         {
-            _seas.Add((new Vector2(WayWidth / 2f, WayHeight + 60), new Vector2(WayWidth * 0.9f, 140)));
+            _seas.Add((new Vector2(WayWidth / 2f, WayHeight + 29), new Vector2(WayWidth * 0.9f, 183)));
         }
 
         if (_wayCliffs)
         {
-            _solid.Add(new Rect2(0, 0, WayWidth, 26));
+            _solid.Add(new Rect2(0, 0, WayWidth, 53));
             _solid.Add(new Rect2(0, WayHeight - 22, WayWidth, 22));
+        }
+
+        if (kind.Id.Name == "river_ford")
+        {
+            // An upstream side channel runs along the way without blocking the road.
+            _seas.Add((new Vector2(WayWidth * 0.48f, 30f), new Vector2(WayWidth * 0.64f, 117f)));
         }
 
         if (kind.Wet)

@@ -16,6 +16,7 @@ internal sealed partial class TownSpatialView
         uniform vec2 from_size;
         uniform vec2 to_size;
         uniform vec4 daylight : source_color;
+        uniform vec4 terrain_grade : source_color = vec4(1.0);
         uniform float span;
         uniform bool approach;
         uniform bool water;
@@ -30,7 +31,7 @@ internal sealed partial class TownSpatialView
             if (water) {
                 at.x += floor(TIME * 3.0);
             }
-            vec3 color = texture(base_tile, at / base_size).rgb;
+            vec3 color = texture(base_tile, at / base_size).rgb * terrain_grade.rgb;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 float from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
@@ -56,7 +57,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea)
+    internal void PresentField(Vector2 size, Texture2D? terrain, Texture2D? from, Texture2D? to, Vector2 bearing, bool sea, Terrain biome)
     {
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -76,7 +77,7 @@ internal sealed partial class TownSpatialView
         var surface = FieldSurface();
         FieldQuad(surface, corner, right, left, opposite, 0f);
         _ground.Mesh = FinishFieldSurface(surface, TiledFieldMaterial(terrain,
-            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X));
+            sea ? new Color("#407ba1") : new Color("#6a894e"), sea, from, to, size.X, FieldGroundGrade(biome)));
     }
 
     private const string FieldRoadShader = """
@@ -195,13 +196,13 @@ internal sealed partial class TownSpatialView
             }
         }
         AddFieldSurface(bank, FieldMaterial(new Color("#b7a17c")));
-        AddFieldSurface(stream, TiledFieldMaterial(water, color, true));
+        AddFieldSurface(stream, TiledFieldMaterial(water, color, true, grade: new Color(0.73f, 0.99f, 0.90f)));
     }
 
-    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false)
+    internal void AddFieldPool(Vector2 centre, Vector2 radii, Texture2D? tile, Color color, bool muddy = false, bool shore = false, Node3D? parent = null)
     {
-        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : "#c4ad7e")));
-        AddPool(radii, 0.23f, TiledFieldMaterial(tile, color, !muddy));
+        AddPool(radii + new Vector2(5f, 4f), 0.11f, FieldMaterial(new Color(muddy ? "#6c573e" : shore ? "#d1c098" : "#ad9e75")));
+        AddPool(radii, 0.23f, TiledFieldMaterial(tile, color, !muddy, grade: muddy ? null : new Color(0.77f, 0.99f, 0.92f)));
 
         void AddPool(Vector2 size, float height, Material material)
         {
@@ -213,7 +214,7 @@ internal sealed partial class TownSpatialView
                 FieldVertex(surface, centre + Vector2.FromAngle(i * Mathf.Tau / sides) * size, height);
                 FieldVertex(surface, centre + Vector2.FromAngle((i + 1) * Mathf.Tau / sides) * size, height);
             }
-            AddFieldSurface(surface, material);
+            AddFieldSurface(surface, material, parent);
         }
     }
 
@@ -235,19 +236,6 @@ internal sealed partial class TownSpatialView
                 GatePiece(rail + new Vector2(x, 0f), 2f, new Vector3(2.8f, 5f, 3f), side);
             }
         }
-    }
-
-    internal void AddFieldCliff(int width, float y)
-    {
-        var shelf = new List<Transform3D>();
-        for (int x = -320; x <= width + 320; x += 26)
-        {
-            float height = 13f + 16f * (0.5f + 0.5f * Mathf.Sin(x * 0.083f + y));
-            shelf.Add(FieldTransform(new Vector2(x, y + Mathf.Sin(x * 0.14f) * 4f), height * 0.2f,
-                new Vector3(32f, height, 23f), x * 0.04f));
-        }
-        AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 2,
-            Material = FieldMaterial(new Color("#6f6b77")) }, shelf);
     }
 
     internal void AddFieldTown(IReadOnlyList<(Vector2 Position, string Piece)> pieces, Vector2 town, Vector2 gate, TownStyleDef? style)
@@ -359,7 +347,7 @@ internal sealed partial class TownSpatialView
         Material = FieldMaterial(new Color(color)),
     };
 
-    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances)
+    private void AddFieldInstances(Mesh mesh, IReadOnlyList<Transform3D> instances, Node3D? parent = null)
     {
         if (instances.Count == 0)
         {
@@ -371,11 +359,11 @@ internal sealed partial class TownSpatialView
         {
             batch.SetInstanceTransform(i, instances[i]);
         }
-        _fortifications.AddChild(new MultiMeshInstance3D { Multimesh = batch });
+        (parent ?? _fortifications).AddChild(new MultiMeshInstance3D { Multimesh = batch });
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool water, Texture2D? from = null,
-        Texture2D? to = null, float span = 0f)
+        Texture2D? to = null, float span = 0f, Color? grade = null)
     {
         if (tile is null)
         {
@@ -384,6 +372,7 @@ internal sealed partial class TownSpatialView
         _fieldShader ??= new Shader { Code = FieldGroundShader };
         var mat = new ShaderMaterial { Shader = _fieldShader };
         mat.SetShaderParameter("base_tile", tile);
+        mat.SetShaderParameter("terrain_grade", grade ?? Colors.White);
         mat.SetShaderParameter("base_size", tile.GetSize());
         mat.SetShaderParameter("from_tile", from ?? tile);
         mat.SetShaderParameter("from_size", (from ?? tile).GetSize());
@@ -438,8 +427,8 @@ internal sealed partial class TownSpatialView
         return surface.Commit();
     }
 
-    private void AddFieldSurface(SurfaceTool surface, Material material) =>
-        _fortifications.AddChild(new MeshInstance3D
+    private void AddFieldSurface(SurfaceTool surface, Material material, Node3D? parent = null) =>
+        (parent ?? _fortifications).AddChild(new MeshInstance3D
         {
             Mesh = FinishFieldSurface(surface, material),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,

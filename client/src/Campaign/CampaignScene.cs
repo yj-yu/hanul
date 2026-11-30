@@ -1882,7 +1882,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (World.LocationOf(hero) < 0)
+        int at = World.LocationOf(hero);
+        if (at < 0 && World.WayOfTraveller(hero) < 0)
         {
             return;
         }
@@ -1897,7 +1898,10 @@ public partial class CampaignScene : Node2D
         }
 
         _fieldView.Enter(_run, _sprites);
-        _run.Note(Loc.F("{0}의 들판으로 나섰다", _run.RegionName(World.LocationOf(hero))));
+        if (at >= 0)
+        {
+            _run.Note(Loc.F("{0}의 들판으로 나섰다", _run.RegionName(at)));
+        }
     }
 
     private void OpenJournal()
