@@ -102,6 +102,12 @@ public sealed class Army
     /// <summary>Silver an outlaw band has carried off; whoever scatters the band takes it.</summary>
     public int Loot { get; set; }
 
+    /// <summary>Silver this army has carried off from town markets it raided, for the screens and the chronicle.</summary>
+    public int Plundered { get; set; }
+
+    /// <summary>푼 of plunder not yet a whole silver's worth, kept for the next hour's take.</summary>
+    public int PlunderCarry { get; set; }
+
     /// <summary>Unit blocks in a fixed order; a battle lays them out and reports survivors in the same order.</summary>
     public List<ArmySquad> Squads { get; }
 
