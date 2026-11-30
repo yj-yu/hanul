@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_general_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "general"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "병사들이 지쳤소. 보급이 늦어서.",
+      "en": "The men are worn out. The supplies came late."
+    },
+    {
+      "ko": "다음 싸움은 {region} 근처일 거요. 지형이 고약해.",
+      "en": "The next fight will be near {region}. Nasty ground."
+    },
+    {
+      "ko": "장수는 칼보다 입이 무거워야 하오.",
+      "en": "A general's tongue must be heavier than his sword."
+    }
+  ]
+}

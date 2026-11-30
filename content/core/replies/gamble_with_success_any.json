@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/gamble_with_success_any",
+  "on": [
+    "gamble_with"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "오늘 운이 네 편이구나.",
+      "en": "Luck's riding with you tonight."
+    },
+    {
+      "ko": "한 판 더! 이대로는 못 끝내.",
+      "en": "Another hand! I can't stop here."
+    },
+    {
+      "ko": "손이 빠른 건지 운이 좋은 건지.",
+      "en": "Quick hands, or just lucky?"
+    }
+  ]
+}

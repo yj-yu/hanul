@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_merchant_chatter_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고, 손님 잃는 소리. 장사 망하겠네.",
+      "en": "Ouch. That's the sound of a customer walking away."
+    }
+  ]
+}

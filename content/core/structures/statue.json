@@ -9,5 +9,27 @@
   "width": 1,
   "depth": 1,
   "decor": true,
-  "cost": 30
+  "cost": 30,
+  "harmony": [
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": 1
+    },
+    {
+      "with": "plaza",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -1
+    }
+  ]
 }

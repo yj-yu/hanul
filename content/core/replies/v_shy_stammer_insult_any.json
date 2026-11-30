@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_shy_stammer_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "shy_stammer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "…….(고개를 푹 숙인다)",
+      "en": "......(they hang their head)"
+    },
+    {
+      "ko": "왜, 왜 그런 말을…",
+      "en": "W-why would you say that..."
+    }
+  ]
+}

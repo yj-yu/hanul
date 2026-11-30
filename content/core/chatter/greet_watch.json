@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/greet_watch",
+  "topic": "greeting",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "이 고을은 처음이오? 시비 붙지 말고 조용히 다니시오.",
+      "en": "First time here? Keep out of trouble and walk quietly."
+    }
+  ]
+}

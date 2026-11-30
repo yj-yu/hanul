@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_poet_lyrical_court_romance_failure",
+  "on": [
+    "court_romance"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "지는 꽃도 아름다운 법이지요. 오늘의 이 마음처럼.",
+      "en": "Falling petals are lovely too. Like this heart, today."
+    }
+  ]
+}

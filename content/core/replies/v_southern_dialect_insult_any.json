@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_southern_dialect_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "southern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "니 지금 내한테 시비 거나?",
+      "en": "You picking a fight with me?"
+    }
+  ]
+}

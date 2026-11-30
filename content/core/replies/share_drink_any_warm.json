@@ -1,0 +1,26 @@
+{
+  "id": "core:reply/share_drink_any_warm",
+  "on": [
+    "share_drink"
+  ],
+  "minRelation": 6,
+  "maxRelation": 39,
+  "lines": [
+    {
+      "ko": "캬, 이 맛이지! 한 잔 더 받아.",
+      "en": "Ahh, that's the stuff! Here, have another."
+    },
+    {
+      "ko": "이런 밤엔 술이 달다니까.",
+      "en": "Wine always tastes sweeter on a night like this."
+    },
+    {
+      "ko": "자, 우리 앞날에!",
+      "en": "To the road ahead!"
+    },
+    {
+      "ko": "{region} 술은 역시 순해.",
+      "en": "They brew it gentle in {region}."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/v_northern_dialect_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "northern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "말 다 했슴메? 주먹으로 대답하겠소.",
+      "en": "Finished, have you? My fists'll answer."
+    }
+  ]
+}

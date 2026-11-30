@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_polite_haeyo_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "한 잔만 받을게요. 고마워요.",
+      "en": "I'll take just one. Thank you."
+    },
+    {
+      "ko": "이런 자리는 오랜만이네요.",
+      "en": "It's been a long time since I sat like this."
+    }
+  ]
+}

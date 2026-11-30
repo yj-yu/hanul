@@ -15,5 +15,19 @@
   "storeys": 4,
   "workshops": [
     "core:workshop/lighthouse"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 4
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": 1
+    }
   ]
 }

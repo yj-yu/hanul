@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_greet_shy",
+  "tone": "greeting",
+  "voices": [
+    "shy_stammer"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "아, 안녕하세요, {b}…",
+        "en": "H-hello, {b}..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "응? 아, {a}! 거기 있는 줄 몰랐어.",
+        "en": "Hm? Oh, {a}! I didn't see you there."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "네, 저, 그냥… 지나가다가요.",
+        "en": "Y-yes, I was just... passing by."
+      }
+    }
+  ]
+}

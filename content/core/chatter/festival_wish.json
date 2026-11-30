@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/festival_wish",
+  "topic": "festival",
+  "roles": [
+    "lady",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "{festival} 밤에 등을 띄우면 소원이 이뤄진대요.",
+      "en": "They say if you float a lantern on {festival} night, your wish comes true."
+    }
+  ]
+}

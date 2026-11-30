@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_banter_elder_youth",
+  "tone": "banter",
+  "voices": [
+    "elder_hage"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "요즘 것들은 고생을 몰라.",
+        "en": "Young folk these days don't know hardship."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "어르신 젊을 적엔요?",
+        "en": "And when you were young, sir?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "우리 땐 눈길을 십 리씩 걸어서… 허허, 매번 하는 소리지.",
+        "en": "In my day we walked ten li through snow... heh, I say that every time, don't I."
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/evening_lovers",
+  "topic": "evening",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "오늘 저녁에 누구 만나기로 했어요. 비밀이에요!",
+      "en": "I'm meeting someone tonight. It's a secret!"
+    }
+  ]
+}

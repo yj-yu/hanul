@@ -35,6 +35,7 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, Color> _sideBase = new();
     private readonly Dictionary<int, Color> _sideAccent = new();
     private readonly Dictionary<int, ContentId> _sideCulture = new();
+    private readonly Dictionary<int, ImageTexture> _sideBanner = new();
     private readonly HashSet<int> _selectedSquads = new();
     private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
     private readonly Dictionary<int, Vector2> _generalLastDrawn = new();
@@ -410,6 +411,7 @@ public partial class BattleScene : Node2D
                 _sideBase[army.Side] = new Color(culture.Palette.Base);
                 _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
                 _sideCulture[army.Side] = army.Culture;
+                _sideBanner[army.Side] = Heraldry.Shared.Woven(SideCharge(army.Side, army.Culture), army.Culture, new Color(culture.Palette.Accent1), 13, 15);
             }
 
             _sidesKnown = true;
@@ -692,10 +694,26 @@ public partial class BattleScene : Node2D
             float grow = Mathf.Max(1f, 0.9f / _zoom);
             DrawSetTransform(anchor, 0f, new Vector2(grow, grow));
             anchor = Vector2.Zero;
-            if (_bannerArt is { } banner)
+            if (_sideBanner.TryGetValue(squad.Side, out ImageTexture? cloth))
             {
-                // A war flag on its pole, flapping on the squad's own beat: the cloth in the culture's colour, the flame
-                // trim blue for our side and red for theirs, like the rings the soldiers stand on.
+                // The host's heraldic banner flying with the wind on the squad's own beat, a streamer at the pole head
+                // blue for our side and red for theirs, like the rings the soldiers stand on.
+                float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
+                float wind = _sky?.Wind ?? 0.4f;
+                float shown = squad.State == SquadState.Routing ? 0.55f : 1f;
+                Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
+                var foot = new Vector2(0, 2);
+                const int pole = 23;
+                Heraldry.DrawPole(this, foot, pole, shown);
+                bool toLeft = wind < -0.05f;
+                float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
+                DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
+                DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
+                Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
+                DrawSetTransform(ToPixels(squad.Anchor).Round() + new Vector2(0, -16 * grow), 0f, new Vector2(grow, grow));
+            }
+            else if (_bannerArt is { } banner)
+            {
                 float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
                 int frame = banner.FrameAt("banner_cloth", beat, loop: true);
                 Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
@@ -904,7 +922,7 @@ public partial class BattleScene : Node2D
             if (kind == 2)
             {
                 GroundArt.Decoration piece = _decor![index];
-                DrawTextureRectRegion(_ground!.Decor, piece.Destination, piece.Source);
+                DrawTextureRectRegion(_ground!.SheetOf(piece), piece.Destination, piece.Source);
                 continue;
             }
 
@@ -1146,6 +1164,23 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<(int Side, bool Mounted), ImageTexture> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
+
+    /// <summary>
+    /// The charge a side flies: its realm's when the battle came from the campaign, else its culture's favourite (the
+    /// right side takes the second when both share a culture).
+    /// </summary>
+    private int SideCharge(int side, ContentId culture)
+    {
+        if (CampaignHandoff.Active && CampaignHandoff.Run is { } run && CampaignHandoff.Battle is { } battle)
+        {
+            int army = (side == 0) == CampaignHandoff.ArmyBOnLeft ? battle.ArmyB : battle.ArmyA;
+            int faction = run.World.ArmyById(army)?.Faction ?? -1;
+            return Heraldry.Shared.ChargeForSide(run.World, faction, culture, side);
+        }
+
+        bool shared = _sideCulture.TryGetValue(1 - side, out ContentId other) && other == culture;
+        return Heraldry.Shared.ChargeForSide(null, -1, culture, shared ? side : 0);
+    }
     private float _wet;
     private float _snowCover;
     private bool _settleStarted;

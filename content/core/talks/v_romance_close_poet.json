@@ -1,0 +1,31 @@
+{
+  "id": "core:talk/v_romance_close_poet",
+  "tone": "romance",
+  "voices": [
+    "poet_lyrical"
+  ],
+  "minRelation": 40,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대를 보면 봄이 늦게 와도 좋을 것 같소.",
+        "en": "Looking at you, I wouldn't mind if spring came late."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "왜요?",
+        "en": "Why?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그대가 이미 봄이니까.",
+        "en": "Because you're spring already."
+      }
+    }
+  ]
+}

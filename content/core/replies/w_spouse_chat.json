@@ -1,0 +1,29 @@
+{
+  "id": "core:reply/w_spouse_chat",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "when": [
+    "spouse"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "오늘은 일찍 들어와요. 국 끓여 놓을게.",
+      "en": "Come home early today. I'll have soup on."
+    },
+    {
+      "ko": "당신 얼굴 보니 하루 피로가 풀리네.",
+      "en": "Seeing your face, the day's weariness melts away."
+    },
+    {
+      "ko": "애들이 당신만 찾아요.",
+      "en": "The children keep asking for you."
+    },
+    {
+      "ko": "무리하지 마요. 당신 없으면 우린 어떡하라고.",
+      "en": "Don't push yourself. What would we do without you?"
+    }
+  ]
+}

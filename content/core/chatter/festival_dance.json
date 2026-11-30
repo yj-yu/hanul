@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/festival_dance",
+  "topic": "festival",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "춤추러 가요! 북소리 들려요!",
+      "en": "Let's dance! I can hear the drums!"
+    }
+  ]
+}

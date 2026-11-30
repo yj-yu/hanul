@@ -741,6 +741,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero holds camp game <paramref name="game"/> for the army they lead.</summary>
+    public void HoldCampGame(int game)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HoldCampGameCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Game = game });
+        }
+    }
+
     /// <summary>The hero buys a fighting cock of line <paramref name="fowl"/> (-1 for the best they can afford) at the town's cockpit.</summary>
     public void BuyRooster(int fowl = -1)
     {
@@ -1243,6 +1252,25 @@ public sealed partial class CampaignRun
         return Loc.F("뜻: {0} ({1}/{2} · {3}일 남음)", AmbitionName(vow.Ambition), Math.Min(done, goal), goal, daysLeft);
     }
 
+    /// <summary>A lifestyle's name, or "?" for an index the content no longer has.</summary>
+    public string LifestyleName(int lifestyle) => lifestyle >= 0 && lifestyle < World.LifestyleDefs.Count ? World.LifestyleDefs[lifestyle].Names.Local() : "?";
+
+    /// <summary>A perk's name, or "?".</summary>
+    public string PerkName(int lifestyle, int perk) =>
+        lifestyle >= 0 && lifestyle < World.LifestyleDefs.Count && perk >= 0 && perk < World.LifestyleDefs[lifestyle].Perks.Count
+            ? World.LifestyleDefs[lifestyle].Perks[perk].Names.Local() : "?";
+
+    /// <summary>Whether the player chooses for this person: their own hero, or the ruler of the court they play.</summary>
+    public bool SpeaksFor(Character person) =>
+        person.Id == HeroId || (person.Post == CharacterPost.Ruler && person.Faction >= 0 && person.Faction == PlayerId);
+
+    /// <summary>Turns the player's hero or ruler to another lifestyle; perks already won are kept.</summary>
+    public void ChooseLifestyle(Character person, int lifestyle)
+    {
+        int player = person.Id == HeroId ? CampaignWorld.HeroPlayerId(HeroId) : PlayerId;
+        _simulation.Submit(new ChooseLifestyleCommand { Tick = World.Tick, PlayerId = player, Sequence = _sequence++, CharacterId = person.Id, Lifestyle = lifestyle });
+    }
+
     public string FactionName(int faction) => faction >= 0 && faction < World.Factions.Count ? World.Factions[faction].Names.Local() : Loc.T("무주");
 
     /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
@@ -1568,6 +1596,8 @@ public sealed partial class CampaignRun
                 ? Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다 — 동료 {3}명이 함께 따른다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.AmbitionVowed => $"{when} {AmbitionVowText(e.Faction, e.CharacterA, e.Value, e.Amount)}",
+            CampaignEventKind.PerkWon when World.CharacterById(e.CharacterA) is { } p && (p.Post == CharacterPost.Ruler || p.Id == HeroId) =>
+                Loc.F("{0} {1} {2}에서 새 재주를 얻었다: {3}", when, PeopleText.Subject(PersonName(e.CharacterA)), LifestyleName(e.Value), PerkName(e.Value, e.Amount)),
             CampaignEventKind.AmbitionKept => Loc.F("{0} {1} 뜻을 이루었다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AmbitionName(e.Value)),
             CampaignEventKind.AmbitionFailed => Loc.F("{0} {1} 뜻을 이루지 못했다: {2}", when, PeopleText.Subject(PersonName(e.CharacterA)), AmbitionName(e.Value)),
             CampaignEventKind.SuccessorNamed => Loc.F("{0} {1} {2}에게 뒤를 맡겼다 — 내가 쓰러지면 이야기는 이 사람에게로", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),

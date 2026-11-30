@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/campgame.schema.json",
+  "title": "Camp game",
+  "description": "A game a general holds in camp between battles: the cultures whose armies play it, the general's ability that lifts it, the morale it gives back, the fatigue it lifts, the prizes it costs and whether it wants a fighting cock.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "description"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:campgame/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "ability": {
+      "type": "string",
+      "enum": [
+        "valour",
+        "wisdom",
+        "command",
+        "governance",
+        "charm"
+      ]
+    },
+    "morale": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 30
+    },
+    "fatigue": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rooster": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

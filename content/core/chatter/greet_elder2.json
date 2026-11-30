@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_elder2",
+  "topic": "greeting",
+  "roles": [
+    "elder"
+  ],
+  "lines": [
+    {
+      "ko": "어디서 왔나? 내가 이 고을에서 칠십 년을 살았네. 모르는 게 없지.",
+      "en": "Where are you from? I've lived seventy years in this town. Nothing gets past me."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_southern_dialect_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "southern_dialect"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고 마, 이런 거 안 줘도 되는데예. 고맙심더.",
+      "en": "Oh, go on, there was no need. Thank you kindly."
+    }
+  ]
+}

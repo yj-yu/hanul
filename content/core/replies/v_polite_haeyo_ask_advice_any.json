@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_polite_haeyo_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "polite_haeyo"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "너무 서두르지 마세요. 다 때가 있어요.",
+      "en": "Don't rush. Everything has its time."
+    },
+    {
+      "ko": "저라면 일단 사람부터 믿어 볼 것 같아요.",
+      "en": "If it were me, I'd start by trusting people."
+    }
+  ]
+}

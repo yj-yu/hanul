@@ -13,5 +13,27 @@
   "cost": 80,
   "buildings": [
     "core:building/drill_field"
+  ],
+  "harmony": [
+    {
+      "with": "wall",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    },
+    {
+      "with": "noble",
+      "points": -1
+    }
   ]
 }

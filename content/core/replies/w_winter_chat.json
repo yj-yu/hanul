@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_winter_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "winter"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "이 추위에 어디를 그리 다니오? 손 좀 녹이고 가시오.",
+      "en": "Where are you off to in this cold? Warm your hands first."
+    },
+    {
+      "ko": "장작이 벌써 바닥나 간다오.",
+      "en": "The firewood's already running low."
+    },
+    {
+      "ko": "눈 덮인 길은 산적보다 무섭지.",
+      "en": "A snowed-in road is worse than bandits."
+    }
+  ]
+}

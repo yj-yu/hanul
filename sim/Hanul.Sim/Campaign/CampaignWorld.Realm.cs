@@ -294,7 +294,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sum + StateStat(faction, stat) + EthosStat(faction, stat) + TraditionStat(faction, stat);
+        return sum + StateStat(faction, stat) + EthosStat(faction, stat) + LifestyleStat(faction, stat) + TraditionStat(faction, stat);
 
         int Sum(IReadOnlyList<RealmModifier> effects)
         {
@@ -563,6 +563,7 @@ public sealed partial class CampaignWorld
             Manor = ManorOrder(region),
             City = CityOrder(region),
             State = StateOrder(region),
+            Town = TownOrder(region),
         };
     }
 
@@ -572,7 +573,7 @@ public sealed partial class CampaignWorld
     public int GrowthPerDay(int region)
     {
         RegionRealm realm = _regionRealm[region];
-        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth) + ManorGrowth(region);
+        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth) + ManorGrowth(region) + TownGrowth(region);
         if (realm.Order < 25)
         {
             growth -= 1;
@@ -2160,5 +2161,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The court's faith and watch toward other customs, less the strain of a reform.</summary>
     public int State { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State;
+    /// <summary>The harmony of a town its holder has arranged (어울림), -6..+8.</summary>
+    public int Town { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Town;
 }

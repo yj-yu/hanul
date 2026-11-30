@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_banter_social",
+  "tone": "banter",
+  "facets": [
+    {
+      "facet": "sociability",
+      "min": 60
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘 밤 주막에 다 모이기로 했어. 너도 와!",
+        "en": "Everyone's meeting at the tavern tonight. You're coming!"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "다 누군데?",
+        "en": "Who's everyone?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "모르지. 가 보면 알겠지!",
+        "en": "No idea. We'll find out when we get there!"
+      }
+    }
+  ]
+}

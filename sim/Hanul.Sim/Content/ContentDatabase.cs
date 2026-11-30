@@ -48,6 +48,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, OmenDef> _omens = new();
     private readonly SortedDictionary<ContentId, DojoDef> _dojos = new();
     private readonly SortedDictionary<ContentId, FowlDef> _fowls = new();
+    private readonly SortedDictionary<ContentId, CampGameDef> _campGames = new();
     private readonly SortedDictionary<ContentId, TreasureDef> _treasures = new();
     private readonly SortedDictionary<ContentId, QuarryDef> _quarries = new();
     private readonly SortedDictionary<ContentId, FeastIncidentDef> _feastIncidents = new();
@@ -191,6 +192,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>The fighting-cock lines of the town cockpits, in id order.</summary>
     public IEnumerable<FowlDef> Fowls => _fowls.Values;
+
+    /// <summary>The games generals hold in camp between battles, in id order.</summary>
+    public IEnumerable<CampGameDef> CampGames => _campGames.Values;
 
     /// <summary>The hidden treasures whose torn maps heroes piece together, in id order.</summary>
     public IEnumerable<TreasureDef> Treasures => _treasures.Values;
@@ -537,6 +541,24 @@ public sealed partial class ContentDatabase
                     if (!db._treasures.TryAdd(treasure.Id, treasure))
                     {
                         throw new ContentException(file.RelativePath, $"duplicate treasure id {treasure.Id}.");
+                    }
+
+                    break;
+                }
+
+                case "campgames":
+                {
+                    CampGameDef game = Parse<CampGameDef>(file);
+                    CheckId(file, game.Id, pack.Namespace, "campgame", fileName);
+                    if (game.Morale is < 5 or > 30 || game.Fatigue is < 0 or > 30 || game.Cost < 0
+                        || game.Ability is not ("valour" or "wisdom" or "command" or "governance" or "charm"))
+                    {
+                        throw new ContentException(file.RelativePath, "a camp game needs morale 5 to 30, fatigue 0 to 30, a cost of at least 0 and one of the five abilities.");
+                    }
+
+                    if (!db._campGames.TryAdd(game.Id, game))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate camp game id {game.Id}.");
                     }
 
                     break;
@@ -945,6 +967,17 @@ public sealed partial class ContentDatabase
             if (treasure.Item is { } item && !_items.ContainsKey(item))
             {
                 throw new ContentException(treasure.Id.Value, $"hides unknown item {item}.");
+            }
+        }
+
+        foreach (CampGameDef game in _campGames.Values)
+        {
+            foreach (ContentId culture in game.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(game.Id.Value, $"is played by the armies of unknown culture {culture}.");
+                }
             }
         }
 

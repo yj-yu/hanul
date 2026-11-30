@@ -496,6 +496,8 @@ public partial class PeoplePanel : Control
             {
                 Add("    " + vow, UiPalette.GoldHi, wrap: true);
             }
+
+            AddLifestyle(world, person);
         }
 
         int dread = world.DreadOf(person);
@@ -561,6 +563,66 @@ public partial class PeoplePanel : Control
         button.ClipText = true;
         button.Pressed += () => FocusOn(person);
         return button;
+    }
+
+    /// <summary>The path the person walks, the perks won on every path, and for the player's own hero or ruler the paths to turn to.</summary>
+    private void AddLifestyle(CampaignWorld world, Character person)
+    {
+        int path = world.LifestyleOf(person.Id);
+        if (path < 0)
+        {
+            return;
+        }
+
+        LifestyleDef def = world.LifestyleDefs[path];
+        int won = world.PerksWon(person.Id, path);
+        string next = won < def.Perks.Count
+            ? Loc.F("다음 재주 {0} ({1}/{2})", def.Perks[won].Names.Local(), world.LifestyleXpOf(person.Id), world.NextPerkCost(person.Id, path))
+            : Loc.T("이 길의 끝에 이르렀다");
+        Add("    " + Loc.F("삶의 길: {0} · 재주 {1}/{2} · {3}", def.Names.Local(), won, def.Perks.Count, next), UiPalette.Jade, wrap: true);
+
+        var perks = new List<string>();
+        for (int l = 0; l < world.LifestyleDefs.Count; l++)
+        {
+            for (int p = 0; p < world.LifestyleDefs[l].Perks.Count; p++)
+            {
+                if (world.HasPerk(person.Id, l, p))
+                {
+                    perks.Add(world.LifestyleDefs[l].Perks[p].Names.Local());
+                }
+            }
+        }
+
+        if (perks.Count > 0)
+        {
+            Add("    " + Loc.F("얻은 재주: {0}", string.Join(", ", perks)), UiPalette.CreamLo, wrap: true);
+        }
+
+        if (!_run!.SpeaksFor(person) || !world.WalksLifestyle(person))
+        {
+            return;
+        }
+
+        var row = new HFlowContainer();
+        row.CustomMinimumSize = new Vector2(_rows!.CustomMinimumSize.X - 4, 16);
+        row.AddChild(Widgets.Text("    " + Loc.T("길 바꾸기"), TextStyle.Small, Vector2.Zero, new Vector2(64, 12), UiPalette.CreamLo));
+        for (int l = 0; l < world.LifestyleDefs.Count; l++)
+        {
+            int chosen = l;
+            Button button = Widgets.Button(world.LifestyleDefs[l].Names.Local(), Vector2.Zero, new Vector2(74, 16), primary: l == path, small: true);
+            button.ClipText = true;
+            button.Disabled = l == path;
+            button.TooltipText = world.LifestyleDefs[l].Description?.Local() ?? string.Empty;
+            button.Pressed += () =>
+            {
+                _run.ChooseLifestyle(person, chosen);
+                GameAudio.Play("bookFlip2", -10f, 100);
+                _builtTick = -1;
+            };
+            row.AddChild(button);
+        }
+
+        _rows.AddChild(row);
     }
 
     private void Add(string text, Color color, bool wrap = false)

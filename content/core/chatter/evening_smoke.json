@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/evening_smoke",
+  "topic": "evening",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "집집마다 밥 짓는 연기가 오르네.",
+      "en": "Supper smoke rising from every house."
+    }
+  ]
+}

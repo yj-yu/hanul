@@ -1,4 +1,5 @@
 using System.Linq;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -450,6 +451,41 @@ public sealed class CampaignDailyTests
         Assert.Equal(regard + CampaignWorld.CampfireWarmth, hero.RelationWith(spouse.Id));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FamilyEvening && e.CharacterA == hero.Id && e.Amount == 1);
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void AHungryOrWearyHeroFightsWeakerAndAFedRestedOneAtFullStrength()
+    {
+        Simulation<CampaignWorld> simulation = Border(61, Setup(silver: 900));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        DailyRecord record = world.DailyOf(hero.Id)!;
+        Assert.Equal(100, world.ConditionPercent(hero));
+
+        UnitType unit = world.RecruitsOf(hero.Region).Where(u => u.Role is UnitRole.Infantry or UnitRole.Spear).OrderBy(u => u.Stats.Cost).ThenBy(u => u.Id.Value).First();
+        world.Regions[hero.Region].Recruits = Math.Max(world.Regions[hero.Region].Recruits, 30);
+        Submit(simulation, hero, ref sequence, (t, p, q) => new RaiseBandCommand { Tick = t, PlayerId = p, Sequence = q, CharacterId = hero.Id, Unit = unit.Id, Count = 30 });
+        Army band = world.ArmyById(hero.Army)!;
+        GeneralStats fresh = world.GeneralStatsFor(band);
+
+        record.Hunger = CampaignWorld.HungryHunger;
+        Assert.Equal(100 - CampaignWorld.ConditionPenalty, world.ConditionPercent(hero));
+        GeneralStats hungry = world.GeneralStatsFor(band);
+        Assert.True(hungry.Hp < fresh.Hp && hungry.Attack < fresh.Attack, "hunger left the general as strong as before");
+        Assert.Equal(fresh.Defense, hungry.Defense);
+
+        record.Hunger = CampaignWorld.MaxNeed;
+        record.Fatigue = CampaignWorld.CollapseFatigue;
+        Assert.Equal(100 - 4 * CampaignWorld.ConditionPenalty, world.ConditionPercent(hero));
+        GeneralStats spent = world.GeneralStatsFor(band);
+        Assert.True(spent.Attack < hungry.Attack, "starving and spent fought as well as merely hungry");
+        Assert.Equal(fresh.Attack * (100 - 4 * CampaignWorld.ConditionPenalty) / 100, spent.Attack);
+
+        // A general who is nobody's played hero never pays: the rule reaches only those who live the days.
+        Character other = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General && p.Id != hero.Id);
+        Assert.Equal(100, world.ConditionPercent(other));
     }
 
     private static void Claim(Simulation<CampaignWorld> simulation, Character hero, ref int sequence)
