@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_feasts_1",
+  "tone": "taste",
+  "likes": [
+    "feasts"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "다음 잔치는 언제요? 몸이 근질근질하오.",
+        "en": "When's the next feast? I'm itching for one."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그대도 그렇소? 북소리만 들리면 어깨가 들썩이지.",
+        "en": "You too? My shoulders go at the first drum."
+      }
+    }
+  ]
+}

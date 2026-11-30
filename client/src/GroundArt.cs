@@ -27,6 +27,8 @@ public sealed class GroundArt
         uniform sampler2D marsh_tex : filter_nearest, repeat_enable;
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
+        uniform float wet : hint_range(0.0, 1.0) = 0.0;
+        uniform float snow : hint_range(0.0, 1.0) = 0.0;
 
         varying vec2 px;
 
@@ -39,6 +41,17 @@ public sealed class GroundArt
         float dither(vec2 p) {
             ivec2 i = ivec2(mod(floor(p / 2.0), 4.0));
             return (float(BAYER[i.y * 4 + i.x]) + 0.5) / 16.0 - 0.5;
+        }
+
+        float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
         }
 
         void fragment() {
@@ -65,6 +78,34 @@ public sealed class GroundArt
             }
             if (m2.g + d * 0.3 > 0.5) {
                 col = texture(road_tex, tuv).rgb;
+            }
+            // Weather settles on the land: rain darkens the earth and pools in puddles that ripple and catch the sky,
+            // snow lies in drifts that thin under trees and on the trodden road. Both grow as the battle goes on.
+            bool land = m.g + d * 0.16 <= 0.2;
+            vec2 cell = floor(px / 2.0) * 2.0;
+            if (land && wet > 0.0) {
+                col *= 1.0 - 0.16 * wet;
+                float pool = noise(cell / 46.0) * 0.7 + noise(cell / 13.0) * 0.3;
+                if (m.r < 0.5 && pool + d * 0.08 > 1.0 - 0.22 * wet) {
+                    vec3 sky = vec3(0.40, 0.47, 0.58);
+                    col = mix(col * 0.55, sky, 0.55);
+                    if (pool + d * 0.08 > 1.05 - 0.22 * wet && hash(cell / 2.0) > 0.9) {
+                        col += vec3(0.10, 0.12, 0.15);
+                    }
+                    float drop = hash(floor(cell / 6.0) + floor(TIME * 5.0));
+                    if (drop > 0.985) {
+                        col += vec3(0.16, 0.18, 0.2);
+                    }
+                }
+            }
+            if (land && snow > 0.0) {
+                float drift = noise(cell / 38.0) * 0.6 + noise(cell / 9.0) * 0.4;
+                float cover = snow * (m.r + d * 0.35 > 0.5 ? 0.55 : 1.0) * (m2.g + d * 0.3 > 0.5 ? 0.45 : 1.0);
+                if (drift + d * 0.25 < cover * 1.2 - 0.1) {
+                    float lum = dot(col, vec3(0.3, 0.55, 0.15));
+                    vec3 white = mix(vec3(0.60, 0.66, 0.78), vec3(0.80, 0.83, 0.88), clamp(lum * 2.2, 0.0, 1.0));
+                    col = drift + d * 0.25 < cover * 1.2 - 0.2 ? white : mix(col, white, 0.5);
+                }
             }
             float w = m.g + d * 0.16;
             if (w > 0.2 && w <= 0.28) {
@@ -130,6 +171,13 @@ public sealed class GroundArt
     }
 
     /// <summary>A material that shades the field's woods, hills, water, road and marsh over the terrain's ground.</summary>
+    /// <summary>Lets the weather lie on a field drawn with <see cref="FieldMaterial"/>: how wet and how snowed-over it is.</summary>
+    public static void Settle(ShaderMaterial? material, float wet, float snow)
+    {
+        material?.SetShaderParameter("wet", wet);
+        material?.SetShaderParameter("snow", snow);
+    }
+
     public ShaderMaterial FieldMaterial(Battlefield field, string terrain)
     {
         ArgumentNullException.ThrowIfNull(field);

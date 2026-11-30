@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/turned_shrug",
+  "memory": "turned_away",
+  "facets": [
+    {
+      "facet": "temperance",
+      "min": 40
+    }
+  ],
+  "stress": 1,
+  "text": {
+    "ko": "\"인연이 아니었던 게지. 다른 문을 두드리면 그만.\"",
+    "en": "\"Not meant to be. There are other doors.\""
+  }
+}

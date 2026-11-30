@@ -54,6 +54,8 @@ public partial class BattleScene
     private HBoxContainer? _hints;
     private Label? _pauseBanner;
     private PanelContainer? _commandPlate;
+    private Button? _planFold;
+    private VBoxContainer? _planList;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
     private int _shotPausedFrames = -1;
@@ -91,8 +93,16 @@ public partial class BattleScene
             column.AddChild(CommandButton(id, Loc.T(tip)));
         }
 
-        Label caption = Widgets.Text(Loc.T("작전"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.Muted);
-        column.AddChild(caption);
+        // The four stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
+        var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        plans.AddThemeConstantOverride("separation", 2);
+        Button fold = Widgets.Button(Loc.T("작전") + "  ▸", Vector2.Zero, Vector2.Zero, small: true);
+        fold.Alignment = HorizontalAlignment.Left;
+        fold.CustomMinimumSize = new Vector2(0, 15);
+        fold.TooltipText = Loc.T("전군에 내리는 작전 네 가지를 펼친다") + "  [F1~F4]";
+        fold.Pressed += () => SetPlansOpen(!plans.Visible);
+        column.AddChild(fold);
+        column.AddChild(plans);
         foreach ((string id, string tip) in new[]
         {
             ("battle.plan.charge", "모두 가장 가까운 적에게 달려든다"),
@@ -101,14 +111,37 @@ public partial class BattleScene
             ("battle.plan.regroup", "뒤로 물러나 방어선을 다시 짠다"),
         })
         {
-            column.AddChild(CommandButton(id, $"{Loc.T(tip)} · {Loc.T("고른 부대가 없으면 전군")}"));
+            Button plan = CommandButton(id, $"{Loc.T(tip)} · {Loc.T("고른 부대가 없으면 전군")}");
+            // A plan given folds the list away again.
+            plan.Pressed += () => SetPlansOpen(false);
+            plans.AddChild(plan);
         }
 
+        _planFold = fold;
+        _planList = plans;
         plate.ResetSize();
         Vector2 size = plate.GetCombinedMinimumSize();
         plate.Position = new Vector2(640 - 3 - size.X, 52);
         _commandPlate = plate;
         return plate;
+    }
+
+    /// <summary>Opens or folds the stratagem list under the 작전 button.</summary>
+    private void SetPlansOpen(bool open)
+    {
+        if (_planList is null || _planFold is null)
+        {
+            return;
+        }
+
+        _planList.Visible = open;
+        _planFold.Text = Loc.T("작전") + (open ? "  ▾" : "  ▸");
+        if (open)
+        {
+            UiFx.PopIn(_planList);
+        }
+
+        GameAudio.Play("tick_001", -12f, 40);
     }
 
     private static Button CommandButton(string id, string tip)
@@ -139,7 +172,7 @@ public partial class BattleScene
 
     /// <summary>The key hints along the bottom for the way the player is fighting now.</summary>
     private string ModeHints() => _commandMode
-        ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약|휠:확대|WASD:카메라")
+        ? Loc.T("좌클릭·드래그:부대 선택|우클릭:이동·공격|우클릭 드래그:진형 선 긋기|Shift:명령 예약")
         : ShortGeneralHints() + "|" + Loc.T("휠:확대");
 
     private void RefreshHints()

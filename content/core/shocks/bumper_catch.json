@@ -1,0 +1,16 @@
+{
+  "id": "core:shock/bumper_catch",
+  "names": {
+    "ko": "고기떼",
+    "en": "Shoals in the bay"
+  },
+  "description": {
+    "ko": "고기떼가 몰려와 생선이 넘친다.",
+    "en": "Shoals came into the bay; fish everywhere."
+  },
+  "days": 1,
+  "weight": 3,
+  "commodity": "core:commodity/fish",
+  "stock": 80,
+  "port": true
+}

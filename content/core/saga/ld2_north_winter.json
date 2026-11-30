@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/ld2_north_winter",
+  "names": {
+    "ko": "북쪽의 겨울",
+    "en": "Winter in the north"
+  },
+  "text": {
+    "ko": "북쪽 길의 대치가 석 달째다. 기사들은 굶고 있고, 북쪽 공작의 성에서는 연회 소리가 들린다. 원수는 공성을, 재상은 혼인을 권한다. 북쪽 공작에게는 미혼의 딸이 있다.",
+    "en": "The standoff on the northern road enters its third month. The knights are starving while feasting is heard from the northern duke's castle. The marshal urges a siege; the chancellor urges a marriage, for the northern duke has an unwed daughter."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/loengard_dukes",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "when": {
+    "after": [
+      "core:saga/ld1_empty_chair"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ld1_empty_chair",
+        "option": 1
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "혼인을 청한다",
+        "en": "Propose a marriage"
+      },
+      "text": {
+        "ko": "봄에 혼례가 열렸다. 일곱 의자는 다시 채워졌고, 북쪽 공작은 사위 편에 앉았다.",
+        "en": "The wedding was held in spring. The seven chairs were full again, and the northern duke sat on his son-in-law's side."
+      }
+    },
+    {
+      "names": {
+        "ko": "성을 친다",
+        "en": "Storm the castle"
+      },
+      "text": {
+        "ko": "성은 함락되었다. 일곱 번째 의자에는 원수가 앉았고, 다른 공작들은 그 의자를 오래 쳐다보았다.",
+        "en": "The castle fell. The marshal took the seventh chair, and the other dukes stared at it a long time."
+      }
+    }
+  ],
+  "wait": 12,
+  "scene": "snow_hut"
+}

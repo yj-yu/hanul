@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/court_poet",
+  "memory": "courted",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": -2,
+  "text": {
+    "ko": "\"달빛 아래 {b}의 얼굴이 떠오르는구나.\"",
+    "en": "\"{b}'s face rises in the moonlight.\""
+  }
+}

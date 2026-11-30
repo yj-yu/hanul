@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/first_signboard",
+  "names": {
+    "ko": "첫 간판",
+    "en": "The First Signboard"
+  },
+  "description": {
+    "ko": "도장 사범을 꺾고 간판을 가져왔다.",
+    "en": "Beat a hall's master and take the signboard."
+  },
+  "event": "HallChallengeWon",
+  "subject": "hero",
+  "count": 1,
+  "silver": 20
+}

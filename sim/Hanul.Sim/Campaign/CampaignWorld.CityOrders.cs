@@ -154,7 +154,8 @@ public sealed partial class CampaignWorld
         int workDef = kind == CityWorkKind.Level ? city.Workshops[target].Def : def;
         int cost = WorkCost(city, kind, workDef, level);
         city.Coffer -= cost * 100L;
-        city.Projects.Add(new CityProject { Kind = kind, Def = workDef, Target = target, DaysLeft = WorkDays(kind, workDef, level), Paid = cost });
+        int days = WorkDays(kind, workDef, level);
+        city.Projects.Add(new CityProject { Kind = kind, Def = workDef, Target = target, DaysLeft = days, Days = days, Paid = cost });
     }
 
     private void CityBuild(CityBuildCommand command)

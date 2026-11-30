@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/sworn_vow",
+  "memory": "sworn_kin",
+  "facets": [
+    {
+      "facet": "honor",
+      "min": 40
+    }
+  ],
+  "stress": -8,
+  "text": {
+    "ko": "\"같은 날 태어나지 못했어도 같은 날 죽기를.\"",
+    "en": "\"Not born on the same day, but may we die on the same day.\""
+  }
+}

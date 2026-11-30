@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/lost_duel_plain",
+  "memory": "lost_duel",
+  "facets": [],
+  "stress": 4,
+  "text": {
+    "ko": "\"...오늘은 내가 졌소.\"",
+    "en": "\"...Today is yours.\""
+  }
+}

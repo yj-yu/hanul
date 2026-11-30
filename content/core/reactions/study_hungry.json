@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/study_hungry",
+  "memory": "studied",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"배울수록 모르는 게 더 많아지는구나!\"",
+    "en": "\"The more I learn, the more I find I don't know!\""
+  }
+}

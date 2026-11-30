@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/romantic",
+  "quirk": "core:quirk/romantic",
+  "text": {
+    "ko": "마음에 둔 이에게 보낼 편지를 썼다 지웠다 한다",
+    "en": "writes and erases a letter to their beloved"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "home"
+}

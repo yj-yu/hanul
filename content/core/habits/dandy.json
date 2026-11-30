@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/dandy",
+  "quirk": "core:quirk/dandy",
+  "text": {
+    "ko": "포목점에서 비단 한 필을 골랐다",
+    "en": "picked out a bolt of silk at the draper's"
+  },
+  "stress": -3,
+  "silver": 6,
+  "place": "market"
+}

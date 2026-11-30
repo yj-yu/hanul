@@ -1,0 +1,18 @@
+{
+  "id": "core:chatter/famous_ask",
+  "topic": "famous",
+  "roles": [
+    "youth",
+    "maid"
+  ],
+  "lines": [
+    {
+      "ko": "혹시 {hero} 님이세요? 이야기 많이 들었어요!",
+      "en": "Are you {hero}? I've heard so much about you!"
+    },
+    {
+      "ko": "나중에 저도 데려가 주세요!",
+      "en": "Take me with you someday!"
+    }
+  ]
+}

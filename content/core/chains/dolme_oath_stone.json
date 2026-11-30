@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/dolme_oath_stone",
+  "names": {
+    "ko": "돌에 새긴 이름",
+    "en": "A name cut in stone"
+  },
+  "summary": {
+    "ko": "돌메의 산 밑에서 약속을 돌에 새기는 일.",
+    "en": "Cutting a promise into stone beneath the Dolme mountains."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "dolme_hall"
+}

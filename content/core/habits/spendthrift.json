@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/spendthrift",
+  "quirk": "core:quirk/spendthrift",
+  "text": {
+    "ko": "장터에서 쓸데없는 장신구를 잔뜩 샀다",
+    "en": "bought a heap of trinkets nobody needs at the market"
+  },
+  "stress": -4,
+  "silver": 8,
+  "place": "market"
+}

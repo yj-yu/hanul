@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/gm2_border_falls",
+  "names": {
+    "ko": "상중에 무너진 관문",
+    "en": "A pass lost in mourning"
+  },
+  "text": {
+    "ko": "상을 치르는 동안 북쪽 관문 하나가 무너졌다. 수비 장수는 구원군을 기다리다 전사했다. 그의 아들이 상소를 들고 올라왔다. \"예법이 내 아비를 죽였습니다.\"",
+    "en": "While the court mourned, a northern pass fell. Its commander died waiting for relief. His son has come with a petition: \"The rites killed my father.\""
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/gi_mourning",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "after": [
+      "core:saga/gm1_mourning"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/gm1_mourning",
+        "option": 0
+      }
+    ],
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "아들을 장수로 삼는다",
+        "en": "Make the son a general"
+      },
+      "text": {
+        "ko": "아들은 아비의 투구를 쓰고 북쪽으로 갔다. 예부는 침묵했다.",
+        "en": "The son went north wearing his father's helmet. The Ministry of Rites kept silent."
+      }
+    },
+    {
+      "names": {
+        "ko": "예법을 지킨 일을 고집한다",
+        "en": "Insist the rites were right"
+      },
+      "text": {
+        "ko": "아들은 궐문을 떠나며 갓끈을 끊었다. 그해 북쪽 고을 셋이 세금을 늦게 바쳤다.",
+        "en": "Leaving the gate, the son cut the strings of his hat. That year three northern counties paid their taxes late."
+      }
+    }
+  ],
+  "wait": 12,
+  "scene": "strife"
+}

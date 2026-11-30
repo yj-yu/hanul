@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/nm3_rival_in_need",
+  "names": {
+    "ko": "곤경에 빠진 숙적",
+    "en": "The nemesis in trouble"
+  },
+  "text": {
+    "ko": "{rival}가 매복에 걸려 {region} 근처 골짜기에 갇혔다는 전갈이 온다. 지금 가면 구할 수 있고, 가지 않으면 오늘 밤이 그의 마지막 밤일 것이다. 부하들이 {hero}의 얼굴만 본다.",
+    "en": "Word comes that {rival} has been ambushed and is trapped in a valley near {region}. Go now and they can be saved; stay, and tonight is their last. The band looks only at {hero}'s face."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/nemesis",
+  "when": {
+    "nemesis": true,
+    "after": [
+      "core:saga/nm2_shadow"
+    ],
+    "fame": 50,
+    "minDay": 90
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "구하러 간다",
+        "en": "Ride to the rescue"
+      },
+      "text": {
+        "ko": "{hero}는 골짜기 입구를 뚫었다. {rival}는 고맙다는 말 대신 이렇게 말했다. \"이 빚은 칼로 갚겠다.\" 그게 그다운 고마움이었다.",
+        "en": "{hero} broke the mouth of the valley. Instead of thanks {rival} said: \"I'll repay this with my blade.\" That was their kind of gratitude."
+      },
+      "fame": 12,
+      "stress": 6
+    },
+    {
+      "names": {
+        "ko": "가지 않는다",
+        "en": "Do not go"
+      },
+      "text": {
+        "ko": "{hero}는 그날 밤 잠들지 못했다. 새벽에 들려온 소식은 {rival}가 살아 나왔다는 것이었다. 숙적은 쉽게 죽지 않는다.",
+        "en": "{hero} did not sleep that night. At dawn the news came that {rival} had fought free. A nemesis does not die easily."
+      },
+      "stress": 10
+    }
+  ],
+  "ai": 1,
+  "wait": 4
+}

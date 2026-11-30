@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/horse_lover",
+  "quirk": "core:quirk/horse_lover",
+  "text": {
+    "ko": "말 갈기를 정성껏 빗기고 있다",
+    "en": "is lovingly grooming a horse's mane"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "any"
+}

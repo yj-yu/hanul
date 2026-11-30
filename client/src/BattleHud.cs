@@ -255,7 +255,9 @@ public partial class BattleHud : Control
 
             Label name = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX, 2), new Vector2(60, 12));
             name.ClipText = true;
+            name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
+            name.Size = new Vector2(60, 12);
             Label count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + 50, 2), new Vector2(BarWidth - 50, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
             panel.AddChild(count);
 
@@ -461,7 +463,7 @@ public partial class BattleTopHud : Control
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
-        slot.Panel.TooltipText = $"{tooltip}  [{key}]";
+        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name} · {tooltip}  [{key}]";
         ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)cooldown / total, 0f, 1f);
@@ -505,7 +507,10 @@ public partial class BattleTopHud : Control
             panel.AddChild(key);
             Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(nameWidth, 12), UiPalette.CreamLo);
             name.ClipText = true;
+            name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
+            // Pin the label back to its room once it is in the tree; the full name shows on the slot's tooltip.
+            name.Size = new Vector2(nameWidth, 12);
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

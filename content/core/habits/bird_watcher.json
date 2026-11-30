@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/bird_watcher",
+  "quirk": "core:quirk/bird_watcher",
+  "text": {
+    "ko": "강가에서 철새 떼를 세고 있다",
+    "en": "is counting a flock of birds by the river"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_lady",
+  "topic": "trade",
+  "roles": [
+    "lady"
+  ],
+  "lines": [
+    {
+      "ko": "저희 집안이 이 고을에서 제일 오래됐답니다. 문 앞 은행나무가 증거지요.",
+      "en": "My family is the oldest in this town. The ginkgo by our gate is proof."
+    }
+  ]
+}

@@ -52,6 +52,12 @@ public sealed partial class CampaignRun
             }
         }
 
+        if (PlayerFaction >= 0 && !Autoplay)
+        {
+            // The armies the player hands over (위임) are run by the court's own AI, the rest wait for orders.
+            _commanders.Add(CampaignAi.ForDelegated(PlayerFaction, PlayerFaction));
+        }
+
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         if (HeroId >= 0)
         {
@@ -75,6 +81,12 @@ public sealed partial class CampaignRun
             {
                 _commanders.Add(new CampaignAi(f, playerId: f));
             }
+        }
+
+        if (PlayerFaction >= 0 && !Autoplay)
+        {
+            // The armies the player hands over (위임) are run by the court's own AI, the rest wait for orders.
+            _commanders.Add(CampaignAi.ForDelegated(PlayerFaction, PlayerFaction));
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
@@ -454,6 +466,55 @@ public sealed partial class CampaignRun
         _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target });
     }
 
+    /// <summary>The court whose armies the player's words command: their own, or the one their hero rules; -1 for none.</summary>
+    public int OrderFaction => !HeroMode ? PlayerFaction : Hero is { Post: CharacterPost.Ruler, Faction: >= 0 } hero ? hero.Faction : -1;
+
+    /// <summary>Hands an army to the court's AI (위임), or takes it back.</summary>
+    public void Delegate(int armyId, bool delegated)
+    {
+        _simulation.Submit(new DelegateArmyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Delegated = delegated });
+    }
+
+    /// <summary>Reads a sentence as orders for the player's armies and gives them; returns what was ordered, or null when it was no order.</summary>
+    public string? GiveOrders(string text)
+    {
+        int faction = OrderFaction;
+        if (faction < 0)
+        {
+            return null;
+        }
+
+        List<Hanul.Shared.Orders.Order> orders = Hanul.Shared.Orders.OrderParser.Parse(World, faction, text,
+            r => new[] { World.RegionData(r).Names.Ko, World.RegionData(r).Names.En },
+            p => World.CharacterById(p) is { } c ? new[] { c.Name, c.Shown() } : Array.Empty<string>());
+        if (orders.Count == 0)
+        {
+            return null;
+        }
+
+        var lines = new List<string>();
+        foreach (Hanul.Shared.Orders.Order order in orders)
+        {
+            foreach (SimCommand command in Hanul.Shared.Orders.OrderParser.Commands(World, order, PlayerId, ref _sequence))
+            {
+                _simulation.Submit(command);
+            }
+
+            Army? army = World.Armies.FirstOrDefault(a => a.Id == order.ArmyId);
+            string who = army is null ? Loc.T("군") : PersonName(army.General);
+            lines.Add(order.Verb switch
+            {
+                Hanul.Shared.Orders.OrderVerb.March => Loc.F("{0} → {1} 진군", who, RegionName(order.Region)),
+                Hanul.Shared.Orders.OrderVerb.Halt => Loc.F("{0} 멈춤", who),
+                Hanul.Shared.Orders.OrderVerb.Raid => Loc.F("{0} 약탈", who),
+                Hanul.Shared.Orders.OrderVerb.Delegate => Loc.F("{0}에게 군을 맡김", who),
+                _ => Loc.F("{0}의 군을 직접 지휘", who),
+            });
+        }
+
+        return string.Join(" · ", lines);
+    }
+
     public void Halt(int armyId)
     {
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
@@ -667,6 +728,33 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new BetOnRaceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Runner = runner, Stake = stake });
+        }
+    }
+
+    /// <summary>The hero challenges the master of training hall <paramref name="dojo"/> where they stand.</summary>
+    public void ChallengeHall(int dojo)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new ChallengeHallCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Dojo = dojo });
+        }
+    }
+
+    /// <summary>The hero buys a treasure-map piece from the town's peddler.</summary>
+    public void BuyMapPiece()
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BuyMapPieceCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++ });
+        }
+    }
+
+    /// <summary>The hero digs for treasure <paramref name="treasure"/> where they stand.</summary>
+    public void DigTreasure(int treasure)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new DigTreasureCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Treasure = treasure });
         }
     }
 

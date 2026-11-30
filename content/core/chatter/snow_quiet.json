@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/snow_quiet",
+  "topic": "snow",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "눈 오는 날은 발자국이 거짓말을 못 하지.",
+      "en": "On a snowy day, footprints cannot lie."
+    }
+  ]
+}

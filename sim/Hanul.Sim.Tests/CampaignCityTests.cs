@@ -483,4 +483,105 @@ public sealed class CampaignCityTests
         world.Trade(manor, grain, 10);
         Assert.Equal(stock + 20_000, city.Stock[rice]);
     }
+
+    [Fact]
+    public void WorksBurnTimberAndStoneAndCrawlWithoutThem()
+    {
+        long Left(bool supplied)
+        {
+            Simulation<CampaignWorld> simulation = Border(3);
+            CampaignWorld world = simulation.World;
+            City city = world.CityAt(world.CapitalOf(0))!;
+            city.Projects.Clear();
+            int district = Enumerable.Range(0, world.DistrictList.Count).First(d => world.DistrictFits(city.Region, d) && world.DistrictList[d].Materials.Count > 0);
+            city.Coffer += 1_000_000;
+            world.QueueWork(city, CityWorkKind.District, district, -1);
+            CityProject work = city.Projects[0];
+            int[] materials = world.DistrictList[district].Materials.Select(m => world.CommodityIndexOf(m.Commodity)).ToArray();
+            if (!supplied)
+            {
+                // No lumber camp or quarry of its own: only what the market holds.
+                city.Workshops.RemoveAll(w => world.WorkshopList[w.Def].Outputs.Any(o => materials.Contains(world.CommodityIndexOf(o.Commodity))));
+            }
+
+            for (int d = 0; d < 10; d++)
+            {
+                foreach (int c in materials)
+                {
+                    city.Stock[c] = supplied ? 1_000_000 : 0;
+                }
+
+                Days(simulation, 1);
+            }
+
+            _output.WriteLine($"supplied {supplied}: days left {work.DaysLeft} of {work.Days}, lacking {work.Lacking}");
+            if (!supplied)
+            {
+                Assert.Contains(work.Lacking, materials);
+            }
+
+            return work.DaysLeft * 1000L - work.Done;
+        }
+
+        Assert.True(Left(false) > Left(true) + 3000, "a work short of materials should fall behind one that has them");
+    }
+
+    [Fact]
+    public void TheCourtsTradeLawReachesItsTowns()
+    {
+        Simulation<CampaignWorld> simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        City city = world.CityAt(world.CapitalOf(0))!;
+        int group = Enumerable.Range(0, world.LawGroupList.Count).First(g => world.LawsOfGroup(g).Any(l => world.LawList[l].Id.Value == "core:law/free_trade"));
+        int free = world.LawIndexOf(ContentId.Parse("core:law/free_trade"));
+        int restrain = world.LawIndexOf(ContentId.Parse("core:law/restrain_trade"));
+        world.StateOf(0).Laws[group] = free;
+        int freeTrade = world.CityStatOf(city, CityStat.Trade);
+        int freeHoard = world.SpeculationOf(city);
+        world.StateOf(0).Laws[group] = restrain;
+        Assert.True(world.CityStatOf(city, CityStat.Trade) < freeTrade);
+        Assert.True(world.SpeculationOf(city) < freeHoard);
+    }
+
+    [Fact]
+    public void SeaPatrolsCutPiracyAndLettersOfMarqueRaiseIt()
+    {
+        Simulation<CampaignWorld> simulation = new(CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, FiveContinents, 7)));
+        CampaignWorld world = simulation.World;
+        TradeRoute route = world.TradeRoutes.First(r => r.BySea);
+        int plain = world.PiracyOf(route);
+        Assert.True(plain > 0);
+        int patrol = world.PolicyIndexOf(ContentId.Parse("core:policy/sea_patrol"));
+        int marque = world.PolicyIndexOf(ContentId.Parse("core:policy/letters_of_marque"));
+        world.CityAt(route.A)!.Policies[patrol] = true;
+        world.CityAt(route.B)!.Policies[patrol] = true;
+        Assert.True(world.PiracyOf(route) < plain);
+        world.CityAt(route.A)!.Policies[patrol] = false;
+        world.CityAt(route.B)!.Policies[patrol] = false;
+        world.CityAt(route.A)!.Policies[marque] = true;
+        Assert.True(world.PiracyOf(route) > plain);
+        Assert.Equal(0, world.PiracyOf(world.TradeRoutes.First(r => !r.BySea)));
+    }
+
+    [Fact]
+    public void MarketShocksStrikeNowAndThenAndPassAgain()
+    {
+        Simulation<CampaignWorld> simulation = Border(8);
+        CampaignWorld world = simulation.World;
+        var seen = new HashSet<(int, int)>();
+        for (int t = 0; t < 90 * CampaignWorld.TicksPerDay; t++)
+        {
+            simulation.Step();
+            foreach (CampaignEvent e in world.Events.Where(e => e.Kind == CampaignEventKind.CityShock))
+            {
+                seen.Add((e.Region, e.Tick));
+            }
+        }
+
+        int struck = seen.Count;
+
+        _output.WriteLine($"{struck} shocks in 90 days over {world.Cities.Count()} towns");
+        Assert.True(struck > 0);
+        Assert.All(world.Cities.Where(c => c.Shock >= 0), c => Assert.True(c.ShockUntil > world.Day - 8));
+    }
 }

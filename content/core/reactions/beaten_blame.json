@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/beaten_blame",
+  "memory": "beaten_in_battle",
+  "facets": [
+    {
+      "facet": "honor",
+      "max": -40
+    }
+  ],
+  "stress": 4,
+  "text": {
+    "ko": "\"이건 내 탓이 아니다. 군량이 늦었기 때문이야.\"",
+    "en": "\"Not my fault. The supplies came late.\""
+  }
+}

@@ -138,6 +138,9 @@ public sealed record SagaCondition
 
     /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
     public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
+
+    /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
+    public bool Nemesis { get; init; }
 }
 
 /// <summary>A beat and the option chosen at it, for a beat that follows one branch of a story.</summary>
@@ -185,6 +188,9 @@ public sealed record SagaBeatDef
     public int Fame { get; init; }
 
     /// <summary>The story this beat belongs to; a story switched off at the world's setting never plays. Part of no story when null.</summary>
+    /// <summary>The painted story scene its card shows (a name under client/assets/story); null takes the chain's.</summary>
+    public string? Scene { get; init; }
+
     public ContentId? Chain { get; init; }
 
     /// <summary>
@@ -239,6 +245,9 @@ public sealed record SagaChainDef
 
     /// <summary>Played unless switched off.</summary>
     public bool Default { get; init; } = true;
+
+    /// <summary>The painted story scene (a name under client/assets/story) its cards show, unless a beat names its own.</summary>
+    public string? Scene { get; init; }
 }
 
 /// <summary>An age a new game may begin in: the year of Strife it opens on and the lore everyone already knows by then.</summary>

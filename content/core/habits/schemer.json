@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/schemer",
+  "quirk": "core:quirk/schemer",
+  "text": {
+    "ko": "찻집 구석에서 누군가와 귓속말을 나눴다",
+    "en": "whispered with someone in a corner of the tea house"
+  },
+  "stress": -2,
+  "silver": 2,
+  "place": "inn"
+}

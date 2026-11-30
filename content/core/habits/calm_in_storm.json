@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/calm_in_storm",
+  "quirk": "core:quirk/calm_in_storm",
+  "text": {
+    "ko": "소란 속에서도 차분히 차를 마셨다",
+    "en": "drank tea calmly through the uproar"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "any"
+}

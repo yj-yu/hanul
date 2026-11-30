@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/trade_elder",
+  "topic": "trade",
+  "roles": [
+    "elder"
+  ],
+  "lines": [
+    {
+      "ko": "이 고을 우물이 마른 적은 딱 한 번뿐이오. 그해 일은 말하지 않겠소.",
+      "en": "This town's well ran dry only once. I won't speak of that year."
+    }
+  ]
+}

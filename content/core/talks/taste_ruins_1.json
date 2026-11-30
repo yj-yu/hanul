@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_ruins_1",
+  "tone": "taste",
+  "likes": [
+    "ruins"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 북쪽 무너진 성터 아시오? 밤에 불빛이 보인다던데.",
+        "en": "Know the fallen fort north of {region}? They say lights show at night."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "가 봐야겠군! 혼자는 좀 그렇고... 같이 가겠소?",
+        "en": "We must go! Alone is a bit much... will you come?"
+      }
+    }
+  ]
+}

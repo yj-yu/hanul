@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/miser",
+  "quirk": "core:quirk/miser",
+  "text": {
+    "ko": "밤새 동전을 세고 또 센다",
+    "en": "counts the coins again and again by night"
+  },
+  "stress": -1,
+  "silver": 0,
+  "place": "home"
+}

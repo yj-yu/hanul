@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/rain_walker",
+  "quirk": "core:quirk/rain_walker",
+  "text": {
+    "ko": "비 오는 거리를 우산 없이 걸었다",
+    "en": "walked the rainy street without a hat"
+  },
+  "stress": -3,
+  "silver": 0,
+  "place": "outdoors"
+}

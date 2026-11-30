@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/hot_tempered",
+  "quirk": "core:quirk/hot_tempered",
+  "text": {
+    "ko": "시비를 걸어온 장사꾼과 언성을 높였다",
+    "en": "shouted down a trader who picked a quarrel"
+  },
+  "stress": 2,
+  "silver": 0,
+  "place": "market"
+}

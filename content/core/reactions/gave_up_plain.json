@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/gave_up_plain",
+  "memory": "gave_up",
+  "facets": [],
+  "stress": 4,
+  "text": {
+    "ko": "\"다른 길을 찾아봐야겠다.\"",
+    "en": "\"I must find another road.\""
+  }
+}

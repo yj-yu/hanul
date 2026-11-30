@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/devout_praying",
+  "quirk": "core:quirk/devout_praying",
+  "text": {
+    "ko": "사당에 향을 사르고 오래 절을 올린다",
+    "en": "burns incense at the shrine and bows for a long time"
+  },
+  "stress": -4,
+  "silver": 1,
+  "place": "shrine"
+}

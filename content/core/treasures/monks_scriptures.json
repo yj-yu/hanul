@@ -1,0 +1,14 @@
+{
+  "id": "core:treasure/monks_scriptures",
+  "names": {
+    "ko": "떠난 스님의 경전함",
+    "en": "The Departed Monk's Sutra Chest"
+  },
+  "text": {
+    "ko": "절을 떠난 스님이 바위 굴에 경전과 시주 은을 함께 묻었다.",
+    "en": "A monk who left his temple buried his sutras and the alms silver together in a rock hollow."
+  },
+  "pieces": 3,
+  "silver": 150,
+  "item": "core:item/rebound_manuscript"
+}

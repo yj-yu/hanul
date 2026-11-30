@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/court_plain",
+  "memory": "courted",
+  "facets": [],
+  "stress": -1,
+  "text": {
+    "ko": "\"{b}, 이 꽃... 보자마자 그대 생각이 났소.\"",
+    "en": "\"For you, {b}. The moment I saw it, I thought of you.\""
+  }
+}

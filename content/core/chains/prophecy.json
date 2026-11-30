@@ -9,5 +9,6 @@
     "en": "One line of prophecy from a roadside shaman. Believe or scorn it: prophecies always come true, never the way you think."
   },
   "kind": "tale",
-  "scope": "hero"
+  "scope": "hero",
+  "scene": "moon_pass"
 }

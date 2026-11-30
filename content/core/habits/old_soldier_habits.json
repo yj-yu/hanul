@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/old_soldier_habits",
+  "quirk": "core:quirk/old_soldier_habits",
+  "text": {
+    "ko": "잠자리를 군막처럼 각 잡아 정돈했다",
+    "en": "made their bed square like a barracks"
+  },
+  "stress": -2,
+  "silver": 0,
+  "place": "home"
+}

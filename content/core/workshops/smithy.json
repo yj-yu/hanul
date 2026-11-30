@@ -26,5 +26,16 @@
       "amount": 4
     }
   ],
-  "seed": true
+  "seed": true,
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 12
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 7
+    }
+  ],
+  "labour": 60
 }

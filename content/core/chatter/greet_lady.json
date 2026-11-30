@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/greet_lady",
+  "topic": "greeting",
+  "roles": [
+    "lady"
+  ],
+  "lines": [
+    {
+      "ko": "길을 막으시면 곤란합니다. 무슨 일이신지요?",
+      "en": "You're in my way. What is it?"
+    }
+  ]
+}

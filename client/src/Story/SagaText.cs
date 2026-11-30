@@ -69,7 +69,7 @@ public static class SagaText
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return Tokens(beat.Text.Local(), court, ruler, hero, region, year);
+        return Tokens(beat.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero));
     }
 
     /// <summary>An answer's name and what it led to, with the same names filled in as its beat.</summary>
@@ -82,12 +82,16 @@ public static class SagaText
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year));
+        return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero)));
     }
 
     /// <summary>A prologue panel's text: the year of Strife the war opens in.</summary>
     public static string Prologue(string text, int year) =>
         text.Replace("{year}", year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>The hero's nemesis as the story names them, or a plain word when they have none now.</summary>
+    private static string Rival(CampaignRun run, int hero) =>
+        hero >= 0 && run.World.CharacterById(hero) is { Nemesis: >= 0 } person ? run.PersonName(person.Nemesis) : Loc.T("숙적");
 
     private static string Tokens(string text, string court, string ruler, string hero, string region, string year) =>
         text.Replace("{court}", court).Replace("{ruler}", ruler).Replace("{hero}", hero).Replace("{region}", region).Replace("{year}", year);

@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_children_1",
+  "tone": "taste",
+  "likes": [
+    "children"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "애들 웃음소리만 들으면 시름이 사라지오.",
+        "en": "Children's laughter chases my worries away."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "나도요. 오늘 장터에서 엿 한 봉지 사 줬소.",
+        "en": "Mine too. I bought them a bag of taffy today."
+      }
+    }
+  ]
+}

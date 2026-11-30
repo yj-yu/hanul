@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/autumn_harvest",
+  "topic": "autumn",
+  "roles": [
+    "farmer",
+    "farmwife"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "올해 벼가 잘 여물었소!",
+      "en": "The rice ripened well this year!"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/war_sons",
+  "topic": "war",
+  "roles": [
+    "farmwife",
+    "elder"
+  ],
+  "lines": [
+    {
+      "ko": "아들 녀석이 징집돼 갔소. 소식이 없으니 속이 타들어 가오.",
+      "en": "My boy was called up. No word yet; it eats me inside."
+    }
+  ]
+}

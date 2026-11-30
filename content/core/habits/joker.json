@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/joker",
+  "quirk": "core:quirk/joker",
+  "text": {
+    "ko": "장터에서 사람들을 웃겨 박수를 받았다",
+    "en": "had the market laughing and clapping"
+  },
+  "stress": -4,
+  "silver": 0,
+  "place": "market"
+}

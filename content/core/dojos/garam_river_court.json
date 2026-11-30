@@ -1,0 +1,25 @@
+{
+  "id": "core:dojo/garam_river_court",
+  "names": {
+    "ko": "가람 강가 송사청",
+    "en": "Garam Riverside Court"
+  },
+  "master": {
+    "ko": "판관 미르샤",
+    "en": "Judge Mirsha"
+  },
+  "text": {
+    "ko": "강물은 공평하게 모든 밭을 적신다. 다스림도 그래야 한다.",
+    "en": "The river waters every field alike. So should ruling."
+  },
+  "cultures": [
+    "core:culture/garam_thrones",
+    "core:culture/byeotnuri"
+  ],
+  "ability": "governance",
+  "fee": 30,
+  "days": 8,
+  "gain": 3,
+  "cap": 88,
+  "stress": 2
+}

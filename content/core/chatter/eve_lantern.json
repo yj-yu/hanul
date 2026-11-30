@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/eve_lantern",
+  "topic": "eve",
+  "roles": [
+    "farmwife",
+    "maid",
+    "youth"
+  ],
+  "lines": [
+    {
+      "ko": "등을 다 달았어요. 내일 밤 불 켜면 장관일 거예요.",
+      "en": "All the lanterns are hung. Tomorrow night, when they're lit, it'll be a sight."
+    }
+  ]
+}

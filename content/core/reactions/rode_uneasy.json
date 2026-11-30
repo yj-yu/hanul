@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/rode_uneasy",
+  "memory": "rode_with",
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -40
+    }
+  ],
+  "stress": 4,
+  "text": {
+    "ko": "\"...정말 가야 하는 거요, {b}?\"",
+    "en": "\"...Must we really go, {b}?\""
+  }
+}

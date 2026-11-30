@@ -1,0 +1,17 @@
+{
+  "id": "core:chatter/evening_tavern",
+  "topic": "evening",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter",
+    "youth"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "일 끝났으니 주막에서 한 잔!",
+      "en": "Work's done. One cup at the tavern!"
+    }
+  ]
+}

@@ -333,6 +333,14 @@ public partial class ActionMenu : Control
         _said!.Text = Loc.F("나: {0}", text.Trim());
         _reply!.Position = new Vector2(10, 4);
         _said.Visible = false;
+        if (_run.GiveOrders(text) is { } ordered)
+        {
+            // A sentence that names a place or an army and says what to do is an order, not a wish.
+            _reply.Text = Loc.F("명령을 내렸다: {0}", ordered);
+            GameAudio.Play("bookFlip1", -10f, 100);
+            return;
+        }
+
         ActionCatalog catalog = _run.Advisor.Catalog;
         List<ActionMatch> matches = _run.Search.Search(text, _options, Cards);
         float[] intents = _run.Search.IntentScores(text);

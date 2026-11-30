@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/rs6_crown_people",
+  "names": {
+    "ko": "백성의 왕관",
+    "en": "The people's crown"
+  },
+  "text": {
+    "ko": "백성을 위해서라고 대답했던 {hero}가 왕좌에 앉았다. 즉위식 날, 궁 밖에 백성들이 모여 세금을 줄여 달라 청한다. 그런데 국고는 비어 있고, 국경 너머에서는 군대가 움직인다.",
+    "en": "{hero}, who once answered 'for the people', takes the throne. On coronation day, people gather outside the palace asking for lower taxes. But the treasury is empty, and beyond the border armies are moving."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/rise",
+  "when": {
+    "after": [
+      "core:saga/rs3_kneel"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rs3_kneel",
+        "option": 1
+      }
+    ],
+    "posts": [
+      "ruler"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "약속대로 세금을 줄인다",
+        "en": "Cut the taxes as promised"
+      },
+      "text": {
+        "ko": "궁 밖에서 환호가 터졌다. 그날 밤 재정을 맡은 신하가 사직서를 올렸다. 약속을 지키는 왕은 장부와 싸워야 한다.",
+        "en": "Cheers broke out beyond the walls. That night the minister of revenue resigned. A king who keeps promises must fight the ledgers."
+      },
+      "fame": 12,
+      "stress": 8
+    },
+    {
+      "names": {
+        "ko": "전쟁이 끝나면 줄이겠다고 한다",
+        "en": "Promise cuts once the war is over"
+      },
+      "text": {
+        "ko": "백성들은 흩어졌다. 몇은 고개를 끄덕였고, 몇은 침을 뱉었다. 장터에서는 '왕이 되면 다 똑같다'는 노래가 돌았다.",
+        "en": "The crowd dispersed; some nodded, some spat. In the markets a song went round: 'Crowned, they're all the same.'"
+      },
+      "silver": 40,
+      "stress": 4
+    }
+  ],
+  "ai": 1,
+  "wait": 8,
+  "scene": "throne_hall"
+}

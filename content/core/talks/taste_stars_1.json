@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_stars_1",
+  "tone": "taste",
+  "likes": [
+    "stars"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "저 별 보이시오? 저게 '장수별'이라오.",
+        "en": "See that star? They call it the General's Star."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그 옆 희미한 게 '길손별'이지. 별 좋아하시는구려!",
+        "en": "And the faint one beside it is the Wayfarer. You love stars too!"
+      }
+    }
+  ]
+}

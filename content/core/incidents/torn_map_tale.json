@@ -1,0 +1,13 @@
+{
+  "id": "core:incident/torn_map_tale",
+  "names": {
+    "ko": "찢어진 지도 이야기",
+    "en": "The Tale of the Torn Map"
+  },
+  "description": {
+    "ko": "품에서 꺼낸 지도 조각 하나로 좌중을 밤새 보물 이야기에 빠뜨렸다.",
+    "en": "Drew a map piece from the breast of the robe and kept the hall on treasure tales all night."
+  },
+  "fame": 2,
+  "stress": -2
+}

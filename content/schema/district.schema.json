@@ -44,6 +44,16 @@
     "port": {
       "type": "boolean"
     },
+    "materials": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/amount"
+      }
+    },
+    "labour": {
+      "type": "integer",
+      "minimum": 0
+    },
     "terrain": {
       "$ref": "#/$defs/terrain"
     },
@@ -114,7 +124,8 @@
             "promotion",
             "corruption",
             "build",
-            "speculation"
+            "speculation",
+            "piracy"
           ]
         },
         "value": {

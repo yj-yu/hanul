@@ -1,0 +1,11 @@
+{
+  "id": "core:habit/hates_violence",
+  "quirk": "core:quirk/hates_violence",
+  "text": {
+    "ko": "싸움판을 말리러 끼어들었다",
+    "en": "stepped in to break up a brawl"
+  },
+  "stress": 1,
+  "silver": 0,
+  "place": "inn"
+}

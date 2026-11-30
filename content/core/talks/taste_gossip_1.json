@@ -1,0 +1,24 @@
+{
+  "id": "core:talk/taste_gossip_1",
+  "tone": "taste",
+  "likes": [
+    "gossip"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{b}, 그 소문 들었소? 글쎄 그 집 둘째가...",
+        "en": "{b}, did you hear? That family's second son..."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "쉿, 목소리 낮추시오. 더 자세히 말해 보시오!",
+        "en": "Shh, keep it down. Tell me everything!"
+      }
+    }
+  ]
+}
