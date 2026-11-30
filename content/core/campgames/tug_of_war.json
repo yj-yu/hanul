@@ -1,0 +1,15 @@
+{
+  "id": "core:campgame/tug_of_war",
+  "names": {
+    "ko": "줄다리기",
+    "en": "Tug of War"
+  },
+  "description": {
+    "ko": "부대를 둘로 나눠 굵은 줄을 당긴다. 진 편이 이긴 편 밥을 짓는다.",
+    "en": "Split the companies and haul a thick rope. The losing side cooks for the winners."
+  },
+  "ability": "command",
+  "morale": 11,
+  "fatigue": 2,
+  "cost": 10
+}

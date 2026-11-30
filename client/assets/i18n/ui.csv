@@ -451,6 +451,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
+"{0} {1} 진영에서 놀이판을 열었다: {2} (사기 +{3}, 피로 -{4})","{0} {1} held games in camp: {2} (morale +{3}, fatigue -{4})"
 {0} {1} 집에서 식구 {2}명과 저녁을 보냈다 — 하루의 무게가 가벼워진다,{0} {1} spent the evening at home with {2} of the family — the day weighs less
 {0} {1} 패 놀이에서 {2}에게 '{3}' 지도 조각을 잃었다 ({4}장 남음),{0} {1} lost a piece of the map to '{3}' to {2} at cards ({4} left)
 {0} {1} 패 놀이에서 {2}에게서 '{3}' 지도 조각을 따냈다 ({4}장째),{0} {1} won a piece of the map to '{3}' from {2} at cards ({4} held)
@@ -710,6 +711,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}{1} · {2}까지,{0}{1} · until {2}
 {0}{1} · {2}세 · {3}\n힘 {4} · 손재주 {5} · 꾀 {6}\n사는 곳: {7}\n{8},{0}{1} · age {2} · {3}\nBrawn {4} · craft {5} · wits {6}\nLives in: {7}\n{8}
 {0}{1} · {2}일 남음,{0}{1} · {2} days left
+{0}{1} · 사기 +{2} · 피로 -{3} · 상금 은 {4} · {5},{0}{1} · morale +{2} · fatigue -{3} · prizes {4} silver · {5}
 {0}{1} · 사범 {2} · {3} {4}→+{5} · 은 {6} · {7}일,{0}{1} · master {2} · {3} {4}→+{5} · {6} silver · {7} days
 {0}{1} · 사범 {2} · {3}: 더 가르칠 것이 없다 (한계 {4}),{0}{1} · master {2} · {3}: nothing more to teach (cap {4})
 {0}{1}번 {2} · 빠르기 {3} · 지구력 {4} · 배당 {5}.{6:00}배,{0}No. {1} {2} · speed {3} · stamina {4} · pays {5}.{6:00}x
@@ -1039,6 +1041,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고른 말에 은 20을 건다,Stake 20 silver on the picked runner
 고른 부대가 없으면 전군,the whole army if none is chosen
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
+고른 진중 놀이를 열어 상을 내리고 군사의 사기를 북돋우며 피로를 덜어 준다 (사기와 피로는 다음 싸움까지 간다),"Hold the chosen camp game: hand out prizes, lift your soldiers' morale and ease their fatigue (both carry into the next battle)"
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
 고리가 닫혔다 ({0}) · 고을 성벽 +{1},The ring is closed ({0}) · region walls +{1}
@@ -1151,7 +1154,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군사,Military
 군사 1천 명이 하루 {0}씩 산다.,A thousand quartered soldiers buy {0} a day.
 군사 {0}명을 이끈다,Leading {0} men
+군사 사기 {0} · 피로 {1},Army morale {0} · fatigue {1}
+군사가 행군하거나 싸우는 중에는 놀이를 열 수 없다,No games while the army is marching or fighting
 군사를 이끄는 중,Leading troops
+군사의 사기가 이미 가득하고 지치지도 않았다,Your soldiers are already in high spirits and fully rested
 군영,Barracks
 군을 돌려주고 군영에 머문다,Hand back the army and stay in the barracks
 군을 이끄는 장수감,Made to lead armies
@@ -1338,6 +1344,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 놀고 있는 백성이 없다 · 백성 쪽에서 다른 일꾼을 옮긴다,Nobody is idle · move a worker from the People page
 놀고먹음,Idle
 놀이,Game
+놀이 열기,Hold games
 농부,Farmer
 놓기,Place
 놓는 중… (오른쪽 클릭 취소),Placing… (right-click cancels)
@@ -1872,6 +1879,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 살림에 밝다: 사업을 열고 고을을 다스리는 데 유리하다.,Good with money: suited to ventures and governing a town.
 살인,murder
 삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다.,"Heavenspire, which bound it for three hundred years, broke into seven shards on the night of the black moon."
+상금으로 내릴 은이 모자란다,Not enough silver for the prizes
 상급 관원,Senior official
 상단,Houses
 상대,Opponent
@@ -2342,6 +2350,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 고을의 상: {0},On the table: {0}
 "이 고을의 수련 도장과 사범, 가르치는 능력을 보고 고를 도장을 바꾼다","See this town's training halls, their masters and what they teach, and move the pick to the next hall"
 이 고장의 일이 아니다,not work for this place
+이 군사가 아는 놀이가 없다,This army knows no camp games
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
 이 근처,just nearby
@@ -2364,6 +2373,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
+이끄는 군사가 쉴 때 할 수 있는 놀이와 사기·피로 효과를 보고 열 놀이를 바꾼다 ({0}일에 한 번),"See the games your resting army can play and their effect on morale and fatigue, and change the chosen game (once every {0} days)"
 이끄는 군사가 없다,Leading no army
 이대로는 길을 나설 수 없다,Cannot set out like this
 이동,Move
@@ -2661,6 +2671,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지금은 길을 떠날 수 없다,You cannot set out now
 지금은 날뛰는 괴수 소문이 없다,No word of beasts at large
 지금은 내기를 걸 수 없다,You cannot bet now
+지금은 놀이를 열 수 없다,You cannot hold games now
 지금은 닭을 붙일 수 없다,You cannot fight a bird now
 지금은 뒤를 맡길 수 없다,You cannot name a successor now
 지금은 말을 살 수 없다,You cannot buy a horse now
@@ -2723,6 +2734,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진압됨,it was crushed
 진언,Advice
 진언을 따랐다,Advice followed
+진중 놀이,Camp games
+진중 놀이는 {0}일에 한 번만 열 수 있다,Camp games can be held only once every {0} days
+진중 투계를 열려면 싸움닭이 있어야 한다,A camp cockfight needs a fighting cock of your own
 진척·세기,Progress
 진행 중,Under way
 진행 중인 유세가 없다,No campaign in progress

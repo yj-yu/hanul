@@ -1,0 +1,19 @@
+{
+  "id": "core:campgame/pungmul",
+  "names": {
+    "ko": "풍물 한마당",
+    "en": "Drum-and-Gong Revel"
+  },
+  "description": {
+    "ko": "꽹과리와 장구가 울리고 병사들이 어깨춤을 춘다. 피로가 소리에 실려 날아간다.",
+    "en": "Gongs and drums strike up and the soldiers dance. Weariness flies off on the sound."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/cheonwon"
+  ],
+  "ability": "charm",
+  "morale": 10,
+  "fatigue": 16,
+  "cost": 18
+}

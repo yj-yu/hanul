@@ -1,0 +1,18 @@
+{
+  "id": "core:campgame/tourney_lance",
+  "names": {
+    "ko": "엘드마르크 창 시합",
+    "en": "Eldmark Lance Tilt"
+  },
+  "description": {
+    "ko": "갑옷을 갖춰 입고 말 위에서 창을 겨룬다. 진 쪽 기사가 저녁 술을 산다.",
+    "en": "Full harness and lances on horseback. The losing knight buys the evening's ale."
+  },
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "ability": "command",
+  "morale": 17,
+  "fatigue": 0,
+  "cost": 30
+}

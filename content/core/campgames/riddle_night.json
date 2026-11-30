@@ -1,0 +1,15 @@
+{
+  "id": "core:campgame/riddle_night",
+  "names": {
+    "ko": "수수께끼 밤",
+    "en": "Night of Riddles"
+  },
+  "description": {
+    "ko": "모닥불가에서 장수가 수수께끼를 낸다. 맞힌 병사는 이튿날 보초를 면한다.",
+    "en": "By the fire the general poses riddles; whoever answers is spared the next day's watch."
+  },
+  "ability": "wisdom",
+  "morale": 8,
+  "fatigue": 14,
+  "cost": 8
+}
