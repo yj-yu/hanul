@@ -20,6 +20,9 @@ public sealed class MapLife
     private static readonly Color Cart = new("#8a5a34");
     private static readonly Color CartLight = new("#c89a5e");
     private static readonly Color Ox = new("#5b4636");
+    private static readonly Color OxLight = new("#917356");
+    private static readonly Color GroundShadow = new(0.12f, 0.10f, 0.17f, 0.26f);
+    private static readonly Color Lantern = new("#ffdc8a");
     private static readonly Color Hull = new("#6b4428");
     private static readonly Color Sail = new("#efe8d6");
     private static readonly Color SailShade = new("#c9c0aa");
@@ -171,7 +174,7 @@ public sealed class MapLife
                 }
 
                 Vector2 heading = screen(OnRoad(regionFit[a], regionFit[b], bend, Math.Clamp(t + (c.Back ? -0.01f : 0.01f), 0f, 1f))) - p;
-                DrawCaravan(canvas, p, heading.X < 0, c.Look, night);
+                DrawCaravan(canvas, p, heading.X < 0, c.Look, night, _time);
             }
 
             DrawSmoke(canvas, screen, regionFit, view, night);
@@ -223,7 +226,8 @@ public sealed class MapLife
             return;
         }
 
-        for (int i = 0; i < _flocks.Length; i++)
+        int visibleFlocks = GameOptions.LowGraphics ? Math.Min(3, _flocks.Length) : _flocks.Length;
+        for (int i = 0; i < visibleFlocks; i++)
         {
             Flock f = _flocks[i];
             if (f.Life <= 0f)
@@ -307,20 +311,46 @@ public sealed class MapLife
         return (u * u * a) + (2f * u * t * m) + (t * t * b);
     }
 
-    private static void DrawCaravan(CanvasItem canvas, Vector2 p, bool left, int look, bool night)
+    private static void DrawCaravan(CanvasItem canvas, Vector2 p, bool left, int look, bool night, float seconds)
     {
-        float s = left ? -1f : 1f;
-        float bob = MathF.Abs(MathF.Sin((float)Time.GetTicksMsec() / 180f + look)) > 0.7f ? -1f : 0f;
-        // ox in front, a covered cart behind
-        canvas.DrawRect(new Rect2(p.X + s * 3 - 1, p.Y - 2 + bob, 3, 2), Ox);
-        canvas.DrawRect(new Rect2(p.X + s * 4 - (left ? 1 : 0), p.Y - 3 + bob, 1, 1), Ox);
-        canvas.DrawRect(new Rect2(p.X - 3, p.Y - 3, 5, 3), Cart);
-        canvas.DrawRect(new Rect2(p.X - 3, p.Y - 4, 5, 1), look % 2 == 0 ? CartLight : Sail);
-        canvas.DrawRect(new Rect2(p.X - 2, p.Y, 1, 1), Ink);
-        canvas.DrawRect(new Rect2(p.X + 1, p.Y, 1, 1), Ink);
+        float phase = seconds * 7f + look * 1.7f;
+        float step = MathF.Sin(phase) >= 0f ? 1f : -1f;
+        float bob = MathF.Cos(phase * 2f) > 0.55f ? -1f : 0f;
+        // Draw in local coordinates facing right, then mirror the complete silhouette.
+        void Pixel(float x, float y, float w, float h, Color ink)
+        {
+            float px = left ? -x - w + 1f : x;
+            canvas.DrawRect(new Rect2(p.X + px, p.Y + y, w, h), ink);
+        }
+
+        Pixel(-7, 1, 15, 1, GroundShadow);
+        Pixel(-5, 2, 11, 1, GroundShadow);
+        // Rounded canvas cover, wooden chassis and alternating wheel spokes.
+        Pixel(-6, -4, 7, 4, Ink);
+        Pixel(-5, -5, 5, 1, Ink);
+        Pixel(-5, -4, 5, 2, look % 2 == 0 ? CartLight : Sail);
+        Pixel(-5, -4, 2, 1, Sail);
+        Pixel(-5, -2, 5, 1, Cart);
+        Pixel(-6, -1, 8, 1, CartLight);
+        Pixel(-5, 0, 2, 2, Ink);
+        Pixel(-1, 0, 2, 2, Ink);
+        Pixel(-5 + (step > 0 ? 1 : 0), 0, 1, 1, CartLight);
+        Pixel(-1 + (step > 0 ? 0 : 1), 0, 1, 1, CartLight);
+        // Harness, ox silhouette, a lit shoulder, horns and moving feet.
+        Pixel(1, -2, 3, 1, Cart);
+        Pixel(3, -3 + bob, 4, 3, Ink);
+        Pixel(4, -3 + bob, 2, 2, OxLight);
+        Pixel(4, -1 + bob, 2, 1, Ox);
+        Pixel(7, -4 + bob, 2, 2, Ox);
+        Pixel(7, -5 + bob, 1, 1, SailShade);
+        Pixel(8, -3 + bob, 1, 1, Ink);
+        Pixel(3 + step, 0, 1, 1, Ox);
+        Pixel(6 - step, 0, 1, 1, Ox);
         if (night)
         {
-            canvas.DrawRect(new Rect2(p.X + s * 2, p.Y - 4, 1, 1), new Color(1f, 0.85f, 0.45f));
+            Pixel(1, -4, 1, 1, Lantern);
+            Pixel(0, -4, 3, 1, new Color(Lantern, 0.18f));
+            Pixel(1, -4, 1, 1, Lantern);
         }
     }
 
