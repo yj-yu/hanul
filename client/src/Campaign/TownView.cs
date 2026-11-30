@@ -668,7 +668,7 @@ public partial class TownView : Node2D
             _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, data.Terrain.ToString().ToLowerInvariant(), world.Seed * 31 + (ulong)_region, _occupancy), world.Seed * 31 + (ulong)_region);
             if (_ground is not null)
             {
-                _spatial?.Present(plan, _ground, Tile);
+                _spatial?.Present(plan, _ground, Tile, SpatialGuardhouse());
             }
         }
 

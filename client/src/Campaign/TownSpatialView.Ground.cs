@@ -1,0 +1,86 @@
+using Godot;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+internal sealed partial class TownSpatialView
+{
+    private const float Deck = -0.25f;
+    private const float Canal = -4.75f;
+
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone)
+    {
+        var surface = new SurfaceTool();
+        var banks = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        banks.Begin(Mesh.PrimitiveType.Triangles);
+        banks.SetMaterial(stone);
+        bool hasBanks = false;
+        for (int y = 0; y < plan.Height; y++)
+        {
+            for (int x = 0; x < plan.Width; x++)
+            {
+                bool water = plan[x, y] == TownTile.Water;
+                float height = water ? Canal : Deck;
+                var origin = new Vector2(x, y);
+                Vector2 right = origin + Vector2.Right;
+                Vector2 down = origin + Vector2.Down;
+                Vector2 diagonal = right + Vector2.Down;
+                GroundVertex(origin);
+                GroundVertex(right);
+                GroundVertex(down);
+                GroundVertex(right);
+                GroundVertex(diagonal);
+                GroundVertex(down);
+                if (!water)
+                {
+                    continue;
+                }
+
+                if (x > 0 && plan[x - 1, y] != TownTile.Water)
+                {
+                    Bank(origin, down, Vector3.Right);
+                }
+                if (x + 1 < plan.Width && plan[x + 1, y] != TownTile.Water)
+                {
+                    Bank(diagonal, right, Vector3.Left);
+                }
+                if (y > 0 && plan[x, y - 1] != TownTile.Water)
+                {
+                    Bank(right, origin, Vector3.Back);
+                }
+                if (y + 1 < plan.Height && plan[x, y + 1] != TownTile.Water)
+                {
+                    Bank(down, diagonal, Vector3.Forward);
+                }
+
+                void GroundVertex(Vector2 at)
+                {
+                    surface.SetNormal(Vector3.Up);
+                    surface.SetUV(new Vector2(at.X / plan.Width, at.Y / plan.Height));
+                    surface.AddVertex(Spatial(at * tile, height));
+                }
+            }
+        }
+
+        surface.SetMaterial(ground);
+        ArrayMesh mesh = surface.Commit();
+        if (hasBanks)
+        {
+            banks.Commit(mesh);
+        }
+        return mesh;
+
+        void Bank(Vector2 from, Vector2 to, Vector3 normal)
+        {
+            hasBanks = true;
+            banks.SetNormal(normal);
+            banks.AddVertex(Spatial(from * tile, Deck));
+            banks.AddVertex(Spatial(from * tile, Canal));
+            banks.AddVertex(Spatial(to * tile, Deck));
+            banks.AddVertex(Spatial(to * tile, Deck));
+            banks.AddVertex(Spatial(from * tile, Canal));
+            banks.AddVertex(Spatial(to * tile, Canal));
+        }
+    }
+}

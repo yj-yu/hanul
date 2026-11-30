@@ -12,6 +12,7 @@ and note anything the licence asks for (attribution wording, change notices).
 
 | What | Where in the repo | Source | Licence | Notes |
 | --- | --- | --- | --- | --- |
+| Poly Haven Rock 01 diffuse (Rob Tuytel) | `client/assets/town/materials/rock_01_pixel.png` | https://polyhaven.com/a/rock_01 | CC0 1.0 (`client/assets/town/materials/CC0-1.0.txt`) | 48×48, five-tone stone grain. Source and output digests in `tools/hd2d/asset_manifest.json`. Rebuild with `tools/hd2d/stone-pixel.ps1 -Source rock_01_diff_1k.jpg -OutputPath client/assets/town/materials/rock_01_pixel.png`. |
 | Galmuri pixel font (Galmuri9, Galmuri11, Galmuri11-Bold, Galmuri14) | `client/assets/fonts/` | https://github.com/quiple/galmuri (v2.404) | SIL Open Font License 1.1 (`client/assets/fonts/OFL-Galmuri.md`) | Korean, Latin, kana and common Hanja/Kanji at 1:1 pixel scale. Reserved font name "Galmuri" must stay if the font is modified. |
 | Pretendard (Regular, SemiBold) | `client/assets/fonts/` | https://github.com/orioncactus/pretendard (Kil Hyung-jin) | SIL Open Font License 1.1 (`client/assets/fonts/OFL-Pretendard.txt`) | Reading font of the UI: body text, tables and buttons. Reserved font name "Pretendard". |
 | Song Myung | `client/assets/fonts/` | https://github.com/google/fonts/tree/main/ofl/songmyung (The SongMyung Project Authors) | SIL Open Font License 1.1 (`client/assets/fonts/OFL-SongMyung.txt`) | Display font: the logo, screen titles and panel headings. |

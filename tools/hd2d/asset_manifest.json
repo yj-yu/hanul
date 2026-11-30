@@ -56,5 +56,22 @@
     "asset_origin": "ground contact",
     "palette": "culture-specific accents with shared material ramps"
   },
-  "approved_assets": []
+  "approved_assets": [
+    {
+      "id": "polyhaven-rock-01-diffuse",
+      "source": "polyhaven",
+      "author": "Rob Tuytel",
+      "version": "Rock 01 1K diffuse JPG",
+      "url": "https://polyhaven.com/a/rock_01",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_01/rock_01_diff_1k.jpg",
+      "archive": "rock_01_diff_1k.jpg",
+      "sha256": "0b5f0418eb1e686190c5d33bb54c400b1f9ed58813b5e34aa5e573a5197302b5",
+      "license_file": "CC0-1.0.txt",
+      "license_sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "license": "CC0-1.0",
+      "modifications": "Downsampled to 48x48 and reduced to five grayscale levels for nearest-sampled stone grain.",
+      "output": "client/assets/town/materials/rock_01_pixel.png",
+      "output_sha256": "e98847ddb0847ad13404c9bafbc08ee464c18ea810ae16efbdf74186c40f9696"
+    }
+  ]
 }

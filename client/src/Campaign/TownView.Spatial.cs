@@ -7,6 +7,22 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private TownLayer? _spatialDetails;
+    private int _guardhouseLot = -1;
+
+    private Rect2? SpatialGuardhouse()
+    {
+        _guardhouseLot = -1;
+        Placed? building = _placed.Find(placed => placed.Venue == "barracks" && placed.Lot is not null);
+        if (building?.Lot is not { } lot)
+        {
+            return null;
+        }
+
+        _guardhouseLot = lot.Id;
+        StructureDef def = _defs[lot.Structure];
+        (int width, int depth) = Hanul.Sim.Campaign.TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+        return new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
+    }
 
     private void UpdateSpatialTown(Vector2 offset, float hour)
     {
@@ -30,7 +46,8 @@ public partial class TownView
         foreach (Placed placed in _placed)
         {
             TownSprite sprite = placed.Sprite;
-            if (placed.Fortification || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
+            if (placed.Fortification || (placed.Lot is { } lot && lot.Id == _guardhouseLot)
+                || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
             {
                 continue;
             }

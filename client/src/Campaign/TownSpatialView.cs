@@ -6,12 +6,14 @@ namespace Hanul.Client.Campaign;
 /// <summary>Fixed-camera spatial presentation of a town's existing ground coordinates and pixel atlas.</summary>
 internal sealed partial class TownSpatialView : Node2D
 {
-    private const float Tilt = 55f;
+    private const float Tilt = 42f;
     private const string WallShader = """
         shader_type spatial;
         uniform vec4 base_color : source_color;
         uniform vec2 pitch = vec2(8.0, 4.0);
         uniform bool stagger = true;
+        uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
+        uniform bool textured_stone = false;
         varying vec3 position_px;
         varying vec3 face;
 
@@ -32,6 +34,10 @@ internal sealed partial class TownSpatialView : Node2D
             vec2 brick = floor(grid);
             float variation = fract(dot(brick, vec2(0.173, 0.327)));
             vec3 face_color = base_color.rgb * (0.88 + variation * 0.22);
+            if (textured_stone) {
+                float grain = texture(pixel_stone, (floor(coord) + 0.5) / 48.0).r;
+                face_color *= mix(0.68, 1.27, grain);
+            }
             ALBEDO = face_color * (joint < 0.8 ? 0.54 : (unit.y < 0.42 ? 1.12 : 1.0));
             ROUGHNESS = 0.94;
         }
@@ -39,10 +45,11 @@ internal sealed partial class TownSpatialView : Node2D
     private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
     private readonly List<Sprite3D> _billboards = new();
     private readonly List<MeshInstance3D> _contacts = new();
+    private Texture2D? _pixelStone;
     private readonly StandardMaterial3D _groundMaterial = new()
     {
-        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        Roughness = 1f,
     };
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
@@ -69,11 +76,17 @@ internal sealed partial class TownSpatialView : Node2D
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = new Color("#12101c"),
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color("#b7c4ea"),
-            AmbientLightEnergy = 0.60f,
+            AmbientLightColor = new Color("#e1e7f5"),
+            AmbientLightEnergy = 0.57f,
         };
         _viewport.AddChild(new WorldEnvironment { Environment = environment });
-        _sun = new DirectionalLight3D { RotationDegrees = new Vector3(-48f, -32f, 0f) };
+        _sun = new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-47f, -38f, 0f),
+            ShadowEnabled = true,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
+            DirectionalShadowMaxDistance = 900f,
+        };
         _viewport.AddChild(_sun);
         _camera = new Camera3D
         {
@@ -83,7 +96,7 @@ internal sealed partial class TownSpatialView : Node2D
             Far = 1600f,
         };
         _viewport.AddChild(_camera);
-        _ground = new MeshInstance3D { MaterialOverride = _groundMaterial };
+        _ground = new MeshInstance3D();
         _viewport.AddChild(_ground);
         _contactMesh = new PlaneMesh
         {
@@ -99,15 +112,18 @@ internal sealed partial class TownSpatialView : Node2D
         };
         _fortifications = new Node3D();
         _viewport.AddChild(_fortifications);
+        byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
+        var image = new Image();
+        if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
+        {
+            _pixelStone = ImageTexture.CreateFromImage(image);
+        }
         QueueRedraw();
     }
 
-    internal void Present(TownPlan plan, Texture2D texture, int tile)
+    internal void Present(TownPlan plan, Texture2D texture, int tile, Rect2? guardhouse)
     {
         _groundMaterial.AlbedoTexture = texture;
-        var size = new Vector2(plan.Width * tile, plan.Height * tile * DepthScale);
-        _ground.Mesh = new PlaneMesh { Size = size };
-        _ground.Position = new Vector3(size.X / 2f, -0.25f, size.Y / 2f);
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -115,8 +131,18 @@ internal sealed partial class TownSpatialView : Node2D
         }
         var shader = new Shader { Code = WallShader };
         ShaderMaterial stone = WallMaterial(shader, new Color("#8a7180"), new Vector2(8f, 4f), stagger: true);
+        if (_pixelStone is not null)
+        {
+            stone.SetShaderParameter("pixel_stone", _pixelStone);
+            stone.SetShaderParameter("textured_stone", true);
+        }
+        _ground.Mesh = BuildGround(plan, tile, _groundMaterial, stone);
         ShaderMaterial coping = WallMaterial(shader, new Color("#476b73"), new Vector2(4f, 8f), stagger: false);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840"), new Vector2(9f, 28f), stagger: false);
+        if (guardhouse is { } lot)
+        {
+            AddGuardhouse(lot, stone, gateTimber, coping);
+        }
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
         var cap = new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = coping };
@@ -200,9 +226,13 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         _camera.Size = TownView.Height / zoom;
         _camera.Position = Spatial(centre) + _camera.Basis.Z * 420f;
-        _groundMaterial.AlbedoColor = tint;
-        _sun.LightColor = Daylight.IsNight(hour) ? new Color("#7797cf") : new Color("#ffe1ac");
-        _sun.LightEnergy = Daylight.IsNight(hour) ? 0.30f : 0.85f;
+        bool night = Daylight.IsNight(hour);
+        // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
+        _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
+        _sun.LightColor = night ? new Color("#7797cf") : new Color("#ffe1ac");
+        _sun.LightEnergy = night ? 0.30f : 0.53f;
+        _sun.ShadowEnabled = !night;
+        _lanternPaper.EmissionEnabled = night;
         _used = 0;
         _contactsUsed = 0;
     }
