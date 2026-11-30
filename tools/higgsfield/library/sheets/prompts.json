@@ -241,6 +241,19 @@
     "use_unlim": false,
     "prompt": "Sprite sheet of 20 separate town square and avenue pieces for an invented fantasy city that resembles no single real-world nation, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a grand round stone fountain with three tiers and water; a tall carved stone column with a bronze lantern on top; a bronze statue of a mounted general on a pedestal; a large old shade tree in a round stone planter; a wooden notice board with pinned papers under a small roof. Row 2 left to right: a row of three market stalls under striped awnings of red, blue and gold; a fruit and vegetable stall with baskets; a cloth merchant's stall with bolts of coloured silk; a potter's stall with jars; a fish stall with ice and fish. Row 3 left to right: a stone horse trough; a small wooden guard booth with a spear rack; a stone bench under a pergola of wisteria; a square stone flower planter with red flowers; a pair of tall red banner poles. Row 4 left to right: a stone drinking fountain spout in a wall; a stack of firewood under a lean-to; a tea house outdoor seating with two low tables and parasols; a covered wooden well with a tiled roof; a tall clipped topiary tree in a pot. Every piece is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the market stall counter plus a head), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
    }
+  },
+  {
+   "index": 19,
+   "name": "town_monuments",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate town square monuments, each the proud centrepiece of a different invented fantasy culture that resembles no single real-world nation, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a slender five-storey grey stone pagoda lantern on a square plinth; a great bronze incense cauldron on three legs on a stone platform with smoke; a tall carved sandstone stupa with a gilded tiered spire; an eight-pointed star tiled fountain basin with a slender brass column; a tall stone clock obelisk with a bronze bell on top. Row 2 left to right: a red lacquered wooden gate with two stone lanterns; a ring of standing stones around a fire bowl; a tall carved horse-headed totem pole with felt streamers; a ship's mast with a torn sail and a carved figurehead set in a stone base; a golden sun disc statue on a mud-brick pedestal. Row 3 left to right: a squat carved rune pillar with a glowing forge brazier; a black lava rock cairn with glowing red cracks; a giant pearly clam-shell and coral fountain; a reed-woven high seat on a river rock; a great war drum on a carved rock with spears. Row 4 left to right: a bone arch over a sandstone well; an oath stone with bronze plaques under a small shingled roof; a huge ancient tree with a ring bench and hanging lanterns; a clear spring pool with mossy rocks and a tiny waterfall; a painted open-air theatre stage with fox masks and paper lanterns. Every piece is seen from the same 3/4 top-down front view, same scale (each monument about two to three times the height of a person), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -507,6 +520,28 @@
    "sq_teahouse",
    "sq_roofed_well",
    "sq_topiary"
+  ],
+  "town_monuments": [
+   "mn_hanmoe",
+   "mn_cheonwon",
+   "mn_mahadipa",
+   "mn_karamsar",
+   "mn_eldmark",
+   "mn_amanagi",
+   "mn_barga",
+   "mn_jargai",
+   "mn_black_sails",
+   "mn_byeotnuri",
+   "mn_dolme_deephold",
+   "mn_dueok_fireisles",
+   "mn_haein_tidecourt",
+   "mn_garam_thrones",
+   "mn_hornwind",
+   "mn_moraeiri_pack",
+   "mn_seorihol",
+   "mn_solbaram_greatwood",
+   "mn_untamed",
+   "mn_yeoubi_markets"
   ]
  }
 }

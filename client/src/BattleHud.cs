@@ -115,7 +115,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
@@ -200,7 +200,7 @@ public partial class BattleHud : Control
             if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
             {
                 ImageTexture? sheet = sprites.ForUnit(unit.Id);
-                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
             float morale = 0f;
@@ -234,7 +234,7 @@ public partial class BattleHud : Control
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-            panel.TooltipText = Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다");
+            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })

@@ -1,0 +1,29 @@
+{
+  "id": "core:tradition/levy_of_all",
+  "names": {
+    "ko": "모두가 병사",
+    "en": "Every Hand a Spear"
+  },
+  "description": {
+    "ko": "농부도 대장장이도 부르면 창을 든다.",
+    "en": "Farmer and smith alike take up the spear when called."
+  },
+  "order": 5,
+  "pillar": "martial",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 15
+    },
+    {
+      "stat": "growth",
+      "value": -1
+    }
+  ],
+  "startCultures": [
+    "core:culture/barga_clans",
+    "core:culture/moraeiri_pack",
+    "core:culture/untamed"
+  ]
+}

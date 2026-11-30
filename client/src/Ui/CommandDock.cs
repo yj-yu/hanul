@@ -14,7 +14,15 @@ public sealed partial class CommandDock : HBoxContainer
     private readonly Dictionary<MenuGroup, Button> _doors = new();
     private readonly Dictionary<MenuGroup, VBoxContainer> _lists = new();
     private readonly Dictionary<MenuGroup, PanelContainer> _flyouts = new();
+    private readonly Dictionary<Button, string> _ids = new();
     private Control? _catcher;
+    private double _refreshLeft;
+
+    /// <summary>
+    /// Whether a table command applies right now (ui-principles 4: show what can be done, not everything). Commands
+    /// for which it says no are hidden from their menu, and a menu with nothing left hides its door. Null shows all.
+    /// </summary>
+    public Func<string, bool>? Applies { get; set; }
     private MenuGroup _open = MenuGroup.None;
 
     /// <summary>The menu now open, or <see cref="MenuGroup.None"/>.</summary>
@@ -50,14 +58,14 @@ public sealed partial class CommandDock : HBoxContainer
     {
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 3);
-        foreach ((MenuGroup group, IReadOnlyList<(string Key, string Words)> items) in Hotkeys.Dock(scopes))
+        foreach ((MenuGroup group, IReadOnlyList<(string Id, string Key, string Words)> items) in Hotkeys.Dock(scopes))
         {
-            foreach ((string key, string words) in items)
+            foreach ((string id, string key, string words) in items)
             {
                 Key code = HotkeyButtons.Parse(key, out bool shift);
                 if (code != Key.None)
                 {
-                    Add(group, words, key, () => HotkeyButtons.Send(code, shift));
+                    _ids[Add(group, words, key, () => HotkeyButtons.Send(code, shift))] = id;
                 }
             }
         }
@@ -82,6 +90,48 @@ public sealed partial class CommandDock : HBoxContainer
         };
         list.AddChild(item);
         return item;
+    }
+
+    public override void _Process(double delta)
+    {
+        _refreshLeft -= delta;
+        if (_refreshLeft <= 0)
+        {
+            _refreshLeft = 0.4;
+            Refresh();
+        }
+    }
+
+    /// <summary>Hides the commands that do not apply now and the menus left empty.</summary>
+    public void Refresh()
+    {
+        if (Applies is null)
+        {
+            return;
+        }
+
+        foreach ((MenuGroup group, VBoxContainer list) in _lists)
+        {
+            bool any = false;
+            foreach (Node child in list.GetChildren())
+            {
+                if (child is Button item)
+                {
+                    item.Visible = !_ids.TryGetValue(item, out string? id) || Applies(id);
+                    any |= item.Visible;
+                }
+            }
+
+            _doors[group].Visible = any;
+            if (!any && _open == group)
+            {
+                Close();
+            }
+            else if (_open == group && _flyouts[group] is { } flyout)
+            {
+                flyout.Size = flyout.GetCombinedMinimumSize();
+            }
+        }
     }
 
     /// <summary>Closes the open menu; true when one was open (so Esc can stop there).</summary>

@@ -1,0 +1,24 @@
+{
+  "id": "core:tradition/open_hearth",
+  "names": {
+    "ko": "열린 화덕",
+    "en": "The Open Hearth"
+  },
+  "description": {
+    "ko": "나그네에게 화덕을 내주는 집은 소문이 좋다.",
+    "en": "A house that gives the traveller its hearth is spoken of kindly."
+  },
+  "order": 36,
+  "pillar": "roam",
+  "cost": 50,
+  "effects": [
+    {
+      "stat": "acceptance",
+      "value": 30
+    }
+  ],
+  "startCultures": [
+    "core:culture/hornwind",
+    "core:culture/seorihol"
+  ]
+}

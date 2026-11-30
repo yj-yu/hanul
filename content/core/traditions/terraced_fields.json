@@ -1,0 +1,31 @@
+{
+  "id": "core:tradition/terraced_fields",
+  "names": {
+    "ko": "다랑논",
+    "en": "Terraced Fields"
+  },
+  "description": {
+    "ko": "산비탈마다 계단을 깎아 논을 연다.",
+    "en": "Every slope is cut into steps and every step is sown."
+  },
+  "order": 8,
+  "pillar": "land",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 10,
+      "terrain": "hills"
+    },
+    {
+      "stat": "growth",
+      "value": 1,
+      "terrain": "mountain"
+    }
+  ],
+  "needsTerrain": "hills",
+  "needsCount": 1,
+  "startCultures": [
+    "core:culture/hanmoe"
+  ]
+}

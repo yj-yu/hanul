@@ -1,0 +1,22 @@
+{
+  "id": "core:tenet/shared_hearth",
+  "names": {
+    "ko": "함께 쓰는 화로",
+    "en": "The Shared Hearth"
+  },
+  "description": {
+    "ko": "겨울밤 화로를 나누지 않는 자는 맹약에서 쫓겨난다.",
+    "en": "Whoever will not share their hearth on a winter's night is cast out of the Covenant."
+  },
+  "order": 37,
+  "effects": [
+    {
+      "stat": "food",
+      "value": 8
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ]
+}

@@ -55,9 +55,13 @@ public sealed class CampaignFestivalTests
         FestivalDef def = world.FestivalDefs[index];
         StepDays(simulation, day - world.Day);
         world.ClearEvents();
+        // The purses are set just before the feast, so a day's income cannot fill the poor court's again.
+        simulation.Run(CampaignWorld.TicksPerDay - 1);
         world.Factions[0].Silver = 1000;
         world.Factions[1].Silver = 0;
-        StepDays(simulation, 1);
+        // Light taxes keep the poor court's day of income below what the feast and its purse cost.
+        world.RealmOfFaction(1).Tax = TaxLevel.Low;
+        simulation.Run(1);
 
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.FestivalKept && e.Faction == 0 && e.Value == index && e.Amount == def.Cost);
         Assert.DoesNotContain(world.Events, e => e.Kind is CampaignEventKind.FestivalKept or CampaignEventKind.FestivalContestWon && e.Faction == 1 && e.Value == index);

@@ -222,6 +222,9 @@ public sealed record TalkDef
     /// <summary>The most the opener's opinion of the other may be.</summary>
     public int? MaxRelation { get; init; }
 
+    /// <summary>Memories of the opener's that call this talk up (any one of them); lines may then name {them} and {where} from it.</summary>
+    public IReadOnlyList<MemoryCue> Recalls { get; init; } = Array.Empty<MemoryCue>();
+
     public required IReadOnlyList<TalkLine> Lines { get; init; }
 }
 
@@ -375,4 +378,20 @@ public sealed record HabitDef
     public int Silver { get; init; }
 
     public HabitPlace Place { get; init; }
+}
+
+/// <summary>A remembered moment a line may call up: one of the speaker's own memories of this kind, made within <see cref="Days"/>.</summary>
+public sealed record MemoryCue
+{
+    public required MemoryKind Kind { get; init; }
+
+    /// <summary>When true, the memory must be about the one spoken to (the hero for a reply, the other speaker for a talk).</summary>
+    public bool With { get; init; }
+
+    /// <summary>How many days back the memory may lie.</summary>
+    public int Days { get; init; } = 48;
+
+    /// <summary>Whether a memory answers the cue on the given day, spoken to <paramref name="other"/>.</summary>
+    public bool Matches(Memory memory, int day, int other) =>
+        memory.Kind == Kind && day - memory.Day <= Days && day >= memory.Day && (!With || memory.Other == other);
 }

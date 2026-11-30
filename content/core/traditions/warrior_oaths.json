@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/warrior_oaths",
+  "names": {
+    "ko": "무사의 맹세",
+    "en": "Warriors' Oaths"
+  },
+  "description": {
+    "ko": "맹세한 무사는 녹이 밀려도 칼을 거두지 않는다.",
+    "en": "A warrior bound by oath does not sheathe the blade when the pay runs late."
+  },
+  "order": 4,
+  "pillar": "martial",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "authority",
+      "value": 1
+    }
+  ],
+  "startCultures": [
+    "core:culture/amanagi",
+    "core:culture/black_sails"
+  ]
+}

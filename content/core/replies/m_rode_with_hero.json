@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_rode_with_hero",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "rode_with",
+      "with": true,
+      "days": 120
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "또 같이 말 달릴 날이 오겠지요.",
+      "en": "We'll ride together again, I'm sure."
+    },
+    {
+      "ko": "그대 휘하에 있던 때가 그립소.",
+      "en": "I miss the days I rode under you."
+    }
+  ]
+}

@@ -16,14 +16,26 @@
       "마음을 닦자",
       "시주하자",
       "점을 보자",
-      "운세"
+      "운세",
+      "순례를 떠나자",
+      "성지에 가자",
+      "제례를 올리자",
+      "개종하자",
+      "신앙심을 쌓자",
+      "성전을 선포하자",
+      "파문을 풀자"
     ],
     "en": [
       "pray",
       "visit the temple",
       "make an offering",
       "worship",
-      "have my fortune told"
+      "have my fortune told",
+      "go on pilgrimage",
+      "hold a great rite",
+      "convert to another faith",
+      "call a holy war",
+      "seek absolution"
     ]
   },
   "links": {
@@ -37,6 +49,11 @@
     "interactions": [
       "core:interaction/preach_to",
       "core:interaction/fortune"
+    ],
+    "actions": [
+      "core:action/faith",
+      "core:action/pilgrimage",
+      "core:action/holy_war"
     ]
   }
 }

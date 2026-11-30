@@ -1,12 +1,15 @@
 namespace Hanul.SpriteGen;
 
-/// <summary>A text grid of colour roles placed somewhere on the 24x24 canvas; see content/core/sprites/README.md.</summary>
+/// <summary>A text grid of colour roles placed somewhere on the 40x40 canvas; see content/core/sprites/README.md.</summary>
 public sealed class SpritePart
 {
-    public const int Canvas = 24;
+    public const int Canvas = 40;
 
-    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs, bool planted, Rgba? coat)
+    private SpritePart(string name, char[,] cells, int offsetX, int offsetY, int riderDx, int riderDy, bool hideLegs, bool planted, Rgba? coat, int lift, int handDx, int handDy)
     {
+        Lift = lift;
+        HandDx = handDx;
+        HandDy = handDy;
         Name = name;
         Cells = cells;
         OffsetX = offsetX;
@@ -41,6 +44,14 @@ public sealed class SpritePart
     /// <summary>Capes: drawn at the mount's height instead of shifting with the rider, for standards planted at the saddle.</summary>
     public bool Planted { get; }
 
+    /// <summary>Heads: how many rows higher than a man's head this one sits, so hats and helmets rise with it.</summary>
+    public int Lift { get; }
+
+    /// <summary>Bodies: how far this body's front hand is from a man's, so the weapon moves to it.</summary>
+    public int HandDx { get; }
+
+    public int HandDy { get; }
+
     public int Height => Cells.GetLength(0);
 
     public int Width => Cells.GetLength(1);
@@ -55,6 +66,9 @@ public sealed class SpritePart
         int riderDy = 0;
         bool hideLegs = false;
         bool planted = false;
+        int lift = 0;
+        int handDx = 0;
+        int handDy = 0;
         Rgba? coat = null;
 
         foreach (string rawLine in File.ReadLines(path))
@@ -75,6 +89,12 @@ public sealed class SpritePart
                         break;
                     case "@rider":
                         (riderDx, riderDy) = ParsePair(words, path);
+                        break;
+                    case "@lift":
+                        lift = int.Parse(words[1], System.Globalization.CultureInfo.InvariantCulture);
+                        break;
+                    case "@hand":
+                        (handDx, handDy) = ParsePair(words, path);
                         break;
                     case "@hide-legs":
                         hideLegs = true;
@@ -126,7 +146,7 @@ public sealed class SpritePart
             throw new FormatException($"{path}: part does not fit the {Canvas}x{Canvas} canvas.");
         }
 
-        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs, planted, coat);
+        return new SpritePart(name, cells, offsetX, offsetY, riderDx, riderDy, hideLegs, planted, coat, lift, handDx, handDy);
     }
 
     private static (int, int) ParsePair(string[] words, string path)

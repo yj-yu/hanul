@@ -18,14 +18,22 @@
       "value": 2
     },
     {
-      "stat": "foreign_order",
-      "value": -8
+      "stat": "conversion",
+      "value": 6
+    },
+    {
+      "stat": "tolerance",
+      "value": -30
     }
   ],
   "blocs": [
     {
+      "bloc": "core:bloc/clergy",
+      "value": 16
+    },
+    {
       "bloc": "core:bloc/literati",
-      "value": 14
+      "value": 4
     },
     {
       "bloc": "core:bloc/merchants",

@@ -1,0 +1,14 @@
+{
+  "id": "core:age/hearth",
+  "names": {
+    "ko": "화톳불 시대",
+    "en": "Age of the Hearthfire"
+  },
+  "description": {
+    "ko": "씨족과 고을이 화톳불가에 모여 옛 법도를 지키는 때.",
+    "en": "Clans and towns gather round the fire and keep the old ways."
+  },
+  "order": 1,
+  "doctrines": 0,
+  "slots": 3
+}

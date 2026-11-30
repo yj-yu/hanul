@@ -12,7 +12,12 @@
   "level": 1,
   "cost": 80,
   "days": 30,
-  "effects": [],
+  "effects": [
+    {
+      "stat": "tolerance",
+      "value": 10
+    }
+  ],
   "blocs": [],
   "favoured": [],
   "opposed": [],

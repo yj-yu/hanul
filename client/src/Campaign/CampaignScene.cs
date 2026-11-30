@@ -423,6 +423,10 @@ public partial class CampaignScene : Node2D
             {
                 _openCity = int.Parse(arg["--city=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg == "--chronicle")
+            {
+                _openChronicle = true;
+            }
             else if (arg == "--next-up")
             {
                 _openNextUp = true;
@@ -430,6 +434,14 @@ public partial class CampaignScene : Node2D
             else if (arg.StartsWith("--dock=", StringComparison.Ordinal))
             {
                 _openDock = arg["--dock=".Length..];
+            }
+            else if (arg.StartsWith("--ways=", StringComparison.Ordinal))
+            {
+                _openCulture = int.Parse(arg["--ways=".Length..], CultureInfo.InvariantCulture);
+            }
+            else if (arg.StartsWith("--faith=", StringComparison.Ordinal))
+            {
+                _openFaith = int.Parse(arg["--faith=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg.StartsWith("--council=", StringComparison.Ordinal))
             {
@@ -889,6 +901,10 @@ public partial class CampaignScene : Node2D
         _realm?.Refresh();
         OpenCouncilForScreenshot();
         _council?.Refresh();
+        OpenFaithForScreenshot();
+        _faith?.Refresh();
+        OpenCultureForScreenshot();
+        _culture?.Refresh();
         OpenCityForScreenshot();
         _city?.Refresh();
         if (_openTown >= 0 && _town is not null && _run.HeroMode)
@@ -1018,8 +1034,14 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.NextUp?.Close() ?? false)))
+        if (key.Keycode == Key.Escape && _hudView is not null && (_hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
+            return;
+        }
+
+        if (ChronicleKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1082,6 +1104,16 @@ public partial class CampaignScene : Node2D
         }
 
         if (_council is { Visible: true } council && council.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_culture is { Visible: true } culture && culture.HandleKey(key))
+        {
+            return;
+        }
+
+        if (_faith is { Visible: true } faith && faith.HandleKey(key))
         {
             return;
         }
@@ -1223,10 +1255,18 @@ public partial class CampaignScene : Node2D
             case "map.council":
                 OpenCouncil();
                 break;
+            case "map.faith":
+                OpenFaith();
+                break;
+            case "map.culture":
+                OpenCulture();
+                break;
             case "map.realm":
                 if (_realm is not null && _run.ViewFaction >= 0)
                 {
                     _council?.Close();
+                    _faith?.Close();
+                    _culture?.Close();
                     _court?.Close();
                     _manorView?.Close();
                     _city?.Close();
@@ -1307,6 +1347,9 @@ public partial class CampaignScene : Node2D
                     ClampCamera();
                 }
 
+                break;
+            case "map.chronicle":
+                ToggleChronicle();
                 break;
             case "map.next_up":
                 _hudView?.NextUp?.Toggle();
@@ -2622,7 +2665,7 @@ public partial class CampaignScene : Node2D
 
             _run.FoundManor(region);
             _run.Note(Loc.F("{0}에 장원을 세운다 (은 {1})", _run.RegionName(region), (_run.HeroMode ? CampaignWorld.HoldingPrice : CampaignWorld.CrownManorPrice)));
-            GameAudio.Play("handleCoins", -8f, 100);
+            GameAudio.Play("handleCoins1", -8f, 100);
             return;
         }
 
@@ -2699,6 +2742,8 @@ public partial class CampaignScene : Node2D
             : Loc.T("좌클릭 부대 · 우클릭 지역 행군 / 적군 추격 · H 정지 · R 약탈 · M 합류 · Tab 다음 부대 · F 따라가기 · C 궁정 · Space 멈춤 · 1/2/3 속도 · F5 빠른 저장 · F9 불러오기 · Esc 메뉴\n\n")
                 + Loc.T("휠 확대 · 가운데 드래그/방향키 이동 · Home 전체 보기 · 적과 마주치면 Enter 직접 지휘, A 자동 전투");
         _hudView.Build(dock, help);
+        _hudView.CommandsApply(CommandApplies);
+        HookChronicle();
         if (_run.HeroMode)
         {
             // Life verbs without keys of their own: they sit under the dock's 생활 and 대화·관계 menus.
@@ -2753,6 +2798,8 @@ public partial class CampaignScene : Node2D
         _realm = new RealmPanel();
         layer.AddChild(_realm);
         CreateCouncil(layer);
+        CreateFaith(layer);
+        CreateCulture(layer);
         _city = new CityPanel();
         layer.AddChild(_city);
         _manorView = new ManorView();
@@ -2901,7 +2948,7 @@ public partial class CampaignScene : Node2D
         _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd());
         _hudView.NextStep(NextStepHint(army));
         UpdateNextUp();
-        _hudView.Chronicle(run.Chronicle, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
+        _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
 
     /// <summary>
@@ -3002,10 +3049,12 @@ public partial class CampaignScene : Node2D
         if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero))
         {
             text.Append(World.IsAsleep(hero) ? Loc.T(" · 잠듦") : string.Empty);
-            if (World.ConditionPercent(hero) < 100)
-            {
-                text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
-            }
+        }
+
+        // The needs freeze on the march, so the strength the hero rode out with is shown wherever they are, army or not.
+        if (World.ConditionPercent(hero) < 100)
+        {
+            text.Append(Loc.F(" · 싸울 힘 {0}%", World.ConditionPercent(hero)));
         }
 
         if (hero.Spouse >= 0)

@@ -1,0 +1,21 @@
+{
+  "id": "core:tradition/hundred_crops",
+  "names": {
+    "ko": "백 가지 씨앗",
+    "en": "The Hundred Seeds"
+  },
+  "description": {
+    "ko": "어느 땅에도 맞는 씨앗이 하나는 있다.",
+    "en": "For every soil there is one seed that thrives."
+  },
+  "order": 13,
+  "pillar": "land",
+  "cost": 70,
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ],
+  "needsAge": 1
+}

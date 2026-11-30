@@ -1,0 +1,20 @@
+{
+  "id": "core:tenet/heaven_unmade",
+  "names": {
+    "ko": "부서진 하늘",
+    "en": "Let Heaven Stay Broken"
+  },
+  "description": {
+    "ko": "천추는 다시 서서는 안 된다. 하나로 묶인 하늘은 땅의 맥을 말려 죽인다.",
+    "en": "The Heavenspire must never rise again. A heaven made whole bleeds the land of its vein."
+  },
+  "order": 32,
+  "effects": [
+    {
+      "stat": "order",
+      "value": -2
+    }
+  ],
+  "holyWar": -30,
+  "fervor": 10
+}

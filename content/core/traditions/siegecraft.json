@@ -1,0 +1,25 @@
+{
+  "id": "core:tradition/siegecraft",
+  "names": {
+    "ko": "공성의 법도",
+    "en": "The Art of the Siege"
+  },
+  "description": {
+    "ko": "성을 짓는 손이 성을 허무는 법도 안다.",
+    "en": "The hands that raise walls know how to bring them down."
+  },
+  "order": 6,
+  "pillar": "martial",
+  "cost": 90,
+  "effects": [
+    {
+      "stat": "walls",
+      "value": 2
+    },
+    {
+      "stat": "build_cost",
+      "value": 5
+    }
+  ],
+  "needsAge": 1
+}

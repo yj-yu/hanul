@@ -1,0 +1,27 @@
+{
+  "id": "core:talk/v_memory_sworn",
+  "tone": "oath",
+  "recalls": [
+    {
+      "kind": "sworn_kin",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "같은 날 태어나지는 못했어도 같은 날 죽기로 한 맹세, 기억하는가.",
+        "en": "We weren't born on the same day, but we swore to die on one. Remember?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "하루도 잊은 적 없소.",
+        "en": "Not for a single day."
+      }
+    }
+  ]
+}

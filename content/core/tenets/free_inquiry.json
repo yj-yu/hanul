@@ -1,0 +1,23 @@
+{
+  "id": "core:tenet/free_inquiry",
+  "names": {
+    "ko": "물음의 자유",
+    "en": "Free Inquiry"
+  },
+  "description": {
+    "ko": "어떤 물음도 불경하지 않다. 답을 두려워하는 믿음만이 불경하다.",
+    "en": "No question is impious; only a faith afraid of the answer is."
+  },
+  "order": 26,
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 3
+    },
+    {
+      "stat": "tolerance",
+      "value": 25
+    }
+  ],
+  "fervor": -5
+}

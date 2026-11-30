@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hanul faith",
+  "description": "A faith (신앙): its family, doctrines, tenets, virtues and sins, holy sites and the cultures that start in it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "family",
+    "head",
+    "stance",
+    "clergy",
+    "pilgrimage",
+    "tenets",
+    "holySites"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:faith/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "order": {
+      "type": "integer"
+    },
+    "family": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:faithfamily/[a-z][a-z0-9_-]*$"
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "head": {
+      "enum": [
+        "none",
+        "spiritual",
+        "temporal"
+      ]
+    },
+    "headTitle": {
+      "$ref": "#/$defs/localized"
+    },
+    "stance": {
+      "enum": [
+        "pluralist",
+        "orthodox",
+        "zealous"
+      ]
+    },
+    "clergy": {
+      "enum": [
+        "lay",
+        "devoted"
+      ]
+    },
+    "pilgrimage": {
+      "enum": [
+        "forbidden",
+        "welcome",
+        "duty"
+      ]
+    },
+    "tenets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:tenet/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "virtues": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          "brave",
+          "cautious",
+          "loyal",
+          "ambitious",
+          "greedy",
+          "scholarly",
+          "charming",
+          "cruel",
+          "pious",
+          "wanderer",
+          "stubborn",
+          "kind"
+        ]
+      }
+    },
+    "sins": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "enum": [
+          "brave",
+          "cautious",
+          "loyal",
+          "ambitious",
+          "greedy",
+          "scholarly",
+          "charming",
+          "cruel",
+          "pious",
+          "wanderer",
+          "stubborn",
+          "kind"
+        ]
+      }
+    },
+    "holySites": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "startCultures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
+      }
+    },
+    "heresyOf": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:faith/[a-z][a-z0-9_-]*$"
+    },
+    "secret": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "modifier": {
+      "type": "object",
+      "required": [
+        "stat",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stat": {
+          "enum": [
+            "income",
+            "silver",
+            "order",
+            "growth",
+            "learning",
+            "recruits",
+            "food",
+            "walls",
+            "edict_slots",
+            "slots",
+            "rest",
+            "build_cost",
+            "authority",
+            "council",
+            "reform",
+            "foreign_order",
+            "sprawl",
+            "commerce",
+            "hoarding",
+            "conversion",
+            "piety",
+            "tolerance",
+            "acceptance"
+          ],
+          "description": "income/recruits/food/build_cost/council/reform are percents; authority is points a day; sprawl is regions held before sprawl costs order; foreign_order is order in regions of another culture; commerce and hoarding are percents on a region's town trade and its merchant houses' grain buying; conversion is conversion progress a day; piety is piety every ten days for the ruler; tolerance is a percent off the unrest of regions of other faiths; acceptance is percent faster cultural acceptance; the rest are flat numbers a day or levels."
+        },
+        "value": {
+          "type": "integer"
+        },
+        "terrain": {
+          "enum": [
+            "plain",
+            "river",
+            "coast",
+            "forest",
+            "hills",
+            "mountain",
+            "steppe",
+            "desert",
+            "jungle"
+          ],
+          "description": "Only in regions of this ground."
+        },
+        "seat": {
+          "type": "boolean",
+          "description": "Only in the court's seat."
+        }
+      }
+    }
+  }
+}

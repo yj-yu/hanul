@@ -111,11 +111,11 @@ public sealed class CampaignStateTests
         Assert.Equal("reforming", world.ReformObstacle(0, world.LawIndexOf(Lenient)));
         Assert.Equal(orderBefore - CampaignWorld.ReformStrain, world.OrderBreakdownOf(seat).Total);
 
-        int approval = state.Approval[commoners];
+        int resentment = world.BlocBreakdownOf(0, commoners).Laws;
         Days(simulation, state.ReformDays + 1);
         Assert.Equal(-1, state.Reform);
         Assert.Equal(harsh, world.LawInForce(0, world.GroupOfLaw(harsh)));
-        Assert.True(state.Approval[commoners] < approval, "commoners resent harsh law");
+        Assert.True(world.BlocBreakdownOf(0, commoners).Laws < resentment, "commoners resent harsh law");
         Assert.Contains(world.LawList[harsh].Effects, m => m.Stat == RealmStat.Order);
         Assert.True(world.OrderBreakdownOf(seat).Works > 0, "harsh law adds to order");
     }

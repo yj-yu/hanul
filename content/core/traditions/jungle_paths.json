@@ -1,0 +1,28 @@
+{
+  "id": "core:tradition/jungle_paths",
+  "names": {
+    "ko": "밀림의 길",
+    "en": "Paths Through the Green"
+  },
+  "description": {
+    "ko": "밀림의 숨은 길은 그 땅 사람만 안다.",
+    "en": "Only the people of the green know its hidden paths."
+  },
+  "order": 14,
+  "pillar": "land",
+  "cost": 60,
+  "effects": [
+    {
+      "stat": "order",
+      "value": 2,
+      "terrain": "jungle"
+    },
+    {
+      "stat": "food",
+      "value": 10,
+      "terrain": "jungle"
+    }
+  ],
+  "needsTerrain": "jungle",
+  "needsCount": 1
+}
