@@ -4059,6 +4059,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 장비 전진,Deploy
 장비를 고른 접안 지점으로 보낸다.,Send the engine to the selected docking point.
 붉은 경로는 확인된 망루 궁병의 사정거리다.,Red sections are within range of spotted bastion archers.
+추천 접안 지점 보기,Preview recommended dock
+이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.,Preview the dock recommended for travel distance and spotted bastion fire.
+{0} · 추천 지점,{0} · Recommended
 접안 지점이 확인된 망루 궁병의 사정거리에 있다.,Spotted bastion archers can fire on this dock.
 장비 정지,Hold
 장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.,Halt the engine in place and raise any siege bridge.

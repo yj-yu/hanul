@@ -99,6 +99,24 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void ARecommendedDockAccountsForExposureAndLeavesTheEngineOrderUntouched()
+    {
+        BattleWorld world = BastionApproach(archerCount: 40);
+        SiegeEngine tower = world.Engines[0];
+        var threats = new EngineRouteThreats();
+        int original = tower.Dock.Y.FloorToInt();
+        var rows = new[] { 0, original, 79 };
+
+        Assert.Equal(79, threats.RecommendDock(world, tower, rows));
+        Assert.Equal(original, tower.Dock.Y.FloorToInt());
+        Assert.Equal(-1, threats.RecommendDock(world, tower, new[] { 0 }));
+
+        world.Squads[1].Hidden = true;
+        Assert.Equal(original, threats.RecommendDock(world, tower, rows));
+        Assert.Equal(original, tower.Dock.Y.FloorToInt());
+    }
+
+    [Fact]
     public void AStillDistantTowerDivertsOnceWhenArchersTakeUpTheBastion()
     {
         BattleWorld world = BastionApproach(archerCount: 40);

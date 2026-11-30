@@ -40,6 +40,44 @@ public sealed class EngineRouteThreats
 
     public Fix64 ExposureScore(FixVec2 from, IReadOnlyList<FixVec2> route) => Analyze(from, route, spans: null);
 
+    private Fix64 TravelCost(FixVec2 from, IReadOnlyList<FixVec2> route)
+    {
+        Fix64 cost = route.Count == 0 ? DockExposure(from) : ExposureScore(from, route);
+        foreach (FixVec2 to in route)
+        {
+            cost += FixVec2.Distance(from, to);
+            from = to;
+        }
+
+        return cost;
+    }
+
+    /// <summary>Picks a reachable dock by travel distance and visible bastion fire, preferring the current dock on a tie.</summary>
+    public int RecommendDock(BattleWorld world, SiegeEngine engine, IReadOnlyList<int> rows)
+    {
+        Observe(world);
+        var route = new List<FixVec2>();
+        int current = engine.Dock.Y.FloorToInt();
+        int best = -1;
+        Fix64 bestCost = Fix64.MaxValue;
+        foreach (int row in rows)
+        {
+            if (!world.PreviewEngineRoute(engine, row, route))
+            {
+                continue;
+            }
+
+            Fix64 cost = TravelCost(engine.Position, route);
+            if (cost < bestCost || (cost == bestCost && row == current))
+            {
+                bestCost = cost;
+                best = row;
+            }
+        }
+
+        return best;
+    }
+
     public void CollectExposedSpans(FixVec2 from, IReadOnlyList<FixVec2> route, List<Span> spans)
     {
         spans.Clear();
@@ -88,9 +126,15 @@ public sealed class EngineRouteThreats
             from = to;
         }
 
+        return exposure + DockExposure(from);
+    }
+
+    private Fix64 DockExposure(FixVec2 dock)
+    {
+        Fix64 exposure = Fix64.Zero;
         foreach (BastionThreat threat in _bastions)
         {
-            if (FixVec2.DistanceSquared(from, threat.Position) <= threat.RangeSquared)
+            if (FixVec2.DistanceSquared(dock, threat.Position) <= threat.RangeSquared)
             {
                 exposure += Fix64.FromFraction(threat.Archers, 4);
             }

@@ -19,6 +19,7 @@ public partial class BattleScene
     private Button _engineRecall = null!;
     private Button _engineAssault = null!;
     private Button _engineBastion = null!;
+    private Button _engineRecommend = null!;
     private BattleWorld? _engineWorld;
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
@@ -27,6 +28,8 @@ public partial class BattleScene
     private readonly List<EngineRouteThreats.Span> _engineFireSpans = new();
     private readonly EngineRouteThreats _engineRouteThreats = new();
     private bool _engineDockUnderFire;
+    private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
+    private int _recommendedEngineRow = -1;
     private readonly HashSet<int> _sortiePreviewRows = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
     private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
@@ -55,6 +58,11 @@ public partial class BattleScene
         column.AddChild(_sortieReadout);
         _engineDestinations = EnginePicker(Loc.T("장비를 보낼 접안 지점을 고른다"));
         column.AddChild(_engineDestinations);
+        _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
+        _engineRecommend.Name = "RecommendedEngineDock";
+        _engineRecommend.TooltipText = Loc.T("이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.");
+        _engineRecommend.Pressed += ShowRecommendedEngineDock;
+        column.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _engineLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
         _engineLead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -134,6 +142,7 @@ public partial class BattleScene
         {
             _engineRecall.Hide();
             _engineAssault.Hide();
+            _engineRecommend.Hide();
             return;
         }
 
@@ -177,6 +186,7 @@ public partial class BattleScene
             _engineSecond.Hide();
             _engineRecall.Hide();
             _engineAssault.Hide();
+            _engineRecommend.Hide();
             return;
         }
 
@@ -241,6 +251,7 @@ public partial class BattleScene
         _engineRecall.Disabled = !canOrder;
         if (defending)
         {
+            _engineRecommend.Hide();
             bool hasSelection = false;
             _engineBastion.Visible = engine.Kind != SiegeEngineKind.Ladder;
             if (_engineBastion.Visible && canOrder)
@@ -285,6 +296,8 @@ public partial class BattleScene
         else
         {
             UpdateDestinations(engine);
+            RefreshEngineAdvice(engine);
+            _engineRecommend.Visible = _recommendedEngineRow >= 0;
             RefreshEngineRoutePreview(engine);
             _engineLead.Text = Loc.T("장비 전진");
             _engineLead.TooltipText = Loc.T("장비를 고른 접안 지점으로 보낸다.");
@@ -390,8 +403,7 @@ public partial class BattleScene
         _engineDestinations.Clear();
         foreach (int row in rows)
         {
-            string name = row == centre ? Loc.T("성문 중앙") : row < centre ? Loc.T("북쪽") : Loc.T("남쪽");
-            _engineDestinations.AddItem(Loc.F("{0} · {1}칸", name, Math.Abs(row - centre)), row);
+            _engineDestinations.AddItem(EngineDockLabel(row), row);
         }
 
         int index = Array.IndexOf(rows, preferred);
@@ -404,6 +416,60 @@ public partial class BattleScene
             _engineDestinations.AddItem(Loc.T("도달할 수 있는 접안 지점 없음"));
             _engineDestinations.SetItemDisabled(0, true);
             _engineDestinations.Select(-1);
+        }
+    }
+
+    private string EngineDockLabel(int row)
+    {
+        int centre = World.GateCentre.Y.FloorToInt();
+        string name = row == centre ? Loc.T("성문 중앙") : row < centre ? Loc.T("북쪽") : Loc.T("남쪽");
+        string label = Loc.F("{0} · {1}칸", name, Math.Abs(row - centre));
+        return row == _recommendedEngineRow ? Loc.F("{0} · 추천 지점", label) : label;
+    }
+
+    private void RefreshEngineAdvice(SiegeEngine engine)
+    {
+        var key = (World, engine.Id, _engineRows, World.Tick / SimClock.BattleTicks(2));
+        if (key == _engineAdviceKey)
+        {
+            return;
+        }
+
+        int previous = _recommendedEngineRow;
+        _engineAdviceKey = key;
+        _recommendedEngineRow = _engineRouteThreats.RecommendDock(World, engine, _engineRows);
+        int previousIndex = Array.IndexOf(_engineRows, previous);
+        if (previousIndex >= 0)
+        {
+            _engineDestinations.SetItemText(previousIndex, EngineDockLabel(previous));
+        }
+
+        int recommendedIndex = Array.IndexOf(_engineRows, _recommendedEngineRow);
+        if (recommendedIndex >= 0 && recommendedIndex != previousIndex)
+        {
+            _engineDestinations.SetItemText(recommendedIndex, EngineDockLabel(_recommendedEngineRow));
+        }
+    }
+
+    private void ShowRecommendedEngineDock()
+    {
+        if (_session is not { Ready: true } || LocalSide != 0 || World.IsOver || SelectedEngine is not { } engine)
+        {
+            return;
+        }
+
+        UpdateDestinations(engine);
+        RefreshEngineAdvice(engine);
+        int index = Array.IndexOf(_engineRows, _recommendedEngineRow);
+        if (index >= 0)
+        {
+            _swallowLeft = true;
+            _engineDestinations.Select(index);
+            RefreshEngineRoutePreview(engine);
+            if (_commandMode && _enginePreview.Count > 0)
+            {
+                _commandCam = ToPixels(_enginePreview[^1]);
+            }
         }
     }
 
