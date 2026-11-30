@@ -15,6 +15,7 @@ public sealed partial class TownView
     private const int DriftCount = 46;
 
     private TownAmbience? _ambience;
+    private string? _monument;
     private Color _grade = Colors.White;
     private readonly List<Mote> _motes = new();
 
@@ -22,7 +23,11 @@ public sealed partial class TownView
     private void LoadAmbience()
     {
         ContentId culture = _run!.World.RegionData(_region).Culture;
-        _ambience = _run.World.Content.TownStyleOf(culture)?.Ambience;
+        TownStyleDef? style = _run.World.Content.TownStyleOf(culture);
+        _ambience = style?.Ambience;
+
+        // The culture's own monument (a painted piece named after its town style) stands at the heart of the square.
+        _monument = style is null ? null : "mn_" + style.Id.Name[(style.Id.Name.LastIndexOf('/') + 1)..];
         _grade = _ambience is null ? Colors.White : Colors.White.Lerp(new Color(_ambience.Grade), _ambience.Strength / 100f);
         _motes.Clear();
     }

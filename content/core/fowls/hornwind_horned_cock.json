@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/hornwind_horned_cock",
+  "names": {
+    "ko": "뿔바람 뿔볏닭",
+    "en": "Hornwind Horned Cock"
+  },
+  "description": {
+    "ko": "볏이 두 갈래로 솟아 뿔처럼 보인다. 부족 축제마다 판을 연다.",
+    "en": "Its comb rises in two prongs like horns; the tribes hold a pit at every feast."
+  },
+  "cultures": [
+    "core:culture/hornwind"
+  ],
+  "power": 31,
+  "growth": 23,
+  "price": 38
+}

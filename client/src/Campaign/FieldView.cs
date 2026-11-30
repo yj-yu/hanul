@@ -22,7 +22,7 @@ public partial class FieldView : Control
     private const int FieldWidth = 960;
     private const int FieldHeight = 600;
     private const float HeroSpeed = 52f;
-    private const int SpriteSize = 24;
+    private const int SpriteSize = 40;
     private const float Reach = 22f;
     private const float RiverHalf = 11f;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
@@ -970,7 +970,7 @@ public partial class FieldView : Control
 
         _run.HireGuide();
         Toast(Loc.F("길잡이를 샀다 (은 {0}) · {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다", _run.World.GuideCost(_region), CampaignWorld.GuideDays));
-        GameAudio.Play("handleCoins", -8f, 100);
+        GameAudio.Play("handleCoins1", -8f, 100);
     }
 
     private void Toast(string text)
@@ -1050,7 +1050,7 @@ public partial class FieldView : Control
         }
 
         _run.ExploreSite(_cardSite.Id, press: false);
-        GameAudio.Play("handleCoins", -10f, 100);
+        GameAudio.Play("handleCoins1", -10f, 100);
     }
 
     private void RefreshCard()

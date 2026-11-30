@@ -1033,6 +1033,9 @@ public enum CampaignEventKind
     /// <summary>Faction came to accept culture Value (an index read by CultureAt) as its own.</summary>
     CultureAccepted,
 
+    /// <summary>Hero CharacterA's birds hatched chick ArmyA of line Value: ArmyB its cap, Amount the generations of winners behind it.</summary>
+    RoosterHatched,
+
     /// <summary>Faction, at war and short of silver, borrowed Amount silver from merchant house Value of the region's town.</summary>
     WarLoanTaken,
 

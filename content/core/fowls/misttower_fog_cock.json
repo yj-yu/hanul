@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/misttower_fog_cock",
+  "names": {
+    "ko": "안개탑 안개닭",
+    "en": "Misttower Fog Cock"
+  },
+  "description": {
+    "ko": "잿빛 깃이 안개에 섞여 상대가 놓치기 쉽다. 도시 상인들이 비싸게 판다.",
+    "en": "Its grey feathers melt into the mist and rivals lose sight of it; city merchants price it high."
+  },
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "power": 32,
+  "growth": 24,
+  "price": 54
+}

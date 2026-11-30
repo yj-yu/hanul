@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/moraeiri_dune_runner",
+  "names": {
+    "ko": "모래이리 언덕달음닭",
+    "en": "Moraeiri Dune-Runner"
+  },
+  "description": {
+    "ko": "모래이리 무리가 길들인 날랜 닭. 상대를 지치게 한 뒤에 문다.",
+    "en": "A swift bird tamed by the Moraeiri packs; it wears its rival out before it bites."
+  },
+  "cultures": [
+    "core:culture/moraeiri_pack"
+  ],
+  "power": 27,
+  "growth": 29,
+  "price": 36
+}

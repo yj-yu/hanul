@@ -312,7 +312,7 @@ public partial class CityPanel : Panel
             case Key.F:
                 _run.CityFund(_region, FundSilver);
                 Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", FundSilver));
-                GameAudio.Play("handleCoins", -6f, 100);
+                GameAudio.Play("handleCoins1", -6f, 100);
                 return true;
             default:
                 break;
@@ -407,7 +407,7 @@ public partial class CityPanel : Panel
         };
         _run!.CityBuild(_region, work, id, target);
         Notice(Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target)));
-        GameAudio.Play("handleCoins", -6f, 100);
+        GameAudio.Play("handleCoins1", -6f, 100);
         return true;
     }
 
@@ -591,7 +591,7 @@ public partial class CityPanel : Panel
 
         _run!.CityHouse(_region, id, HouseAction.Levy);
         Notice(Loc.F("{0}에 은 {1}을 부과한다", name, CityText.Silver(house.Capital / 5)));
-        GameAudio.Play("handleCoins", -6f, 100);
+        GameAudio.Play("handleCoins1", -6f, 100);
         return true;
     }
 

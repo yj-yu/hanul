@@ -23,7 +23,7 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const int SpriteSize = 24;
+    private const int SpriteSize = 40;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();

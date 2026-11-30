@@ -1,4 +1,5 @@
 # bare: sprite part, see content/core/sprites/README.md for the legend
 # No hat and no hair: a shaven head.
-@offset 4,4
-................
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 18,11
+kkkk

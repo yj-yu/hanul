@@ -1,7 +1,10 @@
 # kettle_hat: sprite part, see content/core/sprites/README.md for the legend
-# Wide-brimmed iron hat of foot soldiers; the brim sits on the brow.
-@offset 3,4
-......kmmmmk......
-.....kmmmmmmk.....
-....kmmmmmmmmk....
-..kkkMMMMMMMMkkk..
+# A steel kettle hat with a wide brim.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 14,8
+...kkkk...
+..kmmlmk..
+..kmmmmk..
+kkkkkkkkkk
+kMMMMMMMMk
+.kkkkkkkk.

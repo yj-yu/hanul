@@ -29,6 +29,12 @@ public sealed class Rooster
 
     /// <summary>Day the bird last fought, or -1.</summary>
     public int FoughtDay { get; set; } = -1;
+
+    /// <summary>Day the bird last sired or laid a brood, or -1.</summary>
+    public int BredDay { get; set; } = -1;
+
+    /// <summary>Generations of pit winners behind the bird (0 for one bought at market).</summary>
+    public int Lineage { get; set; }
 }
 
 /// <summary>
@@ -45,7 +51,7 @@ public sealed partial class CampaignWorld
     public const int CockpitEvery = 4;
 
     /// <summary>Most birds a hero keeps at once.</summary>
-    public const int MaxRoosters = 2;
+    public const int MaxRoosters = 3;
 
     /// <summary>Silver a feeding costs.</summary>
     public const int RoosterFeedCost = 3;
@@ -385,6 +391,8 @@ public sealed partial class CampaignWorld
             hasher.Add(bird.Losses);
             hasher.Add(bird.FedDay);
             hasher.Add(bird.FoughtDay);
+            hasher.Add(bird.BredDay);
+            hasher.Add(bird.Lineage);
         }
     }
 
@@ -404,6 +412,8 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(bird.Losses);
             writer.WriteInt32(bird.FedDay);
             writer.WriteInt32(bird.FoughtDay);
+            writer.WriteInt32(bird.BredDay);
+            writer.WriteInt32(bird.Lineage);
         }
     }
 
@@ -421,6 +431,8 @@ public sealed partial class CampaignWorld
             bird.Losses = reader.ReadInt32();
             bird.FedDay = reader.ReadInt32();
             bird.FoughtDay = reader.ReadInt32();
+            bird.BredDay = reader.ReadInt32();
+            bird.Lineage = reader.ReadInt32();
             _roosters.Add(bird);
         }
     }

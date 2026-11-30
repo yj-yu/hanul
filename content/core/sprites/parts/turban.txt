@@ -1,7 +1,8 @@
 # turban: sprite part, see content/core/sprites/README.md for the legend
-# Wrapped light turban with a turquoise band.
-@offset 3,4
-.....kllllllk.....
-....klllllllllk...
-....kcclllllcck...
-.....kkkkkkkkk....
+# A wound cloth turban.
+# Drawn by tools/spritepaint/figures.py; edit the generator, not this file.
+@offset 16,9
+.kkkkk..
+kuuUuuk.
+kuuuUuuk
+kUkkkkk.
