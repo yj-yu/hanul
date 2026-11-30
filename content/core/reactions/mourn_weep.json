@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_weep",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "compassion",
+      "min": 40
+    }
+  ],
+  "stress": 10,
+  "text": {
+    "ko": "\"{b}... 어찌 나를 두고 먼저 갔소.\"",
+    "en": "\"{b}... how could you go before me?\""
+  }
+}

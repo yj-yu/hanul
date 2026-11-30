@@ -952,6 +952,49 @@ REMEMBERED = {
     "met_hero_again": ("chat", "success", [("met_hero", True, 30)], "any", [
         ("또 보는군요! 지난번 이야기가 아직 귀에 맴돌아요.", "We meet again! Your stories from last time are still in my ears."),
     ]),
+    # Grief: the speaker lost someone dear not long ago ({them} is the one they lost).
+    "grief_chat": ("chat", "any", [("mourned", False, 40)], "any", [
+        ("미안하오. 요즘은 말할 기운이 없소. {them}의 장례를 치른 지 얼마 안 되어서.", "Forgive me. I've no heart for talk. We only just buried {them}."),
+        ("아침마다 {them}의 자리를 보게 되오. 아직 비어 있다는 게 믿기지 않소.", "Every morning I look at {them}'s place. I still can't believe it's empty."),
+        ("{them}의 웃음소리가 아직 귀에 남아 있소.", "I can still hear {them} laughing."),
+        ("사람이 떠나도 해는 뜨는구려. 그게 야속하오.", "Someone dies and the sun still rises. It feels cruel."),
+    ]),
+    "grief_chat_kind": ("chat", "success", [("mourned", False, 40)], "any", [
+        ("들러 줘서 고맙소. 혼자 있으면 {them} 생각만 나서.", "Thank you for coming by. Alone, all I think of is {them}."),
+        ("{them}도 그대를 좋게 말했었소.", "{them} always spoke well of you."),
+    ]),
+    "grief_drink": ("share_drink", "any", [("mourned", False, 40)], "any", [
+        ("한 잔은 {them}의 몫으로 따라 둡시다.", "Let's pour one for {them}."),
+        ("{them}의 몫까지 마시겠소. 그 사람이 그걸 원했을 거요.", "I'll drink {them}'s share too. That's what they'd have wanted."),
+        ("술이 써도 오늘은 괜찮소.", "Bitter wine suits the day."),
+    ]),
+    "grief_music": ("play_music", "success", [("mourned", False, 40)], "any", [
+        ("그 가락... {them:이} 즐겨 듣던 곡이오. 고맙소.", "That tune... {them} loved it. Thank you."),
+        ("눈물이 나는데, 이상하게 가슴은 조금 풀리는구려.", "It brings tears, and somehow my chest feels a little lighter."),
+    ]),
+    "grief_gift": ("gift_small+gift_large+treat", "success", [("mourned", False, 40)], "any", [
+        ("마음 써 줘서 고맙소. 요즘 같은 때엔 작은 정이 크게 느껴지오.", "Thank you for thinking of me. Small kindnesses weigh a lot just now."),
+    ]),
+    "grief_advice": ("ask_advice", "any", [("mourned", False, 40)], "any", [
+        ("나도 길을 잃은 사람이오. {them:이} 있었다면 뭐라고 했을지만 생각하오.", "I've lost my own way. All I can think is what {them} would have said."),
+    ]),
+    "grief_rebuff": ("insult+intimidate+flatter+gamble_with", "any", [("mourned", False, 30)], "any", [
+        ("지금 그런 말을 들을 기분이 아니오. 상중이오.", "I'm in no mood for that. I'm in mourning."),
+        ("{them:을} 보낸 지 얼마나 됐다고. 물러가시오.", "We've barely laid {them} to rest. Leave me be."),
+    ]),
+    "grief_prayer": ("preach_to", "any", [("mourned", False, 40)], "any", [
+        ("{them}의 넋이 편히 쉬기를 같이 빌어 주시오.", "Pray with me that {them} rests easy."),
+        ("하늘이 데려갔다 하니, 하늘에 묻고 싶은 게 많소.", "They say heaven took them. I have a lot to ask heaven."),
+    ]),
+    # Outliving a foe ({them} is the dead nemesis or rival).
+    "foe_gone": ("chat+share_drink", "any", [("outlived_foe", False, 60)], "any", [
+        ("{them:이} 죽었다더군. 기뻐해야 하는데, 이상하게 허전하오.", "They say {them} is dead. I ought to be glad, but it feels hollow."),
+        ("{them:와} 겨룰 일은 이제 없겠구려. 그것도 섭섭하네.", "No more matches with {them}, then. I'll almost miss it."),
+        ("원수가 먼저 가니 칼을 어디에 겨눠야 할지 모르겠소.", "My enemy's gone first. I don't know where to point my sword now."),
+    ]),
+    "foe_gone_glad": ("share_drink+gamble_with", "success", [("outlived_foe", False, 60)], "any", [
+        ("오늘은 내가 사겠소! {them:이} 드디어 갔으니.", "Drinks are on me! {them} is finally gone."),
+    ]),
 }
 
 # Cultures: culture name -> [(interaction(s), outcome, lines)]. Weight 2, said only by people of that culture, so each

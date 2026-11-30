@@ -1,0 +1,10 @@
+{
+  "id": "core:reaction/mourn_plain",
+  "memory": "mourned",
+  "facets": [],
+  "stress": 7,
+  "text": {
+    "ko": "\"{b}... 편히 가시오.\"",
+    "en": "\"Go in peace, {b}.\""
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/m_grief_gift",
+  "on": [
+    "gift_small",
+    "gift_large",
+    "treat"
+  ],
+  "outcome": "success",
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "마음 써 줘서 고맙소. 요즘 같은 때엔 작은 정이 크게 느껴지오.",
+      "en": "Thank you for thinking of me. Small kindnesses weigh a lot just now."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:reply/m_grief_drink",
+  "on": [
+    "share_drink"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "한 잔은 {them}의 몫으로 따라 둡시다.",
+      "en": "Let's pour one for {them}."
+    },
+    {
+      "ko": "{them}의 몫까지 마시겠소. 그 사람이 그걸 원했을 거요.",
+      "en": "I'll drink {them}'s share too. That's what they'd have wanted."
+    },
+    {
+      "ko": "술이 써도 오늘은 괜찮소.",
+      "en": "Bitter wine suits the day."
+    }
+  ]
+}

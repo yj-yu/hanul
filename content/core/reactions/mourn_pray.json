@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/mourn_pray",
+  "memory": "mourned",
+  "facets": [
+    {
+      "facet": "piety",
+      "min": 40
+    }
+  ],
+  "stress": 6,
+  "text": {
+    "ko": "\"{b}의 넋이 조상님 곁에서 편히 쉬기를.\"",
+    "en": "\"May {b} rest easy beside the ancestors.\""
+  }
+}

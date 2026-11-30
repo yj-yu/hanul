@@ -1,0 +1,15 @@
+{
+  "id": "core:reaction/foe_gloat",
+  "memory": "outlived_foe",
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -40
+    }
+  ],
+  "stress": -6,
+  "text": {
+    "ko": "\"{b:이} 죽었다고? 하하, 하늘도 내 편이구나!\"",
+    "en": "\"{b} is dead? Ha! Even heaven is on my side!\""
+  }
+}

@@ -748,6 +748,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 일과 · {1}일 남음,{0} · {1} days left
 {0} 일손을 놓았다,{0} put down their tools
 {0} 일을 맡겼다,{0} set to work
+{0} 잃고 슬퍼했다,Mourned {0}
 {0} 임명,{0} appointed
 {0} 임무 · 열림 {1} · 진행 {2} · {3},{0} Errands · Open {1} · Under way {2} · {3}
 {0} 임무판 · {1} · 열림 {2} · 진행 {3} · 심부름·호위·천거는 길손도 맡는다,"{0} task board · {1} · open {2} · taken {3} · travellers may take courier, escort and introduction tasks"
@@ -2057,6 +2058,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 본거지,Seat
 본거지 {0},Seat {0}
 본성,Seat
+본토,Home soil
 볼 사람을 고르자. 다른 쪽에서 이름을 누르면 그 사람의 관계도가 열린다.,Pick someone. Click a name on another page to open their relations.
 봉토,Fief
 봉토 {0} 물려받았다,inherited the fief of {0}
@@ -2356,6 +2358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 수직 동기화 · {0},VSync · {0}
 숙련,Practice
 숙적,Nemesis
+숙적 {0} 먼저 세상을 떴다,Outlived {0}, an old foe
 숙적이 있어야 맹세할 수 있다,Needs a nemesis to swear
 순라꾼,Watchman
 순례 {0}{1}%,pilgrimage {0}{1}%
@@ -2704,6 +2707,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
 유리,Favourable
+유물,Relic
 유세를 시작한다,Begin the campaign
 유인 역습,Feigned retreat
 유인 역습!,The feint turns!
@@ -3354,6 +3358,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 출신,Origin
 출신 {0} (승리로 {1} 성장),Background {0} (victories raise {1})
 출신 고을,Home town
+출전 기세 {0:+0;-0;0},Battle spirit {0:+0;-0;0}
 출전: {0},Take the field: {0}
 출정,war
 출처: {0},Source: {0}

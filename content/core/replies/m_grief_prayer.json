@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_grief_prayer",
+  "on": [
+    "preach_to"
+  ],
+  "recalls": [
+    {
+      "kind": "mourned",
+      "days": 40
+    }
+  ],
+  "weight": 4,
+  "lines": [
+    {
+      "ko": "{them}의 넋이 편히 쉬기를 같이 빌어 주시오.",
+      "en": "Pray with me that {them} rests easy."
+    },
+    {
+      "ko": "하늘이 데려갔다 하니, 하늘에 묻고 싶은 게 많소.",
+      "en": "They say heaven took them. I have a lot to ask heaven."
+    }
+  ]
+}
