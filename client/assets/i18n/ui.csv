@@ -274,6 +274,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} {2} 맹세했다,{0} {1} swore {2}
 {0} {1} {2} 반포했다,{0} {1} enacted {2}
 {0} {1} {2} 버리고 {3}에 돌아섰다,{0} {1} abandoned {2} and went over to {3}
+{0} {1} {2} 사람들을 한 식구로 받아들였다,{0} {1} now count the {2} people as their own
 {0} {1} {2} 앞에서 {3}에 충성을 맹세했다{4},{0} {1} swore loyalty to {3} before {2}{4}
 {0} {1} {2} 약탈하기 시작했다,{0} {1} began raiding {2}
 {0} {1} {2} 용병단을 {3}에서 내보냈다,{0} {1} dismissed the {2} band from {3}
@@ -456,6 +457,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} {1} 전리품에서 '{2}' 지도 조각을 찾았다 ({3}장째),{0} {1} found a piece of the map to '{2}' among the spoils ({3} held)
 {0} {1} 전설의 임무를 마치고 {2} 받았다,{0} {1} finished a legendary quest and was given {2}
 {0} {1} 전설의 임무를 마치고 은 {2}을(를) 받았다,{0} {1} finished a legendary quest and was paid {2} silver
+{0} {1} 전통 {2} 내려놓았다,{0} {1} let a tradition go: {2}
 {0} {1} 전투 무승부: {2} / {3},{0} Battle of {1} drawn: {2} / {3}
 "{0} {1} 전투, {2} 승리: {3} / {4}","{0} Battle of {1}, {2} victorious: {3} / {4}"
 {0} {1} 지쳐 간다,{0} {1} is wearing out
@@ -556,6 +558,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} ★ {1} {2}에 대업 {3} 완성했다,{0} ★ {1} completed the wonder {3} at {2}
 {0} ★★ {1} {2}를 거두었다 ★★,{0} ★★ {1} won a {2} ★★
 {0} ✠ {1} {2}의 이름으로 {3}에 성전을 선포했다 ({4} 상대),{0} ✠ {1} called a holy war in the name of {2} for {3} (against {4})
+{0} ❖ {1} {2}에 들어섰다 · 전통 자리가 늘었다,"{0} ❖ {1} entered the {2}, with room for another tradition"
+{0} ❖ {1} 전통 {2} 받아들였다 (명성 -{3}),{0} ❖ {1} took up a tradition: {2} (renown -{3})
 {0} 「{1}」에 답했다: {2}{3},"{0} Answered ""{1}"": {2}{3}"
 {0} 가문,House {0}
 {0} 가문 · {1} · 명망 {2} · {3}대 · 식구 {4}명(어른 {5}),House {0} · {1} · Prestige {2} · {3} generations · {4} members ({5} adults)
@@ -587,6 +591,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 도감에 새 이야기: {1} ({2}),{0} New in the codex: {1} ({2})
 {0} 동맹이 아니다,Not allied with {0}
 {0} 뒤를 맡겼다 · 내가 쓰러지면 이야기는 이 사람에게로 이어진다,"Named {0} successor · if you fall, the story passes to them"
+{0} 땅 {1}곳,{1} {0} regions
+{0} 땅 {1}곳 필요,Needs {1} {0} regions
 {0} 땅 · {1}\n{2} · 공적 {3} · 은 {4} · 지금 {5}시,Land of {0} · {1}\n{2} · merit {3} · silver {4} · now {5}:00
 {0} 땅에 처음 닿았다 ({1}),First landfall in {0} ({1})
 {0} 떠났다,left {0}
@@ -748,6 +754,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}명·공방 {1}단이면 선다,forms at {0} people and {1} workshop levels
 {0}번 말에 은 {1}을 걸었다,Staked {1} silver on runner {0}
 {0}번 칸,Slot {0}
+{0}부터,From the {0}
 {0}살,age {0}
 {0}세,age {0}
 {0}세력,{0} realms
@@ -763,6 +770,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0}에 대한 {1},{1} on {0}
 {0}에 동맹을 청했다 · 호감이 높고 적을 함께 두어야 받아들인다,Proposed an alliance to {0} · they accept only with high regard and a shared enemy
 {0}에 들렀다,Visited {0}
+{0}에 들면 자리가 {1}개로 는다 (교리 {2}개),The {0} brings {1} slots ({2} doctrines)
 {0}에 버려져 있다 · 땅을 쥔 군주가 거둔다,Lies abandoned in {0} · whoever holds the land claims it
 {0}에 사로잡혔다,was captured by {0}
 {0}에 성전을 선포한다,Holy war called for {0}
@@ -928,6 +936,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ↑↓ 놀이 · ←→ 판돈 (Shift 50씩) · Q 고르기 바꾸기 · C 속임수 · Enter 한 판 · 판은 고을이 클수록 크다 · Tab 다음 쪽,↑↓ game · ←→ stake (Shift by 50) · Q change pick · C cheat · Enter play a round · bigger towns run bigger tables · Tab next page
 ↑↓ 성전 대상 고르기 · Enter 성전 선포 · 포교는 조정의 대제관 직무가 맡는다 · Tab 다음 쪽,↑↓ choose a target · Enter call the holy war · conversion is the Keeper of Rites' work · Tab next page
 ↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽,"↑↓ select an affair · 1-4 answer · unanswered by the deadline, the first answer is taken · Tab next page"
+↑↓ 전통 고르기 · ←→ 기둥 거르기 · Enter 받아들이기 (명성이 든다) · D 내려놓기 · Tab 다음 쪽,↑↓ Choose a tradition · ←→ Filter by pillar · Enter Adopt (costs renown) · D Let go · Tab Next page
 "↑↓ 줄 · ←→ 바꾸기(Shift 5씩) · 이름 줄에서 글자 치기, ←→ 새 이름 · F2 모두 무작위 · Tab 세상의 인물 · Enter 길을 나선다 · Esc","↑↓ row · ←→ change (Shift by 5) · type on a name row, ←→ new name · F2 randomize all · Tab the world's people · Enter set out · Esc"
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
@@ -936,6 +945,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 ■ 전술 일시정지 · 명령을 내리고 P로 재개,"■ Tactical pause · give orders, P to resume"
 ▶ 느리게 x0.5,▶ Slow x0.5
 ▶▶ 빠르게 x2,▶▶ Fast x2
+◂ ▸ 기둥,◂ ▸ Pillar
 ★ 업적 달성: {0},★ Achievement unlocked: {0}
 ★ 이 고을의 명품이라 밖에서 {0}% 더 비싸게 팔린다.,★ This town's famous make: it sells {0}% dearer abroad.
 「{0}」 같은 일을 말하는구나.,Something like “{0}”.
@@ -1063,6 +1073,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 고용 가능,For hire
 고을,Town
 고을 {0},{0} towns
+고을 {0}곳,{0} regions
 고을 {0}단+,town tier {0}+
 고을 곳간에 은 {0}을 보낸다,{0} silver sent to the town coffer
 고을 곳간에 은이 모자란다,Not enough silver in the town coffer
@@ -1146,8 +1157,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 교리 ,Doctrine 
 교리 '{0}'이 필요하다,Needs the doctrine '{0}'
 교리 {0},doctrines {0}
+교리 {0}개,{0} doctrines
 교리 필요,Needs doctrine
 교리: ,Doctrines: 
+교리는 나라 화면(N)의 학문으로 익힌다 · 다음 시대를 기다리는 전통 {0}개,Doctrines are learned through study in the realm screen (N) · {0} traditions await a later age
+교리를 익히면 다음 시대가 열린다 · 시대마다 전통 자리가 는다 · Tab 다음 쪽,Learn doctrines to open the next age · Each age makes room for more traditions · Tab Next page
 교역,Trade
 교역 은 {0} · 길 위 짐 {1} · 질서 {2}{3} · 민심 {4},Trade {0} silver · road loads {1} · order {2}{3} · mood {4}
 교유 · 사람을 찾아간다,Socialize · call on someone
@@ -1188,6 +1202,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 군주에게 내어줄 남는 물건이 없다 (보물고 쪽에서 살핀다),The ruler has nothing spare to give (see the Treasury page)
 군주와의 사이 {0:+0;-0;+0},Bond with ruler {0:+0;-0;+0}
 군주와의 사이 {0},bond with the ruler {0}
+군주의 명성 {0} · {1},Ruler's renown {0} · {1}
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
 굳건,Steady
@@ -1399,6 +1414,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다른 궁정이 없다.,There are no other courts.
 다른 땅의 지도는 항구에서만 판다,Charts of other lands are sold only in ports
 다른 문화의 것,another culture's
+"다른 문화의 고을은 질서 {0}에서 시작해, 융화가 차면 {1}까지 오른다 · 고을이 많을수록 빨리 섞인다","Lands of another culture start at {0} order and rise to {1} once fully accepted · The more of their towns you hold, the faster they blend in"
+다른 문화의 땅을 다스리는 동안 다달이 융화가 오른다 · Tab 다음 쪽,Acceptance grows each month you rule a people's land · Tab Next page
 다른 믿음의 고을,Towns of other faiths
 다른 믿음의 땅 {0}%,Other faiths: {0}%
 다른 사람에게 이어진 임무다,This follow-up task belongs to someone else
@@ -1412,6 +1429,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 다른 쪽 보기,Other page
 다섯 대륙 · 봄,Five Continents · Spring
 다스리는 고을이 없다,You govern no town
+다스리는 다른 문화,Other peoples under your rule
 다스리는 땅,your own land
 다스릴 권한이 없다,You have no authority here
 다스릴 나라가 없다,You have no realm to rule
@@ -1549,6 +1567,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 떠날 궁정이 없다,No court to leave
 떠도는 이야기,A tale going round
 떠돌이,Drifter
+떠돎,Wandering
 뜰,Gardens
 뜻,Aim
 뜻: {0},Aim: {0}
@@ -1569,6 +1588,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
 마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
+마지막 시대: 자리가 가장 많다,The last age: the most slots there are
 만난 사람: {0},Met: {0}
 만드는 것,Makes
 만든 사람들,Credits
@@ -1621,7 +1641,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "명분이 있는 땅을 치면 세상의 비난이 덜하고, 그 땅을 빼앗는 순간 전쟁이 끝난다. 신하의 명분이면 그 땅이 그의 봉토가 된다.","Attacking a land you have a claim on draws less blame, and the war ends the moment you take it. If the claim is a vassal's, the land becomes their fief."
 명성,Fame
 명성 {0},fame {0}
+명성 {0} · Enter,Renown {0} · Enter
 명성 {0} · {1},Renown {0} · {1}
+명성 {0} 필요,Needs {0} renown
 명성 {0}+,fame {0}+
 명소,Landmarks
 명예,Honour
@@ -1630,6 +1652,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 모두,Everyone
 모두 가장 가까운 적에게 달려든다,Everyone charges the nearest enemy
 모두 켜기,All on
+모든 기둥,All pillars
 모은 벌이,Earned
 "모은 보물 지도 조각과, 다 모은 지도가 가리키는 자리를 본다 (도적 떼를 흩으면 조각을 얻는다)",See the treasure-map pieces you hold and where a whole map points (scattering outlaw bands yields pieces)
 모을 사람이 모자란다,Not enough people to gather
@@ -1656,6 +1679,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 무승부,Draw
 무심,Neutral
 무엇을 할까,What to do
+무예,Martial
 무예 대회 소식,News of a tournament
 무용,Valour
 무용 계승,Strongest
@@ -1672,8 +1696,11 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 문전박대,Turned away
 문패를 달았다 — 여기가 집이다,The nameplate is up — this is home
 문화,Culture
+문화 · {0},Culture · {0}
 문화 기술 1,Culture skill 1
 문화 기술 2,Culture skill 2
+문화·전통,Culture & traditions
+문화의 전통은 군주가 정한다,Only the ruler decides the traditions of the culture
 물가에 붙여야 한다,Must stand by the water
 물건,an item
 물건: {0},item: {0}
@@ -1827,7 +1854,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "빈 땅 ({0}, {1})","Open ground ({0}, {1})"
 빈 방이었다,found an empty room
 빈 자리,Vacant
+빈 자리 · 오른쪽에서 고른다,Empty slot · choose one on the right
 빈 자리: {0},Empty seat: {0}
+빈 자리가 없다,No free slot
 빈 칸이다,That slot is empty
 빈자리,Vacant
 빈자리 {0}: {1} 추천 (재주 {2}),Vacant {0}: seat {1} (skill {2})
@@ -1907,6 +1936,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 상함,Spoilage
 새 게임의 '세계 설정'에서 끄거나 켤 수 있다.,It can be switched off or on in a new game's World setting.
 "새 땅, {0} · {1}","A new land, {0} · {1}"
+새 시대가 이달 그믐에 열린다,The new age dawns at the end of this month
 새 영웅의 전대에 은 {0} 더함,A new hero starts with {0} more silver
 새 이야기: {0},New tale: {0}
 새 이야기: {0} 외 {1},New tale: {0} and {1} more
@@ -1941,7 +1971,9 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 섬기는 궁정의 군대가 아니다,Not an army of the court you serve
 섬기는 궁정의 땅이 아니다,Not in your court's land
 섬기는 궁정이 없다,Sworn to no court
+섬기는 나라가 없다,You serve no realm
 섬기는 나라가 없다. 나라의 믿음과 성전은 조정에 들어야 보인다.,You serve no realm. A realm's faith and holy wars show once you join a court.
+섬기는 나라가 없다. 나라의 전통과 시대는 조정에 들어야 보인다.,You serve no realm. A realm's traditions and ages show once you join a court.
 섬기는 조정이 없다,You serve no court
 섬길 궁정을 찾는다,find a court to serve
 섬길 궁정이 없는 땅이다,There is no court to serve in this land
@@ -2085,6 +2117,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 "시간의 빠르기 · 클릭하면 멈춤 → 느리게 → 보통 → 빠르게 · Space 멈춤, 1/2/3 빠르기","Game speed · click to step pause → slow → normal → fast · Space pauses, 1/2/3 set the speed"
 시나리오와 날짜 · 계절이 바뀌면 행군과 군량이 달라진다,Scenario and date · seasons change marching and supply
 시대,Age
+시대가 바뀌어도 지키던 전통은 그대로 남는다,Traditions you keep carry over into the new age
 시드,Seed
 시름,Stress
 시름 {0},stress {0}
@@ -2255,6 +2288,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 연회,Feast
 열 수 있다,can open
 열린 땅과 길에서 2할 더 빠르다,A fifth faster on open ground and roads
+"열린 화덕, 선물의 법도 같은 전통이 융화를 앞당긴다 · 땅을 잃으면 다달이 조금씩 잊힌다",Traditions such as The Open Hearth or The Law of Gifts hasten acceptance · Lose the land and it fades a little each month
 열림,Open
 열성,Zealous
 열의,Zeal
@@ -2272,6 +2306,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 영지,Realm
 영토 한도{0},Land before sprawl {0}
 영토와 성전,Lands & Wars
+예법,Courtly
 예언,Prophecy
 옛 글귀를 읽었다,read an old inscription
 옛 글귀를 읽었다. 이름이 조금 오르고 마음이 가라앉는다.,You read an old inscription. Your name grows a little and your mind settles.
@@ -2321,6 +2356,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 용병대장,Mercenary captain
 우리 군 모두에 진군·추격·약탈을 명한다,"order every army of ours to march, pursue or raid"
 우리 땅,Ours
+우리 땅에는 우리 문화만 산다. 다른 문화의 고을을 얻으면 그 문화와 조금씩 섞여 간다.,Only your own people live in your lands. Win the towns of another culture and the two will slowly blend.
 우리 땅이 아니다,Not our land
 우리 믿음,Our faith
 우리 믿음을 지키는 고을,a town of our faith
@@ -2347,6 +2383,10 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 유지,Upkeep
 유지비,Upkeep
 유혹,seduce
+융화,Acceptance
+융화 {0}%,Accepted {0}%
+융화 속도 {0}{1}%,Acceptance pace {0}{1}%
+융화{0}%,Acceptance{0}%
 은 {0},silver {0}
 은 {0} ({1}{2}/일),silver {0} ({1}{2}/day)
 은 {0} · {1},{0} silver · {1}
@@ -2407,6 +2447,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다,You must serve this court or hold its contract
 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다.,You must serve this court or hold its contract.
 이 근처,just nearby
+이 기둥에는 전통이 없다,No traditions under this pillar
 이 달을 보낸다,Spend the month
 이 도읍에는 경주에 나설 말이 없다,No horses run at this seat
 이 도장의 간판은 이미 가져왔다,You already took this hall's signboard
@@ -2477,6 +2518,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이미 이 직업이다,Already your calling
 이미 있다,already built
 이미 지키는 믿음이다,You already keep this faith
+이미 지키는 전통,Already kept
 이번 달 {0}번 했고 {1}번 걸렀다{2},"This month: {0} done, {1} skipped{2}"
 이번 달 만난 사람: {0},Met this month: {0}
 이번 판에서 펼쳐지는 이야기다.,This tale plays in this game.
@@ -2492,6 +2534,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이웃 고을을 우클릭해 길을 떠난다,Right-click a neighbouring town to set out on the road
 이전,Back
 이제 무엇을 할까?,What now?
+익힌 교리 {0}개 · {1}까지 {2}개 더,{0} doctrines learned · {2} more until the {1}
+익힌 교리 {0}개 · 마지막 시대에 이르렀다,{0} doctrines learned · You have reached the last age
 익힌 솜씨가 아직 없다,No skills learned yet
 인구 증가,Growth
 인망,Renown
@@ -2547,6 +2591,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 자리가 다 찼다,No room left
 자리가 비어 일하지 않는다,The seat is empty; nothing is done
 자리가 없다,No slot free
+자리가 차면 D로 하나를 내려놓고 새 전통을 받아들일 수 있다,"With every slot taken, press D to let one go and make room for another"
 자리를 바라며 작은 궁정에 오래 머물지 않는다,Wants a post; will not linger in a small court
 자립파,Independence faction
 자비,Compassion
@@ -2643,6 +2688,12 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전체,All
 전체 음량 · {0},Master volume · {0}
 전체 화면,Fullscreen
+전통,Traditions
+전통 {0} 내려놓는다,Letting go of {0}
+전통 {0} 받아들인다,Adopting {0}
+전통 일람 · {0},All traditions · {0}
+전통 자리 {0},{0} tradition slots
+전통 자리 {0}/{1},Traditions {0}/{1}
 전투,Battle
 전투 {0}분 {1}초 · 재집결 {2}회,Battle {0}m {1}s · {2} rallies
 전투 {0}승 {1}패,Battles {0}W {1}L
@@ -2666,6 +2717,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기,Conquest: hold a share of the land · Prosperity: total development and steady order · Heavenspire: build your culture's final wonder and hold it · Tab next page · N/Esc close
 정복의 상처,conquest scars
 정세,Overview
+정신,Spirit
 정신을 잃고 실려 나왔다,was carried out unconscious
 정신을 잃고 실려 나왔다. 짐 반을 잃었다 (은 {0}만 남았다).,You were carried out unconscious and lost half the haul (only {0} silver left).
 정정당당하게 논다,Playing fair
@@ -2678,6 +2730,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 제{0}막,Act {0}
 제례에 쓸 은이 모자란다 ({0}),Not enough silver for the rite ({0})
 조각 걸고 패 놀이,Cards for a Map Piece
+조건: {0},Needs: {0}
 조우!,Clash!
 조작 키,Controls
 조작 키 · 전장의 장수,Controls · your general in battle
@@ -2778,10 +2831,13 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 지을 수 있음,can build
 지쳤다 (피로 {0}) · 쉴 곳을 찾는다,Worn out (fatigue {0}) · find somewhere to rest
 지키는 믿음이 없다,You keep no faith
+지키는 전통,Traditions kept
+지키는 중,Kept
 지키던 것에게 당했다,was hurt by a guardian
 지키던 것에게 당했다! 상처를 입었다.,The guardian got you! You are wounded.
 지키던 것을 물리쳤다,beat a guardian
 지키던 것을 물리쳤다. 은 {0}이 있었다.,You beat the guardian. It kept {0} silver.
+지키지 않는 전통이다,You do not keep that tradition
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
 지휘 모드,Command mode
@@ -2804,6 +2860,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 진형 선 → {0}개 부대,Form on the line → {0} squads
 질서,Order
 질서 {0},order {0}
+질서 {0}{1},Order {0}{1}
 질서{0},order {0}
 질주,Swift
 짐 챙겨 나온다,Take the haul out
@@ -2838,6 +2895,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 찾아갈 사람이 없다,Nobody to call on
 책략,Intrigue
 책사,Counsel
+처음부터,From the start
 처음이라면: R로 추천 일과를 받고 Space로 한 달을 보낸다 · Esc 지도에서 우클릭으로 이웃 고을로 · J로 고을 주인을 섬기면 출사로 공적을 쌓는다,"New here? R takes a suggested plan, Space spends the month · on the map (Esc) right-click a neighbouring town to travel · J swears service, then attending court earns merit"
 처형을 싫어한다,Hates executions
 천거,Introduce
@@ -3028,6 +3086,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 한 믿음,Of the Faith
 한 번에 한 단계씩만 고칠 수 있다,Laws change one rung at a time
 한 부대는 용병단을 {0}개까지만 거느린다,An army can keep at most {0} bands
+한 식구,One people
 한가하다,Idle
 한계,breaking
 한곳에 오래 있지 못한다,Cannot stay put for long

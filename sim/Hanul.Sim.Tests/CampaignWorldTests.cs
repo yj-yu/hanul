@@ -430,9 +430,11 @@ public sealed class CampaignWorldTests
         Assert.Equal(60, world.Armies[0].Squads[0].Full);
         Assert.Equal(0, world.Regions[taegyeong].Recruits);
 
+        // The army takes the recruits first; only what it has no room for (a hill people's levy runs a little ahead of
+        // the plain rate) gathers in the town.
         simulation.Run(CampaignWorld.TicksPerDay * 9);
         Assert.Equal(60, world.Armies[0].Squads[0].Count);
-        Assert.Equal(0, world.Regions[baramjae].Recruits);
+        Assert.InRange(world.Regions[baramjae].Recruits, 0, 3 * world.RecruitsPerDay(baramjae));
         simulation.Run(CampaignWorld.TicksPerDay * 20);
         Assert.Equal(45, world.Regions[baramjae].Recruits);
     }

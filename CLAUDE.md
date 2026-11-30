@@ -32,6 +32,7 @@ python3 tools/sense/evaluate.py                                                #
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
 python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
 python3 tools/faith/content.py --content content                                # regenerate faith families, faiths (doctrines, holy sites, heresies) and tenets
+python3 tools/culture/content.py --content content                              # regenerate the cultural ages and traditions (with their schemas)
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 python3 tools/townpaint/chatter.py --content content                            # regenerate the street talk of the towns (what townsfolk say, by topic and trade)
 python3 tools/townpaint/finds.py --content content                              # regenerate the finds of the towns' hidden spots (venue "hidden" encounters, many tied to folktales)
@@ -86,6 +87,11 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   (piety and renown levels, conversion, fervour and heresy, heads of faith, excommunication, pilgrimages, holy wars as
   `ClaimKind.Holy` claim wars; tenet effects feed `FaithStat`), the AI `CampaignAi.Faith.cs`, the screen `FaithScreen`
   (Shift+F). Faith code draws from its own per-day random stream so it never shifts the main sequence.
+- Culture is data: ages (opened by doctrines learned, each with tradition slots) and traditions (pillar, renown cost,
+  realm modifiers, ground or age needs, the cultures that start with them) come from `tools/culture/content.py`; the sim
+  side is `CampaignWorld.Culture.cs` (traditions feed `FactionStat` like doctrines; acceptance of each foreign culture a
+  court rules grows monthly and sets the culture term of a region's order), the AI `CampaignAi.Culture.cs`, the screen
+  `CultureScreen` (Shift+T).
 - Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
   the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
   moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.

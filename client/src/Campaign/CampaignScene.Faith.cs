@@ -30,6 +30,7 @@ public partial class CampaignScene
         }
 
         _council?.Close();
+        _culture?.Close();
         _court?.Close();
         _realm?.Close();
         _manorView?.Close();

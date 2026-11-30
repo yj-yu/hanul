@@ -1073,6 +1073,7 @@ public partial class RealmPanel : Panel
             RealmStat.Conversion => Loc.F("포교{0}/일", v),
             RealmStat.Piety => Loc.F("신앙심{0}/열흘", v),
             RealmStat.Tolerance => Loc.F("관용{0}%", v),
+            RealmStat.Acceptance => Loc.F("융화{0}%", v),
             _ => m.Stat.ToString(),
         };
         return text + (m.Terrain is { } t ? $"({TerrainName(t)})" : string.Empty) + (m.Seat ? Loc.T("(도읍)") : string.Empty);
