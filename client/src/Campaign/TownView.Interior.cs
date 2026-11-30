@@ -261,6 +261,13 @@ public partial class TownView
         }
 
         _nearKeeper = _hero.DistanceTo(_keeper) < 26f;
+        if (_pendingKeeper && _nearKeeper)
+        {
+            // A counter can stand between the visitor and the keeper's exact click destination.
+            ClearWalk();
+            TalkToKeeper();
+        }
+
         FindFixture();
         _prompt!.Visible = (_nearKeeper || _fixture >= 0) && !InnOpen;
         if (!_nearKeeper && _fixture >= 0)
