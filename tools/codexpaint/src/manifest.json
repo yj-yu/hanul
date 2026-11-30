@@ -1,0 +1,8 @@
+{
+  "model": "gpt_image_2_6 (Higgsfield), medium, 1k, 1:1",
+  "jobs": {
+    "a": "7c46ae2a-d388-4769-aa1d-1ade2b2bd3aa",
+    "b": "c8950ba4-6897-4d6f-8c1c-863f3e1d9e94"
+  },
+  "note": "Two packed 4x4 sheets of codex vignettes, cut by tools/codexpaint/paint.py into client/assets/codex/codex.png."
+}
