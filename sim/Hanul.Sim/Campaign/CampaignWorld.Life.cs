@@ -529,7 +529,8 @@ public sealed partial class CampaignWorld
                     AddRepute(person, where, amount);
                     break;
                 case LifeEffectKind.Relief:
-                    Relieve(where, amount);
+                    // A hero serving the holder brings the court's own grain; the land will remember it of the court.
+                    Relieve(where, amount, where >= 0 && person.Faction >= 0 && person.Faction == _regions[where].Owner ? person.Faction : -1);
                     break;
                 case LifeEffectKind.VentureMembers:
                 case LifeEffectKind.VentureLevel:
