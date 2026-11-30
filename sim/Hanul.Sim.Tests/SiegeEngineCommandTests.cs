@@ -146,6 +146,7 @@ public sealed class SiegeEngineCommandTests
     public void FootReserveUsesTheNearPosternWithTheMainGateIntact()
     {
         BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4));
+        world.Engines[0].State = SiegeEngineState.Holding;
         Assert.Equal(2, world.PosternRows.Count);
         int postern = world.PosternRows.Max();
         SiegeEngine tower = world.Engines[1];
@@ -184,6 +185,51 @@ public sealed class SiegeEngineCommandTests
         Assert.Equal(SiegeEngineState.Destroyed, tower.State);
         Assert.Equal(SquadOrderKind.Hold, reserve.Order);
         Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) <= Fix64.One);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecalledSortieReturnsTheWholeReserveWithoutAttackingItsTarget(bool outside)
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, thickness: 4, towers: 4);
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine tower = world.Engines[1];
+        Assert.True(world.TryEngineDock(tower, world.PosternRows.Max() + 9, out FixVec2 dock));
+        tower.Dock = tower.Position = dock;
+        tower.State = SiegeEngineState.Docked;
+        Squad reserve = world.Squads[1];
+        FixVec2 home = reserve.Anchor;
+        Advance(world, Target(world, tower, SquadOrderKind.SabotageEngine));
+        int ticks = 0;
+        while (ticks++ < (outside ? 1000 : 20) && !world.OutsideSiegeWall(reserve.Anchor))
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(outside, world.OutsideSiegeWall(reserve.Anchor));
+        Assert.True(world.CanRecallSortie(reserve));
+        Advance(world, new SquadOrderCommand { Tick = world.Tick, PlayerId = 1, Sequence = 0, SquadId = reserve.Id, Order = SquadOrderKind.RecallSortie });
+        Assert.True(world.IsSortieReturning(reserve));
+        var writer = new SimWriter();
+        world.Save(writer);
+        BattleWorld reloaded = BattleWorld.Create(setup);
+        reloaded.Load(new SimReader(writer.WrittenMemory));
+        int engineHpAtRecall = tower.Hp;
+        for (int i = 0; i < 1000 && reserve.Order != SquadOrderKind.Hold; i++)
+        {
+            Advance(world);
+            Advance(reloaded);
+        }
+
+        Assert.True(world.GateStands);
+        Assert.Equal(engineHpAtRecall, tower.Hp);
+        Assert.Equal(reserve.Anchor, reloaded.Squads[reserve.Id].Anchor);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.Equal(SquadOrderKind.Hold, reloaded.Squads[reserve.Id].Order);
+        Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) <= Fix64.One);
+        Assert.All(world.Soldiers.ToArray().Where(s => s.SquadId == reserve.Id && s.State == SoldierState.Fighting),
+            s => Assert.True(world.InsideWalls(s.Position)));
     }
 
     [Fact]

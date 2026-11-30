@@ -4055,3 +4055,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 성 외곽,Outside the walls
 북쪽 측문,North postern
 남쪽 측문,South postern
+복귀 명령,Recall
+선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.,Recall selected sortie squads to their posts. With no selection recall squads attacking this engine.
+{0}개 부대 복귀 중,{0} squads returning
+출격 {0} · 복귀 중 {1},Sorties {0} · Returning {1}

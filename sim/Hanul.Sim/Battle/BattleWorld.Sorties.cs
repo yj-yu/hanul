@@ -8,6 +8,13 @@ public sealed partial class BattleWorld
     /// <summary>Defender-only foot passages concealed behind projecting towers.</summary>
     public IReadOnlyList<int> PosternRows => _posternRows;
 
+    public bool CanRecallSortie(Squad squad) =>
+        !IsOver && squad.Side == 1 && squad.IsFighting && squad.Order == SquadOrderKind.SabotageEngine
+        && EngineById(squad.TargetSquadId) is { Stands: true };
+
+    public bool IsSortieReturning(Squad squad) => squad.Order == SquadOrderKind.RecallSortie
+        || (squad.Order == SquadOrderKind.SabotageEngine && EngineById(squad.TargetSquadId) is not { Stands: true });
+
     /// <summary>The shortest passage for a squad to reach an engine and return. The full gate admits mounts.</summary>
     public int? SortieExitRow(UnitType unit, FixVec2 home, SiegeEngine engine)
     {
@@ -80,28 +87,58 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private bool TryPosternFormationStep(Squad squad, FixVec2 from, out FixVec2 step)
+    private bool SortieHasStragglers(Squad squad)
+    {
+        bool homeOutside = OutsideSiegeWall(squad.TargetPosition);
+        bool homeInside = InsideWalls(squad.TargetPosition);
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            bool outside = OutsideSiegeWall(soldier.Position);
+            bool straggling = homeOutside ? !outside : outside || (homeInside && !InsideWalls(soldier.Position));
+            if (soldier.State == SoldierState.Fighting && straggling)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private FixVec2 SortieReturnSlot(Squad squad, FixVec2 slot)
+    {
+        if (InsideWalls(squad.TargetPosition))
+        {
+            return new FixVec2(Fix64.Max(slot.X, GateCentre.X + Fix64.FromInt(2)), slot.Y);
+        }
+
+        if (OutsideSiegeWall(squad.TargetPosition))
+        {
+            return new FixVec2(Fix64.Min(slot.X, Fix64.FromInt(WallFaceX(slot.Y.FloorToInt()) - 1)), slot.Y);
+        }
+
+        return slot;
+    }
+
+    private bool TrySortieFormationStep(Squad squad, FixVec2 from, out FixVec2 step, out bool throughPostern)
     {
         step = default;
-        if (squad.Order != SquadOrderKind.SabotageEngine || !squad.IsFighting
+        throughPostern = false;
+        if (squad.Order is not (SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie) || !squad.IsFighting
             || EngineById(squad.TargetSquadId) is not { } engine)
         {
             return false;
         }
 
         UnitType unit = _unitTypes[squad.UnitIndex];
-        if (!CanUsePostern(unit))
+        int? passage = CanUsePostern(unit) && AtPostern(from, out int activeRow) ? activeRow : SortieExitRow(unit, squad.TargetPosition, engine);
+        if (passage is not { } exit)
         {
             return false;
         }
 
-        int? passage = AtPostern(from, out int activeRow) ? activeRow : SortieExitRow(unit, squad.TargetPosition, engine);
-        if (passage is not { } exit || exit == GateCentre.Y.FloorToInt())
-        {
-            return false;
-        }
-
-        bool outside = engine.Stands || OutsideSiegeWall(squad.TargetPosition);
+        bool outside = !IsSortieReturning(squad) || OutsideSiegeWall(squad.TargetPosition);
         int outer = WallFaceX(exit) - 1;
         int inner = WallInsideX(exit);
         if (outside ? squad.Anchor.X > Fix64.FromInt(inner + 3) : squad.Anchor.X < Fix64.FromInt(outer - 3))
@@ -109,6 +146,8 @@ public sealed partial class BattleWorld
             return false;
         }
 
-        return SortieGateWaypoint(from, FixVec2.FromInts(outside ? outer : inner, exit), exit, out step);
+        bool marching = SortieGateWaypoint(from, FixVec2.FromInts(outside ? outer : inner, exit), exit, out step);
+        throughPostern = marching && exit != GateCentre.Y.FloorToInt();
+        return marching;
     }
 }

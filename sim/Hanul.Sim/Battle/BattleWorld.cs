@@ -1053,6 +1053,17 @@ public sealed partial class BattleWorld : SimWorld
                     break;
                 }
 
+                if (order.Order == SquadOrderKind.RecallSortie)
+                {
+                    if (CanRecallSortie(squad))
+                    {
+                        squad.Order = SquadOrderKind.RecallSortie;
+                        squad.ClearPath();
+                    }
+
+                    break;
+                }
+
                 if (order.Order == SquadOrderKind.Follow)
                 {
                     // The banner is the general of the squad's side that the ordering player leads (any of the side's otherwise).
@@ -1332,6 +1343,7 @@ public sealed partial class BattleWorld : SimWorld
         {
             case SquadOrderKind.BurnEngine:
             case SquadOrderKind.SabotageEngine:
+            case SquadOrderKind.RecallSortie:
                 UpdateEngineTarget(squad, unit, mounted, speed);
                 break;
 
@@ -1637,8 +1649,8 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         Ground footing = GroundAt(s.Position);
-        bool posternMarch = TryPosternFormationStep(squad, s.Position, out FixVec2 posternStep);
-        Ground movementGround = posternMarch && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
+        bool passageMarch = TrySortieFormationStep(squad, s.Position, out FixVec2 passageStep, out bool throughPostern);
+        Ground movementGround = throughPostern && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
         Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
@@ -1655,7 +1667,12 @@ public sealed partial class BattleWorld : SimWorld
             s.TargetId = NearestEnemySoldier(s.Position, s.Side, searchRadius, visibleOnly: true);
         }
 
-        FixVec2 slot = posternMarch ? posternStep : squad.SlotPosition(s.SlotIndex);
+        FixVec2 slot = passageMarch ? passageStep : squad.SlotPosition(s.SlotIndex);
+        bool returning = IsSortieReturning(squad);
+        if (returning && !passageMarch)
+        {
+            slot = SortieReturnSlot(squad, slot);
+        }
         SiegeEngine? demolition = DemolitionTarget(squad, s.Position);
         FixVec2 before = s.Position;
         bool acted = false;
@@ -1704,7 +1721,7 @@ public sealed partial class BattleWorld : SimWorld
                 BatterGate(ref s, unit);
                 acted = true;
             }
-            else if (demolition is null && !posternMarch && !squad.Skirmishing && squad.BlindTicks == 0
+            else if (demolition is null && !passageMarch && !returning && !squad.Skirmishing && squad.BlindTicks == 0
                 && (squad.Order == SquadOrderKind.Attack || distanceSquared <= EngageRadiusSquared))
             {
                 MoveTowards(ref s, targetPosition, pace);
@@ -1722,7 +1739,7 @@ public sealed partial class BattleWorld : SimWorld
         {
             if (demolition is null)
             {
-                MoveTowards(ref s, slot, pace);
+                MoveTowards(ref s, slot, pace, precise: passageMarch);
             }
             else if (FixVec2.DistanceSquared(s.Position, demolition.Position) > DemolitionReachSquared(demolition.Kind))
             {
@@ -1795,11 +1812,11 @@ public sealed partial class BattleWorld : SimWorld
         s.MovingTicks = 0;
     }
 
-    private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed)
+    private static void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
     {
         FixVec2 delta = destination - s.Position;
         Fix64 distance = delta.Length;
-        if (distance <= SlotTolerance)
+        if (distance <= (precise ? Fix64.Zero : SlotTolerance))
         {
             return;
         }

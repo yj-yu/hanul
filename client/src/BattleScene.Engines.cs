@@ -13,8 +13,10 @@ public partial class BattleScene
     private OptionButton _enginePicker = null!;
     private OptionButton _engineDestinations = null!;
     private Label _engineReadout = null!;
+    private Label _sortieReadout = null!;
     private Button _engineLead = null!;
     private Button _engineSecond = null!;
+    private Button _engineRecall = null!;
     private BattleWorld? _engineWorld;
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
@@ -40,6 +42,8 @@ public partial class BattleScene
         column.AddChild(_enginePicker);
         _engineReadout = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
         column.AddChild(_engineReadout);
+        _sortieReadout = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        column.AddChild(_sortieReadout);
         _engineDestinations = EnginePicker(Loc.T("장비를 보낼 접안 지점을 고른다"));
         column.AddChild(_engineDestinations);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -51,6 +55,11 @@ public partial class BattleScene
         _engineSecond.Pressed += () => IssueEngineOrder(primary: false);
         actions.AddChild(_engineLead);
         actions.AddChild(_engineSecond);
+        _engineRecall = Widgets.Button(Loc.T("복귀 명령"), Vector2.Zero, Vector2.Zero, small: true);
+        _engineRecall.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _engineRecall.TooltipText = Loc.T("선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.");
+        _engineRecall.Pressed += RecallEngineSortie;
+        actions.AddChild(_engineRecall);
         column.AddChild(actions);
         _help!.AddChild(_enginePanel);
     }
@@ -84,9 +93,23 @@ public partial class BattleScene
     private void UpdateEnginePanel(bool canOrder, bool defending)
     {
         int[] choices = World.Engines.Where(e => e.Stands && (defending || e.Kind != SiegeEngineKind.Ladder)).Select(e => e.Id).ToArray();
-        _enginePanel!.Visible = choices.Length > 0;
-        if (!_enginePanel.Visible)
+        bool hasEngines = choices.Length > 0;
+        int sorties = defending ? World.Squads.Count(World.CanRecallSortie) : 0;
+        int returning = defending ? World.Squads.Count(s => s.IsFighting && World.IsSortieReturning(s)) : 0;
+        _sortieReadout.Visible = sorties + returning > 0;
+        if (_sortieReadout.Visible)
         {
+            _sortieReadout.Text = Loc.F("출격 {0} · 복귀 중 {1}", sorties, returning);
+        }
+        _enginePanel!.Visible = hasEngines || _sortieReadout.Visible;
+        _enginePicker.Visible = hasEngines;
+        _engineReadout.Visible = hasEngines;
+        _engineLead.Visible = hasEngines;
+        _engineSecond.Visible = hasEngines;
+        _engineDestinations.Visible = hasEngines && !defending;
+        if (!hasEngines)
+        {
+            _engineRecall.Hide();
             return;
         }
 
@@ -118,7 +141,8 @@ public partial class BattleScene
         _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
             SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
         _engineReadout.MouseFilter = Control.MouseFilterEnum.Stop;
-        _engineDestinations.Visible = !defending;
+        _engineRecall.Visible = defending && EngineSortiesToRecall(engine).Any();
+        _engineRecall.Disabled = !canOrder;
         if (defending)
         {
             _engineLead.Text = Loc.T("불화살 집중");
@@ -225,6 +249,35 @@ public partial class BattleScene
                 .ThenBy(s => FixVec2.DistanceSquared(s.Anchor, engine.Position));
         return candidates.Where(s => World.CanTargetEngine(s, engine, order) && !_queue.Has(s.Id)
             && !_siegeManeuvers.ContainsKey(s.Id)).Take(1);
+    }
+
+    private IEnumerable<Squad> EngineSortiesToRecall(SiegeEngine engine)
+    {
+        Squad[] selected = OwnSelected().ToArray();
+        return selected.Length > 0 ? selected.Where(World.CanRecallSortie)
+            : World.Squads.Where(s => s.TargetSquadId == engine.Id && World.CanRecallSortie(s));
+    }
+
+    private void RecallEngineSortie()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || SelectedEngine is not { } engine)
+        {
+            return;
+        }
+
+        Squad[] squads = EngineSortiesToRecall(engine).ToArray();
+        TakeOver(squads.Select(s => s.Id));
+        _pendingMove = false;
+        _swallowLeft = true;
+        foreach (Squad squad in squads)
+        {
+            Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Order = SquadOrderKind.RecallSortie });
+        }
+
+        if (squads.Length > 0)
+        {
+            _lastOrder = Loc.F("{0}개 부대 복귀 중", squads.Length);
+        }
     }
 
     private string SortieRouteName(Squad squad, SiegeEngine engine)

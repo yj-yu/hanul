@@ -137,7 +137,7 @@ public sealed partial class BattleWorld
             return;
         }
 
-        if (squad.Order != order)
+        if (squad.Order != order && (squad.Order != SquadOrderKind.RecallSortie || order != SquadOrderKind.SabotageEngine))
         {
             squad.TargetPosition = squad.Anchor;
         }
@@ -151,7 +151,8 @@ public sealed partial class BattleWorld
     {
         SiegeEngine? engine = EngineById(squad.TargetSquadId);
         bool bombard = squad.Order == SquadOrderKind.BurnEngine;
-        bool returning = engine is not { Stands: true } || (bombard && !HasAmmunition(squad));
+        bool returning = squad.Order == SquadOrderKind.RecallSortie
+            || engine is not { Stands: true } || (bombard && !HasAmmunition(squad));
         FixVec2 goal = squad.TargetPosition;
         if (!returning)
         {
@@ -197,7 +198,7 @@ public sealed partial class BattleWorld
         FixVec2 delta = goal - squad.Anchor;
         if (!gateway && delta.LengthSquared <= ArrivalTolerance * ArrivalTolerance)
         {
-            if (returning)
+            if (returning && (bombard || exit is null || !SortieHasStragglers(squad)))
             {
                 squad.Order = SquadOrderKind.Hold;
                 squad.TargetSquadId = -1;
@@ -426,6 +427,11 @@ public sealed partial class BattleWorld
 
             UnitType unit = _unitTypes[s.UnitIndex];
             Squad squad = _squads[s.SquadId];
+            if (IsSortieReturning(squad))
+            {
+                continue;
+            }
+
             bool focused = squad.Order is SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine;
             if (focused && squad.TargetSquadId != engine.Id)
             {

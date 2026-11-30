@@ -27,6 +27,9 @@ public enum SquadOrderKind : byte
 
     /// <summary>Sally through an open gate to dismantle a siege engine and return to the target position.</summary>
     SabotageEngine = 6,
+
+    /// <summary>Break off an engine assault and follow the sortie route back to the original post.</summary>
+    RecallSortie = 7,
 }
 
 public enum SquadState : byte
