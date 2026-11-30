@@ -150,6 +150,97 @@
     "use_unlim": false,
     "prompt": "Cute modern indie pixel art key art for a fantasy strategy game of an invented fusion world: a little hero general with a glowing sword on a rocky outcrop, a fox-spirit, a stone-folk dwarf, a sea-folk girl and a furred giant as companions, armies with colourful banners below, a shattered glowing heaven-pillar floating in a sunset sky, a far city mixing tiered roofs and domes, rich hue-shifted palette, cinematic warm and cool light, crisp pixel clusters, vertical composition, leave calm open sky in the top quarter for a game logo, no text, no logo, no watermark."
    }
+  },
+  {
+   "index": 12,
+   "name": "manor_props",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small village and farm props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles, no shadows outside the footprint. All props belong to a cosy East Asian-flavoured fantasy farming estate that resembles no single real-world nation. Row 1 left to right: a round golden haystack; a straw scarecrow with a wide hat and patched coat; a wooden hand cart loaded with sacks; a neat stack of split firewood; three wooden barrels. Row 2 left to right: two straw beehives on a little bench; a raised flower bed with pink and yellow flowers; a stone garden lantern; a cluster of five dark glazed earthenware storage jars of different sizes on a low stone platform; a laundry line between two posts with white and blue cloths. Row 3 left to right: a small wooden chicken coop with a hen in front; a plain wooden bench; a small persimmon tree with orange fruit; a clump of green bamboo; a young pine tree. Row 4 left to right: a wooden rack with drying red peppers and corn; a round stone millstone; a wooden signpost with two arrows; a tall wooden post with a hanging paper lantern; a tiny round pond with lily pads and stones around it. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the scarecrow), same light from the upper left. Warm earthy palette of straw gold, wood browns, leaf greens, with accents of persimmon orange and soft pink. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 13,
+   "name": "street_props_1",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small town street props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Props for the streets of several invented fantasy towns that resemble no single real-world nation. Row 1 left to right: a wooden post hung with three glowing red paper lanterns; a mossy stone garden lantern; a bamboo water spout pouring into a stone basin; a bronze incense burner on three legs with a wisp of smoke; a cluster of dark glazed earthenware jars. Row 2 left to right: a market stall frame hung with patterned woven carpets in red and indigo; a group of painted clay pots and woven baskets of red and yellow spices; a short wooden post wrapped with orange marigold garlands and a little bell; a tall brass oil lamp on a pedestal with a flame; a fountain of blue and white glazed tiles with a star shape. Row 3 left to right: a stack of wooden barrels and crates; a black iron street lamp with a flower box; a tall pole with a round banner of horsehair tassels and blue cloth; a covered wagon with a cream felt roof; a carved painted wooden totem post with a bird on top. Row 4 left to right: a wooden rack with fishing nets drying and a float; a pile of pink coral, shells and a giant clam; a coil of rope beside a rusty anchor; a standing stone carved with softly glowing teal runes; a ring of glowing mushrooms around a mossy stump. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the lantern post), same light from the upper left. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 14,
+   "name": "street_props_2",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small town street props arranged in a strict grid of 5 columns and 4 rows, one prop centred in each equal cell with empty space between them, fully transparent background, no ground tiles. Props for the streets of several invented fantasy towns that resemble no single real-world nation. Row 1 left to right: a campfire ring of stones with a small fire and a cooking pot; a small arch made of huge pale bones and horns; a hide drying frame stretched with an animal skin; a war drum on a wooden stand; a cairn of stacked flat stones with a prayer flag. Row 2 left to right: a snowy wooden sled with furs; an ice-blue crystal growing out of a rock; a stone forge brazier glowing orange with an anvil; a heap of black volcanic rocks with glowing cracks; a wooden water well with a little roof. Row 3 left to right: a wooden stand with a theatre mask and folded fans; a puppet show booth with a striped curtain; a fruit stall with a parasol; a wooden tub of floating lotus flowers; a rack of drying dyed cloth in purple, gold and red. Row 4 left to right: a stone obelisk with a bronze sun disc on top; a lamp post with a violet glowing orb wrapped in mist; a big hollow log with ferns and a little door; a tall palm in a carved pot; a stone statue of a cheerful fox spirit with a red bib. Every prop is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the lamp post), same light from the upper left. Cute modern indie pixel art: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 15,
+   "name": "terrain_plants",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate trees and plants for a fantasy strategy game's battlefield and wilderness, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles under them except a tiny tuft at the base. Row 1 left to right: a round broad green oak; a tall dark green pine; a white-barked birch with yellow-green leaves; a fir tree dusted with snow; a maple with red autumn leaves. Row 2 left to right: a pink blossoming cherry tree; a drooping willow; a coconut palm; a fat baobab; a flat-topped acacia. Row 3 left to right: a mangrove on arching roots; a clump of tall bamboo; a giant prehistoric fern; a bare dead grey tree; a dense dark thicket of shrubs. Row 4 left to right: a small round green bush; a bush with red berries; a patch of wild flowers in white, yellow and violet; a clump of tall golden grass; a clump of green reeds with cattails. Every piece is seen from the same 3/4 top-down front view, same scale (the oak is about three times the height of a person), same light from the upper left. Cute modern indie pixel art in the style of a beautiful contemporary pixel strategy game: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette with warm highlights and cool shadows, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 16,
+   "name": "terrain_stones",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate small terrain features for a fantasy strategy game's battlefield and wilderness, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background, no ground tiles under them except a tiny tuft at the base. Row 1 left to right: a grey rock with moss; a large flat boulder; a scatter of loose scree stones; an old tree stump with a mushroom; a tall saguaro-like cactus. Row 2 left to right: a round desert cactus with a pink flower; two water lily pads with a white flower; a fallen mossy log; a ring of three ancient standing stones; a broken ruined marble pillar with ivy. Row 3 left to right: a toppled weathered stone statue head; sun-bleached horned skull and bones; a tall red termite mound; a cluster of red and brown forest mushrooms; a pale blue crystal outcrop. Row 4 left to right: an icy blue rock with snow on top; a dry desert bush; a small stone cairn; a smoking cracked volcanic vent; a weathered wooden signpost leaning in the grass. Every piece is seen from the same 3/4 top-down front view, same scale (the boulder is about as tall as a person's knee, the pillar as tall as a person), same light from the upper left. Cute modern indie pixel art in the style of a beautiful contemporary pixel strategy game: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette with warm highlights and cool shadows, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 17,
+   "name": "town_outskirts",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate countryside pieces for the farmland around a fantasy town, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a small square plot of golden wheat with a low wooden fence; a flooded green rice paddy plot with an earth bank; a plot of vegetable rows with cabbages and leeks; a plot of purple flowering herbs; a plot of tall green millet. Row 2 left to right: a wooden windmill with cloth sails; a wooden water wheel beside a little mill house; a thatched field hut on stilts; a stone farm well with a bucket; a large conical haystack. Row 3 left to right: a straight row of three small fruit trees with red apples; a straight row of three mulberry bushes; a tea bush terrace step; a small vineyard row on stakes; a beehive shed with three hives. Row 4 left to right: a straight wooden rail fence segment; a low dry-stone wall segment; an ox cart with a wooden yoke; a pair of grazing sheep; a small stone wayside shrine with a red cloth. Every piece is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the haystack), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
+  },
+  {
+   "index": 18,
+   "name": "town_square",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "medium",
+    "resolution": "1k",
+    "aspect_ratio": "5:4",
+    "background": "transparent",
+    "use_unlim": false,
+    "prompt": "Sprite sheet of 20 separate town square and avenue pieces for an invented fantasy city that resembles no single real-world nation, arranged in a strict grid of 5 columns and 4 rows, one piece centred in each equal cell with empty space between them, fully transparent background. Row 1 left to right: a grand round stone fountain with three tiers and water; a tall carved stone column with a bronze lantern on top; a bronze statue of a mounted general on a pedestal; a large old shade tree in a round stone planter; a wooden notice board with pinned papers under a small roof. Row 2 left to right: a row of three market stalls under striped awnings of red, blue and gold; a fruit and vegetable stall with baskets; a cloth merchant's stall with bolts of coloured silk; a potter's stall with jars; a fish stall with ice and fish. Row 3 left to right: a stone horse trough; a small wooden guard booth with a spear rack; a stone bench under a pergola of wisteria; a square stone flower planter with red flowers; a pair of tall red banner poles. Row 4 left to right: a stone drinking fountain spout in a wall; a stack of firewood under a lean-to; a tea house outdoor seating with two low tables and parasols; a covered wooden well with a tiled roof; a tall clipped topiary tree in a pot. Every piece is seen from the same 3/4 top-down front view, same scale (a person would be about as tall as the market stall counter plus a head), same light from the upper left. Beautiful modern indie pixel art for a strategy RPG with realistic proportions: chunky readable pixel clusters, clean dark outlines, rich hue-shifted palette, crisp edges, no text, no labels, no watermark."
+   }
   }
  ],
  "sheets": {
@@ -262,6 +353,160 @@
    "gold_coins",
    "silver_ingot",
    "grain_sack"
+  ],
+  "manor_props": [
+   "prop_haystack",
+   "prop_scarecrow",
+   "prop_cart",
+   "prop_woodpile",
+   "prop_barrels",
+   "prop_beehives",
+   "prop_flowerbed",
+   "prop_lantern_stone",
+   "prop_jars",
+   "prop_laundry",
+   "prop_coop",
+   "prop_bench",
+   "prop_persimmon",
+   "prop_bamboo",
+   "prop_pine",
+   "prop_drying_rack",
+   "prop_millstone",
+   "prop_signpost",
+   "prop_lantern_post",
+   "prop_pond"
+  ],
+  "street_props_1": [
+   "st_lantern_red",
+   "st_lantern_stone",
+   "st_spout",
+   "st_incense",
+   "st_jars",
+   "st_carpets",
+   "st_spices",
+   "st_garland_post",
+   "st_brass_lamp",
+   "st_star_fountain",
+   "st_barrels",
+   "st_iron_lamp",
+   "st_horse_banner",
+   "st_felt_wagon",
+   "st_totem",
+   "st_nets",
+   "st_coral",
+   "st_anchor",
+   "st_rune_stone",
+   "st_mushrooms"
+  ],
+  "street_props_2": [
+   "st_campfire",
+   "st_bone_arch",
+   "st_hide_frame",
+   "st_drum",
+   "st_cairn",
+   "st_sled",
+   "st_crystal",
+   "st_forge",
+   "st_lava_rocks",
+   "st_roofed_well",
+   "st_masks",
+   "st_puppets",
+   "st_fruit_stall",
+   "st_lotus_tub",
+   "st_dye_rack",
+   "st_obelisk",
+   "st_mist_lamp",
+   "st_hollow_log",
+   "st_palm_pot",
+   "st_fox_statue"
+  ],
+  "terrain_plants": [
+   "oak",
+   "pine",
+   "birch",
+   "fir_snow",
+   "maple",
+   "cherry",
+   "willow",
+   "palm",
+   "baobab",
+   "acacia",
+   "mangrove",
+   "bamboo",
+   "giant_fern",
+   "dead_tree",
+   "thicket",
+   "bush",
+   "berry_bush",
+   "flowers",
+   "tall_grass",
+   "reeds"
+  ],
+  "terrain_stones": [
+   "rock",
+   "boulder",
+   "scree",
+   "stump",
+   "cactus",
+   "cactus_flower",
+   "lily",
+   "mossy_log",
+   "standing_stones",
+   "ruined_pillar",
+   "statue_head",
+   "skull",
+   "termite_mound",
+   "mushrooms",
+   "crystal",
+   "ice_rock",
+   "dry_bush",
+   "cairn",
+   "lava_vent",
+   "old_signpost"
+  ],
+  "town_outskirts": [
+   "ok_wheat",
+   "ok_rice",
+   "ok_veg",
+   "ok_herbs",
+   "ok_millet",
+   "ok_windmill",
+   "ok_waterwheel",
+   "ok_field_hut",
+   "ok_well",
+   "ok_haystack",
+   "ok_apples",
+   "ok_mulberry",
+   "ok_tea",
+   "ok_vines",
+   "ok_bees",
+   "ok_fence",
+   "ok_stone_wall",
+   "ok_ox_cart",
+   "ok_sheep",
+   "ok_shrine"
+  ],
+  "town_square": [
+   "sq_fountain",
+   "sq_column_lamp",
+   "sq_statue_rider",
+   "sq_shade_tree",
+   "sq_notice",
+   "sq_stalls3",
+   "sq_fruit",
+   "sq_cloth",
+   "sq_potter",
+   "sq_fish",
+   "sq_trough",
+   "sq_guard_booth",
+   "sq_pergola",
+   "sq_planter",
+   "sq_banners",
+   "sq_wall_fountain",
+   "sq_firewood",
+   "sq_teahouse",
+   "sq_roofed_well",
+   "sq_topiary"
   ]
  }
 }

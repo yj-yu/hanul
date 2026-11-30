@@ -2309,20 +2309,75 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
+        int weight = talk.Weight;
+        if (talk.Voices.Count > 0 || talk.Facets.Count > 0 || talk.MinRelation is not null || talk.MaxRelation is not null)
+        {
+            if (!TalkFitsMind(talk, speaker, listener))
+            {
+                return 0;
+            }
+
+            weight *= talk.Voices.Count > 0 ? 4 : 2;
+        }
+
         if (talk.Traits.Count == 0)
         {
-            return talk.Weight;
+            return weight;
         }
 
         for (int t = 0; t < talk.Traits.Count; t++)
         {
             if (speaker.HasTrait(talk.Traits[t]))
             {
-                return talk.Weight * 3;
+                return weight * 3;
             }
         }
 
         return 0;
+    }
+
+    /// <summary>Whether the opener's voice, temperament and feeling for the other fit a talk that asks for them.</summary>
+    private bool TalkFitsMind(TalkDef talk, Character speaker, Character listener)
+    {
+        Soul? soul = SoulOf(speaker.Id);
+        if (talk.Voices.Count > 0)
+        {
+            if (soul is not { Voice: >= 0 } || soul.Voice >= _voiceDefs.Length)
+            {
+                return false;
+            }
+
+            string voice = _voiceDefs[soul.Voice].Id.Name;
+            bool found = false;
+            for (int v = 0; v < talk.Voices.Count && !found; v++)
+            {
+                found = string.Equals(talk.Voices[v], voice, StringComparison.Ordinal);
+            }
+
+            if (!found)
+            {
+                return false;
+            }
+        }
+
+        for (int f = 0; f < talk.Facets.Count; f++)
+        {
+            if (soul is null || !talk.Facets[f].Holds(soul.FacetOf(talk.Facets[f].Facet)))
+            {
+                return false;
+            }
+        }
+
+        if (talk.MinRelation is not null || talk.MaxRelation is not null)
+        {
+            int opinion = OpinionOf(speaker, listener);
+            if ((talk.MinRelation is { } min && opinion < min) || (talk.MaxRelation is { } max && opinion > max))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void LogTalk(Character a, Character b, int region, int talk)

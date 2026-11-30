@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/fortune_success_any",
+  "on": [
+    "fortune"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "정말이오? 큰 복이 온다고?",
+      "en": "Truly? Great fortune's coming?"
+    },
+    {
+      "ko": "믿지는 않지만… 기분은 좋군.",
+      "en": "I don't believe it, but... it's nice to hear."
+    }
+  ]
+}

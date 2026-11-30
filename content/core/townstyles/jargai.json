@@ -15,5 +15,19 @@
   },
   "trees": [
     "birch"
-  ]
+  ],
+  "ambience": {
+    "grade": "#fff4d8",
+    "strength": 8,
+    "drift": "pollen",
+    "props": [
+      "st_horse_banner",
+      "st_felt_wagon",
+      "st_campfire"
+    ],
+    "fields": [
+      "ok_sheep",
+      "ok_millet"
+    ]
+  }
 }

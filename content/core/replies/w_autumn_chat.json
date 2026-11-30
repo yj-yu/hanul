@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/w_autumn_chat",
+  "on": [
+    "chat"
+  ],
+  "when": [
+    "autumn"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "올 가을은 볏단이 묵직하오. 풍년이야.",
+      "en": "The sheaves are heavy this autumn. A good year."
+    },
+    {
+      "ko": "단풍 구경은 다녀왔소?",
+      "en": "Been out to see the autumn leaves?"
+    },
+    {
+      "ko": "추수 끝나면 세금 걷으러 오겠지. 에휴.",
+      "en": "Once the harvest's in, the tax men will come. Sigh."
+    }
+  ]
+}

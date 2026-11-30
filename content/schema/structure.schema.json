@@ -38,7 +38,20 @@
     "cost": { "description": "Silver for the town's holder to raise one; zero means it cannot be raised by hand.", "type": "integer", "minimum": 0 },
     "development": { "description": "Least development of the region before it can stand there.", "type": "integer", "minimum": 1, "maximum": 10 },
     "weight": { "description": "How often the town fills its empty lots with this as it grows (0 never).", "type": "integer", "minimum": 0 },
-    "storeys": { "type": "integer", "minimum": 1, "maximum": 4 }
+    "storeys": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "harmony": {
+      "description": "What the structure is glad (points above zero) or sorry to have within two tiles: a district, a feature of the plan (water, plaza, road, wall) or another structure by id. A rule counts up to twice for neighbouring lots, once for a feature.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["with", "points"],
+        "additionalProperties": false,
+        "properties": {
+          "with": { "type": "string", "pattern": "^(residential|market|civic|military|sacred|craft|harbour|farm|green|noble|water|plaza|road|wall|[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*)$" },
+          "points": { "type": "integer", "minimum": -6, "maximum": 6, "not": { "const": 0 } }
+        }
+      }
+    }
   },
   "$defs": {
     "localized": {

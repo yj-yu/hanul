@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_pious_preacher_preach_to_success",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "success",
+  "voices": [
+    "pious_preacher"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "같은 길을 걷는 이를 만나니 기쁩니다.",
+      "en": "What joy, to meet someone on the same path."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/winter_sweet",
+  "topic": "winter",
+  "roles": [
+    "merchant"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "군고구마 있어요! 뜨끈한 군고구마!",
+      "en": "Roast sweet potatoes! Piping hot!"
+    }
+  ]
+}

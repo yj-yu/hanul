@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/gift_small_any_cold",
+  "on": [
+    "gift_small"
+  ],
+  "minRelation": -29,
+  "maxRelation": 5,
+  "lines": [
+    {
+      "ko": "이런 걸 왜… 고맙소.",
+      "en": "Why would you... thank you."
+    },
+    {
+      "ko": "뜻밖이군. 마음은 받겠소.",
+      "en": "Unexpected. I'll take it in the spirit it's given."
+    },
+    {
+      "ko": "빚진 셈 치겠소.",
+      "en": "Consider me in your debt."
+    }
+  ]
+}

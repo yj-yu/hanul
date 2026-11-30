@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/chat_success_hostile",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "maxRelation": -30,
+  "lines": [
+    {
+      "ko": "…말은 섞어 주지. 오늘만이다.",
+      "en": "...Fine, I'll talk. Today only."
+    },
+    {
+      "ko": "네가 싫은 건 여전한데, 이야기는 재미있군.",
+      "en": "I still can't stand you. The talk was good, though."
+    },
+    {
+      "ko": "이상하군. 너와 웃게 될 줄은 몰랐다.",
+      "en": "Strange. I never thought I'd laugh with you."
+    }
+  ]
+}

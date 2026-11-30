@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_noble_hao_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "근본을 잊지 마시오. 사람은 근본에서 무너지오.",
+      "en": "Never forget your roots. People fall from the root up."
+    },
+    {
+      "ko": "이름은 하루에 쌓이지 않으나 하루에 무너지오.",
+      "en": "A name is not built in a day, but it can fall in one."
+    }
+  ]
+}

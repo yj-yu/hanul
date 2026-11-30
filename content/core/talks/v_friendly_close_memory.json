@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/v_friendly_close_memory",
+  "tone": "friendly",
+  "minRelation": 40,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "기억나? 우리 처음 만난 날, 둘 다 비 쫄딱 맞고.",
+        "en": "Remember the day we met? Both of us soaked to the bone."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "네가 내 우산 뺏어 갔잖아.",
+        "en": "You stole my umbrella."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "빌린 거야. 아직 안 돌려줬을 뿐.",
+        "en": "Borrowed. I just haven't given it back yet."
+      }
+    }
+  ]
+}

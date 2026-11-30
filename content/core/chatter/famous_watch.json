@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/famous_watch",
+  "topic": "famous",
+  "watch": true,
+  "lines": [
+    {
+      "ko": "{hero}이라면… 이 고을에서 말썽은 없길 바라오.",
+      "en": "If you're {hero}... I hope there'll be no trouble in this town."
+    }
+  ]
+}

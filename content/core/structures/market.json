@@ -18,5 +18,27 @@
   ],
   "workshops": [
     "core:workshop/market_day"
+  ],
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "road",
+      "points": 1
+    },
+    {
+      "with": "market",
+      "points": 1
+    },
+    {
+      "with": "residential",
+      "points": 1
+    },
+    {
+      "with": "sacred",
+      "points": -1
+    }
   ]
 }

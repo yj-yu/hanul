@@ -1,0 +1,33 @@
+{
+  "id": "core:talk/v_friendly_curious",
+  "tone": "friendly",
+  "facets": [
+    {
+      "facet": "curiosity",
+      "min": 50
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 너머 산에 아무도 안 가 본 동굴이 있대.",
+        "en": "They say there's a cave past {region} no one's ever been in."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그래서?",
+        "en": "And?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그래서는 무슨. 같이 가자는 거지.",
+        "en": "And nothing. I'm saying let's go."
+      }
+    }
+  ]
+}

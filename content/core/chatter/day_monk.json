@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/day_monk",
+  "topic": "day",
+  "roles": [
+    "monk"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "나무… 한 끼 공양을…",
+      "en": "Peace... alms for a meal..."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chatter/eve_cook",
+  "topic": "eve",
+  "roles": [
+    "farmwife"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "내일 잔치 음식 하느라 손이 열 개라도 모자라!",
+      "en": "Cooking for tomorrow's feast, ten hands wouldn't do!"
+    }
+  ]
+}

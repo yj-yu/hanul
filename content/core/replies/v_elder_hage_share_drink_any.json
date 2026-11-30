@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_elder_hage_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "한 잔은 약이요, 두 잔은 벗이요, 석 잔은 화근이라네.",
+      "en": "One cup is medicine, two are a friend, three are trouble."
+    },
+    {
+      "ko": "어허, 늙은이 술을 다 챙기고. 고맙네.",
+      "en": "Well now, looking after an old man's cup. Thank you."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_elder_hage_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "elder_hage"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "허허, 자네 부모가 들으면 울겠네.",
+      "en": "Heh. Your parents would weep to hear you."
+    },
+    {
+      "ko": "나이 먹은 사람한테 그 무슨 말버릇인가.",
+      "en": "Is that any way to speak to your elders?"
+    }
+  ]
+}

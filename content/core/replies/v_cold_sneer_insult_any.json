@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_cold_sneer_insult_any",
+  "on": [
+    "insult"
+  ],
+  "voices": [
+    "cold_sneer"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "그게 다인가? 실망이군.",
+      "en": "Is that all? How disappointing."
+    },
+    {
+      "ko": "개가 짖는다고 달이 흔들리나.",
+      "en": "The moon doesn't tremble when a dog barks."
+    }
+  ]
+}

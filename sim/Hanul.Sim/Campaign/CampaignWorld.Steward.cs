@@ -204,26 +204,42 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool FitsAnywhere(Manor manor, int estate) => StewardSpot(manor, estate) is not null;
+    private bool FitsAnywhere(Manor manor, int estate) => StewardSpot(manor, estate, best: false) is not null;
 
-    /// <summary>The first free spot inside the ring line, scanning row by row, that fits the building and its ground.</summary>
-    private (int X, int Y)? StewardSpot(Manor manor, int estate)
+    /// <summary>
+    /// A free spot inside the ring line that fits the building and its ground: with <paramref name="best"/>, the one
+    /// its harmony likes most (the first such, scanning row by row); otherwise simply the first.
+    /// </summary>
+    private (int X, int Y)? StewardSpot(Manor manor, int estate, bool best = true)
     {
         EstateDef def = _estateDefs[estate];
         int width = UsableWidth(manor);
         int[] cells = ManorCells(manor);
+        (int X, int Y)? pick = null;
+        int pickScore = int.MinValue;
         for (int y = 2; y + def.Height <= Manor.GridHeight - 2; y++)
         {
             for (int x = 2; x + def.Width <= width - 2; x++)
             {
-                if (FitObstacle(manor, estate, x, y, cells) is null)
+                if (FitObstacle(manor, estate, x, y, cells) is not null)
+                {
+                    continue;
+                }
+
+                if (!best)
                 {
                     return (x, y);
+                }
+
+                int score = ManorHarmonyDelta(manor, cells, estate, x, y);
+                if (score > pickScore)
+                {
+                    (pick, pickScore) = ((x, y), score);
                 }
             }
         }
 
-        return null;
+        return pick;
     }
 
     private void StewardPlace(Manor manor, int estate)

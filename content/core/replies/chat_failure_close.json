@@ -1,0 +1,18 @@
+{
+  "id": "core:reply/chat_failure_close",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "minRelation": 40,
+  "lines": [
+    {
+      "ko": "너한테까지 짜증 내서 미안해. 그냥… 힘든 날이야.",
+      "en": "Sorry for snapping at you of all people. It's just... a hard day."
+    },
+    {
+      "ko": "오늘은 그냥 옆에 있어 줘. 말은 안 해도 돼.",
+      "en": "Just sit with me today. No need to talk."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/v_boastful_loud_spar_any",
+  "on": [
+    "spar",
+    "duel"
+  ],
+  "voices": [
+    "boastful_loud"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "세 합이면 끝이다! 각오해라!",
+      "en": "Three passes and it's over! Brace yourself!"
+    }
+  ]
+}

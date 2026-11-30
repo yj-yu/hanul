@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/f_timid_chat",
+  "on": [
+    "chat"
+  ],
+  "facets": [
+    {
+      "facet": "courage",
+      "max": -50
+    }
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "요즘 밤길이 무서워서 해 지면 안 나가요.",
+      "en": "The roads frighten me at night. I don't go out after dark."
+    },
+    {
+      "ko": "싸움 이야기는 하지 말아 주시오. 듣기만 해도 떨리오.",
+      "en": "Please, no war stories. I shake just hearing them."
+    }
+  ]
+}

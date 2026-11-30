@@ -1,0 +1,16 @@
+{
+  "id": "core:chatter/night_owl",
+  "topic": "night",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "부엉이가 우는구먼. 내일 비가 오려나.",
+      "en": "Hear the owl? Rain tomorrow, maybe."
+    }
+  ]
+}

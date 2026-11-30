@@ -25,5 +25,31 @@
   "market": true,
   "happiness": 2,
   "steward": 5,
-  "art": "market"
+  "art": "market",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 4
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 2
+    },
+    {
+      "with": "industry",
+      "points": -2
+    },
+    {
+      "with": "storage",
+      "points": 1
+    },
+    {
+      "with": "core:estate/tavern",
+      "points": 1
+    }
+  ]
 }

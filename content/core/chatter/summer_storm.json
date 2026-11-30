@@ -1,0 +1,13 @@
+{
+  "id": "core:chatter/summer_storm",
+  "topic": "summer",
+  "roles": [
+    "farmer"
+  ],
+  "lines": [
+    {
+      "ko": "소나기가 한 번 쏟아지면 좋겠소. 논바닥이 갈라지오.",
+      "en": "A good downpour would help. The paddies are cracking."
+    }
+  ]
+}

@@ -38,5 +38,35 @@
       }
     ]
   },
-  "art": "brewery"
+  "art": "brewery",
+  "harmony": [
+    {
+      "with": "storage",
+      "points": 2
+    },
+    {
+      "with": "food",
+      "points": 1
+    },
+    {
+      "with": "core:estate/well",
+      "points": 1
+    },
+    {
+      "with": "industry",
+      "points": -1
+    },
+    {
+      "with": "military",
+      "points": -1
+    },
+    {
+      "with": "core:estate/grain_farm",
+      "points": 2
+    },
+    {
+      "with": "core:estate/tavern",
+      "points": 2
+    }
+  ]
 }

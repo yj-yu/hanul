@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/v_terse_soldier_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "높은 곳을 잡으시오. 물은 등 뒤에 두지 말고.",
+      "en": "Take the high ground. Never fight with water at your back."
+    },
+    {
+      "ko": "잘 먹고, 장비 닦고, 잠은 틈날 때.",
+      "en": "Eat, clean your kit, sleep when you can."
+    }
+  ]
+}

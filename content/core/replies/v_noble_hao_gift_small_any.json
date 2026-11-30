@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_noble_hao_gift_small_any",
+  "on": [
+    "gift_small",
+    "gift_large"
+  ],
+  "voices": [
+    "noble_hao"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "귀한 마음을 받았소. 예로써 갚으리다.",
+      "en": "I accept your kindness, and shall answer it in kind."
+    },
+    {
+      "ko": "이러지 않아도 되었거늘… 고맙소.",
+      "en": "You needn't have... but you have my thanks."
+    }
+  ]
+}

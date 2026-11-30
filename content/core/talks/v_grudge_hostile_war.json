@@ -1,0 +1,28 @@
+{
+  "id": "core:talk/v_grudge_hostile_war",
+  "tone": "grudge",
+  "maxRelation": -30,
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "네놈 때문에 내 형제가 죽었다.",
+        "en": "My brother died because of you."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "전쟁이었소.",
+        "en": "It was war."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그 말로 끝날 일이 아니다.",
+        "en": "Those words won't end this."
+      }
+    }
+  ]
+}

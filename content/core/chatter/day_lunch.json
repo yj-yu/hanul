@@ -1,0 +1,16 @@
+{
+  "id": "core:chatter/day_lunch",
+  "topic": "day",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "bark": true,
+  "lines": [
+    {
+      "ko": "배꼽시계가 울린다. 점심 먹읍시다.",
+      "en": "My belly says it's noon. Let's eat."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "core:chatter/spring_cold",
+  "topic": "spring",
+  "bark": true,
+  "lines": [
+    {
+      "ko": "꽃샘추위가 매섭네.",
+      "en": "The cold snap's sharp for spring."
+    }
+  ]
+}

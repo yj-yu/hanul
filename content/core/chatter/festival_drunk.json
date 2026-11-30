@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/festival_drunk",
+  "topic": "festival",
+  "roles": [
+    "farmer",
+    "farmwife",
+    "porter"
+  ],
+  "lines": [
+    {
+      "ko": "{festival}엔 관아도 눈감아 주니 실컷 마시시오!",
+      "en": "Even the magistrate looks the other way on {festival}. Drink your fill!"
+    }
+  ]
+}

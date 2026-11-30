@@ -1,0 +1,15 @@
+{
+  "id": "core:chatter/bye_elder",
+  "topic": "farewell",
+  "roles": [
+    "elder",
+    "monk",
+    "scholar"
+  ],
+  "lines": [
+    {
+      "ko": "늙은이 말 들어 줘서 고맙네. 몸조심하게.",
+      "en": "Thank you for listening to an old man. Look after yourself."
+    }
+  ]
+}

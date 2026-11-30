@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_terse_soldier_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "terse_soldier"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "좋은 이야기였소.",
+      "en": "Good talk."
+    },
+    {
+      "ko": "다음 싸움에서 보세.",
+      "en": "See you at the next fight."
+    },
+    {
+      "ko": "믿을 만하군.",
+      "en": "You'll do."
+    }
+  ]
+}

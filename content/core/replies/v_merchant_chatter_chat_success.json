@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/v_merchant_chatter_chat_success",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고 손님, 말씀 한번 시원하게 하시네! 요즘 비단값이 말이죠…",
+      "en": "Oh, friend, you speak my language! Now, silk prices lately..."
+    },
+    {
+      "ko": "세상 돌아가는 걸 아시는 분이네. 이런 분이랑 장사를 해야 하는데!",
+      "en": "You know how the world turns. You're the sort I should be doing business with!"
+    },
+    {
+      "ko": "다음에 오시면 싸게 해 드릴게요. 진짜로!",
+      "en": "Come back and I'll give you a good price. Honestly!"
+    }
+  ]
+}

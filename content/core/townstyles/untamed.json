@@ -16,5 +16,20 @@
   "trees": [
     "oak",
     "pine"
-  ]
+  ],
+  "ambience": {
+    "grade": "#e8f0c0",
+    "strength": 6,
+    "drift": "leaves",
+    "props": [
+      "st_campfire",
+      "st_hollow_log",
+      "st_hide_frame"
+    ],
+    "fields": [
+      "ok_wheat",
+      "ok_veg",
+      "ok_sheep"
+    ]
+  }
 }

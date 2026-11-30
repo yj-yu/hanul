@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/play_music_success_any",
+  "on": [
+    "play_music"
+  ],
+  "outcome": "success",
+  "lines": [
+    {
+      "ko": "고향 생각이 나는군.",
+      "en": "It makes me think of home."
+    },
+    {
+      "ko": "한 곡만 더… 부탁이오.",
+      "en": "Just one more... please."
+    },
+    {
+      "ko": "손끝에서 바람 소리가 나는구려.",
+      "en": "There's wind in your fingertips."
+    }
+  ]
+}

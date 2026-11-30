@@ -53,6 +53,43 @@ STRUCTURES = [
         workshops=["paddy", "barley_field", "hemp_field", "cotton_field", "mulberry", "tea_garden", "pasture", "woodlot"])),
 ]
 
+# Harmony (어울림): what a structure is glad or sorry to have within two tiles. "with" names a district, a feature of
+# the plan (water, plaza, road, wall) or another structure (by its name). Each rule counts up to twice for lots and once
+# for a feature; a town's harmony is the sum over its lots. Districts give the base, structures add their own.
+DISTRICT_HARMONY = {
+    "residential": [("green", 2), ("market", 1), ("sacred", 1), ("water", 1), ("craft", -2), ("military", -2), ("harbour", -1)],
+    "market": [("plaza", 3), ("road", 1), ("market", 1), ("residential", 1), ("sacred", -1)],
+    "craft": [("craft", 2), ("water", 2), ("market", 1), ("road", 1), ("noble", -2), ("sacred", -1)],
+    "civic": [("plaza", 3), ("green", 2), ("noble", 1), ("civic", 1), ("craft", -2), ("harbour", -1)],
+    "noble": [("green", 3), ("water", 2), ("civic", 1), ("noble", 1), ("craft", -3), ("market", -2), ("military", -1)],
+    "sacred": [("green", 3), ("water", 2), ("sacred", 1), ("market", -2), ("craft", -2), ("military", -2)],
+    "military": [("wall", 3), ("road", 1), ("military", 1), ("sacred", -1), ("noble", -1)],
+    "harbour": [("water", 4), ("market", 1), ("craft", 1)],
+    "farm": [("water", 2), ("green", 1), ("noble", -1)],
+    "green": [("water", 2), ("green", 1), ("sacred", 1), ("plaza", 1), ("craft", -1)],
+}
+
+STRUCTURE_HARMONY = {
+    "tavern": [("market", 2), ("stall", 1), ("school", -2), ("temple", -2)],
+    "alley": [("tavern", 2), ("office", -3), ("barracks", -2), ("temple", -1)],
+    "smithy": [("well", 2), ("stable", 1), ("residential", -1)],
+    "school": [("library", 3), ("tree", 1), ("tavern", -2), ("alley", -3)],
+    "library": [("school", 2), ("garden", 2), ("pond", 1)],
+    "well": [("residential", 2), ("plaza", 1)],
+    "stall": [("market", 2), ("tavern", 1)],
+    "stable": [("road", 2), ("barracks", 2), ("residential", -1)],
+    "granary": [("field", 2), ("market", 1)],
+    "pavilion": [("pond", 3), ("tree", 1), ("water", 2)],
+    "pond": [("pavilion", 2), ("garden", 2)],
+    "shrine": [("tree", 2), ("residential", 1)],
+    "infirmary": [("residential", 2), ("well", 1)],
+    "tea_house": [("garden", 2), ("pond", 2), ("water", 1)],
+    "lookout": [("wall", 2), ("water", 2), ("green", 1)],
+    "watchtower": [("wall", 3)],
+    "palace": [("garden", 2), ("pond", 2)],
+    "mansion": [("garden", 2), ("pond", 2)],
+}
+
 DESCRIPTIONS = {
     "cottage": ("한 칸짜리 작은 집.", "A one-room home."),
     "house": ("보통 백성이 사는 집.", "Where ordinary people live."),
@@ -87,6 +124,63 @@ STYLES = [
 ]
 
 
+# The air of each culture's towns (presentation): a colour grade over the streets ("grade", strength in percent), what
+# drifts on the wind (petals, leaves, snow, spray, dust, sand, embers, ash, mist, fireflies, spores, pollen), and the
+# street props of the Higgsfield streets sheet (client/assets/town/hf/streets.png) that stand about its squares and doors.
+AMBIENCE = {
+    "amanagi": ("#ffd8e6", 10, "petals", ["st_lantern_stone", "st_spout", "st_incense"]),
+    "barga_clans": ("#cfe4ff", 14, "snow", ["st_sled", "st_crystal", "st_campfire", "st_hide_frame"]),
+    "black_sails": ("#ffd0a0", 8, "spray", ["st_nets", "st_anchor", "st_barrels"]),
+    "byeotnuri": ("#ffc070", 12, "dust", ["st_obelisk", "st_drum", "st_fruit_stall"]),
+    "cheonwon": ("#ffe0b0", 8, "leaves", ["st_lantern_red", "st_incense", "st_fruit_stall"]),
+    "dolme_deephold": ("#ffb070", 10, "embers", ["st_forge", "st_crystal", "st_cairn", "st_barrels"]),
+    "dueok_fireisles": ("#ff8050", 12, "ash", ["st_lava_rocks", "st_campfire", "st_drum"]),
+    "eldmark": ("#d8e4ff", 6, "leaves", ["st_iron_lamp", "st_barrels", "st_roofed_well"]),
+    "garam_thrones": ("#c0ffd8", 10, "mist", ["st_lotus_tub", "st_nets", "st_garland_post"]),
+    "haein_tidecourt": ("#a0f0ff", 12, "spray", ["st_coral", "st_nets", "st_star_fountain"]),
+    "hanmoe": ("#fff0d0", 6, "leaves", ["st_jars", "st_lantern_stone", "st_cairn"]),
+    "hornwind": ("#ffb060", 12, "dust", ["st_drum", "st_horse_banner", "st_bone_arch", "st_campfire"]),
+    "jargai": ("#fff4d8", 8, "pollen", ["st_horse_banner", "st_felt_wagon", "st_campfire"]),
+    "karamsar": ("#ffd890", 14, "sand", ["st_carpets", "st_spices", "st_brass_lamp", "st_star_fountain"]),
+    "mahadipa": ("#ffc080", 12, "pollen", ["st_garland_post", "st_brass_lamp", "st_lotus_tub", "st_dye_rack", "st_spices"]),
+    "misttower": ("#c8b8ff", 14, "mist", ["st_mist_lamp", "st_rune_stone", "st_cairn"]),
+    "moraeiri_pack": ("#ffc890", 12, "sand", ["st_bone_arch", "st_hide_frame", "st_campfire"]),
+    "seorihol": ("#c0ffe0", 10, "fireflies", ["st_rune_stone", "st_totem", "st_campfire"]),
+    "solbaram_greatwood": ("#d0ffb0", 12, "spores", ["st_mushrooms", "st_hollow_log", "st_rune_stone"]),
+    "untamed": ("#e8f0c0", 6, "leaves", ["st_campfire", "st_hollow_log", "st_hide_frame"]),
+    "yeoubi_markets": ("#ffc8a0", 10, "petals", ["st_fox_statue", "st_masks", "st_puppets", "st_lantern_red", "st_fruit_stall"]),
+}
+
+
+# What the farmland outside each culture's walls grows (pieces of the streets sheet's outskirts rows), and whether it
+# keeps sheep; laid out in tidy blocks of plots with fences, haystacks, a mill and a wayside shrine.
+FIELDS = {
+    "amanagi": ["ok_rice", "ok_tea", "ok_veg"],
+    "barga_clans": ["ok_millet", "ok_sheep"],
+    "black_sails": ["ok_veg", "ok_millet"],
+    "byeotnuri": ["ok_millet", "ok_veg", "ok_herbs"],
+    "cheonwon": ["ok_rice", "ok_mulberry", "ok_veg"],
+    "dolme_deephold": ["ok_millet", "ok_veg", "ok_sheep"],
+    "dueok_fireisles": ["ok_veg", "ok_herbs"],
+    "eldmark": ["ok_wheat", "ok_apples", "ok_vines"],
+    "garam_thrones": ["ok_rice", "ok_herbs"],
+    "haein_tidecourt": ["ok_veg", "ok_rice"],
+    "hanmoe": ["ok_rice", "ok_veg", "ok_millet"],
+    "hornwind": ["ok_millet", "ok_sheep"],
+    "jargai": ["ok_sheep", "ok_millet"],
+    "karamsar": ["ok_wheat", "ok_vines", "ok_herbs"],
+    "mahadipa": ["ok_rice", "ok_herbs", "ok_mulberry"],
+    "misttower": ["ok_herbs", "ok_veg", "ok_tea"],
+    "moraeiri_pack": ["ok_millet", "ok_sheep"],
+    "seorihol": ["ok_wheat", "ok_sheep", "ok_veg"],
+    "solbaram_greatwood": ["ok_herbs", "ok_apples", "ok_veg"],
+    "untamed": ["ok_wheat", "ok_veg", "ok_sheep"],
+    "yeoubi_markets": ["ok_rice", "ok_veg", "ok_mulberry"],
+}
+
+FEATURES = ("water", "plaza", "road", "wall")
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -112,6 +206,14 @@ def main():
             elif key == "workshops":
                 value = [f"core:workshop/{b}" for b in value]
             data[key] = value
+        rules = {}
+        for name, points in DISTRICT_HARMONY.get(district, []) + STRUCTURE_HARMONY.get(sid, []):
+            if points == 0:
+                continue
+            target = name if name in DISTRICT_HARMONY or name in FEATURES else f"core:structure/{name}"
+            rules[target] = rules.get(target, 0) + points
+        if rules:
+            data["harmony"] = [{"with": k, "points": v} for k, v in rules.items()]
         write(root / "structures" / f"{sid}.json", data)
     for culture, layout, wall, roof, dwelling, street, landmark, colors, trees, canals in STYLES:
         data = {
@@ -128,6 +230,8 @@ def main():
         }
         if canals:
             data["canals"] = True
+        grade, strength, drift, props = AMBIENCE[culture]
+        data["ambience"] = {"grade": grade, "strength": strength, "drift": drift, "props": props, "fields": FIELDS[culture]}
         write(root / "townstyles" / f"{culture}.json", data)
     print(f"{len(STRUCTURES)} structures, {len(STYLES)} town styles")
 

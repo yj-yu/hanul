@@ -23,6 +23,9 @@ public partial class ManorField : Control
     private static readonly Color Fallow = new(0.08f, 0.06f, 0.12f, 0.55f);
 
     private ManorArt? _art;
+    private GroundArt? _groundArt;
+    private ManorGround.Layout? _ground;
+    private ulong _groundFor;
     private float _time;
     private Vector2I _hover = new(-1, -1);
 
@@ -58,6 +61,7 @@ public partial class ManorField : Control
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Stop;
         _art = ManorArt.Load();
+        _groundArt = GroundArt.Load();
     }
 
     public override void _Process(double delta)
@@ -125,6 +129,7 @@ public partial class ManorField : Control
         int usable = world.UsableWidth(manor);
         DrawGround(manor, usable);
 
+        _lanterns.Clear();
         var order = new List<(float Y, Action Draw)>();
         foreach (ManorBuilding b in manor.Buildings)
         {
@@ -132,6 +137,7 @@ public partial class ManorField : Control
             order.Add(((b.Y + def.Height) * Tile - 0.5f, () => DrawBuilding(world, b, def)));
         }
 
+        AddDecor(order);
         AddWalkers(world, manor, order);
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
         foreach ((float _, Action draw) in order)
@@ -139,12 +145,105 @@ public partial class ManorField : Control
             draw();
         }
 
+        DrawSky(world, manor);
         DrawMarks(world, manor);
         DrawGhost(world, manor);
+        DrawHarmony(world, manor);
+    }
+
+    /// <summary>
+    /// While placing: a badge on every building with how glad it is where it stands, and from the ghost a dashed line to
+    /// each neighbour it weighs (green glad, red sorry) with the points, and its total over it.
+    /// </summary>
+    private void DrawHarmony(CampaignWorld world, Manor manor)
+    {
+        if (Ghost < 0)
+        {
+            return;
+        }
+
+        int[] cells = world.ManorCells(manor);
+        var good = new Color("#7be08a");
+        var bad = new Color("#ff7466");
+        Font font = PixelFont.Small;
+        foreach (ManorBuilding b in manor.Buildings)
+        {
+            EstateDef def = world.EstateList[b.Estate];
+            if (!b.Standing || def.Category == EstateCategory.Defense)
+            {
+                continue;
+            }
+
+            int score = world.BuildingHarmony(manor, cells, b);
+            string text = score > 0 ? "+" + score : score.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Color colour = score > 0 ? good : score < 0 ? bad : UiPalette.CreamLo;
+            float width = 4 + text.Length * 4;
+            var at = new Vector2((b.X + def.Width / 2f) * Tile, (b.Y + def.Height) * Tile - 5);
+            DrawRect(new Rect2(at.X - width / 2, at.Y - 4, width, 8), new Color(0.06f, 0.05f, 0.08f, 0.78f));
+            DrawRect(new Rect2(at.X - width / 2, at.Y - 4, width, 8), new Color(colour, 0.9f), false, 1f);
+            DrawString(font, new Vector2(at.X - width / 2 + 2, at.Y + 3), text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, colour);
+        }
+
+        if (_hover.X < 0)
+        {
+            return;
+        }
+
+        EstateDef ghost = world.EstateList[Ghost];
+        Vector2I origin = GhostOrigin(ghost);
+        var from = new Vector2((origin.X + ghost.Width / 2f) * Tile, (origin.Y + ghost.Height / 2f) * Tile);
+        float pulse = 0.65f + 0.35f * Mathf.Sin(_time * 5f);
+        int total = 0;
+        var labelled = new HashSet<(int, bool)>();
+        foreach (HarmonyLink link in world.ManorHarmonyAt(manor, cells, Ghost, origin.X, origin.Y))
+        {
+            total += link.Points;
+            var to = new Vector2((link.X + 0.5f) * Tile, (link.Y + 0.5f) * Tile);
+            Color colour = link.Points > 0 ? good : bad;
+            DrawDashedLine(from, to, new Color(colour, 0.8f * pulse), 1f, 3f);
+            DrawCircle(to, 2f, colour);
+            if (labelled.Add((link.Lot, link.Theirs)))
+            {
+                string text = (link.Points > 0 ? "+" : string.Empty) + link.Points.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Vector2 label = to + new Vector2(3, link.Theirs ? 9 : -2);
+                DrawString(font, label + Vector2.One, text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0, 0, 0, 0.7f));
+                DrawString(font, label, text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, colour);
+            }
+        }
+
+        string sum = (total > 0 ? "+" : string.Empty) + total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Color sumColour = total > 0 ? good : total < 0 ? bad : UiPalette.Cream;
+        DrawString(font, from + new Vector2(-5, -9), sum, HorizontalAlignment.Left, -1, PixelFont.SmallSize + 4, new Color(0, 0, 0, 0.8f));
+        DrawString(font, from + new Vector2(-6, -10), sum, HorizontalAlignment.Left, -1, PixelFont.SmallSize + 4, sumColour);
     }
 
     private void DrawGround(Manor manor, int usable)
     {
+        CampaignWorld world = Run!.World;
+        ulong signature = GroundSignature(world, manor, usable);
+        if (_ground is null || signature != _groundFor)
+        {
+            _groundFor = signature;
+            _ground = ManorGround.Compose(world, manor, _groundArt, world.Seed * 131 + (ulong)manor.Region);
+        }
+
+        if (_ground is not null)
+        {
+            DrawTexture(_ground.Texture, Vector2.Zero);
+            if (usable < Manor.GridWidth)
+            {
+                // A low hedge along the edge of the lord's land.
+                for (int y = 0; y < Manor.GridHeight * Tile; y += 4)
+                {
+                    float sway = (TownGround.Hash(usable, y, 7) % 3) - 1;
+                    DrawRect(new Rect2(usable * Tile - 2 + sway, y, 3, 4), new Color("#3f6a2c"));
+                    DrawRect(new Rect2(usable * Tile - 1 + sway, y, 1, 2), new Color("#5c8c3c"));
+                }
+            }
+
+            return;
+        }
+
         for (int y = 0; y < Manor.GridHeight; y++)
         {
             for (int x = 0; x < Manor.GridWidth; x++)
@@ -301,6 +400,155 @@ public partial class ManorField : Control
     /// <summary>Top-left tile of the ghost: the mouse sits on its bottom-middle tile, so a big building goes where the cursor points.</summary>
     public Vector2I GhostOrigin(EstateDef def) =>
         new(Math.Clamp(_hover.X - (def.Width - 1) / 2, 0, Manor.GridWidth - def.Width), Math.Clamp(_hover.Y - (def.Height - 1), 0, Manor.GridHeight - def.Height));
+
+    // ---------------------------------------------------------------- the land and the sky
+
+    private static ulong GroundSignature(CampaignWorld world, Manor manor, int usable)
+    {
+        ulong h = 1469598103934665603UL ^ (ulong)usable;
+        foreach (ManorBuilding b in manor.Buildings)
+        {
+            h = (h ^ (ulong)(b.Id * 7919 + b.Estate * 31 + b.X * 1009 + b.Y * 17)) * 1099511628211UL;
+        }
+
+        return h;
+    }
+
+    /// <summary>The trees, bushes and stones of the ground, sorted in with the buildings and people by their feet.</summary>
+    private void AddDecor(List<(float Y, Action Draw)> order)
+    {
+        if (_ground is null || _groundArt is null)
+        {
+            return;
+        }
+
+        foreach ((Vector2 feet, string name) in _ground.Props)
+        {
+            AddProp(order, feet, name);
+        }
+
+        foreach ((Vector2 feet, string name, bool wild) in _ground.Decor)
+        {
+            if (name.StartsWith("prop_", StringComparison.Ordinal))
+            {
+                AddProp(order, feet, name);
+                continue;
+            }
+
+            if (_groundArt.Piece(name, feet) is not { } piece)
+            {
+                continue;
+            }
+
+            float sway = name is "oak" or "pine" or "palm" or "thicket" ? Mathf.Sin(_time * 1.3f + feet.X * 0.13f) * 0.6f : 0f;
+            Color tint = wild ? new Color(0.72f, 0.78f, 0.72f) : Colors.White;
+            order.Add((feet.Y, () =>
+            {
+                Rect2 dest = piece.Destination;
+                DrawRect(new Rect2(feet.X - dest.Size.X * 0.3f, feet.Y - 2, dest.Size.X * 0.6f, 3), Shadow);
+                DrawTextureRectRegion(_groundArt.SheetOf(piece), new Rect2(dest.Position + new Vector2(sway, 0), dest.Size), piece.Source, tint);
+            }));
+        }
+    }
+
+    /// <summary>A prop from the manor sheet standing with its feet at the point, sorted in by its feet.</summary>
+    private void AddProp(List<(float Y, Action Draw)> order, Vector2 feet, string name)
+    {
+        ManorPiece piece = _art!.Get(name);
+        if (piece.Texture is null)
+        {
+            return;
+        }
+
+        Vector2 size = piece.Source.Size;
+        bool tree = name is "prop_persimmon" or "prop_bamboo" or "prop_pine";
+        order.Add((feet.Y, () =>
+        {
+            float sway = tree ? Mathf.Sin(_time * 1.2f + feet.X * 0.11f) * 0.5f : 0f;
+            DrawRect(new Rect2(feet.X - size.X * 0.35f, feet.Y - 2, size.X * 0.7f, 3), Shadow);
+            DrawTextureRectRegion(piece.Texture, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2f + sway), feet.Y - size.Y), size), piece.Source);
+            if (name == "prop_lantern_post")
+            {
+                _lanterns.Add(feet - new Vector2(-2, size.Y - 9));
+            }
+        }));
+    }
+
+    private readonly List<Vector2> _lanterns = new();
+
+    /// <summary>The hour over the manor: dawn and dusk warmth, night blue with lit windows and fireflies, drifting cloud shade and butterflies by day.</summary>
+    private void DrawSky(CampaignWorld world, Manor manor)
+    {
+        float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        float night = hour < 5f || hour > 20.5f ? 1f : hour < 7f ? (7f - hour) / 2f : hour > 18.5f ? (hour - 18.5f) / 2f : 0f;
+        float golden = hour is > 16.5f and < 20f ? 1f - Mathf.Abs(hour - 18.2f) / 1.8f : hour is > 5f and < 8f ? 1f - Mathf.Abs(hour - 6.5f) / 1.5f : 0f;
+
+        // Clouds' shadows drift across by day.
+        if (night < 0.9f)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (_time * (6f + i * 2f) + i * 190f) % (Width + 160f) - 80f;
+                float y = 40f + i * 70f + Mathf.Sin(_time * 0.1f + i) * 10f;
+                for (int k = 0; k < 4; k++)
+                {
+                    DrawCircle(new Vector2(x + k * 18f, y + (k % 2) * 6f), 22f - k * 2f, new Color(0.05f, 0.08f, 0.15f, 0.06f * (1f - night)));
+                }
+            }
+        }
+
+        if (golden > 0)
+        {
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(1f, 0.62f, 0.3f, 0.12f * golden));
+        }
+
+        if (night > 0)
+        {
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.08f, 0.22f, 0.36f * night));
+            foreach (ManorBuilding b in manor.Buildings)
+            {
+                EstateDef def = world.EstateList[b.Estate];
+                if (!b.Standing || def.Category is not (EstateCategory.Housing or EstateCategory.Hall or EstateCategory.Civic or EstateCategory.Military))
+                {
+                    continue;
+                }
+
+                Vector2 at = new((b.X + def.Width / 2f) * Tile, (b.Y + def.Height) * Tile - 7);
+                float flicker = 1f + 0.12f * Mathf.Sin(_time * 3f + b.Id);
+                DrawCircle(at, 9f * flicker, new Color(1f, 0.7f, 0.35f, 0.12f * night));
+                DrawCircle(at, 4f * flicker, new Color(1f, 0.78f, 0.45f, 0.22f * night));
+                DrawRect(new Rect2(at.X - 1, at.Y - 1, 2, 2), new Color(1f, 0.85f, 0.5f, 0.9f * night));
+            }
+
+            foreach (Vector2 lamp in _lanterns)
+            {
+                float flicker = 1f + 0.15f * Mathf.Sin(_time * 4f + lamp.X);
+                DrawCircle(lamp, 12f * flicker, new Color(1f, 0.66f, 0.3f, 0.1f * night));
+                DrawCircle(lamp, 5f * flicker, new Color(1f, 0.8f, 0.45f, 0.25f * night));
+            }
+
+            for (int i = 0; i < 14; i++)
+            {
+                float x = (TownGround.Hash(i, 3, (ulong)manor.Region) % (uint)Width) + Mathf.Sin(_time * 0.7f + i) * 12f;
+                float y = (TownGround.Hash(i, 9, (ulong)manor.Region) % (uint)Height) + Mathf.Cos(_time * 0.5f + i * 2f) * 8f;
+                float blink = Mathf.Max(0f, Mathf.Sin(_time * 2.4f + i * 1.7f));
+                DrawRect(new Rect2(x, y, 1, 1), new Color(0.85f, 1f, 0.5f, blink * night));
+            }
+        }
+        else
+        {
+            // Butterflies over the grass.
+            for (int i = 0; i < 6; i++)
+            {
+                float x = (TownGround.Hash(i, 5, (ulong)manor.Region) % (uint)(world.UsableWidth(manor) * Tile)) + Mathf.Sin(_time * 0.8f + i * 2.1f) * 20f;
+                float y = (TownGround.Hash(i, 11, (ulong)manor.Region) % (uint)Height) + Mathf.Sin(_time * 1.7f + i) * 8f;
+                bool open = (int)(_time * 9f + i) % 2 == 0;
+                Color wing = i % 3 == 0 ? new Color("#f4e27a") : i % 3 == 1 ? new Color("#f2f2f8") : new Color("#f2a8c0");
+                DrawRect(new Rect2(x - (open ? 2 : 1), y, open ? 2 : 1, 2), wing);
+                DrawRect(new Rect2(x + 1, y, open ? 2 : 1, 2), wing);
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- the people
 

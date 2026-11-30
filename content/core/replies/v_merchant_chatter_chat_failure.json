@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/v_merchant_chatter_chat_failure",
+  "on": [
+    "chat"
+  ],
+  "outcome": "failure",
+  "voices": [
+    "merchant_chatter"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "아이고, 그런 이야기로는 쌀 한 됫박도 안 나와요.",
+      "en": "Oh dear, that kind of talk won't buy a cup of rice."
+    },
+    {
+      "ko": "바쁘다, 바빠! 손님 오셨네, 이따 봬요!",
+      "en": "Busy, busy! A customer, see you later!"
+    }
+  ]
+}
