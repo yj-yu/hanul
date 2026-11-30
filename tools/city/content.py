@@ -83,6 +83,19 @@ ARMY = {"salt": 2, "wine": 2, "hemp": 2, "arms": 1, "medicine": 1, "horses": 1}
 WARES = {"rice": ["grain"], "fish": ["fish"], "meat": ["meat"], "wine": ["wine"], "timber": ["wood"], "stone": ["stone"],
          "ore": ["ore"], "iron": ["iron"], "arms": ["spears", "blades", "bows", "armour"]}
 
+# How the year moves a market: percent more (or less) a town wants of a good in a season. Firewood, furs and
+# warm cloth in winter, salt and jars in autumn for the pickling, grain dear in the lean spring before the
+# harvest, tea and wine at the winter fires, ice-cold summer leaving furs on the shelf.
+SEASONS = {"timber": {"winter": 40}, "furs": {"winter": 80, "summer": -40}, "cotton": {"winter": 30}, "hemp": {"summer": 20},
+           "salt": {"autumn": 50}, "pottery": {"autumn": 30}, "rice": {"spring": 20}, "barley": {"spring": 20},
+           "tea": {"winter": 25}, "wine": {"autumn": 20, "winter": 20}, "medicine": {"winter": 30}, "fish": {"summer": 15},
+           "incense": {"winter": 20}, "herbs": {"spring": 20}}
+
+# How war moves a market: percent more (or less) a town wants with an enemy at its gates (half with one in a
+# neighbouring region). Townsfolk lay in grain, salt and arms; nobody buys finery with the walls manned.
+WAR = {"rice": 40, "barley": 40, "salt": 30, "arms": 80, "horses": 50, "medicine": 60, "iron": 30, "timber": 20,
+       "jewels": -40, "silk": -30, "porcelain": -40, "spice": -20, "books": -30, "incense": 20}
+
 # id, ko, en, rank, start share (per mille), idle, rises to, needs [(commodity or kind:<k>, per 1000 a day, level)], desc
 CLASSES = [
     ("labourer", "품팔이", "Labourers", 0, 150, False, "farmer",
@@ -393,6 +406,10 @@ def main():
             d["army"] = ARMY[id]
         if id in WARES:
             d["wares"] = [f"{NS}:ware/{w}" for w in WARES[id]]
+        if id in SEASONS:
+            d["seasons"] = SEASONS[id]
+        if id in WAR:
+            d["war"] = WAR[id]
         write("commodities", id, d, root)
 
     for (id, ko, en, rank, share, idle, rises, needs, dko, den) in CLASSES:

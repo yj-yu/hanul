@@ -1,0 +1,112 @@
+{
+  "id": "core:event/dilemma_banners_call",
+  "names": {
+    "ko": "깃발이 부른다",
+    "en": "The banners call"
+  },
+  "text": {
+    "ko": "전장에서 전갈이 왔습니다. 군사들은 {subject}가 몸소 앞장서기를 바랍니다.",
+    "en": "Word comes from the front: the soldiers want {subject} at their head."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "youth",
+    "prime",
+    "elder"
+  ],
+  "realm": [
+    "at_war"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "몸소 선봉에 선다",
+        "en": "Lead the charge in person"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 20
+        },
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": 10
+        },
+        {
+          "kind": "ability",
+          "ability": "valour",
+          "amount": 1
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 5
+        },
+        {
+          "facet": "ambition",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "courage",
+          "value": 3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "courage",
+          "max": -40
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "장수들을 믿고 맡긴다",
+        "en": "Trust the generals"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "soldiers",
+          "amount": -4
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "courage",
+          "value": -3
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "courage",
+          "value": -1
+        }
+      ]
+    }
+  ]
+}

@@ -764,6 +764,40 @@ public sealed class CampaignLifeTests
     }
 
     [Fact]
+    public void TownsfolkTakeUpCallingsAndTheirTownsHearOfIt()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(66);
+        CampaignWorld world = simulation.World;
+        StepDays(simulation, CampaignWorld.FolkLifeDays * 3);
+        List<Character> working = world.People.Where(p => p.Id != hero.Id && world.CallingOf(p.Id).Calling >= 0).ToList();
+        Assert.NotEmpty(working);
+        Assert.All(working, p => Assert.False(world.IsHero(p.Id)));
+        Character one = working[0];
+        // The town where they took it up (drifters move on) heard of it; the hero's own log did not.
+        Assert.Contains(Enumerable.Range(0, world.RegionCount), r => world.TownNewsOf(r).Any(n => n.Person == one.Id && n.Kind == LifeNoteKind.Calling));
+        Assert.DoesNotContain(world.LifeNotes, n => n.Person == one.Id);
+
+        // A townsperson with silver put by and some years at a craft opens a business of it.
+        CallingDef smith = Content.Value.Callings.First(c => c.Id.Value == "core:calling/smith");
+        Character folk = world.People.First(p => p.IsAlive && p.Id != hero.Id && p.Post == CharacterPost.Drifter && p.Army < 0
+            && p.IsAdultAt(world.Day, world.DaysPerYear) && !world.IsBusy(p) && world.EncounterOf(p.Id) is null
+            && world.CallingOf(p.Id).Calling < 0 && world.RealmOf(world.LocationOf(p)).Development >= 0);
+        world.TakeUpCalling(folk, smith);
+        world.RealmOf(world.LocationOf(folk)).Development = 5;
+        folk.Silver = 5000;
+        folk.Fame = 0;
+        Wait(simulation, folk);
+        for (int i = 0; i < 20 && world.VenturesOf(folk.Id).Count == 0; i++)
+        {
+            world.LifeOrNew(folk).BusyUntil = -1;
+            world.FolkStep(folk);
+        }
+
+        Assert.Single(world.VenturesOf(folk.Id));
+        Assert.Equal(smith.Skill, world.VentureList[world.VenturesOf(folk.Id)[0].Def].Skill);
+    }
+
+    [Fact]
     public void SellingWaresPartsWithSpareGoodsOnly()
     {
         (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(54);

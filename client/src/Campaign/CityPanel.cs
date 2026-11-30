@@ -898,7 +898,10 @@ public partial class CityPanel : Panel
 
         if (city.Shock >= 0 && city.ShockUntil > world.Day)
         {
-            harvest += " · " + Loc.F("장터 파동: {0} ({1}일 남음)", world.ShockList[city.Shock].Names.Local(), city.ShockUntil - world.Day);
+            string shock = world.ShockList[city.Shock].Names.Local();
+            harvest += " · " + (city.ShockEcho
+                ? Loc.F("이웃 고을 소문: {0} ({1}일 남음)", shock, city.ShockUntil - world.Day)
+                : Loc.F("장터 파동: {0} ({1}일 남음)", shock, city.ShockUntil - world.Day));
         }
 
         if (city.Garrison > 0)
@@ -906,7 +909,49 @@ public partial class CityPanel : Panel
             harvest += " · " + Loc.F("주둔 군사 {0}명 · 군수 {1}% · 조정이 치른 은 {2}", city.Garrison.ToString("N0"), city.Provisioned / 10, city.LastArmyPaid);
         }
 
-        return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + steward + owing;
+        return tier + "\n" + money + "\n" + trade + "\n" + harvest + "\n" + Mood(world, city) + "\n" + steward + owing;
+    }
+
+    /// <summary>What the season and the war do to the market now: goods sought or shunned, and whether the gates are shut.</summary>
+    private static string Mood(CampaignWorld world, City city)
+    {
+        var parts = new List<string>();
+        if (world.CurrentSeason is { } season)
+        {
+            var dearer = new List<string>();
+            var cheaper = new List<string>();
+            for (int c = 0; c < world.CommodityList.Count; c++)
+            {
+                if (world.CommodityList[c].Seasons.TryGetValue(season.Id, out int percent) && percent != 0)
+                {
+                    (percent > 0 ? dearer : cheaper).Add(world.CommodityList[c].Names.Local());
+                }
+            }
+
+            string line = Loc.F("계절: {0}", season.Names.Local());
+            if (dearer.Count > 0)
+            {
+                line += " · " + Loc.F("많이 찾는 것 {0}", string.Join(", ", dearer));
+            }
+
+            if (cheaper.Count > 0)
+            {
+                line += " · " + Loc.F("안 팔리는 것 {0}", string.Join(", ", cheaper));
+            }
+
+            parts.Add(line);
+        }
+
+        if (city.Peril >= 2)
+        {
+            parts.Add(Loc.T("적군이 고을 땅에 들어 성문을 닫았다: 길이 끊기고 사람들이 곡식과 병장기를 사재기한다"));
+        }
+        else if (city.Peril == 1)
+        {
+            parts.Add(Loc.T("이웃 고을에 적군이 있어 곡식과 병장기 값이 오른다"));
+        }
+
+        return string.Join(" · ", parts);
     }
 
     private string Detail(CampaignWorld world, City city, int row)

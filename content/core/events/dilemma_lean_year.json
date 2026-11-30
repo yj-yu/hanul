@@ -1,0 +1,142 @@
+{
+  "id": "core:event/dilemma_lean_year",
+  "names": {
+    "ko": "흉년",
+    "en": "The lean year"
+  },
+  "text": {
+    "ko": "고을마다 곳간이 비었습니다. 세를 거두면 굶는 이가 나오고, 거두지 않으면 나라 곳간이 빕니다.",
+    "en": "Every county's storehouse is empty. Take the dues and people starve; spare them and the crown's coffers run dry."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "tone": "trouble",
+  "realm": [
+    "poor"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "나라 곳간을 연다",
+        "en": "Open the royal granaries"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": -60
+        },
+        {
+          "kind": "order",
+          "amount": 6
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": 10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 5
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": 3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "세는 세대로 거둔다",
+        "en": "The dues are the dues"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 80
+        },
+        {
+          "kind": "order",
+          "amount": -4
+        },
+        {
+          "kind": "approval",
+          "bloc": "commoners",
+          "amount": -10
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": -3
+        },
+        {
+          "facet": "honor",
+          "value": 1
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "compassion",
+          "min": 40
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "상단에 손을 벌린다",
+        "en": "Lean on the merchant houses"
+      },
+      "effects": [
+        {
+          "kind": "treasury",
+          "amount": 100
+        },
+        {
+          "kind": "approval",
+          "bloc": "merchants",
+          "amount": -12
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 2
+        },
+        {
+          "facet": "sociability",
+          "value": 1
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "sociability",
+          "value": -2
+        }
+      ]
+    }
+  ]
+}

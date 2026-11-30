@@ -51,6 +51,15 @@ public enum CourtEffectKind : byte
 
     /// <summary>The loyalty of every other member of the court.</summary>
     CourtLoyalty,
+
+    /// <summary>The approval of one estate of the realm (named by <see cref="CourtEffect.Bloc"/>).</summary>
+    Approval,
+
+    /// <summary>The court's authority, spent on reforming laws.</summary>
+    Authority,
+
+    /// <summary>The order of every region the court holds.</summary>
+    Order,
 }
 
 /// <summary>One effect of an option; the amount is a whole number.</summary>
@@ -62,6 +71,9 @@ public sealed record CourtEffect
 
     /// <summary>For <see cref="CourtEffectKind.Ability"/>: valour, wisdom, command, governance or charm.</summary>
     public string? Ability { get; init; }
+
+    /// <summary>For <see cref="CourtEffectKind.Approval"/>: the estate's name (nobles, literati, merchants, commoners, soldiers).</summary>
+    public string? Bloc { get; init; }
 }
 
 /// <summary>The mood of a court event, read by the storyteller.</summary>
@@ -91,6 +103,55 @@ public sealed record CourtEventOption
 
     /// <summary>An event this answer leads to some days later, for the same person: the next step of a chain.</summary>
     public CourtEventFollowUp? Next { get; init; }
+
+    /// <summary>For a dilemma: how much each facet (per 50 points) inclines the subject to this answer; the AI weighs it.</summary>
+    public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>For a dilemma: how the answer reshapes the one who gives it (facet points).</summary>
+    public IReadOnlyList<FacetValue> Drift { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>For a dilemma: how the answer moves the realm's character (기풍) of the subject's court.</summary>
+    public IReadOnlyList<FacetValue> Ethos { get; init; } = Array.Empty<FacetValue>();
+
+    /// <summary>Facet bounds whose bearer suffers stress for this answer, as <see cref="Against"/> does for traits.</summary>
+    public IReadOnlyList<FacetCondition> AgainstNature { get; init; } = Array.Empty<FacetCondition>();
+}
+
+/// <summary>A season of a life, by age: what a person worries over changes with it.</summary>
+public enum LifeStage : byte
+{
+    /// <summary>Under 25: hungry and untried.</summary>
+    Youth,
+
+    /// <summary>25 to 49: in their strength.</summary>
+    Prime,
+
+    /// <summary>50 to 64: thinking of what comes after.</summary>
+    Elder,
+
+    /// <summary>65 and over: the last years.</summary>
+    Twilight,
+}
+
+/// <summary>Something true of a ruler's realm that a dilemma can ask for.</summary>
+public enum ReignState : byte
+{
+    AtWar,
+    AtPeace,
+    Poor,
+    Rich,
+    Unrest,
+    Calm,
+    HeirGrown,
+    NoHeir,
+    NewReign,
+    LongReign,
+    EthosClash,
+    BlocAngry,
+    BlocPleased,
+    Strong,
+    Weak,
+    Rival,
 }
 
 /// <summary>The next step of an event chain: which event, how many days on, and the odds in a hundred it comes at all.</summary>
@@ -137,6 +198,21 @@ public sealed record CourtEventDef
 
     /// <summary>Happens only as the next step of another event's chain, never drawn on its own.</summary>
     public bool ChainOnly { get; init; }
+
+    /// <summary>A ruler's dilemma (CK3-style decision): drawn on its own schedule for rulers whose age, nature and realm fit, never in the common draw.</summary>
+    public bool Dilemma { get; init; }
+
+    /// <summary>For a dilemma: the seasons of life it comes in (any when empty).</summary>
+    public IReadOnlyList<LifeStage> Stages { get; init; } = Array.Empty<LifeStage>();
+
+    /// <summary>For a dilemma: facet bounds the ruler must meet.</summary>
+    public IReadOnlyList<FacetCondition> Facets { get; init; } = Array.Empty<FacetCondition>();
+
+    /// <summary>For a dilemma: what must be true of the realm (all of them).</summary>
+    public IReadOnlyList<ReignState> Realm { get; init; } = Array.Empty<ReignState>();
+
+    /// <summary>For a dilemma: days before the same ruler can face it again.</summary>
+    public int Cooldown { get; init; } = 1440;
 
     public required IReadOnlyList<CourtEventOption> Options { get; init; }
 }

@@ -1,0 +1,34 @@
+{
+  "id": "core:ambition/great_realm",
+  "names": {
+    "ko": "천하를 아우르리라",
+    "en": "Gather the lands under one banner"
+  },
+  "vow": {
+    "ko": "{ruler:이} 이웃 나라들을 하나의 깃발 아래 모으겠다고 선포했다.",
+    "en": "{ruler} has proclaimed that the neighbouring lands will stand under one banner."
+  },
+  "kind": "conquest",
+  "amount": 3,
+  "days": 1440,
+  "weight": 2,
+  "leans": [
+    {
+      "facet": "ambition",
+      "weight": 5
+    },
+    {
+      "facet": "courage",
+      "weight": 2
+    },
+    {
+      "facet": "compassion",
+      "weight": -1
+    }
+  ],
+  "prestige": 80,
+  "fame": 25,
+  "authority": 40,
+  "stress": 25,
+  "minRegions": 4
+}

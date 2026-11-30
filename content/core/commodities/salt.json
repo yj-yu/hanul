@@ -12,5 +12,9 @@
   "tier": 1,
   "price": 8,
   "good": "core:good/salt",
-  "army": 2
+  "army": 2,
+  "seasons": {
+    "autumn": 50
+  },
+  "war": 30
 }

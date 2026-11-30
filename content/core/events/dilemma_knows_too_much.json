@@ -1,0 +1,123 @@
+{
+  "id": "core:event/dilemma_knows_too_much",
+  "names": {
+    "ko": "너무 많이 아는 포로",
+    "en": "A prisoner who knows too much"
+  },
+  "text": {
+    "ko": "옥에 갇힌 한 사내가 {subject}의 옛 비밀을 안다고 떠듭니다.",
+    "en": "A man in the cells keeps babbling that he knows an old secret of {subject}'s."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "facets": [
+    {
+      "facet": "compassion",
+      "max": -10
+    }
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "조용히 입을 막는다",
+        "en": "Have him silenced"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": -5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": -4
+        },
+        {
+          "facet": "honor",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "compassion",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "compassion",
+          "min": 20
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "옥에 그대로 둔다",
+        "en": "Leave him in his cell"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "풀어 주고 입을 다물게 한다",
+        "en": "Release him on his word"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "compassion",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

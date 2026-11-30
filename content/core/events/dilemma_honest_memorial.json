@@ -1,0 +1,145 @@
+{
+  "id": "core:event/dilemma_honest_memorial",
+  "names": {
+    "ko": "곧은 상소",
+    "en": "An honest memorial"
+  },
+  "text": {
+    "ko": "한 젊은 선비가 {subject}의 잘못을 조목조목 적어 올렸습니다. 조정이 숨을 죽이고 답을 기다립니다.",
+    "en": "A young scholar has set down {subject}'s faults point by point and sent them up. The court holds its breath."
+  },
+  "subject": "ruler",
+  "dilemma": true,
+  "weight": 10,
+  "stages": [
+    "youth",
+    "prime",
+    "elder"
+  ],
+  "cooldown": 1440,
+  "options": [
+    {
+      "names": {
+        "ko": "곧은 말에 상을 내린다",
+        "en": "Reward the candour"
+      },
+      "effects": [
+        {
+          "kind": "prestige",
+          "amount": -5
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": 10
+        },
+        {
+          "kind": "stress",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        },
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "honor",
+          "value": 2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "honor",
+          "value": 3
+        },
+        {
+          "facet": "curiosity",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "불경을 벌한다",
+        "en": "Punish the insolence"
+      },
+      "effects": [
+        {
+          "kind": "authority",
+          "amount": 15
+        },
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": -12
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": -2
+        },
+        {
+          "facet": "temperance",
+          "value": -2
+        },
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "drift": [
+        {
+          "facet": "compassion",
+          "value": -2
+        }
+      ],
+      "ethos": [
+        {
+          "facet": "curiosity",
+          "value": -3
+        }
+      ],
+      "againstNature": [
+        {
+          "facet": "honor",
+          "min": 50
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "못 본 척 넘긴다",
+        "en": "Let it pass unanswered"
+      },
+      "effects": [
+        {
+          "kind": "approval",
+          "bloc": "literati",
+          "amount": -4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        },
+        {
+          "facet": "courage",
+          "value": -2
+        }
+      ]
+    }
+  ]
+}

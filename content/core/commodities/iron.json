@@ -13,5 +13,6 @@
   "price": 20,
   "wares": [
     "core:ware/iron"
-  ]
+  ],
+  "war": 30
 }

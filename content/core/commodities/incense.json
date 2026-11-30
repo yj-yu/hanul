@@ -10,5 +10,9 @@
   },
   "kind": "faith",
   "tier": 2,
-  "price": 18
+  "price": 18,
+  "seasons": {
+    "winter": 20
+  },
+  "war": 20
 }

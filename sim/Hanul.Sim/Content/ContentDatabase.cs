@@ -1246,6 +1246,11 @@ public sealed partial class ContentDatabase
             CheckTraitName(def, trait);
         }
 
+        if (def.Dilemma && (def.Subject != CourtEventSubject.Ruler || def.ChainOnly || def.Cooldown < 30))
+        {
+            throw new ContentException(def.Id.Value, "a dilemma befalls the ruler, is drawn on its own and waits at least 30 days before coming again.");
+        }
+
         foreach (CourtEventOption option in def.Options)
         {
             foreach (string trait in option.Traits.Keys)
@@ -1268,6 +1273,11 @@ public sealed partial class ContentDatabase
                 if ((effect.Kind == CourtEffectKind.RelationOther) && def.Other is null)
                 {
                     throw new ContentException(def.Id.Value, "a relation_other effect needs the event to name an other.");
+                }
+
+                if (effect.Kind == CourtEffectKind.Approval && effect.Bloc is not ("nobles" or "literati" or "merchants" or "commoners" or "soldiers"))
+                {
+                    throw new ContentException(def.Id.Value, $"an approval effect names an estate, not '{effect.Bloc}'.");
                 }
             }
         }
