@@ -22,12 +22,16 @@ internal sealed partial class TownSpatialView : Node2D
         uniform sampler2D pixel_stone : filter_nearest, repeat_enable;
         uniform bool textured_stone = false;
         uniform bool weathered_tile = false;
+        uniform float roof_snow;
+        uniform float roof_wetness;
         varying vec3 position_px;
         varying vec3 face;
+        varying float roof_slope;
 
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
+            roof_slope = NORMAL.y;
         }
 
         float surface_hash(vec2 cell) {
@@ -58,6 +62,12 @@ internal sealed partial class TownSpatialView : Node2D
                     smoothstep(0.62, 0.95, mottling) * 0.44);
             }
             ALBEDO = face_color * (joint < joint_width ? 0.64 : (unit.y < 0.42 ? 1.07 : 1.0));
+            ALBEDO *= 1.0 - roof_wetness * 0.18;
+            if (roof_snow > 0.01 && roof_slope > 0.25) {
+                float drift = surface_hash(floor(coord / 9.0)) * 0.36 + roof_slope * 0.71;
+                float cover = smoothstep(0.42, 0.72, drift) * roof_snow * 0.92;
+                ALBEDO = mix(ALBEDO, vec3(0.46, 0.54, 0.63), cover);
+            }
             ROUGHNESS = 0.94;
         }
         """;
@@ -170,6 +180,7 @@ internal sealed partial class TownSpatialView : Node2D
             _fortifications.RemoveChild(child);
             child.QueueFree();
         }
+        _seasonRoofs.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
         Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
@@ -188,6 +199,7 @@ internal sealed partial class TownSpatialView : Node2D
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
         AddStreetDetails(terrainMesh, plan, tile, masonry, trim, MaterialColor(colors?.Accent ?? "#956b46"));
         _ground.Mesh = terrainMesh;
+        PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style);
@@ -248,12 +260,13 @@ internal sealed partial class TownSpatialView : Node2D
         return brightest > 0.69f ? color.Darkened(1f - 0.69f / brightest) : color;
     }
 
-    private static ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
+    private ShaderMaterial RoofMaterial(Shader shader, Color color, string? style)
     {
         bool smooth = style is "dome" or "shell" or "felt";
         ShaderMaterial material = WallMaterial(shader, color, smooth ? new Vector2(64f, 64f) : new Vector2(4f, 8f),
             stagger: false, jointWidth: smooth ? 0f : 0.65f);
         material.SetShaderParameter("weathered_tile", style != "felt");
+        _seasonRoofs.Add(material);
         return material;
     }
 
@@ -309,7 +322,7 @@ internal sealed partial class TownSpatialView : Node2D
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
-        _groundMaterial.AlbedoColor = night ? tint : tint.Darkened(0.18f);
+        _groundMaterial.AlbedoColor = (night ? tint : tint.Darkened(0.18f)).Darkened(Mathf.Max(0f, _townWetness) * 0.20f);
         _outskirtsMaterial.AlbedoColor = _groundMaterial.AlbedoColor.Darkened(0.14f);
         _streetMaterial.AlbedoColor = _groundMaterial.AlbedoColor;
         if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)

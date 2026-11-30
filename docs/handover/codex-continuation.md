@@ -185,3 +185,7 @@ Original Hanul HD-2D game background art contact sheet in a landscape 3:2 canvas
 ## 항구와 수로의 외곽
 
 항구는 마을 끝을 지나 바다로 이어진다. 마을 양쪽 밖에는 휘어진 해안과 얕은 여울, 바위섬을 배치하고 나루 옆에 목선을 띄운다. 좁은 수로가 지도 가장자리에 닿으면 이어지는 굽이와 둑을 만든다. 마을 계획과 물의 이동 판정은 그대로 사용한다. 아사시마 나루는 `--walk=asashima:@harbour`로, 청하현의 수로는 `--walk=cheonghahyeon:square`로 확인할 수 있다.
+
+## 3D 마을의 눈과 빗물
+
+겨울에는 기존 2D 눈 지도를 3D 지면에 입힌다. 바깥 지면과 기와에는 경사와 얼룩에 따라 눈이 얹힌다. 여름에는 길 위에 빗물이 고이고 지면과 지붕의 색이 어두워진다. 눈 덮인 메시와 빗물 인스턴스는 해당 계절에 처음 필요할 때 만든다. 기존 계절, 마을 계획과 보행 판정을 사용한다. 같은 조건에서 `--town-season=spring`, `--town-season=winter`, `--town-season=summer`로 비교할 수 있다.
