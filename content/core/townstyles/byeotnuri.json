@@ -32,6 +32,7 @@
       "ok_millet",
       "ok_veg",
       "ok_herbs"
-    ]
+    ],
+    "light": "#ffc060"
   }
 }

@@ -29,6 +29,7 @@
     "fields": [
       "ok_veg",
       "ok_herbs"
-    ]
+    ],
+    "light": "#ff6a38"
   }
 }

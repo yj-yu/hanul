@@ -32,6 +32,7 @@
     "fields": [
       "ok_rice",
       "ok_herbs"
-    ]
+    ],
+    "light": "#b0ffc8"
   }
 }
