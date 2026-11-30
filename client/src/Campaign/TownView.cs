@@ -654,7 +654,8 @@ public partial class TownView : Node2D
         {
             _groundArt ??= GroundArt.Load();
             Region data = world.RegionData(_region);
-            _ground = TownGround.Compose(plan, _sheets, _groundArt, data.Terrain.ToString().ToLowerInvariant(), world.Seed * 31 + (ulong)_region, _occupancy);
+            _season = SeasonOverride ?? world.CurrentSeason?.Id;
+            _ground = Seasoned(TownGround.Compose(plan, _sheets, _groundArt, data.Terrain.ToString().ToLowerInvariant(), world.Seed * 31 + (ulong)_region, _occupancy), _season);
         }
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
@@ -1811,6 +1812,7 @@ public partial class TownView : Node2D
         }
 
         canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(placed.Position, sprite.Source.Size), src, tint);
+        DrawSnowCap(canvas, placed);
         if (placed == _atDoor && placed.Door is { } door)
         {
             float pulse = 0.4f + 0.25f * Mathf.Sin(_time * 5f);

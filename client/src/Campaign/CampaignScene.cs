@@ -377,6 +377,11 @@ public partial class CampaignScene : Node2D
             {
                 _townZoom = float.Parse(arg["--town-zoom=".Length..], CultureInfo.InvariantCulture);
             }
+            else if (arg.StartsWith("--town-season=", StringComparison.Ordinal))
+            {
+                // Screenshot tooling: show towns in a season without playing to it.
+                TownView.SeasonOverride = arg["--town-season=".Length..];
+            }
             else if (arg == "--town-build")
             {
                 _townBuild = true;
