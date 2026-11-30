@@ -18,6 +18,7 @@
     "pine",
     "bamboo"
   ],
+  "wallShape": "octagon",
   "ambience": {
     "grade": "#ffd8e6",
     "strength": 10,

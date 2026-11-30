@@ -897,7 +897,7 @@ public sealed partial class CampaignWorld
         int ry = Math.Min(plan.CenterY - 3, (port ? shore - 2 : h - 3) - plan.CenterY);
         if (plan.Walled)
         {
-            WallRing(plan, layout, rx, ry, rng);
+            WallRing(plan, style?.WallShape ?? ShapeOf(layout), rx, ry, rng);
         }
 
         bool[] inside = plan.Inside();
@@ -1052,19 +1052,51 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private static void WallRing(TownPlan plan, TownLayout layout, int rx, int ry, DeterministicRandom rng)
+    private static WallShape ShapeOf(TownLayout layout) => layout switch
+    {
+        TownLayout.Grid or TownLayout.Canal => WallShape.Square,
+        TownLayout.Ring => WallShape.Round,
+        _ => WallShape.Irregular,
+    };
+
+    private static void WallRing(TownPlan plan, WallShape shape, int rx, int ry, DeterministicRandom rng)
     {
         var points = new List<(int X, int Y)>();
-        if (layout is TownLayout.Grid or TownLayout.Canal)
+        bool everyCorner = false;
+        if (shape == WallShape.Square)
         {
             points.Add((plan.CenterX - rx, plan.CenterY - ry));
             points.Add((plan.CenterX + rx, plan.CenterY - ry));
             points.Add((plan.CenterX + rx, plan.CenterY + ry));
             points.Add((plan.CenterX - rx, plan.CenterY + ry));
         }
+        else if (shape == WallShape.Octagon)
+        {
+            // Cut corners a third of the way along each side.
+            int cx = rx * 2 / 5;
+            int cy = ry * 2 / 5;
+            points.Add((plan.CenterX - rx + cx, plan.CenterY - ry));
+            points.Add((plan.CenterX + rx - cx, plan.CenterY - ry));
+            points.Add((plan.CenterX + rx, plan.CenterY - ry + cy));
+            points.Add((plan.CenterX + rx, plan.CenterY + ry - cy));
+            points.Add((plan.CenterX + rx - cx, plan.CenterY + ry));
+            points.Add((plan.CenterX - rx + cx, plan.CenterY + ry));
+            points.Add((plan.CenterX - rx, plan.CenterY + ry - cy));
+            points.Add((plan.CenterX - rx, plan.CenterY - ry + cy));
+            everyCorner = true;
+        }
+        else if (shape == WallShape.Star)
+        {
+            // Bastions on the diagonals and the axes jut out; the curtains between them are drawn in.
+            for (int k = 0; k < 16; k++)
+            {
+                int r = k % 2 == 0 ? 1000 : 840;
+                points.Add((plan.CenterX + CompassCos[k] * rx * r / 1_000_000, plan.CenterY + CompassSin[k] * ry * r / 1_000_000));
+            }
+        }
         else
         {
-            int jitter = layout switch { TownLayout.Ring => 0, TownLayout.Linear => 60, _ => 140 };
+            int jitter = shape == WallShape.Round ? 0 : 140;
             for (int k = 0; k < 16; k++)
             {
                 int r = 1000 - (jitter > 0 ? rng.NextInt(jitter) : 0);
@@ -1072,20 +1104,33 @@ public sealed partial class CampaignWorld
             }
         }
 
+        var runTowers = new List<(int X, int Y)>();
         for (int i = 0; i < points.Count; i++)
         {
             (int x0, int y0) = points[i];
             (int x1, int y1) = points[(i + 1) % points.Count];
+            int along = 0;
             Line4(x0, y0, x1, y1, (x, y) =>
             {
                 if (plan.InBounds(x, y))
                 {
                     plan[x, y] = TownTile.Wall;
                 }
+
+                // Long straight curtains of an octagon get a tower every few paces, like the square's.
+                if (shape == WallShape.Octagon && ++along % 8 == 0)
+                {
+                    runTowers.Add((x, y));
+                }
             });
         }
 
-        int step = points.Count == 4 ? 1 : 2;
+        foreach ((int x, int y) in runTowers)
+        {
+            MarkTower(plan, x, y);
+        }
+
+        int step = points.Count == 4 || everyCorner ? 1 : 2;
         for (int i = 0; i < points.Count; i += step)
         {
             (int x, int y) = points[i];

@@ -574,7 +574,7 @@ public partial class TownView : Node2D
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
         UpdateMood(delta);
-        _title!.Text = TitleText() + MoodTitle();
+        _title!.Text = TitleText() + GrowthTitle() + MoodTitle();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
@@ -627,6 +627,7 @@ public partial class TownView : Node2D
         _plan = plan;
         _signature = signature;
         _defs = world.StructureList;
+        NoteGrowth(plan, entering: force);
         _occupancy = plan.Occupancy(_defs);
         _blocked = new bool[plan.Tiles.Length];
         _street = new bool[plan.Tiles.Length];
