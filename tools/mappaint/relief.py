@@ -1,6 +1,6 @@
 """The relief stage of the campaign map painter: a heightfield, light from the north-west, blended biomes,
-a sea shaded by depth, rivers carved into their valleys, farmland around the towns and ordered dithering so the
-result stays pixel art.
+a sea shaded by depth, rivers carved into their valleys, farmland around the towns, then the whole picture snapped
+onto the map palette (palette.py) so the result stays pixel art.
 
 It also fills the data picture the client's terrain shader animates (water, seasons, snow, clouds):
   red    elevation of land, 0..255 (0 on water)
@@ -45,9 +45,6 @@ RIVER_LIGHT = (104, 160, 196)
 RIVER_BANK = (78, 104, 70)
 FIELDS = [(150, 164, 86), (176, 170, 96), (128, 150, 74), (190, 176, 112), (112, 140, 70), (160, 140, 92)]
 HEDGE = (74, 96, 58)
-
-BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=float) / 16.0 - 0.5
-
 
 def box_blur(a: np.ndarray, r: int) -> np.ndarray:
     """Three box passes (close to a gaussian) of radius r texels, edges clamped."""
@@ -160,7 +157,9 @@ class Relief:
         elev = base * (0.30 + 0.70 * inland)
         elev += mountain * (0.62 * ridged + 0.08 * warp + 0.10) * inland
         elev += hills * 0.18 * (roll - 0.4)
-        elev += 0.012 * detail + 0.02 * (roll - 0.5)
+        # lowlands stay calm: the small rolls fade out on the plains so the light only picks out real relief
+        calm = 0.35 + 0.65 * smoothstep(0.12, 0.34, base + mountain * 0.3 + hills * 0.3)
+        elev += (0.012 * detail + 0.02 * (roll - 0.5)) * calm
         # dunes: long ripples across the deserts
         yy, xx = np.indices(self.shape)
         dunes = np.sin((xx * 0.8 + yy * 0.45) / (1.6 * self.k) + warp * 4.0)
@@ -180,17 +179,23 @@ class Relief:
         crowns = self.p.rng.random(self.shape)
         crowns = box_blur(crowns, 1)
         canopy = smoothstep(0.45, 0.75, veg)
-        elev_lit = elev + canopy * 0.010 * (crowns - 0.5) * 8
+        elev_lit = elev + canopy * 0.006 * (crowns - 0.5) * 8
 
         # light from the north-west: z in texels so a full mountain stands about 40 units tall
         z = elev_lit * 28.0 * self.k
         gy, gx = np.gradient(z)
         n = np.stack([-gx, -gy, np.ones_like(z)], axis=-1)
         n /= np.linalg.norm(n, axis=-1, keepdims=True)
-        light = np.array([-0.55, -0.65, 0.75])
-        light /= np.linalg.norm(light)
-        lit = np.clip(n @ light, 0.0, 1.0)
-        rel = lit - light[2]
+        # multi-directional hillshade, as relief cartographers do it: a main light from the north-west and two
+        # weaker ones from the west and the north, so ridges running any way read and no slope goes flat grey
+        lit = np.zeros(self.shape)
+        flat = 0.0
+        for direction, share in (((-0.55, -0.65, 0.75), 0.6), ((-0.85, -0.1, 0.6), 0.2), ((-0.1, -0.85, 0.6), 0.2)):
+            light = np.array(direction)
+            light /= np.linalg.norm(light)
+            lit += share * np.clip(n @ light, 0.0, 1.0)
+            flat += share * light[2]
+        rel = lit - flat
         cavity = elev - box_blur(elev, self.u(2))
 
         # ground colour: blended terrain colours, then rock and snow with height, a little noise
@@ -245,7 +250,9 @@ class Relief:
 
         self.colour = colour
         self.farmland = self.paint_farmland(elev, veg, colour)
-        img = self.dither(colour)
+        # snap onto the map palette (hue-shifted ramps per material, OKLab nearest, pattern-dithered steps)
+        from palette import quantise
+        img = quantise(colour)
 
         # rivers on top, widening as they run
         img = self.draw_rivers(img, None)
@@ -266,14 +273,6 @@ class Relief:
     def near(mask: np.ndarray, steps: int) -> np.ndarray:
         from paint import dilate
         return dilate(mask, steps)
-
-    def dither(self, colour: np.ndarray) -> np.ndarray:
-        """Posterises to steps of 10 per channel with a 4x4 ordered dither: smooth light, crisp texels."""
-        h, w = self.shape
-        bayer = np.tile(BAYER4, (h // 4 + 1, w // 4 + 1))[:h, :w][..., None]
-        step = 10.0
-        q = np.floor(colour / step + 0.5 + bayer) * step
-        return np.clip(q, 0, 255).astype(np.uint8)
 
     def river_mask(self) -> np.ndarray:
         p = self.p
