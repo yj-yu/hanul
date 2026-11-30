@@ -19,5 +19,47 @@
   "workshops": [
     "core:workshop/village_school",
     "core:workshop/academy"
+  ],
+  "harmony": [
+    {
+      "with": "plaza",
+      "points": 3
+    },
+    {
+      "with": "green",
+      "points": 2
+    },
+    {
+      "with": "noble",
+      "points": 1
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -2
+    },
+    {
+      "with": "harbour",
+      "points": -1
+    },
+    {
+      "with": "core:structure/library",
+      "points": 3
+    },
+    {
+      "with": "core:structure/tree",
+      "points": 1
+    },
+    {
+      "with": "core:structure/tavern",
+      "points": -2
+    },
+    {
+      "with": "core:structure/alley",
+      "points": -3
+    }
   ]
 }

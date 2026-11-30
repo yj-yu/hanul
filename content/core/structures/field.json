@@ -28,5 +28,19 @@
     "core:workshop/tea_garden",
     "core:workshop/pasture",
     "core:workshop/woodlot"
+  ],
+  "harmony": [
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "green",
+      "points": 1
+    },
+    {
+      "with": "noble",
+      "points": -1
+    }
   ]
 }

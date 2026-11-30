@@ -833,6 +833,7 @@ public partial class RealmPanel : Panel
                 Add(parts, Loc.T("약탈"), o.Raids);
                 Add(parts, Loc.T("붐빔"), o.Crowding);
                 Add(parts, Loc.T("넓은 영토"), o.Sprawl);
+                Add(parts, Loc.T("마을 어울림"), o.Town);
                 string buildings = realm.Buildings.Count == 0 ? Loc.T("없음") : string.Join(", ", realm.Buildings.Select(b => world.BuildingList[b].Names.Local()));
                 return Loc.F("{0} · 질서가 {1}로 향한다: {2}\n", world.RegionData(row).Names.Local(), Math.Clamp(o.Total, 0, 100), string.Join(" · ", parts))
                     + Loc.F("건물: {0} · 성장 +{1}/일 · 장정 {2} (+{3}/일) · 성벽 {4}\n", buildings, world.GrowthPerDay(row), world.Regions[row].Recruits, world.RecruitsPerDay(row), world.WallsOf(row))

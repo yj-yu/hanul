@@ -11,5 +11,43 @@
   "cost": 160,
   "weight": 1,
   "development": 5,
-  "storeys": 2
+  "storeys": 2,
+  "harmony": [
+    {
+      "with": "green",
+      "points": 3
+    },
+    {
+      "with": "water",
+      "points": 2
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "noble",
+      "points": 1
+    },
+    {
+      "with": "craft",
+      "points": -3
+    },
+    {
+      "with": "market",
+      "points": -2
+    },
+    {
+      "with": "military",
+      "points": -1
+    },
+    {
+      "with": "core:structure/garden",
+      "points": 2
+    },
+    {
+      "with": "core:structure/pond",
+      "points": 2
+    }
+  ]
 }

@@ -23,5 +23,23 @@
   "days": 1,
   "happiness": 1,
   "steward": 6,
-  "art": "well"
+  "art": "well",
+  "harmony": [
+    {
+      "with": "housing",
+      "points": 4
+    },
+    {
+      "with": "civic",
+      "points": 1
+    },
+    {
+      "with": "core:estate/garden",
+      "points": 3
+    },
+    {
+      "with": "industry",
+      "points": -2
+    }
+  ]
 }

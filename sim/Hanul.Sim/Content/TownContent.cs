@@ -107,6 +107,17 @@ public sealed record StructureDef
     public int Weight { get; init; }
 
     public int Storeys { get; init; } = 1;
+
+    /// <summary>What it is glad or sorry to have within two tiles (어울림).</summary>
+    public IReadOnlyList<HarmonyRule> Harmony { get; init; } = Array.Empty<HarmonyRule>();
+}
+
+/// <summary>One liking of a structure: a district, a plan feature (water, plaza, road, wall) or a structure id, and the points it is worth.</summary>
+public sealed record HarmonyRule
+{
+    public required string With { get; init; }
+
+    public required int Points { get; init; }
 }
 
 /// <summary>The shape of a culture's street plan.</summary>
@@ -161,6 +172,24 @@ public sealed record TownStyleDef
     public IReadOnlyList<string> Trees { get; init; } = Array.Empty<string>();
 
     public bool Canals { get; init; }
+
+    public TownAmbience? Ambience { get; init; }
+}
+
+/// <summary>The air of a culture's towns (presentation only): colour grade, what drifts on the wind, street props.</summary>
+public sealed record TownAmbience
+{
+    public required string Grade { get; init; }
+
+    /// <summary>How strongly the grade tints the streets, in percent.</summary>
+    public int Strength { get; init; }
+
+    public required string Drift { get; init; }
+
+    public IReadOnlyList<string> Props { get; init; } = Array.Empty<string>();
+
+    /// <summary>What the farmland outside the walls grows (outskirts pieces of the streets sheet).</summary>
+    public IReadOnlyList<string> Fields { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>A town style's colours as #rrggbb strings (presentation only).</summary>

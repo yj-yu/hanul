@@ -129,6 +129,8 @@ public partial class CampaignScene : Node2D
     private int _arrivalSeen = -1;
     private bool _enterTown;
     private int _walkRegion = -1;
+    private string? _walkCulture;
+    private float _townZoom = 1f;
     private bool _walkSquare;
     private string? _walkInside;
     private bool _townBuild;
@@ -340,10 +342,23 @@ public partial class CampaignScene : Node2D
             {
                 // Screenshot tooling: walk into a region's town (REGION[:square|:venue]); --town-build opens the holder's hand.
                 string[] parts = arg["--walk=".Length..].Split(':');
-                _walkRegion = int.Parse(parts[0], CultureInfo.InvariantCulture);
+                // REGION is an index, or a culture's key (karamsar) for the first town of that culture.
+                if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int walkAt))
+                {
+                    _walkRegion = walkAt;
+                }
+                else
+                {
+                    _walkCulture = parts[0];
+                }
+
                 _walkSquare = parts.Length > 1 && parts[1] == "square";
                 _walkInside = parts.Length > 1 && parts[1] != "square" ? parts[1] : null;
                 _enterTown = true;
+            }
+            else if (arg.StartsWith("--town-zoom=", StringComparison.Ordinal))
+            {
+                _townZoom = float.Parse(arg["--town-zoom=".Length..], CultureInfo.InvariantCulture);
             }
             else if (arg == "--town-build")
             {
@@ -676,10 +691,23 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} tick={World.Tick}" : $"save {saveTo} failed: {error}");
         }
 
+        for (int r = 0; _walkCulture is not null && _walkRegion < 0 && r < World.Regions.Count; r++)
+        {
+            if (!World.RegionData(r).IsSea && World.RegionData(r).Culture.Name == _walkCulture)
+            {
+                _walkRegion = r;
+            }
+        }
+
         if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
         {
             _townView.Enter(_run, _sprites, _walkRegion);
             _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+            if (_townZoom != 1f)
+            {
+                _townView.ZoomTo(_townZoom);
+            }
+
             if (_townTalk)
             {
                 _townView.TalkForScreenshot();

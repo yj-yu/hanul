@@ -564,6 +564,7 @@ public sealed partial class CampaignWorld
             City = CityOrder(region),
             State = StateOrder(region),
             Faith = FaithOrder(region),
+            Town = TownOrder(region),
         };
     }
 
@@ -573,7 +574,7 @@ public sealed partial class CampaignWorld
     public int GrowthPerDay(int region)
     {
         RegionRealm realm = _regionRealm[region];
-        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth) + ManorGrowth(region);
+        int growth = 1 + (realm.Order >= 60 ? 1 : 0) + (GovernorOf(region)?.Governance ?? 0) / 40 + RegionStat(region, RealmStat.Growth) + ManorGrowth(region) + TownGrowth(region);
         if (realm.Order < 25)
         {
             growth -= 1;
@@ -2164,5 +2165,8 @@ public readonly record struct OrderBreakdown
     /// <summary>The region's faith under its holder: unrest when they differ, eased by tolerance; joy at a holy site in faithful hands.</summary>
     public int Faith { get; init; }
 
-    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith;
+    /// <summary>The harmony of a town its holder has arranged (어울림), -6..+8.</summary>
+    public int Town { get; init; }
+
+    public int Total => Base + Culture + Seat + Governor + Tax + Works + Goods + Weariness + Conquest + Raids + Crowding + Sprawl + Manor + City + State + Faith + Town;
 }

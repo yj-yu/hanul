@@ -43,5 +43,31 @@
       }
     ]
   },
-  "art": "armourer"
+  "art": "armourer",
+  "harmony": [
+    {
+      "with": "defense",
+      "points": 2
+    },
+    {
+      "with": "military",
+      "points": 1
+    },
+    {
+      "with": "civic",
+      "points": -1
+    },
+    {
+      "with": "housing",
+      "points": -1
+    },
+    {
+      "with": "core:estate/smithy",
+      "points": 3
+    },
+    {
+      "with": "core:estate/armoury",
+      "points": 2
+    }
+  ]
 }
