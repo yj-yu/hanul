@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_diplomacy",
+  "tone": "friendly",
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "다음 연회 자리 배치 좀 도와주시오. 원수끼리 붙여 앉히면 큰일이오.",
+        "en": "Help me with the seating for the next feast. Sit two enemies together and it's a disaster."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "원수끼리 붙여 앉히면 오히려 화해하지 않소?",
+        "en": "Doesn't sitting enemies together make them reconcile?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "술이 세 순배 돌기 전까지는 아니오.",
+        "en": "Not before the third round of drinks."
+      }
+    }
+  ]
+}

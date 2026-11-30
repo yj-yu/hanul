@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_mysticism_fortune_any",
+  "on": [
+    "fortune"
+  ],
+  "lifestyles": [
+    "mysticism"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "남의 손금은 그렇게 보는 게 아니오. 손을 주시오, 내가 보여 주지.",
+      "en": "That's not how you read a palm. Give me your hand, I'll show you."
+    }
+  ]
+}

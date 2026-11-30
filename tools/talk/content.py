@@ -14,7 +14,7 @@ import glob
 import json
 import os
 
-from replies import GENERIC, VOICED, SITUATIONS, TEMPERED, REMEMBERED, CULTURED
+from replies import GENERIC, VOICED, SITUATIONS, TEMPERED, REMEMBERED, CULTURED, WAYS, FAITHS
 from talks import TALKS
 
 
@@ -42,7 +42,7 @@ def cues(recalls):
     return [{"kind": k, **({"with": True} if w else {}), "days": d} for k, w, d in recalls]
 
 
-def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=(), cultures=()):
+def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=(), cultures=(), ways=()):
     data = {"id": f"{pack}:reply/{name}"}
     if on:
         data["on"] = list(on)
@@ -63,6 +63,8 @@ def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="a
         data["recalls"] = cues(recalls)
     if cultures:
         data["cultures"] = list(cultures)
+    if ways:
+        data["lifestyles"] = list(ways)
     if weight != 1:
         data["weight"] = weight
     data["lines"] = [t(ko, en) for ko, en in lines]
@@ -89,6 +91,12 @@ def build_replies(pack):
             ons = on.split("+")
             out.append(reply(pack, f"c_{culture}_{ons[0]}_{outcome}", lines, on=ons, outcome=outcome,
                              cultures=[f"{pack}:culture/{culture}"], weight=2))
+    for way, rows in WAYS.items():
+        for on, outcome, lines in rows:
+            ons = on.split("+")
+            out.append(reply(pack, f"l_{way}_{ons[0]}_{outcome}", lines, on=ons, outcome=outcome, ways=[way], weight=2))
+    for key, (on, outcome, when, lines) in FAITHS.items():
+        out.append(reply(pack, f"faith_{key}", lines, on=on.split("+"), outcome=outcome, when=when, weight=3))
     return out
 
 
@@ -127,9 +135,10 @@ def write_replies(content, pack):
             "minRelation": {"type": "integer"}, "maxRelation": {"type": "integer"},
             "when": {"type": "array", "items": {"enum": [
                 "at_war", "at_peace", "spring", "summer", "autumn", "winter", "stressed", "calm", "hero_rich", "hero_poor",
-                "hero_famous", "hero_unknown", "same_culture", "foreign", "elder", "young", "spouse", "kin", "ruler", "general", "wounded"]}},
+                "hero_famous", "hero_unknown", "same_culture", "foreign", "elder", "young", "spouse", "kin", "ruler", "general", "wounded", "same_faith", "other_faith", "hostile_faith"]}},
             "cultures": {"type": "array", "items": {"type": "string"}},
             "recalls": RECALLS,
+            "lifestyles": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
             "weight": {"type": "integer", "minimum": 1, "maximum": 20},
             "lines": {"type": "array", "minItems": 1, "items": localized},
         },
@@ -154,6 +163,8 @@ def write_talks(content, pack):
             data["facets"] = spec["facets"]
         if spec.get("recalls"):
             data["recalls"] = cues(spec["recalls"])
+        if spec.get("lifestyles"):
+            data["lifestyles"] = spec["lifestyles"]
         if spec.get("cultures"):
             data["cultures"] = [f"{pack}:culture/{c}" for c in spec["cultures"]]
         lo, hi = BANDS[spec.get("band", "any")]

@@ -42,6 +42,9 @@ public static class Replies
             ReplyWhen.Ruler => speaker.Post == CharacterPost.Ruler,
             ReplyWhen.General => speaker.Post == CharacterPost.General,
             ReplyWhen.Wounded => speaker.Scars != 0,
+            ReplyWhen.SameFaith => world.FaithOf(speaker) >= 0 && world.FaithOf(speaker) == world.FaithOf(hero),
+            ReplyWhen.OtherFaith => world.FaithOf(speaker) >= 0 && world.FaithOf(hero) >= 0 && world.FaithOf(speaker) != world.FaithOf(hero),
+            ReplyWhen.HostileFaith => world.HostilityOf(world.FaithOf(speaker), world.FaithOf(hero)) >= 2,
             _ => false,
         };
     }
@@ -62,6 +65,11 @@ public static class Replies
         }
 
         if (reply.Cultures.Count > 0 && !reply.Cultures.Contains(speaker.Culture))
+        {
+            return false;
+        }
+
+        if (reply.Lifestyles.Count > 0 && !world.WalksOneOf(speaker, reply.Lifestyles))
         {
             return false;
         }

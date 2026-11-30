@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_intrigue_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "intrigue"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "웃는 얼굴로 다가오는 자의 손을 먼저 보시오.",
+      "en": "When someone comes at you smiling, look at their hands first."
+    }
+  ]
+}

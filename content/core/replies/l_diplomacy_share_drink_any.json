@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_diplomacy_share_drink_any",
+  "on": [
+    "share_drink"
+  ],
+  "lifestyles": [
+    "diplomacy"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "이 잔으로 우리 사이에 다리를 하나 놓읍시다.",
+      "en": "Let this cup build a bridge between us."
+    }
+  ]
+}

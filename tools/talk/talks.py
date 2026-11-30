@@ -398,3 +398,41 @@ TALKS.update({
         ("a", "당신 눈이 반짝여서요. 여우는 그걸 놓치지 않지.", "Your eyes lit up. A fox never misses that."),
     ]),
 })
+
+# Two people on a way of life (the opener walks it).
+def _w(way, tone, lines):
+    return {"tone": tone, "lifestyles": [way], "lines": lines}
+
+
+TALKS.update({
+    "way_martial": _w("martial", "advice", [
+        ("a", "창을 쥘 때 엄지를 이렇게 감아 보시오. 찌르는 힘이 달라지오.", "Wrap your thumb like this when you grip the spear. The thrust changes."),
+        ("b", "…정말이네.", "...So it does."),
+        ("a", "이 하나 배우는 데 나는 삼 년 걸렸소.", "That one took me three years to learn."),
+    ]),
+    "way_stewardship": _w("stewardship", "banter", [
+        ("a", "{region} 창고 장부, 숫자가 안 맞소.", "The {region} storehouse ledger doesn't add up."),
+        ("b", "쥐가 먹었겠지.", "Rats, probably."),
+        ("a", "은을 먹는 쥐라면 잡아서 관아에 세워야겠소.", "Rats that eat silver ought to be caught and put on trial."),
+    ]),
+    "way_diplomacy": _w("diplomacy", "friendly", [
+        ("a", "다음 연회 자리 배치 좀 도와주시오. 원수끼리 붙여 앉히면 큰일이오.", "Help me with the seating for the next feast. Sit two enemies together and it's a disaster."),
+        ("b", "원수끼리 붙여 앉히면 오히려 화해하지 않소?", "Doesn't sitting enemies together make them reconcile?"),
+        ("a", "술이 세 순배 돌기 전까지는 아니오.", "Not before the third round of drinks."),
+    ]),
+    "way_intrigue": _w("intrigue", "rivalry", [
+        ("a", "어젯밤 {faction} 사신이 누구를 만났는지 아시오?", "Do you know who the {faction} envoy met last night?"),
+        ("b", "그쪽은 아시오?", "Do you?"),
+        ("a", "알지. 그대가 모른다는 것도 알고.", "I do. And I know you don't."),
+    ]),
+    "way_learning": _w("learning", "banter", [
+        ("a", "옛 책에 바다 끝에 폭포가 있다고 적혀 있더군.", "An old book says there's a waterfall at the edge of the sea."),
+        ("b", "누가 가 봤소?", "Has anyone been?"),
+        ("a", "간 사람은 있는데 돌아온 사람이 없어서 확인이 안 되오.", "Some went. None came back, so it can't be confirmed."),
+    ]),
+    "way_mysticism": _w("mysticism", "advice", [
+        ("a", "오늘은 동쪽으로 가지 마시오. 기운이 나쁘오.", "Don't go east today. The signs are bad."),
+        ("b", "동쪽에 장이 서는데.", "The market's in the east."),
+        ("a", "그럼 서쪽으로 돌아서 동쪽으로 가시오.", "Then go west and come round to the east."),
+    ]),
+})

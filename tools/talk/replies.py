@@ -1090,3 +1090,71 @@ CULTURED = {
         ("gamble_with", "any", [("여우랑 내기하는 건 바보짓이라던데. 그래도 해 볼래?", "They say only a fool bets against a fox. Still want to?")]),
     ],
 }
+
+# Ways of life: lifestyle name -> [(interaction(s), outcome, lines)]. Weight 2, said only by someone walking that way.
+WAYS = {
+    "martial": [
+        ("chat", "any", [("오늘 아침에도 창을 천 번 내질렀소. 하루라도 거르면 손이 먼저 아오.", "A thousand spear thrusts again this morning. Skip one day and the hands know."),
+                         ("진법 책을 다시 읽는 중이오. 읽을 때마다 새로운 수가 보이지.", "I'm rereading the book of formations. Every time, a new move shows itself.")]),
+        ("ask_advice", "any", [("병사를 먼저 먹이고 장수는 나중에 먹으시오. 그래야 병사가 장수를 위해 죽소.", "Feed the soldiers first and the general last. That's why soldiers die for generals.")]),
+        ("spar+duel", "any", [("좋소! 요즘 칼끝이 근질거렸소.", "Good! My blade's been itching lately.")]),
+    ],
+    "stewardship": [
+        ("chat", "any", [("장부를 맞추느라 밤을 새웠소. 은 세 냥이 비는데 도무지 찾을 수가 없구려.", "Up all night balancing the ledgers. Three silver missing and I can't find them anywhere."),
+                         ("올해 곳간은 넉넉하오. 내가 세어 봤지. 두 번.", "The granaries are full this year. I counted. Twice.")]),
+        ("ask_advice", "any", [("나라는 곳간에서 무너지오. 곳간부터 보시오.", "Realms fall from the granary up. Look to the granary first.")]),
+        ("ask_loan", "any", [("빌려주는 건 좋은데, 언제 갚을지 날짜를 적어 두겠소.", "I'll lend it, but I'm writing down the day you'll pay it back.")]),
+    ],
+    "diplomacy": [
+        ("chat", "any", [("어제 연회에서 세 나라 사신과 술을 마셨소. 다들 속은 달라도 술맛은 같더군.", "Drank with envoys from three realms at last night's feast. Different hearts, same taste in wine."),
+                         ("사람 이름은 한 번 들으면 잊지 않소. 그게 내 재주지.", "I never forget a name once I've heard it. That's my gift.")]),
+        ("ask_advice", "any", [("적을 친구로 만드는 게 적을 죽이는 것보다 싸게 먹히오.", "Turning an enemy into a friend costs less than killing them.")]),
+        ("share_drink", "any", [("이 잔으로 우리 사이에 다리를 하나 놓읍시다.", "Let this cup build a bridge between us.")]),
+    ],
+    "intrigue": [
+        ("chat", "any", [("벽에도 귀가 있소. 그 귀가 다 내 거라는 게 문제지.", "The walls have ears. The trouble is, they're all mine."),
+                         ("그대에 대해 몇 가지 들었소. 걱정 마시오, 아직은 내 입이 무거우니.", "I've heard a few things about you. Don't worry, my lips are sealed. For now.")]),
+        ("ask_rumors", "any", [("공짜 소문은 가짜요. 진짜는… 나중에 따로 이야기합시다.", "Free rumours are false ones. The real ones... let's talk later, alone.")]),
+        ("ask_advice", "any", [("웃는 얼굴로 다가오는 자의 손을 먼저 보시오.", "When someone comes at you smiling, look at their hands first.")]),
+    ],
+    "learning": [
+        ("chat", "any", [("요즘 옛 글자를 풀고 있소. 천 년 전 사람도 우리처럼 세금 불평을 했더군.", "I've been deciphering old script. People a thousand years ago grumbled about taxes too."),
+                         ("책 한 권에 세상이 다 들어 있소. 문제는 책이 너무 많다는 거지.", "The whole world fits in a book. The trouble is there are too many books.")]),
+        ("ask_advice", "any", [("모르면 묻고, 물었으면 적으시오. 적지 않은 건 사흘이면 잊소.", "Ask when you don't know, and write down what you're told. What isn't written is gone in three days.")]),
+        ("ask_teaching", "success", [("가르치는 게 배우는 것의 절반이오. 고맙소.", "Teaching is half of learning. Thank you.")]),
+    ],
+    "mysticism": [
+        ("chat", "any", [("어젯밤 별자리가 이상했소. 큰 바람이 오려나.", "The stars sat strangely last night. A great wind may be coming."),
+                         ("숨을 고르면 기가 보이오. 그대 기는 지금 조금 흐트러졌구려.", "Steady your breath and you see the flow. Yours is a little scattered right now.")]),
+        ("fortune", "any", [("남의 손금은 그렇게 보는 게 아니오. 손을 주시오, 내가 보여 주지.", "That's not how you read a palm. Give me your hand, I'll show you.")]),
+        ("ask_advice", "any", [("부적보다 마음이 먼저요. 마음이 흔들리면 부적도 소용없소.", "The heart before the talisman. If the heart wavers, no charm will help.")]),
+    ],
+}
+
+# Faith between the speaker and the hero: key -> (interaction(s), outcome, circumstances, lines). Weight 3.
+FAITHS = {
+    "same_chat": ("chat", "success", ["same_faith"], [
+        ("같은 믿음을 가진 이를 만나니 반갑소. 같은 사당에서 절했을지도 모르겠구려.", "Good to meet one of the same faith. We may have bowed at the same shrine."),
+        ("다음 제삿날에 같이 가시겠소?", "Will you come with me on the next holy day?"),
+    ]),
+    "same_preach": ("preach_to", "any", ["same_faith"], [
+        ("아는 가르침이지만 그대 입으로 들으니 새롭소.", "I know the teaching, but it sounds new from your lips."),
+    ]),
+    "other_chat": ("chat", "any", ["other_faith"], [
+        ("그쪽 신들은 무얼 바라시오? 우리 쪽은 향을 좋아하는데.", "What do your gods want? Ours like incense."),
+        ("믿는 건 달라도 배고픈 건 같지요.", "We believe differently, but we get hungry the same."),
+    ]),
+    "other_preach": ("preach_to", "failure", ["other_faith"], [
+        ("내 조상님들이 믿어 온 걸 하루아침에 버릴 순 없소.", "I can't throw away what my ancestors believed in one morning."),
+    ]),
+    "hostile_chat": ("chat+share_drink", "any", ["hostile_faith"], [
+        ("그대 같은 이단과 마주 앉은 걸 사제가 알면 경을 칠 거요.", "If my priest knew I sat with a heretic like you, I'd be in for it."),
+        ("…그대의 신은 거짓이오. 그래도 그대는 나쁘지 않군.", "...Your god is false. You, though, aren't so bad."),
+    ]),
+    "hostile_preach": ("preach_to", "any", ["hostile_faith"], [
+        ("이단의 말로 내 귀를 더럽히지 마시오!", "Don't foul my ears with heresy!"),
+    ]),
+    "hostile_insult": ("insult", "any", ["hostile_faith"], [
+        ("이단이 무슨 말을 하든 하늘은 듣지 않소.", "Whatever a heretic says, heaven isn't listening."),
+    ]),
+}

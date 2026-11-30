@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_learning_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "learning"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "모르면 묻고, 물었으면 적으시오. 적지 않은 건 사흘이면 잊소.",
+      "en": "Ask when you don't know, and write down what you're told. What isn't written is gone in three days."
+    }
+  ]
+}

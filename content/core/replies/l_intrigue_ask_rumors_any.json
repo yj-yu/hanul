@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_intrigue_ask_rumors_any",
+  "on": [
+    "ask_rumors"
+  ],
+  "lifestyles": [
+    "intrigue"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "공짜 소문은 가짜요. 진짜는… 나중에 따로 이야기합시다.",
+      "en": "Free rumours are false ones. The real ones... let's talk later, alone."
+    }
+  ]
+}

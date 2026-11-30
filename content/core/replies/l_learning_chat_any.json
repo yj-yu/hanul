@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/l_learning_chat_any",
+  "on": [
+    "chat"
+  ],
+  "lifestyles": [
+    "learning"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "요즘 옛 글자를 풀고 있소. 천 년 전 사람도 우리처럼 세금 불평을 했더군.",
+      "en": "I've been deciphering old script. People a thousand years ago grumbled about taxes too."
+    },
+    {
+      "ko": "책 한 권에 세상이 다 들어 있소. 문제는 책이 너무 많다는 거지.",
+      "en": "The whole world fits in a book. The trouble is there are too many books."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_mysticism",
+  "tone": "advice",
+  "lifestyles": [
+    "mysticism"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "오늘은 동쪽으로 가지 마시오. 기운이 나쁘오.",
+        "en": "Don't go east today. The signs are bad."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "동쪽에 장이 서는데.",
+        "en": "The market's in the east."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "그럼 서쪽으로 돌아서 동쪽으로 가시오.",
+        "en": "Then go west and come round to the east."
+      }
+    }
+  ]
+}

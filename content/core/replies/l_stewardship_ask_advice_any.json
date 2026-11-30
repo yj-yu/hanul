@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_stewardship_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "stewardship"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "나라는 곳간에서 무너지오. 곳간부터 보시오.",
+      "en": "Realms fall from the granary up. Look to the granary first."
+    }
+  ]
+}

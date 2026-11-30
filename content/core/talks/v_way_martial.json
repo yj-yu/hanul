@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_martial",
+  "tone": "advice",
+  "lifestyles": [
+    "martial"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "창을 쥘 때 엄지를 이렇게 감아 보시오. 찌르는 힘이 달라지오.",
+        "en": "Wrap your thumb like this when you grip the spear. The thrust changes."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "…정말이네.",
+        "en": "...So it does."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "이 하나 배우는 데 나는 삼 년 걸렸소.",
+        "en": "That one took me three years to learn."
+      }
+    }
+  ]
+}

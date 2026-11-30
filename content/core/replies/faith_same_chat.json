@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/faith_same_chat",
+  "on": [
+    "chat"
+  ],
+  "outcome": "success",
+  "when": [
+    "same_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "같은 믿음을 가진 이를 만나니 반갑소. 같은 사당에서 절했을지도 모르겠구려.",
+      "en": "Good to meet one of the same faith. We may have bowed at the same shrine."
+    },
+    {
+      "ko": "다음 제삿날에 같이 가시겠소?",
+      "en": "Will you come with me on the next holy day?"
+    }
+  ]
+}

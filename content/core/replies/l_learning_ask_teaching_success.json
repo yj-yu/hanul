@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/l_learning_ask_teaching_success",
+  "on": [
+    "ask_teaching"
+  ],
+  "outcome": "success",
+  "lifestyles": [
+    "learning"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "가르치는 게 배우는 것의 절반이오. 고맙소.",
+      "en": "Teaching is half of learning. Thank you."
+    }
+  ]
+}

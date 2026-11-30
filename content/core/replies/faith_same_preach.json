@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/faith_same_preach",
+  "on": [
+    "preach_to"
+  ],
+  "when": [
+    "same_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "아는 가르침이지만 그대 입으로 들으니 새롭소.",
+      "en": "I know the teaching, but it sounds new from your lips."
+    }
+  ]
+}

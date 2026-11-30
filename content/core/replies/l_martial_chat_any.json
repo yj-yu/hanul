@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/l_martial_chat_any",
+  "on": [
+    "chat"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "오늘 아침에도 창을 천 번 내질렀소. 하루라도 거르면 손이 먼저 아오.",
+      "en": "A thousand spear thrusts again this morning. Skip one day and the hands know."
+    },
+    {
+      "ko": "진법 책을 다시 읽는 중이오. 읽을 때마다 새로운 수가 보이지.",
+      "en": "I'm rereading the book of formations. Every time, a new move shows itself."
+    }
+  ]
+}

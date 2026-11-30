@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_learning",
+  "tone": "banter",
+  "lifestyles": [
+    "learning"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "옛 책에 바다 끝에 폭포가 있다고 적혀 있더군.",
+        "en": "An old book says there's a waterfall at the edge of the sea."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "누가 가 봤소?",
+        "en": "Has anyone been?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "간 사람은 있는데 돌아온 사람이 없어서 확인이 안 되오.",
+        "en": "Some went. None came back, so it can't be confirmed."
+      }
+    }
+  ]
+}

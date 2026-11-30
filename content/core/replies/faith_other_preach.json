@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/faith_other_preach",
+  "on": [
+    "preach_to"
+  ],
+  "outcome": "failure",
+  "when": [
+    "other_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "내 조상님들이 믿어 온 걸 하루아침에 버릴 순 없소.",
+      "en": "I can't throw away what my ancestors believed in one morning."
+    }
+  ]
+}

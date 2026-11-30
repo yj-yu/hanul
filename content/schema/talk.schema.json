@@ -199,6 +199,13 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$"
       }
+    },
+    "lifestyles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
     }
   },
   "$defs": {

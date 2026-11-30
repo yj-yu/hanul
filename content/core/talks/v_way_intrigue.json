@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_intrigue",
+  "tone": "rivalry",
+  "lifestyles": [
+    "intrigue"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "어젯밤 {faction} 사신이 누구를 만났는지 아시오?",
+        "en": "Do you know who the {faction} envoy met last night?"
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "그쪽은 아시오?",
+        "en": "Do you?"
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "알지. 그대가 모른다는 것도 알고.",
+        "en": "I do. And I know you don't."
+      }
+    }
+  ]
+}

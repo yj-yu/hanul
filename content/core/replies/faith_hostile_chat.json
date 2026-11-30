@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/faith_hostile_chat",
+  "on": [
+    "chat",
+    "share_drink"
+  ],
+  "when": [
+    "hostile_faith"
+  ],
+  "weight": 3,
+  "lines": [
+    {
+      "ko": "그대 같은 이단과 마주 앉은 걸 사제가 알면 경을 칠 거요.",
+      "en": "If my priest knew I sat with a heretic like you, I'd be in for it."
+    },
+    {
+      "ko": "…그대의 신은 거짓이오. 그래도 그대는 나쁘지 않군.",
+      "en": "...Your god is false. You, though, aren't so bad."
+    }
+  ]
+}

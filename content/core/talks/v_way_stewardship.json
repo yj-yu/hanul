@@ -1,0 +1,30 @@
+{
+  "id": "core:talk/v_way_stewardship",
+  "tone": "banter",
+  "lifestyles": [
+    "stewardship"
+  ],
+  "lines": [
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "{region} 창고 장부, 숫자가 안 맞소.",
+        "en": "The {region} storehouse ledger doesn't add up."
+      }
+    },
+    {
+      "speaker": "b",
+      "text": {
+        "ko": "쥐가 먹었겠지.",
+        "en": "Rats, probably."
+      }
+    },
+    {
+      "speaker": "a",
+      "text": {
+        "ko": "은을 먹는 쥐라면 잡아서 관아에 세워야겠소.",
+        "en": "Rats that eat silver ought to be caught and put on trial."
+      }
+    }
+  ]
+}

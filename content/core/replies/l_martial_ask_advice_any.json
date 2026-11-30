@@ -1,0 +1,16 @@
+{
+  "id": "core:reply/l_martial_ask_advice_any",
+  "on": [
+    "ask_advice"
+  ],
+  "lifestyles": [
+    "martial"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "병사를 먼저 먹이고 장수는 나중에 먹으시오. 그래야 병사가 장수를 위해 죽소.",
+      "en": "Feed the soldiers first and the general last. That's why soldiers die for generals."
+    }
+  ]
+}

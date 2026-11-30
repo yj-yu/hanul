@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/l_mysticism_chat_any",
+  "on": [
+    "chat"
+  ],
+  "lifestyles": [
+    "mysticism"
+  ],
+  "weight": 2,
+  "lines": [
+    {
+      "ko": "어젯밤 별자리가 이상했소. 큰 바람이 오려나.",
+      "en": "The stars sat strangely last night. A great wind may be coming."
+    },
+    {
+      "ko": "숨을 고르면 기가 보이오. 그대 기는 지금 조금 흐트러졌구려.",
+      "en": "Steady your breath and you see the flow. Yours is a little scattered right now."
+    }
+  ]
+}
