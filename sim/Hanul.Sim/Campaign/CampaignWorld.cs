@@ -1261,6 +1261,12 @@ public sealed partial class CampaignWorld : SimWorld
             case SellCatchCommand sell:
                 SellCatch(sell);
                 break;
+            case MeetPasserCommand meet:
+                MeetPasser(meet);
+                break;
+            case FaceBanditsCommand face:
+                FaceBandits(face);
+                break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);
                 break;

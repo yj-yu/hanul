@@ -135,6 +135,9 @@
     "sea": {
       "type": "boolean"
     },
+    "tidal": {
+      "type": "boolean"
+    },
     "creatures": {
       "type": "array",
       "minItems": 1,
@@ -276,6 +279,13 @@
           },
           "rare": {
             "type": "boolean"
+          },
+          "tide": {
+            "type": "string",
+            "enum": [
+              "low",
+              "spring"
+            ]
           }
         }
       }
@@ -383,6 +393,12 @@
           },
           "day": {
             "type": "boolean"
+          },
+          "tide": {
+            "type": "string",
+            "enum": [
+              "flood"
+            ]
           }
         }
       }
