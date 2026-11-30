@@ -1,0 +1,18 @@
+{
+  "id": "core:treasure/dolme_miners_purse",
+  "names": {
+    "ko": "광부들의 계모임 돈",
+    "en": "The Miners' Purse"
+  },
+  "text": {
+    "ko": "돌메 광부들이 무너진 갱도 끝에 모아 둔 계모임 은.",
+    "en": "The pooled silver Dolme miners kept at the end of a collapsed shaft."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold",
+    "core:culture/dueok_fireisles"
+  ],
+  "pieces": 3,
+  "silver": 280,
+  "item": "core:item/lacquered_helm"
+}

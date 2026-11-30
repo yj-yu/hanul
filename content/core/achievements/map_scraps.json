@@ -1,0 +1,15 @@
+{
+  "id": "core:achievement/map_scraps",
+  "names": {
+    "ko": "찢어진 지도 조각",
+    "en": "Scraps of a Map"
+  },
+  "description": {
+    "ko": "보물 지도 조각을 다섯 장 얻었다.",
+    "en": "Come by five treasure-map pieces."
+  },
+  "event": "MapPieceFound",
+  "subject": "hero",
+  "count": 5,
+  "silver": 10
+}
