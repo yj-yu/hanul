@@ -876,6 +876,24 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA came off worst at host CharacterB's hunt of quarry Value and took Amount stress.</summary>
     HuntAccident,
+
+    /// <summary>The court seated CharacterA in council seat Value.</summary>
+    MinisterAppointed,
+
+    /// <summary>The court sent CharacterA from council seat Value.</summary>
+    MinisterDismissed,
+
+    /// <summary>The court began reforming toward law Value, with council support Amount.</summary>
+    ReformBegun,
+
+    /// <summary>Law Value came into force in place of law Amount (or -1).</summary>
+    LawEnacted,
+
+    /// <summary>The court gave up its reform toward law Value.</summary>
+    ReformAbandoned,
+
+    /// <summary>Estate Value of the court fell into unrest, its approval down to Amount.</summary>
+    BlocUnrest,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -1,0 +1,40 @@
+{
+  "id": "core:bloc/literati",
+  "names": {
+    "ko": "사림",
+    "en": "Literati and clergy"
+  },
+  "description": {
+    "ko": "서원과 사원의 선비와 승려들.",
+    "en": "Scholars and clergy of the academies and temples."
+  },
+  "order": 2,
+  "base": 50,
+  "traits": [
+    "scholarly",
+    "pious"
+  ],
+  "taxLow": 2,
+  "taxHigh": -2,
+  "war": -4,
+  "pleased": [
+    {
+      "stat": "learning",
+      "value": 2
+    },
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ],
+  "angry": [
+    {
+      "stat": "learning",
+      "value": -2
+    },
+    {
+      "stat": "order",
+      "value": -2
+    }
+  ]
+}

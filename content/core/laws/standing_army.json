@@ -1,0 +1,51 @@
+{
+  "id": "core:law/standing_army",
+  "names": {
+    "ko": "상비군",
+    "en": "Standing army"
+  },
+  "description": {
+    "ko": "녹을 받는 군사를 늘 둔다.",
+    "en": "Paid soldiers are kept under arms year round."
+  },
+  "group": "core:lawgroup/service",
+  "level": 3,
+  "cost": 140,
+  "days": 50,
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 2
+    },
+    {
+      "stat": "recruits",
+      "value": 14
+    },
+    {
+      "stat": "silver",
+      "value": -6
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 16
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 4
+    },
+    {
+      "bloc": "core:bloc/merchants",
+      "value": -4
+    }
+  ],
+  "favoured": [
+    "brave",
+    "cruel"
+  ],
+  "opposed": [
+    "greedy"
+  ],
+  "doctrine": "core:doctrine/conscription"
+}

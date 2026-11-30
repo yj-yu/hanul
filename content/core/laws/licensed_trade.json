@@ -1,0 +1,20 @@
+{
+  "id": "core:law/licensed_trade",
+  "names": {
+    "ko": "관허 상업",
+    "en": "Licensed trade"
+  },
+  "description": {
+    "ko": "관이 허가한 시전만 장사한다.",
+    "en": "Only licensed stalls may trade."
+  },
+  "group": "core:lawgroup/trade",
+  "level": 1,
+  "cost": 80,
+  "days": 30,
+  "effects": [],
+  "blocs": [],
+  "favoured": [],
+  "opposed": [],
+  "default": true
+}

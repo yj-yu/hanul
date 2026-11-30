@@ -104,6 +104,7 @@ public static class HotkeyTable
         new("map.follow", HotkeyScope.Map, "F", "따라가기", Group: MenuGroup.War),
         new("map.court", HotkeyScope.Map, "C", "궁정·곁의 사람", Group: MenuGroup.Talk),
         new("map.realm", HotkeyScope.Map, "N", "나라", Group: MenuGroup.Realm),
+        new("map.council", HotkeyScope.Map, "Shift+C", "조정·국법", Group: MenuGroup.Realm),
         new("map.manor", HotkeyScope.Map, "P", "장원", Group: MenuGroup.Realm),
         new("map.city", HotkeyScope.Map, "Shift+N", "고을 살림", Group: MenuGroup.Realm),
         new("map.people", HotkeyScope.Map, "I", "인연·소문", Group: MenuGroup.Talk),

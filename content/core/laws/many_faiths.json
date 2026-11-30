@@ -1,0 +1,47 @@
+{
+  "id": "core:law/many_faiths",
+  "names": {
+    "ko": "만교 공존",
+    "en": "Many faiths abide"
+  },
+  "description": {
+    "ko": "모든 믿음이 나란히 사원을 연다.",
+    "en": "Every faith may open its temples side by side."
+  },
+  "group": "core:lawgroup/faith",
+  "level": 2,
+  "cost": 120,
+  "days": 45,
+  "effects": [
+    {
+      "stat": "foreign_order",
+      "value": 8
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/literati",
+      "value": -8
+    },
+    {
+      "bloc": "core:bloc/merchants",
+      "value": 6
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 2
+    }
+  ],
+  "favoured": [
+    "charming",
+    "wanderer",
+    "kind"
+  ],
+  "opposed": [
+    "pious"
+  ],
+  "doctrine": "core:doctrine/natural_philosophy",
+  "startCultures": [
+    "core:culture/misttower"
+  ]
+}

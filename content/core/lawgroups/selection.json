@@ -1,0 +1,12 @@
+{
+  "id": "core:lawgroup/selection",
+  "names": {
+    "ko": "인재 등용",
+    "en": "Selection of officials"
+  },
+  "description": {
+    "ko": "벼슬을 어떻게 나눠 주는가.",
+    "en": "How offices are given out."
+  },
+  "order": 3
+}

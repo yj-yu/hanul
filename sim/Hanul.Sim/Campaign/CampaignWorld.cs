@@ -246,6 +246,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.InitManors();
         world.InitTowns();
         world.InitCities();
+        world.InitState();
         world.SetStoryteller(setup.Storyteller);
         return world;
     }
@@ -638,6 +639,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteCityHash(hasher);
         WriteLooksHash(hasher);
         WriteAgendaHash(hasher);
+        WriteStateHash(hasher);
         WriteSoulHash(hasher);
         hasher.Add(_nextArmyId);
         hasher.Add(_nextBattleId);
@@ -746,6 +748,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveLooks(writer);
         SaveAgendas(writer);
         SaveSouls(writer);
+        SaveState(writer);
         writer.WriteInt32(_nextArmyId);
         writer.WriteInt32(_nextBattleId);
     }
@@ -864,6 +867,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadLooks(reader);
         LoadAgendas(reader);
         LoadSouls(reader);
+        LoadState(reader);
         _nextArmyId = reader.ReadInt32();
         _nextBattleId = reader.ReadInt32();
         _events.Clear();
@@ -1039,6 +1043,15 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case AppointSpymasterCommand spymaster:
                 AppointSpymaster(spymaster);
+                break;
+            case AppointMinisterCommand minister:
+                AppointMinister(minister);
+                break;
+            case SetDutyCommand duty:
+                SetDuty(duty);
+                break;
+            case ReformCommand reform:
+                Reform(reform);
                 break;
             case UseHookCommand hook:
                 UseHook(hook);
@@ -1597,6 +1610,7 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         OathsDaily();
         IntrigueDaily(Day);
+        StateDaily();
         RealmDaily();
         ManorDaily();
         TownDaily();

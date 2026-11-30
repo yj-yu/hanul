@@ -28,6 +28,7 @@ python3 tools/sense/content.py --content content                               #
 python3 tools/sense/distill.py --content content                               # re-distil the action-search embedding (client/assets/sense/sense.bin; commit it)
 python3 tools/sense/evaluate.py                                                # score sense.bin on held-out wishes (top-1 / top-3 intent)
 python3 tools/townpaint/content.py --content content                            # regenerate town structures and the culture town styles
+python3 tools/state/content.py --content content                                # regenerate council seats, laws, estates (blocs) and their affairs
 python3 tools/townpaint/culture.py --content content --out client/assets/town   # repaint each culture's town sheet (structures in three views, walls, paving, props, interiors; commit the PNGs)
 ```
 
@@ -68,6 +69,10 @@ The Godot client (`client/`) is opened with the Godot 4 .NET editor; it is not p
   motion timings come from the tokens in `UiTheme` (which also draws the kit's pieces in the modern flat/glass look).
   List panels get `PanelChrome.MakeDraggable`, `FilterField` (Ctrl+F) and a right-click `QuickMenu`.
 - Campaign maps are painted: `tools/mappaint/paint.py` (relief stage in `relief.py`: heightfield, hillshade, depth-shaded sea, carved rivers, farmland) turns the regions of each scenario into `client/assets/maps/<scenario>.png` (snapped onto the hue-shifted ramps of `palette.py`), an id picture, a data picture (elevation, water, vegetation) and a sidecar JSON with the road curves; the client colours territory with one shader and animates water, seasons, snow and clouds with another (`CampaignMapArt`), moves the sun with the hour (relight from the elevation plus shadows cast over the heightfield) and lays the grain tiles of `detail.py` over the ground when zoomed in, and `MapLife` adds caravans, ships, smoke and birds. Never hand-edit those PNGs.
+- The court's state is data: council seats and their duties, law groups and laws (ladders reformed one rung at a time
+  with authority), and the estates of the realm (blocs) come from `tools/state/content.py`; the sim side is
+  `CampaignWorld.State.cs` (its modifiers feed `FactionStat`, so they reach every realm number), the AI
+  `CampaignAi.State.cs`, the screen `CouncilScreen` (Shift+C). Edit the generator, not the JSON.
 - Towns are plans: `CampaignWorld.TownPlanOf(region)` draws a tile plan (streets, lanes, square, wall, gates, water) from
   the culture's `content/<pack>/townstyles` entry and puts `content/<pack>/structures` on lots; once the holder builds,
   moves, turns or pulls down (Build/Move/Clear/PaveInTownCommand) the plan is kept in the world and grows by itself.

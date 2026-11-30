@@ -1,0 +1,52 @@
+{
+  "id": "core:law/merit",
+  "names": {
+    "ko": "능력 본위",
+    "en": "Merit alone"
+  },
+  "description": {
+    "ko": "출신을 묻지 않고 공과 재주로 쓴다.",
+    "en": "Birth counts for nothing; deeds and skill for all."
+  },
+  "group": "core:lawgroup/selection",
+  "level": 3,
+  "cost": 170,
+  "days": 60,
+  "effects": [
+    {
+      "stat": "council",
+      "value": 30
+    },
+    {
+      "stat": "authority",
+      "value": 1
+    }
+  ],
+  "blocs": [
+    {
+      "bloc": "core:bloc/nobles",
+      "value": -18
+    },
+    {
+      "bloc": "core:bloc/literati",
+      "value": 4
+    },
+    {
+      "bloc": "core:bloc/commoners",
+      "value": 6
+    },
+    {
+      "bloc": "core:bloc/soldiers",
+      "value": 4
+    }
+  ],
+  "favoured": [
+    "brave",
+    "wanderer"
+  ],
+  "opposed": [
+    "stubborn",
+    "greedy"
+  ],
+  "doctrine": "core:doctrine/bureaucracy"
+}
