@@ -7,6 +7,7 @@ namespace Hanul.Sim.Battle.Ai;
 public sealed partial class BattleAi
 {
     private const int CounterattackTicks = 8 * SimClock.BattleTicksPerSecond;
+    private static readonly Fix64 MaximumTowerArcherMarchSquared = Fix64.FromInt(18 * 18);
     private readonly List<SiegeLane> _siegeLanes = new();
     private readonly Dictionary<int, int> _assaultRows = new();
     private int _defenseRow = -1;
@@ -16,6 +17,7 @@ public sealed partial class BattleAi
     private bool _mountedAtClosedGate;
     private int _ramArcherId = -1;
     private FixVec2 _ramArcherPost;
+    private (int SquadId, int EngineId)? _towerVolley;
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine)
     {
@@ -53,6 +55,7 @@ public sealed partial class BattleAi
             SiegeEngine? ram = world.GateRamThreat();
             SelectThreatenedSector(world, ram);
             PlanRamArchers(world, ram);
+            PlanTowerVolley(world, ram);
             _mountedAtClosedGate = world.GateStands && !world.Engines.Any(e => e.Kind == SiegeEngineKind.Ram && e.Stands)
                 && SectorStrength(world, 0, gateRow, 13) > 0
                 && world.Squads.Where(s => s.Side == 0 && s.IsFighting).All(s =>
@@ -190,6 +193,60 @@ public sealed partial class BattleAi
         }
     }
 
+    private void PlanTowerVolley(BattleWorld world, SiegeEngine? ram)
+    {
+        _towerVolley = null;
+        if (!FireRules.Burns(world.Weather))
+        {
+            return;
+        }
+
+        Fix64 bestCost = Fix64.MaxValue;
+        foreach (SiegeLane lane in _siegeLanes)
+        {
+            if (lane.Engine is not { } tower || !world.TowerThreatensWall(tower))
+            {
+                continue;
+            }
+
+            foreach (Squad squad in world.Squads)
+            {
+                if (squad.Side != 1 || squad.Id == _ramArcherId || squad.BlindTicks > 0 || squad.Morale < ReadyMorale
+                    || !world.CanTargetEngine(squad, tower, SquadOrderKind.BurnEngine)
+                    || NearbySiegeEnemy(world, squad, inside: true, reach: 9) is not null)
+                {
+                    continue;
+                }
+
+                Fix64 range = world.UnitTypeOf(squad).Stats.Range * Battlefield.RangeFactor(Ground.Wall)
+                    * WeatherRules.RangeFactor(world.Weather);
+                Fix64 rangeSquared = range * range;
+                if (ram is not null && world.GroundAt(squad.Anchor) == Ground.Wall
+                    && FixVec2.DistanceSquared(squad.Anchor, ram.Dock) <= rangeSquared / 2)
+                {
+                    continue;
+                }
+
+                FixVec2 post = world.EngineFiringPost(tower.Dock, squad.Anchor);
+                Fix64 march = FixVec2.DistanceSquared(squad.Anchor, post);
+                if (march > MaximumTowerArcherMarchSquared || world.GroundAt(post) != Ground.Wall
+                    || FixVec2.DistanceSquared(post, tower.Dock) > rangeSquared)
+                {
+                    continue;
+                }
+
+                bool alreadyTargeting = squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == tower.Id;
+                Fix64 cost = march + FixVec2.DistanceSquared(tower.Position, tower.Dock) / 2
+                    + Fix64.FromInt(tower.Hp / 30 - (alreadyTargeting ? 40 : 0));
+                if (cost < bestCost)
+                {
+                    _towerVolley = (squad.Id, tower.Id);
+                    bestCost = cost;
+                }
+            }
+        }
+    }
+
     private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
     {
         int bestRow = -1;
@@ -252,6 +309,20 @@ public sealed partial class BattleAi
         if (squad.Id == _ramArcherId)
         {
             return MoveOrder(squad, _ramArcherPost, tick);
+        }
+
+        if (_towerVolley is { } volley && squad.Id == volley.SquadId)
+        {
+            return squad.Order == SquadOrderKind.BurnEngine && squad.TargetSquadId == volley.EngineId ? null
+                : new SquadOrderCommand
+                {
+                    Tick = tick,
+                    PlayerId = _playerId,
+                    Sequence = _sequence++,
+                    SquadId = squad.Id,
+                    Order = SquadOrderKind.BurnEngine,
+                    TargetSquadId = volley.EngineId,
+                };
         }
 
         if (ranged && _mountedAtClosedGate)

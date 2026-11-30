@@ -115,6 +115,38 @@ public sealed class BattleSiegeAiTests
         Assert.True(world.InsideWalls(move.TargetPosition));
     }
 
+    [Fact]
+    public void WallArchersFocusFireOnATowerUntilAttackersReachTheirPost()
+    {
+        BattleWorld world = Arena(30000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 100), gateArchers: true);
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.Position = tower.Dock - FixVec2.FromInts(12, 0);
+        BattleAi ai = Ready(world, 1);
+
+        List<SimCommand> orders = ai.Think(world);
+        SquadOrderCommand volley = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.BurnEngine);
+        Assert.Equal(3, volley.SquadId);
+        Assert.Equal(tower.Id, volley.TargetSquadId);
+        world.Advance(orders);
+        bool fired = false;
+        for (int i = 0; i < SimClock.BattleTicks(15) && !fired; i++)
+        {
+            world.Advance(ai.Think(world));
+            fired = world.Projectiles.ToArray().Any(p => p.TargetEngineId == tower.Id && p.Attack == SiegeRules.FocusedFireDamage);
+        }
+
+        Assert.True(fired, "The AI never landed on a firing position to shoot the tower.");
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+        {
+            world.Advance(ai.Think(world));
+        }
+
+        world.Squads[0].Anchor = world.Squads[3].Anchor + FixVec2.FromInts(4, 0);
+        SquadOrderCommand screen = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == volley.SquadId);
+        Assert.Equal(SquadOrderKind.Attack, screen.Order);
+        Assert.Equal(0, screen.TargetSquadId);
+    }
+
     private static BattleAi Ready(BattleWorld world, int side)
     {
         var ai = new BattleAi(side, side, 13);
