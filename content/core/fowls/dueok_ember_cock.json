@@ -1,0 +1,17 @@
+{
+  "id": "core:fowl/dueok_ember_cock",
+  "names": {
+    "ko": "두억 불씨닭",
+    "en": "Dueok Ember Cock"
+  },
+  "description": {
+    "ko": "불섬 화산재를 쪼며 자라 깃털 끝이 붉게 탄다. 성질이 불처럼 급하다.",
+    "en": "Pecking volcanic ash on the Fire Isles, its feather tips glow red; its temper is as quick as flame."
+  },
+  "cultures": [
+    "core:culture/dueok_fireisles"
+  ],
+  "power": 40,
+  "growth": 12,
+  "price": 46
+}

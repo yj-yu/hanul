@@ -832,6 +832,15 @@ public sealed partial class CampaignRun
         }
     }
 
+    /// <summary>The hero pairs their birds <paramref name="a"/> and <paramref name="b"/> for a chick.</summary>
+    public void BreedRoosters(int a, int b)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new BreedRoostersCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, A = a, B = b });
+        }
+    }
+
     /// <summary>The hero feeds their bird <paramref name="rooster"/>.</summary>
     public void FeedRooster(int rooster)
     {

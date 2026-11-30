@@ -2765,6 +2765,7 @@ public partial class CampaignScene : Node2D
             _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
             _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life);
             _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
             _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
             _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
@@ -3904,6 +3905,39 @@ public partial class CampaignScene : Node2D
         }
 
         run.Note(fed > 0 ? Loc.F("싸움닭 {0}마리에게 모이를 먹였다", fed) : Loc.T("지금 먹일 수 있는 싸움닭이 없다 (이미 먹였거나 다 자랐거나 은이 모자람)"));
+    }
+
+    /// <summary>The bar's 닭 짝짓기 pairs the two strongest birds that may breed, or says why not.</summary>
+    private void BreedRoostersNow()
+    {
+        CampaignRun run = _run!;
+        if (run.Hero is not { } hero)
+        {
+            return;
+        }
+
+        IReadOnlyList<Rooster> birds = World.RoostersOf(hero.Id).OrderByDescending(b => b.Cap).ThenBy(b => b.Id).ToList();
+        for (int i = 0; i < birds.Count; i++)
+        {
+            for (int j = i + 1; j < birds.Count; j++)
+            {
+                if (World.BreedRoostersObstacle(hero, birds[i].Id, birds[j].Id) is null)
+                {
+                    run.BreedRoosters(birds[i].Id, birds[j].Id);
+                    return;
+                }
+            }
+        }
+
+        string? why = birds.Count < 2 ? "none" : World.BreedRoostersObstacle(hero, birds[0].Id, birds[1].Id);
+        run.Note(why switch
+        {
+            "none" => Loc.T("짝지을 싸움닭이 두 마리 있어야 한다"),
+            "green" => Loc.F("두 마리 다 투계판에서 {0}번 넘게 이겨야 짝지을 수 있다", CampaignWorld.BreedWins - 1),
+            "rest" => Loc.F("한 번 짝지은 닭은 {0}일을 쉬어야 한다", CampaignWorld.BreedEvery),
+            "full" => Loc.F("병아리를 들일 자리가 없다 (싸움닭은 {0}마리까지)", CampaignWorld.MaxRoosters),
+            _ => Loc.T("지금은 닭을 짝지을 수 없다"),
+        });
     }
 
     /// <summary>The bar's 투계 내기 sets the strongest bird against the pit's champion, or says why not.</summary>
