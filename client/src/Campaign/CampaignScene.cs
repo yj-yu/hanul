@@ -3204,7 +3204,7 @@ public partial class CampaignScene : Node2D
                 : Loc.T("E 살펴보기 · F 수색 · G 길잡이 · U 여행 일지 · M 판매. 길 끝의 이정표를 따라 이웃 고을로 간다."));
             if (_townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true })
             {
-                info.Append('\n').Append(Loc.T("휠 드래그 시점 · 휠 확대 · Home 기본 시점"));
+                info.Append('\n').Append(Loc.T(KeyboardCameraHint)).Append('\n').Append(Loc.T(MouseCameraHint));
             }
         }
         else if (traveller is not null)
