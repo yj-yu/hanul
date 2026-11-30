@@ -658,6 +658,130 @@ public sealed partial class CampaignWorld
         }
     }
 
+    /// <summary>Thousandths of a unit of grain a soldier eats a day, as townsfolk do.</summary>
+    public const int SoldierGrain = 100;
+
+    /// <summary>
+    /// A court's army in the field next to its own land is fed from there: the court buys grain at the nearest own
+    /// town's market (the lowest region id among equals), leaving the town a quarter of what it wants, and pays for
+    /// it with the garrisons' wants at the settling. A town with an enemy in its lands sends nothing out.
+    /// </summary>
+    internal void SupplyFromTown(Army army)
+    {
+        if (_cityRules is null || army.Outlaw || army.Faction < 0 || army.State == ArmyState.InBattle || RegionOf(army) < 0 || army.Strength <= 0)
+        {
+            return;
+        }
+
+        int need = MaxFoodDays - 1 - army.Food.FloorToInt();
+        if (need <= 0)
+        {
+            return;
+        }
+
+        City? depot = SupplyDepotOf(army);
+        if (depot is null)
+        {
+            return;
+        }
+
+        long perDay = (long)army.Strength * SoldierGrain;
+        long wanted = perDay * need;
+        long taken = 0;
+        foreach (int c in _cityRules.KindMembers[(int)CommodityKind.Staple])
+        {
+            long spare = Math.Max(0, depot.Stock[c] - depot.Desired[c] / 4);
+            long take = Math.Min(spare, wanted - taken);
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            depot.Stock[c] -= take;
+            depot.Carried[c] -= take;
+            depot.ArmyBought += take * _cityRules.PriceOf(depot, c) / 1000;
+            taken += take;
+        }
+
+        if (taken > 0)
+        {
+            army.Food += Fix64.FromInt((int)Math.Min(int.MaxValue, taken)) / Fix64.FromInt((int)Math.Min(int.MaxValue, perDay));
+            _cityDirty = true;
+        }
+    }
+
+    /// <summary>The own town an army in the field draws its grain from: in a region next to its own, held by its court and not under threat.</summary>
+    public City? SupplyDepotOf(Army army)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        int at = RegionOf(army);
+        if (at < 0 || army.Faction < 0)
+        {
+            return null;
+        }
+
+        int[] links = _links[at];
+        City? best = null;
+        for (int k = 0; k < links.Length; k++)
+        {
+            int n = links[k];
+            if (_regions[n].Owner == army.Faction && _cities[n] is City town && town.Peril < 2 && (best is null || n < best.Region))
+            {
+                best = town;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Per mille of each good in a town's market a raiding army carries off an hour.</summary>
+    public const int PlunderPerMille = 5;
+
+    /// <summary>What plunder fetches in silver, as a divisor of its market worth: the fence's cut and what spoils on the road.</summary>
+    public const int PlunderFence = 2;
+
+    /// <summary>A raiding army empties the stalls of the town it stands in; the silver goes to its court, or to the band's chest.</summary>
+    internal void PlunderMarket(Army army)
+    {
+        if (_cityRules is null || _cities[army.Node] is not City town)
+        {
+            return;
+        }
+
+        long worth = 0;
+        for (int c = 0; c < town.Stock.Length; c++)
+        {
+            long take = town.Stock[c] * PlunderPerMille / 1000;
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            town.Stock[c] -= take;
+            worth += take * _cityRules.PriceOf(town, c) / 1000;
+        }
+
+        // The 푼 left over from a whole silver ride along to the next hour's take.
+        long total = worth + army.PlunderCarry;
+        int silver = (int)Math.Min(int.MaxValue / 4, total / 100 / PlunderFence);
+        army.PlunderCarry = (int)(total - (long)silver * 100 * PlunderFence);
+        if (silver <= 0)
+        {
+            return;
+        }
+
+        _cityDirty = true;
+        army.Plundered += silver;
+        if (army.Outlaw || army.Faction < 0)
+        {
+            army.Loot += silver;
+        }
+        else
+        {
+            _factions[army.Faction].Silver += silver;
+        }
+    }
+
     /// <summary>Days the news of a shock keeps a town down the road wanting, of the shock's own.</summary>
     public const int EchoDaysPercent = 50;
 
