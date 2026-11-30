@@ -125,4 +125,40 @@ public sealed class FaceBankTests
             }
         }
     }
+    [Fact]
+    public void EveryBustPickedByHandHasLooksThatTheWorldMatchesToIt()
+    {
+        List<BankPiece> bank = FaceBank.Parse(File.ReadAllText(BankPath("amanagi")), Book.Value);
+        var missed = new List<string>();
+        foreach ((bool male, int age) in new[] { (true, 22), (false, 22), (true, 40), (false, 60) })
+        {
+            FaceSubject template = Subject("core:culture/amanagi", male, age, 1) with { Plain = true };
+            string band = FaceBank.AgeBand(age);
+            for (int i = 0; i < bank.Count; i++)
+            {
+                if (bank[i].Female == male || bank[i].Age != band)
+                {
+                    continue;
+                }
+
+                int[]? variants = FaceBank.LooksFor(Book.Value, bank, template, i);
+                if (variants is null)
+                {
+                    missed.Add(bank[i].Name);
+                    continue;
+                }
+
+                var looks = new Looks();
+                for (int g = 0; g < Looks.GeneCount; g++)
+                {
+                    looks.SetBoth((LookGene)g, variants[g]);
+                }
+
+                FaceChoice choice = FaceComposer.Choose(Book.Value, template with { Looks = looks });
+                Assert.Equal(i, FaceBank.Best(bank, choice, age, FaceBank.SeedOf(looks)));
+            }
+        }
+
+        Assert.True(missed.Count == 0, "no looks found for " + string.Join(", ", missed));
+    }
 }
