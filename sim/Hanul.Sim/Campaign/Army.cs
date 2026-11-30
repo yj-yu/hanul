@@ -853,7 +853,7 @@ public enum CampaignEventKind
     /// <summary>Hero CharacterA bought a house in region Region for Amount silver; it is their home from now on.</summary>
     HomeBought,
 
-    /// <summary>CharacterA took up the story of the dead hero CharacterB: they are the played hero now.</summary>
+    /// <summary>CharacterA took up the story of the dead hero CharacterB: they are the played hero now; Amount companions came with the story.</summary>
     HeirSucceeded,
 
     /// <summary>The played hero CharacterA died with nobody to take up their story; the line ends.</summary>

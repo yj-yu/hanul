@@ -379,7 +379,7 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true)));
+            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked + _time * (_moving ? 40f : 0f), _moving, ring: true, person: hero)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));

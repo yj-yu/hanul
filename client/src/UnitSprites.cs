@@ -31,6 +31,11 @@ public sealed class UnitSprites
 
     public int FrameSize { get; }
 
+    /// <summary>Generals' own chibis, dressed to match their portraits.</summary>
+    public CommanderArt Commanders => _commanders ??= new CommanderArt(FrameSize);
+
+    private CommanderArt? _commanders;
+
     public IReadOnlyList<string> Frames { get; }
 
     public static UnitSprites Load()
