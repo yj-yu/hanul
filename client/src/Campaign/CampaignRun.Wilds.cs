@@ -124,6 +124,7 @@ public sealed partial class CampaignRun
             return bandits is not null && gang < bandits.Gangs.Count ? bandits.Gangs[gang].Local() : Loc.T("산적");
         }
 
+        string Person() => e.CharacterA >= 0 && World.CharacterById(e.CharacterA) is { } who ? who.Shown() : Loc.T("누군가");
         return e.Kind switch
         {
             CampaignEventKind.PasserMet => e.Amount switch
@@ -147,6 +148,13 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1}의 산적이 털 것이 없어 흩어졌다", when, Way()),
             CampaignEventKind.HighwayLaid => Loc.F("{0} 오가는 발길이 굳어 {1}에 큰길이 났다", when, Way()),
             CampaignEventKind.HighwayLost => Loc.F("{0} 발길이 끊겨 {1}의 큰길이 풀숲에 묻혔다", when, Way()),
+            CampaignEventKind.TollSet => e.Amount > 0
+                ? Loc.F("{0} {1} {2}에 관문을 세우고 통행세를 걷는다", when, PeopleText.Subject(FactionName(e.Faction)), Way())
+                : Loc.F("{0} {1} {2}의 관문을 걷었다", when, PeopleText.Subject(FactionName(e.Faction)), Way()),
+            CampaignEventKind.TollPaid => Loc.F("{0} {1}의 관문에서 통행세 은 {2}을 냈다", when, Way(), e.Amount),
+            CampaignEventKind.RewardPosted => Loc.F("{0} {1} {2}의 산적에 현상금 은 {3}을 걸었다", when, PeopleText.Subject(FactionName(e.Faction)), Way(), e.Amount),
+            CampaignEventKind.BanditsHunted => Loc.F("{0} {1} {2}의 산적 소굴을 쳐부수고 은 {3}을 챙겼다", when, PeopleText.Subject(Person()), Way(), e.Amount),
+            CampaignEventKind.BanditsRepelled => Loc.F("{0} {1} {2}의 산적을 치러 갔다가 쫓겨났다", when, PeopleText.Subject(Person()), Way()),
             _ => null,
         };
     }

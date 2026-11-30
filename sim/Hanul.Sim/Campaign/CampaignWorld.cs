@@ -1285,6 +1285,12 @@ public sealed partial class CampaignWorld : SimWorld
             case FaceBanditsCommand face:
                 FaceBandits(face);
                 break;
+            case SetTollCommand toll:
+                SetToll(toll);
+                break;
+            case PostRewardCommand reward:
+                PostReward(reward);
+                break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);
                 break;

@@ -67,6 +67,21 @@ public sealed class Way
     /// <summary>A highway once ran here and the wilds took it back (옛길): its stones still show.</summary>
     public bool OldRoad { get; set; }
 
+    /// <summary>Toll a court's gate takes on the way (길세), 0 (none) .. 3, set by <see cref="TollBy"/>.</summary>
+    public int Toll { get; set; }
+
+    /// <summary>The court that keeps the toll gate, or -1.</summary>
+    public int TollBy { get; set; } = -1;
+
+    /// <summary>Silver the gate has taken in all.</summary>
+    public int TollTaken { get; set; }
+
+    /// <summary>Silver a court has put up for whoever breaks the camp on the way (현상금).</summary>
+    public int Reward { get; set; }
+
+    /// <summary>The court that put up the reward, or -1.</summary>
+    public int RewardBy { get; set; } = -1;
+
     public int Other(int region) => region == A ? B : A;
 }
 

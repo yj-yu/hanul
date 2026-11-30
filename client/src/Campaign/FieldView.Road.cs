@@ -196,7 +196,8 @@ public partial class FieldView
             PasserDef? bandits = world.Bandits;
             string gang = bandits is not null && way.Gang < bandits.Gangs.Count ? bandits.Gangs[way.Gang].Local() : Loc.T("산적");
             _roadTitle!.Text = gang;
-            _roadSub!.Text = Loc.F("산적 소굴 · 세력 {0} · 모은 은 {1}", way.Camp, way.Loot);
+            _roadSub!.Text = Loc.F("산적 소굴 · 세력 {0} · 모은 은 {1}", way.Camp, way.Loot)
+                + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
             _roadBody!.Text = bandits is { Lines.Count: > 0 } ? bandits.Lines[(int)((uint)_way % (uint)bandits.Lines.Count)].Local() : string.Empty;
             int w = _way;
             Add(Loc.F("길세를 낸다 · 은 {0}", world.BanditToll(w)), world.BanditObstacle(hero, w, BanditAnswer.Pay), () => _run.FaceBandits(w, BanditAnswer.Pay));
@@ -378,6 +379,9 @@ public partial class FieldView
             case CampaignEventKind.BanditsBeatHero when e.Value == _way:
                 Toast(Loc.F("산적에게 졌다. 은 {0}과 망태를 빼앗겼다", e.Amount));
                 GameAudio.Play("drop_002", -6f, 200);
+                break;
+            case CampaignEventKind.TollPaid when e.Value == _way:
+                Toast(Loc.F("관문에서 통행세 은 {0}을 냈다", e.Amount));
                 break;
             case CampaignEventKind.BanditsSlipped when e.Value == _way:
                 Toast(Loc.T("풀숲에 숨어 소굴을 지나쳤다"));
@@ -617,7 +621,8 @@ public partial class FieldView
     }
 
     private static string RoadTag(Way way) =>
-        (way.Paved ? Loc.T(" · 큰길") : way.OldRoad ? Loc.T(" · 옛길") : string.Empty) + (way.Camp > 0 ? Loc.T(" · 산적 소굴") : string.Empty);
+        (way.Paved ? Loc.T(" · 큰길") : way.OldRoad ? Loc.T(" · 옛길") : string.Empty) + (way.Toll > 0 ? Loc.F(" · 관문 통행세 {0}", way.Toll * 3) : string.Empty)
+        + (way.Camp > 0 ? Loc.T(" · 산적 소굴") : string.Empty) + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
 }
 
 /// <summary>Words for the folk of the road: why the hero cannot deal with them, and the news they bring.</summary>

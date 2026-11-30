@@ -49,3 +49,20 @@ public sealed record FaceBanditsCommand : SimCommand
 
     public required BanditAnswer Answer { get; init; }
 }
+
+/// <summary>A court (<see cref="SimCommand.PlayerId"/> is the faction) sets the toll of its gate on a highway or road it holds an end of; 0 lifts the gate.</summary>
+public sealed record SetTollCommand : SimCommand
+{
+    public required int Way { get; init; }
+
+    /// <summary>0 .. 3.</summary>
+    public required int Rate { get; init; }
+}
+
+/// <summary>A court (<see cref="SimCommand.PlayerId"/> is the faction) puts up silver from its treasury for whoever breaks the bandit camp on a way it holds an end of.</summary>
+public sealed record PostRewardCommand : SimCommand
+{
+    public required int Way { get; init; }
+
+    public required int Silver { get; init; }
+}
