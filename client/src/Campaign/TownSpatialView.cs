@@ -192,7 +192,11 @@ internal sealed partial class TownSpatialView : Node2D
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style);
         AddTownProps(props, stone, gateTimber);
-        AddQuays(plan, tile, stone, gateTimber);
+        AddQuays(plan, tile, buildings, stone, gateTimber);
+        if (HasOpenHarbour(plan))
+        {
+            AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
+        }
         AddTownSkirts(plan, tile, terrain, region);
         var wall = new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone };
         var tower = new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone };
