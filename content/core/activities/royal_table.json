@@ -1,0 +1,57 @@
+{
+  "id": "core:activity/royal_table",
+  "names": {
+    "ko": "수라상 올리기",
+    "en": "Cook for the lord"
+  },
+  "text": {
+    "ko": "고을 주인의 수라상을 맡아 솜씨를 보인다.",
+    "en": "Cook the lord's own table and show what you can do."
+  },
+  "venue": "office",
+  "hours": 12,
+  "requires": {
+    "calling": "core:calling/cook",
+    "callingRank": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 85,
+    "ability": "governance",
+    "skill": "core:skill/cooking"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 60,
+      "max": 90
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 8
+    },
+    {
+      "kind": "fame",
+      "amount": 3
+    }
+  ],
+  "failure": [
+    {
+      "kind": "relation_ruler",
+      "amount": -6
+    },
+    {
+      "kind": "stress",
+      "amount": 6
+    }
+  ],
+  "successText": {
+    "ko": "주인이 숙수를 불러 직접 잔을 내린다.",
+    "en": "The lord calls for the cook and hands you a cup himself."
+  },
+  "failureText": {
+    "ko": "국이 짰다. 주인의 눈썹이 꿈틀했다.",
+    "en": "The soup was salty; the lord's brow twitched."
+  },
+  "practice": 4
+}

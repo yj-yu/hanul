@@ -1,0 +1,58 @@
+{
+  "id": "core:activity/court_banquet",
+  "names": {
+    "ko": "관아 잔치에 불려가기",
+    "en": "Perform at an official banquet"
+  },
+  "text": {
+    "ko": "원님 잔치에 불려가 소리 한 대목을 뽑는다.",
+    "en": "Called to the magistrate's banquet to sing a passage."
+  },
+  "venue": "office",
+  "hours": 8,
+  "requires": {
+    "calling": "core:calling/entertainer",
+    "callingRank": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 80,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 60,
+      "max": 100
+    },
+    {
+      "kind": "fame",
+      "amount": 3,
+      "max": 5
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "fame",
+      "amount": -2
+    },
+    {
+      "kind": "stress",
+      "amount": 5
+    }
+  ],
+  "successText": {
+    "ko": "원님이 버선발로 뛰어나와 상을 내린다.",
+    "en": "The magistrate rushes out in his socks to reward you."
+  },
+  "failureText": {
+    "ko": "목이 쉬었다. 잔치가 썰렁하다.",
+    "en": "Your voice cracks; the banquet goes cold."
+  },
+  "practice": 4
+}

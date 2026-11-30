@@ -1,0 +1,135 @@
+{
+  "id": "core:encounter/thieves_guild",
+  "names": {
+    "ko": "뒷골목의 초대",
+    "en": "An invitation from the alleys"
+  },
+  "venues": [
+    "alley",
+    "tavern"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/thief"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "외눈의 사내가 쪽지를 건넨다. \"형님들이 자네 솜씨를 눈여겨보셨네. 오늘 밤 다리 밑으로 오게.\"",
+        "en": "A one-eyed man slips you a note. \"The brothers have noticed your hands. Under the bridge, tonight.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "다리 밑으로 간다",
+            "en": "Go to the bridge"
+          },
+          "next": "den"
+        },
+        {
+          "names": {
+            "ko": "쪽지를 태운다",
+            "en": "Burn the note"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "den",
+      "text": {
+        "ko": "다리 밑에 도둑들이 모여 있다. 두목이 웃는다. \"관아 창고 열쇠 본을 떴네. 한몫 끼겠나?\"",
+        "en": "Thieves gather under the bridge. The boss grins. \"We've a copy of the treasury key. In?\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한몫 낀다",
+            "en": "Count me in"
+          },
+          "check": {
+            "difficulty": 70,
+            "ability": "charm",
+            "skill": "core:skill/thievery"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 60,
+              "max": 120
+            },
+            {
+              "kind": "heat",
+              "amount": 15
+            },
+            {
+              "kind": "skill",
+              "amount": 2,
+              "skill": "core:skill/thievery"
+            }
+          ],
+          "text": {
+            "ko": "새벽이 오기 전에 은이 나뉘었다.",
+            "en": "The silver is split before dawn."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 25
+            },
+            {
+              "kind": "jail",
+              "amount": 3
+            }
+          ],
+          "failText": {
+            "ko": "누군가 밀고했다. 포졸들이 들이닥쳤다.",
+            "en": "Someone talked. The constables storm in."
+          }
+        },
+        {
+          "names": {
+            "ko": "관아에 밀고한다",
+            "en": "Inform on them"
+          },
+          "effects": [
+            {
+              "kind": "heat",
+              "amount": -15
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": 5
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "도둑들이 줄줄이 묶여 갔다. 뒷골목이 당신을 기억할 것이다.",
+            "en": "The thieves are marched off in a line; the alleys will remember you."
+          }
+        },
+        {
+          "names": {
+            "ko": "발을 뺀다",
+            "en": "Back out"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

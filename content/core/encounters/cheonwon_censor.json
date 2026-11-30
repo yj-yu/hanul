@@ -1,0 +1,64 @@
+{
+  "id": "core:encounter/cheonwon_censor",
+  "names": {
+    "ko": "천원의 암행어사",
+    "en": "The Cheonwon secret inspector"
+  },
+  "venues": [
+    "office",
+    "tavern"
+  ],
+  "weight": 8,
+  "requires": {
+    "cultures": [
+      "core:culture/cheonwon"
+    ]
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "허름한 선비가 슬쩍 마패를 보여 준다. \"이 고을 원님의 비리를 아는 대로 말해 주게.\"",
+        "en": "A shabby scholar lets you glimpse a horse-tally of office. \"Tell me what you know of the magistrate's crimes.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "아는 것을 다 말한다",
+            "en": "Tell all you know"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": 2
+            },
+            {
+              "kind": "relation_ruler",
+              "amount": -5
+            },
+            {
+              "kind": "order",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "사흘 뒤 '암행어사 출두요!' 소리가 고을을 울렸다.",
+            "en": "Three days later the cry \"The inspector is here!\" rings through town."
+          }
+        },
+        {
+          "names": {
+            "ko": "모른다고 한다",
+            "en": "Claim ignorance"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

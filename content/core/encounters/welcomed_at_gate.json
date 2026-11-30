@@ -1,0 +1,61 @@
+{
+  "id": "core:encounter/welcomed_at_gate",
+  "names": {
+    "ko": "마을 어귀의 환대",
+    "en": "Welcome at the gate"
+  },
+  "venues": [
+    "road"
+  ],
+  "weight": 8,
+  "requires": {
+    "minRepute": 30
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "마을 어귀에서 아이들이 먼저 알아보고 달려온다. \"왔다! 그분이 왔다!\" 어른들이 막걸리 사발을 들고 나온다.",
+        "en": "Children spot you first at the gate and come running. \"They're back!\" Their elders come out with bowls of makgeolli."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "한 사발 받는다",
+            "en": "Take a bowl"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": -8
+            }
+          ],
+          "text": {
+            "ko": "길의 피로가 녹는다.",
+            "en": "The road's weariness melts away."
+          }
+        },
+        {
+          "names": {
+            "ko": "소식을 묻는다",
+            "en": "Ask for the news"
+          },
+          "effects": [
+            {
+              "kind": "rumor",
+              "amount": 1
+            },
+            {
+              "kind": "stress",
+              "amount": -3
+            }
+          ],
+          "text": {
+            "ko": "고을 소식을 한 보따리 들었다.",
+            "en": "You hear a bundle of the town's news."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "core:calling/sailor",
+  "names": {
+    "ko": "뱃사람",
+    "en": "Sailor"
+  },
+  "text": {
+    "ko": "배를 타고 물길을 간다. 높은 뱃사람은 먼 바다로 상선을 이끈다.",
+    "en": "Works the boats and the water roads; high sailors lead merchant fleets across far seas."
+  },
+  "skill": "core:skill/seafaring",
+  "ability": "valour",
+  "requires": {
+    "port": true
+  },
+  "ranks": [
+    {
+      "names": {
+        "ko": "노꾼",
+        "en": "Oarsman"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "뱃사공",
+        "en": "Boatman"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "물길잡이",
+        "en": "Pilot"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "선장",
+        "en": "Captain"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "해왕",
+        "en": "Sea King"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

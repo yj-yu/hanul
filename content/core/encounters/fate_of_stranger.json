@@ -1,0 +1,94 @@
+{
+  "id": "core:encounter/fate_of_stranger",
+  "names": {
+    "ko": "관상 손님",
+    "en": "A face worth reading"
+  },
+  "venues": [
+    "market",
+    "tavern"
+  ],
+  "weight": 10,
+  "requires": {
+    "calling": "core:calling/diviner"
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "비단옷 입은 손님이 돗자리 앞에 앉는다. 이마에 범상치 않은 기운이 서려 있다.",
+        "en": "A guest in silk sits at your mat; his brow carries an uncommon air."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "제왕의 상이라 말한다",
+            "en": "Say he has an emperor's face"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "wisdom",
+            "skill": "core:skill/divination"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 40,
+              "max": 80
+            },
+            {
+              "kind": "rumor"
+            }
+          ],
+          "text": {
+            "ko": "손님이 은을 던지듯 놓고 간다. 그의 이름을 기억해 둬야겠다.",
+            "en": "He tosses down silver and leaves; a name worth remembering."
+          },
+          "failEffects": [
+            {
+              "kind": "heat",
+              "amount": 5
+            }
+          ],
+          "failText": {
+            "ko": "역모를 부추긴 셈이 됐다. 관아가 눈을 번득인다.",
+            "en": "It sounds like treason; the office takes note."
+          }
+        },
+        {
+          "names": {
+            "ko": "단명할 상이라 말한다",
+            "en": "Say he will die young"
+          },
+          "effects": [
+            {
+              "kind": "fame",
+              "amount": -1
+            },
+            {
+              "kind": "silver",
+              "amount": 5
+            }
+          ],
+          "text": {
+            "ko": "손님이 얼굴을 붉히며 일어선다.",
+            "en": "He flushes and stands up."
+          }
+        },
+        {
+          "names": {
+            "ko": "말을 아낀다",
+            "en": "Hold your tongue"
+          },
+          "effects": [
+            {
+              "kind": "skill",
+              "amount": 1,
+              "skill": "core:skill/divination"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

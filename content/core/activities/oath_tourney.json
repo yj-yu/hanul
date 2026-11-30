@@ -1,0 +1,55 @@
+{
+  "id": "core:activity/oath_tourney",
+  "names": {
+    "ko": "맹세 마상창 시합",
+    "en": "Oath joust"
+  },
+  "text": {
+    "ko": "엘드마르크 기사들의 마상창 시합에 이름을 건다.",
+    "en": "Put your name down for an Eldmark knights' joust."
+  },
+  "venue": "yard",
+  "hours": 6,
+  "cost": 15,
+  "requires": {
+    "cultures": [
+      "core:culture/eldmark"
+    ]
+  },
+  "check": {
+    "difficulty": 70,
+    "ability": "valour",
+    "skill": "core:skill/arms"
+  },
+  "success": [
+    {
+      "kind": "fame",
+      "amount": 3,
+      "max": 6
+    },
+    {
+      "kind": "silver",
+      "amount": 30,
+      "max": 60
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 6
+    },
+    {
+      "kind": "fame",
+      "amount": -1
+    }
+  ],
+  "successText": {
+    "ko": "창이 상대의 방패를 꿰뚫었다.",
+    "en": "Your lance went through his shield."
+  },
+  "failureText": {
+    "ko": "말에서 떨어져 진흙투성이가 됐다.",
+    "en": "Unhorsed and plastered with mud."
+  },
+  "practice": 3
+}

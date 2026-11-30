@@ -1,0 +1,35 @@
+{
+  "id": "core:activity/tide_reading",
+  "names": {
+    "ko": "물때 읽기",
+    "en": "Read the tides"
+  },
+  "text": {
+    "ko": "해인 물때꾼에게 바다의 숨을 읽는 법을 배운다.",
+    "en": "Learn from a Haein tide-reader how the sea breathes."
+  },
+  "venue": "harbour",
+  "hours": 6,
+  "cost": 6,
+  "requires": {
+    "cultures": [
+      "core:culture/haein_tidecourt"
+    ]
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "amount": 2,
+      "skill": "core:skill/seafaring"
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/divination"
+    }
+  ],
+  "successText": {
+    "ko": "밀물이 언제 올지 몸이 먼저 안다.",
+    "en": "Your body knows when the flood is coming."
+  }
+}

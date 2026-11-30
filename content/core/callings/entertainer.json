@@ -1,0 +1,70 @@
+{
+  "id": "core:calling/entertainer",
+  "names": {
+    "ko": "광대",
+    "en": "Entertainer"
+  },
+  "text": {
+    "ko": "노래와 재주로 장터와 잔치를 휘어잡는다. 이름난 광대는 궁중 잔치에 불려간다.",
+    "en": "Holds markets and feasts spellbound with song and tricks; famous players are called to palace banquets."
+  },
+  "skill": "core:skill/performance",
+  "ability": "charm",
+  "ranks": [
+    {
+      "names": {
+        "ko": "떠돌이 광대",
+        "en": "Wandering Player"
+      },
+      "difficulty": 40,
+      "wage": 1
+    },
+    {
+      "names": {
+        "ko": "놀이패 재인",
+        "en": "Troupe Player"
+      },
+      "skillLevel": 2,
+      "fee": 10,
+      "difficulty": 60,
+      "wage": 2,
+      "fame": 1
+    },
+    {
+      "names": {
+        "ko": "소리꾼",
+        "en": "Singer"
+      },
+      "skillLevel": 4,
+      "minFame": 10,
+      "fee": 30,
+      "difficulty": 80,
+      "wage": 4,
+      "fame": 3
+    },
+    {
+      "names": {
+        "ko": "명창",
+        "en": "Master Singer"
+      },
+      "skillLevel": 6,
+      "minFame": 30,
+      "fee": 80,
+      "difficulty": 100,
+      "wage": 7,
+      "fame": 6
+    },
+    {
+      "names": {
+        "ko": "국창",
+        "en": "Singer of the Realm"
+      },
+      "skillLevel": 9,
+      "minFame": 60,
+      "fee": 200,
+      "difficulty": 120,
+      "wage": 12,
+      "fame": 12
+    }
+  ]
+}

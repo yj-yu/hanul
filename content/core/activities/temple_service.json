@@ -1,0 +1,40 @@
+{
+  "id": "core:activity/temple_service",
+  "names": {
+    "ko": "예불 올리기",
+    "en": "Lead the service"
+  },
+  "text": {
+    "ko": "새벽 예불을 올리고 신도들의 시주를 받는다.",
+    "en": "Lead the dawn service and receive the offerings."
+  },
+  "venue": "temple",
+  "hours": 4,
+  "requires": {
+    "calling": "core:calling/priest"
+  },
+  "success": [
+    {
+      "kind": "silver",
+      "amount": 2,
+      "max": 5
+    },
+    {
+      "kind": "stress",
+      "amount": -6
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/faith"
+    },
+    {
+      "kind": "repute",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "마음이 맑아진다.",
+    "en": "The mind clears."
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "id": "core:encounter/elders_plea",
+  "names": {
+    "ko": "원로들의 부탁",
+    "en": "The elders' plea"
+  },
+  "venues": [
+    "office",
+    "tavern"
+  ],
+  "weight": 5,
+  "requires": {
+    "minRepute": 35
+  },
+  "scenes": [
+    {
+      "id": "start",
+      "text": {
+        "ko": "고을 원로 셋이 찾아왔다. \"산적 놈들이 고갯길에서 장꾼을 턴다오. 관아는 손을 놓았고… 자네밖에 없네.\"",
+        "en": "Three of the town's elders come to you. \"Brigands rob the market folk on the pass. The magistrate does nothing... you're our only hope.\""
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "고개로 간다",
+            "en": "Go up to the pass"
+          },
+          "check": {
+            "difficulty": 55,
+            "ability": "valour",
+            "skill": "core:skill/arms"
+          },
+          "effects": [],
+          "next": "won",
+          "failNext": "lost"
+        },
+        {
+          "names": {
+            "ko": "장정들을 모아 함께 간다",
+            "en": "Gather the town's youths and go together"
+          },
+          "check": {
+            "difficulty": 50,
+            "ability": "command"
+          },
+          "effects": [],
+          "next": "won",
+          "failNext": "lost"
+        },
+        {
+          "names": {
+            "ko": "사정이 있다며 사양한다",
+            "en": "Beg off"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": -4
+            }
+          ],
+          "text": {
+            "ko": "원로들이 말없이 돌아간다.",
+            "en": "The elders leave without a word."
+          }
+        }
+      ]
+    },
+    {
+      "id": "won",
+      "text": {
+        "ko": "산적들이 달아났다. 두목이 버린 보따리에서 은자가 쏟아진다.",
+        "en": "The brigands flee; silver spills from the bundle their chief dropped."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "장꾼들에게 돌려준다",
+            "en": "Return it to the market folk"
+          },
+          "effects": [
+            {
+              "kind": "repute",
+              "amount": 8
+            },
+            {
+              "kind": "fame",
+              "amount": 3
+            }
+          ],
+          "text": {
+            "ko": "고을 전체가 잔치를 벌였다.",
+            "en": "The whole town holds a feast."
+          }
+        },
+        {
+          "names": {
+            "ko": "수고비로 챙긴다",
+            "en": "Keep it as your fee"
+          },
+          "effects": [
+            {
+              "kind": "silver",
+              "amount": 30,
+              "max": 60
+            },
+            {
+              "kind": "repute",
+              "amount": 2
+            },
+            {
+              "kind": "fame",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "원로들이 쓴웃음을 짓는다.",
+            "en": "The elders smile wryly."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lost",
+      "text": {
+        "ko": "산적들이 생각보다 많았다. 간신히 몸만 빠져나왔다.",
+        "en": "There were more of them than you thought. You barely got away."
+      },
+      "options": [
+        {
+          "names": {
+            "ko": "다시 준비한다",
+            "en": "Prepare again"
+          },
+          "effects": [
+            {
+              "kind": "stress",
+              "amount": 6
+            },
+            {
+              "kind": "stress",
+              "amount": 5
+            },
+            {
+              "kind": "repute",
+              "amount": 1
+            }
+          ],
+          "text": {
+            "ko": "그래도 나서 준 것을 고마워한다.",
+            "en": "Still, folk are grateful you tried."
+          }
+        }
+      ]
+    }
+  ]
+}

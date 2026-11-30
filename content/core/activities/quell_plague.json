@@ -1,0 +1,62 @@
+{
+  "id": "core:activity/quell_plague",
+  "names": {
+    "ko": "역병 다스리기",
+    "en": "Quell an epidemic"
+  },
+  "text": {
+    "ko": "관아와 손잡고 돌림병이 도는 마을을 막고 약을 나눈다.",
+    "en": "Work with the office to seal the sick quarters and hand out remedies."
+  },
+  "venue": "office",
+  "hours": 48,
+  "cost": 30,
+  "requires": {
+    "calling": "core:calling/physician",
+    "callingRank": 3,
+    "land": "held"
+  },
+  "check": {
+    "difficulty": 85,
+    "ability": "wisdom",
+    "skill": "core:skill/medicine"
+  },
+  "success": [
+    {
+      "kind": "order",
+      "amount": 2
+    },
+    {
+      "kind": "fame",
+      "amount": 4,
+      "max": 8
+    },
+    {
+      "kind": "relation_ruler",
+      "amount": 8
+    },
+    {
+      "kind": "repute",
+      "amount": 6
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 10
+    },
+    {
+      "kind": "fame",
+      "amount": -2
+    }
+  ],
+  "successText": {
+    "ko": "열흘 만에 돌림병이 잦아들었다. 고을이 당신을 기억한다.",
+    "en": "Within ten days the fever ebbs; the town will remember you."
+  },
+  "failureText": {
+    "ko": "병이 번져 당신마저 앓아누웠다.",
+    "en": "The sickness spreads and lays you low too."
+  },
+  "practice": 5
+}
