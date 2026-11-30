@@ -96,6 +96,65 @@ public sealed class ActionMenuTests
         Assert.Contains(dealings, o => o.Entry.Key == "core:interaction/chat");
     }
 
+    [Fact]
+    public void TemperamentSuggestsOneOptionalPastimeWithoutInventingANeed()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 100;
+        hero.Stress = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "temple" };
+
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Entry.Key == "core:activity/pray");
+        List<ActionOption> neutral = advisor.Recommended(context, 100);
+        Assert.All(neutral, o => Assert.True(o.Reason >= 0));
+
+        soul.Facets[(int)Facet.Piety] = 100;
+        List<ActionOption> pious = advisor.Recommended(context, 100);
+        ActionOption pastime = Assert.Single(pious.Where(o => o.Reason < 0));
+        Assert.True(pastime.Open);
+        Assert.Equal(ActionKind.Activity, pastime.Entry.Kind);
+        Assert.False(world.ActivityList[pastime.Entry.Index].Crime);
+        Assert.Contains(pastime.Entry.Intents, i => advisor.Catalog.Intents[i].Id == "core:intent/faith");
+        Assert.Equal(neutral.ToArray(), pious.Take(neutral.Count).ToArray());
+
+        // No extra recommendation for a ruler or a conversation with another person.
+        Assert.All(advisor.Recommended(context with { HeroMode = false }, 100), o => Assert.True(o.Reason >= 0));
+        Character other = world.People.First(p => p.Id != hero.Id && p.IsAlive);
+        Assert.All(advisor.Recommended(context with { Person = other }, 100), o => Assert.True(o.Reason >= 0));
+    }
+
+    [Fact]
+    public void ImmediateNeedsKeepTheirPlaceAheadOfPastimesAndRespectTheLimit()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        hero.Silver = 8;
+        world.DailyOf(hero.Id)!.Hunger = 80;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+        ActionOption first = Assert.Single(advisor.Recommended(context, 1));
+        Assert.True(first.Reason >= 0);
+
+        soul.Facets[(int)Facet.Curiosity] = 100;
+        soul.Facets[(int)Facet.Piety] = 100;
+        Assert.Equal(first, Assert.Single(advisor.Recommended(context, 1)));
+        Assert.Empty(advisor.Recommended(context, 0));
+        Assert.Empty(advisor.Recommended(context, -1));
+        List<ActionOption> picks = advisor.Recommended(context, 100);
+        Assert.All(picks, o => Assert.True(o.Open));
+        Assert.Equal(picks.Count, picks.Select(o => o.Entry.Key).Distinct().Count());
+        Assert.InRange(picks.Count(o => o.Reason < 0), 0, 1);
+    }
+
     [Theory]
     [InlineData("돈을 벌고 싶어", "core:intent/earn")]
     [InlineData("빈털터리야", "core:intent/earn")]
