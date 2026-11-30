@@ -14,6 +14,14 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, AmbitionDef> _ambitions = new();
     private readonly SortedDictionary<ContentId, LifestyleDef> _lifestyles = new();
     private readonly SortedDictionary<ContentId, ReplyDef> _replies = new();
+    private readonly SortedDictionary<ContentId, StratagemDef> _stratagems = new();
+    private readonly SortedDictionary<ContentId, RumourTwistDef> _rumourTwists = new();
+
+    /// <summary>Stratagems in ascending id order, one per kind at most.</summary>
+    public IEnumerable<StratagemDef> Stratagems => _stratagems.Values;
+
+    /// <summary>Rumour twists in ascending id order.</summary>
+    public IEnumerable<RumourTwistDef> RumourTwists => _rumourTwists.Values;
 
     /// <summary>What people say back to the hero, in ascending id order.</summary>
     public IEnumerable<ReplyDef> Replies => _replies.Values;
@@ -161,6 +169,12 @@ public sealed partial class ContentDatabase
             case "habits":
                 AddSoul(_habits, Parse<HabitDef>(file), d => d.Id, "habit");
                 break;
+            case "stratagems":
+                AddSoul(_stratagems, Parse<StratagemDef>(file), d => d.Id, "stratagem");
+                break;
+            case "rumourtwists":
+                AddSoul(_rumourTwists, Parse<RumourTwistDef>(file), d => d.Id, "rumourtwist");
+                break;
             default:
                 break;
         }
@@ -177,6 +191,33 @@ public sealed partial class ContentDatabase
 
     private void ValidateSouls()
     {
+        var stratagemKinds = new HashSet<WileKind>();
+        foreach (StratagemDef stratagem in _stratagems.Values)
+        {
+            if (!stratagemKinds.Add(stratagem.Kind))
+            {
+                throw new ContentException(stratagem.Id.Value, $"a second stratagem of kind {stratagem.Kind}.");
+            }
+
+            if (stratagem.Cost < 0 || stratagem.Days is < 0 or > 60 || stratagem.Cunning is < 0 or > 100 || stratagem.Reach is < 0 or > 8)
+            {
+                throw new ContentException(stratagem.Id.Value, "a stratagem needs a cost of 0 or more, 0 to 60 days, 0 to 100 cunning and a reach of 0 to 8.");
+            }
+
+            if (stratagem.Ploy != (stratagem.Days == 0))
+            {
+                throw new ContentException(stratagem.Id.Value, "a rumour ploy is planted at once and a plot takes days.");
+            }
+        }
+
+        foreach (RumourTwistDef twist in _rumourTwists.Values)
+        {
+            if (twist.Level is < 1 or > 3)
+            {
+                throw new ContentException(twist.Id.Value, "a rumour twist is of level 1 to 3.");
+            }
+        }
+
         foreach (AimDef aim in _aims.Values)
         {
             if (aim.Weight < 1 || aim.Days < 1)

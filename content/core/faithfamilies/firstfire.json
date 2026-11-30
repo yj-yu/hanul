@@ -10,5 +10,6 @@
   },
   "order": 2,
   "colour": "#e0913a",
-  "myth": "core:lore/myth_parting_fire"
+  "myth": "core:lore/myth_parting_fire",
+  "breaking": "core:lore/breaking_sermon"
 }

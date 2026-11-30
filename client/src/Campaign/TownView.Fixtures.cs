@@ -132,7 +132,7 @@ public partial class TownView
         }
 
         _run.DoActivity(deed.Id);
-        if (_run.Speed <= 0)
+        if (!_run.Time.Running)
         {
             _run.StepOnce();
         }

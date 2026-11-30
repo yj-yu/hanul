@@ -63,6 +63,11 @@ public sealed partial class ContentDatabase
             {
                 throw new ContentException(family.Id.Value, $"tells an unknown creation myth {myth}.");
             }
+
+            if (family.Breaking is { } breaking && !_lore.ContainsKey(breaking))
+            {
+                throw new ContentException(family.Id.Value, $"keeps an unknown record of the breaking {breaking}.");
+            }
         }
 
         var started = new HashSet<ContentId>();

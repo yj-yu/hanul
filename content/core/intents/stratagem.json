@@ -1,0 +1,43 @@
+{
+  "id": "core:intent/stratagem",
+  "category": "war",
+  "names": {
+    "ko": "계책과 소문",
+    "en": "Stratagems and rumours"
+  },
+  "examples": {
+    "ko": [
+      "소문을 퍼뜨리자",
+      "헛소문을 내자",
+      "이간질하자",
+      "적장을 꾀어내자",
+      "매복하자",
+      "군량에 불을 지르자",
+      "거짓 명령을 보내자",
+      "이름을 널리 알리자",
+      "두 나라를 싸우게 하자",
+      "민심을 흔들자",
+      "계책을 쓰자",
+      "적을 속이자",
+      "모함하자"
+    ],
+    "en": [
+      "spread a rumour",
+      "slander my rival",
+      "set them against each other",
+      "lay an ambush",
+      "burn their supplies",
+      "send false orders",
+      "win over their general",
+      "make my name known",
+      "stir up a war",
+      "use a stratagem"
+    ]
+  },
+  "links": {
+    "actions": [
+      "core:action/stratagems",
+      "core:action/spread_rumour"
+    ]
+  }
+}

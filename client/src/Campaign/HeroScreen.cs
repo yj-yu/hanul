@@ -968,6 +968,16 @@ public sealed partial class HeroScreen : Panel
             Tie(companion.Id, Loc.T("길벗"), 700);
         }
 
+        foreach (int disciple in world.DisciplesOf(hero.Id))
+        {
+            Tie(disciple, Loc.T("제자"), 750);
+        }
+
+        if (world.MasterOf(hero.Id) is { } master)
+        {
+            Tie(master, Loc.T("스승"), 760);
+        }
+
         Tie(hero.Nemesis, Loc.T("숙적"), 600);
         foreach (Relation relation in hero.Relations.OrderByDescending(r => Math.Abs(r.Value)).ThenBy(r => r.Other).Take(8))
         {

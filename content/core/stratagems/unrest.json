@@ -1,0 +1,16 @@
+{
+  "id": "core:stratagem/unrest",
+  "kind": "unrest",
+  "names": {
+    "ko": "민심 흔들기",
+    "en": "Sow Unrest"
+  },
+  "description": {
+    "ko": "세금이 오르고 곳간이 비었다는 말을 퍼뜨려 한 나라의 고을을 들쑤신다. 소문이 닿는 그 나라 고을마다 질서가 흔들린다.",
+    "en": "Whisper that taxes are rising and the granaries are empty. Order slips in every town of that realm the talk reaches."
+  },
+  "cost": 30,
+  "days": 0,
+  "cunning": 35,
+  "reach": 3
+}

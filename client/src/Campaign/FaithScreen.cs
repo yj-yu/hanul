@@ -241,7 +241,8 @@ public partial class FaithScreen : Panel
         {
             Key.R => Rite(world),
             Key.A => Atone(world, me),
-            Key.M => ReadMyth(world, _page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me)),
+            Key.M => ReadLore(world.CreationMythOf(_page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me))),
+            Key.B => ReadLore(world.BreakingRecordOf(_page == Page.World && _faith >= 0 ? _faith : world.FaithOf(me))),
             _ => _page switch
             {
                 Page.Mine => MineKey(key, world, me),
@@ -543,31 +544,43 @@ public partial class FaithScreen : Panel
 
     private static Color Tint(FaithDef def) => Color.FromString(def.Colour ?? string.Empty, UiPalette.Gold);
 
-    /// <summary>Which telling of the creation a faith keeps, and whether we have heard it.</summary>
+    /// <summary>Which telling of the creation (and record of the breaking) a faith keeps, and whether we have heard them.</summary>
     private string MythLine(CampaignWorld world, int faith)
     {
-        int lore = world.CreationMythOf(faith);
-        if (lore < 0)
+        var parts = new List<string>();
+        bool unheard = false;
+        int myth = world.CreationMythOf(faith);
+        if (myth >= 0)
         {
-            return string.Empty;
+            unheard |= !_run!.KnowsLore(myth);
+            parts.Add(_run!.KnowsLore(myth)
+                ? Loc.F("창세 이야기 『{0}』 (M)", world.LoreDefs[myth].Names.Local())
+                : Loc.F("창세 이야기 『{0}』 (아직 못 들음)", world.LoreDefs[myth].Names.Local()));
         }
 
-        string name = world.LoreDefs[lore].Names.Local();
-        return _run!.KnowsLore(lore) ? Loc.F("창세 이야기 『{0}』 · M 읽기", name) : Loc.F("창세 이야기 『{0}』 · 아직 듣지 못했다 (그 믿음의 성지를 순례하면 들을 수 있다)", name);
+        int breaking = world.BreakingRecordOf(faith);
+        if (breaking >= 0)
+        {
+            unheard |= !_run!.KnowsLore(breaking);
+            parts.Add(_run!.KnowsLore(breaking)
+                ? Loc.F("깨진 밤의 기록 『{0}』 (B)", world.LoreDefs[breaking].Names.Local())
+                : Loc.F("깨진 밤의 기록 『{0}』 (아직 못 들음)", world.LoreDefs[breaking].Names.Local()));
+        }
+
+        return parts.Count == 0 ? string.Empty : string.Join(" · ", parts) + (unheard ? Loc.T(" · 성지를 순례하면 다른 계통의 이야기를 듣고 온다") : string.Empty);
     }
 
-    private bool ReadMyth(CampaignWorld world, int faith)
+    private bool ReadLore(int lore)
     {
-        int lore = world.CreationMythOf(faith);
         if (lore < 0)
         {
-            Notice(Loc.T("이 믿음에는 전해지는 창세 이야기가 없다"));
+            Notice(Loc.T("이 믿음에는 따로 전하는 기록이 없다"));
             return false;
         }
 
         if (!_run!.KnowsLore(lore))
         {
-            Notice(Loc.T("그 창세 이야기는 아직 듣지 못했다"));
+            Notice(Loc.T("그 이야기는 아직 듣지 못했다"));
             return false;
         }
 
@@ -645,11 +658,11 @@ public partial class FaithScreen : Panel
         {
             case Page.Mine:
                 DrawMine(world, me, faith);
-                footer = Loc.T("R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · Tab 다음 쪽");
+                footer = Loc.T("R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽");
                 break;
             case Page.World:
                 DrawWorld(world, me, faith);
-                footer = Loc.T("↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · Tab 다음 쪽");
+                footer = Loc.T("↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽");
                 break;
             default:
                 DrawRealm(world, faith);

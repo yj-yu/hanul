@@ -10,5 +10,6 @@
   },
   "order": 4,
   "colour": "#b07ad6",
-  "myth": "core:lore/myth_parting_wheel"
+  "myth": "core:lore/myth_parting_wheel",
+  "breaking": "core:lore/breaking_wheel"
 }

@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/slander_3",
+  "kind": "slander",
+  "weight": 1,
+  "text": {
+    "ko": "{a}의 집안 꼴이 말이 아니래. 술독에 빠져 산다던걸.",
+    "en": "{a}'s house is a shambles, I hear. Drinks from dawn to dusk."
+  }
+}

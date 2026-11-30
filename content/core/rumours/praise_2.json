@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/praise_2",
+  "kind": "praise",
+  "weight": 1,
+  "text": {
+    "ko": "{a:은} 굶는 마을에 곳간을 열어 줬대. 그런 사람 드물지.",
+    "en": "{a} opened their own granary to a starving village. Rare sort, that."
+  }
+}

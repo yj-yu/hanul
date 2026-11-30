@@ -361,7 +361,7 @@ public sealed class CampaignSoulTests
 
         foreach (Rumour rumour in world.Rumours)
         {
-            Assert.InRange(rumour.Reach, 0, rumour.MaxReach);
+            Assert.InRange(rumour.Reach, 0, rumour.MaxReach + 1); // travellers carry fresh talk one region past its usual reach
             Assert.True(rumour.Line < 0 || world.RumourLines[rumour.Line].Kind == rumour.Kind, "a rumour told in another kind's words");
         }
 

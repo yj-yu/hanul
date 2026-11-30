@@ -16,9 +16,9 @@ public sealed partial class CampaignHud : Control
     private const int ViewWidth = 640;
     private const int ViewHeight = 360;
     private const int InfoX = 508;
-    private const int InfoY = 56;
+    private const int InfoY = 100;
     private const int InfoWidth = 128;
-    private const int InfoHeight = 206;
+    private const int InfoHeight = 162;
     private const int LogLines = 4;
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };

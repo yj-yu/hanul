@@ -1,0 +1,9 @@
+{
+  "id": "core:rumour/unrest_1",
+  "kind": "unrest",
+  "weight": 1,
+  "text": {
+    "ko": "{faction}에서 세금을 두 배로 올린다는구먼.",
+    "en": "They say {faction} is doubling the taxes."
+  }
+}

@@ -8,13 +8,14 @@ namespace Hanul.Client;
 /// The 32 px item icons: the painted atlas (client/assets/icons/items.png + items.json) and, for the items it lacks,
 /// the generated one (forged.png + forged.json from tools/iconpaint), keyed by the item's file name, plus a few goods
 /// (gold_coins, silver_ingot, grain_sack). Between them sits the armoury (tools/artsheets: 63 painted weapons cut from a
-/// packed Higgsfield sheet), whose "items" table dresses weapons the painted atlas lacks. Missing art gives null so
-/// cards fall back.
+/// packed Higgsfield sheet), whose "items" table dresses weapons the painted atlas lacks, then the art-book relics (hf.png, cut by
+/// tools/higgsfield/sheet.py --atlas relics: trinkets, books, charts and treasures painted from their own names).
+/// Missing art gives null so cards fall back.
 /// </summary>
 public static class ItemIcons
 {
     // The painted atlas first; the generated one (tools/iconpaint) fills in the items it lacks.
-    private static readonly string[] Atlases = { "res://assets/icons/items", "res://assets/icons/armoury", "res://assets/icons/forged" };
+    private static readonly string[] Atlases = { "res://assets/icons/items", "res://assets/icons/armoury", "res://assets/icons/hf", "res://assets/icons/forged" };
 
     private static readonly Dictionary<string, ImageTexture?> Cache = new();
     private static Dictionary<string, (Image Sheet, Rect2I Rect)>? _pieces;

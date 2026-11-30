@@ -1,0 +1,16 @@
+{
+  "id": "core:stratagem/praise",
+  "kind": "praise",
+  "names": {
+    "ko": "이름 높이기",
+    "en": "Spread a Name"
+  },
+  "description": {
+    "ko": "이야기꾼과 떠돌이 악사에게 은을 쥐여 주고 그 사람의 무용담을 노래하게 한다. 명성이 오르고 고을마다 반긴다.",
+    "en": "Put silver in the hands of storytellers and wandering singers to sing someone's deeds. Their fame grows and towns welcome them."
+  },
+  "cost": 25,
+  "days": 0,
+  "cunning": 15,
+  "reach": 3
+}

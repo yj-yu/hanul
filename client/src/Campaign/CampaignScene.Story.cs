@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Story;
+using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -238,29 +239,15 @@ public partial class CampaignScene
         }
     }
 
-    /// <summary>Stops the war while a story screen is up; the speed comes back when the last one closes.</summary>
-    private void PauseForStory()
-    {
-        if (_run is { Speed: > 0 } run)
-        {
-            _storyPaused = run.Speed;
-            run.Speed = 0;
-        }
-    }
+    /// <summary>Holds the clock while a story screen is up; it lets go when the last one closes.</summary>
+    private void PauseForStory() => _run?.Time.Hold(ClockHold.Story);
 
     private void ResumeAfterStory()
     {
-        if (_prologue is { Playing: true } || _codex is { Visible: true } || _sagaCard is { Visible: true } || _storyCard is { Visible: true })
+        if (!StoryShowing())
         {
-            return;
+            _run?.Time.Release(ClockHold.Story);
         }
-
-        if (_storyPaused > 0 && _run is { Speed: 0 } run)
-        {
-            run.Speed = _storyPaused;
-        }
-
-        _storyPaused = 0;
     }
 
     private void ToggleLegends()
