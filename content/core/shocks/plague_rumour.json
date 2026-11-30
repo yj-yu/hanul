@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/plague_rumour",
+  "names": {
+    "ko": "역병 소문",
+    "en": "Plague rumours"
+  },
+  "description": {
+    "ko": "역병이 돈다는 소문에 사람들이 약을 사재기한다.",
+    "en": "Word of plague sends everyone buying medicine."
+  },
+  "days": 30,
+  "weight": 3,
+  "commodity": "core:commodity/medicine",
+  "demand": 300
+}

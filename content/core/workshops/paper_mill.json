@@ -27,5 +27,16 @@
     }
   ],
   "tier": 1,
-  "seed": true
+  "seed": true,
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 14
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 8
+    }
+  ],
+  "labour": 70
 }

@@ -26,5 +26,16 @@
       "stat": "approval",
       "value": 3
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 12
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 7
+    }
+  ],
+  "labour": 60
 }

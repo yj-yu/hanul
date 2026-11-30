@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/granary_fire",
+  "names": {
+    "ko": "곳간 불",
+    "en": "Granary fire"
+  },
+  "description": {
+    "ko": "고을 곳간에 불이 나 쌓아 둔 곡식이 탔다.",
+    "en": "Fire in the town granary: the stored grain burned."
+  },
+  "days": 1,
+  "weight": 3,
+  "kind": "staple",
+  "stock": -40
+}

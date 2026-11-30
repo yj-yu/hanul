@@ -1,0 +1,15 @@
+{
+  "id": "core:shock/silk_craze",
+  "names": {
+    "ko": "비단 바람",
+    "en": "Silk craze"
+  },
+  "description": {
+    "ko": "비단옷 바람이 불어 너도나도 비단을 찾는다.",
+    "en": "A craze for silk: everyone wants it."
+  },
+  "days": 40,
+  "weight": 2,
+  "commodity": "core:commodity/silk",
+  "demand": 200
+}

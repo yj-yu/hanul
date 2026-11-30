@@ -25,5 +25,20 @@
       "stat": "trade",
       "value": 40
     }
-  ]
+  ],
+  "materials": [
+    {
+      "commodity": "core:commodity/timber",
+      "amount": 40
+    },
+    {
+      "commodity": "core:commodity/stone",
+      "amount": 25
+    },
+    {
+      "commodity": "core:commodity/iron",
+      "amount": 10
+    }
+  ],
+  "labour": 200
 }
