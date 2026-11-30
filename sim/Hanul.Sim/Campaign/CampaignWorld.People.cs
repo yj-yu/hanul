@@ -801,6 +801,7 @@ public sealed partial class CampaignWorld
     internal void Die(Character person, int day, CampaignEventKind kind, int faction, int armyId = -1)
     {
         int where = LocationOf(person);
+        int heir = IsHero(person.Id) ? HeirOf(person) : -1;
         person.DeathDay = day;
         Unseat(person);
         person.Follows = -1;
@@ -833,6 +834,11 @@ public sealed partial class CampaignWorld
         if (person.Post == CharacterPost.Ruler && ValidFaction(person.Faction) && _factions[person.Faction].Ruler == person.Id)
         {
             Succeed(person.Faction, person);
+        }
+
+        if (IsHero(person.Id))
+        {
+            HeroLineOnDeath(person, heir);
         }
     }
 

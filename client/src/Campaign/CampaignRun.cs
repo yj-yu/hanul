@@ -20,7 +20,7 @@ public sealed partial class CampaignRun
 
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
-    private readonly BandsAi _bands;
+    private BandsAi _bands;
     private readonly List<string> _chronicle = new();
     private readonly List<CampaignEvent> _fresh = new();
     private readonly HashSet<int> _answeredBattles = new();
@@ -155,7 +155,10 @@ public sealed partial class CampaignRun
     public int PlayerFaction { get; }
 
     /// <summary>The character the player lives, or -1 when they lead a court instead.</summary>
-    public int HeroId { get; }
+    public int HeroId { get; private set; }
+
+    /// <summary>True once the played hero died with nobody to take up their story: the world goes on, the player only watches.</summary>
+    public bool LineEnded { get; private set; }
 
     public bool HeroMode => HeroId >= 0;
 
@@ -372,6 +375,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            FollowTheLine(e);
         }
 
         if (_chronicle.Count > ChronicleLength)
@@ -785,6 +789,25 @@ public sealed partial class CampaignRun
         if (HeroMode)
         {
             _simulation.Submit(new LodgeCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Nights = nights });
+        }
+    }
+
+    /// <summary>When the played hero dies, the player's story passes to the heir the world named, or ends with them.</summary>
+    private void FollowTheLine(CampaignEvent e)
+    {
+        if (!HeroMode)
+        {
+            return;
+        }
+
+        if (e.Kind == CampaignEventKind.HeirSucceeded && e.CharacterB == HeroId)
+        {
+            HeroId = e.CharacterA;
+            _bands = new BandsAi(HeroId);
+        }
+        else if (e.Kind == CampaignEventKind.HeroLineEnded && e.CharacterA == HeroId)
+        {
+            LineEnded = true;
         }
     }
 
@@ -1356,6 +1379,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.Dined => Loc.F("{0} {1} {2}에서 배불리 먹었다 (은 {3})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Robbed => Loc.F("{0} {1} 한데서 자다가 은 {2}을 털렸다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Hungry => e.Value >= 2 ? Loc.F("{0} {1} 굶주리고 있다 — 끼니를 들어야 한다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 배가 고프다", when, PeopleText.Subject(PersonName(e.CharacterA))),
+            CampaignEventKind.HeirSucceeded => Loc.F("{0} {1} 세상을 떠난 {2}의 뒤를 이어 이야기를 잇는다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.HeroLineEnded => Loc.F("{0} {1} 세상을 떠났다 — 뒤를 이을 사람이 없어 이야기는 여기서 끝난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Value >= 1 ? Loc.F("{0} {1} 길가에 불을 피우고 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))) : Loc.F("{0} {1} 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA))),
