@@ -929,6 +929,31 @@ public sealed class CampaignLifeTests
         Assert.DoesNotContain(poor, c => c is ReliefCommand);
     }
 
+    [Fact]
+    public void TheHoldersMenStandingInARisingTownPutItDownSooner()
+    {
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 77, Hanmoe, Cheonwon)));
+        CampaignWorld world = simulation.World;
+        Army army = world.Armies.First(a => a.IsAlive && a.EdgeTo < 0 && a.Node >= 0 && world.Regions[a.Node].Owner == a.Faction);
+        int unrest = HardshipIndex(world, "core:hardship/unrest");
+        Assert.True(world.HardshipList[unrest].Suppress > 0);
+        world.BreakOut(army.Node, unrest);
+        int until = world.HardshipsIn(army.Node).First(h => h.Def == unrest).Until;
+        StepDays(simulation, 1);
+        Assert.True(!world.Suffers(army.Node, unrest) || world.HardshipsIn(army.Node).First(h => h.Def == unrest).Until <= until - world.HardshipList[unrest].Suppress);
+    }
+
+    [Fact]
+    public void APlagueTellsHowMuchHeartArmiesLoseThere()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 78, Hanmoe, Cheonwon));
+        int land = Enumerable.Range(0, world.RegionCount).First(r => !world.IsSea(r));
+        Assert.Equal(0, world.HardshipMorale(land));
+        int plague = HardshipIndex(world, "core:hardship/plague");
+        world.BreakOut(land, plague);
+        Assert.Equal(world.HardshipList[plague].Morale, world.HardshipMorale(land));
+    }
+
     private static int HardshipIndex(CampaignWorld world, string id)
     {
         for (int i = 0; i < world.HardshipList.Count; i++)

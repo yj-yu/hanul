@@ -1619,6 +1619,7 @@ public partial class CampaignScene : Node2D
         DrawDiscoveries(canvas);
         _life?.DrawGround(canvas, Screen, _regionPixels, view, unit, night);
         DrawBattles(canvas);
+        DrawHardships(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
         DrawLegends(canvas);
@@ -2373,6 +2374,28 @@ public partial class CampaignScene : Node2D
         }
 
         canvas.DrawString(PixelFont.Small, at, text, HorizontalAlignment.Center, width, PixelFont.SmallSize, Ink);
+    }
+
+    private static readonly Color HardshipColor = new("#e0a040");
+
+    /// <summary>Hard times over the regions they strike: a small pennant of their names under the town, stacked when several.</summary>
+    private void DrawHardships(CanvasItem canvas)
+    {
+        if (_fitScale * _zoom < 0.4f)
+        {
+            return;
+        }
+
+        var shown = new Dictionary<int, int>();
+        foreach (Hardship hard in World.Hardships)
+        {
+            shown.TryGetValue(hard.Region, out int stacked);
+            shown[hard.Region] = stacked + 1;
+            Vector2 p = Screen(_regionPixels[hard.Region]) + new Vector2(0, 22 + stacked * 10);
+            string text = World.HardshipList[hard.Def].Names.Local();
+            canvas.DrawCircle(p + new Vector2(-24, -3), 2.5f, HardshipColor);
+            canvas.DrawString(PixelFont.Small, p + new Vector2(-20, 0), text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, HardshipColor);
+        }
     }
 
     private void DrawBattles(CanvasItem canvas)

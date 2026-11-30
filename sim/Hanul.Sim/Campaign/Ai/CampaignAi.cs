@@ -1175,7 +1175,13 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            // A land where the camp sickens or starves (a plague) is worth a longer road around.
             Fix64 cost = table.Cost[r];
+            int sickness = world.HardshipMorale(r);
+            if (sickness > 0)
+            {
+                cost = cost * (2 + sickness) / 2;
+            }
             if (cost < bestCost && !PathIsBlocked(world, army, table, r))
             {
                 bestCost = cost;
@@ -1223,7 +1229,14 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            // A land where the camp sickens or starves (a plague) is worth a longer road around.
             Fix64 cost = table.Cost[r];
+            int sickness = world.HardshipMorale(r);
+            if (sickness > 0)
+            {
+                cost = cost * (2 + sickness) / 2;
+            }
+
             if (cost < bestCost && !PathIsBlocked(world, army, table, r))
             {
                 bestCost = cost;
