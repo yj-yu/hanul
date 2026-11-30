@@ -43,10 +43,21 @@ public partial class BattleHud : Control
         public bool Selected { get; set; }
 
         public int LastAlive { get; set; } = -1;
+
+        /// <summary>The squads a grouped card stands for (a great host shows one card per kind of squad).</summary>
+        public List<int> Ids { get; } = new();
+
+        public bool Grouped { get; set; }
     }
+
+    /// <summary>More of the side's squads than this and the cards gather by kind: one card for all the spearmen.</summary>
+    public const int GroupAbove = 9;
 
     /// <summary>Raised with a card's place (0 for the first) when the player clicks it.</summary>
     public event Action<int>? CardClicked;
+
+    /// <summary>Raised with the squads of a grouped card when the player clicks it.</summary>
+    public event Action<IReadOnlyList<int>>? GroupClicked;
 
     public override void _Ready() => MouseFilter = MouseFilterEnum.Ignore;
 
@@ -58,6 +69,12 @@ public partial class BattleHud : Control
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(sprites);
+        if (world.Squads.Count(s => s.Side == side) > GroupAbove)
+        {
+            PresentGrouped(world, side, selected, sprites, accent);
+            return;
+        }
+
         int shown = 0;
         foreach (Squad squad in world.Squads)
         {
@@ -67,6 +84,7 @@ public partial class BattleHud : Control
             }
 
             Card card = CardAt(shown);
+            card.Grouped = false;
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
@@ -117,6 +135,85 @@ public partial class BattleHud : Control
         Position = new Vector2(4, 334 - shown * (CardHeight + Gap));
     }
 
+    /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
+    private void PresentGrouped(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    {
+        var groups = new List<(UnitType Unit, List<Squad> Squads)>();
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != side)
+            {
+                continue;
+            }
+
+            UnitType unit = world.UnitTypeOf(squad);
+            int at = groups.FindIndex(g => g.Unit.Id == unit.Id);
+            if (at < 0)
+            {
+                groups.Add((unit, new List<Squad>()));
+                at = groups.Count - 1;
+            }
+
+            groups[at].Squads.Add(squad);
+        }
+
+        for (int shown = 0; shown < groups.Count; shown++)
+        {
+            (UnitType unit, List<Squad> squads) = groups[shown];
+            Card card = CardAt(shown);
+            card.Grouped = true;
+            card.Ids.Clear();
+            card.Ids.AddRange(squads.Select(s => s.Id));
+            bool isSelected = squads.Any(s => selected.Contains(s.Id));
+            card.Panel.Visible = true;
+            card.Panel.Position = new Vector2(isSelected ? 4 : 0, shown * (CardHeight + Gap));
+            if (card.Selected != isSelected || card.LastAlive < 0)
+            {
+                card.Selected = isSelected;
+                Widgets.Skin(card.Panel, isSelected ? "card_selected" : "card", 0.94f);
+            }
+
+            int alive = squads.Sum(s => s.Alive);
+            int total = squads.Sum(s => s.SoldierCount);
+            ((Label)card.Key.GetChild(0)).Text = "x" + squads.Count(s => s.IsFighting).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            card.Name.Text = Loc.Of(unit.Names);
+            card.Count.Text = $"{alive}/{total}";
+            if (card.LastAlive >= 0 && alive < card.LastAlive)
+            {
+                card.Count.Modulate = new Color(1.6f, 0.6f, 0.5f);
+                card.Count.CreateTween().TweenProperty(card.Count, "modulate", Colors.White, 0.4);
+            }
+
+            card.LastAlive = alive;
+            if (card.Icon.Texture is not AtlasTexture atlas || atlas.Atlas != sprites.ForUnit(unit.Id))
+            {
+                ImageTexture? sheet = sprites.ForUnit(unit.Id);
+                card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.FrameRect(0) };
+            }
+
+            float morale = 0f;
+            int fighting = 0;
+            foreach (Squad squad in squads.Where(s => s.IsFighting))
+            {
+                morale += Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, unit.Stats.Morale), 0f, 1f);
+                fighting++;
+            }
+
+            morale = fighting > 0 ? morale / fighting : 0f;
+            card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
+            card.Strength.Color = accent;
+            card.Morale.Size = new Vector2(MathF.Round((BarWidth - 2) * morale), 2);
+            card.Morale.Color = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
+        }
+
+        for (int i = groups.Count; i < _cards.Count; i++)
+        {
+            _cards[i].Panel.Visible = false;
+        }
+
+        Position = new Vector2(4, 334 - groups.Count * (CardHeight + Gap));
+    }
+
     private Card CardAt(int index)
     {
         while (_cards.Count <= index)
@@ -130,7 +227,16 @@ public partial class BattleHud : Control
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
-                    CardClicked?.Invoke(at);
+                    Card clicked = _cards[at];
+                    if (clicked.Grouped)
+                    {
+                        GroupClicked?.Invoke(clicked.Ids.ToList());
+                    }
+                    else
+                    {
+                        CardClicked?.Invoke(at);
+                    }
+
                     panel.AcceptEvent();
                 }
             };
