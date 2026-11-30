@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_solbaram",
+  "names": {
+    "ko": "숲이 길을 내다",
+    "en": "The forest opens a way"
+  },
+  "text": {
+    "ko": "솔바람의 노래꾼들이 {court}의 군대 앞에서 노래했다. 다음 날 아침, 숲의 길이 하나 더 열려 있었다.",
+    "en": "Solbaram singers sang before the army of {court}. The next morning there was one more path through the forest."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/solbaram",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_solbaram"
+  ]
+}

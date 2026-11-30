@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/c_cheonwon_3",
+  "names": {
+    "ko": "자리를 잃은 황도",
+    "en": "The seat lost"
+  },
+  "text": {
+    "ko": "태경이 {court}의 손을 떠났다. 조정은 자리를 옮겼지만, 천원 사람들은 안다. 조각은 날아가도 자리는 남는다던 말이, 이제는 자리도 잃었다는 말이 되었다.",
+    "en": "Taegyeong has slipped from the hands of {court}. The court has moved, but Cheonwon folk know: \"the shards may fly, but the seat remains\" has become \"now the seat is lost too\"."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "lostSeat": true
+  },
+  "lore": [
+    "core:lore/founding"
+  ]
+}

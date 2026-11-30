@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_jargai_1",
+  "names": {
+    "ko": "모임불",
+    "en": "The gathering fire"
+  },
+  "text": {
+    "ko": "하늘 호숫가에 부족들이 모였다. 모임불은 꺼진 적이 없다. 제단 마차 위의 조각이 불빛을 받아 하늘색으로 빛났다. 올가이가 칸 곁에서 웃으며 말했다. \"하늘의 조각이니 땅에 묶일 리가 없지.\"",
+    "en": "The tribes gathered on the shore of Sky Lake by the fire that has never gone out. On the altar wagon the shard caught the firelight and glowed sky-blue. Beside the khan, Olgai laughed: \"It is a shard of the sky. Of course the earth cannot hold it.\""
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/gathering_fire",
+    "core:lore/first_khan"
+  ]
+}

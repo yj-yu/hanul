@@ -1,0 +1,18 @@
+{
+  "id": "core:lore/maekjeong",
+  "names": {
+    "ko": "맥정",
+    "en": "Veinstone"
+  },
+  "category": "world",
+  "summary": {
+    "ko": "혈에서 굳어 나오는 푸르스름한 돌. 술과 병기의 연료.",
+    "en": "Bluish stone that sets in the wells; the fuel of the arts and of siege engines."
+  },
+  "text": {
+    "ko": "맥정(脈精)은 혈에서 굳어 나오는 푸르스름한 돌이다. 손에 쥐면 미지근하고, 어둠 속에서는 숨 쉬듯 희미하게 빛난다.\n\n큰 술은 맥정을 태우고, 공성 병기와 갑옷은 맥정으로 단단해진다. 별조각을 천추각에 올리는 의식에도 맥정이 든다. 길벗 연합이 모든 거래를 장부에 적으므로, 누가 얼마나 모으는지 세상이 안다.",
+    "en": "Veinstone is the bluish stone that sets in the wells. It is lukewarm in the hand and glows faintly in the dark, as if breathing.\n\nThe great arts burn it, siege engines and armour are hardened with it, and the rite that raises the star shards in the Heavenspire Hall needs it too. The Gilbeot League writes every sale in its ledgers, so the world knows who is hoarding."
+  },
+  "order": 2,
+  "known": true
+}

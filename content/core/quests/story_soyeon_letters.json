@@ -1,0 +1,18 @@
+{
+  "id": "core:quest/story_soyeon_letters",
+  "names": {
+    "ko": "소연의 편지",
+    "en": "Soyeon's letters"
+  },
+  "text": {
+    "ko": "{court}가 백리 소연이 남긴 편지 꾸러미를 {region}의 기록관에 돌려보내려 합니다. 검은 달 교단이 그 편지를 노린다는 소문이 있습니다.",
+    "en": "{court} wants the bundle of letters Baekri Soyeon left returned to the archive at {region}. The Black Moon is rumoured to be after them."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 40,
+  "rewardSilver": 90,
+  "rewardFame": 10,
+  "merit": 14,
+  "story": true
+}

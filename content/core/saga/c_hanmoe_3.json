@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_hanmoe_3",
+  "names": {
+    "ko": "산이 먹히다",
+    "en": "The mountain is eaten"
+  },
+  "text": {
+    "ko": "{court}의 조각이 둘을 넘었다. 그날 흰뫼의 눈이 한낮에 녹았다. 하늬는 국수를 끓이지 않았다. 대신 오래된 자장가를 처음부터 끝까지 불렀다.",
+    "en": "The shards of {court} now number more than two. That day the snow on Huinmoe melted at noon. Hanui did not boil noodles; instead she sang the old lullaby from beginning to end."
+  },
+  "scope": "court",
+  "act": 3,
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "when": {
+    "shards": 3
+  },
+  "lore": [
+    "core:lore/hanui_song",
+    "core:lore/shard_song"
+  ]
+}

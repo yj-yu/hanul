@@ -1,0 +1,24 @@
+{
+  "id": "core:lore/shirosaki_toki",
+  "names": {
+    "ko": "시로사키 토키",
+    "en": "Shirosaki Toki"
+  },
+  "category": "figure",
+  "summary": {
+    "ko": "검은 돛의 선장. 쫓겨난 섬주.",
+    "en": "Captain of the Black Sails, an island lord in exile."
+  },
+  "text": {
+    "ko": "시로사키 토키는 쿠로사키 곶의 섬주였다. 섬주 회의가 그를 쫓아냈고, 그는 바다로 나가 검은 돛을 올렸다. 능글맞고 뒤끝이 있다.\n\n검은 돛은 문화를 가리지 않고 버림받은 자를 받아들인다. 토키는 말한다. \"육지에는 일곱 왕이 있지만 바다에는 하나면 충분하다.\" 쿠로사키 사람들은 지금도 밤에 등불을 켜지 않는다.",
+    "en": "Shirosaki Toki was lord of Kurosaki Cape until the council of island lords cast him out; he put to sea and raised the black sails. He is sly, and he holds grudges.\n\nThe Black Sails take in the cast-off of every culture. \"The land has seven kings,\" Toki says, \"but the sea needs only one.\" Kurosaki folk still light no lanterns at night."
+  },
+  "order": 53,
+  "cultures": [
+    "core:culture/black_sails",
+    "core:culture/amanagi"
+  ],
+  "regions": [
+    "core:region/kurosaki"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/h10_soyeon",
+  "names": {
+    "ko": "백리 소연과의 만남",
+    "en": "Meeting Baekri Soyeon"
+  },
+  "text": {
+    "ko": "비 오는 역참에서 말이 적은 여인이 {hero}에게 말을 걸었다. 백리 소연. 그녀는 {hero}의 이름을 이미 알고 있었다. \"천추가 왜 깨졌는지 알고 싶은 사람은 많지 않아요. 당신은 그중 하나인가요?\"",
+    "en": "At a post station in the rain, a woman of few words spoke to {hero}: Baekri Soyeon. She already knew {hero}'s name. \"Not many people want to know why Heavenspire broke. Are you one of them?\""
+  },
+  "scope": "hero",
+  "act": 4,
+  "when": {
+    "fame": 20,
+    "minDay": 150,
+    "after": [
+      "core:saga/w04_black_moon"
+    ]
+  },
+  "lore": [
+    "core:lore/baekri_soyeon",
+    "core:lore/who_broke",
+    "core:lore/black_moon"
+  ],
+  "fame": 6
+}

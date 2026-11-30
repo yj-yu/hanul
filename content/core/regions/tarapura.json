@@ -16,6 +16,7 @@
     "y": 685
   },
   "capital": true,
+  "shard": true,
   "city": {
     "names": {
       "ko": "타라푸라",

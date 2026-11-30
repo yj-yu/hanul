@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/black_moon",
+  "names": {
+    "ko": "검은 달 교단",
+    "en": "The Black Moon"
+  },
+  "category": "realm",
+  "summary": {
+    "ko": "천추가 다시 서면 안 된다고 믿는 비밀 조직.",
+    "en": "A secret order sworn that Heavenspire must never stand again."
+  },
+  "text": {
+    "ko": "검은 달 교단은 천추가 다시 세워지면 안 된다고 믿는 비밀 조직이다. 검은 달이 뜬 밤, 태경 거리에 그들이 있었다는 소문이 있다. 난세 11년에 처음 모습을 드러냈다.\n\n그들은 별조각을 훔치고, 혈을 더 망가뜨리고, 세력 사이에 전쟁을 붙인다. 앞서 나가는 자를 노린다. 그들이 천추를 깨뜨린 진범이라고 말하는 사람이 많다. 그들 스스로는 그렇다고도 아니라고도 하지 않는다.",
+    "en": "The Black Moon is a secret order that believes Heavenspire must never be raised again. On the night of the black moon, rumour says, they were in the streets of Taegyeong. They first showed themselves in the eleventh year of Strife.\n\nThey steal star shards, ruin wells further and set the realms at war, always against whoever is pulling ahead. Many say they are the ones who broke Heavenspire. They themselves neither confirm nor deny it."
+  },
+  "order": 31
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/lore.schema.json",
+  "title": "Lore",
+  "description": "An entry of the codex (도감): a piece of the world's lore. Known from the start to everyone or to the cultures named; otherwise found by holding or standing in the regions named, among the villages of a people, or when a beat of the saga reveals it.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "summary",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:lore/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "world",
+        "history",
+        "realm",
+        "people",
+        "figure",
+        "place",
+        "mystery",
+        "prophecy"
+      ]
+    },
+    "summary": {
+      "$ref": "#/$defs/localized",
+      "description": "One line for the list and the discovery notice."
+    },
+    "text": {
+      "$ref": "#/$defs/localized",
+      "description": "The full entry; paragraphs split by a blank line."
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "known": {
+      "type": "boolean",
+      "description": "Known to everyone from the first day."
+    },
+    "cultures": {
+      "$ref": "#/$defs/idList",
+      "description": "Known from the first day to courts and heroes of these cultures."
+    },
+    "regions": {
+      "$ref": "#/$defs/idList",
+      "description": "Found by a court holding, or a hero standing in, any of these regions."
+    },
+    "people": {
+      "$ref": "#/$defs/id",
+      "description": "Found where this people has a village."
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[a-z_]+/[a-z][a-z0-9_-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

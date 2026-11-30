@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/ninth_shard",
+  "names": {
+    "ko": "아홉째 조각",
+    "en": "The ninth shard"
+  },
+  "category": "mystery",
+  "summary": {
+    "ko": "아홉 별, 일곱 조각. 끝땅의 얼음 밑에 무엇이 있는가.",
+    "en": "Nine stars, seven shards: what lies under the ice of the Last Land?"
+  },
+  "text": {
+    "ko": "별은 아홉이 떨어졌는데 대혈은 일곱이다. 천추도 일곱으로 깨졌다. 남은 둘은 어디에 있는가. 별의 학당의 계산은 하나가 바다 너머 어딘가에, 하나가 끝땅의 얼음 밑에 있다고 가리킨다.\n\n끝땅에서 돌아온 뱃사람들은 얼음 밑에서 빛이 비친다고 말한다. 일곱 조각을 모두 모은 자만이 그 빛을 따라갈 수 있다는 이야기도 있다. 시대가 한 바퀴 돌 때마다 이 소문은 조금씩 커진다.",
+    "en": "Nine stars fell, yet there are seven great wells, and Heavenspire broke into seven. Where are the other two? The Star Academy's reckoning points to one somewhere beyond the sea and one beneath the ice of the Last Land.\n\nSailors back from the Last Land say a light shines up through the ice. Only one who has gathered all seven shards can follow that light, another tale goes. With every turn of the ages the rumour grows a little."
+  },
+  "order": 81
+}

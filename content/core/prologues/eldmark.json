@@ -1,0 +1,25 @@
+{
+  "id": "core:prologue/eldmark",
+  "names": {
+    "ko": "엘드마르크 왕국",
+    "en": "The Kingdom of Eldmark"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "eldmark_rainwood",
+      "text": {
+        "ko": "비의 숲과 회색 돌성. 성유물이 맥을 담고, 빛나는 문장이 기사들을 묶는다. 대성당 지하에 왕도 보지 못한 조각이 있다.",
+        "en": "Rain forest and grey stone castles. Relics hold the Maek and glowing heraldry binds the knights. Under the cathedral lies a shard even the king has not seen."
+      },
+      "caption": {
+        "ko": "로엔가르드",
+        "en": "Loengard"
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/eldmark"
+  ]
+}

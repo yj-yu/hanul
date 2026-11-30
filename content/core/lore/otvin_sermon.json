@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/otvin_sermon",
+  "names": {
+    "ko": "동방 원정의 설교",
+    "en": "The sermon of the eastern crusade"
+  },
+  "category": "prophecy",
+  "summary": {
+    "ko": "\"첫빛이 일곱 조각을 하나로 비출 날.\"",
+    "en": "\"The day First Light shines the seven shards into one.\""
+  },
+  "text": {
+    "ko": "오트빈은 해마다 첫 눈이 내리는 날 대성당 계단에서 설교한다.\n\n\"첫빛은 하나다. 일곱 조각은 하나의 빛이 흩어진 것이다. 흩어진 빛을 모으는 것은 신앙의 일이지 칼의 일이 아니다. 그러나 칼을 든 자가 빛을 가로막는다면, 칼로 길을 열어야 한다.\"\n\n설교가 끝나면 기사들이 맹세를 새로 한다. 그 맹세는 해마다 조금씩 길어진다.",
+    "en": "Every year, on the day of the first snow, Otvin preaches on the cathedral steps:\n\n\"First Light is one. The seven shards are one light scattered. Gathering the scattered light is the work of faith, not of the sword. But if those who bear swords stand in the light's way, the sword must open the road.\"\n\nWhen the sermon ends the knights renew their oaths. Every year the oaths grow a little longer."
+  },
+  "order": 95,
+  "cultures": [
+    "core:culture/eldmark"
+  ]
+}

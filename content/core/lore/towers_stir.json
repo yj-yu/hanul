@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/towers_stir",
+  "names": {
+    "ko": "탑 안에서 움직이는 것",
+    "en": "What stirs in the towers"
+  },
+  "category": "mystery",
+  "summary": {
+    "ko": "천추가 깨진 뒤 옛탑 안에서 소리가 난다.",
+    "en": "Since the breaking, sounds come from inside the old towers."
+  },
+  "text": {
+    "ko": "옛사람들의 탑에는 문이 없다. 그런데 천추가 깨진 뒤로 탑 안에서 소리가 난다. 처음에는 바람 소리 같았고, 그다음에는 걸음 소리 같았으며, 요즘은 노래 같다고 한다.\n\n수맥원은 탑이 천추와 같은 일을 하던 기구라고 본다. 맥을 묶던 그물이 하나 끊기자 오래 잠들었던 다른 그물이 깨어나는 것이라고. 깨어난 그물이 무엇을 묶으려 하는지는 아무도 모른다.",
+    "en": "The towers of the old folk have no doors, yet since Heavenspire broke, sounds come from within. At first it was like wind, then like footsteps, and lately, people say, like singing.\n\nThe Vein Keepers believe the towers were instruments that did what Heavenspire did: when one net binding the Maek was cut, another, long asleep, began to wake. What the waking net means to bind, nobody knows."
+  },
+  "order": 82
+}

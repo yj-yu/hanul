@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/w03_towers_hum",
+  "names": {
+    "ko": "옛탑이 울다",
+    "en": "The old towers hum"
+  },
+  "text": {
+    "ko": "혜성이 진 다음 날 밤, 대륙 곳곳의 옛탑이 한꺼번에 울었다. 문도 창도 없는 돌기둥에서 낮은 노래가 새어 나왔고, 탑 근처 마을의 개들이 밤새 짖었다. 수맥원은 아무 말도 하지 않았다. 그것이 더 무서웠다.",
+    "en": "The night after the comet set, the old towers across the continent hummed all at once. A low song seeped from columns that have neither door nor window, and the dogs of the villages nearby barked all night. The Vein Keepers said nothing, which was more frightening still."
+  },
+  "scope": "world",
+  "act": 1,
+  "when": {
+    "minDay": 45,
+    "after": [
+      "core:saga/w02_comet_returns"
+    ]
+  },
+  "lore": [
+    "core:lore/long_silence",
+    "core:lore/old_towers",
+    "core:lore/towers_stir"
+  ]
+}

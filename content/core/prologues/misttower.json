@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/misttower",
+  "names": {
+    "ko": "안개탑 도시연맹",
+    "en": "The Misttower League"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "misttower_peaks",
+      "text": {
+        "ko": "새벽땅의 안개 산맥, 옛사람들의 탑이 가장 많은 땅. 도시들은 탑 그늘 아래에서 자랐다.",
+        "en": "The misty ranges of the Dawnlands, where the old folk's towers stand thickest. The cities grew in their shadow."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/misttower"
+  ]
+}

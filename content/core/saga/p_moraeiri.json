@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_moraeiri",
+  "names": {
+    "ko": "길을 아는 자",
+    "en": "Those who know the road"
+  },
+  "text": {
+    "ko": "모래이리 길잡이들이 {court}의 깃발 아래로 왔다. 그들에게 길은 길을 아는 자의 것이다. 오늘부터 그 길은 {court}의 것이기도 하다.",
+    "en": "Moraeiri guides have come under the banner of {court}. To them a road belongs to whoever knows it; from today, their roads belong to {court} as well."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/moraeiri",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_moraeiri"
+  ]
+}

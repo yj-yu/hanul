@@ -1,0 +1,19 @@
+{
+  "id": "core:saga/w09_first_fall",
+  "names": {
+    "ko": "한 왕조가 무너지다",
+    "en": "A dynasty falls"
+  },
+  "text": {
+    "ko": "한 나라가 마지막 땅을 잃었다. 그 깃발은 이제 연대기에만 남는다. 타라푸라의 사제들은 수레바퀴 사원의 첫 계단에 모여 바퀴의 말을 소리 내어 읽었다.",
+    "en": "A realm has lost the last of its land; its banner survives only in the chronicles. The priests of Tarapura gathered on the first step of the Wheel Temple and read the saying of the wheel aloud."
+  },
+  "scope": "world",
+  "act": 3,
+  "when": {
+    "fallen": 1
+  },
+  "lore": [
+    "core:lore/wheel_saying"
+  ]
+}

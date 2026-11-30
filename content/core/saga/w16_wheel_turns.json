@@ -1,0 +1,20 @@
+{
+  "id": "core:saga/w16_wheel_turns",
+  "names": {
+    "ko": "바퀴가 한 번 돌다",
+    "en": "The wheel turns once"
+  },
+  "text": {
+    "ko": "{court}가 이 시대를 끝냈다. 연대기가 한 권 닫히고, 새 세대가 그 첫 장을 편다. 마하디파 사제들은 말한다. 바퀴는 부서지지 않는다. 다만 돈다. 끝땅의 얼음 밑에서는 아직도 빛이 비친다.",
+    "en": "{court} has ended this age. One volume of the chronicle closes, and a new generation opens its first page. The priests of Mahadipa say: the wheel does not break; it turns. Under the ice of the Last Land, the light still shines."
+  },
+  "scope": "world",
+  "act": 5,
+  "when": {
+    "victory": true
+  },
+  "lore": [
+    "core:lore/wheel_saying",
+    "core:lore/ninth_shard"
+  ]
+}

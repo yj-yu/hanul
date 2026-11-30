@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hanul.game/schema/saga.schema.json",
+  "title": "Saga beat",
+  "description": "A beat of the saga, the story of the age. A world beat happens once, set off by the first court that meets its conditions; a court beat once to each court of its cultures; a hero beat once to each played hero. Nothing is random: every condition given must hold on the day. The beat writes the chronicle, reveals lore and may post a story quest.",
+  "type": "object",
+  "required": [
+    "id",
+    "names",
+    "text"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$"
+    },
+    "names": {
+      "$ref": "#/$defs/localized"
+    },
+    "text": {
+      "$ref": "#/$defs/localized",
+      "description": "{court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "world",
+        "court",
+        "hero"
+      ]
+    },
+    "act": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "cultures": {
+      "$ref": "#/$defs/idList"
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minDay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxDay": {
+          "type": "integer",
+          "minimum": -1
+        },
+        "after": {
+          "$ref": "#/$defs/idList",
+          "description": "Beats that must have happened first (world beats, or beats of the same scope)."
+        },
+        "shards": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "description": "Star shards the court holds at least."
+        },
+        "holds": {
+          "$ref": "#/$defs/idList",
+          "description": "Regions the court must hold, all of them."
+        },
+        "reach": {
+          "$ref": "#/$defs/idList",
+          "description": "Regions the hero stands in, or the court's armies stand in (any)."
+        },
+        "lostSeat": {
+          "type": "boolean"
+        },
+        "fallen": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wonder": {
+          "type": "boolean"
+        },
+        "victory": {
+          "type": "boolean"
+        },
+        "atWar": {
+          "type": "boolean"
+        },
+        "fame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "posts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "drifter",
+              "courtier",
+              "general",
+              "governor",
+              "ruler",
+              "captain",
+              "chief",
+              "companion"
+            ]
+          }
+        },
+        "people": {
+          "$ref": "#/$defs/id"
+        },
+        "standing": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100
+        }
+      }
+    },
+    "lore": {
+      "$ref": "#/$defs/idList"
+    },
+    "quest": {
+      "$ref": "#/$defs/id",
+      "description": "A courier or escort quest the court posts (offered to the hero for a hero beat)."
+    },
+    "questRegion": {
+      "$ref": "#/$defs/id"
+    },
+    "fame": {
+      "type": "integer",
+      "minimum": -50,
+      "maximum": 50
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "required": [
+        "ko",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ko": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:[a-z_]+/[a-z][a-z0-9_-]*$"
+    },
+    "idList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

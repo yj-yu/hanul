@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/c_cheonwon_1",
+  "names": {
+    "ko": "황도의 아침",
+    "en": "Morning in the capital"
+  },
+  "text": {
+    "ko": "태경 성문이 열리자 청동 글자 기둥들이 일제히 울었다. {ruler}는 천추각으로 내려가 빈 받침 앞에 섰다. 받침 둘레의 지워진 일곱 이름이 오늘따라 또렷이 비어 보였다.",
+    "en": "When the gates of Taegyeong opened, the bronze columns of script rang together. {ruler} went down into the Heavenspire Hall and stood before the empty pedestal. Today the seven worn-away names around it looked emptier than ever."
+  },
+  "scope": "court",
+  "act": 1,
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "when": {
+    "minDay": 2
+  },
+  "lore": [
+    "core:lore/heavenspire_hall",
+    "core:lore/gi_hyeon"
+  ]
+}

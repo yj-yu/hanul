@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/p_yeoubi",
+  "names": {
+    "ko": "여우비의 혼례",
+    "en": "The fox-rain wedding"
+  },
+  "text": {
+    "ko": "해가 난 날 {region}에 비가 내렸다. 사람들이 웃으며 말했다. 여우비가 장가간다. 그날 등불장터에서 {court}에 보내는 선물이 도착했다.",
+    "en": "Rain fell on {region} under a bright sun, and people laughed and said the Yeoubi were holding a wedding. That day a gift for {court} arrived from the lantern markets."
+  },
+  "scope": "court",
+  "act": 2,
+  "when": {
+    "people": "core:people/yeoubi",
+    "standing": 45,
+    "minDay": 20
+  },
+  "lore": [
+    "core:lore/people_yeoubi"
+  ]
+}

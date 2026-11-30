@@ -75,6 +75,7 @@ public sealed partial class ContentDatabase
                     LoadCity(file, folder, ns, fileName);
                     LoadSouls(file, folder, ns, fileName);
                 }
+                LoadSaga(file, folder, ns, fileName);
 
                 break;
         }

@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/people_yeoubi",
+  "names": {
+    "ko": "여우비, 꼬리겨레",
+    "en": "The Yeoubi, folk of the tail"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "맥의 안개로 환술을 짜는 장사꾼, 첩자, 광대.",
+    "en": "Merchants, spies and players who weave illusions from the Maek's mist."
+  },
+  "text": {
+    "ko": "여우비는 여우 귀와 꼬리를 가졌고, 사람 모습으로 변한다. 맥의 안개로 환술을 짠다. 장사꾼이고, 첩자이고, 광대다. 어느 장터에나 그들의 등불이 걸린다.\n\n천원 관리는 그들을 의심하고, 상인은 반기며, 아마나기 사당은 신성히 여긴다. 해가 난 날 비가 오면 사람들은 \"여우비가 장가간다\"고 말한다. 여우비들은 그 말을 들을 때마다 웃는다.",
+    "en": "The Yeoubi have fox ears and tails, and can take human shape. They weave illusions from the mist of the Maek: merchants, spies and players. Their lanterns hang in every market.\n\nCheonwon officials distrust them, merchants welcome them, and the shrines of Amanagi hold them sacred. When rain falls under a bright sun, people say \"the Yeoubi are holding a wedding\", and the Yeoubi laugh every time they hear it."
+  },
+  "order": 35,
+  "cultures": [
+    "core:culture/yeoubi_markets"
+  ],
+  "people": "core:people/yeoubi"
+}

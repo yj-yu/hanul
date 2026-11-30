@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/solbaram_greatwood",
+  "names": {
+    "ko": "솔바람 큰숲",
+    "en": "The Solbaram Greatwood"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "solbaram_wood",
+      "text": {
+        "ko": "새벽땅의 큰숲, 솔바람의 첫 고향. 노래가 나무를 깨우고, 숲은 친구에게만 길을 낸다.",
+        "en": "The great forest of the Dawnlands, first home of the Solbaram. Song wakes the trees, and the forest opens paths only for friends."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/solbaram_greatwood"
+  ]
+}

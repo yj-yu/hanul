@@ -1,0 +1,21 @@
+{
+  "id": "core:prologue/haein_tidecourt",
+  "names": {
+    "ko": "해인 물궁정",
+    "en": "The Haein Tide Court"
+  },
+  "scope": "culture",
+  "order": 10,
+  "panels": [
+    {
+      "scene": "haein_reef",
+      "text": {
+        "ko": "암초 아래의 물궁정. 해인은 파도의 노래로 천추가 서기 전의 바다를 기억한다.",
+        "en": "The tide court beneath the reefs. The Haein remember, in the songs of the waves, the sea as it was before Heavenspire."
+      }
+    }
+  ],
+  "cultures": [
+    "core:culture/haein_tidecourt"
+  ]
+}

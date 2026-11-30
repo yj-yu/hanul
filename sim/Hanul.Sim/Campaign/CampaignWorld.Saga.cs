@@ -1,0 +1,778 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>A beat of the saga that happened: the day, the beat (an index into <see cref="CampaignWorld.SagaBeats"/>), the court and hero it happened to, and the region it names.</summary>
+public sealed record SagaEntry(int Day, int Beat, int Court, int Hero, int Region);
+
+/// <summary>What one court or one played hero knows of the lore and which beats of the saga have happened to them.</summary>
+public sealed class SagaKeeper
+{
+    internal SagaKeeper(int key, int lore, int beats)
+    {
+        Key = key;
+        Lore = new bool[lore];
+        Beats = new bool[beats];
+    }
+
+    /// <summary>The court's index, or <see cref="CampaignWorld.HeroKeeperBase"/> plus the hero's id.</summary>
+    public int Key { get; }
+
+    internal bool[] Lore { get; }
+
+    internal bool[] Beats { get; }
+}
+
+/// <summary>
+/// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
+/// conditions (the main storyline of the age: comets, waking towers, the shards drawing together), a court beat once to
+/// each court of its cultures (the realms' arcs), a hero beat once to each played hero (a personal story). None is
+/// random: each waits for a day, for other beats, for star shards held, lands, wars or renown. A beat writes the
+/// chronicle, reveals lore to the codex and may post a story quest. Lore is also found by holding or standing in the
+/// regions an entry names, or among the villages of a people. The seven star shards sit in the regions marked
+/// <c>shard</c>; whoever holds the region keeps the shard.
+/// </summary>
+public sealed partial class CampaignWorld
+{
+    /// <summary>Keys of hero keepers start here, so they sort after every court.</summary>
+    public const int HeroKeeperBase = 1_000_000;
+
+    /// <summary>The year of Strife the campaign opens in.</summary>
+    public const int FirstStrifeYear = 24;
+
+    private LoreDef[] _loreDefs = Array.Empty<LoreDef>();
+    private SagaBeatDef[] _beatDefs = Array.Empty<SagaBeatDef>();
+    private int[][] _loreRegions = Array.Empty<int[]>();
+    private int[] _lorePeople = Array.Empty<int>();
+    private bool[] _worldBeats = Array.Empty<bool>();
+    private readonly List<SagaKeeper> _keepers = new();
+    private readonly List<SagaEntry> _sagaLog = new();
+
+    /// <summary>The codex's entries, in id order; lore indices refer to this list.</summary>
+    public IReadOnlyList<LoreDef> LoreDefs => _loreDefs;
+
+    /// <summary>Beats of the saga, in id order; beat indices refer to this list.</summary>
+    public IReadOnlyList<SagaBeatDef> SagaBeats => _beatDefs;
+
+    /// <summary>Every beat that happened, oldest first.</summary>
+    public IReadOnlyList<SagaEntry> SagaLog => _sagaLog;
+
+    /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
+    public int StrifeYear => FirstStrifeYear + Day / DaysPerYear;
+
+    public bool WorldBeatHappened(int beat) => beat >= 0 && beat < _worldBeats.Length && _worldBeats[beat];
+
+    /// <summary>Whether the beat happened to the court (or, for a world beat, in the world).</summary>
+    public bool BeatHappened(int beat, int court, int hero = -1)
+    {
+        if (beat < 0 || beat >= _beatDefs.Length)
+        {
+            return false;
+        }
+
+        if (_beatDefs[beat].Scope == SagaScope.World)
+        {
+            return _worldBeats[beat];
+        }
+
+        SagaKeeper? keeper = _beatDefs[beat].Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + hero) : KeeperOf(court);
+        return keeper is not null && keeper.Beats[beat];
+    }
+
+    public int LoreIndex(ContentId id)
+    {
+        for (int i = 0; i < _loreDefs.Length; i++)
+        {
+            if (_loreDefs[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public int BeatIndex(ContentId id)
+    {
+        for (int i = 0; i < _beatDefs.Length; i++)
+        {
+            if (_beatDefs[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Whether the court or the hero knows the lore. A hero knows what they found and what the court they serve knows; a
+    /// hero not yet followed by the saga knows the lore of their culture and the common lore.
+    /// </summary>
+    public bool KnowsLore(int lore, int court, int hero = -1)
+    {
+        if (lore < 0 || lore >= _loreDefs.Length)
+        {
+            return false;
+        }
+
+        if (court >= 0 && KeeperOf(court) is { } courtKeeper && courtKeeper.Lore[lore])
+        {
+            return true;
+        }
+
+        if (hero < 0)
+        {
+            return false;
+        }
+
+        if (KeeperOf(HeroKeeperBase + hero) is { } heroKeeper)
+        {
+            return heroKeeper.Lore[lore];
+        }
+
+        return CharacterById(hero) is { } person && KnownFromStart(_loreDefs[lore], person.Culture);
+    }
+
+    /// <summary>Lore entries the court or hero knows.</summary>
+    public int LoreKnownCount(int court, int hero = -1)
+    {
+        int count = 0;
+        for (int i = 0; i < _loreDefs.Length; i++)
+        {
+            count += KnowsLore(i, court, hero) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Star shards the court keeps: regions marked as a shard's resting place that it holds.</summary>
+    public int ShardsHeld(int faction)
+    {
+        int count = 0;
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            count += _regionData[r].Shard && _regions[r].Owner == faction && faction >= 0 ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Regions of this map that keep a star shard, in index order.</summary>
+    public IReadOnlyList<int> ShardRegions()
+    {
+        var shards = new List<int>();
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_regionData[r].Shard)
+            {
+                shards.Add(r);
+            }
+        }
+
+        return shards;
+    }
+
+    private SagaKeeper? KeeperOf(int key)
+    {
+        int lo = 0;
+        int hi = _keepers.Count - 1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) >> 1;
+            int k = _keepers[mid].Key;
+            if (k == key)
+            {
+                return _keepers[mid];
+            }
+
+            if (k < key)
+            {
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid - 1;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool KnownFromStart(LoreDef lore, ContentId culture) => lore.Known || lore.Cultures.Contains(culture);
+
+    /// <summary>Reads the story content and opens a keeper for every court with the lore it knows from the start.</summary>
+    private void InitSaga()
+    {
+        _loreDefs = _content.Lore.ToArray();
+        _beatDefs = _content.Saga.ToArray();
+        _worldBeats = new bool[_beatDefs.Length];
+        _loreRegions = new int[_loreDefs.Length][];
+        _lorePeople = new int[_loreDefs.Length];
+        for (int i = 0; i < _loreDefs.Length; i++)
+        {
+            var regions = new List<int>();
+            foreach (ContentId id in _loreDefs[i].Regions)
+            {
+                if (_regionIndex.TryGetValue(id, out int r))
+                {
+                    regions.Add(r);
+                }
+            }
+
+            regions.Sort();
+            _loreRegions[i] = regions.ToArray();
+            _lorePeople[i] = _loreDefs[i].People is { } people ? PeopleIndex(people) : -1;
+        }
+
+        _keepers.Clear();
+        _sagaLog.Clear();
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            _keepers.Add(NewKeeper(f, _factions[f].Culture));
+        }
+    }
+
+    private SagaKeeper NewKeeper(int key, ContentId culture)
+    {
+        var keeper = new SagaKeeper(key, _loreDefs.Length, _beatDefs.Length);
+        for (int i = 0; i < _loreDefs.Length; i++)
+        {
+            keeper.Lore[i] = KnownFromStart(_loreDefs[i], culture);
+        }
+
+        return keeper;
+    }
+
+    private void AddKeeper(SagaKeeper keeper)
+    {
+        int at = 0;
+        while (at < _keepers.Count && _keepers[at].Key < keeper.Key)
+        {
+            at++;
+        }
+
+        _keepers.Insert(at, keeper);
+    }
+
+    // ---------------------------------------------------------------- daily
+
+    private void SagaDaily()
+    {
+        if (_beatDefs.Length == 0 && _loreDefs.Length == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _heroes.Count; i++)
+        {
+            if (KeeperOf(HeroKeeperBase + _heroes[i]) is null && CharacterById(_heroes[i]) is { } hero)
+            {
+                AddKeeper(NewKeeper(HeroKeeperBase + hero.Id, hero.Culture));
+            }
+        }
+
+        var held = new int[_factions.Length];
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (ValidFaction(_regions[r].Owner))
+            {
+                held[_regions[r].Owner]++;
+            }
+        }
+
+        int fallen = 0;
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            fallen += held[f] == 0 ? 1 : 0;
+        }
+
+        DiscoverLore();
+
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            switch (beat.Scope)
+            {
+                case SagaScope.World:
+                    if (!_worldBeats[b])
+                    {
+                        TryWorldBeat(b, held, fallen);
+                    }
+
+                    break;
+                case SagaScope.Court:
+                    for (int f = 0; f < _factions.Length; f++)
+                    {
+                        SagaKeeper keeper = KeeperOf(f)!;
+                        if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
+                            && Meets(beat, f, null, fallen, out int region))
+                        {
+                            FireBeat(b, f, null, region);
+                        }
+                    }
+
+                    break;
+                case SagaScope.Hero:
+                    for (int i = 0; i < _heroes.Count; i++)
+                    {
+                        Character? hero = CharacterById(_heroes[i]);
+                        SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
+                        if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
+                            && Meets(beat, ServiceOf(hero), hero, fallen, out int region))
+                        {
+                            FireBeat(b, ServiceOf(hero), hero, region);
+                        }
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private static bool Fits(SagaBeatDef beat, ContentId culture) => beat.Cultures.Count == 0 || beat.Cultures.Contains(culture);
+
+    private void TryWorldBeat(int b, int[] held, int fallen)
+    {
+        SagaBeatDef beat = _beatDefs[b];
+        if (beat.When.Victory)
+        {
+            if (_victor >= 0 && Meets(beat, _victor, null, fallen, out int won))
+            {
+                FireBeat(b, _victor, null, won);
+            }
+
+            return;
+        }
+
+        for (int f = 0; f < _factions.Length; f++)
+        {
+            if (held[f] > 0 && Fits(beat, _factions[f].Culture) && Meets(beat, f, null, fallen, out int region))
+            {
+                FireBeat(b, f, null, region);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Whether every condition of the beat holds today for the court (and the hero, for a hero beat); the region the beat names comes out.</summary>
+    private bool Meets(SagaBeatDef beat, int f, Character? hero, int fallen, out int region)
+    {
+        SagaCondition when = beat.When;
+        region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
+        if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen || (when.Victory && _victor < 0))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < when.After.Count; i++)
+        {
+            int prior = BeatIndex(when.After[i]);
+            if (!BeatHappened(prior, f, hero?.Id ?? -1))
+            {
+                return false;
+            }
+        }
+
+        bool needsCourt = when.Shards > 0 || when.Holds.Count > 0 || when.LostSeat || when.Wonder || when.AtWar || when.People is not null
+            || (hero is null && when.Reach.Count > 0);
+        if (needsCourt && !ValidFaction(f))
+        {
+            return false;
+        }
+
+        if (when.Shards > 0 && ShardsHeld(f) < when.Shards)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < when.Holds.Count; i++)
+        {
+            if (!_regionIndex.TryGetValue(when.Holds[i], out int r) || _regions[r].Owner != f)
+            {
+                return false;
+            }
+
+            region = i == 0 ? r : region;
+        }
+
+        if (when.Reach.Count > 0 && !Reaches(when.Reach, f, hero, ref region))
+        {
+            return false;
+        }
+
+        if (when.LostSeat && !LostSeat(f))
+        {
+            return false;
+        }
+
+        if (when.Wonder && (f >= _factionRealm.Length || _factionRealm[f].WonderDay < 0))
+        {
+            return false;
+        }
+
+        if (when.AtWar && !AtWarWithLiving(f))
+        {
+            return false;
+        }
+
+        if (when.People is { } people && Standing(f, PeopleIndex(people)) < when.Standing)
+        {
+            return false;
+        }
+
+        if (when.Fame > 0 || when.Posts.Count > 0)
+        {
+            if (hero is null || hero.Fame < when.Fame)
+            {
+                return false;
+            }
+
+            if (when.Posts.Count > 0 && !when.Posts.Contains(PostName(hero.Post)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool Reaches(IReadOnlyList<ContentId> places, int f, Character? hero, ref int region)
+    {
+        for (int i = 0; i < places.Count; i++)
+        {
+            if (!_regionIndex.TryGetValue(places[i], out int r))
+            {
+                continue;
+            }
+
+            if (hero is not null ? LocationOf(hero) == r : ArmyStandsIn(f, r))
+            {
+                region = r;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool ArmyStandsIn(int f, int region)
+    {
+        for (int i = 0; i < _armies.Count; i++)
+        {
+            Army army = _armies[i];
+            if (army.IsAlive && army.Faction == f && RegionOf(army) == region)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The court's culture keeps its seat of old (a capital of its culture) on this map, and the court does not hold it.</summary>
+    private bool LostSeat(int f)
+    {
+        bool any = false;
+        for (int r = 0; r < _regions.Length; r++)
+        {
+            if (_regionData[r].Capital && _regionData[r].Culture == _factions[f].Culture)
+            {
+                any = true;
+                if (_regions[r].Owner == f)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return any;
+    }
+
+    private bool AtWarWithLiving(int f)
+    {
+        for (int g = 0; g < _factions.Length; g++)
+        {
+            if (g != f && AtWar(f, g) && RulerOf(g) is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string PostName(CharacterPost post) => post switch
+    {
+        CharacterPost.Drifter => "drifter",
+        CharacterPost.Courtier => "courtier",
+        CharacterPost.General => "general",
+        CharacterPost.Governor => "governor",
+        CharacterPost.Ruler => "ruler",
+        CharacterPost.Captain => "captain",
+        CharacterPost.Chief => "chief",
+        CharacterPost.Companion => "companion",
+        _ => string.Empty,
+    };
+
+    private void FireBeat(int b, int f, Character? hero, int region)
+    {
+        SagaBeatDef beat = _beatDefs[b];
+        SagaKeeper? own = null;
+        if (beat.Scope == SagaScope.World)
+        {
+            _worldBeats[b] = true;
+        }
+        else
+        {
+            own = beat.Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + hero!.Id) : KeeperOf(f);
+            own!.Beats[b] = true;
+        }
+
+        _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaBeat, region, -1, -1, f, hero?.Id ?? -1, Value: b));
+        for (int i = 0; i < beat.Lore.Count; i++)
+        {
+            int lore = LoreIndex(beat.Lore[i]);
+            if (own is not null)
+            {
+                Learn(own, lore, region);
+            }
+            else
+            {
+                for (int k = 0; k < _keepers.Count; k++)
+                {
+                    Learn(_keepers[k], lore, region, quiet: true);
+                }
+            }
+        }
+
+        if (hero is not null && beat.Fame != 0)
+        {
+            hero.Fame = Math.Max(0, hero.Fame + beat.Fame);
+        }
+
+        if (beat.Quest is { } questId && _content.TryGetQuest(questId, out QuestDef? quest) && quest is not null && ValidFaction(f) && RulerOf(f) is not null)
+        {
+            int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
+            if (to >= 0 && !_sea[to])
+            {
+                Post(quest, f, to, -1, hero?.Id ?? -1);
+            }
+        }
+    }
+
+    private void Learn(SagaKeeper keeper, int lore, int region, bool quiet = false)
+    {
+        if (lore < 0 || keeper.Lore[lore])
+        {
+            return;
+        }
+
+        keeper.Lore[lore] = true;
+        if (!quiet)
+        {
+            bool isHero = keeper.Key >= HeroKeeperBase;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.LoreFound, region, -1, -1, isHero ? -1 : keeper.Key, isHero ? keeper.Key - HeroKeeperBase : -1, Value: lore));
+        }
+    }
+
+    /// <summary>Courts find the lore of the regions they hold and of the peoples living there; heroes, of where they stand.</summary>
+    private void DiscoverLore()
+    {
+        for (int k = 0; k < _keepers.Count; k++)
+        {
+            SagaKeeper keeper = _keepers[k];
+            Character? hero = keeper.Key >= HeroKeeperBase ? CharacterById(keeper.Key - HeroKeeperBase) : null;
+            if (keeper.Key >= HeroKeeperBase && hero is not { IsAlive: true })
+            {
+                continue;
+            }
+
+            int at = hero is not null ? LocationOf(hero) : -1;
+            for (int i = 0; i < _loreDefs.Length; i++)
+            {
+                if (keeper.Lore[i])
+                {
+                    continue;
+                }
+
+                int found = FoundAt(i, keeper.Key, at);
+                if (found >= 0)
+                {
+                    Learn(keeper, i, found);
+                }
+            }
+        }
+    }
+
+    /// <summary>The region where the court or hero finds the lore today, or -1.</summary>
+    private int FoundAt(int lore, int key, int heroAt)
+    {
+        int[] regions = _loreRegions[lore];
+        int people = _lorePeople[lore];
+        if (regions.Length == 0 && people < 0)
+        {
+            return -1;
+        }
+
+        if (key >= HeroKeeperBase)
+        {
+            if (heroAt < 0)
+            {
+                return -1;
+            }
+
+            return Array.BinarySearch(regions, heroAt) >= 0 || (people >= 0 && RegionPeoples(heroAt).Contains(people)) ? heroAt : -1;
+        }
+
+        for (int i = 0; i < regions.Length; i++)
+        {
+            if (_regions[regions[i]].Owner == key)
+            {
+                return regions[i];
+            }
+        }
+
+        if (people >= 0)
+        {
+            for (int r = 0; r < _regions.Length; r++)
+            {
+                if (_regions[r].Owner == key && RegionPeoples(r).Contains(people))
+                {
+                    return r;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    // ---------------------------------------------------------------- hash and snapshot
+
+    private void WriteSagaHash(StateHasher hasher)
+    {
+        hasher.Add(_worldBeats.Length);
+        for (int b = 0; b < _worldBeats.Length; b++)
+        {
+            hasher.Add(_worldBeats[b] ? 1 : 0);
+        }
+
+        hasher.Add(_keepers.Count);
+        for (int k = 0; k < _keepers.Count; k++)
+        {
+            SagaKeeper keeper = _keepers[k];
+            hasher.Add(keeper.Key);
+            for (int i = 0; i < keeper.Lore.Length; i++)
+            {
+                hasher.Add(keeper.Lore[i] ? 1 : 0);
+            }
+
+            for (int b = 0; b < keeper.Beats.Length; b++)
+            {
+                hasher.Add(keeper.Beats[b] ? 1 : 0);
+            }
+        }
+
+        hasher.Add(_sagaLog.Count);
+        for (int i = 0; i < _sagaLog.Count; i++)
+        {
+            SagaEntry entry = _sagaLog[i];
+            hasher.Add(entry.Day);
+            hasher.Add(entry.Beat);
+            hasher.Add(entry.Court);
+            hasher.Add(entry.Hero);
+            hasher.Add(entry.Region);
+        }
+    }
+
+    // Ids, not indices, so a snapshot survives lore and beats added to the content since it was taken.
+    private void SaveSagaState(SimWriter writer)
+    {
+        writer.WriteInt32(_beatDefs.Length);
+        WriteFlags(writer, _worldBeats, _beatDefs, d => d.Id);
+        writer.WriteInt32(_keepers.Count);
+        for (int k = 0; k < _keepers.Count; k++)
+        {
+            writer.WriteInt32(_keepers[k].Key);
+            WriteFlags(writer, _keepers[k].Lore, _loreDefs, d => d.Id);
+            WriteFlags(writer, _keepers[k].Beats, _beatDefs, d => d.Id);
+        }
+
+        writer.WriteInt32(_sagaLog.Count);
+        for (int i = 0; i < _sagaLog.Count; i++)
+        {
+            SagaEntry entry = _sagaLog[i];
+            writer.WriteInt32(entry.Day);
+            writer.WriteString(_beatDefs[entry.Beat].Id.Value);
+            writer.WriteInt32(entry.Court);
+            writer.WriteInt32(entry.Hero);
+            writer.WriteInt32(entry.Region);
+        }
+    }
+
+    private static void WriteFlags<T>(SimWriter writer, bool[] flags, T[] defs, Func<T, ContentId> id)
+    {
+        int count = 0;
+        for (int i = 0; i < flags.Length; i++)
+        {
+            count += flags[i] ? 1 : 0;
+        }
+
+        writer.WriteInt32(count);
+        for (int i = 0; i < flags.Length; i++)
+        {
+            if (flags[i])
+            {
+                writer.WriteString(id(defs[i]).Value);
+            }
+        }
+    }
+
+    private void LoadSagaState(SimReader reader)
+    {
+        reader.ReadInt32();
+        Array.Clear(_worldBeats);
+        ReadFlags(reader, _worldBeats, BeatIndex);
+        _keepers.Clear();
+        int keepers = reader.ReadInt32();
+        for (int k = 0; k < keepers; k++)
+        {
+            var keeper = new SagaKeeper(reader.ReadInt32(), _loreDefs.Length, _beatDefs.Length);
+            ReadFlags(reader, keeper.Lore, LoreIndex);
+            ReadFlags(reader, keeper.Beats, BeatIndex);
+            AddKeeper(keeper);
+        }
+
+        _sagaLog.Clear();
+        int entries = reader.ReadInt32();
+        for (int i = 0; i < entries; i++)
+        {
+            int day = reader.ReadInt32();
+            int beat = BeatIndex(ContentId.Parse(reader.ReadString()));
+            int court = reader.ReadInt32();
+            int hero = reader.ReadInt32();
+            int region = reader.ReadInt32();
+            if (beat >= 0)
+            {
+                _sagaLog.Add(new SagaEntry(day, beat, court, hero, region));
+            }
+        }
+    }
+
+    private static void ReadFlags(SimReader reader, bool[] flags, Func<ContentId, int> index)
+    {
+        int count = reader.ReadInt32();
+        for (int i = 0; i < count; i++)
+        {
+            int at = index(ContentId.Parse(reader.ReadString()));
+            if (at >= 0)
+            {
+                flags[at] = true;
+            }
+        }
+    }
+}
