@@ -4059,3 +4059,5 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 선택한 출격 부대를 원래 자리로 돌려보낸다. 부대를 고르지 않으면 이 장비를 치는 부대가 복귀한다.,Recall selected sortie squads to their posts. With no selection recall squads attacking this engine.
 {0}개 부대 복귀 중,{0} squads returning
 출격 {0} · 복귀 중 {1},Sorties {0} · Returning {1}
+통과할 길 없음,Route blocked by terrain
+도달할 수 있는 접안 지점 없음,No reachable docking point

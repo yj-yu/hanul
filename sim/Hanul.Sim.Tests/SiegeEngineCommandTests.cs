@@ -53,6 +53,58 @@ public sealed class SiegeEngineCommandTests
     }
 
     [Fact]
+    public void WheelsUseASingleTileFordAndContinueAfterLoadingMidRoute()
+    {
+        BattleSetup setup = Arena(defenderArcher: false, gateHp: 30000, ground: RiverBarrier(ford: true));
+        BattleWorld world = BattleWorld.Create(setup);
+        SiegeEngine ram = world.Engines[0];
+        List<FixVec2> preview = new();
+        Assert.True(world.PreviewEngineRoute(ram, ram.Dock.Y.FloorToInt(), preview));
+        Assert.Contains(preview, p => world.GroundAt(p) == Ground.Ford);
+        for (int i = 0; i < 340; i++)
+        {
+            Advance(world);
+        }
+
+        var save = new SimWriter();
+        world.Save(save);
+        BattleWorld reloaded = BattleWorld.Create(setup);
+        reloaded.Load(new SimReader(save.WrittenMemory));
+        bool inFord = world.GroundAt(ram.Position) == Ground.Ford;
+        for (int i = 0; i < 2100 && ram.State != SiegeEngineState.Docked; i++)
+        {
+            Advance(world);
+            Advance(reloaded);
+            Assert.NotEqual(Ground.Water, world.GroundAt(ram.Position));
+            Assert.Equal(ram.Position, reloaded.Engines[ram.Id].Position);
+            inFord |= world.GroundAt(ram.Position) == Ground.Ford;
+        }
+
+        Assert.True(inFord);
+        Assert.Equal(SiegeEngineState.Docked, ram.State);
+        Assert.Equal(ram.Dock, ram.Position);
+    }
+
+    [Fact]
+    public void EngineHoldsWhenWaterSeparatesEveryDockFromItsStartingBank()
+    {
+        BattleWorld world = BattleWorld.Create(Arena(defenderArcher: false, gateHp: 30000, ground: RiverBarrier(ford: false)));
+        SiegeEngine ram = world.Engines[0];
+        Assert.False(world.EngineHasRoute(ram));
+        Assert.False(world.TryEngineDock(ram, ram.Dock.Y.FloorToInt(), out _));
+        FixVec2 start = ram.Position;
+        Advance(world, Engine(world, ram, SiegeEngineOrderKind.Deploy, ram.Dock.Y.FloorToInt()));
+        for (int i = 0; i < 1600 && !world.IsOver; i++)
+        {
+            Advance(world);
+        }
+
+        Assert.Equal(start, ram.Position);
+        Assert.Equal(SiegeEngineState.Holding, ram.State);
+        Assert.True(world.IsOver);
+    }
+
+    [Fact]
     public void FocusedArchersSpendAmmoOnlyOnChosenEngineAndPersistAcrossSave()
     {
         BattleSetup setup = Arena(defenderArcher: true, gateHp: 30000);
@@ -262,11 +314,23 @@ public sealed class SiegeEngineCommandTests
         Assert.Equal(keep.WallFaceX(gateRow - 18) - 2, dock.X.FloorToInt());
     }
 
-    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false)
+    private static Battlefield RiverBarrier(bool ford)
+    {
+        const int size = 200;
+        byte[] cells = new byte[size * size];
+        for (int row = 0; row < size; row++)
+        {
+            Array.Fill(cells, (byte)(ford && row == 110 ? Ground.Ford : Ground.Water), row * size + 88, 4);
+        }
+
+        return Battlefield.FromCells(size, Terrain.River, cells);
+    }
+
+    private static BattleSetup Arena(bool defenderArcher, int gateHp, int thickness = 2, int towers = 0, bool mounted = false, Battlefield? ground = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
-        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, towers);
+        Battlefield field = Battlefield.WithWorks(ground ?? Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, towers);
         string unit = defenderArcher ? "cheonwon_archer" : mounted ? "cheonwon_cavalry" : "cheonwon_infantry";
         FixVec2 post = defenderArcher ? FixVec2.FromInts(137, 101) : FixVec2.FromInts(145, 109);
         var attack = new ArmySetup(0, hanmoe, new[] {

@@ -16,6 +16,7 @@ public sealed partial class BattleWorld
     private const uint EngineShotSnapshotTag = 0x544F4853; // SHOT
 
     private readonly List<SiegeEngine> _engines;
+    private EngineRoutes? _engineRoutes;
     private readonly int[] _posternRows;
 
     /// <summary>The besiegers' engines, in id order; empty in a field battle or an assault without a kit.</summary>
@@ -55,8 +56,38 @@ public sealed partial class BattleWorld
         }
 
         return TryDockGeometry(engine.Kind, row, out dock)
+            && EngineTerrain.CanReach(engine.Position, dock)
             && (engine.Kind != SiegeEngineKind.Tower || !_engines.Any(other => other.Id != engine.Id && other.Stands
                 && other.Kind == SiegeEngineKind.Tower && Math.Abs(other.Dock.Y.FloorToInt() - row) <= 2 * SiegeRules.TowerReach));
+    }
+
+    public bool EngineHasRoute(SiegeEngine engine) => engine.Kind == SiegeEngineKind.Ladder
+        || (IsSiege && EngineTerrain.CanReach(engine.Position, engine.Dock));
+
+    private EngineRoutes EngineTerrain => _engineRoutes ??= new EngineRoutes(_field, WallFaceX);
+
+    public bool PreviewEngineRoute(SiegeEngine engine, int row, List<FixVec2> waypoints)
+    {
+        waypoints.Clear();
+        if (!TryEngineDock(engine, row, out FixVec2 dock))
+        {
+            return false;
+        }
+
+        FixVec2 at = engine.Position;
+        for (int i = 0; at != dock && i < 2 * _fieldSize * _fieldSize; i++)
+        {
+            FixVec2 next = EngineWaypoint(at, dock);
+            if (next == at)
+            {
+                break;
+            }
+
+            waypoints.Add(next);
+            at = next;
+        }
+
+        return at == dock;
     }
 
     private bool TryDockGeometry(SiegeEngineKind kind, int row, out FixVec2 dock)
@@ -253,22 +284,28 @@ public sealed partial class BattleWorld
         return true;
     }
 
-    private FixVec2 EngineWaypoint(SiegeEngine engine)
+    private FixVec2 EngineWaypoint(FixVec2 from, FixVec2 dock)
     {
-        int apron = GateCentre.X.FloorToInt() - 8;
-        if (Fix64.Abs(engine.Dock.Y - engine.Position.Y) <= Fix64.FromFraction(1, 16))
+        if (Fix64.Abs(from.Y - dock.Y) <= Fix64.FromFraction(1, 16) && EngineLineClear(from, dock))
         {
-            return engine.Dock;
+            return dock;
         }
 
-        // Undock westward before turning so wheels cannot cut through a projecting turret.
-        if (engine.Position.X > Fix64.FromInt(apron))
+        // Bring wheels off the wall before changing lanes. Keep that approach whenever the
+        // whole lane is safe, so an engine does not shortcut across the front of a different sector.
+        Fix64 apron = Fix64.FromInt(GateCentre.X.FloorToInt() - 8);
+        Fix64 turnX = Fix64.Min(from.X, apron);
+        FixVec2 turn = new(turnX, from.Y);
+        FixVec2 alignment = new(turnX, dock.Y);
+        if (EngineLineClear(from, turn) && EngineLineClear(turn, alignment) && EngineLineClear(alignment, dock))
         {
-            return new FixVec2(Fix64.FromInt(apron), engine.Position.Y);
+            return from != turn ? turn : alignment != from ? alignment : dock;
         }
 
-        return new FixVec2(engine.Position.X, engine.Dock.Y);
+        return EngineLineClear(from, dock) ? dock : EngineTerrain.NextWaypoint(from, dock);
     }
+
+    private bool EngineLineClear(FixVec2 a, FixVec2 b) => _paths.LineIsClear(a, b, mounted: false);
 
     private List<SiegeEngine> PlaceEngines(SiegeKit kit)
     {
@@ -298,8 +335,18 @@ public sealed partial class BattleWorld
             }
 
             int face = WallFaceX(row);
-            FixVec2 start = kind == SiegeEngineKind.Ladder ? dock : FixVec2.FromInts(System.Math.Max(1, face - SiegeRules.StartDistance), row);
-            engines.Add(new SiegeEngine(engines.Count, kind, start, dock));
+            FixVec2? start = kind == SiegeEngineKind.Ladder ? dock
+                : EngineTerrain.OnDryGround(FixVec2.FromInts(Math.Max(1, face - SiegeRules.StartDistance), row));
+            if (start is { } position)
+            {
+                SiegeEngine engine = new(engines.Count, kind, position, dock);
+                if (!EngineHasRoute(engine))
+                {
+                    engine.State = SiegeEngineState.Holding;
+                }
+
+                engines.Add(engine);
+            }
         }
 
         for (int i = 0; i < kit.Rams && i < 1; i++)
@@ -343,23 +390,13 @@ public sealed partial class BattleWorld
             bool blocked = Blocked(engine.Position);
             if (engine.State == SiegeEngineState.Moving && !blocked)
             {
-                // Engines rolling up are an assault under way, not a stalemate.
-                _lastHurtTick = Tick;
-                FixVec2 waypoint = EngineWaypoint(engine);
-                FixVec2 delta = waypoint - engine.Position;
-                Fix64 distance = delta.Length;
-                Fix64 speed = SiegeRules.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(engine.Position), UnitTraits.None, mounted: true);
-                if (distance <= speed)
+                if (!EngineHasRoute(engine))
                 {
-                    engine.Position = waypoint;
-                    if (waypoint == engine.Dock)
-                    {
-                        engine.State = SiegeEngineState.Docked;
-                    }
+                    engine.State = SiegeEngineState.Holding;
                 }
                 else
                 {
-                    engine.Position += delta * (speed / distance);
+                    AdvanceEngine(engine);
                 }
             }
 
@@ -379,6 +416,24 @@ public sealed partial class BattleWorld
                 _pendingGateDamage += SiegeRules.RamBlow;
                 engine.GateDamage += SiegeRules.RamBlow;
             }
+        }
+    }
+
+    private void AdvanceEngine(SiegeEngine engine)
+    {
+        FixVec2 waypoint = EngineWaypoint(engine.Position, engine.Dock);
+        FixVec2 delta = waypoint - engine.Position;
+        Fix64 distance = delta.Length;
+        Fix64 speed = SiegeRules.SpeedPerTick * Battlefield.SpeedFactor(GroundAt(engine.Position), UnitTraits.None, mounted: true);
+        engine.Position = distance <= speed ? waypoint : engine.Position + delta * (speed / distance);
+        if (engine.Position == engine.Dock)
+        {
+            engine.State = SiegeEngineState.Docked;
+        }
+
+        if (distance > Fix64.Zero)
+        {
+            _lastHurtTick = Tick;
         }
     }
 

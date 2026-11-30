@@ -21,6 +21,8 @@ public partial class BattleScene
     private int[] _engineChoices = Array.Empty<int>();
     private int _engineDestinationFor = -1;
     private int[] _engineRows = Array.Empty<int>();
+    private readonly List<FixVec2> _enginePreview = new();
+    private (BattleWorld? World, int Engine, int Row, int Interval) _enginePreviewKey;
 
     private void BuildEnginePanel()
     {
@@ -131,7 +133,7 @@ public partial class BattleScene
         }
 
         SiegeEngine engine = SelectedEngine!;
-        string status = engine.State switch
+        string status = !World.EngineHasRoute(engine) ? Loc.T("통과할 길 없음") : engine.State switch
         {
             SiegeEngineState.Docked => Loc.T("접안"),
             SiegeEngineState.Holding => Loc.T("대기"),
@@ -198,7 +200,7 @@ public partial class BattleScene
         }
         else
         {
-            _engineDestinations.AddItem(Loc.T("접안 가능 지점 없음"));
+            _engineDestinations.AddItem(Loc.T("도달할 수 있는 접안 지점 없음"));
             _engineDestinations.SetItemDisabled(0, true);
             _engineDestinations.Select(-1);
         }
@@ -327,11 +329,29 @@ public partial class BattleScene
         Color tint = LocalSide == 0 ? UiPalette.GoldHi : UiPalette.Vermilion;
         Vector2 from = ToPixels(engine.Position);
         DrawArc(from, 15f, 0, Mathf.Tau, 24, tint, 1.5f / _zoom);
-        if (LocalSide == 0 && World.TryEngineDock(engine, _engineDestinations.GetSelectedId(), out FixVec2 dock))
+        if (LocalSide != 0)
         {
-            Vector2 destination = ToPixels(dock);
-            DrawDashedLine(from, destination, tint, 1f / _zoom, 5f);
-            DrawArc(destination, 8f, 0, Mathf.Tau, 18, tint, 1.5f / _zoom);
+            return;
+        }
+
+        int row = _engineDestinations.GetSelectedId();
+        var key = (World, engine.Id, row, World.Tick / 5);
+        if (key != _enginePreviewKey)
+        {
+            _enginePreviewKey = key;
+            World.PreviewEngineRoute(engine, row, _enginePreview);
+        }
+
+        foreach (FixVec2 point in _enginePreview)
+        {
+            Vector2 next = ToPixels(point);
+            DrawDashedLine(from, next, tint, 1f / _zoom, 5f);
+            from = next;
+        }
+
+        if (_enginePreview.Count > 0)
+        {
+            DrawArc(from, 8f, 0, Mathf.Tau, 18, tint, 1.5f / _zoom);
         }
     }
 }
