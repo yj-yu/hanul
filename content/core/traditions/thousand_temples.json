@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/thousand_temples",
+  "names": {
+    "ko": "천 개의 사원",
+    "en": "A Thousand Temples"
+  },
+  "text": {
+    "ko": "마하디파의 사원마다 벽화가 있어, 왕들의 행적이 그림으로 남는다. 글을 모르는 이도 전설을 읽는다.",
+    "en": "Every temple in Mahadipa has its murals, so kings' deeds stay as pictures; even those who cannot read can read a legend."
+  },
+  "cultures": [
+    "core:culture/mahadipa",
+    "core:culture/byeotnuri"
+  ],
+  "effects": [
+    {
+      "stat": "growth",
+      "value": 1
+    }
+  ],
+  "legendStrength": 6,
+  "legendTheme": "lineage"
+}

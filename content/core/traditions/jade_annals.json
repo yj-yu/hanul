@@ -1,0 +1,22 @@
+{
+  "id": "core:tradition/jade_annals",
+  "names": {
+    "ko": "옥첩 사관",
+    "en": "The Jade Annals"
+  },
+  "text": {
+    "ko": "천원의 사관은 황제의 잘못까지 옥첩에 새긴다. 기록이 남는 나라의 이야기는 오래 간다.",
+    "en": "Cheonwon's annalists carve even an emperor's faults into jade tablets. A realm that keeps its records keeps its tales."
+  },
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ],
+  "legendStrength": 6,
+  "legendTheme": "wisdom"
+}

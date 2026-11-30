@@ -1,0 +1,21 @@
+{
+  "id": "core:tradition/tower_scribes",
+  "names": {
+    "ko": "탑의 필사가",
+    "en": "The Tower Scribes"
+  },
+  "text": {
+    "ko": "안개탑의 필사가들은 도시마다 일어난 일을 베껴 서로 나눈다. 탑에서 탑으로, 이야기는 안개보다 빠르다.",
+    "en": "Misttower's scribes copy each city's doings and trade them; from tower to tower, tales move faster than the mist."
+  },
+  "cultures": [
+    "core:culture/misttower"
+  ],
+  "effects": [
+    {
+      "stat": "learning",
+      "value": 1
+    }
+  ],
+  "legendStrength": 4
+}

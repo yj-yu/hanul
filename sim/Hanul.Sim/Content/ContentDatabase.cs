@@ -41,6 +41,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, FeastDef> _feasts = new();
     private readonly SortedDictionary<ContentId, StoryDef> _stories = new();
     private readonly SortedDictionary<ContentId, LegendDef> _legends = new();
+    private readonly SortedDictionary<ContentId, TraditionDef> _traditions = new();
     private readonly SortedDictionary<ContentId, CardRivalDef> _cardRivals = new();
     private readonly SortedDictionary<ContentId, WantedDef> _wanted = new();
     private readonly SortedDictionary<ContentId, BreedDef> _breeds = new();
@@ -198,6 +199,9 @@ public sealed partial class ContentDatabase
 
     /// <summary>Kinds of legend people may have told about themselves, in id order.</summary>
     public IEnumerable<LegendDef> Legends => _legends.Values;
+
+    /// <summary>Cultural traditions, in id order.</summary>
+    public IEnumerable<TraditionDef> Traditions => _traditions.Values;
 
     /// <summary>Feasts courts throw, in id order.</summary>
     public IEnumerable<FeastDef> Feasts => _feasts.Values;
@@ -620,6 +624,28 @@ public sealed partial class ContentDatabase
                     break;
                 }
 
+                case "traditions":
+                {
+                    TraditionDef tradition = Parse<TraditionDef>(file);
+                    CheckId(file, tradition.Id, pack.Namespace, "tradition", fileName);
+                    if (tradition.Cultures.Count == 0 || tradition.LegendStrength < 0 || tradition.VictorySpread < 0 || tradition.VictoryFame < 0)
+                    {
+                        throw new ContentException(file.RelativePath, "a tradition names its cultures and adds nothing negative to legends or victories.");
+                    }
+
+                    if (tradition.Effects.Any(e => e.Terrain is not null || e.Seat))
+                    {
+                        throw new ContentException(file.RelativePath, "a tradition's effects name no ground and no seat.");
+                    }
+
+                    if (!db._traditions.TryAdd(tradition.Id, tradition))
+                    {
+                        throw new ContentException(file.RelativePath, $"duplicate tradition id {tradition.Id}.");
+                    }
+
+                    break;
+                }
+
                 case "legends":
                 {
                     LegendDef legend = Parse<LegendDef>(file);
@@ -952,6 +978,17 @@ public sealed partial class ContentDatabase
                 if (!_cultures.ContainsKey(culture))
                 {
                     throw new ContentException(rival.Id.Value, $"sits at the tables of unknown culture {culture}.");
+                }
+            }
+        }
+
+        foreach (TraditionDef tradition in _traditions.Values)
+        {
+            foreach (ContentId culture in tradition.Cultures)
+            {
+                if (!_cultures.ContainsKey(culture))
+                {
+                    throw new ContentException(tradition.Id.Value, $"is kept by unknown culture {culture}.");
                 }
             }
         }

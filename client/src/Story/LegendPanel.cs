@@ -23,6 +23,7 @@ public partial class LegendPanel : Panel
     private CampaignRun? _run;
     private Label? _mine;
     private Label? _land;
+    private Label? _ways;
     private VBoxContainer? _kinds;
 
     /// <summary>Raised when the panel closes.</summary>
@@ -46,10 +47,16 @@ public partial class LegendPanel : Panel
         _mine.ClipText = true;
         AddChild(_mine);
         AddChild(Widgets.Text(Loc.T("널리 퍼진 전설"), TextStyle.Small, new Vector2(12, 180), new Vector2(Split - 20, 14), UiPalette.GoldHi));
-        _land = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 196), new Vector2(Split - 20, Height - 204));
+        _land = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 196), new Vector2(Split - 20, 56));
         _land.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _land.ClipText = true;
         AddChild(_land);
+        AddChild(Widgets.Text(Loc.T("우리 전통"), TextStyle.Small, new Vector2(12, 254), new Vector2(Split - 20, 14), UiPalette.GoldHi));
+        _ways = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 268), new Vector2(Split - 20, 28));
+        _ways.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _ways.ClipText = true;
+        _ways.MouseFilter = MouseFilterEnum.Pass;
+        AddChild(_ways);
 
         AddChild(Widgets.Text(Loc.T("지을 수 있는 전설"), TextStyle.Small, new Vector2(Split + 4, 32), new Vector2(Width - Split - 16, 14), UiPalette.GoldHi));
         var scroll = new ScrollContainer
@@ -111,6 +118,10 @@ public partial class LegendPanel : Panel
             ? Loc.T("아직 고을마다 도는 전설이 없다")
             : string.Join("\n", widest.Select(l => Loc.F("{0} · {1} · {2}고을{3}", world.LegendDefOf(l).Names.Local(), run.PersonName(l.Subject), l.Regions.Count, l.Complete ? " ★" : string.Empty)));
 
+        int[] ways = patron is null ? Array.Empty<int>() : world.TraditionsOf(patron.Culture);
+        _ways!.Text = ways.Length == 0 ? "-" : string.Join(" · ", ways.Select(t => world.TraditionDefs[t].Names.Local()));
+        _ways.TooltipText = string.Join("\n\n", ways.Select(t => $"{world.TraditionDefs[t].Names.Local()}: {world.TraditionDefs[t].Text.Local()}{TraditionReach(world.TraditionDefs[t])}"));
+
         foreach (Node child in _kinds!.GetChildren())
         {
             child.QueueFree();
@@ -142,6 +153,30 @@ public partial class LegendPanel : Panel
             };
             _kinds.AddChild(row);
         }
+    }
+
+    /// <summary>What a tradition does for legends and victories, in words.</summary>
+    private static string TraditionReach(TraditionDef def)
+    {
+        var parts = new List<string>();
+        if (def.LegendStrength > 0)
+        {
+            parts.Add(def.LegendTheme is { } theme
+                ? Loc.F("{0} 전설의 세기 +{1}", LegendText.Theme(theme), def.LegendStrength)
+                : Loc.F("전설의 세기 +{0}", def.LegendStrength));
+        }
+
+        if (def.VictorySpread > 0)
+        {
+            parts.Add(Loc.F("이기면 전설이 {0}고을 더 퍼짐", def.VictorySpread));
+        }
+
+        if (def.VictoryFame > 0)
+        {
+            parts.Add(Loc.F("이기면 명성 +{0}", def.VictoryFame));
+        }
+
+        return parts.Count == 0 ? string.Empty : $" ({string.Join(", ", parts)})";
     }
 
     public override void _GuiInput(InputEvent @event)

@@ -1,0 +1,22 @@
+{
+  "id": "core:tradition/sun_festival",
+  "names": {
+    "ko": "볕맞이 축제",
+    "en": "Festival of the Sun"
+  },
+  "text": {
+    "ko": "해가 가장 긴 날, 볕누리는 왕가의 조상을 맞는 축제를 연다. 축제의 노래는 왕가의 내력이다.",
+    "en": "On the longest day Byeotnuri welcomes its royal ancestors; the festival songs are the house's history."
+  },
+  "cultures": [
+    "core:culture/byeotnuri"
+  ],
+  "effects": [
+    {
+      "stat": "order",
+      "value": 1
+    }
+  ],
+  "legendStrength": 4,
+  "legendTheme": "lineage"
+}

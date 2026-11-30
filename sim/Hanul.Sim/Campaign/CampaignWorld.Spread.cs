@@ -118,7 +118,8 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(patron);
         ArgumentNullException.ThrowIfNull(def);
-        return def.Strength + Math.Min(LegendFameStrength, patron.Fame / 4) + EffectiveAbility(patron, AbilityOf(def.Ability)) / 4;
+        return def.Strength + Math.Min(LegendFameStrength, patron.Fame / 4) + EffectiveAbility(patron, AbilityOf(def.Ability)) / 4
+            + TraditionLegendStrength(patron, def.Theme);
     }
 
     /// <summary>

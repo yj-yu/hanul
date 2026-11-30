@@ -653,6 +653,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 {0} 장원 · {1} · {2},{0} Manor · {1} · {2}
 {0} 장원의 백성에서 관직에 올랐다,Rose from the commons of the {0} manor into the court
 {0} 저잣거리 · 은 {1} · 명성 {2} · 시름 {3} · 악명 {4}{5}{6},{0} town · silver {1} · fame {2} · stress {3} · notoriety {4}{5}{6}
+{0} 전설의 세기 +{1},{0} legends' strength +{1}
 {0} 전장을 지켰다,{0} held the field
 {0} 점령 중 {1}%,"{0} capturing, {1}%"
 {0} 주막 · 은 {1},{0} tavern · {1} silver
@@ -2263,6 +2264,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 용병대장,Mercenary captain
 우리 군 모두에 진군·추격·약탈을 명한다,"order every army of ours to march, pursue or raid"
 우리 땅이 아니다,Not our land
+우리 전통,Our traditions
 우리 쪽 호감,Our regard
 우리 편,Your side
 우리를 위하여!,To us!
@@ -2364,6 +2366,8 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람들,People here
 이곳에는 이름난 이가 없다.,No one of note is here.
+이기면 명성 +{0},fame +{0} per victory
+이기면 전설이 {0}고을 더 퍼짐,a victory spreads the legend {0} more towns
 이끄는 군사가 없다,Leading no army
 이대로는 길을 나설 수 없다,Cannot set out like this
 이동,Move
@@ -2564,6 +2568,7 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 전설,Legends
 전설 '{0}'을(를) 짓게 했다. 이제 고을에서 고을로 번진다,You had the legend '{0}' told. It will now spread from town to town
 전설 소식,News of a legend
+전설의 세기 +{0},legend strength +{0}
 전술 일시정지,Tactical pause
 전우,Comrade
 전쟁,War

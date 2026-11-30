@@ -520,6 +520,11 @@ public sealed partial class CampaignWorld : SimWorld
         _battles.RemoveAt(index);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
+        if (winner is not null && loser is not null)
+        {
+            LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
+        }
+
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
         {
             ScatterOutlaws(loser, loser == a ? fullA : fullB, winner, winner == a ? generalA : generalB, loser == a ? generalA : generalB, battle.Region);

@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/horse_songs",
+  "names": {
+    "ko": "말의 노래",
+    "en": "Songs of the Horse"
+  },
+  "text": {
+    "ko": "자르가이에서는 말이 죽으면 노래를 짓는다. 칸의 전마는 칸보다 더 많은 노래를 남긴다.",
+    "en": "In Jargai a song is made when a horse dies; a khan's warhorse leaves more songs than the khan."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "legendStrength": 5,
+  "legendTheme": "valour"
+}

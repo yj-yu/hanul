@@ -1,0 +1,16 @@
+{
+  "id": "core:tradition/untamed_fires",
+  "names": {
+    "ko": "주인 없는 땅의 화톳불",
+    "en": "Fires of the Untamed"
+  },
+  "text": {
+    "ko": "주인 없는 땅에서는 누구의 이야기든 화톳불 곁에서 들어 준다. 이름 없는 이가 이름을 얻는 곳이다.",
+    "en": "In the Untamed Lands anyone's tale is heard by the fire; it is where the nameless get a name."
+  },
+  "cultures": [
+    "core:culture/untamed"
+  ],
+  "legendStrength": 4,
+  "legendTheme": "folk"
+}

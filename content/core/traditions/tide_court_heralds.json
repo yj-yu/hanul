@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/tide_court_heralds",
+  "names": {
+    "ko": "물궁정의 전령",
+    "en": "Heralds of the Tide Court"
+  },
+  "text": {
+    "ko": "해인 물궁정의 전령은 물고기 등에 소식을 싣는다고 한다. 바다에서 이긴 싸움은 썰물보다 먼저 닿는다.",
+    "en": "The Tide Court's heralds ride on the backs of fish, they say; news of a sea victory arrives before the ebb."
+  },
+  "cultures": [
+    "core:culture/haein_tidecourt",
+    "core:culture/dueok_fireisles",
+    "core:culture/garam_thrones"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "victorySpread": 1
+}

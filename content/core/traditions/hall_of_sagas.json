@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/hall_of_sagas",
+  "names": {
+    "ko": "영웅담의 전당",
+    "en": "The Hall of Sagas"
+  },
+  "text": {
+    "ko": "엘드마르크의 큰 전당에서는 겨울마다 영웅담을 읊는다. 그 자리에 이름이 오르는 것이 기사의 소원이다.",
+    "en": "Every winter Eldmark's great hall hears the sagas recited; to be named there is every knight's wish."
+  },
+  "cultures": [
+    "core:culture/eldmark",
+    "core:culture/seorihol"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "legendStrength": 6,
+  "legendTheme": "valour"
+}

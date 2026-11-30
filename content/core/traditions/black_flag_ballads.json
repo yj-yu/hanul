@@ -1,0 +1,22 @@
+{
+  "id": "core:tradition/black_flag_ballads",
+  "names": {
+    "ko": "검은 깃발의 노래",
+    "en": "Black Flag Ballads"
+  },
+  "text": {
+    "ko": "검은 돛의 뱃사람들은 약탈한 배마다 노래 한 곡을 남긴다. 항구 술집은 그 노래로 먹고산다.",
+    "en": "The Black Sails leave a ballad for every ship they take, and harbour taverns live on those songs."
+  },
+  "cultures": [
+    "core:culture/black_sails"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ],
+  "victorySpread": 1,
+  "victoryFame": 1
+}

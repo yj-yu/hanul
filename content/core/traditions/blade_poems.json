@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/blade_poems",
+  "names": {
+    "ko": "칼끝의 시",
+    "en": "Poems at the Blade's Edge"
+  },
+  "text": {
+    "ko": "아마나기의 무사는 싸우기 전날 밤 죽음의 시를 짓는다. 살아 돌아오면 그 시가 노래가 된다.",
+    "en": "An Amanagi warrior writes a death poem the night before battle; if they come back, the poem becomes a song."
+  },
+  "cultures": [
+    "core:culture/amanagi"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "legendStrength": 5,
+  "legendTheme": "valour",
+  "victoryFame": 2
+}

@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/great_gathering",
+  "names": {
+    "ko": "큰 모임",
+    "en": "The Great Gathering"
+  },
+  "text": {
+    "ko": "풀이 오르는 해마다 부족들이 한자리에 모여 지난 싸움을 이야기한다. 이긴 이의 이름이 모임에서 모임으로 간다.",
+    "en": "Each year the grass rises, the tribes gather to tell of the last wars; a victor's name passes from gathering to gathering."
+  },
+  "cultures": [
+    "core:culture/jargai",
+    "core:culture/hornwind",
+    "core:culture/barga_clans"
+  ],
+  "effects": [
+    {
+      "stat": "recruits",
+      "value": 5
+    }
+  ],
+  "victorySpread": 1
+}

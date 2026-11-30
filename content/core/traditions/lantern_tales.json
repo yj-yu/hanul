@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/lantern_tales",
+  "names": {
+    "ko": "등불 이야기",
+    "en": "Lantern Tales"
+  },
+  "text": {
+    "ko": "여우비 장터의 등불 아래에서는 누구나 이야기꾼이다. 이야기 값으로 등불 기름을 낸다.",
+    "en": "Under Yeoubi's market lanterns everyone is a storyteller, and a tale pays for the lantern oil."
+  },
+  "cultures": [
+    "core:culture/yeoubi_markets",
+    "core:culture/misttower"
+  ],
+  "effects": [
+    {
+      "stat": "commerce",
+      "value": 10
+    }
+  ],
+  "legendStrength": 6,
+  "legendTheme": "folk"
+}

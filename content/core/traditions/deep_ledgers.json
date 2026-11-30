@@ -1,0 +1,20 @@
+{
+  "id": "core:tradition/deep_ledgers",
+  "names": {
+    "ko": "깊은 장부",
+    "en": "The Deep Ledgers"
+  },
+  "text": {
+    "ko": "돌메의 깊은홀에는 천 년 치 장부가 있다. 빚도 원한도 은혜도 한 줄 빠짐없이 적혀 있다.",
+    "en": "The Deephold of Dolme keeps a thousand years of ledgers: debts, grudges and kindnesses, not a line missing."
+  },
+  "cultures": [
+    "core:culture/dolme_deephold"
+  ],
+  "effects": [
+    {
+      "stat": "income",
+      "value": 5
+    }
+  ]
+}

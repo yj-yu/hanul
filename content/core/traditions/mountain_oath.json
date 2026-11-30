@@ -1,0 +1,23 @@
+{
+  "id": "core:tradition/mountain_oath",
+  "names": {
+    "ko": "산의 맹세",
+    "en": "The Mountain Oath"
+  },
+  "text": {
+    "ko": "한뫼의 씨족들은 산마루에 돌을 쌓아 맹세한다. 그 돌탑 앞에서 한 이야기는 거짓이 될 수 없다.",
+    "en": "Hanmoe's clans swear by stacking stones on the ridges. A tale told before a cairn cannot become a lie."
+  },
+  "cultures": [
+    "core:culture/hanmoe",
+    "core:culture/dolme_deephold"
+  ],
+  "effects": [
+    {
+      "stat": "rest",
+      "value": 1
+    }
+  ],
+  "legendStrength": 6,
+  "legendTheme": "lineage"
+}
