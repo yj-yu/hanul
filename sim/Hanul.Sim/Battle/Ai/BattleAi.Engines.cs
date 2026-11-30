@@ -69,7 +69,8 @@ public sealed partial class BattleAi
                     from = waypoint;
                 }
 
-                int guards = SectorStrength(world, 1, row, 10);
+                int guards = engine.Kind == SiegeEngineKind.Tower ? EngineRouteThreats.TowerLandingGuards(world, row)
+                    : SectorStrength(world, 1, row, 10);
                 Fix64 support = engine.Kind == SiegeEngineKind.Tower ? TowerInfantryDistance(world, row) : Fix64.Zero;
                 int diversion = row == original ? 0 : reviewing ? 7 : 3;
                 Fix64 cost = march + Fix64.FromInt(guards / 3 + diversion) + support / 2 + _engineRouteThreats.ExposureScore(engine.Position, _engineRoute);

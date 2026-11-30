@@ -117,6 +117,32 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void ARecommendedTowerDockAccountsForLandingGuardsAndTheSelectedSquad()
+    {
+        BattleWorld world = Arena(60000, new SiegeKit(0, 1, 0), FixVec2.FromInts(95, 88));
+        SiegeEngine tower = Assert.Single(world.Engines);
+        int original = tower.Dock.Y.FloorToInt();
+        int alternate = original + 12;
+        tower.Position = FixVec2.FromInts(tower.Position.X.FloorToInt(), original + 6);
+        int[] rows = { original, alternate };
+        Squad[] assault = { world.Squads[0] };
+        var advice = new EngineRouteThreats();
+
+        Assert.Equal(original, advice.RecommendDock(world, tower, rows));
+        Assert.Equal(alternate, advice.RecommendDock(world, tower, rows, assault));
+
+        foreach (Squad guard in world.Squads.Where(squad => squad.Side == 1))
+        {
+            guard.Anchor = new FixVec2(world.GateCentre.X, Fix64.FromInt(original));
+        }
+
+        Assert.Equal(72, EngineRouteThreats.TowerLandingGuards(world, original));
+        Assert.Equal(0, EngineRouteThreats.TowerLandingGuards(world, alternate));
+        Assert.Equal(alternate, advice.RecommendDock(world, tower, rows));
+        Assert.Equal(original, tower.Dock.Y.FloorToInt());
+    }
+
+    [Fact]
     public void AStillDistantTowerDivertsOnceWhenArchersTakeUpTheBastion()
     {
         BattleWorld world = BastionApproach(archerCount: 40);

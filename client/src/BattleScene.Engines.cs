@@ -32,6 +32,7 @@ public partial class BattleScene
     private bool _engineDockUnderFire;
     private (BattleWorld? World, int Engine, int[]? Rows, int Interval) _engineAdviceKey;
     private int _recommendedEngineRow = -1;
+    private int[] _engineAdviceSquadIds = Array.Empty<int>();
     private readonly Dictionary<int, (int Squads, SortieThreat Threat)> _sortiePreview = new();
     private readonly SortedDictionary<int, (int Squads, bool Screened)> _sortieReturns = new();
     private readonly Dictionary<int, FixVec2> _bastionAssignments = new();
@@ -63,7 +64,7 @@ public partial class BattleScene
         column.AddChild(_engineDestinations);
         _engineRecommend = Widgets.Button(Loc.T("추천 접안 지점 보기"), Vector2.Zero, Vector2.Zero, small: true);
         _engineRecommend.Name = "RecommendedEngineDock";
-        _engineRecommend.TooltipText = Loc.T("이동 거리와 확인된 망루 사격을 함께 비교한 접안 지점을 지도에서 본다.");
+        _engineRecommend.TooltipText = Loc.T("장비 이동 거리와 망루 사격, 진입 지점의 수비 병력과 선택한 부대 위치를 비교한다.");
         _engineRecommend.Pressed += ShowRecommendedEngineDock;
         column.AddChild(_engineRecommend);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -311,6 +312,16 @@ public partial class BattleScene
             {
                 _engineLead.TooltipText += "\n" + Loc.T("붉은 경로는 확인된 망루 궁병의 사정거리다.");
             }
+            if (engine.Kind == SiegeEngineKind.Tower && _engineDestinations.Selected >= 0)
+            {
+                int row = _engineDestinations.GetSelectedId();
+                int guards = EngineRouteThreats.TowerLandingGuards(World, row);
+                if (guards > 0)
+                {
+                    _engineLead.TooltipText += "\n" + Loc.F("진입 지점의 수비 병력 {0}명", guards);
+                }
+            }
+
             _engineLead.Disabled = !canOrder || _engineRows.Length == 0;
             _engineSecond.Text = Loc.T("장비 정지");
             _engineSecond.TooltipText = Loc.T("장비를 현재 위치에 세운다. 공성탑의 다리는 걷어 올린다.");
@@ -432,14 +443,16 @@ public partial class BattleScene
     private void RefreshEngineAdvice(SiegeEngine engine)
     {
         var key = (World, engine.Id, _engineRows, World.Tick / SimClock.BattleTicks(2));
-        if (key == _engineAdviceKey)
+        Squad[] assault = engine.Kind == SiegeEngineKind.Tower ? TowerAssaultSquads().ToArray() : Array.Empty<Squad>();
+        if (key == _engineAdviceKey && assault.Select(squad => squad.Id).SequenceEqual(_engineAdviceSquadIds))
         {
             return;
         }
 
         int previous = _recommendedEngineRow;
         _engineAdviceKey = key;
-        _recommendedEngineRow = _engineRouteThreats.RecommendDock(World, engine, _engineRows);
+        _engineAdviceSquadIds = assault.Select(squad => squad.Id).ToArray();
+        _recommendedEngineRow = _engineRouteThreats.RecommendDock(World, engine, _engineRows, assault);
         int previousIndex = Array.IndexOf(_engineRows, previous);
         if (previousIndex >= 0)
         {

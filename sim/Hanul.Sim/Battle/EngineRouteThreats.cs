@@ -2,7 +2,7 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
-/// <summary>Visible bastion fire covering an approaching siege engine.</summary>
+/// <summary>Visible threats on a siege engine's approach and at a tower landing.</summary>
 public sealed class EngineRouteThreats
 {
     private readonly List<BastionThreat> _bastions = new();
@@ -52,8 +52,8 @@ public sealed class EngineRouteThreats
         return cost;
     }
 
-    /// <summary>Picks a reachable dock by travel distance and visible bastion fire, preferring the current dock on a tie.</summary>
-    public int RecommendDock(BattleWorld world, SiegeEngine engine, IReadOnlyList<int> rows)
+    /// <summary>Picks a reachable dock using travel, visible threats and the selected assault squads.</summary>
+    public int RecommendDock(BattleWorld world, SiegeEngine engine, IReadOnlyList<int> rows, IReadOnlyList<Squad>? assaultSquads = null)
     {
         Observe(world);
         var route = new List<FixVec2>();
@@ -68,6 +68,21 @@ public sealed class EngineRouteThreats
             }
 
             Fix64 cost = TravelCost(engine.Position, route);
+            if (engine.Kind == SiegeEngineKind.Tower)
+            {
+                cost += Fix64.FromInt(Math.Min(90, TowerLandingGuards(world, row))) / 3;
+                if (assaultSquads is { Count: > 0 })
+                {
+                    Fix64 lateralApproach = Fix64.Zero;
+                    foreach (Squad squad in assaultSquads)
+                    {
+                        lateralApproach += Fix64.Min(Fix64.FromInt(40), Fix64.Abs(squad.Anchor.Y - Fix64.FromInt(row)));
+                    }
+
+                    cost += lateralApproach / (2 * assaultSquads.Count);
+                }
+            }
+
             if (cost < bestCost || (cost == bestCost && row == current))
             {
                 bestCost = cost;
@@ -76,6 +91,23 @@ public sealed class EngineRouteThreats
         }
 
         return best;
+    }
+
+    /// <summary>Visible defenders close enough to contest the tower's landing.</summary>
+    public static int TowerLandingGuards(BattleWorld world, int row)
+    {
+        FixVec2 entry = new(world.GateCentre.X, Fix64.FromInt(row));
+        int guards = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side == 1 && squad.IsFighting && !squad.Hidden
+                && FixVec2.DistanceSquared(squad.Anchor, entry) <= Fix64.FromInt(10 * 10))
+            {
+                guards += squad.Alive;
+            }
+        }
+
+        return guards;
     }
 
     public void CollectExposedSpans(FixVec2 from, IReadOnlyList<FixVec2> route, List<Span> spans)
