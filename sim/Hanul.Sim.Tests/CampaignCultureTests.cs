@@ -175,6 +175,34 @@ public sealed class CampaignCultureTests
         Assert.True(kin.World.AcceptanceOf(0, Cheonwon) > world.AcceptanceOf(0, Cheonwon), $"a native governor should speed acceptance ({kin.World.AcceptanceOf(0, Cheonwon)} vs {world.AcceptanceOf(0, Cheonwon)}, owner {world.Regions[region].Owner}/{kin.World.Regions[region].Owner}, day {world.Day}, held {world.RegionsHeld(0)})");
     }
 
+    [Fact]
+    public void ACourtSendsANativeToGovernANewlyHeldLand()
+    {
+        Simulation<CampaignWorld> simulation = Border();
+        CampaignWorld world = simulation.World;
+        int region = Enumerable.Range(0, world.Regions.Count).First(r => !world.IsSea(r) && world.RegionData(r).Culture == Cheonwon && world.CapitalOf(1) != r);
+        world.Regions[region].Owner = 0;
+        foreach (Character person in world.People.Where(p => p.Governs == region))
+        {
+            person.Governs = -1;
+            person.Post = CharacterPost.Courtier;
+        }
+
+        Character native = world.People.First(p => p.IsAlive && p.Culture == Cheonwon && p.Post == CharacterPost.Courtier);
+        native.Faction = 0;
+        while (world.Tick % CampaignWorld.TicksPerDay != CampaignWorld.TicksPerHour * CampaignAi.CourtHour)
+        {
+            simulation.Step();
+        }
+
+        var ai = new CampaignAi(0, 0);
+        AppointCommand? appoint = ai.Think(world).OfType<AppointCommand>().FirstOrDefault(c => c.Post == CharacterPost.Governor && c.Target == region);
+        Assert.NotNull(appoint);
+        Assert.True(world.CharacterById(appoint!.CharacterId)!.Culture == Cheonwon || native.Get(Ability.Governance) + native.Get(Ability.Wisdom) + 20
+            < world.CharacterById(appoint.CharacterId)!.Get(Ability.Governance) + world.CharacterById(appoint.CharacterId)!.Get(Ability.Wisdom),
+            "a native courtier is preferred unless another is far abler");
+    }
+
     [Theory]
     [InlineData(5UL)]
     [InlineData(42UL)]

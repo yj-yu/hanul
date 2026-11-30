@@ -19,5 +19,7 @@
   "seasons": {
     "autumn": 20,
     "winter": 20
-  }
+  },
+  "hard": -30,
+  "holy": 20
 }

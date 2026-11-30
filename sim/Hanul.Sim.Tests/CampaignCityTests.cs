@@ -590,11 +590,13 @@ public sealed class CampaignCityTests
         Enumerable.Range(0, world.CommodityList.Count).First(c => world.CommodityList[c].Id.Value == "core:commodity/" + name);
 
     /// <summary>Reckons one day of the town's market with the given season and peril, on a world of its own, and returns what it then wants of each good.</summary>
-    private static long[] WantsUnder(string season, int peril)
+    private static long[] WantsUnder(string season, int peril, int hard = 0, int holy = 0)
     {
         CampaignWorld world = Border(5).World;
         City town = world.Cities.First(c => c.Population > 0);
         town.Peril = peril;
+        town.Hard = hard;
+        town.Holy = holy;
         var rules = new CityRules(world);
         rules.Reckon(town, 1, new CampaignWorld.CityDay(world.Day, world.Tick, world.DaysPerYear, 50, 0, world.Regions[town.Region].Owner, true, season), stockOnly: false);
         return town.Desired.ToArray();
@@ -630,6 +632,78 @@ public sealed class CampaignCityTests
         Assert.True(near[arms] >= calm[arms] && gates[arms] > calm[arms]);
         Assert.True(gates[rice] > calm[rice]);
         Assert.True(gates[jewels] <= calm[jewels]);
+    }
+
+    [Fact]
+    public void HardTimesSetTheTownSeekingMedicineAndShunningFinery()
+    {
+        Simulation<CampaignWorld> probe = Border(5);
+        int medicine = CommodityOf(probe.World, "medicine");
+        int rice = CommodityOf(probe.World, "rice");
+        int jewels = CommodityOf(probe.World, "jewels");
+        long[] calm = WantsUnder("summer", 0);
+        long[] hard = WantsUnder("summer", 0, hard: 1);
+        _output.WriteLine($"medicine {calm[medicine]}/{hard[medicine]} rice {calm[rice]}/{hard[rice]} jewels {calm[jewels]}/{hard[jewels]}");
+        Assert.True(hard[medicine] > calm[medicine]);
+        Assert.True(hard[rice] > calm[rice]);
+        Assert.True(hard[jewels] <= calm[jewels]);
+    }
+
+    [Fact]
+    public void AHolyTownSellsIncenseAndMoreWithPilgrimsOnTheRoad()
+    {
+        Simulation<CampaignWorld> probe = Border(5);
+        int incense = CommodityOf(probe.World, "incense");
+        long[] plain = WantsUnder("summer", 0);
+        long[] holy = WantsUnder("summer", 0, holy: 1);
+        long[] pilgrims = WantsUnder("summer", 0, holy: 2);
+        _output.WriteLine($"incense {plain[incense]}/{holy[incense]}/{pilgrims[incense]}");
+        Assert.True(holy[incense] > plain[incense]);
+        Assert.True(pilgrims[incense] > holy[incense]);
+    }
+
+    [Fact]
+    public void TownsKnowTheirHardTimesAndTheirHolySites()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner >= 0);
+        world.BreakOut(town.Region, 0);
+        Days(simulation, 1);
+        Assert.True(town.Hard > 0);
+        int[] sites = Enumerable.Range(0, world.FaithList.Count).SelectMany(f => world.HolySitesOf(f)).Where(r => world.CityAt(r) is not null).ToArray();
+        Assert.All(sites, r => Assert.True(world.CityAt(r)!.Holy >= 1));
+        Assert.All(world.Cities.Where(c => !sites.Contains(c.Region)), c => Assert.Equal(0, c.Holy));
+    }
+
+    [Fact]
+    public void ReliefBuysGrainAndMedicineAtTheTownsOwnMarket()
+    {
+        Simulation<CampaignWorld> simulation = Border(5);
+        CampaignWorld world = simulation.World;
+        Days(simulation, 1);
+        City town = world.Cities.First(c => c.Population > 0 && world.Regions[c.Region].Owner == 0);
+        world.BreakOut(town.Region, 0);
+        int rice = CommodityOf(world, "rice");
+        int medicine = CommodityOf(world, "medicine");
+        town.Stock[rice] = town.Desired[rice] * 4 + 1_000_000;
+        town.Stock[medicine] = town.Desired[medicine] * 4 + 100_000;
+        int[] staples = Enumerable.Range(0, world.CommodityList.Count).Where(c => world.CommodityList[c].Kind == CommodityKind.Staple).ToArray();
+        long grainBefore = staples.Sum(c => town.Stock[c]);
+        long medicineBefore = town.Stock[medicine];
+        long coffer = town.Coffer;
+        world.Factions[0].Silver = 5000;
+        int price = world.ReliefPrice(town.Region);
+        int until = world.HardshipsIn(town.Region).First().Until;
+        simulation.Submit(new ReliefCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = town.Region });
+        simulation.Step();
+        CampaignEvent relief = world.Events.Last(e => e.Kind == CampaignEventKind.ReliefGiven);
+        _output.WriteLine($"price {price} bought {relief.Value} grain {grainBefore}->{staples.Sum(c => town.Stock[c])} medicine {medicineBefore}->{town.Stock[medicine]} coffer {coffer}->{town.Coffer}");
+        Assert.True(staples.Sum(c => town.Stock[c]) < grainBefore);
+        Assert.True(town.Stock[medicine] < medicineBefore);
+        Assert.True(town.Coffer > coffer);
+        Assert.True(relief.Value > 0 && relief.Value <= price / CampaignWorld.ReliefMarketShare);
+        Assert.Equal(Math.Max(world.Day, until - CampaignWorld.ReliefDays - CampaignWorld.ReliefGranaryDays), world.HardshipsIn(town.Region).First().Until);
     }
 
     [Fact]
